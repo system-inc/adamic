@@ -202,7 +202,7 @@ func (lowering *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, n
 		property := lowering.checker.GetPropertyOfType(carrier.of, name)
 		// A carrier declaring name optional holds a slot for it where the object was built with one, which reach
 		// judges once the program is lowered (checkSlotWrites).
-		if property == nil || property.Flags&ast.SymbolFlagsProperty == 0 {
+		if property == nil || property.Flags()&ast.SymbolFlagsProperty == 0 {
 			return lowering.notYet(part, write+
 				", where "+
 				lowering.checker.TypeToString(carrier.of)+
@@ -476,7 +476,7 @@ func (lowering *lowering) kindUnionReceiverHolds(receiver *ast.Node, held *check
 		return false
 	}
 	symbol := lowering.symbol(receiver)
-	if symbol == nil || symbol.ValueDeclaration == nil || !lowering.kindUnionFixedBinding(symbol) {
+	if symbol == nil || symbol.ValueDeclaration() == nil || !lowering.kindUnionFixedBinding(symbol) {
 		return false
 	}
 	return lowering.kindUnionReceiverTested(receiver, symbol, held, field)
@@ -488,7 +488,7 @@ func (lowering *lowering) kindUnionReceiverHolds(receiver *ast.Node, held *check
 // was given, which can leave out the module declaring the function. A function naming arguments counts as assigning,
 // since in a sloppy script `arguments[0] = v` repoints the first parameter.
 func (lowering *lowering) kindUnionFixedBinding(symbol *ast.Symbol) bool {
-	declaration := symbol.ValueDeclaration
+	declaration := symbol.ValueDeclaration()
 	switch declaration.Kind {
 	case ast.KindVariableDeclaration:
 		list := declaration.Parent
@@ -539,8 +539,8 @@ func (lowering *lowering) kindUnionReceiverTested(
 	field string,
 ) bool {
 	declared := lowering.checker.GetTypeOfSymbol(symbol)
-	cast := lowering.kindUnionCastBinding(symbol.ValueDeclaration)
-	if checker.Checker_isTypeIdenticalTo(
+	cast := lowering.kindUnionCastBinding(symbol.ValueDeclaration())
+	if checker.CheckerIsTypeIdenticalTo(
 		lowering.checker,
 		held,
 		lowering.checker.GetNonNullableType(lowering.concrete(declared)),
@@ -554,7 +554,7 @@ func (lowering *lowering) kindUnionReceiverTested(
 	walk := &kindUnionReceiverWalk{
 		lowering:    lowering,
 		reference:   receiver,
-		declaration: symbol.ValueDeclaration,
+		declaration: symbol.ValueDeclaration(),
 		declared:    declared,
 		field:       field,
 		cast:        cast,

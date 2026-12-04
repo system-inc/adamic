@@ -87,10 +87,10 @@ func (lowering *lowering) optionalMemberPresenceTest(node *ast.Node) bool {
 		return false
 	}
 	symbol := lowering.checker.GetSymbolAtLocation(node)
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindMethodSignature && declaration.Kind != ast.KindPropertySignature ||
 			!ast.HasQuestionToken(declaration) {
 			return false

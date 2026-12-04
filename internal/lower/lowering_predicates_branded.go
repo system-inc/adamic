@@ -33,7 +33,7 @@ func (lowering *lowering) brandedSupertype(target *checker.Type) bool {
 		return false
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(target) {
-		if property.Flags&ast.SymbolFlagsOptional != 0 || checker.IsKnownSymbol(property) {
+		if property.Flags()&ast.SymbolFlagsOptional != 0 || checker.IsKnownSymbol(property) {
 			continue
 		}
 		if phantomField(lowering.checker.GetTypeOfSymbol(property)) {
@@ -127,14 +127,14 @@ func (lowering *lowering) brandedRefinement(target *checker.Type) (*checker.Type
 			return nil, nil
 		}
 		for _, property := range lowering.checker.GetPropertiesOfType(part) {
-			if property.Flags&(ast.SymbolFlagsOptional|ast.SymbolFlagsMethod|ast.SymbolFlagsGetAccessor|
+			if property.Flags()&(ast.SymbolFlagsOptional|ast.SymbolFlagsMethod|ast.SymbolFlagsGetAccessor|
 				ast.SymbolFlagsSetAccessor) != 0 ||
 				checker.IsKnownSymbol(property) ||
 				phantomField(lowering.checker.GetTypeOfSymbol(property)) {
 				return nil, nil
 			}
-			if !slices.Contains(fields, property.Name) {
-				fields = append(fields, property.Name)
+			if !slices.Contains(fields, property.Name()) {
+				fields = append(fields, property.Name())
 			}
 		}
 	}
@@ -670,7 +670,7 @@ func (lowering *lowering) brandedChainCall(call, argument *ast.Node) bool {
 		return false
 	}
 	binding := lowering.symbol(argument)
-	if binding == nil || binding.ValueDeclaration == nil || binding.ValueDeclaration.Kind != ast.KindParameter {
+	if binding == nil || binding.ValueDeclaration() == nil || binding.ValueDeclaration().Kind != ast.KindParameter {
 		return false
 	}
 	top := brandedChainTop(call)
@@ -678,10 +678,10 @@ func (lowering *lowering) brandedChainCall(call, argument *ast.Node) bool {
 		return false
 	}
 	function := brandedChainReturner(top)
-	if function == nil || binding.ValueDeclaration.Parent != function || !lowering.brandedResultChecked(function) {
+	if function == nil || binding.ValueDeclaration().Parent != function || !lowering.brandedResultChecked(function) {
 		return false
 	}
-	name := binding.ValueDeclaration.Name()
+	name := binding.ValueDeclaration().Name()
 	declared := lowering.checker.GetTypeOfSymbol(binding)
 	sound := true
 	var visit ast.Visitor
@@ -827,7 +827,7 @@ func (lowering *lowering) brandedSupertypeMember(member, target *checker.Type) b
 		return false
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(member) {
-		own := lowering.checker.GetPropertyOfType(target, property.Name)
+		own := lowering.checker.GetPropertyOfType(target, property.Name())
 		if own == nil ||
 			!lowering.checker.IsTypeAssignableTo(
 				lowering.checker.GetTypeOfSymbol(own),
@@ -956,8 +956,8 @@ func (lowering *lowering) programFiles() []*ast.SourceFile {
 			}
 			if target := lowering.checker.GetSymbolAtLocation(
 				specifier,
-			); target != nil && len(target.Declarations) > 0 && target.Declarations[0].Kind == ast.KindSourceFile {
-				visit(target.Declarations[0].AsSourceFile())
+			); target != nil && len(target.Declarations()) > 0 && target.Declarations()[0].Kind == ast.KindSourceFile {
+				visit(target.Declarations()[0].AsSourceFile())
 			}
 		}
 	}

@@ -888,9 +888,9 @@ func (lowering *lowering) castOptionalFields(source, target *checker.Type, seen 
 		}
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(target) {
-		inside := lowering.checker.GetPropertyOfType(source, property.Name)
+		inside := lowering.checker.GetPropertyOfType(source, property.Name())
 		if inside == nil {
-			if property.Flags&ast.SymbolFlagsOptional != 0 {
+			if property.Flags()&ast.SymbolFlagsOptional != 0 {
 				return false
 			}
 			continue
@@ -979,7 +979,7 @@ func (lowering *lowering) intersectionViewTarget(node *ast.Node, target *checker
 		return false, &Refused{Where: lowering.program.Where(node), What: "a cast to " +
 			lowering.checker.TypeToString(target) +
 			", whose field " +
-			neverField.Name +
+			neverField.Name() +
 			" its members type so differently that no value holds it", Fix: lowering.castRepair(node)}
 	}
 	return lowering.viewCastRefusal(node) == nil, nil
@@ -1435,7 +1435,7 @@ func (lowering *lowering) presentCast(node *ast.Node, source, target *checker.Ty
 		}
 	}
 	return nullish &&
-		checker.Checker_isTypeIdenticalTo(lowering.checker, lowering.checker.GetNonNullableType(source), target) &&
+		checker.CheckerIsTypeIdenticalTo(lowering.checker, lowering.checker.GetNonNullableType(source), target) &&
 		lowering.unionCastCause(source.Types(), target) == castDropsNullish
 }
 
@@ -1565,7 +1565,7 @@ func (lowering *lowering) unionMemberProof(
 	// field at all wants the checked view nobody has built (castUntaggedUnion).
 	ambiguous := ""
 	for _, property := range lowering.checker.GetPropertiesOfType(members[0]) {
-		proof := castProof{field: property.Name}
+		proof := castProof{field: property.Name()}
 		literals := []*checker.Type{}
 		valid := true
 		for _, member := range members {
@@ -1626,15 +1626,15 @@ func (lowering *lowering) unionMemberWriteGate(source *checker.Type) (field stri
 func (lowering *lowering) castUnionWrites(source *checker.Type) string {
 	for _, property := range lowering.checker.GetPropertiesOfType(source) {
 		if lowering.checker.IsReadonlySymbol(property) ||
-			property.Flags&ast.SymbolFlagsMethod != 0 ||
-			lowering.castUnionUnwritten(source, property.Name) {
+			property.Flags()&ast.SymbolFlagsMethod != 0 ||
+			lowering.castUnionUnwritten(source, property.Name()) {
 			continue
 		}
 		written := lowering.checker.GetTypeOfSymbol(property)
 		for _, member := range source.Types() {
-			inside := lowering.checker.GetPropertyOfType(member, property.Name)
+			inside := lowering.checker.GetPropertyOfType(member, property.Name())
 			if inside == nil || !lowering.castAssignable(written, lowering.checker.GetTypeOfSymbol(inside)) {
-				return property.Name
+				return property.Name()
 			}
 		}
 	}
@@ -1662,7 +1662,7 @@ func (lowering *lowering) castUnionUnwritten(source *checker.Type, name string) 
 			continue
 		}
 		found = true
-		if inside.Flags&ast.SymbolFlagsMethod == 0 && !lowering.checker.IsReadonlySymbol(inside) {
+		if inside.Flags()&ast.SymbolFlagsMethod == 0 && !lowering.checker.IsReadonlySymbol(inside) {
 			return false
 		}
 	}
@@ -1930,7 +1930,7 @@ func (lowering *lowering) kindPredicateBody(body, parameter *ast.Node) (string, 
 
 func (lowering *lowering) kindSetMeets(tag *checker.Type, set []*checker.Type) bool {
 	for _, kind := range set {
-		if checker.Checker_isTypeAssignableTo(lowering.checker, kind, tag) {
+		if checker.CheckerIsTypeAssignableTo(lowering.checker, kind, tag) {
 			return true
 		}
 	}
@@ -1946,7 +1946,7 @@ func (lowering *lowering) kindSetInside(tag *checker.Type, set []*checker.Type) 
 	for _, part := range parts {
 		found := false
 		for _, kind := range set {
-			if checker.Checker_isTypeIdenticalTo(lowering.checker, part, kind) {
+			if checker.CheckerIsTypeIdenticalTo(lowering.checker, part, kind) {
 				found = true
 				break
 			}

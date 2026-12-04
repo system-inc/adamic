@@ -125,7 +125,7 @@ func (lowering *lowering) indexSourceModules() {
 			}
 			if specifier != nil {
 				if symbol := lowering.checker.GetSymbolAtLocation(specifier); symbol != nil {
-					for _, declaration := range symbol.Declarations {
+					for _, declaration := range symbol.Declarations() {
 						if declaration.Kind != ast.KindSourceFile {
 							continue
 						}
@@ -285,8 +285,8 @@ func (lowering *lowering) sourceTypeKey(proven *checker.Type, visiting map[*chec
 		return "unread"
 	}
 	key := lowering.checker.TypeToString(proven)
-	if symbol := proven.Symbol(); symbol != nil && len(symbol.Declarations) > 0 {
-		source := lowering.sourceIdentity(symbol.Declarations[0])
+	if symbol := proven.Symbol(); symbol != nil && len(symbol.Declarations()) > 0 {
+		source := lowering.sourceIdentity(symbol.Declarations()[0])
 		key += fmt.Sprintf("@%q/%q", source.Module, source.Declaration)
 	}
 	if visiting[proven] {

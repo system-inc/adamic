@@ -37,7 +37,7 @@ func crossingType(
 	}
 	if typeChecker.IsArrayType(subjectType) {
 		symbol := subjectType.Symbol()
-		if symbol == nil || symbol.Name != "ReadonlyArray" {
+		if symbol == nil || symbol.Name() != "ReadonlyArray" {
 			return fail("ABI requires a readonly array")
 		}
 		typeArguments := typeChecker.GetTypeArguments(subjectType)
@@ -61,7 +61,7 @@ func crossingType(
 	}
 	symbol := subjectType.Symbol()
 	if symbol != nil {
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			if declaration.Kind == ast.KindClassDeclaration {
 				return fail("class instances are outside ABI version 1")
 			}
@@ -76,14 +76,14 @@ func crossingType(
 	}
 	result := native.AbiType{Kind: "record", Fields: []native.AbiField{}}
 	for _, field := range typeChecker.GetPropertiesOfType(subjectType) {
-		fieldPath := path + "." + field.Name
-		if field.Flags&ast.SymbolFlagsOptional != 0 {
+		fieldPath := path + "." + field.Name()
+		if field.Flags()&ast.SymbolFlagsOptional != 0 {
 			return native.AbiType{}, fmt.Errorf("%s: optional fields are outside ABI version 1", fieldPath)
 		}
 		if !typeChecker.IsReadonlySymbol(field) {
 			return native.AbiType{}, fmt.Errorf("%s: ABI requires readonly fields", fieldPath)
 		}
-		for _, declaration := range field.Declarations {
+		for _, declaration := range field.Declarations() {
 			if declaration.Kind != ast.KindPropertySignature {
 				return native.AbiType{}, fmt.Errorf("%s: ABI requires record data fields", fieldPath)
 			}
@@ -92,7 +92,7 @@ func crossingType(
 		if crossingTypeError != nil {
 			return native.AbiType{}, crossingTypeError
 		}
-		result.Fields = append(result.Fields, native.AbiField{Name: field.Name, Type: ft})
+		result.Fields = append(result.Fields, native.AbiField{Name: field.Name(), Type: ft})
 	}
 	if len(result.Fields) == 0 {
 		return fail("an empty object type accepts any non-nullish value, so it is not a record")
@@ -131,35 +131,35 @@ func exportSignaturesWith(program *load.Program, names []string, entryFunctions 
 		}
 	}
 	for _, symbol := range symbols {
-		named := wanted[symbol.Name]
+		named := wanted[symbol.Name()]
 		if len(names) > 0 && !named {
 			continue
 		}
 		if named {
-			delete(wanted, symbol.Name)
+			delete(wanted, symbol.Name())
 		}
-		if symbol.Flags&ast.SymbolFlagsAlias != 0 ||
-			len(symbol.Declarations) != 1 ||
-			symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
+		if symbol.Flags()&ast.SymbolFlagsAlias != 0 ||
+			len(symbol.Declarations()) != 1 ||
+			symbol.Declarations()[0].Kind != ast.KindFunctionDeclaration {
 			if named {
 				return nil, fmt.Errorf(
 					"%s: ABI export must be an entry module export function declaration",
-					symbol.Name,
+					symbol.Name(),
 				)
 			}
 			continue
 		}
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		if ast.GetSourceFileOfNode(declaration) != entry {
 			if named {
-				return nil, fmt.Errorf("%s: ABI export must belong to entry module", symbol.Name)
+				return nil, fmt.Errorf("%s: ABI export must belong to entry module", symbol.Name())
 			}
 			continue
 		}
-		export := native.AbiExport{Name: symbol.Name, Parameters: []native.AbiField{}}
+		export := native.AbiExport{Name: symbol.Name(), Parameters: []native.AbiField{}}
 		var invalid error
 		if len(declaration.TypeParameters()) > 0 {
-			invalid = fmt.Errorf("%s: generic signatures are outside ABI version 1", symbol.Name)
+			invalid = fmt.Errorf("%s: generic signatures are outside ABI version 1", symbol.Name())
 		}
 		for _, parameter := range declaration.Parameters() {
 			pd := parameter.AsParameterDeclaration()
@@ -167,13 +167,13 @@ func exportSignaturesWith(program *load.Program, names []string, entryFunctions 
 				pd.QuestionToken != nil ||
 				pd.Initializer != nil ||
 				pd.DotDotDotToken != nil {
-				invalid = fmt.Errorf("%s: ABI requires required named parameters", symbol.Name)
+				invalid = fmt.Errorf("%s: ABI requires required named parameters", symbol.Name())
 				break
 			}
 			abiType, crossingTypeError := crossingType(
 				typeChecker,
 				typeChecker.GetTypeAtLocation(parameter),
-				symbol.Name+"."+parameter.Name().Text(),
+				symbol.Name()+"."+parameter.Name().Text(),
 				0,
 			)
 			if crossingTypeError != nil {
@@ -187,7 +187,7 @@ func exportSignaturesWith(program *load.Program, names []string, entryFunctions 
 			export.Returns = native.AbiType{Kind: "void"}
 		} else {
 			var crossingTypeError error
-			export.Returns, crossingTypeError = crossingType(typeChecker, ret, symbol.Name+".return", 0)
+			export.Returns, crossingTypeError = crossingType(typeChecker, ret, symbol.Name()+".return", 0)
 			if crossingTypeError != nil {
 				invalid = crossingTypeError
 			}

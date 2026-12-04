@@ -25,7 +25,7 @@ func (lowering *lowering) interfaceCast(
 	}
 	var vacuous *Refused
 	for _, property := range lowering.checker.GetPropertiesOfType(source) {
-		field := property.Name
+		field := property.Name()
 		literal := lowering.fieldLiteral(target, field)
 		if literal == nil ||
 			!lowering.checker.IsTypeAssignableTo(target, source) ||
@@ -371,9 +371,9 @@ func (lowering *lowering) viewSchema(node *ast.Node, source, target *checker.Typ
 			lowering.result.CheckedFields = map[string]bool{}
 		}
 		for _, property := range lowering.checker.GetPropertiesOfType(target) {
-			fields[property.Name] = true
+			fields[property.Name()] = true
 			// Preserve the boundary under receiver-specific registration too.
-			lowering.markCheckedField(ir.CheckedFieldKey(int(target.Id()), property.Name), property.Name, false)
+			lowering.markCheckedField(ir.CheckedFieldKey(int(target.Id()), property.Name()), property.Name(), false)
 		}
 	}
 	// The walk names its keys first, so whether a record can be read through the view is judged on
@@ -483,7 +483,7 @@ func (lowering *lowering) legacyView(
 		if lowering.callableViewContract(declared) {
 			return nil, false, &Refused{
 				Where: lowering.program.Where(node),
-				What:  "a checked view with callable field " + property.Name,
+				What:  "a checked view with callable field " + property.Name(),
 				Fix:   "prove the callable body rather than asserting its signature",
 			}
 		}
@@ -494,22 +494,22 @@ func (lowering *lowering) legacyView(
 		if lowering.callableViewContract(declared) {
 			return nil, false, &Refused{
 				Where: lowering.program.Where(node),
-				What:  "a checked view with callable field " + property.Name,
+				What:  "a checked view with callable field " + property.Name(),
 				Fix:   "prove the callable body rather than asserting its signature",
 			}
 		}
 		of, known := lowering.representation(declared)
-		if property.Flags&ast.SymbolFlagsOptional != 0 ||
+		if property.Flags()&ast.SymbolFlagsOptional != 0 ||
 			!interfaceScalar(declared) ||
 			!known ||
 			of < ir.Number ||
 			of > ir.String {
 			return nil, true, lowering.notYet(
 				node,
-				"checked view field "+property.Name+" of type "+lowering.checker.TypeToString(declared),
+				"checked view field "+property.Name()+" of type "+lowering.checker.TypeToString(declared),
 			)
 		}
-		fields[property.Name] = true
+		fields[property.Name()] = true
 	}
 	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {

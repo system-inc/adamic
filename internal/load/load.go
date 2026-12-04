@@ -105,11 +105,13 @@ func load(paths []string, overlay map[string]string, display func(string) string
 			built.fileSystem.CaseSensitivity(),
 		)
 		host := compiler.NewCachedFSCompilerHost(built.fileSystem, bundled.LibPath(), nil, nil, nil)
-		built.program = compiler.NewProgram(
+		var newProgramError error
+		built.program, newProgramError = compiler.NewProgram(
+			context.Background(),
 			compiler.ProgramOptions{Config: configuration, Host: host, SingleThreaded: core.TSTrue},
 		)
-		if built.program == nil {
-			return nil, errors.New("load: the compiler built no Node program")
+		if newProgramError != nil {
+			return nil, fmt.Errorf("load: the compiler built no Node program: %w", newProgramError)
 		}
 	}
 
@@ -191,13 +193,14 @@ func firstProgram(paths []string, overlay map[string]string, display func(string
 		fileSystem.CaseSensitivity(),
 	)
 	host := compiler.NewCachedFSCompilerHost(fileSystem, bundled.LibPath(), nil, nil, nil)
-	program := compiler.NewProgram(compiler.ProgramOptions{
+	// The compiler fails a build only when its context is cancelled, which the background context never is.
+	program, newProgramError := compiler.NewProgram(context.Background(), compiler.ProgramOptions{
 		Config:         configuration,
 		Host:           host,
 		SingleThreaded: core.TSTrue,
 	})
-	if program == nil {
-		return nil, errors.New("load: the compiler built no program")
+	if newProgramError != nil {
+		return nil, fmt.Errorf("load: the compiler built no program: %w", newProgramError)
 	}
 	return &programBuild{
 		fs:               fs,

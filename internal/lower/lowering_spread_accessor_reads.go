@@ -168,7 +168,7 @@ func (lowering *lowering) spreadAccessorRead(
 		return nil, false, nil
 	}
 	field := lowering.checker.GetSymbolAtLocation(node.Name())
-	if field == nil || field.Flags&ast.SymbolFlagsOptional != 0 {
+	if field == nil || field.Flags()&ast.SymbolFlagsOptional != 0 {
 		return nil, false, nil
 	}
 	// A number's or a boolean's maybe is a type of its own, which every consumer reads. A string's is the string,

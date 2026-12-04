@@ -104,7 +104,7 @@ func (finder *cycleFinder) graphFlows() error {
 		}
 		if name != "" {
 			for _, field := range finder.fields(holder) {
-				if finder.lowering.cycleFieldMatches(holder, field.Name, name) {
+				if finder.lowering.cycleFieldMatches(holder, field.Name(), name) {
 					return finder.lowering.checker.GetTypeOfSymbol(field)
 				}
 			}
@@ -157,7 +157,7 @@ func (finder *cycleFinder) graphFlows() error {
 		case ir.ObjectLiteral:
 			for _, field := range finder.fields(proven) {
 				for _, initializer := range value.Fields {
-					if finder.lowering.cycleFieldMatches(proven, field.Name, initializer.Name) {
+					if finder.lowering.cycleFieldMatches(proven, field.Name(), initializer.Name) {
 						members(initializer.Value, finder.lowering.checker.GetTypeOfSymbol(field), at)
 					}
 				}
@@ -515,7 +515,7 @@ func (finder *cycleFinder) mayReachGraph(proven *checker.Type, judged map[*check
 					break
 				}
 				// An accessor's value is what reachLinks' fields leave out; a class method holds nothing.
-				if property.Flags&ast.SymbolFlagsMethod == 0 {
+				if property.Flags()&ast.SymbolFlagsMethod == 0 {
 					queue = append(queue, cycleNode{proven: finder.lowering.checker.GetTypeOfSymbol(property)})
 				}
 			}

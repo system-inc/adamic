@@ -122,12 +122,12 @@ func (lowering *lowering) handDrivenNext(node *ast.Node) bool {
 	if symbol == nil {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindParameter {
 			return false
 		}
 	}
-	return len(symbol.Declarations) == 1
+	return len(symbol.Declarations()) == 1
 }
 
 // handNextView records a hand-driven next's receiver as a view, once callClosure has lowered the

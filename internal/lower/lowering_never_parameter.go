@@ -20,7 +20,7 @@ func (lowering *lowering) directOnlyNeverFunction(declaration *ast.Node) bool {
 		return false
 	}
 	symbol := lowering.symbol(declaration.Name())
-	if symbol == nil || len(symbol.Declarations) != 1 || lowering.neverRestImplementation(symbol) != declaration {
+	if symbol == nil || len(symbol.Declarations()) != 1 || lowering.neverRestImplementation(symbol) != declaration {
 		return false
 	}
 	if declaration.Parent.Kind == ast.KindModuleBlock &&
@@ -132,7 +132,7 @@ func (lowering *lowering) neverFrameParameter(
 		return false
 	}
 	var implementation *ast.Node
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() != nil {
 			if implementation != nil {
 				return false

@@ -45,7 +45,7 @@ func (lowering *lowering) spreadOverwrite(
 	if field == nil {
 		return value, spreadAddsField, nil
 	}
-	if field.Flags&ast.SymbolFlagsOptional != 0 {
+	if field.Flags()&ast.SymbolFlagsOptional != 0 {
 		return value, "an overwrite of " +
 			name +
 			" after a spread whose source may not have it (its type makes " +

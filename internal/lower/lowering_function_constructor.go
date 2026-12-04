@@ -150,7 +150,7 @@ func (lowering *lowering) allocatorGetterShape(cast *ast.Node) *ast.Node {
 		return nil
 	}
 	var declaration *ast.Node
-	for _, candidate := range symbol.Declarations {
+	for _, candidate := range symbol.Declarations() {
 		if candidate.Kind == ast.KindFunctionDeclaration {
 			if declaration != nil {
 				return nil
@@ -383,8 +383,8 @@ func (lowering *lowering) buildFunctionConstructor(constructor *functionConstruc
 			return typeOfSymbolError
 		}
 		if slotless(of) && (of != ir.MaybeBoolean ||
-			len(symbol.Declarations) == 0 ||
-			slices.ContainsFunc(symbol.Declarations, func(member *ast.Node) bool {
+			len(symbol.Declarations()) == 0 ||
+			slices.ContainsFunc(symbol.Declarations(), func(member *ast.Node) bool {
 				return (member.Kind != ast.KindPropertySignature && member.Kind != ast.KindPropertyDeclaration) ||
 					member.PostfixToken() != nil
 			})) {

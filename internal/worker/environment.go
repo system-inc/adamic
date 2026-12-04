@@ -27,17 +27,17 @@ func workerEnvironmentFields(types *checker.Checker, proven *checker.Type) ([]st
 		return nil, environmentRefusal("environment", "type must be a program-declared interface")
 	}
 	if alias := proven.Alias(); alias != nil {
-		for _, declaration := range alias.Symbol().Declarations {
+		for _, declaration := range alias.Symbol().Declarations() {
 			if len(declaration.TypeParameters()) != 0 {
 				return nil, environmentRefusal("environment", "generic interfaces are not supported")
 			}
 		}
 	}
 	symbol := proven.Symbol()
-	if len(symbol.Declarations) == 0 {
+	if len(symbol.Declarations()) == 0 {
 		return nil, environmentRefusal("environment", "type must be a program-declared interface")
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		file := ast.GetSourceFileOfNode(declaration)
 		if declaration.Kind != ast.KindInterfaceDeclaration ||
 			load.IsLibrary(file) ||
@@ -58,32 +58,32 @@ func workerEnvironmentFields(types *checker.Checker, proven *checker.Type) ([]st
 	}
 	fields := make([]string, 0)
 	for _, field := range types.GetPropertiesOfType(proven) {
-		for _, declaration := range field.Declarations {
+		for _, declaration := range field.Declarations() {
 			if declaration.Kind != ast.KindPropertySignature {
-				return nil, environmentRefusal(field.Name, "must be a data property, not a method or accessor")
+				return nil, environmentRefusal(field.Name(), "must be a data property, not a method or accessor")
 			}
 			if declaration.Name() == nil || (declaration.Name().Kind != ast.KindIdentifier &&
 				declaration.Name().Kind != ast.KindStringLiteral &&
 				declaration.Name().Kind != ast.KindNumericLiteral) {
-				return nil, environmentRefusal(field.Name, "must have a literal string field name")
+				return nil, environmentRefusal(field.Name(), "must have a literal string field name")
 			}
 		}
-		if field.Flags&ast.SymbolFlagsOptional != 0 {
-			return nil, environmentRefusal(field.Name, "must be required, not optional")
+		if field.Flags()&ast.SymbolFlagsOptional != 0 {
+			return nil, environmentRefusal(field.Name(), "must be required, not optional")
 		}
 		if !types.IsReadonlySymbol(field) {
-			return nil, environmentRefusal(field.Name, "must be readonly")
+			return nil, environmentRefusal(field.Name(), "must be readonly")
 		}
 		// Runtime ingress is deliberately closed until the bridge validates KV.
 		if load.WorkerKv(types, types.GetTypeOfSymbol(field)) {
 			return nil, &lower.NotYet{Where: "worker", What: "environment field " +
-				strconv.Quote(field.Name) +
+				strconv.Quote(field.Name()) +
 				": a Workers binding in the environment waits on the bridge's KV check"}
 		}
 		if types.GetTypeOfSymbol(field) != types.GetStringType() {
-			return nil, environmentRefusal(field.Name, "must have type exactly string")
+			return nil, environmentRefusal(field.Name(), "must have type exactly string")
 		}
-		fields = append(fields, field.Name)
+		fields = append(fields, field.Name())
 	}
 	return fields, nil
 }

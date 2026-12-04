@@ -37,10 +37,10 @@ func (lowering *lowering) enumerationLiteralKeys(operand *ast.Node, modules []*a
 					return false
 				}
 				symbol := lowering.valueSymbol(source)
-				if symbol == nil || len(symbol.Declarations) != 1 {
+				if symbol == nil || len(symbol.Declarations()) != 1 {
 					return false
 				}
-				declaration := symbol.Declarations[0]
+				declaration := symbol.Declarations()[0]
 				if declaration.Kind != ast.KindVariableDeclaration || declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 					return false
 				}

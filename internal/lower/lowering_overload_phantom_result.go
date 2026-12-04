@@ -203,10 +203,10 @@ func (lowering *lowering) overloadFreshArrayValue(written *ast.Node, visiting ma
 		}
 		callee := ast.SkipParentheses(expression.AsCallExpression().Expression)
 		symbol := lowering.symbol(callee)
-		if symbol == nil || len(symbol.Declarations) != 1 {
+		if symbol == nil || len(symbol.Declarations()) != 1 {
 			return false
 		}
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		if !lowering.directPredicateCallee(callee, declaration) || declaration.Body() == nil {
 			return false
 		}

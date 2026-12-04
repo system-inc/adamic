@@ -30,7 +30,7 @@ func nodeLibraryName(symbol *ast.Symbol) string {
 	if symbol == nil {
 		return ""
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		file := ast.GetSourceFileOfNode(declaration)
 		if !load.IsNodeLibrary(file) {
 			continue
@@ -58,7 +58,7 @@ func nodeLibraryName(symbol *ast.Symbol) string {
 		if !strings.HasPrefix(module, "node:") {
 			module = "node:" + module
 		}
-		return strings.Join(append([]string{module}, append(owners, symbol.Name)...), ".")
+		return strings.Join(append([]string{module}, append(owners, symbol.Name())...), ".")
 	}
 	return ""
 }

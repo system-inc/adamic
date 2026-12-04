@@ -83,7 +83,7 @@ func (lowering *lowering) clockGenericReturnsT01Shape(proven *checker.Type, acti
 		return false
 	}
 	if symbol := shape.Symbol(); symbol != nil {
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			if load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 				return false
 			}

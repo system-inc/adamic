@@ -86,7 +86,7 @@ func (lowering *lowering) onlyObject(subjectType *checker.Type, visiting map[*ch
 		return true
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(subjectType) {
-		if property.Flags&ast.SymbolFlagsOptional == 0 && !lowering.primitiveHas(property.Name) {
+		if property.Flags()&ast.SymbolFlagsOptional == 0 && !lowering.primitiveHas(property.Name()) {
 			return true
 		}
 	}

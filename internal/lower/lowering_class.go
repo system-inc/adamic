@@ -352,10 +352,10 @@ func (lowering *lowering) callOrMethod(node *ast.Node) (ir.Expression, error) {
 	}
 	// A structural signature identifies neither the static side nor an instance.
 	// Leave it to callClosure's receiver lookup, using that object's named method map.
-	if method == nil || len(method.Declarations) == 0 || method.Declarations[0].Kind != ast.KindMethodDeclaration {
+	if method == nil || len(method.Declarations()) == 0 || method.Declarations()[0].Kind != ast.KindMethodDeclaration {
 		return lowering.call(node)
 	}
-	class := method.Declarations[0].Parent
+	class := method.Declarations()[0].Parent
 	declaration, isClass := lowering.classes[lowering.symbol(class.Name())]
 	if !isClass {
 		return nil, lowering.notYet(node, "a method of a class stage 0 doesn't have")
@@ -389,7 +389,7 @@ func (lowering *lowering) callOrMethod(node *ast.Node) (ir.Expression, error) {
 	// this.method() is the instantiation being lowered: this is the polymorphic this type there,
 	// which carries no type arguments of its own.
 	lowered := lowering.instance
-	if ast.HasSyntacticModifier(method.Declarations[0], ast.ModifierFlagsStatic) {
+	if ast.HasSyntacticModifier(method.Declarations()[0], ast.ModifierFlagsStatic) {
 		var staticInstanceError error
 		if lowered == nil || !lowered.static || (ast.SkipParentheses(receiver).Kind != ast.KindThisKeyword &&
 			ast.SkipParentheses(receiver).Kind != ast.KindSuperKeyword) {
@@ -430,7 +430,7 @@ func (lowering *lowering) callOrMethod(node *ast.Node) (ir.Expression, error) {
 	if expressionError != nil {
 		return nil, expressionError
 	}
-	if !ast.HasSyntacticModifier(method.Declarations[0], ast.ModifierFlagsStatic) {
+	if !ast.HasSyntacticModifier(method.Declarations()[0], ast.ModifierFlagsStatic) {
 		lowering.notePrototypeMemberUse(callee, object)
 	}
 	object = lowering.privateStaticReceiver(callee.Name(), object, false)
@@ -487,7 +487,7 @@ func (lowering *lowering) setProperty(target *ast.Node, valueNode *ast.Node) ([]
 		if member == nil {
 			return nil, lowering.notYet(target, "resetting an unknown placeholder field")
 		}
-		for _, declaration := range member.Declarations {
+		for _, declaration := range member.Declarations() {
 			if declaration.Kind == ast.KindGetAccessor || declaration.Kind == ast.KindSetAccessor {
 				return nil, lowering.notYet(target, "resetting a placeholder through an accessor")
 			}
@@ -525,7 +525,7 @@ func (lowering *lowering) setProperty(target *ast.Node, valueNode *ast.Node) ([]
 	hostMember := false
 	if member := lowering.checker.GetSymbolAtLocation(
 		target,
-	); member != nil && member.Flags&ast.SymbolFlagsMethod != 0 {
+	); member != nil && member.Flags()&ast.SymbolFlagsMethod != 0 {
 		replacing := lowering.notYet(target, "replacing a represented method at runtime")
 		if !lowering.hostMemberWritable(target) {
 			return nil, replacing
@@ -690,7 +690,7 @@ func (lowering *lowering) absentOptionalFieldWrite(
 	name string,
 	present bool,
 ) error {
-	if member == nil || member.Flags&ast.SymbolFlagsOptional == 0 {
+	if member == nil || member.Flags()&ast.SymbolFlagsOptional == 0 {
 		return nil
 	}
 	if class := lowering.checker.GetTypeAtLocation(
@@ -707,7 +707,7 @@ func (lowering *lowering) absentOptionalFieldWrite(
 	); stored == ir.Union && !lowering.rangeOnly(lowering.checker.GetTypeOfSymbol(member)) {
 		return lowering.notYet(target, "writing a possibly absent optional own field")
 	}
-	if lowering.omittedOptionals[member.Name] && !present && !lowering.literalReceiverGivesField(receiver, name) {
+	if lowering.omittedOptionals[member.Name()] && !present && !lowering.literalReceiverGivesField(receiver, name) {
 		lowering.recordSlotWrite(slotWrite{
 			part:     target,
 			receiver: receiver,
@@ -803,10 +803,11 @@ func (lowering *lowering) literalReceiverGivesField(receiver *ast.Node, name str
 		return false
 	}
 	symbol := lowering.checker.GetSymbolAtLocation(unwrapped)
-	if symbol == nil || symbol.ValueDeclaration == nil || symbol.ValueDeclaration.Kind != ast.KindVariableDeclaration {
+	if symbol == nil || symbol.ValueDeclaration() == nil ||
+		symbol.ValueDeclaration().Kind != ast.KindVariableDeclaration {
 		return false
 	}
-	declaration := symbol.ValueDeclaration
+	declaration := symbol.ValueDeclaration()
 	if declaration.Parent == nil || declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 		return false
 	}
@@ -859,8 +860,8 @@ func (lowering *lowering) noteMergedClassOptionals(class *ast.Node) {
 		return
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(instance) {
-		if property.Flags&ast.SymbolFlagsOptional != 0 && !lowering.classSlot(instance, property.Name).holds {
-			lowering.omittedOptionals[property.Name] = true
+		if property.Flags()&ast.SymbolFlagsOptional != 0 && !lowering.classSlot(instance, property.Name()).holds {
+			lowering.omittedOptionals[property.Name()] = true
 		}
 	}
 }
@@ -890,20 +891,20 @@ func (lowering *lowering) noteOmittedOptionalsOf(literal *ast.Node) {
 			continue
 		}
 		for _, property := range lowering.checker.GetPropertiesOfType(member) {
-			if property.Flags&ast.SymbolFlagsOptional == 0 || given[property.Name] {
+			if property.Flags()&ast.SymbolFlagsOptional == 0 || given[property.Name()] {
 				continue
 			}
 			spread := false
 			for _, source := range spreads {
 				if inside := lowering.checker.GetPropertyOfType(
 					source,
-					property.Name,
-				); inside != nil && inside.Flags&ast.SymbolFlagsOptional == 0 {
+					property.Name(),
+				); inside != nil && inside.Flags()&ast.SymbolFlagsOptional == 0 {
 					spread = true
 				}
 			}
 			if !spread {
-				lowering.omittedOptionals[property.Name] = true
+				lowering.omittedOptionals[property.Name()] = true
 			}
 		}
 	}
@@ -944,8 +945,8 @@ func (lowering *lowering) noteDecodedOptionals(node *ast.Node) {
 			return
 		}
 		for _, property := range lowering.checker.GetPropertiesOfType(proven) {
-			if property.Flags&ast.SymbolFlagsOptional != 0 {
-				lowering.omittedOptionals[property.Name] = true
+			if property.Flags()&ast.SymbolFlagsOptional != 0 {
+				lowering.omittedOptionals[property.Name()] = true
 			}
 			walk(lowering.checker.GetTypeOfSymbol(property))
 		}
@@ -1046,15 +1047,15 @@ func (lowering *lowering) classOf(access *ast.Node) int {
 // computed key finds it where the class's layout puts it as a named access does.
 func (lowering *lowering) classOfField(field *ast.Symbol) int {
 	if field == nil ||
-		len(field.Declarations) != 1 ||
-		(field.Declarations[0].Kind != ast.KindPropertyDeclaration && !parameterProperty(field.Declarations[0])) {
+		len(field.Declarations()) != 1 ||
+		(field.Declarations()[0].Kind != ast.KindPropertyDeclaration && !parameterProperty(field.Declarations()[0])) {
 		return 0
 	}
-	if ast.HasSyntacticModifier(field.Declarations[0], ast.ModifierFlagsStatic) {
+	if ast.HasSyntacticModifier(field.Declarations()[0], ast.ModifierFlagsStatic) {
 		return 0
 	}
-	class := field.Declarations[0].Parent
-	if parameterProperty(field.Declarations[0]) {
+	class := field.Declarations()[0].Parent
+	if parameterProperty(field.Declarations()[0]) {
 		class = class.Parent
 	}
 	if class == nil || class.Kind != ast.KindClassDeclaration || len(class.TypeParameters()) > 0 {
@@ -1135,7 +1136,7 @@ func (lowering *lowering) useOfThis(node *ast.Node) error {
 		if parent := node.Parent; parent != nil && parent.Kind == ast.KindPropertyAccessExpression {
 			if field := lowering.checker.GetSymbolAtLocation(
 				parent.Name(),
-			); field != nil && field.Flags&ast.SymbolFlagsProperty != 0 {
+			); field != nil && field.Flags()&ast.SymbolFlagsProperty != 0 {
 				return nil
 			}
 		}
@@ -1152,8 +1153,9 @@ func (lowering *lowering) useOfThis(node *ast.Node) error {
 		parent.Kind == ast.KindPropertyAccessExpression &&
 		parent.AsPropertyAccessExpression().Expression == node {
 		if field := lowering.checker.GetSymbolAtLocation(parent.Name()); field != nil &&
-			len(field.Declarations) > 0 &&
-			(field.Declarations[0].Kind == ast.KindPropertyDeclaration || parameterProperty(field.Declarations[0])) {
+			len(field.Declarations()) > 0 &&
+			(field.Declarations()[0].Kind == ast.KindPropertyDeclaration ||
+				parameterProperty(field.Declarations()[0])) {
 			return nil
 		}
 	}

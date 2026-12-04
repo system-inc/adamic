@@ -535,7 +535,7 @@ func (lowering *lowering) containerPairJudged(
 		return ""
 	}
 	for _, field := range lowering.checker.GetPropertiesOfType(judgedTarget) {
-		if inside := lowering.checker.GetPropertyOfType(value, field.Name); inside != nil {
+		if inside := lowering.checker.GetPropertyOfType(value, field.Name()); inside != nil {
 			if stop := lowering.containerPairGoes(
 				lowering.checker.GetTypeOfSymbol(inside),
 				lowering.checker.GetTypeOfSymbol(field),
@@ -563,7 +563,7 @@ func (lowering *lowering) containerPairJudged(
 			}
 		}
 		for _, field := range lowering.checker.GetPropertiesOfType(value) {
-			if field.Flags&ast.SymbolFlagsMethod == 0 {
+			if field.Flags()&ast.SymbolFlagsMethod == 0 {
 				if stop := lowering.containerPairGoes(
 					lowering.checker.GetTypeOfSymbol(field),
 					info.ValueType(),
@@ -609,7 +609,7 @@ func containerYieldResultPair(value, target *checker.Type) bool {
 	symbol := value.Target().Symbol()
 	return symbol != nil &&
 		symbol == target.Target().Symbol() &&
-		symbol.Name == "IteratorYieldResult" &&
-		len(symbol.Declarations) != 0 &&
-		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
+		symbol.Name() == "IteratorYieldResult" &&
+		len(symbol.Declarations()) != 0 &&
+		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0]))
 }

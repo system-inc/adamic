@@ -111,7 +111,7 @@ func (lowering *lowering) voidContainerUse(node *ast.Node, source *checker.Type)
 		symbol := lowering.checker.GetSymbolAtLocation(argument)
 		name := "a computed member"
 		if symbol != nil {
-			name = symbol.Name
+			name = symbol.Name()
 		}
 		return lowering.voidContainerMember(parent, source, symbol, name)
 	case ast.KindBinaryExpression:
@@ -234,7 +234,7 @@ func (lowering *lowering) voidContainerMember(
 	if symbol == nil {
 		return "through " + name
 	}
-	if symbol.Flags&ast.SymbolFlagsMethod == 0 {
+	if symbol.Flags()&ast.SymbolFlagsMethod == 0 {
 		return lowering.voidElementRead(access, "a field read")
 	}
 	promised := (name == "then" || name == "catch") && lowering.isLibraryType(receiver, "Promise")
@@ -359,7 +359,7 @@ func (lowering *lowering) voidContainerReturn(source *checker.Type, function *as
 	}
 	returns := lowering.checker.GetReturnTypeOfSignature(signature)
 	if ast.HasSyntacticModifier(function, ast.ModifierFlagsAsync) &&
-		lowering.voidContainerSlot(source, checker.Checker_getAwaitedType(lowering.checker, returns), "") == "" {
+		lowering.voidContainerSlot(source, checker.CheckerGetAwaitedType(lowering.checker, returns), "") == "" {
 		return ""
 	}
 	return lowering.voidContainerSlot(source, returns, "a returned value")
@@ -473,7 +473,7 @@ func (lowering *lowering) holdsVoidWalk(subjectType *checker.Type, visited map[*
 		}
 	}
 	for _, info := range lowering.checker.GetIndexInfosOfType(subjectType) {
-		if position(checker.Checker_getIndexTypeOfType(lowering.checker, subjectType, info.KeyType())) {
+		if position(checker.CheckerGetIndexTypeOfType(lowering.checker, subjectType, info.KeyType())) {
 			return true
 		}
 	}
@@ -481,8 +481,8 @@ func (lowering *lowering) holdsVoidWalk(subjectType *checker.Type, visited map[*
 	for _, property := range lowering.checker.GetPropertiesOfType(subjectType) {
 		// A method's type is a function, and a function's return isn't a position. A class's
 		// prototype is typed as an instance but holds no field's value: fields live on instances.
-		if property.Flags&ast.SymbolFlagsMethod == 0 &&
-			!(constructs && property.Name == "prototype") &&
+		if property.Flags()&ast.SymbolFlagsMethod == 0 &&
+			!(constructs && property.Name() == "prototype") &&
 			position(lowering.checker.GetTypeOfSymbol(property)) {
 			return true
 		}
@@ -581,19 +581,19 @@ func (lowering *lowering) voidKeeps(source, target *checker.Type, depth int, see
 		return true
 	}
 	for _, info := range lowering.checker.GetIndexInfosOfType(source) {
-		if from := checker.Checker_getIndexTypeOfType(
+		if from := checker.CheckerGetIndexTypeOfType(
 			lowering.checker,
 			source,
 			info.KeyType(),
 		); lowering.holdsPosition(from) {
-			to := checker.Checker_getIndexTypeOfType(lowering.checker, target, info.KeyType())
+			to := checker.CheckerGetIndexTypeOfType(lowering.checker, target, info.KeyType())
 			if to == nil || !lowering.voidKeepsPosition(from, to, depth+1, seen) {
 				return false
 			}
 		}
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(source) {
-		if property.Flags&ast.SymbolFlagsMethod != 0 {
+		if property.Flags()&ast.SymbolFlagsMethod != 0 {
 			continue
 		}
 		from := lowering.checker.GetTypeOfSymbol(property)
@@ -601,7 +601,7 @@ func (lowering *lowering) voidKeeps(source, target *checker.Type, depth int, see
 			continue
 		}
 		// A target that drops the property still hands the whole value to whatever reads it.
-		to := lowering.checker.GetTypeOfPropertyOfType(target, property.Name)
+		to := lowering.checker.GetTypeOfPropertyOfType(target, property.Name())
 		if to == nil || !lowering.voidKeepsPosition(from, to, depth+1, seen) {
 			return false
 		}
@@ -638,10 +638,10 @@ func (lowering *lowering) isVoidValue(subjectType *checker.Type) bool {
 // override, and a body is judged where it is. When the receiver is a generic class, the method's own
 // body is judged with the class's type parameters bound, which finds the read cheaply.
 func (lowering *lowering) voidMethodReads(receiver *checker.Type, symbol *ast.Symbol, name string) string {
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return ""
 	}
-	method := symbol.Declarations[0]
+	method := symbol.Declarations()[0]
 	if method.Kind != ast.KindMethodDeclaration ||
 		method.Body() == nil ||
 		load.IsLibrary(ast.GetSourceFileOfNode(method)) {
@@ -717,8 +717,8 @@ func (lowering *lowering) voidHolding(subjectType *checker.Type) string {
 		}
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(subjectType) {
-		if property.Flags&ast.SymbolFlagsMethod == 0 && holds(lowering.checker.GetTypeOfSymbol(property)) {
-			return "field " + property.Name
+		if property.Flags()&ast.SymbolFlagsMethod == 0 && holds(lowering.checker.GetTypeOfSymbol(property)) {
+			return "field " + property.Name()
 		}
 	}
 	return "an index signature"

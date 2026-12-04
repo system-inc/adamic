@@ -14,11 +14,11 @@ func (lowering *lowering) nodeFsFile(node *ast.Node) (ir.Expression, bool, error
 	call := node.AsCallExpression()
 	callee := ast.SkipParentheses(call.Expression)
 	symbol := lowering.symbol(callee)
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return nil, false, nil
 	}
-	declaration := symbol.Declarations[0]
-	memberName := symbol.Name
+	declaration := symbol.Declarations()[0]
+	memberName := symbol.Name()
 	source := ast.GetSourceFileOfNode(declaration)
 	if callee.Kind == ast.KindPropertyAccessExpression {
 		receiver := callee.AsPropertyAccessExpression().Expression
@@ -26,10 +26,10 @@ func (lowering *lowering) nodeFsFile(node *ast.Node) (ir.Expression, bool, error
 			lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(receiver)),
 			"Date",
 		) {
-			if symbol.Name != "getTime" && symbol.Name != "valueOf" && symbol.Name != "toISOString" {
+			if symbol.Name() != "getTime" && symbol.Name() != "valueOf" && symbol.Name() != "toISOString" {
 				// A locale or local-timezone form is refused by ruling (docs/rulings.md's host specifics: only UTC and
 				// ISO Date forms), so it names what to write instead; any other Date method is unbuilt (#32e763w).
-				if localeDateForm(symbol.Name) {
+				if localeDateForm(symbol.Name()) {
 					return nil, true, &Refused{
 						Where: lowering.program.Where(node),
 						What:  memberName + ", a locale or local-timezone Date form",
@@ -41,7 +41,7 @@ func (lowering *lowering) nodeFsFile(node *ast.Node) (ir.Expression, bool, error
 					memberName+": Date methods other than getTime, valueOf and toISOString in the fs file host",
 				)
 			}
-			if symbol.Name == "toISOString" {
+			if symbol.Name() == "toISOString" {
 				if len(call.Arguments.Nodes) != 0 {
 					return nil, true, lowering.notYet(node, "toISOString: Date toISOString with arguments")
 				}
@@ -76,7 +76,7 @@ func (lowering *lowering) nodeFsFile(node *ast.Node) (ir.Expression, bool, error
 	arguments := []ir.Expression{}
 	operation := ""
 	of := ir.Number // Void calls are only admitted as discarded statements.
-	switch symbol.Name {
+	switch symbol.Name() {
 	case "isFile", "isDirectory", "isSymbolicLink", "isBlockDevice", "isCharacterDevice", "isFIFO", "isSocket":
 		if declaration.Parent == nil ||
 			declaration.Parent.Name() == nil ||
@@ -100,7 +100,7 @@ func (lowering *lowering) nodeFsFile(node *ast.Node) (ir.Expression, bool, error
 		}
 		return ir.NodeHostCall{
 			Module:    "node:fs",
-			Member:    symbol.Name,
+			Member:    symbol.Name(),
 			Arguments: []ir.Expression{receiver},
 			Returns:   ir.Boolean,
 		}, true, nil
@@ -196,7 +196,7 @@ func (lowering *lowering) nodeFsFile(node *ast.Node) (ir.Expression, bool, error
 					of, known := lowering.representation(lowering.checker.GetTypeOfSymbol(field))
 					if !known ||
 						of != fallback.Type() ||
-						field.Flags&ast.SymbolFlagsOptional != 0 ||
+						field.Flags()&ast.SymbolFlagsOptional != 0 ||
 						name == "bigint" ||
 						name == "encoding" {
 						return nil, lowering.notYet(
@@ -591,10 +591,10 @@ func (lowering *lowering) nodeFsFileReadOnlyArgument(node *ast.Node) bool {
 	}
 	call := outer.Parent.AsCallExpression()
 	symbol := lowering.symbol(ast.SkipParentheses(call.Expression))
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if !load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) {
 		return false
 	}
@@ -606,7 +606,7 @@ func (lowering *lowering) nodeFsFileReadOnlyArgument(node *ast.Node) bool {
 		return false
 	}
 	index := 1
-	switch symbol.Name {
+	switch symbol.Name() {
 	case "watch", "statSync", "mkdirSync", "readFileSync", "rmSync", "mkdtempSync":
 	case "writeFileSync":
 		index = 2

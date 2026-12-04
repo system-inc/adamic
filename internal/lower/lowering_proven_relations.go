@@ -246,32 +246,32 @@ func (lowering *lowering) optionalRelationFailure(
 		return ""
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(to) {
-		inside := lowering.checker.GetPropertyOfType(from, property.Name)
+		inside := lowering.checker.GetPropertyOfType(from, property.Name())
 		if inside == nil {
-			if property.Flags&ast.SymbolFlagsOptional != 0 && !exact {
-				return property.Name
+			if property.Flags()&ast.SymbolFlagsOptional != 0 && !exact {
+				return property.Name()
 			}
 			continue
 		}
 		if field := lowering.optionalRelationFailure(
 			lowering.checker.GetTypeOfSymbol(inside),
 			lowering.checker.GetTypeOfSymbol(property),
-			relationFieldExpression(bare, property.Name),
+			relationFieldExpression(bare, property.Name()),
 			seen,
 		); field != "" {
-			return property.Name + "." + field
+			return property.Name() + "." + field
 		}
 		if !fresh &&
 			!lowering.checker.IsReadonlySymbol(property) &&
-			property.Flags&ast.SymbolFlagsMethod == 0 &&
-			inside.Flags&ast.SymbolFlagsMethod == 0 {
+			property.Flags()&ast.SymbolFlagsMethod == 0 &&
+			inside.Flags()&ast.SymbolFlagsMethod == 0 {
 			if field := lowering.optionalRelationFailure(
 				lowering.checker.GetTypeOfSymbol(property),
 				lowering.checker.GetTypeOfSymbol(inside),
 				nil,
 				seen,
 			); field != "" {
-				return property.Name + "." + field
+				return property.Name() + "." + field
 			}
 		}
 	}

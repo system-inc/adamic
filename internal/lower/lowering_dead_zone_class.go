@@ -27,10 +27,10 @@ func (lowering *lowering) classDeadZoneGap(node *ast.Node) error {
 	if node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment {
 		symbol = lowering.valueSymbol(node)
 	}
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsClass == 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsClass == 0 {
 		return nil
 	}
-	declaration := symbol.ValueDeclaration
+	declaration := symbol.ValueDeclaration()
 	if declaration == nil ||
 		declaration.Kind != ast.KindClassDeclaration ||
 		declaration.Parent == nil ||

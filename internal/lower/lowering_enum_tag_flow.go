@@ -38,11 +38,11 @@ func (lowering *lowering) enumTagHazardOf(union *checker.Type, field string) enu
 	}
 	for _, member := range union.Types() {
 		for _, property := range lowering.checker.GetPropertiesOfType(member) {
-			if field != "" && property.Name != field {
+			if field != "" && property.Name() != field {
 				continue
 			}
 			tag := lowering.checker.GetTypeOfSymbol(property)
-			if lowering.tagHoldsAnyNumber(tag) && !sharedByEveryMember(lowering.checker, union, property.Name, tag) {
+			if lowering.tagHoldsAnyNumber(tag) && !sharedByEveryMember(lowering.checker, union, property.Name(), tag) {
 				return enumTagOpenHazard
 			}
 		}
@@ -63,13 +63,13 @@ func (lowering *lowering) enumTagWalkHazardOf(union *checker.Type, field string)
 	}
 	for _, member := range union.Types() {
 		for _, property := range lowering.checker.GetPropertiesOfType(member) {
-			if field != "" && property.Name != field {
+			if field != "" && property.Name() != field {
 				continue
 			}
 			tag := lowering.checker.GetTypeOfSymbol(property)
 			if lowering.tagHoldsAnyNumber(tag) &&
-				!sharedByEveryMember(lowering.checker, union, property.Name, tag) &&
-				lowering.enumTagClosedTag(union, member, property.Name, tag) == nil {
+				!sharedByEveryMember(lowering.checker, union, property.Name(), tag) &&
+				lowering.enumTagClosedTag(union, member, property.Name(), tag) == nil {
 				return enumTagOpenHazard
 			}
 		}
@@ -225,7 +225,7 @@ func (lowering *lowering) plainDataLink(link *ast.Node) bool {
 		}
 		property := lowering.checker.GetPropertyOfType(member, access.Name().Text())
 		if property == nil ||
-			property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
+			property.Flags()&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
 			return false
 		}
 	}

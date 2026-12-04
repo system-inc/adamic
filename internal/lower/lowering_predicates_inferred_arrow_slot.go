@@ -116,7 +116,7 @@ func (lowering *lowering) inferredArrowConsumer(call *ast.Node, signature *check
 			(lowering.checker.GetMergedSymbol(
 				lowering.checker.GetTargetSymbol(symbol),
 			) == lowering.checker.GetSymbolOfDeclaration(declaration) ||
-				slices.Contains(symbol.Declarations, declaration) && lowering.declaredByLibrary(symbol)) &&
+				slices.Contains(symbol.Declarations(), declaration) && lowering.declaredByLibrary(symbol)) &&
 			(name == "filter" || name == "find" || name == "every")
 	}
 	consumer, known := inferredArrowTscConsumers[name]
@@ -170,7 +170,7 @@ func (lowering *lowering) inferredArrowFalseUnchanged(call *ast.Node, signature 
 		Antecedent: &ast.FlowNode{Flags: ast.FlowFlagsStart},
 	}
 	narrowed := predicateFlowType(lowering.checker, reference, declared, initial, nil, flow)
-	return checker.Checker_isTypeIdenticalTo(lowering.checker, lowering.concrete(declared), lowering.concrete(narrowed))
+	return checker.CheckerIsTypeIdenticalTo(lowering.checker, lowering.concrete(declared), lowering.concrete(narrowed))
 }
 
 func (lowering *lowering) inferredArrowOperands(node *ast.Node, parameter *ast.Symbol, reach *codeReach) bool {

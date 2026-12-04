@@ -171,7 +171,7 @@ func generatorImplementation(declaration *ast.Node) *ast.Node {
 	if declaration.Kind != ast.KindMethodDeclaration || declaration.Body() != nil || declaration.Symbol() == nil {
 		return nil
 	}
-	for _, candidate := range declaration.Symbol().Declarations {
+	for _, candidate := range declaration.Symbol().Declarations() {
 		if candidate.Kind == ast.KindMethodDeclaration && candidate.Body() != nil && generatorDeclaration(candidate) {
 			return candidate
 		}
@@ -710,14 +710,14 @@ func (lowering *lowering) argumentParameter(node *ast.Node) *ast.Node {
 // the closure graph can't bound to exactly that function stops there, not yet, so this arm, and the
 // void rules' one-read exemption that reads it (steppedSite), fail closed.
 func (lowering *lowering) iterableCallee(symbol *ast.Symbol) *ast.Node {
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		return nil
 	}
 	var implementation *ast.Node
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindFunctionDeclaration ||
 			declaration.Parent == nil ||
-			declaration.Parent != symbol.Declarations[0].Parent {
+			declaration.Parent != symbol.Declarations()[0].Parent {
 			return nil
 		}
 		nested := declaration.Parent.Kind == ast.KindBlock && ast.IsFunctionLike(declaration.Parent.Parent)
@@ -1281,7 +1281,7 @@ func (lowering *lowering) generatorStepped(node *ast.Node) bool {
 			return false
 		}
 		symbol := lowering.symbol(callee)
-		if symbol == nil || len(symbol.Declarations) != 1 || !loweredGenerator(symbol.Declarations[0]) {
+		if symbol == nil || len(symbol.Declarations()) != 1 || !loweredGenerator(symbol.Declarations()[0]) {
 			return false
 		}
 	}

@@ -489,9 +489,9 @@ func (lowering *lowering) declaresNothing(proven *checker.Type) bool {
 // whose bindings the relation rule leaves alone (the library exemption, above).
 func (lowering *lowering) libraryTypeParameter(parameter *checker.Type) bool {
 	symbol := parameter.Symbol()
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	file := ast.GetSourceFileOfNode(symbol.Declarations[0])
+	file := ast.GetSourceFileOfNode(symbol.Declarations()[0])
 	return file != nil && (load.IsLibrary(file) || load.IsPrelude(file))
 }

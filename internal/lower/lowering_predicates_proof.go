@@ -336,7 +336,7 @@ func (lowering *lowering) predicateTagDomainRefusal(
 				if literal := lowering.fieldLiteral(
 					each,
 					field,
-				); literal != nil && checker.Checker_isTypeIdenticalTo(lowering.checker, literal, kind) {
+				); literal != nil && checker.CheckerIsTypeIdenticalTo(lowering.checker, literal, kind) {
 					named = true
 					break
 				}
@@ -631,7 +631,7 @@ func (lowering *lowering) predicateMembership(
 		element := lowering.elementTypeOfArray(arraySource)
 		// An identical element contract is already admitted on the source array.
 		// The overload strengthens only presence, not its element view.
-		if checker.Checker_isTypeIdenticalTo(
+		if checker.CheckerIsTypeIdenticalTo(
 			lowering.checker,
 			lowering.concrete(element),
 			lowering.concrete(lowering.elementTypeOfArray(concreteTarget)),
@@ -670,7 +670,7 @@ func (lowering *lowering) predicateMembership(
 		), ir.Read{Local: matches, Of: ir.Boolean}, nil
 	}
 	if isClassInstance(concreteTarget) && concreteTarget.Symbol() != nil {
-		for _, declaration := range concreteTarget.Symbol().Declarations {
+		for _, declaration := range concreteTarget.Symbol().Declarations() {
 			if declaration.Kind != ast.KindClassDeclaration || len(declaration.TypeParameters()) != 0 {
 				continue
 			}
@@ -857,14 +857,14 @@ func (lowering *lowering) checkedPredicateTargetCause(target *checker.Type) stri
 	required := false
 	for _, part := range base {
 		for _, property := range lowering.checker.GetPropertiesOfType(part) {
-			required = required || property.Flags&ast.SymbolFlagsOptional == 0
+			required = required || property.Flags()&ast.SymbolFlagsOptional == 0
 		}
 	}
 	if !required {
 		return "a checked predicate target whose base has no required field to check"
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(target) {
-		if property.Flags&ast.SymbolFlagsOptional == 0 &&
+		if property.Flags()&ast.SymbolFlagsOptional == 0 &&
 			lowering.untaggedRecord(lowering.checker.GetTypeOfSymbol(property), map[*checker.Type]bool{}) {
 			return checkedPredicateDepthCause
 		}
@@ -898,8 +898,8 @@ func (lowering *lowering) untaggedRecord(subjectType *checker.Type, visited map[
 		}
 		return false
 	}
-	if symbol := subjectType.Symbol(); symbol != nil && len(symbol.Declarations) > 0 {
-		if file := ast.GetSourceFileOfNode(symbol.Declarations[0]); load.IsLibrary(file) || load.IsPrelude(file) {
+	if symbol := subjectType.Symbol(); symbol != nil && len(symbol.Declarations()) > 0 {
+		if file := ast.GetSourceFileOfNode(symbol.Declarations()[0]); load.IsLibrary(file) || load.IsPrelude(file) {
 			return false
 		}
 	}
@@ -972,7 +972,7 @@ func (lowering *lowering) predicateReferenceDirections(
 		}
 		if lowering.predicateNameReads(node, argument) && !predicateWriteOnly(node) && !ast.IsPartOfTypeNode(node) {
 			actual := lowering.checker.GetTypeAtLocation(node)
-			if !checker.Checker_isTypeIdenticalTo(lowering.checker, actual, declared) {
+			if !checker.CheckerIsTypeIdenticalTo(lowering.checker, actual, declared) {
 				if flow := node.FlowNodeData(); flow != nil {
 					candidates := lowering.predicateFlowDirections(
 						flow.FlowNode,
@@ -986,7 +986,7 @@ func (lowering *lowering) predicateReferenceDirections(
 						}
 						without := lowering.predicateFlowWithout(flow.FlowNode, call.AsNode(), node, direction)
 						unclaimed := predicateFlowType(lowering.checker, node, declared, declared, nil, without)
-						if !checker.Checker_isTypeIdenticalTo(lowering.checker, actual, unclaimed) {
+						if !checker.CheckerIsTypeIdenticalTo(lowering.checker, actual, unclaimed) {
 							directions |= direction
 							if direction == predicateFalse && observeFalse != nil {
 								observeFalse(node)
@@ -1028,7 +1028,7 @@ func (lowering *lowering) predicateNameReads(node, argument *ast.Node) bool {
 		return false
 	}
 	value := lowering.checker.GetShorthandAssignmentValueSymbol(parent)
-	if value != nil && value.Flags&ast.SymbolFlagsAlias != 0 {
+	if value != nil && value.Flags()&ast.SymbolFlagsAlias != 0 {
 		value = lowering.checker.GetAliasedSymbol(value)
 	}
 	return value != nil && value == lowering.symbol(argument)
@@ -1171,7 +1171,7 @@ func (lowering *lowering) predicateConditionDirection(node, call *ast.Node, trut
 	}
 	if bare.Kind == ast.KindIdentifier {
 		if symbol := lowering.symbol(bare); symbol != nil {
-			for _, declaration := range symbol.Declarations {
+			for _, declaration := range symbol.Declarations() {
 				if declaration.Kind == ast.KindVariableDeclaration && declaration.Parent.Flags&ast.NodeFlagsConst != 0 {
 					return lowering.predicateConditionDirection(
 						declaration.AsVariableDeclaration().Initializer,
@@ -1299,7 +1299,7 @@ func (lowering *lowering) predicateFlowWithout(
 
 func (lowering *lowering) predicateOverloadOrdinal(implementation, overload *ast.Node) int {
 	ordinal := 0
-	for _, declaration := range lowering.symbol(implementation.Name()).Declarations {
+	for _, declaration := range lowering.symbol(implementation.Name()).Declarations() {
 		if declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() == nil {
 			ordinal++
 			if declaration == overload {
@@ -1316,7 +1316,7 @@ func (lowering *lowering) proveInferredPredicate(function *ast.Node, target *che
 	claim := predicateOfSignature(lowering.checker, lowering.checker.GetSignatureFromDeclaration(function))
 	if claim == nil ||
 		claim.Type() == nil ||
-		!checker.Checker_isTypeIdenticalTo(lowering.checker, claim.Type(), target) {
+		!checker.CheckerIsTypeIdenticalTo(lowering.checker, claim.Type(), target) {
 		return false
 	}
 	index := int(claim.ParameterIndex())

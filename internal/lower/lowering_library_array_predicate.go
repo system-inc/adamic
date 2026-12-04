@@ -39,10 +39,10 @@ func (lowering *lowering) arrayPredicateMember(callee *ast.Node) bool {
 		return false
 	}
 	for _, root := range roots {
-		if len(root.Declarations) == 0 {
+		if len(root.Declarations()) == 0 {
 			return false
 		}
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if file := ast.GetSourceFileOfNode(declaration); !load.IsLibrary(file) && !load.IsPrelude(file) {
 				return false
 			}
@@ -199,10 +199,10 @@ func (lowering *lowering) arrayExcludedArm(proven *checker.Type) bool {
 // proven, which has that property, is no array.
 func (lowering *lowering) requiresPropertyOutside(proven *checker.Type, names map[string]bool) bool {
 	for _, property := range lowering.checker.GetPropertiesOfType(proven) {
-		if property.Flags&ast.SymbolFlagsOptional == 0 &&
-			property.Name != "length" &&
-			!numericPropertyName(property.Name) &&
-			!names[property.Name] {
+		if property.Flags()&ast.SymbolFlagsOptional == 0 &&
+			property.Name() != "length" &&
+			!numericPropertyName(property.Name()) &&
+			!names[property.Name()] {
 			return true
 		}
 	}
@@ -317,10 +317,10 @@ func (lowering *lowering) indexValueAdmitsNoCallable(value *checker.Type, seen m
 // declaration other than the library's or the prelude's merges into the global Function (arrayPredicateMember's test).
 func (lowering *lowering) libraryFunctionType() *checker.Type {
 	symbol := lowering.checker.GetGlobalSymbol("Function", ast.SymbolFlagsType, nil)
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return nil
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if file := ast.GetSourceFileOfNode(declaration); !load.IsLibrary(file) && !load.IsPrelude(file) {
 			return nil
 		}
@@ -415,7 +415,7 @@ func (lowering *lowering) arrayStoredPropertyNames() map[string]bool {
 	index := false
 	add := func(proven *checker.Type) {
 		for _, property := range lowering.checker.GetPropertiesOfType(proven) {
-			names[property.Name] = true
+			names[property.Name()] = true
 		}
 		for _, info := range lowering.checker.GetIndexInfosOfType(proven) {
 			if info.KeyType().Flags() != checker.TypeFlagsNumber {

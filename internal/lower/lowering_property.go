@@ -118,8 +118,8 @@ func (lowering *lowering) property(node *ast.Node) (ir.Expression, error) {
 		}
 	}
 	if read := lowering.checker.GetSymbolAtLocation(node.Name()); read != nil &&
-		len(read.Declarations) > 0 &&
-		read.Declarations[0].Kind == ast.KindMethodDeclaration &&
+		len(read.Declarations()) > 0 &&
+		read.Declarations()[0].Kind == ast.KindMethodDeclaration &&
 		!isCallee(node) {
 		// A method read off its object, not called: JavaScript loses its this (unbound-method,
 		// docs/0.1.md). A plain call never comes here, since callOrMethod lowers it; object?.method()
@@ -328,7 +328,7 @@ func (lowering *lowering) propertyRead(node *ast.Node, lowered ir.Expression, na
 				Class:    lowering.classOf(node),
 				Unset:    true,
 			}
-			property.Absent = lowering.symbol(node).Flags&ast.SymbolFlagsOptional != 0
+			property.Absent = lowering.symbol(node).Flags()&ast.SymbolFlagsOptional != 0
 			if lowering.placeholderOrigin(node) == "" {
 				present, _ := lowering.representation(
 					lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(lowering.symbol(node))),
@@ -567,7 +567,7 @@ func (lowering *lowering) readObjectField(node *ast.Node, written ir.Property) i
 	property := lowering.viewedField(node, written)
 	field := lowering.checker.GetSymbolAtLocation(node.Name())
 	if field != nil {
-		for _, declaration := range field.Declarations {
+		for _, declaration := range field.Declarations() {
 			if declaration.Kind == ast.KindPropertyDeclaration {
 				initializer := declaration.AsPropertyDeclaration().Initializer
 				if lowering.lazyAssertionInitializer(initializer) && !lowering.uninitializedInitializer(initializer) {
@@ -576,7 +576,7 @@ func (lowering *lowering) readObjectField(node *ast.Node, written ir.Property) i
 			}
 		}
 	}
-	if field == nil || field.Flags&ast.SymbolFlagsOptional == 0 {
+	if field == nil || field.Flags()&ast.SymbolFlagsOptional == 0 {
 		return property
 	}
 	property.Absent = true
@@ -632,8 +632,8 @@ func (lowering *lowering) hasOwnPropertyArguments(
 	callee := ast.SkipParentheses(node.AsCallExpression().Expression)
 	symbol := lowering.checker.GetSymbolAtLocation(callee)
 	if symbol == nil ||
-		len(symbol.Declarations) == 0 ||
-		!load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
+		len(symbol.Declarations()) == 0 ||
+		!load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0])) {
 		return nil, false, nil
 	}
 	if len(arguments) != 1 {
@@ -666,8 +666,8 @@ func (lowering *lowering) isLibraryGlobal(written *ast.Node, name string) bool {
 	}
 	symbol := lowering.checker.GetSymbolAtLocation(node)
 	return symbol != nil &&
-		len(symbol.Declarations) > 0 &&
-		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
+		len(symbol.Declarations()) > 0 &&
+		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0]))
 }
 
 // builtin lowers a call that a lowering of its own takes ahead of an ordinary call: a host value's

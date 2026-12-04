@@ -37,18 +37,18 @@ func (lowering *lowering) phantomRefusal(node *ast.Node) error {
 					Fix:   "key the brand member by a name the primitive does not have on its own properties or prototype chain",
 				}
 			}
-			if primitiveMember(primitive.Flags(), field.Name) {
+			if primitiveMember(primitive.Flags(), field.Name()) {
 				return &Refused{
 					Where: lowering.program.Where(node),
-					What:  "a primitive brand member " + field.Name + " that exists on the primitive",
+					What:  "a primitive brand member " + field.Name() + " that exists on the primitive",
 					Fix:   "use a member name the primitive does not have on its own properties or prototype chain",
 				}
 			}
 			if !phantomField(lowering.checker.GetTypeOfSymbol(field)) {
 				return &Refused{
 					Where: lowering.program.Where(node),
-					What:  "a primitive brand member " + field.Name + " whose type is not void",
-					Fix:   "make " + field.Name + " undefined (or void) so the brand is phantom",
+					What:  "a primitive brand member " + field.Name() + " whose type is not void",
+					Fix:   "make " + field.Name() + " undefined (or void) so the brand is phantom",
 				}
 			}
 		}

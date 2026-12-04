@@ -18,7 +18,7 @@ type typeRecord struct {
 }
 
 func constrained(typeChecker *checker.Checker, subjectType *checker.Type) *checker.Type {
-	if bound := checker.Checker_getBaseConstraintOfType(typeChecker, subjectType); bound != nil {
+	if bound := checker.CheckerGetBaseConstraintOfType(typeChecker, subjectType); bound != nil {
 		return bound
 	}
 	return subjectType

@@ -140,7 +140,7 @@ func (lowering *lowering) spreadClassCandidates(modules []*ast.SourceFile) map[*
 		if !isClassInstance(proven) || symbol == nil || libraryDeclared(symbol) {
 			return
 		}
-		candidates[proven] = symbol.Name
+		candidates[proven] = symbol.Name()
 	}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -346,7 +346,7 @@ func (lowering *lowering) spreadViewParts(
 				}
 				var names []string
 				for _, property := range lowering.checker.GetPropertiesOfType(standing) {
-					names = append(names, property.Name)
+					names = append(names, property.Name())
 				}
 				shown := lowering.checker.TypeToString(standing)
 				parts = append(parts, viewPart{names: names, claim: func(name string) string {
@@ -365,8 +365,8 @@ func (lowering *lowering) spreadViewParts(
 		forms := map[string]string{}
 		for _, property := range lowering.checker.GetPropertiesOfType(instantiated) {
 			if form, claimed := copyClaim(property); claimed {
-				names = append(names, property.Name)
-				forms[property.Name] = form
+				names = append(names, property.Name())
+				forms[property.Name()] = form
 			}
 		}
 		armShown := lowering.checker.TypeToString(instantiated)
@@ -421,7 +421,7 @@ func (lowering *lowering) spreadPrototypeMember(
 					kind:   kind,
 					claim:  part.claim(name),
 				}
-				if !slices.Contains(candidate.Symbol().Declarations, holder) {
+				if !slices.Contains(candidate.Symbol().Declarations(), holder) {
 					member.holder = "an anonymous class"
 					if holderName := holder.Name(); holderName != nil {
 						member.holder = holderName.Text()
@@ -452,11 +452,11 @@ func (lowering *lowering) spreadPrototypeMember(
 // leaves out of a spread's type. An intersection's property takes any member's form; a union's members
 // are each judged on their own (spreadViewParts).
 func copyClaim(property *ast.Symbol) (string, bool) {
-	if len(property.Declarations) == 0 {
+	if len(property.Declarations()) == 0 {
 		return "a field", true
 	}
 	field, method, getter, setter := false, false, false, false
-	for _, declaration := range property.Declarations {
+	for _, declaration := range property.Declarations() {
 		switch declaration.Kind {
 		case ast.KindMethodDeclaration, ast.KindGetAccessor, ast.KindSetAccessor:
 			if declaration.Parent != nil && ast.IsClassLike(declaration.Parent) {
@@ -499,7 +499,7 @@ func prototypeHeld(property *ast.Symbol) (*ast.Node, string) {
 	}
 	getter, setter, method := false, false, false
 	var holder *ast.Node
-	for _, declaration := range property.Declarations {
+	for _, declaration := range property.Declarations() {
 		if declaration.Parent == nil || !ast.IsClassLike(declaration.Parent) {
 			continue
 		}

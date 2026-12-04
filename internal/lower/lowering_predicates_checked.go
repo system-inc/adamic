@@ -53,7 +53,7 @@ func (lowering *lowering) checkedPredicateDirections(
 	}
 	source := lowering.checker.GetTypeAtLocation(argument)
 	narrowed := lowering.checkedPredicateFalseType(call, argument, source)
-	if checker.Checker_isTypeIdenticalTo(lowering.checker, source, narrowed) {
+	if checker.CheckerIsTypeIdenticalTo(lowering.checker, source, narrowed) {
 		return directions
 	}
 	// The false side is checked only where a read observes it (#39wtqdj, Adamic's ruling of Nov 11, which
@@ -164,10 +164,10 @@ func (lowering *lowering) checkedPredicateRemainderField(member *checker.Type) b
 		if property == nil {
 			continue
 		}
-		if len(property.Declarations) == 0 {
+		if len(property.Declarations()) == 0 {
 			return false
 		}
-		for _, declaration := range property.Declarations {
+		for _, declaration := range property.Declarations() {
 			if declaration.Kind != ast.KindPropertySignature && declaration.Kind != ast.KindPropertyDeclaration {
 				return false
 			}
@@ -478,7 +478,7 @@ func (lowering *lowering) checkedPredicateInferredReference(identifier *ast.Node
 	if identifier.Parent.Kind == ast.KindShorthandPropertyAssignment {
 		// A shorthand field's name is the field; the value it stores is the function.
 		referenced = lowering.checker.GetShorthandAssignmentValueSymbol(identifier.Parent)
-		if referenced != nil && referenced.Flags&ast.SymbolFlagsAlias != 0 {
+		if referenced != nil && referenced.Flags()&ast.SymbolFlagsAlias != 0 {
 			referenced = lowering.checker.GetAliasedSymbol(referenced)
 		}
 		if referenced == symbol {
@@ -622,7 +622,7 @@ func (lowering *lowering) checkedPredicateTagDomainSeen(
 				continue
 			}
 			from, to := lowering.elementTypeOfArray(member), lowering.elementTypeOfArray(concreteTarget)
-			if !checker.Checker_isTypeIdenticalTo(lowering.checker, from, to) &&
+			if !checker.CheckerIsTypeIdenticalTo(lowering.checker, from, to) &&
 				!lowering.checkedPredicateTagDomainSeen(from, to, positive, seen) {
 				return false
 			}
@@ -724,8 +724,8 @@ func (lowering *lowering) directPredicateCallee(callee, declaration *ast.Node) b
 	case ast.KindPropertyAccessExpression:
 		object := lowering.symbol(ast.SkipParentheses(unwrapped.Expression()))
 		if object == nil ||
-			object.Flags&ast.SymbolFlagsModule == 0 ||
-			object.Flags&(ast.SymbolFlagsValue & ^ast.SymbolFlagsModule) != 0 {
+			object.Flags()&ast.SymbolFlagsModule == 0 ||
+			object.Flags()&(ast.SymbolFlagsValue & ^ast.SymbolFlagsModule) != 0 {
 			return false
 		}
 	default:
@@ -982,7 +982,7 @@ func (lowering *lowering) checkedAssertionDropsNullish(source, target *checker.T
 	present := filterUnionView(lowering.checker, concreteSource, func(member *checker.Type) bool {
 		return member.Flags() != checker.TypeFlagsUndefined && member.Flags() != checker.TypeFlagsNull
 	})
-	return present != concreteSource && checker.Checker_isTypeIdenticalTo(lowering.checker, present, concreteTarget)
+	return present != concreteSource && checker.CheckerIsTypeIdenticalTo(lowering.checker, present, concreteTarget)
 }
 
 // checkedPredicateCheck is the one check a checked predicate's claim gets, wherever it's checked: at
@@ -1124,7 +1124,7 @@ func (lowering *lowering) checkedPredicateForwarder(
 ) ([]ir.Statement, bool, error) {
 	var declaration *ast.Node
 	if symbol != nil {
-		for _, candidate := range symbol.Declarations {
+		for _, candidate := range symbol.Declarations() {
 			if candidate.Body() != nil && lowering.checkedPredicateDeclaration(candidate) {
 				declaration = candidate
 			}

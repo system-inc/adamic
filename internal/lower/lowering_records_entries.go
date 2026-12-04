@@ -19,7 +19,7 @@ func (lowering *lowering) enumerationRecordStorageType(subjectType *checker.Type
 		return false
 	}
 	for _, property := range properties {
-		if property.Flags&ast.SymbolFlagsOptional != 0 || lowering.checker.GetTypeOfSymbol(
+		if property.Flags()&ast.SymbolFlagsOptional != 0 || lowering.checker.GetTypeOfSymbol(
 			property,
 		).Flags()&(checker.TypeFlagsNumberLike|checker.TypeFlagsStringLike|checker.TypeFlagsBooleanLike) == 0 {
 			return false

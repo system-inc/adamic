@@ -111,10 +111,10 @@ func (graph *expansiveGraph) generic(name *ast.Node) *ast.Node {
 		return nil
 	}
 	symbol := graph.lowering.symbol(identifier)
-	if symbol == nil || symbol.Flags&(ast.SymbolFlagsInterface|ast.SymbolFlagsClass|ast.SymbolFlagsTypeAlias) == 0 {
+	if symbol == nil || symbol.Flags()&(ast.SymbolFlagsInterface|ast.SymbolFlagsClass|ast.SymbolFlagsTypeAlias) == 0 {
 		return nil
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		switch declaration.Kind {
 		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression,
 			ast.KindTypeAliasDeclaration:
@@ -152,10 +152,10 @@ func (graph *expansiveGraph) parameter(reference *ast.Node) (expansiveParameter,
 		return expansiveParameter{}, false
 	}
 	symbol := graph.lowering.symbol(name)
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsTypeParameter == 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsTypeParameter == 0 {
 		return expansiveParameter{}, false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindTypeParameter || declaration.Parent == nil {
 			continue
 		}

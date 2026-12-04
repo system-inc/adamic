@@ -125,7 +125,7 @@ func (finder *scanCycleFinder) scalarShapeKey(proven *checker.Type, where *ast.N
 			return "", false
 		}
 		field := fields[index]
-		if field.Name != property.Name().Text() {
+		if field.Name() != property.Name().Text() {
 			return "", false
 		}
 		value := finder.lowering.checker.GetTypeOfSymbol(field)
@@ -139,10 +139,10 @@ func (finder *scanCycleFinder) scalarShapeKey(proven *checker.Type, where *ast.N
 				checker.TypeFlagsUndefined) != 0 {
 			return "", false
 		}
-		key.WriteString(strconv.Itoa(len(field.Name)))
+		key.WriteString(strconv.Itoa(len(field.Name())))
 		key.WriteByte(':')
-		key.WriteString(field.Name)
-		fmt.Fprintf(&key, ":%p:%d:%t;", value, field.Flags, finder.lowering.checker.IsReadonlySymbol(field))
+		key.WriteString(field.Name())
+		fmt.Fprintf(&key, ":%p:%d:%t;", value, field.Flags(), finder.lowering.checker.IsReadonlySymbol(field))
 	}
 	return key.String(), true
 }
@@ -218,9 +218,9 @@ func (finder *scanCycleFinder) template(proven *checker.Type) bool {
 func (finder *scanCycleFinder) fields(proven *checker.Type) []*ast.Symbol {
 	fields := []*ast.Symbol{}
 	for _, property := range finder.lowering.checker.GetPropertiesOfType(proven) {
-		if (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&
+		if (property.Flags()&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&
 			!accessorSymbol(property) &&
-			!(finder.lowering.isStaticType(proven) && property.Name == "prototype") {
+			!(finder.lowering.isStaticType(proven) && property.Name() == "prototype") {
 			fields = append(fields, property)
 		}
 	}
@@ -365,13 +365,13 @@ func (finder *scanCycleFinder) slotsOf(holder *checker.Type) error {
 			if finder.weak(proven) || !finder.reaches(proven, cycleNode{proven: holder}) {
 				continue
 			}
-			write := finder.unproven(fresh.WriteField, holder, field.Name)
+			write := finder.unproven(fresh.WriteField, holder, field.Name())
 			if write == nil {
 				continue
 			}
 			where := finder.where[holder]
-			if len(field.Declarations) > 0 {
-				where = field.Declarations[0]
+			if len(field.Declarations()) > 0 {
+				where = field.Declarations()[0]
 			}
 			target := lowering.checker.TypeToString(proven)
 			kind, orReadonly := "a mutable field", "; or make it readonly"
@@ -1120,7 +1120,7 @@ func (finder *scanCycleFinder) graphFlows() {
 		}
 		if name != "" {
 			for _, field := range finder.fields(holder) {
-				if finder.lowering.cycleFieldMatches(holder, field.Name, name) {
+				if finder.lowering.cycleFieldMatches(holder, field.Name(), name) {
 					return graphType(finder.lowering.checker.GetTypeOfSymbol(field))
 				}
 			}
@@ -1159,7 +1159,7 @@ func (finder *scanCycleFinder) graphFlows() {
 		case ir.ObjectLiteral:
 			for _, field := range finder.fields(proven) {
 				for _, initializer := range value.Fields {
-					if finder.lowering.cycleFieldMatches(proven, field.Name, initializer.Name) {
+					if finder.lowering.cycleFieldMatches(proven, field.Name(), initializer.Name) {
 						members(initializer.Value, finder.lowering.checker.GetTypeOfSymbol(field))
 					}
 				}

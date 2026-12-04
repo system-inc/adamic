@@ -76,10 +76,10 @@ func (lowering *lowering) entriesLiteralOrigin(written *ast.Node, depth int) *as
 		return nil
 	}
 	symbol := lowering.symbol(node)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return nil
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindVariableDeclaration || declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 		return nil
 	}
@@ -506,7 +506,7 @@ func (lowering *lowering) recordEmptyObject() *checker.Type {
 	if symbol == nil {
 		return nil
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindTypeAliasDeclaration ||
 			declaration.Type() == nil ||
 			declaration.Type().Kind != ast.KindIntersectionType {

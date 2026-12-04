@@ -72,11 +72,11 @@ func (lowering *lowering) hostMemberValueHeld(node *ast.Node, seen map[*ast.Symb
 		return false
 	}
 	symbol := lowering.symbol(unwrapped)
-	if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
+	if symbol == nil || seen[symbol] || len(symbol.Declarations()) != 1 {
 		return false
 	}
 	seen[symbol] = true
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindVariableDeclaration ||
 		declaration.Parent == nil ||
 		declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||
@@ -124,7 +124,7 @@ func (lowering *lowering) hostMemberValueCallThrough(node *ast.Node) (ir.Express
 	}
 	parameters := signatures[0].Parameters()
 	for _, parameter := range parameters {
-		for _, declaration := range parameter.Declarations {
+		for _, declaration := range parameter.Declarations() {
 			if declaration.Kind == ast.KindParameter && declaration.AsParameterDeclaration().DotDotDotToken != nil {
 				return nil, true, lowering.notYet(
 					node,

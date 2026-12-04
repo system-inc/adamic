@@ -237,15 +237,13 @@ func (flow *constructorSuperFlow) switchCases(node *ast.Node, state uint8) (uint
 	fallback, fallthroughState := false, uint8(0)
 	clauses := switched.CaseBlock.AsCaseBlock().Clauses.Nodes
 	for _, clause := range clauses {
-		branch := clause.AsCaseOrDefaultClause()
 		if clause.Kind == ast.KindDefaultClause {
 			fallback = true
-		}
-		if readsError := flow.reads(branch.Expression, state); readsError != nil {
+		} else if readsError := flow.reads(clause.AsCaseClause().Expression, state); readsError != nil {
 			flow.breaks = flow.breaks[:len(flow.breaks)-1]
 			return 0, readsError
 		}
-		normal, listError := flow.list(branch.Statements.Nodes, state|fallthroughState)
+		normal, listError := flow.list(clause.CaseOrDefaultClauseData().Statements.Nodes, state|fallthroughState)
 		if listError != nil {
 			flow.breaks = flow.breaks[:len(flow.breaks)-1]
 			return 0, listError

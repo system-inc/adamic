@@ -32,7 +32,7 @@ func (lowering *lowering) untaggedPredicateMembership(
 	var fields []ir.Statement
 	var matches ir.Read
 	for _, property := range properties {
-		if property.Flags&ast.SymbolFlagsOptional != 0 {
+		if property.Flags()&ast.SymbolFlagsOptional != 0 {
 			continue
 		}
 		of := lowering.concrete(lowering.checker.GetTypeOfSymbol(property))
@@ -43,7 +43,7 @@ func (lowering *lowering) untaggedPredicateMembership(
 			matches = ir.Read{Local: local("predicate_object_matches", ir.Boolean), Of: ir.Boolean}
 		}
 		field := ir.Read{Local: local("predicate_field", ir.Union), Of: ir.Union}
-		read := ir.DynamicProperty{Object: object, Name: property.Name}
+		read := ir.DynamicProperty{Object: object, Name: property.Name()}
 		test, untaggedPredicateFieldTestError := lowering.untaggedPredicateFieldTest(node, field, of, target)
 		if untaggedPredicateFieldTestError != nil {
 			return nil, nil, untaggedPredicateFieldTestError
@@ -54,7 +54,7 @@ func (lowering *lowering) untaggedPredicateMembership(
 		}})
 	}
 	for _, property := range properties {
-		if property.Flags&ast.SymbolFlagsOptional == 0 &&
+		if property.Flags()&ast.SymbolFlagsOptional == 0 &&
 			lowering.predicateFieldHasMethods(lowering.checker.GetTypeOfSymbol(property), map[*checker.Type]bool{}) {
 			if deep {
 				return nil, nil, lowering.notYet(
@@ -109,7 +109,7 @@ func (lowering *lowering) predicateFieldHasMethods(field *checker.Type, visited 
 	}
 	return lowering.callableViewContract(concrete) ||
 		slices.ContainsFunc(lowering.checker.GetPropertiesOfType(concrete), func(property *ast.Symbol) bool {
-			return property.Flags&ast.SymbolFlagsMethod != 0
+			return property.Flags()&ast.SymbolFlagsMethod != 0
 		})
 }
 

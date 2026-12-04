@@ -50,7 +50,7 @@ func (lowering *lowering) classBaseDeclaration(symbol *ast.Symbol) *ast.Node {
 		return nil
 	}
 	var class *ast.Node
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		switch declaration.Kind {
 		case ast.KindClassDeclaration:
 			if class != nil {
@@ -62,7 +62,7 @@ func (lowering *lowering) classBaseDeclaration(symbol *ast.Symbol) *ast.Node {
 			return nil
 		}
 	}
-	if class != nil && (len(symbol.Declarations) == 1 ||
+	if class != nil && (len(symbol.Declarations()) == 1 ||
 		strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(class)), ".ts")) {
 		return class
 	}
@@ -112,7 +112,7 @@ func (lowering *lowering) checkMemberOverrides(
 		if symbol == nil {
 			return lowering.notYet(member, "a class member without a resolved property identity")
 		}
-		key := symbol.Name
+		key := symbol.Name()
 		inherited := lowering.checker.GetPropertyOfType(base, key)
 		if inherited == nil {
 			continue
@@ -125,7 +125,7 @@ func (lowering *lowering) checkMemberOverrides(
 		refuse := func(what, fix string) error {
 			return &Refused{Where: lowering.program.Where(member), What: what, Fix: fix}
 		}
-		if (member.Kind == ast.KindMethodDeclaration) != (inherited.Flags&ast.SymbolFlagsMethod != 0) {
+		if (member.Kind == ast.KindMethodDeclaration) != (inherited.Flags()&ast.SymbolFlagsMethod != 0) {
 			return refuse(
 				"an inherited method replaced by a field, or a field replaced by a method",
 				"keep the inherited member kind; use a different name for the new member",
@@ -142,13 +142,13 @@ func (lowering *lowering) checkMemberOverrides(
 			for _, candidate := range declaration.Members() {
 				if candidate.Name() != nil &&
 					lowering.checker.GetSymbolOfDeclaration(candidate) != nil &&
-					lowering.checker.GetSymbolOfDeclaration(candidate).Name == key &&
+					lowering.checker.GetSymbolOfDeclaration(candidate).Name() == key &&
 					ast.HasSyntacticModifier(candidate, ast.ModifierFlagsStatic) == static {
 					ownGet = ownGet || candidate.Kind == ast.KindGetAccessor
 					ownSet = ownSet || candidate.Kind == ast.KindSetAccessor
 				}
 			}
-			for _, candidate := range inherited.Declarations {
+			for _, candidate := range inherited.Declarations() {
 				baseGet = baseGet || candidate.Kind == ast.KindGetAccessor
 				baseSet = baseSet || candidate.Kind == ast.KindSetAccessor
 			}
@@ -159,7 +159,7 @@ func (lowering *lowering) checkMemberOverrides(
 				)
 			}
 			if member.Kind == ast.KindSetAccessor {
-				for _, candidate := range inherited.Declarations {
+				for _, candidate := range inherited.Declarations() {
 					if candidate.Kind != ast.KindSetAccessor {
 						continue
 					}
@@ -247,7 +247,7 @@ func (lowering *lowering) checkMemberOverrides(
 			overrideForm, knownOverride := lowering.overrideParameterRepresentation(next.Parameters()[index])
 			if checkAbi && (!knownBase || !knownOverride || baseForm != overrideForm) {
 				return lowering.notYet(member, "an override with a different native representation for parameter "+
-					strconv.Quote(next.Parameters()[index].Name)+
+					strconv.Quote(next.Parameters()[index].Name())+
 					"; keep the base method's parameter form")
 			}
 			if !lowering.classAssignable(accepts, override) ||
@@ -286,10 +286,10 @@ func (lowering *lowering) checkMemberOverrides(
 // refuse an override that narrows a Union base. A compatible override of a
 // never base still stops at the base method's parameter storage check.
 func (lowering *lowering) overrideParameterRepresentation(parameter *ast.Symbol) (ir.Type, bool) {
-	if len(parameter.Declarations) != 1 || parameter.Declarations[0].Kind != ast.KindParameter {
+	if len(parameter.Declarations()) != 1 || parameter.Declarations()[0].Kind != ast.KindParameter {
 		return 0, false
 	}
-	declaration := parameter.Declarations[0]
+	declaration := parameter.Declarations()[0]
 	declared := declaration.AsParameterDeclaration()
 	if declared.DotDotDotToken != nil {
 		return 0, false
@@ -876,7 +876,7 @@ func (lowering *lowering) initializerReads(node *ast.Node, available map[string]
 						symbol = lowering.checker.GetPropertyOfType(lowering.classType, child.Name().Text())
 					}
 					if symbol != nil {
-						for _, member := range symbol.Declarations {
+						for _, member := range symbol.Declarations() {
 							step := child.Name().Text()
 							if member.Parent != nil && member.Parent.Name() != nil {
 								step = member.Parent.Name().Text() + "." + step
@@ -999,8 +999,8 @@ func (lowering *lowering) nominalMismatch(from, to *checker.Type, seen map[[2]*c
 	}
 	if isClassInstance(resolvedTo) {
 		if symbol := resolvedTo.Symbol(); symbol != nil &&
-			len(symbol.Declarations) > 0 &&
-			load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
+			len(symbol.Declarations()) > 0 &&
+			load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations()[0])) {
 			return nil
 		}
 		if !lowering.nominalAncestor(resolvedFrom, resolvedTo, seen) {
@@ -1062,10 +1062,10 @@ func (lowering *lowering) nominalMismatch(from, to *checker.Type, seen map[[2]*c
 		return nil
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(resolvedTo) {
-		if property.Flags&ast.SymbolFlagsMethod != 0 {
+		if property.Flags()&ast.SymbolFlagsMethod != 0 {
 			continue
 		}
-		inside := lowering.checker.GetPropertyOfType(resolvedFrom, property.Name)
+		inside := lowering.checker.GetPropertyOfType(resolvedFrom, property.Name())
 		if inside == nil {
 			continue
 		}
@@ -1142,26 +1142,26 @@ func (lowering *lowering) cycleFieldMatches(holder *checker.Type, field, written
 		return true
 	}
 	property := lowering.checker.GetPropertyOfType(holder, field)
-	if property == nil || len(property.Declarations) != 1 {
+	if property == nil || len(property.Declarations()) != 1 {
 		return false
 	}
-	name := property.Declarations[0].Name()
+	name := property.Declarations()[0].Name()
 	if name == nil || name.Kind != ast.KindPrivateIdentifier {
 		return false
 	}
-	if class := property.Declarations[0].Parent; class != nil && class.Kind == ast.KindClassDeclaration {
+	if class := property.Declarations()[0].Parent; class != nil && class.Kind == ast.KindClassDeclaration {
 		return written == lowering.privateName(name.Text(), class)
 	}
 	return written == name.Text()
 }
 
 func (lowering *lowering) cycleFieldName(field *ast.Symbol) string {
-	if len(field.Declarations) == 1 {
-		if name := field.Declarations[0].Name(); name != nil && name.Kind == ast.KindPrivateIdentifier {
+	if len(field.Declarations()) == 1 {
+		if name := field.Declarations()[0].Name(); name != nil && name.Kind == ast.KindPrivateIdentifier {
 			return name.Text()
 		}
 	}
-	return field.Name
+	return field.Name()
 }
 
 // All monomorphizations of a source class have one erased identity. An identity-only

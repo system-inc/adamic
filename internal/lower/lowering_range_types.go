@@ -137,10 +137,10 @@ func (lowering *lowering) rangeShapeAsked(proven *checker.Type) bool {
 		return false
 	}
 	for _, property := range properties {
-		if property.Name != "pos" && property.Name != "end" {
+		if property.Name() != "pos" && property.Name() != "end" {
 			return false
 		}
-		if property.Flags&ast.SymbolFlagsProperty == 0 || property.Flags&ast.SymbolFlagsOptional != 0 {
+		if property.Flags()&ast.SymbolFlagsProperty == 0 || property.Flags()&ast.SymbolFlagsOptional != 0 {
 			return false
 		}
 		if lowering.checker.GetTypeOfSymbol(property).Flags() != checker.TypeFlagsNumber {

@@ -254,7 +254,7 @@ func (lowering *lowering) pairGraphTypes(node, receiver *ast.Node) []int {
 // mapPairType is the tuple a Map's or a Set's entries() gives, [K, V] as the checker names it (the
 // element of its iterator's type), or nil.
 func (lowering *lowering) mapPairType(mapType *checker.Type) *checker.Type {
-	apparent := checker.Checker_getApparentType(lowering.checker, lowering.concrete(mapType))
+	apparent := checker.CheckerGetApparentType(lowering.checker, lowering.concrete(mapType))
 	entries := lowering.checker.GetPropertyOfType(apparent, "entries")
 	if entries == nil {
 		return nil
@@ -629,7 +629,7 @@ func (lowering *lowering) destructureFrom(
 				return nil, destructuredFieldError
 			}
 			fieldType = lowering.checker.GetTypeOfSymbol(property)
-			absent = property.Flags&ast.SymbolFlagsOptional != 0
+			absent = property.Flags()&ast.SymbolFlagsOptional != 0
 			fieldSymbol = property
 		}
 		var fallback ir.Expression
@@ -761,7 +761,7 @@ func (lowering *lowering) destructuredField(
 	if lowering.inheritedLibrarySymbol(property) && !ownResultField {
 		return nil, lowering.prototypeRead(where, field)
 	}
-	if property.Flags&ast.SymbolFlagsMethod != 0 {
+	if property.Flags()&ast.SymbolFlagsMethod != 0 {
 		// Ruling 16 B and Language's provider conditions preserve the detach and
 		// bind premises in rulings.md:122 and :123. A proven slot is already a
 		// closure, even when an unrelated compatible allocation owns a method.
@@ -782,7 +782,7 @@ func (lowering *lowering) destructuredField(
 		}
 	}
 	for _, root := range lowering.checker.GetRootSymbols(property) {
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if load.IsLibrary(ast.GetSourceFileOfNode(declaration)) && !ownResultField {
 				return nil, lowering.notYet(
 					where,

@@ -21,7 +21,7 @@ func (lowering *lowering) mergedClass(node *ast.Node) *ast.Node {
 	}
 	var class *ast.Node
 	merged := false
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindClassDeclaration {
 			class = declaration
 		}
@@ -39,7 +39,7 @@ func (lowering *lowering) mergedClass(node *ast.Node) *ast.Node {
 // initialization proof. declare and ! provide no such proof. Parameter properties
 // and implemented accessors/methods are actual class members, including inherited ones.
 func initializedClassMember(field *ast.Symbol) bool {
-	for _, declaration := range field.Declarations {
+	for _, declaration := range field.Declarations() {
 		parent := declaration.Parent
 		if parent == nil {
 			continue
@@ -133,20 +133,20 @@ func (lowering *lowering) classSlot(class *checker.Type, name string) classMembe
 	if symbol == nil {
 		return classMemberSlot{}
 	}
-	for _, declaration := range field.Declarations {
+	for _, declaration := range field.Declarations() {
 		owner := declaration.Parent
 		if declaration.Kind == ast.KindParameter && parameterProperty(declaration) {
-			if owner != nil && slices.Contains(symbol.Declarations, owner.Parent) {
+			if owner != nil && slices.Contains(symbol.Declarations(), owner.Parent) {
 				return classMemberSlot{holds: true, declared: true}
 			}
 			continue
 		}
-		if owner != nil && slices.Contains(symbol.Declarations, owner) &&
+		if owner != nil && slices.Contains(symbol.Declarations(), owner) &&
 			(owner.Kind == ast.KindClassDeclaration || owner.Kind == ast.KindClassExpression) {
 			return classMemberSlot{holds: declaration.Kind == ast.KindPropertyDeclaration, declared: true}
 		}
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindClassDeclaration && declaration.Kind != ast.KindClassExpression {
 			continue
 		}
@@ -161,7 +161,7 @@ func (lowering *lowering) classSlot(class *checker.Type, name string) classMembe
 			}
 		}
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindClassDeclaration {
 			continue
 		}
@@ -186,10 +186,10 @@ func (lowering *lowering) reserveMergedFields(declaration *ast.Node, fields []ir
 	}
 	reserved := fields
 	for _, field := range lowering.checker.GetPropertiesOfType(lowering.classType) {
-		if slices.ContainsFunc(reserved, func(slot ir.Field) bool { return slot.Name == field.Name }) {
+		if slices.ContainsFunc(reserved, func(slot ir.Field) bool { return slot.Name == field.Name() }) {
 			continue
 		}
-		slot := lowering.classSlot(lowering.classType, field.Name)
+		slot := lowering.classSlot(lowering.classType, field.Name())
 		if slot.merge != declaration {
 			continue
 		}
@@ -201,14 +201,14 @@ func (lowering *lowering) reserveMergedFields(declaration *ast.Node, fields []ir
 			if lowering.missingMergedSlots[class] == nil {
 				lowering.missingMergedSlots[class] = map[string]string{}
 			}
-			lowering.missingMergedSlots[class][field.Name] = missingMergedSlot(declaration, field.Name, slot.known)
+			lowering.missingMergedSlots[class][field.Name()] = missingMergedSlot(declaration, field.Name(), slot.known)
 			continue
 		}
 		value := zeroValue(slot.of)
 		if slot.of.IsReference() {
 			value = ir.Undefined{Of: slot.of}
 		}
-		reserved = append(reserved, ir.Field{Name: field.Name, Value: value, Absent: true, Uninitialized: true})
+		reserved = append(reserved, ir.Field{Name: field.Name(), Value: value, Absent: true, Uninitialized: true})
 	}
 	return reserved
 }
@@ -235,7 +235,7 @@ func (lowering *lowering) mergedFieldAccess(receiver *ast.Node, field *ast.Symbo
 	if receiver != nil && field != nil {
 		class := lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(receiver))
 		if isClassInstance(class) {
-			if slot := lowering.classSlot(class, field.Name); slot.merge != nil {
+			if slot := lowering.classSlot(class, field.Name()); slot.merge != nil {
 				return slot
 			}
 		}
@@ -243,7 +243,7 @@ func (lowering *lowering) mergedFieldAccess(receiver *ast.Node, field *ast.Symbo
 	if field == nil || initializedClassMember(field) {
 		return classMemberSlot{}
 	}
-	for _, declaration := range field.Declarations {
+	for _, declaration := range field.Declarations() {
 		if declaration.Parent != nil && declaration.Parent.Kind == ast.KindInterfaceDeclaration {
 			if class := lowering.mergedClass(declaration.Parent); class != nil {
 				return classMemberSlot{holds: true, merge: class}
@@ -281,19 +281,19 @@ func (lowering *lowering) mergedFieldRead(node *ast.Node) error {
 		return nil
 	}
 	if !slot.holds && !slot.known {
-		return lowering.notYet(node, missingMergedSlot(slot.merge, field.Name, false))
+		return lowering.notYet(node, missingMergedSlot(slot.merge, field.Name(), false))
 	}
 	// A merged member that could point onward has no slot either (mergedLeaf), but a refusal that names its
 	// own fix (a callable contract) still answers first, so the stop below is only what's left.
-	if field.Flags&ast.SymbolFlagsOptional != 0 {
+	if field.Flags()&ast.SymbolFlagsOptional != 0 {
 		if !slot.holds {
-			return lowering.notYet(node, missingMergedSlot(slot.merge, field.Name, true))
+			return lowering.notYet(node, missingMergedSlot(slot.merge, field.Name(), true))
 		}
 		return nil
 	}
 	if contractError := lowering.mergedRequiredContract(node, field); contractError != nil || !slot.holds {
 		if contractError == nil {
-			contractError = lowering.notYet(node, missingMergedSlot(slot.merge, field.Name, true))
+			contractError = lowering.notYet(node, missingMergedSlot(slot.merge, field.Name(), true))
 		}
 		return contractError
 	}
@@ -319,7 +319,7 @@ func (lowering *lowering) mergedRequiredContract(node *ast.Node, field *ast.Symb
 		return strictViewContractError
 	}
 	// A bare name has no view and no source, so it keeps the record guard's stop.
-	lowering.markCheckedField(field.Name, field.Name, false)
+	lowering.markCheckedField(field.Name(), field.Name(), false)
 	return nil
 }
 
@@ -353,7 +353,7 @@ func (lowering *lowering) mergedComputedRead(node *ast.Node) (ir.Expression, boo
 	}
 	return ir.Property{
 		Object:             object,
-		Name:               field.Name,
+		Name:               field.Name(),
 		Of:                 of,
 		Optional:           lowering.questionDot(node),
 		View:               mergedFieldView(node, class),

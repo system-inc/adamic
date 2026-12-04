@@ -231,7 +231,7 @@ func (lowering *lowering) objectCallArguments(
 			}
 			for _, field := range lowering.checker.GetPropertiesOfType(lowering.checker.GetTypeAtLocation(written[0])) {
 				of, known := lowering.representation(lowering.checker.GetTypeOfSymbol(field))
-				if !known || of != call.Element || field.Flags&ast.SymbolFlagsOptional != 0 {
+				if !known || of != call.Element || field.Flags()&ast.SymbolFlagsOptional != 0 {
 					return refused(
 						"every present field must have tsc's result element representation; optional or heterogeneous fields cannot be read soundly",
 					)
@@ -272,7 +272,7 @@ func (lowering *lowering) objectCallArguments(
 				}
 				source := lowering.checker.GetTypeAtLocation(argument)
 				for _, field := range lowering.checker.GetPropertiesOfType(source) {
-					into := lowering.checker.GetPropertyOfType(target, field.Name)
+					into := lowering.checker.GetPropertyOfType(target, field.Name())
 					if into == nil {
 						return nil, true, lowering.notYet(
 							argument,
@@ -350,10 +350,10 @@ func (lowering *lowering) exactObject(node *ast.Node, depth int) bool {
 		return false
 	}
 	symbol := lowering.symbol(unwrapped)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return false
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindVariableDeclaration {
 		return false
 	}
@@ -599,7 +599,7 @@ func (lowering *lowering) objectIntersectionFields(proven *checker.Type) (ir.Typ
 			if plain, plainKnown := lowering.representation(fieldType); held == ir.MaybeBoolean &&
 				plainKnown &&
 				plain == ir.MaybeBoolean &&
-				lowering.intersectionMembersHoldMaybeBoolean(proven, field.Name) {
+				lowering.intersectionMembersHoldMaybeBoolean(proven, field.Name()) {
 				continue
 			}
 			kind := "of a type with no representation"
@@ -612,11 +612,11 @@ func (lowering *lowering) objectIntersectionFields(proven *checker.Type) (ir.Typ
 				kind = "a weak reference"
 			default:
 				if _, _, reason := lowering.representationReason(fieldType); reason != "" {
-					return 0, false, "an intersection whose field " + field.Name + " has no representation: " + reason
+					return 0, false, "an intersection whose field " + field.Name() + " has no representation: " + reason
 				}
 			}
 			return 0, false, "an intersection whose field " +
-				field.Name +
+				field.Name() +
 				" is " +
 				kind +
 				", which its record storage doesn't hold"

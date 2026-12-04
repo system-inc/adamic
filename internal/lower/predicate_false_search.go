@@ -138,5 +138,5 @@ func (search *predicateFalseSearch) narrows(flow *ast.FlowNode, call *ast.Node) 
 		nil,
 		flow,
 	)
-	return !checker.Checker_isTypeIdenticalTo(search.flow.lowering.checker, before, after)
+	return !checker.CheckerIsTypeIdenticalTo(search.flow.lowering.checker, before, after)
 }

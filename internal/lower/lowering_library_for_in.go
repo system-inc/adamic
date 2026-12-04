@@ -137,7 +137,7 @@ func (lowering *lowering) plainEnumerableObject(written *ast.Node, visiting map[
 			case ast.KindSpreadAssignment:
 				source := property.AsSpreadAssignment().Expression
 				for _, field := range lowering.checker.GetPropertiesOfType(lowering.checker.GetTypeAtLocation(source)) {
-					if field.Flags&ast.SymbolFlagsOptional != 0 {
+					if field.Flags()&ast.SymbolFlagsOptional != 0 {
 						return false
 					}
 				}
@@ -171,15 +171,15 @@ func (lowering *lowering) plainEnumerableObject(written *ast.Node, visiting map[
 	}
 	// Optional structural fields can be absent in the runtime shape; writing them would add keys.
 	for _, field := range lowering.checker.GetPropertiesOfType(lowering.checker.GetTypeAtLocation(node)) {
-		if field.Flags&ast.SymbolFlagsOptional != 0 {
+		if field.Flags()&ast.SymbolFlagsOptional != 0 {
 			return false
 		}
 	}
 	symbol := lowering.symbol(node)
-	if symbol == nil || visiting[symbol] || len(symbol.Declarations) != 1 {
+	if symbol == nil || visiting[symbol] || len(symbol.Declarations()) != 1 {
 		return false
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindVariableDeclaration || declaration.AsVariableDeclaration().Initializer == nil {
 		return false
 	}

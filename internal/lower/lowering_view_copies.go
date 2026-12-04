@@ -66,7 +66,7 @@ func (lowering *lowering) checkViewCopies() error {
 		for _, property := range lowering.checker.GetPropertiesOfType(
 			lowering.checker.GetNonNullableType(copied.copied),
 		) {
-			named = named || names[property.Name]
+			named = named || names[property.Name()]
 		}
 		if !named {
 			continue

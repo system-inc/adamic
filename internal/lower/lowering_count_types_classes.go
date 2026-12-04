@@ -298,7 +298,7 @@ func countTypeClasses(
 		shape := countTypeShape(typeChecker, proven)
 		class := -1
 		for _, held := range buckets[shape] {
-			if checker.Checker_isTypeIdenticalTo(typeChecker, representatives[held], proven) {
+			if checker.CheckerIsTypeIdenticalTo(typeChecker, representatives[held], proven) {
 				class = held
 				break
 			}
@@ -380,7 +380,7 @@ func countTypeShape(typeChecker *checker.Checker, proven *checker.Type) string {
 		key.number(int64(objectFlags & (checker.ObjectFlagsIsGenericTypeComputed - 1) &^ countTypeCacheFlags))
 	}
 	if symbol := proven.Symbol(); symbol != nil {
-		key.number(int64(symbol.Flags))
+		key.number(int64(symbol.Flags()))
 	} else {
 		key.mark('-')
 	}
@@ -413,9 +413,9 @@ func countTypeShape(typeChecker *checker.Checker, proven *checker.Type) string {
 		for _, property := range typeChecker.GetPropertiesOfType(proven) {
 			// The type first: working it out can set a check flag the key reads (HasNeverType) (#mh5kdde).
 			propertyType := typeChecker.GetTypeOfSymbol(property)
-			key.text(property.Name)
-			key.number(int64(property.Flags))
-			key.number(int64(property.CheckFlags &^ countTypeDiscriminantFlags))
+			key.text(property.Name())
+			key.number(int64(property.Flags()))
+			key.number(int64(property.CheckFlags() &^ countTypeDiscriminantFlags))
 			key.boolean(typeChecker.IsReadonlySymbol(property))
 			key.typeId(propertyType)
 		}

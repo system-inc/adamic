@@ -58,7 +58,7 @@ func (lowering *lowering) switchBindings(block *ast.Node) ([]ir.Statement, error
 		return nil
 	}
 	for _, clause := range block.AsCaseBlock().Clauses.Nodes {
-		for _, statement := range clause.AsCaseOrDefaultClause().Statements.Nodes {
+		for _, statement := range clause.CaseOrDefaultClauseData().Statements.Nodes {
 			switch statement.Kind {
 			case ast.KindVariableStatement:
 				for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().

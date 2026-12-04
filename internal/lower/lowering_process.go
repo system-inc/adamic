@@ -16,9 +16,9 @@ func (lowering *lowering) processPath(node *ast.Node) string {
 	}
 	if ast.IsIdentifier(unwrapped) {
 		symbol := lowering.symbol(unwrapped)
-		if symbol != nil && symbol.Name == "process" && len(symbol.Declarations) > 0 && (load.IsPrelude(
-			ast.GetSourceFileOfNode(symbol.Declarations[0]),
-		) || load.IsNodeLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))) {
+		if symbol != nil && symbol.Name() == "process" && len(symbol.Declarations()) > 0 && (load.IsPrelude(
+			ast.GetSourceFileOfNode(symbol.Declarations()[0]),
+		) || load.IsNodeLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0]))) {
 			return "process"
 		}
 		if path := lowering.nodeProcessPath(unwrapped); path == "process" || strings.HasPrefix(path, "process.") {
@@ -63,7 +63,8 @@ func (lowering *lowering) processPathPresent(node *ast.Node, path string) bool {
 		return true // processPath already proved the official host binding.
 	}
 	symbol := lowering.nodeLibrarySymbol(unwrapped)
-	if symbol == nil || !implementedNodeMembers[nodeLibraryName(symbol)] || symbol.Flags&ast.SymbolFlagsOptional != 0 {
+	if symbol == nil || !implementedNodeMembers[nodeLibraryName(symbol)] ||
+		symbol.Flags()&ast.SymbolFlagsOptional != 0 {
 		return false
 	}
 	declared := lowering.checker.GetTypeOfSymbol(symbol)

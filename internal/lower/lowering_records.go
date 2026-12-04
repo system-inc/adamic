@@ -92,9 +92,9 @@ func (lowering *lowering) recordUnionDictionaryMember(literal *ast.Node, slot *c
 		// parameter its own adapter reads by the value's actual storage.
 		symbol := lowering.unbranded(member).Symbol()
 		if symbol == nil ||
-			len(symbol.Declarations) == 0 ||
-			load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0])) ||
-			load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
+			len(symbol.Declarations()) == 0 ||
+			load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0])) ||
+			load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations()[0])) {
 			return nil
 		}
 		found = element
@@ -1186,7 +1186,7 @@ func (lowering *lowering) sameRecordStorage(source, target *checker.Type, walk *
 		return true
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(to) {
-		if own := lowering.checker.GetPropertyOfType(from, property.Name); own != nil {
+		if own := lowering.checker.GetPropertyOfType(from, property.Name()); own != nil {
 			if !lowering.sameRecordStorage(
 				lowering.checker.GetTypeOfSymbol(own),
 				lowering.checker.GetTypeOfSymbol(property),

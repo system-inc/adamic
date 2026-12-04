@@ -205,15 +205,15 @@ func (lowering *lowering) anyRelated(
 	for _, property := range lowering.checker.GetPropertiesOfType(target) {
 		if inside := lowering.checker.GetPropertyOfType(
 			source,
-			property.Name,
-		); inside != nil && modelled[inside.ValueDeclaration] {
+			property.Name(),
+		); inside != nil && modelled[inside.ValueDeclaration()] {
 			continue
 		}
-		from := lowering.checker.GetTypeOfPropertyOfType(source, property.Name)
-		to := lowering.checker.GetTypeOfPropertyOfType(target, property.Name)
+		from := lowering.checker.GetTypeOfPropertyOfType(source, property.Name())
+		to := lowering.checker.GetTypeOfPropertyOfType(target, property.Name())
 		if found := lowering.anyContained(from, to, depth, seen); found != nil {
-			step := property.Name
-			if strings.HasPrefix(property.Name, ast.InternalSymbolNamePrefix) {
+			step := property.Name()
+			if strings.HasPrefix(property.Name(), ast.InternalSymbolNamePrefix) {
 				// A well-known symbol's key is internal; name it as the source spells it.
 				step = lowering.checker.SymbolToString(property)
 			}
@@ -251,10 +251,10 @@ func (lowering *lowering) anyRelatedSignatures(
 	}
 	for _, to := range targets {
 		for _, from := range sources {
-			to, from := checker.Checker_getCanonicalSignature(
+			to, from := checker.CheckerGetCanonicalSignature(
 				lowering.checker,
 				to,
-			), checker.Checker_getCanonicalSignature(lowering.checker, from)
+			), checker.CheckerGetCanonicalSignature(lowering.checker, from)
 			if found := lowering.anyContained(
 				lowering.checker.GetReturnTypeOfSignature(from),
 				lowering.checker.GetReturnTypeOfSignature(to),

@@ -57,7 +57,7 @@ func (proof *predicateFlowProof) proveBody(node *ast.Node) error {
 	}
 	if !proof.assertion &&
 		len(proof.trueTypes) > 0 &&
-		!checker.Checker_isTypeIdenticalTo(
+		!checker.CheckerIsTypeIdenticalTo(
 			proof.lowering.checker,
 			proof.lowering.checker.GetUnionType(proof.trueTypes),
 			proof.target,
@@ -113,7 +113,7 @@ func (proof *predicateFlowProof) admittedValueProof() bool {
 func (proof *predicateFlowProof) normalReturn(node *ast.Node, path predicateFlowPath) error {
 	narrowed := proof.narrowed(path, proof.declared)
 	if (!path.checked && !proof.admittedValueProof()) ||
-		!checker.Checker_isTypeIdenticalTo(proof.lowering.checker, narrowed, proof.target) ||
+		!checker.CheckerIsTypeIdenticalTo(proof.lowering.checker, narrowed, proof.target) ||
 		proof.lowering.nominalMismatch(narrowed, proof.target, map[[2]*checker.Type]bool{}) != nil {
 		return proof.refused(
 			node,
@@ -280,10 +280,10 @@ func (proof *predicateFlowProof) check(written *ast.Node) bool {
 			return false
 		}
 		symbol := proof.lowering.checker.GetSymbolAtLocation(binary.Right)
-		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+		if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 			symbol = proof.lowering.checker.GetAliasedSymbol(symbol)
 		}
-		return symbol != nil && symbol.Flags&ast.SymbolFlagsClass != 0
+		return symbol != nil && symbol.Flags()&ast.SymbolFlagsClass != 0
 	case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
 		if proof.tagCanLie(binary.Left) || proof.tagCanLie(binary.Right) {
 			return false

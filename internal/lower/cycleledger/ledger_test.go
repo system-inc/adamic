@@ -53,11 +53,14 @@ func TestOriginalCycleLedger(test *testing.T) {
 		tspath.RootedDirectoryPathFromAbsolute(filepath.ToSlash(root)),
 		fs.CaseSensitivity(),
 	)
-	program := compiler.NewProgram(compiler.ProgramOptions{
+	program, newProgramError := compiler.NewProgram(context.Background(), compiler.ProgramOptions{
 		Config:         configuration,
 		Host:           compiler.NewCachedFSCompilerHost(fs, bundled.LibPath(), nil, nil, nil),
 		SingleThreaded: core.TSTrue,
 	})
+	if newProgramError != nil {
+		test.Fatal(newProgramError)
+	}
 	source := program.GetSourceFile(entry)
 	if source == nil {
 		test.Fatal("entry not loaded")
@@ -109,8 +112,8 @@ func TestOriginalCycleLedger(test *testing.T) {
 				}
 				if symbol != nil {
 					symbol = typeChecker.SkipAlias(symbol)
-					if symbol != nil && symbol.ValueDeclaration != nil {
-						declaration := symbol.ValueDeclaration
+					if symbol != nil && symbol.ValueDeclaration() != nil {
+						declaration := symbol.ValueDeclaration()
 						provider := ast.GetSourceFileOfNode(declaration)
 						if provider != nil && !provider.IsDeclarationFile {
 							decision, reason := "checked", "not proven at this source site; retain runtime TDZ fallback"

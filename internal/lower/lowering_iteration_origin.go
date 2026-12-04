@@ -12,10 +12,10 @@ var arrowMethodConvention = &ast.Node{}
 // A class method is statically called; own literal methods and arrow fields are closures with
 // different argument layouts. A structural view must not hide a different layout.
 func memberConvention(member *ast.Symbol) *ast.Node {
-	if member == nil || len(member.Declarations) == 0 {
+	if member == nil || len(member.Declarations()) == 0 {
 		return nil
 	}
-	declaration := member.Declarations[0]
+	declaration := member.Declarations()[0]
 	if declaration.Kind == ast.KindMethodDeclaration {
 		if declaration.Parent.Kind == ast.KindClassDeclaration {
 			return declaration.Parent
@@ -29,14 +29,14 @@ func memberConvention(member *ast.Symbol) *ast.Node {
 // their extra fields when viewed structurally, so compare required members individually instead.
 func (lowering *lowering) iterationShapeFits(shape, view *checker.Type) bool {
 	for _, expected := range lowering.checker.GetPropertiesOfType(view) {
-		actual := lowering.checker.GetPropertyOfType(shape, expected.Name)
+		actual := lowering.checker.GetPropertyOfType(shape, expected.Name())
 		if actual == nil {
-			if expected.Flags&ast.SymbolFlagsOptional != 0 {
+			if expected.Flags()&ast.SymbolFlagsOptional != 0 {
 				continue
 			}
 			return false
 		}
-		if actual.Flags&ast.SymbolFlagsOptional != 0 && expected.Flags&ast.SymbolFlagsOptional == 0 {
+		if actual.Flags()&ast.SymbolFlagsOptional != 0 && expected.Flags()&ast.SymbolFlagsOptional == 0 {
 			return false
 		}
 		if !lowering.checker.IsTypeAssignableTo(
@@ -94,7 +94,7 @@ func (lowering *lowering) erasedMethodField(where *ast.Node, view *checker.Type,
 					return true
 				}
 				for _, root := range lowering.checker.GetRootSymbols(field) {
-					for _, declaration := range root.Declarations {
+					for _, declaration := range root.Declarations() {
 						if declaration.Kind == ast.KindMethodDeclaration &&
 							declaration.Parent.Kind == ast.KindClassDeclaration {
 							// Method calls preserve the existing class prototype dispatch. Arrow-field
@@ -104,7 +104,7 @@ func (lowering *lowering) erasedMethodField(where *ast.Node, view *checker.Type,
 								name,
 							)
 							if isCallee(where) && (isClassInstance(lowering.checker.GetNonNullableType(view)) ||
-								(member != nil && member.Flags&ast.SymbolFlagsMethod != 0)) {
+								(member != nil && member.Flags()&ast.SymbolFlagsMethod != 0)) {
 								continue
 							}
 							found = lowering.notYet(
@@ -159,7 +159,7 @@ func (lowering *lowering) iterationOrigin(
 		}
 		shape := lowering.checker.GetTypeAtLocation(node)
 		for _, expected := range members {
-			actual := lowering.checker.GetPropertyOfType(shape, expected.Name)
+			actual := lowering.checker.GetPropertyOfType(shape, expected.Name())
 			if actual == nil || !lowering.sameMemberOrigin(actual, expected) {
 				return false
 			}
@@ -170,10 +170,10 @@ func (lowering *lowering) iterationOrigin(
 		return true
 	case ast.KindIdentifier:
 		symbol := lowering.symbol(node)
-		if symbol == nil || len(symbol.Declarations) != 1 {
+		if symbol == nil || len(symbol.Declarations()) != 1 {
 			return false
 		}
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		if declaration.Kind != ast.KindVariableDeclaration ||
 			declaration.Parent == nil ||
 			declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
@@ -191,7 +191,7 @@ func (lowering *lowering) iterationOrigin(
 			return false
 		}
 		symbol := lowering.symbol(callee)
-		if symbol == nil || len(symbol.Declarations) != 1 {
+		if symbol == nil || len(symbol.Declarations()) != 1 {
 			return false
 		}
 		body := lowering.iterationCallableBody(symbol, depth+1)
@@ -207,13 +207,13 @@ func (lowering *lowering) iterationOrigin(
 func (lowering *lowering) sameMemberOrigin(actual, expected *ast.Symbol) bool {
 	wanted := map[*ast.Node]bool{}
 	for _, root := range lowering.checker.GetRootSymbols(expected) {
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			wanted[declaration] = true
 		}
 	}
 	count := 0
 	for _, root := range lowering.checker.GetRootSymbols(actual) {
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if !wanted[declaration] {
 				return false
 			}
@@ -250,10 +250,10 @@ func (lowering *lowering) iterationReturns(body *ast.Node, members []*ast.Symbol
 
 func (lowering *lowering) iterationFactoryKnown(member *ast.Symbol, next, close *ast.Symbol) bool {
 	roots := lowering.checker.GetRootSymbols(member)
-	if len(roots) != 1 || len(roots[0].Declarations) != 1 {
+	if len(roots) != 1 || len(roots[0].Declarations()) != 1 {
 		return false
 	}
-	declaration := roots[0].Declarations[0]
+	declaration := roots[0].Declarations()[0]
 	var body *ast.Node
 	switch declaration.Kind {
 	case ast.KindMethodDeclaration:
@@ -293,10 +293,10 @@ func hasConstructorReturn(body *ast.Node) bool {
 }
 
 func (lowering *lowering) iterationCallableBody(symbol *ast.Symbol, depth int) *ast.Node {
-	if symbol == nil || len(symbol.Declarations) != 1 || depth > 16 {
+	if symbol == nil || len(symbol.Declarations()) != 1 || depth > 16 {
 		return nil
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind == ast.KindFunctionDeclaration {
 		return declaration.Body()
 	}
@@ -357,10 +357,10 @@ func (lowering *lowering) knownIterationClass(written *ast.Node, expected *check
 		return lowering.sameIterationClass(lowering.checker.GetTypeAtLocation(node), expected)
 	case ast.KindIdentifier:
 		symbol := lowering.symbol(node)
-		if symbol == nil || len(symbol.Declarations) != 1 {
+		if symbol == nil || len(symbol.Declarations()) != 1 {
 			return false
 		}
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		if declaration.Kind != ast.KindVariableDeclaration ||
 			declaration.Parent == nil ||
 			declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
@@ -418,10 +418,10 @@ func (lowering *lowering) iterationReturnsClass(body *ast.Node, expected, receiv
 
 func (lowering *lowering) genericIteratorFactoryKnown(member *ast.Symbol, source, iterator *checker.Type) bool {
 	roots := lowering.checker.GetRootSymbols(member)
-	if len(roots) != 1 || len(roots[0].Declarations) != 1 {
+	if len(roots) != 1 || len(roots[0].Declarations()) != 1 {
 		return false
 	}
-	declaration := roots[0].Declarations[0]
+	declaration := roots[0].Declarations()[0]
 	var body *ast.Node
 	if declaration.Kind == ast.KindMethodDeclaration {
 		body = declaration.Body()
@@ -444,15 +444,15 @@ func (lowering *lowering) iterationFactoryReturnsThis(member *ast.Symbol) bool {
 		if ast.IsIdentifier(node) {
 			symbol := lowering.symbol(node)
 			if symbol != nil &&
-				len(symbol.Declarations) == 1 &&
-				symbol.Declarations[0].Kind == ast.KindVariableDeclaration {
-				return receiver(symbol.Declarations[0].AsVariableDeclaration().Initializer, depth+1)
+				len(symbol.Declarations()) == 1 &&
+				symbol.Declarations()[0].Kind == ast.KindVariableDeclaration {
+				return receiver(symbol.Declarations()[0].AsVariableDeclaration().Initializer, depth+1)
 			}
 		}
 		return false
 	}
 	for _, root := range lowering.checker.GetRootSymbols(member) {
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if declaration.Kind != ast.KindMethodDeclaration || declaration.Body() == nil {
 				continue
 			}

@@ -523,8 +523,8 @@ func (lowering *lowering) refinedField(source, present *checker.Type) string {
 	const notField = ast.SymbolFlagsMethod | ast.SymbolFlagsGetAccessor | ast.SymbolFlagsSetAccessor
 	field := ""
 	for _, property := range lowering.checker.GetPropertiesOfType(present) {
-		inside := lowering.checker.GetPropertyOfType(source, property.Name)
-		if property.Flags&notField != 0 || inside != nil && inside.Flags&notField != 0 {
+		inside := lowering.checker.GetPropertyOfType(source, property.Name())
+		if property.Flags()&notField != 0 || inside != nil && inside.Flags()&notField != 0 {
 			return ""
 		}
 		if inside == nil || field != "" {
@@ -532,7 +532,7 @@ func (lowering *lowering) refinedField(source, present *checker.Type) string {
 		}
 		read, held := lowering.checker.GetTypeOfSymbol(property), lowering.checker.GetTypeOfSymbol(inside)
 		if lowering.checker.IsTypeAssignableTo(read, held) && !lowering.checker.IsTypeAssignableTo(held, read) {
-			field = property.Name
+			field = property.Name()
 		}
 	}
 	return field
@@ -544,7 +544,7 @@ func (lowering *lowering) distinctTagField(members []*checker.Type) bool {
 	for _, property := range lowering.checker.GetPropertiesOfType(members[0]) {
 		literals := []*checker.Type{}
 		for _, member := range members {
-			literal := lowering.fieldLiteral(member, property.Name)
+			literal := lowering.fieldLiteral(member, property.Name())
 			if literal == nil || lowering.tagHoldsAnyNumber(literal) {
 				literals = nil
 				break

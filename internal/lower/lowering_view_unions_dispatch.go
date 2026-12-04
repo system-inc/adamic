@@ -48,9 +48,9 @@ func buildUnionReadContract(
 				}
 			}
 			contract.Fields = append(contract.Fields, ir.ViewFieldContract{
-				Name:     field.Name,
+				Name:     field.Name(),
 				Contract: child,
-				Optional: field.Flags&ast.SymbolFlagsOptional != 0,
+				Optional: field.Flags()&ast.SymbolFlagsOptional != 0,
 				Readonly: lowering.checker.IsReadonlySymbol(field),
 			})
 		}

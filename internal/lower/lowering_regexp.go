@@ -114,8 +114,8 @@ func (lowering *lowering) constantPattern(written *ast.Node, depth int) (string,
 			return "", true
 		}
 		symbol := lowering.symbol(node)
-		if symbol != nil && len(symbol.Declarations) == 1 {
-			declaration := symbol.Declarations[0]
+		if symbol != nil && len(symbol.Declarations()) == 1 {
+			declaration := symbol.Declarations()[0]
 			if declaration.Kind == ast.KindVariableDeclaration &&
 				declaration.Parent != nil &&
 				declaration.Parent.Flags&ast.NodeFlagsConst != 0 &&

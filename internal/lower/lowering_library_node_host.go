@@ -514,10 +514,10 @@ func (lowering *lowering) nodeStdoutAliasOf(node *ast.Node) *ast.Node {
 		return nil
 	}
 	symbol := lowering.symbol(unwrapped)
-	if symbol == nil || len(symbol.Declarations) != 1 || !lowering.nodeStdoutAlias(symbol.Declarations[0]) {
+	if symbol == nil || len(symbol.Declarations()) != 1 || !lowering.nodeStdoutAlias(symbol.Declarations()[0]) {
 		return nil
 	}
-	return symbol.Declarations[0]
+	return symbol.Declarations()[0]
 }
 
 func (lowering *lowering) nodeStdoutWriteRefusal(node *ast.Node) error {
@@ -865,11 +865,11 @@ func (lowering *lowering) nodeWatchListener(node *ast.Node, seen map[*ast.Symbol
 	listener := ast.SkipParentheses(node)
 	if ast.IsIdentifier(listener) {
 		symbol := lowering.symbol(listener)
-		if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
+		if symbol == nil || seen[symbol] || len(symbol.Declarations()) != 1 {
 			return false
 		}
 		seen[symbol] = true
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		if declaration.Kind == ast.KindVariableDeclaration &&
 			declaration.Parent != nil &&
 			declaration.Parent.Flags&ast.NodeFlagsConst != 0 {

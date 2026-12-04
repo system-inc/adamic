@@ -106,8 +106,8 @@ var kindSetMutations = []kindSetMutation{
 	},
 	{
 		"DuplicateCase",
-		"if checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, earlier, value) {",
-		"if false && checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, earlier, value) {",
+		"if checker.CheckerIsTypeIdenticalTo(setBody.lowering.checker, earlier, value) {",
+		"if false && checker.CheckerIsTypeIdenticalTo(setBody.lowering.checker, earlier, value) {",
 		"TestKindSetPredicateFallbacksKeepFamilyOne/(duplicate_case|k04)",
 		"kind-set body fallback duplicate_case",
 	},

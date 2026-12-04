@@ -335,13 +335,13 @@ func (lowering *lowering) dispatchShape(site *dispatchSite) string {
 	}
 	declared := lowering.checker.GetTypeOfSymbol(site.table)
 	if alias := declared.Alias(); alias != nil && dispatchLibrarySymbol(alias.Symbol()) {
-		switch alias.Symbol().Name {
+		switch alias.Symbol().Name() {
 		case "Record":
 			return "shape: the table's declared type is a Record annotation"
 		case "Partial":
 			return "shape: the table's declared type is a Partial annotation"
 		}
-		return "shape: the table's declared type is the library's " + alias.Symbol().Name
+		return "shape: the table's declared type is the library's " + alias.Symbol().Name()
 	}
 	if declared.Flags()&checker.TypeFlagsObject == 0 || declared.ObjectFlags()&checker.ObjectFlagsMapped == 0 {
 		if len(lowering.checker.GetIndexInfosOfType(declared)) != 0 {
@@ -417,7 +417,7 @@ func (lowering *lowering) dispatchNumericKeys(site *dispatchSite) string {
 // dispatchBinding is the proof's binding: the table is one name a const declares, initialized, and exported by no
 // modifier (numericKeyBinding), so every way to the object is a reference to that name.
 func (lowering *lowering) dispatchBinding(site *dispatchSite) string {
-	declaration := site.table.ValueDeclaration
+	declaration := site.table.ValueDeclaration()
 	if declaration == nil || declaration.Kind != ast.KindVariableDeclaration || declaration.Initializer() == nil {
 		return "the proof: the table isn't a variable with an initializer"
 	}
@@ -443,7 +443,7 @@ func (lowering *lowering) dispatchTableReferences(symbol *ast.Symbol) []*ast.Nod
 	if moduleOrderError != nil {
 		return nil
 	}
-	name := symbol.ValueDeclaration.Name()
+	name := symbol.ValueDeclaration().Name()
 	references := []*ast.Node{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -562,10 +562,11 @@ func (lowering *lowering) dispatchFunctionType(site *dispatchSite) string {
 			for _, signature := range lowering.checker.GetSignaturesOfType(member, checker.SignatureKindCall) {
 				declaration := signature.Declaration()
 				if declaration != nil && declaration.Kind == ast.KindMethodSignature {
-					return "function type: key " + property.Name + "'s call signature comes from a method signature"
+					return "function type: key " + property.Name() + "'s call signature comes from a method signature"
 				}
 				if declaration == nil || declaration.Kind != ast.KindFunctionType {
-					return "function type: key " + property.Name + "'s call signature isn't declared by a function type"
+					return "function type: key " + property.Name() +
+						"'s call signature isn't declared by a function type"
 				}
 			}
 		}
@@ -579,10 +580,10 @@ func (lowering *lowering) dispatchSingleSignature(site *dispatchSite) string {
 	for _, property := range lowering.checker.GetPropertiesOfType(lowering.checker.GetTypeOfSymbol(site.table)) {
 		slot := lowering.checker.GetTypeOfSymbol(property)
 		if slot.Flags()&checker.TypeFlagsUnion != 0 {
-			return "single signature: key " + property.Name + "'s property is a union, not one function type"
+			return "single signature: key " + property.Name() + "'s property is a union, not one function type"
 		}
 		if len(lowering.checker.GetSignaturesOfType(slot, checker.SignatureKindCall)) != 1 {
-			return "single signature: key " + property.Name + "'s property doesn't have exactly one call signature"
+			return "single signature: key " + property.Name() + "'s property doesn't have exactly one call signature"
 		}
 	}
 	return ""
@@ -593,7 +594,7 @@ func (lowering *lowering) dispatchSingleSignature(site *dispatchSite) string {
 // has, holding an arrow, a function expression or an identifier dispatchIdentifierEntry admits.
 // Mutates: site takes the table's literal and its keys, which the conditions after entries and the lowering read.
 func (lowering *lowering) dispatchEntries(site *dispatchSite) string {
-	initializer := ast.SkipParentheses(site.table.ValueDeclaration.Initializer())
+	initializer := ast.SkipParentheses(site.table.ValueDeclaration().Initializer())
 	if initializer.Kind != ast.KindObjectLiteralExpression {
 		return "entries: the table's initializer isn't an object literal"
 	}
@@ -629,7 +630,7 @@ func (lowering *lowering) dispatchEntries(site *dispatchSite) string {
 			if reason := lowering.dispatchIdentifierEntry(value); reason != "" {
 				return "entries: key " + name + "'s entry " + reason
 			}
-			function = lowering.checker.GetSymbolAtLocation(value).Declarations[0]
+			function = lowering.checker.GetSymbolAtLocation(value).Declarations()[0]
 		case !ast.IsFunctionExpressionOrArrowFunction(value):
 			return "entries: key " + name + "'s entry holds a " + strings.TrimPrefix(value.Kind.String(), "Kind")
 		}
@@ -664,11 +665,11 @@ func (lowering *lowering) dispatchIdentifierEntry(value *ast.Node) string {
 	if symbol == nil {
 		return "binds no symbol"
 	}
-	if symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		return "binds an import alias"
 	}
 	functions := 0
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindFunctionDeclaration {
 			functions++
 		}
@@ -676,10 +677,10 @@ func (lowering *lowering) dispatchIdentifierEntry(value *ast.Node) string {
 	if functions > 1 {
 		return "binds an overloaded function declaration"
 	}
-	if len(symbol.Declarations) != 1 || symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
+	if len(symbol.Declarations()) != 1 || symbol.Declarations()[0].Kind != ast.KindFunctionDeclaration {
 		return "binds something other than one function declaration"
 	}
-	if symbol.Declarations[0].Body() == nil {
+	if symbol.Declarations()[0].Body() == nil {
 		return "binds a function declaration with no body"
 	}
 	return ""
@@ -736,7 +737,7 @@ func (lowering *lowering) dispatchEntriesCount(site *dispatchSite) string {
 
 // dispatchSubjectFixed is Language's condition 1: x is a const or a parameter its function never assigns.
 func (lowering *lowering) dispatchSubjectFixed(site *dispatchSite) string {
-	if site.subject == nil || site.subject.ValueDeclaration == nil {
+	if site.subject == nil || site.subject.ValueDeclaration() == nil {
 		return "condition 1: x binds no declaration"
 	}
 	if !lowering.kindUnionFixedBinding(site.subject) {
@@ -991,10 +992,10 @@ func (lowering *lowering) dispatchCallGuarded(site *dispatchSite) string {
 // dispatchLibrarySymbol is whether symbol is declared in the bundled library or the prelude, as librarySignature
 // reads a signature's.
 func dispatchLibrarySymbol(symbol *ast.Symbol) bool {
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	file := ast.GetSourceFileOfNode(symbol.Declarations[0])
+	file := ast.GetSourceFileOfNode(symbol.Declarations()[0])
 	return file != nil && (load.IsLibrary(file) || load.IsPrelude(file))
 }
 

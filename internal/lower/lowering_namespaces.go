@@ -10,7 +10,7 @@ func (lowering *lowering) namespaceDeclaration(node *ast.Node) *ast.Node {
 	if symbol == nil {
 		return nil
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindModuleDeclaration && ast.IsIdentifier(declaration.Name()) {
 			return declaration
 		}
@@ -30,7 +30,7 @@ func (lowering *lowering) namespaceMember(node *ast.Node) bool {
 	if symbol == nil {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		parent := declaration.Parent
 		if declaration.Kind == ast.KindVariableDeclaration {
 			parent = parent.Parent.Parent
@@ -135,7 +135,7 @@ func (lowering *lowering) namespaceRefusal(node *ast.Node) error {
 		if lowering.namespaceHasValue(node) && lowering.namespaceBlocks(node) > 1 {
 			return lowering.notYet(node, "a namespace merged across blocks used as a value")
 		}
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			if declaration == node ||
 				declaration.Kind == ast.KindInterfaceDeclaration ||
 				declaration.Kind == ast.KindTypeAliasDeclaration {
@@ -268,7 +268,7 @@ func (lowering *lowering) namespaceRefusal(node *ast.Node) error {
 			if node.Kind == ast.KindPropertyAccessExpression || node.Kind == ast.KindElementAccessExpression {
 				symbol := lowering.symbol(node)
 				mutable := false
-				for _, declaration := range symbol.Declarations {
+				for _, declaration := range symbol.Declarations() {
 					if declaration.Kind == ast.KindVariableDeclaration &&
 						declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 						mutable = true
@@ -422,11 +422,11 @@ func (lowering *lowering) namespaceCallable(callee *ast.Node) *ast.Node {
 			return current
 		}
 		symbol := lowering.symbol(current)
-		if symbol == nil || seen[symbol] || symbol.ValueDeclaration == nil {
+		if symbol == nil || seen[symbol] || symbol.ValueDeclaration() == nil {
 			return nil
 		}
 		seen[symbol] = true
-		declaration := symbol.ValueDeclaration
+		declaration := symbol.ValueDeclaration()
 		switch declaration.Kind {
 		case ast.KindClassDeclaration:
 			return declaration

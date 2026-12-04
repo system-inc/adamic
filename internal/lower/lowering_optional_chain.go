@@ -154,7 +154,7 @@ func (lowering *lowering) optionalChainMethodRead(node *ast.Node) bool {
 	if member == nil {
 		return false
 	}
-	for _, declaration := range member.Declarations {
+	for _, declaration := range member.Declarations() {
 		if declaration.Kind == ast.KindMethodSignature || declaration.Kind == ast.KindMethodDeclaration {
 			return true
 		}
@@ -170,7 +170,7 @@ func (lowering *lowering) optionalChainHostMember(node *ast.Node) bool {
 		return false
 	}
 	for _, root := range append([]*ast.Symbol{member}, lowering.checker.GetRootSymbols(member)...) {
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if source := ast.GetSourceFileOfNode(declaration); source == nil || load.IsNodeLibrary(source) {
 				return true
 			}

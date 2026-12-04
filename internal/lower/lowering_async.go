@@ -194,8 +194,8 @@ func (lowering *lowering) asyncPayload(node *ast.Node) bool {
 		// this holds the boundary for the day classes may carry one.
 		symbol := lowering.symbol(callee)
 		return symbol != nil &&
-			len(symbol.Declarations) == 1 &&
-			symbol.Declarations[0].Kind == ast.KindClassDeclaration &&
+			len(symbol.Declarations()) == 1 &&
+			symbol.Declarations()[0].Kind == ast.KindClassDeclaration &&
 			len(lowering.checker.GetIndexInfosOfType(proven)) == 0
 	case ast.KindAwaitExpression:
 		// The library Promise's producers are independently checked at resolve/return.

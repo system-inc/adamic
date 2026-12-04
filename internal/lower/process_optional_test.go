@@ -174,7 +174,7 @@ func TestProcessOptionalNullableReceiverStopsByName(test *testing.T) {
 					!implementedNodeMembers[nodeLibraryName(symbol)] {
 					test.Fatal("exitCode must be the registered Node member")
 				}
-				if symbol.Flags&ast.SymbolFlagsOptional != 0 {
+				if symbol.Flags()&ast.SymbolFlagsOptional != 0 {
 					test.Fatal("exitCode must have no optional flag")
 				}
 				declared := checked.GetTypeOfSymbol(symbol)
@@ -232,12 +232,12 @@ func TestProcessOptionalFlagIsRedundantForReachableMembers(test *testing.T) {
 	if root == nil ||
 		columns == nil ||
 		nodeLibraryName(columns) != "node:tty.WriteStream.columns" ||
-		columns.Flags&ast.SymbolFlagsOptional == 0 {
+		columns.Flags()&ast.SymbolFlagsOptional == 0 {
 		test.Fatal("the corrected columns declaration must be optional")
 	}
 	optional := map[*ast.Symbol]bool{}
 	check := func(symbol *ast.Symbol, path string) {
-		if symbol.Flags&ast.SymbolFlagsOptional == 0 || optional[symbol] {
+		if symbol.Flags()&ast.SymbolFlagsOptional == 0 || optional[symbol] {
 			return
 		}
 		optional[symbol] = true
@@ -265,7 +265,7 @@ func TestProcessOptionalFlagIsRedundantForReachableMembers(test *testing.T) {
 		}
 		seen[nonNullable] = true
 		for _, symbol := range checked.GetPropertiesOfType(nonNullable) {
-			memberPath := path + "." + symbol.Name
+			memberPath := path + "." + symbol.Name()
 			if implementedNodeMembers[nodeLibraryName(symbol)] {
 				registered[nodeLibraryName(symbol)] = true
 				check(symbol, memberPath)

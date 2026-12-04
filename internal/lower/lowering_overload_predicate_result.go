@@ -156,7 +156,7 @@ func (lowering *lowering) predicateOverloadReturn(
 		return false
 	}
 	local := lowering.symbol(returned)
-	if local == nil || len(local.Declarations) != 1 {
+	if local == nil || len(local.Declarations()) != 1 {
 		return false
 	}
 	// The return is the then-branch itself, or the first statement of the block that is.
@@ -179,7 +179,7 @@ func (lowering *lowering) predicateOverloadReturn(
 	case condition.Kind == ast.KindCallExpression:
 		// The call is the condition, so its yes is what reaches the return. A const declared in the body
 		// can't be written between the call and the return.
-		declaration := local.Declarations[0]
+		declaration := local.Declarations()[0]
 		if declaration.Kind != ast.KindVariableDeclaration ||
 			declaration.Parent == nil ||
 			declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||
@@ -264,10 +264,10 @@ func (lowering *lowering) predicateOverloadResultTested(
 		return false
 	}
 	result := lowering.symbol(condition)
-	if result == nil || len(result.Declarations) != 1 {
+	if result == nil || len(result.Declarations()) != 1 {
 		return false
 	}
-	declaration := result.Declarations[0]
+	declaration := result.Declarations()[0]
 	if declaration.Kind != ast.KindVariableDeclaration ||
 		declaration.Parent == nil ||
 		declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||
@@ -331,7 +331,7 @@ func (lowering *lowering) predicateOverloadResultTested(
 // default and no rest, or a local declared once in its body, and no function nested in the body assigns
 // it, so a callback that calls one can't write it between a call and a return.
 func (lowering *lowering) predicateOverloadBinding(implementation *ast.Node, local *ast.Symbol) bool {
-	declaration := local.Declarations[0]
+	declaration := local.Declarations()[0]
 	switch declaration.Kind {
 	case ast.KindParameter:
 		parameter := declaration.AsParameterDeclaration()

@@ -385,7 +385,7 @@ func (lowering *lowering) objectDestructuringAssignment(
 			Object: ir.Read{Local: held, Of: ir.Object},
 			Name:   field,
 			Of:     of,
-			Absent: symbol.Flags&ast.SymbolFlagsOptional != 0,
+			Absent: symbol.Flags()&ast.SymbolFlagsOptional != 0,
 		}
 		read.View = sourceExpression(property) + " (field " + field + ")"
 		read.ViewReceiverTypeId = lowering.viewFieldReceiverTypeId(nil, destructured)

@@ -119,12 +119,12 @@ func (walk *kindUnionReceiverWalk) step(flow *ast.FlowNode, tag, nullish bool) (
 	)
 	after := predicateFlowType(walk.lowering.checker, walk.reference, walk.declared, walk.declared, nil, flow)
 	switch {
-	case checker.Checker_isTypeIdenticalTo(walk.lowering.checker, after, before):
+	case checker.CheckerIsTypeIdenticalTo(walk.lowering.checker, after, before):
 		return false, true
 	case tag:
 		return true, walk.lowering.enumTagHazardOf(before, walk.field) == enumTagNoHazard
 	case nullish:
-		return false, checker.Checker_isTypeIdenticalTo(
+		return false, checker.CheckerIsTypeIdenticalTo(
 			walk.lowering.checker,
 			after,
 			walk.lowering.checker.GetNonNullableType(before),
@@ -157,7 +157,7 @@ func (walk *kindUnionReceiverWalk) switchTest(statement *ast.Node) bool {
 	}
 	for _, clause := range switched.CaseBlock.AsCaseBlock().Clauses.Nodes {
 		if clause.Kind != ast.KindDefaultClause &&
-			!walk.lowering.kindUnionLiteral(clause.AsCaseOrDefaultClause().Expression) {
+			!walk.lowering.kindUnionLiteral(clause.AsCaseClause().Expression) {
 			return false
 		}
 	}

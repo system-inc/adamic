@@ -57,7 +57,7 @@ const optionalHostCallNotYet = "a call through ?. to a Node host method whose lo
 func (lowering *lowering) optionalHostCall(call *ast.Node, method *ast.Symbol) error {
 	unguarded := []string{}
 	for _, root := range append([]*ast.Symbol{method}, lowering.checker.GetRootSymbols(method)...) {
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			source := ast.GetSourceFileOfNode(declaration)
 			if source == nil {
 				return lowering.notYet(

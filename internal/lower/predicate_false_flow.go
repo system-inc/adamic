@@ -119,7 +119,7 @@ func (falseFlow *predicateFalseFlow) escapingReference(identifier *ast.Node) boo
 	switch {
 	case parent.Kind == ast.KindShorthandPropertyAssignment:
 		symbol = falseFlow.lowering.checker.GetShorthandAssignmentValueSymbol(parent)
-		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+		if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 			symbol = falseFlow.lowering.checker.GetAliasedSymbol(symbol)
 		}
 	case ast.IsPartOfTypeNode(identifier) || ast.IsDeclarationName(identifier):
@@ -132,11 +132,11 @@ func (falseFlow *predicateFalseFlow) escapingReference(identifier *ast.Node) boo
 	default:
 		symbol = falseFlow.lowering.symbol(identifier)
 	}
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsFunction == 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsFunction == 0 {
 		return false
 	}
 	checked := false
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		checked = checked || falseFlow.checkedDeclaration(declaration)
 	}
 	if !checked {
@@ -154,7 +154,7 @@ func (falseFlow *predicateFalseFlow) escapingReference(identifier *ast.Node) boo
 	if callee.Parent != nil &&
 		callee.Parent.Kind == ast.KindCallExpression &&
 		callee.Parent.AsCallExpression().Expression == callee {
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			direct = direct || falseFlow.lowering.directPredicateCallee(reference, declaration)
 		}
 	}
@@ -276,7 +276,7 @@ func (falseFlow *predicateFalseFlow) read(node *ast.Node) error {
 		declared = falseFlow.declared(node)
 		// A read whose type is the one it was declared with believes no narrowing, whatever steps
 		// lie behind it, as after an if whose branches join.
-		if declared == nil || checker.Checker_isTypeIdenticalTo(
+		if declared == nil || checker.CheckerIsTypeIdenticalTo(
 			falseFlow.lowering.checker,
 			falseFlow.lowering.checker.GetTypeAtLocation(node),
 			declared,
@@ -321,7 +321,7 @@ func (falseFlow *predicateFalseFlow) declared(reference *ast.Node) *checker.Type
 			return nil
 		}
 		symbol = falseFlow.lowering.symbol(reference)
-		if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 {
+		if symbol == nil || symbol.Flags()&ast.SymbolFlagsVariable == 0 {
 			return nil
 		}
 	case ast.KindPropertyAccessExpression:
@@ -331,7 +331,7 @@ func (falseFlow *predicateFalseFlow) declared(reference *ast.Node) *checker.Type
 			reference.AsElementAccessExpression().ArgumentExpression,
 		)
 	}
-	if symbol == nil || symbol.Flags&(ast.SymbolFlagsVariable|ast.SymbolFlagsProperty|ast.SymbolFlagsAccessor) == 0 {
+	if symbol == nil || symbol.Flags()&(ast.SymbolFlagsVariable|ast.SymbolFlagsProperty|ast.SymbolFlagsAccessor) == 0 {
 		return nil
 	}
 	return predicateNarrowableType(
@@ -427,11 +427,11 @@ func (falseFlow *predicateFalseFlow) conditionCall(expression *ast.Node, truth p
 		symbol := falseFlow.lowering.symbol(expression)
 		if depth < 5 &&
 			symbol != nil &&
-			symbol.ValueDeclaration != nil &&
-			ast.IsVariableDeclaration(symbol.ValueDeclaration) &&
-			symbol.ValueDeclaration.Type() == nil &&
-			symbol.ValueDeclaration.Initializer() != nil {
-			return falseFlow.conditionCall(symbol.ValueDeclaration.Initializer(), truth, depth+1)
+			symbol.ValueDeclaration() != nil &&
+			ast.IsVariableDeclaration(symbol.ValueDeclaration()) &&
+			symbol.ValueDeclaration().Type() == nil &&
+			symbol.ValueDeclaration().Initializer() != nil {
+			return falseFlow.conditionCall(symbol.ValueDeclaration().Initializer(), truth, depth+1)
 		}
 	case ast.KindCallExpression:
 		return falseFlow.valueCall(expression, truth)

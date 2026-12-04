@@ -47,7 +47,7 @@ func (lowering *lowering) hasGenericFunctionValues() bool {
 		if ast.IsIdentifier(node) {
 			symbol := lowering.symbol(node)
 			if symbol != nil {
-				for _, declaration := range symbol.Declarations {
+				for _, declaration := range symbol.Declarations() {
 					if declaration.Kind != ast.KindFunctionDeclaration ||
 						declaration.Body() == nil ||
 						len(declaration.TypeParameters()) == 0 ||

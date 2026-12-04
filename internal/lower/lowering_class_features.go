@@ -23,8 +23,8 @@ func (lowering *lowering) memberKey(name *ast.Node, class int) string {
 
 // declaringClass is the class declaration a private name belongs to, or nil.
 func (lowering *lowering) declaringClass(name *ast.Node) *ast.Node {
-	if symbol := lowering.checker.GetSymbolAtLocation(name); symbol != nil && len(symbol.Declarations) > 0 {
-		if class := symbol.Declarations[0].Parent; class != nil && class.Kind == ast.KindClassDeclaration {
+	if symbol := lowering.checker.GetSymbolAtLocation(name); symbol != nil && len(symbol.Declarations()) > 0 {
+		if class := symbol.Declarations()[0].Parent; class != nil && class.Kind == ast.KindClassDeclaration {
 			return class
 		}
 	}
@@ -53,7 +53,7 @@ func (lowering *lowering) privateName(spelling string, class *ast.Node) string {
 func (lowering *lowering) hasPrivateStorage(proven *checker.Type) bool {
 	concrete := lowering.concrete(proven)
 	for _, property := range lowering.checker.GetPropertiesOfType(concrete) {
-		for _, declaration := range property.Declarations {
+		for _, declaration := range property.Declarations() {
 			if declaration.Kind == ast.KindPropertyDeclaration && declaration.Name().Kind == ast.KindPrivateIdentifier {
 				return true
 			}
@@ -135,7 +135,7 @@ func (lowering *lowering) objectKeys(node *ast.Node) (ir.Expression, bool, error
 			return lowering.objectCall(node, "keys")
 		}
 		for _, property := range lowering.checker.GetPropertiesOfType(proven) {
-			if property.Flags&ast.SymbolFlagsOptional != 0 {
+			if property.Flags()&ast.SymbolFlagsOptional != 0 {
 				return lowering.objectCall(node, "keys")
 			}
 		}

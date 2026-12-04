@@ -136,10 +136,10 @@ const graphReachScalar = checker.TypeFlagsStringLike | checker.TypeFlagsNumberLi
 // graphReachMethod is whether a property is a method a value can hold as a closure of its own: one an
 // interface, a type literal or an object literal declares. A class's is its prototype's.
 func graphReachMethod(property *ast.Symbol) bool {
-	if property.Flags&ast.SymbolFlagsMethod == 0 {
+	if property.Flags()&ast.SymbolFlagsMethod == 0 {
 		return false
 	}
-	for _, declaration := range property.Declarations {
+	for _, declaration := range property.Declarations() {
 		if declaration.Kind != ast.KindMethodDeclaration ||
 			declaration.Parent == nil ||
 			!ast.IsClassLike(declaration.Parent) {

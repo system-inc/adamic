@@ -2661,6 +2661,7 @@
         "internal/lower TestProduct_KindSetTrueDefaultMutant": [],
         "internal/lower TestProduct_KindSetDuplicateCaseMutant": [],
         "internal/lower TestProduct_KindSetUnionClaimFitMutant": [],
+        "internal/lower TestProduct_CaseDefaultSplitMutant": [],
         "internal/lower TestProduct_KindHelperDepthMutant": [],
         "internal/lower TestProduct_KindHelperCycleMutant": [],
         "internal/lower TestProduct_KindHelperNonHelperMutant": [],

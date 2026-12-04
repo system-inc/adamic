@@ -40,7 +40,7 @@ func (lowering *lowering) recordDeclaredDeleteRefusal(node *ast.Node) error {
 	receiver := lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(access.Expression))
 	for _, member := range lowering.definedMembers(receiver) {
 		for _, property := range lowering.checker.GetPropertiesOfType(member) {
-			if property.Flags&ast.SymbolFlagsOptional != 0 || names != nil && !names[property.Name] {
+			if property.Flags()&ast.SymbolFlagsOptional != 0 || names != nil && !names[property.Name()] {
 				continue
 			}
 			what := "a delete from a record through a key that is not one literal, which can remove a " +
@@ -51,7 +51,7 @@ func (lowering *lowering) recordDeclaredDeleteRefusal(node *ast.Node) error {
 				" by " +
 				sourceExpression(access.ArgumentExpression) +
 				": " +
-				property.Name +
+				property.Name() +
 				" is declared " +
 				lowering.checker.TypeToString(lowering.checker.GetTypeOfSymbol(property)) +
 				", not optional)"

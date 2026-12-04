@@ -174,7 +174,7 @@ func (lowering *lowering) prototypeMembers(of *checker.Type, members map[string]
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(of) {
 		for _, root := range lowering.checker.GetRootSymbols(property) {
-			for _, declaration := range root.Declarations {
+			for _, declaration := range root.Declarations() {
 				kind := ""
 				switch declaration.Kind {
 				case ast.KindMethodDeclaration:
@@ -201,8 +201,8 @@ func (lowering *lowering) prototypeMembers(of *checker.Type, members map[string]
 					name = class.Name().Text()
 				}
 				// A getter names an accessor pair, since a read meets it first.
-				if known, seen := members[root.Name]; !seen || (known.kind == "setter" && kind == "getter") {
-					members[root.Name] = prototypeMember{class: name, kind: kind}
+				if known, seen := members[root.Name()]; !seen || (known.kind == "setter" && kind == "getter") {
+					members[root.Name()] = prototypeMember{class: name, kind: kind}
 				}
 			}
 		}

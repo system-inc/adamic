@@ -378,7 +378,7 @@ func (lowering *lowering) relationViewOpen(proven *checker.Type) bool {
 		len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0 {
 		return true
 	}
-	if symbol := proven.Symbol(); symbol != nil && len(symbol.Declarations) != 0 && !programDeclared(symbol) {
+	if symbol := proven.Symbol(); symbol != nil && len(symbol.Declarations()) != 0 && !programDeclared(symbol) {
 		return true
 	}
 	if proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {

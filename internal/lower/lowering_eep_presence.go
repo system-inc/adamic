@@ -29,7 +29,7 @@ func (lowering *lowering) eepPropertyPresence(node *ast.Node) error {
 	// which cannot select a prototype method through a structural interface.
 	if lowering.accessorNames[name] {
 		symbol := lowering.checker.GetSymbolAtLocation(node.Name())
-		if symbol != nil && symbol.Flags&ast.SymbolFlagsMethod != 0 {
+		if symbol != nil && symbol.Flags()&ast.SymbolFlagsMethod != 0 {
 			return lowering.notYet(
 				node,
 				"a method sharing its name with a getter; rename the getter or use a callable arrow field in the interface and implementation",
@@ -42,7 +42,7 @@ func (lowering *lowering) eepPropertyPresence(node *ast.Node) error {
 		lowering.instance.static &&
 		ast.SkipParentheses(access.Expression).Kind == ast.KindThisKeyword {
 		if symbol := lowering.checker.GetSymbolAtLocation(node.Name()); symbol != nil {
-			for _, field := range symbol.Declarations {
+			for _, field := range symbol.Declarations() {
 				if field.Kind != ast.KindPropertyDeclaration ||
 					!ast.HasSyntacticModifier(field, ast.ModifierFlagsStatic) ||
 					field.Parent == nil ||

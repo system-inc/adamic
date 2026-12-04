@@ -694,16 +694,16 @@ func TestDispatchSiteHoldsItsParts(test *testing.T) {
 	if site == nil {
 		test.Fatalf("t00.ts declined: %q", dispatchDeclineReasons(roads))
 	}
-	if site.table.Name != "table" ||
-		site.subject.Name != "node" ||
-		site.callee.Name != "fn" ||
+	if site.table.Name() != "table" ||
+		site.subject.Name() != "node" ||
+		site.callee.Name() != "fn" ||
 		site.literal == nil ||
 		site.literal.Kind != ast.KindObjectLiteralExpression {
 		test.Fatalf(
 			"table %q, x %q, fn %q, literal %v",
-			site.table.Name,
-			site.subject.Name,
-			site.callee.Name,
+			site.table.Name(),
+			site.subject.Name(),
+			site.callee.Name(),
 			site.literal,
 		)
 	}
@@ -752,7 +752,7 @@ func TestDispatchSiteHoldsItsParts(test *testing.T) {
 	}
 	names := []string{}
 	for _, member := range flattenedMembers(site.keys[1].members) {
-		names = append(names, member.Symbol().Name)
+		names = append(names, member.Symbol().Name())
 	}
 	sort.Strings(names)
 	if strings.Join(names, ",") != "AssertClause,ImportAttributes" {

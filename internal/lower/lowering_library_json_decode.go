@@ -252,9 +252,9 @@ func (lowering *lowering) jsonDecodeSchema(
 						distinct := map[string]bool{}
 						valid := true
 						for _, member := range objects {
-							property := lowering.checker.GetPropertyOfType(member, field.Name)
-							literal := lowering.fieldLiteral(member, field.Name)
-							if property == nil || property.Flags&ast.SymbolFlagsOptional != 0 || literal == nil {
+							property := lowering.checker.GetPropertyOfType(member, field.Name())
+							literal := lowering.fieldLiteral(member, field.Name())
+							if property == nil || property.Flags()&ast.SymbolFlagsOptional != 0 || literal == nil {
 								valid = false
 								break
 							}
@@ -266,8 +266,8 @@ func (lowering *lowering) jsonDecodeSchema(
 							distinct[key] = true
 						}
 						if valid {
-							decodeNode.Discriminant = field.Name
-							decodeNode.DiscriminantUnits = ir.JsonLiteralUnits(field.Name)
+							decodeNode.Discriminant = field.Name()
+							decodeNode.DiscriminantUnits = ir.JsonLiteralUnits(field.Name())
 							break
 						}
 					}
@@ -317,16 +317,16 @@ func (lowering *lowering) jsonDecodeSchema(
 				decodeNode.Kind = "object"
 				decodeNode.Of = ir.Object
 				for _, field := range lowering.checker.GetPropertiesOfType(subjectType) {
-					if strings.ContainsRune(field.Name, 0) {
+					if strings.ContainsRune(field.Name(), 0) {
 						return 0, refuse(subjectType)
 					}
 					ft := lowering.checker.GetTypeOfSymbol(field)
-					optional := field.Flags&ast.SymbolFlagsOptional != 0
+					optional := field.Flags()&ast.SymbolFlagsOptional != 0
 					if mode != jsonSchemaBoundary && optional && ft.Flags()&checker.TypeFlagsUnion != 0 {
 						members := []*checker.Type{}
 						for _, member := range ft.Types() {
 							if member.Flags()&checker.TypeFlagsUndefined != 0 {
-								if member == checker.Checker_undefinedType(lowering.checker) {
+								if member == checker.UndefinedTypeOfChecker(lowering.checker) {
 									return 0, refuse(ft)
 								}
 								continue // The checker's missing-property type, not JSON undefined.
@@ -340,8 +340,8 @@ func (lowering *lowering) jsonDecodeSchema(
 						return 0, visitError
 					}
 					decodeNode.Fields = append(decodeNode.Fields, ir.JsonDecodeField{
-						Name:      field.Name,
-						NameUnits: ir.JsonLiteralUnits(field.Name),
+						Name:      field.Name(),
+						NameUnits: ir.JsonLiteralUnits(field.Name()),
 						Node:      child,
 						Optional:  optional,
 					})
@@ -499,10 +499,10 @@ func (lowering *lowering) decodedResultValue(written *ast.Node) bool {
 		return false
 	}
 	symbol := lowering.symbol(receiver)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return false
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindVariableDeclaration || declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 		return false
 	}

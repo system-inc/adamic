@@ -117,10 +117,10 @@ func (lowering *lowering) recordPrototypeKey(node *ast.Node, depth int) string {
 		return ""
 	}
 	symbol := lowering.symbol(unwrapped)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return ""
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind == ast.KindVariableDeclaration && declaration.Parent.Flags&ast.NodeFlagsConst != 0 {
 		return lowering.recordPrototypeKey(declaration.AsVariableDeclaration().Initializer, depth+1)
 	}
@@ -167,11 +167,11 @@ func (lowering *lowering) recordExplicitOwn(receiver *ast.Node, key string) bool
 	if ast.IsIdentifier(object) {
 		symbol := lowering.symbol(object)
 		if symbol == nil ||
-			len(symbol.Declarations) != 1 ||
-			symbol.Declarations[0].Kind != ast.KindVariableDeclaration {
+			len(symbol.Declarations()) != 1 ||
+			symbol.Declarations()[0].Kind != ast.KindVariableDeclaration {
 			return false
 		}
-		initializer := symbol.Declarations[0].AsVariableDeclaration().Initializer
+		initializer := symbol.Declarations()[0].AsVariableDeclaration().Initializer
 		if initializer == nil {
 			return false
 		}

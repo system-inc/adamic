@@ -84,8 +84,8 @@ func (lowering *lowering) stdoutHandleExtra(view *checker.Type) string {
 		return "an index signature"
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(view) {
-		if property.Name != stdoutHandleMember {
-			return property.Name
+		if property.Name() != stdoutHandleMember {
+			return property.Name()
 		}
 	}
 	return ""

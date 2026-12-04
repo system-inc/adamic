@@ -131,9 +131,9 @@ func (lowering *lowering) strictViewContract(node *ast.Node, target *checker.Typ
 			}
 
 			contract.Fields = append(contract.Fields, ir.ViewFieldContract{
-				Name:     property.Name,
+				Name:     property.Name(),
 				Contract: child,
-				Optional: property.Flags&ast.SymbolFlagsOptional != 0,
+				Optional: property.Flags()&ast.SymbolFlagsOptional != 0,
 				Readonly: lowering.checker.IsReadonlySymbol(property),
 			})
 		}

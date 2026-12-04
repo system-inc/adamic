@@ -134,7 +134,7 @@ func (lowering *lowering) callableProducerViewRefusal(graph *allocationFlowGraph
 						target := lowering.untaggedCallableTargets[member]
 						if target != nil && lowering.checker.IsTypeAssignableTo(producer.proven, target) {
 							assignableMembers[member] = true
-							if checker.Checker_isTypeIdenticalTo(lowering.checker, producer.proven, target) {
+							if checker.CheckerIsTypeIdenticalTo(lowering.checker, producer.proven, target) {
 								exactMembers[member] = true
 							}
 							compatible = compatible ||
@@ -226,7 +226,7 @@ func (lowering *lowering) uniquelyAssignableCallable(producer *checker.Type, mem
 			if target := lowering.untaggedCallableTargets[child]; target != nil &&
 				lowering.checker.IsTypeAssignableTo(producer, target) {
 				matches++
-				if checker.Checker_isTypeIdenticalTo(lowering.checker, producer, target) {
+				if checker.CheckerIsTypeIdenticalTo(lowering.checker, producer, target) {
 					exacts, exact = exacts+1, child
 				}
 			}

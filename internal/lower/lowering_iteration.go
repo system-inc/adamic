@@ -39,7 +39,7 @@ func (lowering *lowering) methodName(node *ast.Node) (string, bool) {
 func (lowering *lowering) iteratorMember(proven *checker.Type) *ast.Symbol {
 	for _, member := range lowering.checker.GetPropertiesOfType(lowering.concrete(proven)) {
 		for _, root := range lowering.checker.GetRootSymbols(member) {
-			for _, declaration := range root.Declarations {
+			for _, declaration := range root.Declarations() {
 				if name, known := lowering.methodName(
 					declaration,
 				); known && name == iteratorSlot && !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
@@ -83,12 +83,12 @@ func (lowering *lowering) iterationLocal(name string, of ir.Type, function int) 
 // memberReceiver rejects erased method origins: a class method, a literal method and an arrow
 // field have different calling conventions, which a bare structural interface does not preserve.
 func (lowering *lowering) memberReceiver(where *ast.Node, member *ast.Symbol) (bool, error) {
-	if member == nil || member.Flags&ast.SymbolFlagsOptional != 0 {
+	if member == nil || member.Flags()&ast.SymbolFlagsOptional != 0 {
 		return false, lowering.notYet(where, "an optional iterator method (runtime method presence is not represented)")
 	}
 	convention := -1
 	for _, root := range lowering.checker.GetRootSymbols(member) {
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			current := 0
 			switch declaration.Kind {
 			case ast.KindMethodDeclaration:
@@ -126,7 +126,7 @@ func (lowering *lowering) memberFunction(
 		return nil, false, -1, memberReceiverError
 	}
 	for _, root := range lowering.checker.GetRootSymbols(member) {
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if declaration.Kind == ast.KindMethodDeclaration && declaration.Parent.Kind == ast.KindClassDeclaration {
 				if !isClassInstance(lowering.concrete(proven)) {
 					return nil, false, -1, lowering.notYet(
@@ -146,9 +146,9 @@ func (lowering *lowering) memberFunction(
 			}
 		}
 	}
-	name := member.Name
+	name := member.Name()
 	for _, root := range lowering.checker.GetRootSymbols(member) {
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if key, known := lowering.methodName(declaration); known {
 				name = key
 			}
@@ -228,14 +228,14 @@ func (lowering *lowering) planIteration(where *ast.Node) (*iterationPlan, error)
 		return nil, memberResultError
 	}
 	done := lowering.checker.GetPropertyOfType(step, "done")
-	if done == nil || done.Flags&ast.SymbolFlagsOptional != 0 {
+	if done == nil || done.Flags()&ast.SymbolFlagsOptional != 0 {
 		return nil, lowering.notYet(where, "an iterator result without a required boolean done field")
 	}
 	if of, known := lowering.representation(lowering.checker.GetTypeOfSymbol(done)); !known || of != ir.Boolean {
 		return nil, lowering.notYet(where, "an iterator result whose done is not a boolean")
 	}
 	value := lowering.checker.GetPropertyOfType(step, "value")
-	if value == nil || value.Flags&ast.SymbolFlagsOptional != 0 {
+	if value == nil || value.Flags()&ast.SymbolFlagsOptional != 0 {
 		return nil, lowering.notYet(where, "an iterator result without a represented value field")
 	}
 	element, known := lowering.representation(lowering.checker.GetTypeOfSymbol(value))
@@ -298,7 +298,7 @@ func (lowering *lowering) planIteration(where *ast.Node) (*iterationPlan, error)
 			if lowering.iterationShapeFits(shape, step) {
 				for _, key := range []string{"done", "value"} {
 					if field := lowering.checker.GetPropertyOfType(shape, key); field != nil {
-						for _, declaration := range field.Declarations {
+						for _, declaration := range field.Declarations() {
 							if ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAmbient) {
 								hazard = lowering.notYet(
 									where,

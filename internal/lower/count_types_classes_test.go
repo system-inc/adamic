@@ -87,7 +87,7 @@ console.log(String(box.size));
 // less the pairs the primitive prune answers without asking (countTypePrimitive), n's number among the targets.
 // Were the program's records only the three, a run asks once per target class: one source class, so 1 × the target
 // classes. Mutant: the classing dropped (one class per type), in countTypeClasses
-// `if checker.Checker_isTypeIdenticalTo(typeChecker, representatives[held], proven) {` to `if false {`, and records
+// `if checker.CheckerIsTypeIdenticalTo(typeChecker, representatives[held], proven) {` to `if false {`, and records
 // and targets each make as many classes as there are of them.
 //
 // Not parallel: countTypeClassesTally counts every lowering in the package while it's set, and no parallel test runs
@@ -132,7 +132,7 @@ func TestCountTypeTargetsAskOncePerPairOfClasses(test *testing.T) {
 // With resolveCountTypesCompare on, every run asks the whole matrix again, record by record, and panics where a
 // target's row or a pair's overflow isn't its classes'; countTypeClassesCompareSource gives it none. Mutant: a row
 // shared between two non-identical targets, in countTypeClasses both guards gone, `buckets[shape]` to `buckets[""]`
-// where it's read and written and `if checker.Checker_isTypeIdenticalTo(typeChecker, representatives[held], proven) {`
+// where it's read and written and `if checker.CheckerIsTypeIdenticalTo(typeChecker, representatives[held], proven) {`
 // to `if true {`, and (s: string) => string takes (n: number) => number's row, which the comparison panics on.
 //
 // Not parallel: resolveCountTypesCompare changes every lowering in the package while it's set, and no parallel test
@@ -197,7 +197,7 @@ func TestCountTypeClassesKeepFreshTypesApart(test *testing.T) {
 			test.Fatalf("the regular type %s reads as fresh", check.TypeToString(twins[0]))
 		}
 		// Identical twins are what the classing would merge, so without identity this test proves nothing.
-		if !checker.Checker_isTypeIdenticalTo(check, twins[0], twins[1]) {
+		if !checker.CheckerIsTypeIdenticalTo(check, twins[0], twins[1]) {
 			test.Fatalf(
 				"the checker doesn't hold %s identical to its fresh twin, so the classing would never merge them",
 				check.TypeToString(twins[0]),
@@ -252,7 +252,7 @@ func TestCountTypeTargetsKeepMethodsApartFromFunctions(test *testing.T) {
 	method := check.GetTypeAtLocation(read)
 	// Without identity the classing would never merge them, and without the relation telling them apart a merge
 	// would answer rightly, so either way this test would prove nothing.
-	if !checker.Checker_isTypeIdenticalTo(check, function, method) {
+	if !checker.CheckerIsTypeIdenticalTo(check, function, method) {
 		test.Fatalf(
 			"the checker doesn't hold %s identical to the method %s",
 			check.TypeToString(function),
@@ -302,7 +302,7 @@ func TestCountTypeClassesKeepNestedMethodsApartFromFunctions(test *testing.T) {
 	makesRest := countTypeClassesDeclared(test, check, entry, ast.KindFunctionDeclaration, "makesRest")
 	// Without identity the classing would never merge them, and without the relation telling them apart a merge
 	// would answer rightly, so either way this test would prove nothing.
-	if !checker.Checker_isTypeIdenticalTo(check, viaMethod, viaFunction) {
+	if !checker.CheckerIsTypeIdenticalTo(check, viaMethod, viaFunction) {
 		test.Fatalf(
 			"the checker doesn't hold %s identical to %s",
 			check.TypeToString(viaMethod),
@@ -343,7 +343,7 @@ func TestCountTypeClassesKeepParameterMembersApart(test *testing.T) {
 	viaMethod := countTypeClassesDeclared(test, check, entry, ast.KindFunctionDeclaration, "viaMethod")
 	viaProperty := countTypeClassesDeclared(test, check, entry, ast.KindFunctionDeclaration, "viaProperty")
 	// Without identity the classing would never merge them, so the test would prove nothing.
-	if !checker.Checker_isTypeIdenticalTo(check, viaMethod, viaProperty) {
+	if !checker.CheckerIsTypeIdenticalTo(check, viaMethod, viaProperty) {
 		test.Fatalf(
 			"the checker doesn't call %s identical to %s, so the classing would never merge them and this test proves nothing",
 			check.TypeToString(viaMethod),
@@ -382,7 +382,7 @@ func TestCountTypeClassesKeepAbstractConstructorsApart(test *testing.T) {
 		"otherAbstractMaker",
 	)
 	maker := countTypeClassesDeclared(test, check, entry, ast.KindVariableDeclaration, "maker")
-	if !checker.Checker_isTypeIdenticalTo(check, abstractMaker, maker) {
+	if !checker.CheckerIsTypeIdenticalTo(check, abstractMaker, maker) {
 		test.Fatalf(
 			"the checker doesn't hold %s identical to %s",
 			check.TypeToString(abstractMaker),

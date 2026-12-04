@@ -242,7 +242,7 @@ func (lowering *lowering) castRoadValue(
 // kind of field a runtime check can read the member from.
 func (lowering *lowering) fieldLiteral(member *checker.Type, field string) *checker.Type {
 	for _, property := range lowering.checker.GetPropertiesOfType(member) {
-		if property.Name != field {
+		if property.Name() != field {
 			continue
 		}
 		fieldType := lowering.checker.GetTypeOfSymbol(property)

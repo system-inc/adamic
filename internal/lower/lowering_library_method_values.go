@@ -18,11 +18,11 @@ func (lowering *lowering) libraryMethod(node *ast.Node, seen map[*ast.Symbol]boo
 			}
 		}
 		symbol := lowering.symbol(unwrapped)
-		if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
+		if symbol == nil || seen[symbol] || len(symbol.Declarations()) != 1 {
 			return libraryMethod{}, false
 		}
 		seen[symbol] = true
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		if declaration.Kind != ast.KindVariableDeclaration ||
 			declaration.Parent == nil ||
 			declaration.Parent.Flags&ast.NodeFlagsConst == 0 {

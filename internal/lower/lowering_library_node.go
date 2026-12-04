@@ -62,7 +62,7 @@ func (lowering *lowering) nodeHostObject(proven *checker.Type) (registered func(
 		// member it declares itself already has that name, and nodeLibraryMemberImplemented has judged
 		// it with its namespace: inspector's Debugger.CallFrame.url and Runtime.CallFrame.url share one
 		// flat name, told apart only there.
-		key := owner + "." + member.Name
+		key := owner + "." + member.Name()
 		return key != nodeLibraryName(member) && implementedNodeMembers[key]
 	}, true
 }
@@ -102,7 +102,7 @@ func (lowering *lowering) nodeHostMethodOffShape(own *checker.Type, member *ast.
 		return false
 	}
 	method := false
-	for _, declaration := range member.Declarations {
+	for _, declaration := range member.Declarations() {
 		if declaration.Kind == ast.KindMethodSignature || declaration.Kind == ast.KindMethodDeclaration {
 			method = true
 		}
@@ -113,7 +113,7 @@ func (lowering *lowering) nodeHostMethodOffShape(own *checker.Type, member *ast.
 	)) == 0 {
 		return false
 	}
-	return !nodeHostSlotMethods[nodeLibraryName(own.Symbol())+"."+member.Name]
+	return !nodeHostSlotMethods[nodeLibraryName(own.Symbol())+"."+member.Name()]
 }
 
 // nodeHostViewReach is the first member of a host object that a type it's seen as reaches and no
@@ -239,10 +239,10 @@ func (lowering *lowering) nodeHostViewReach(
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(viewed) {
 		// Only declaration admission supplies absent; recursive and later views register every member.
-		if len(absent) != 0 && absent[0][property.Name] {
+		if len(absent) != 0 && absent[0][property.Name()] {
 			continue
 		}
-		member := lowering.checker.GetPropertyOfType(own, property.Name)
+		member := lowering.checker.GetPropertyOfType(own, property.Name())
 		if host && (member == nil || !registered(member)) {
 			if name := workersMemberName(member); name != "" {
 				return name
@@ -250,7 +250,7 @@ func (lowering *lowering) nodeHostViewReach(
 			if name := nodeLibraryName(member); name != "" {
 				return name
 			}
-			return lowering.checker.TypeToString(own) + "." + property.Name
+			return lowering.checker.TypeToString(own) + "." + property.Name()
 		}
 		// A registered host method, or any registered callable, is lowered where it's called on its own
 		// type, and the runtime shape holds it as a slot only where nodeHostSlotMethods says so. Named through a view
@@ -386,10 +386,10 @@ func (lowering *lowering) nodeHostSignaturesReach(
 ) string {
 	for _, called := range view {
 		for _, call := range own {
-			called, call := checker.Checker_getCanonicalSignature(
+			called, call := checker.CheckerGetCanonicalSignature(
 				lowering.checker,
 				called,
-			), checker.Checker_getCanonicalSignature(lowering.checker, call)
+			), checker.CheckerGetCanonicalSignature(lowering.checker, call)
 			result, held := lowering.checker.GetReturnTypeOfSignature(
 				called,
 			), lowering.checker.GetReturnTypeOfSignature(call)
@@ -450,8 +450,8 @@ func (lowering *lowering) nodeLibraryContainer(proven *checker.Type) bool {
 	symbol := proven.Symbol()
 	return proven.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
 		symbol != nil &&
-		len(symbol.Declarations) != 0 &&
-		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
+		len(symbol.Declarations()) != 0 &&
+		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0]))
 }
 
 // nodeHostViewAt is nodeHostViewReach from a relation, remembered for the lowering: the same value

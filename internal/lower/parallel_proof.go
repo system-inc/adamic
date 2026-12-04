@@ -35,8 +35,8 @@ func parallelInside(declaration, function *ast.Node) bool {
 }
 
 func (proof *parallelProof) declaration(node *ast.Node) *ast.Node {
-	if symbol := proof.symbol(node); symbol != nil && len(symbol.Declarations) == 1 {
-		return symbol.Declarations[0]
+	if symbol := proof.symbol(node); symbol != nil && len(symbol.Declarations()) == 1 {
+		return symbol.Declarations()[0]
 	}
 	return nil
 }
@@ -377,8 +377,8 @@ func (proof *parallelProof) call(node, owner *ast.Node, chain []string) error {
 			return expressionError
 		}
 		if symbol := proof.lowering.symbol(callee); symbol != nil &&
-			len(symbol.Declarations) > 0 &&
-			load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
+			len(symbol.Declarations()) > 0 &&
+			load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0])) {
 			subjectType := proof.lowering.checker.GetNonNullableType(proof.lowering.checker.GetTypeAtLocation(receiver))
 			if subjectType.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike) != 0 {
 				return nil

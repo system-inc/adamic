@@ -191,7 +191,7 @@ func (lowering *lowering) nodeWatchCallback(node *ast.Node, member string, hande
 		if !admitted {
 			return nil, lowering.notYet(
 				node,
-				member+" with a listener whose parameter "+parameter.Name+" can't hold what Node hands it",
+				member+" with a listener whose parameter "+parameter.Name()+" can't hold what Node hands it",
 			)
 		}
 	}

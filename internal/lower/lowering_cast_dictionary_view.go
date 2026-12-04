@@ -276,7 +276,7 @@ func (lowering *lowering) dictionaryViewParameter(call *ast.Node, position int) 
 	}
 	// An overload's argument lands in its implementation's parameter, the one body there is.
 	var implementation *ast.Node
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() != nil {
 			if implementation != nil {
 				return false

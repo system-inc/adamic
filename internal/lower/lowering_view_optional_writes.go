@@ -27,7 +27,7 @@ func (lowering *lowering) viewWriteReceiverTypeId(target, receiver *ast.Node, na
 		if property := lowering.checker.GetPropertyOfType(
 			held,
 			name,
-		); property != nil && property.Flags&ast.SymbolFlagsOptional != 0 {
+		); property != nil && property.Flags()&ast.SymbolFlagsOptional != 0 {
 			lowering.recordSlotWrite(slotWrite{
 				part:     target,
 				receiver: receiver,

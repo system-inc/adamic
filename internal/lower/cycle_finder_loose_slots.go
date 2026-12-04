@@ -338,8 +338,8 @@ func (finder *cycleFinder) looseVariable(node *ast.Node) *ast.Node {
 			return nil
 		}
 		if symbol := finder.lowering.checker.GetSymbolAtLocation(left); symbol != nil &&
-			symbol.ValueDeclaration != nil {
-			return symbol.ValueDeclaration.Name()
+			symbol.ValueDeclaration() != nil {
+			return symbol.ValueDeclaration().Name()
 		}
 	}
 	return nil
@@ -787,7 +787,7 @@ func (finder *cycleFinder) looseWrites() []looseWrite {
 	field := func(name string) func(*checker.Type) (*checker.Type, string) {
 		return func(holder *checker.Type) (*checker.Type, string) {
 			for _, declared := range finder.fields(holder) {
-				if lowering.cycleFieldMatches(holder, declared.Name, name) {
+				if lowering.cycleFieldMatches(holder, declared.Name(), name) {
 					return lowering.checker.GetTypeOfSymbol(declared), lowering.checker.TypeToString(holder) +
 						"." +
 						lowering.cycleFieldName(declared) +

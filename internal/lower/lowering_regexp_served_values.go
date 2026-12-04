@@ -20,10 +20,10 @@ type regexpServedRead struct {
 const regexpServedValueStop = "test read as a value, in a program where a RegExp reaches a view naming test, which Adamic can't give a receiver to"
 
 func libraryServedRegExpTest(member *ast.Symbol) bool {
-	if member.Name != "test" || !libraryServedMethods["RegExp"]["test"] {
+	if member.Name() != "test" || !libraryServedMethods["RegExp"]["test"] {
 		return false
 	}
-	for _, declaration := range member.Declarations {
+	for _, declaration := range member.Declarations() {
 		owner := declaration.Parent
 		if declaration.Kind == ast.KindMethodSignature &&
 			owner != nil &&
@@ -86,10 +86,10 @@ func regexpServedReceiverIsRegExp(receiver *checker.Type) bool {
 		return false
 	}
 	symbol := receiver.Symbol()
-	if symbol == nil || symbol.Name != "RegExp" || len(symbol.Declarations) == 0 {
+	if symbol == nil || symbol.Name() != "RegExp" || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 			return false
 		}

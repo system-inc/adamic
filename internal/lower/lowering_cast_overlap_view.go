@@ -277,14 +277,14 @@ func (lowering *lowering) walkViewCastFields(
 	descend bool,
 ) {
 	for _, viewed := range lowering.checker.GetPropertiesOfType(to) {
-		inside := lowering.checker.GetPropertyOfType(from, viewed.Name)
-		if inside == nil || viewed.Flags&ast.SymbolFlagsMethod != 0 || inside.Flags&ast.SymbolFlagsMethod != 0 {
+		inside := lowering.checker.GetPropertyOfType(from, viewed.Name())
+		if inside == nil || viewed.Flags()&ast.SymbolFlagsMethod != 0 || inside.Flags()&ast.SymbolFlagsMethod != 0 {
 			continue
 		}
 		source, slot := lowering.checker.GetTypeOfSymbol(inside), lowering.checker.GetTypeOfSymbol(viewed)
 		through := path.readonly && lowering.checker.IsReadonlySymbol(viewed)
 		if lowering.viewCastMemberSlot(slot) {
-			named := viewCastSlot{holder: to, field: viewed.Name}
+			named := viewCastSlot{holder: to, field: viewed.Name()}
 			switch {
 			case through && lowering.viewCastOpenEnum(source, slot):
 				walk.in[named] = true
@@ -304,7 +304,7 @@ func (lowering *lowering) walkViewCastFields(
 		if descend {
 			field := viewCastPath{
 				readonly: through,
-				contract: lowering.viewCastFieldContract(path.contract, viewed.Name),
+				contract: lowering.viewCastFieldContract(path.contract, viewed.Name()),
 				behind:   path.behind,
 			}
 			if field.contract != 0 &&

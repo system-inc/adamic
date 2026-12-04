@@ -61,7 +61,7 @@ func (lowering *lowering) logicalAssignment(node *ast.Node) (ir.Expression, erro
 			Name:   store.Name,
 			Of:     store.Value.Type(),
 			Class:  store.Class,
-			Absent: field != nil && field.Flags&ast.SymbolFlagsOptional != 0,
+			Absent: field != nil && field.Flags()&ast.SymbolFlagsOptional != 0,
 		})
 	case ast.KindElementAccessExpression:
 		var rightError error
@@ -116,7 +116,7 @@ func (lowering *lowering) logicalAssignment(node *ast.Node) (ir.Expression, erro
 					return nil, lowering.notYet(target, "a computed logical assignment key")
 				}
 				field := lowering.checker.GetPropertyOfType(lowering.checker.GetTypeAtLocation(access.Expression), text)
-				if field != nil && field.Flags&ast.SymbolFlagsOptional != 0 {
+				if field != nil && field.Flags()&ast.SymbolFlagsOptional != 0 {
 					// An Error's cause written by ??=, ||= or &&= stops here. Lifting this stop reopens a road
 					// into a catch, which the catch narrowing stands on (looseCaughtRoad, loose_slots.go).
 					return nil, lowering.notYet(target, "writing a possibly absent optional own field")

@@ -194,11 +194,11 @@ func (lowering *lowering) phantomBrandMatching(
 			lowering.brandedSupertype(arm)
 		if supertype {
 			for _, property := range lowering.checker.GetPropertiesOfType(arm) {
-				if property.Flags&ast.SymbolFlagsOptional == 0 &&
+				if property.Flags()&ast.SymbolFlagsOptional == 0 &&
 					!checker.IsKnownSymbol(property) &&
 					phantomField(lowering.checker.GetTypeOfSymbol(property)) &&
-					!slices.Contains(members, property.Name) {
-					members = append(members, property.Name)
+					!slices.Contains(members, property.Name()) {
+					members = append(members, property.Name())
 				}
 			}
 		}
@@ -286,7 +286,7 @@ func (lowering *lowering) phantomObjectRead(node, origin *ast.Node, receiver *ch
 	if member := lowering.checker.GetPropertyOfType(
 		receiver,
 		field,
-	); member != nil && member.Flags&ast.SymbolFlagsOptional != 0 {
+	); member != nil && member.Flags()&ast.SymbolFlagsOptional != 0 {
 		return nil
 	}
 	if origin != nil && lowering.literalReceiverGivesField(origin, field) {
@@ -379,10 +379,10 @@ func (lowering *lowering) arrayOwnMember(callee *ast.Node) bool {
 		return false
 	}
 	for _, root := range roots {
-		if len(root.Declarations) == 0 {
+		if len(root.Declarations()) == 0 {
 			return false
 		}
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			owner := declaration.Parent
 			if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) ||
 				owner == nil ||
@@ -432,10 +432,10 @@ func (lowering *lowering) objectPrototypeKeyMember(callee *ast.Node) bool {
 		return false
 	}
 	for _, root := range roots {
-		if (root.Name != "hasOwnProperty" && root.Name != "propertyIsEnumerable") || len(root.Declarations) == 0 {
+		if (root.Name() != "hasOwnProperty" && root.Name() != "propertyIsEnumerable") || len(root.Declarations()) == 0 {
 			return false
 		}
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			owner := declaration.Parent
 			if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) ||
 				owner == nil ||

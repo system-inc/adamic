@@ -240,7 +240,7 @@ func (lowering *lowering) overloadGuardedReturn(
 		return false
 	}
 	local := lowering.valueSymbol(returned)
-	if local == nil || len(local.Declarations) != 1 || lowering.predicateOverloadAssigned(implementation, local) {
+	if local == nil || len(local.Declarations()) != 1 || lowering.predicateOverloadAssigned(implementation, local) {
 		return false
 	}
 	if lowering.overloadGuardedUndefinedReturn(implementation, overload, promised, statement, returned) {
@@ -309,7 +309,7 @@ func (lowering *lowering) overloadGuardedUndefinedReturn(
 		if len(parts) == 0 {
 			return true
 		}
-		if len(parts) == 1 && checker.Checker_isTypeIdenticalTo(lowering.checker, parts[0], given) {
+		if len(parts) == 1 && checker.CheckerIsTypeIdenticalTo(lowering.checker, parts[0], given) {
 			return true
 		}
 	}
@@ -334,7 +334,7 @@ func (lowering *lowering) overloadGuardedCheckedReturn(
 	statement, returned *ast.Node,
 	local *ast.Symbol,
 ) bool {
-	declaration := local.Declarations[0]
+	declaration := local.Declarations()[0]
 	switch declaration.Kind {
 	case ast.KindParameter:
 		if declaration.Parent != implementation {

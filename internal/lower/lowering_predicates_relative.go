@@ -80,18 +80,18 @@ func (lowering *lowering) relativePredicateFields(source, target *checker.Type) 
 	}
 	var refined []relativeRefinedField
 	for _, property := range lowering.checker.GetPropertiesOfType(target) {
-		optional := property.Flags&ast.SymbolFlagsOptional != 0
+		optional := property.Flags()&ast.SymbolFlagsOptional != 0
 		declared := lowering.checker.GetTypeOfSymbol(property)
 		held := true
 		for _, member := range members {
 			// GetPropertyOfType answers a declared property alone, never an index signature's.
-			field := lowering.checker.GetPropertyOfType(member, property.Name)
+			field := lowering.checker.GetPropertyOfType(member, property.Name())
 			if field == nil {
 				held = false
 				continue
 			}
 			of := lowering.checker.GetTypeOfSymbol(field)
-			if !optional && field.Flags&ast.SymbolFlagsOptional != 0 || !lowering.castAssignable(of, declared) {
+			if !optional && field.Flags()&ast.SymbolFlagsOptional != 0 || !lowering.castAssignable(of, declared) {
 				held = false
 			}
 		}
@@ -100,11 +100,11 @@ func (lowering *lowering) relativePredicateFields(source, target *checker.Type) 
 		}
 		if optional ||
 			accessorSymbol(property) ||
-			property.Flags&ast.SymbolFlagsMethod != 0 ||
-			lowering.accessorNames[property.Name] {
+			property.Flags()&ast.SymbolFlagsMethod != 0 ||
+			lowering.accessorNames[property.Name()] {
 			return nil, false
 		}
-		field := relativeRefinedField{name: property.Name, declared: declared}
+		field := relativeRefinedField{name: property.Name(), declared: declared}
 		of, known := lowering.representation(declared)
 		switch {
 		case !known || declared.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0:
@@ -153,7 +153,7 @@ func (lowering *lowering) relativePrototypeReadUnsupported(sources []*checker.Ty
 		return true
 	}
 	for _, member := range lowering.checker.GetPropertiesOfType(lowering.checker.GetDeclaredTypeOfSymbol(object)) {
-		if member.Name == name {
+		if member.Name() == name {
 			return true
 		}
 	}
@@ -403,8 +403,8 @@ func (lowering *lowering) predicateMembershipHeld(
 
 // isLibrary is whether `subjectType` is declared by TypeScript's or Node's own declarations, or the prelude.
 func (lowering *lowering) isLibrary(subjectType *checker.Type) bool {
-	if symbol := subjectType.Symbol(); symbol != nil && len(symbol.Declarations) > 0 {
-		file := ast.GetSourceFileOfNode(symbol.Declarations[0])
+	if symbol := subjectType.Symbol(); symbol != nil && len(symbol.Declarations()) > 0 {
+		file := ast.GetSourceFileOfNode(symbol.Declarations()[0])
 		return load.IsLibrary(file) || load.IsPrelude(file)
 	}
 	return false
@@ -444,7 +444,7 @@ func (lowering *lowering) reachesCallableContract(subjectType *checker.Type, vis
 		return false
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(subjectType) {
-		if property.Flags&ast.SymbolFlagsMethod != 0 ||
+		if property.Flags()&ast.SymbolFlagsMethod != 0 ||
 			lowering.reachesCallableContract(lowering.checker.GetTypeOfSymbol(property), visited) {
 			return true
 		}

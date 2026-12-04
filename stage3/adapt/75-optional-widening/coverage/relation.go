@@ -104,18 +104,18 @@ func trace(
 		return nil
 	}
 	for _, symbol := range typeChecker.GetPropertiesOfType(target) {
-		declared := typeChecker.GetPropertyOfType(source, symbol.Name)
+		declared := typeChecker.GetPropertyOfType(source, symbol.Name())
 		if declared == nil {
-			if symbol.Flags&ast.SymbolFlagsOptional != 0 {
+			if symbol.Flags()&ast.SymbolFlagsOptional != 0 {
 				return &relationRow{
 					Source:                   typeChecker.TypeToString(source),
 					Target:                   typeChecker.TypeToString(target),
 					Flags:                    uint32(source.Flags()),
-					Property:                 symbol.Name,
+					Property:                 symbol.Name(),
 					Path:                     path,
 					NeverFlag:                source.Flags()&checker.TypeFlagsNever != 0,
-					ShimFlagsMatch:           checker.Type_flags(source) == source.Flags(),
-					ShimObjectFlagsMatch:     checker.Type_objectFlags(source) == source.ObjectFlags(),
+					ShimFlagsMatch:           checker.FlagsOfType(source) == source.Flags(),
+					ShimObjectFlagsMatch:     checker.ObjectFlagsOfType(source) == source.ObjectFlags(),
 					ReducedNeverIntersection: source.ObjectFlags()&checker.ObjectFlagsIsNeverIntersection != 0,
 				}
 			}
@@ -125,7 +125,7 @@ func trace(
 			typeChecker,
 			typeChecker.GetTypeOfSymbol(declared),
 			typeChecker.GetTypeOfSymbol(symbol),
-			path+"/property:"+symbol.Name,
+			path+"/property:"+symbol.Name(),
 			visited,
 		); finding != nil {
 			return finding

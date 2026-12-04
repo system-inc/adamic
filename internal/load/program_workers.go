@@ -14,10 +14,10 @@ func WorkerKv(types *checker.Checker, subjectType *checker.Type) bool {
 		return false
 	}
 	for _, symbol := range types.GetExportsOfModule(module) {
-		if symbol.Name != "KvNamespace" || subjectType.Symbol() != symbol {
+		if symbol.Name() != "KvNamespace" || subjectType.Symbol() != symbol {
 			continue
 		}
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			if IsPrelude(ast.GetSourceFileOfNode(declaration)) {
 				return true
 			}

@@ -42,7 +42,7 @@ func (lowering *lowering) needsStatics(declaration *ast.Node) bool {
 func (lowering *lowering) staticClass(proven *checker.Type, fallback *ast.Node) *ast.Node {
 	symbol := proven.Symbol()
 	if symbol != nil {
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			if declaration.Kind == ast.KindClassDeclaration {
 				return declaration
 			}
@@ -504,8 +504,8 @@ func (lowering *lowering) staticInitializationReads(
 			}
 			if current {
 				symbol := lowering.checker.GetSymbolAtLocation(child.Name())
-				if symbol != nil && len(symbol.Declarations) > 0 {
-					member := symbol.Declarations[0]
+				if symbol != nil && len(symbol.Declarations()) > 0 {
+					member := symbol.Declarations()[0]
 					if member.Kind == ast.KindPropertyDeclaration && !available[member.Name().Text()] {
 						failure = &Refused{
 							Where: lowering.program.Where(child),
@@ -518,7 +518,7 @@ func (lowering *lowering) staticInitializationReads(
 						return true
 					}
 					if accessorMember(member) {
-						for _, candidate := range symbol.Declarations {
+						for _, candidate := range symbol.Declarations() {
 							if accessorMember(candidate) {
 								failure = lowering.staticInitializationReads(
 									candidate.Body(),
@@ -543,7 +543,7 @@ func (lowering *lowering) staticInitializationReads(
 			// during static initialization is read or written, so its bodies are reached too.
 			if !current {
 				if symbol := lowering.checker.GetSymbolAtLocation(child.Name()); symbol != nil {
-					for _, candidate := range symbol.Declarations {
+					for _, candidate := range symbol.Declarations() {
 						if accessorMember(candidate) &&
 							candidate.Parent == declaration &&
 							!ast.HasSyntacticModifier(candidate, ast.ModifierFlagsStatic) {
@@ -617,8 +617,8 @@ func (lowering *lowering) staticInitializationReads(
 				symbol = lowering.symbol(callee)
 			}
 			known := false
-			if symbol != nil && len(symbol.Declarations) > 0 {
-				target := symbol.Declarations[0]
+			if symbol != nil && len(symbol.Declarations()) > 0 {
+				target := symbol.Declarations()[0]
 				known = load.IsLibrary(ast.GetSourceFileOfNode(target)) ||
 					load.IsPrelude(ast.GetSourceFileOfNode(target))
 				if target.Kind == ast.KindFunctionDeclaration {
@@ -668,9 +668,9 @@ func (lowering *lowering) staticInitializationReads(
 			if !known && lowering.staticLibraryCallsNothing(callee) {
 				known = true
 			}
-			if known && symbol != nil && len(symbol.Declarations) > 0 && (load.IsLibrary(
-				ast.GetSourceFileOfNode(symbol.Declarations[0]),
-			) || load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations[0]))) {
+			if known && symbol != nil && len(symbol.Declarations()) > 0 && (load.IsLibrary(
+				ast.GetSourceFileOfNode(symbol.Declarations()[0]),
+			) || load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations()[0]))) {
 				for _, argument := range nodesOf(child.AsCallExpression().Arguments) {
 					if len(
 						lowering.checker.GetSignaturesOfType(
@@ -685,10 +685,10 @@ func (lowering *lowering) staticInitializationReads(
 					}
 					target := lowering.symbol(ast.SkipParentheses(argument))
 					if target != nil &&
-						len(target.Declarations) == 1 &&
-						target.Declarations[0].Kind == ast.KindFunctionDeclaration {
+						len(target.Declarations()) == 1 &&
+						target.Declarations()[0].Kind == ast.KindFunctionDeclaration {
 						failure = lowering.staticInitializationReads(
-							target.Declarations[0].Body(),
+							target.Declarations()[0].Body(),
 							declaration,
 							available,
 							seen,
@@ -867,10 +867,10 @@ func (lowering *lowering) staticParameterCalls(
 		}
 		target := lowering.symbol(inner)
 		if target != nil &&
-			len(target.Declarations) == 1 &&
-			target.Declarations[0].Kind == ast.KindFunctionDeclaration {
+			len(target.Declarations()) == 1 &&
+			target.Declarations()[0].Kind == ast.KindFunctionDeclaration {
 			if staticInitializationReadsError := lowering.staticInitializationReads(
-				target.Declarations[0].Body(),
+				target.Declarations()[0].Body(),
 				declaration,
 				available,
 				seen,
@@ -958,10 +958,10 @@ func (lowering *lowering) staticLibraryCallsNothing(callee *ast.Node) bool {
 // librarySymbol reports whether symbol is declared, every declaration of it, by TypeScript's bundled
 // library or Node's, so no program declaration merges into it.
 func librarySymbol(symbol *ast.Symbol) bool {
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		file := ast.GetSourceFileOfNode(declaration)
 		if !load.IsLibrary(file) && !load.IsNodeLibrary(file) {
 			return false
@@ -981,7 +981,7 @@ func (lowering *lowering) staticProperty(node *ast.Node) error {
 	}
 	symbol := lowering.checker.GetSymbolAtLocation(node.Name())
 	if symbol != nil {
-		for _, member := range symbol.Declarations {
+		for _, member := range symbol.Declarations() {
 			if member.Parent != nil &&
 				member.Parent.Kind == ast.KindClassDeclaration &&
 				ast.HasSyntacticModifier(member, ast.ModifierFlagsStatic) {
@@ -1016,8 +1016,8 @@ func (lowering *lowering) staticClassDeclaration(declaration *ast.Node) error {
 		visit = func(node *ast.Node) bool {
 			if node.Kind == ast.KindPropertyAccessExpression && node.Name().Kind == ast.KindPrivateIdentifier {
 				symbol := lowering.checker.GetSymbolAtLocation(node.Name())
-				if symbol != nil && len(symbol.Declarations) > 0 {
-					target := symbol.Declarations[0]
+				if symbol != nil && len(symbol.Declarations()) > 0 {
+					target := symbol.Declarations()[0]
 					if target.Parent == declaration && !ast.HasSyntacticModifier(target, ast.ModifierFlagsStatic) {
 						failure = &Refused{
 							Where: lowering.program.Where(node),

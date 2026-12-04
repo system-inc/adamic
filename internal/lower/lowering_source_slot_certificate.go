@@ -149,7 +149,7 @@ func (lowering *lowering) recordSourceSlotWrite(target *ast.Node, field *ast.Sym
 		return stop
 	}
 	declared := lowering.checker.GetTypeOfSymbol(field)
-	if field.Flags&ast.SymbolFlagsOptional != 0 ||
+	if field.Flags()&ast.SymbolFlagsOptional != 0 ||
 		lowering.includesUndefined(declared) ||
 		lowering.includesNull(declared) {
 		return lowering.holdSourceSlotStop(target, assignment.Parent, lowering.notYet(
@@ -201,7 +201,7 @@ func (lowering *lowering) sourceSlotScalarWrite(target *ast.Node, field *ast.Sym
 		return nil
 	}
 	declared := lowering.checker.GetTypeOfSymbol(field)
-	if field.Flags&ast.SymbolFlagsOptional == 0 &&
+	if field.Flags()&ast.SymbolFlagsOptional == 0 &&
 		!lowering.includesUndefined(declared) &&
 		!lowering.includesNull(declared) {
 		return nil
@@ -526,7 +526,7 @@ func (lowering *lowering) sourceSlotDeclared(slots map[string]*sourceSlot) error
 				return true
 			}
 			slot.declared = append(slot.declared, lowering.checker.GetTypeOfSymbol(symbol))
-			absent := symbol.Flags&ast.SymbolFlagsOptional != 0
+			absent := symbol.Flags()&ast.SymbolFlagsOptional != 0
 			if part.Kind == ast.KindPropertyDeclaration &&
 				part.AsPropertyDeclaration().Initializer == nil &&
 				(ast.HasSyntacticModifier(
@@ -737,7 +737,7 @@ func (lowering *lowering) sourceSlotHeldNarrower(
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(held) {
 		declared := lowering.checker.GetTypeOfSymbol(property)
-		if slot := slots[property.Name]; slot != nil && !lowering.sourceSlotHeld(declared, slot) {
+		if slot := slots[property.Name()]; slot != nil && !lowering.sourceSlotHeld(declared, slot) {
 			return &slot.writes[0]
 		}
 		if write := lowering.sourceSlotHeldNarrower(declared, slots, seen); write != nil {

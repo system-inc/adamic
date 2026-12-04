@@ -50,9 +50,9 @@ func (lowering *lowering) isPreludeFunction(callee *ast.Node, name string) bool 
 	}
 	symbol := lowering.symbol(named)
 	return symbol != nil &&
-		symbol.Name == name &&
-		len(symbol.Declarations) > 0 &&
-		load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations[0]))
+		symbol.Name() == name &&
+		len(symbol.Declarations()) > 0 &&
+		load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations()[0]))
 }
 
 // isConsole reports whether a callee is a method of the prelude's console.
@@ -87,10 +87,10 @@ func (lowering *lowering) consoleStream(callee *ast.Node) (ir.Stream, error) {
 // Node's global console declaration merges with the prelude variable. Inspect
 // all declarations so source ordering cannot turn the real console into a user one.
 func isPreludeConsole(symbol *ast.Symbol) bool {
-	if symbol == nil || symbol.Name != "console" {
+	if symbol == nil || symbol.Name() != "console" {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if load.IsPrelude(ast.GetSourceFileOfNode(declaration)) {
 			return true
 		}

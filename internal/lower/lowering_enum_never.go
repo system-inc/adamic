@@ -47,7 +47,7 @@ func (lowering *lowering) enumNeverIdentity(written *ast.Node, seen map[*ast.Nod
 		}
 	}
 	if symbol != nil {
-		if declaration := symbol.ValueDeclaration; declaration != nil &&
+		if declaration := symbol.ValueDeclaration(); declaration != nil &&
 			declaration.Kind == ast.KindVariableDeclaration {
 			if initializer := declaration.AsVariableDeclaration().Initializer; initializer != nil {
 				identity := lowering.enumIdentity(lowering.checker.GetTypeAtLocation(initializer))
@@ -75,8 +75,8 @@ func (lowering *lowering) enumMemberOrigin(written *ast.Node, identity *ast.Symb
 		return false
 	}
 	seen[node] = true
-	if symbol := lowering.symbol(node); symbol != nil && symbol.ValueDeclaration != nil {
-		declaration := symbol.ValueDeclaration
+	if symbol := lowering.symbol(node); symbol != nil && symbol.ValueDeclaration() != nil {
+		declaration := symbol.ValueDeclaration()
 		if declaration.Kind == ast.KindVariableDeclaration && declaration.Parent.Flags&ast.NodeFlagsConst != 0 {
 			if initializer := declaration.AsVariableDeclaration().Initializer; initializer != nil {
 				return lowering.enumMemberOrigin(initializer, identity, seen)
@@ -106,7 +106,7 @@ func (lowering *lowering) enumNeverCheck(node *ast.Node, value ir.Expression, id
 	message := ir.Concat{Parts: []ir.Expression{
 		ir.StringConstant{Index: lowering.constant("unreachable value ")},
 		printed,
-		ir.StringConstant{Index: lowering.constant(" for numeric enum " + identity.Name)},
+		ir.StringConstant{Index: lowering.constant(" for numeric enum " + identity.Name())},
 	}}
 	lowering.result.Functions = append(lowering.result.Functions, ir.Function{
 		Name: "enum_never", Parameters: []int{local}, Returns: of,

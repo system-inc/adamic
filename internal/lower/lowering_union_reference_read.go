@@ -40,7 +40,7 @@ func (lowering *lowering) lowerUnionReferenceRead(
 		if !stored.IsReference() {
 			return nil, lowering.notYet(node, message+": "+memberName+" stores a non-reference field")
 		}
-		if property.Flags&ast.SymbolFlagsOptional != 0 ||
+		if property.Flags()&ast.SymbolFlagsOptional != 0 ||
 			lowering.includesUndefined(declared) ||
 			lowering.includesNull(declared) {
 			return nil, lowering.notYet(node, message+": "+memberName+" stores a nullable reference")

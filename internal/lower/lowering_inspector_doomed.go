@@ -52,12 +52,12 @@ func (lowering *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.S
 		return nil, false
 	}
 	symbol := lowering.symbol(bare)
-	if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
+	if symbol == nil || seen[symbol] || len(symbol.Declarations()) != 1 {
 		return nil, false
 	}
 	seen[symbol] = true
 	defer delete(seen, symbol)
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindVariableDeclaration ||
 		!ast.IsIdentifier(declaration.Name()) ||
 		declaration.Parent == nil ||

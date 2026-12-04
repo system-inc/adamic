@@ -52,10 +52,10 @@ func AnalyzeFactory(factory *ast.Node, target *checker.Type, typeChecker *checke
 		result:  FactoryCompletion{BeforeEscape: map[string]bool{}},
 	}
 	for _, field := range typeChecker.GetPropertiesOfType(target) {
-		if field.Flags&ast.SymbolFlagsOptional == 0 {
-			analysis.fields[field.Name] = typeChecker.GetTypeOfSymbol(field)
-			analysis.result.Required = append(analysis.result.Required, field.Name)
-			analysis.result.BeforeEscape[field.Name] = true
+		if field.Flags()&ast.SymbolFlagsOptional == 0 {
+			analysis.fields[field.Name()] = typeChecker.GetTypeOfSymbol(field)
+			analysis.result.Required = append(analysis.result.Required, field.Name())
+			analysis.result.BeforeEscape[field.Name()] = true
 		}
 	}
 	sort.Strings(analysis.result.Required)

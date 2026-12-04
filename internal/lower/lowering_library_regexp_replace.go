@@ -46,9 +46,9 @@ func (lowering *lowering) regexReplacement(
 	replacement := &ir.RegExpReplacement{Returns: result}
 	for argument, parameter := range signature.Parameters() {
 		proven := lowering.checker.GetTypeOfSymbol(parameter)
-		rest := len(parameter.Declarations) == 1 &&
-			parameter.Declarations[0].Kind == ast.KindParameter &&
-			parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil
+		rest := len(parameter.Declarations()) == 1 &&
+			parameter.Declarations()[0].Kind == ast.KindParameter &&
+			parameter.Declarations()[0].AsParameterDeclaration().DotDotDotToken != nil
 		if rest {
 			proven = lowering.elementTypeOfArray(proven)
 		}
@@ -72,7 +72,7 @@ func (lowering *lowering) regexReplacement(
 				replacement.Groups = append(replacement.Groups, ir.RegExpReplacementGroup{
 					Argument: argument,
 					Rest:     rest,
-					Name:     field.Name,
+					Name:     field.Name(),
 					Optional: lowering.includesUndefined(fieldType),
 				})
 			}

@@ -39,7 +39,7 @@ func (lowering *lowering) narrowedNullishReadGap(node *ast.Node) error {
 		return nil
 	}
 	symbol := lowering.bindingNamed(node)
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 || !lowering.writtenAcrossFunctions(symbol) {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsVariable == 0 || !lowering.writtenAcrossFunctions(symbol) {
 		return nil
 	}
 	absent, nullish := lowering.nullishUnit(lowering.checker.GetTypeAtLocation(node))
@@ -79,7 +79,7 @@ func (lowering *lowering) narrowedNeverReadGap(node *ast.Node) error {
 		return nil
 	}
 	symbol := lowering.bindingNamed(node)
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 || !lowering.writtenAcrossFunctions(symbol) {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsVariable == 0 || !lowering.writtenAcrossFunctions(symbol) {
 		return nil
 	}
 	if lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 {
@@ -124,7 +124,7 @@ func (lowering *lowering) narrowedArmReadGap(node *ast.Node) error {
 		return nil
 	}
 	symbol := lowering.bindingNamed(node)
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 || !lowering.writtenAcrossFunctions(symbol) {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsVariable == 0 || !lowering.writtenAcrossFunctions(symbol) {
 		return nil
 	}
 	narrowed, declared := lowering.checker.GetTypeAtLocation(node), lowering.checker.GetTypeOfSymbol(symbol)
@@ -396,8 +396,8 @@ func (lowering *lowering) passedAtDeclaredType(read *ast.Node, symbol *ast.Symbo
 	function := lowering.symbol(callee)
 	declaration := signature.Declaration()
 	if function == nil ||
-		len(function.Declarations) != 1 ||
-		function.Declarations[0] != declaration ||
+		len(function.Declarations()) != 1 ||
+		function.Declarations()[0] != declaration ||
 		declaration.Kind != ast.KindFunctionDeclaration ||
 		declaration.Body() == nil ||
 		lowering.declaredByLibrary(function) {
@@ -526,10 +526,10 @@ func (lowering *lowering) runsNothing(node *ast.Node) bool {
 
 // declaredByLibrary reports whether every declaration of symbol is the library's or the prelude's.
 func (lowering *lowering) declaredByLibrary(symbol *ast.Symbol) bool {
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if file := ast.GetSourceFileOfNode(declaration); !load.IsLibrary(file) && !load.IsPrelude(file) {
 			return false
 		}
@@ -913,11 +913,11 @@ func (lowering *lowering) reachFrom(node *ast.Node, reach *codeReach) {
 		}
 		if callee.Kind == ast.KindIdentifier {
 			if symbol := lowering.symbol(callee); symbol != nil &&
-				len(symbol.Declarations) == 1 &&
-				symbol.Declarations[0].Kind == ast.KindFunctionDeclaration &&
-				symbol.Declarations[0].Body() != nil &&
+				len(symbol.Declarations()) == 1 &&
+				symbol.Declarations()[0].Kind == ast.KindFunctionDeclaration &&
+				symbol.Declarations()[0].Body() != nil &&
 				!lowering.declaredByLibrary(symbol) {
-				lowering.reachFunction(symbol.Declarations[0], reach)
+				lowering.reachFunction(symbol.Declarations()[0], reach)
 				return
 			}
 		}
@@ -995,12 +995,12 @@ func (lowering *lowering) libraryCallRunsOnlyCallbacks(callee *ast.Node, argumen
 		case argument.Kind == ast.KindIdentifier:
 			symbol := lowering.symbol(argument)
 			if symbol == nil ||
-				len(symbol.Declarations) != 1 ||
-				symbol.Declarations[0].Kind != ast.KindFunctionDeclaration ||
-				symbol.Declarations[0].Body() == nil {
+				len(symbol.Declarations()) != 1 ||
+				symbol.Declarations()[0].Kind != ast.KindFunctionDeclaration ||
+				symbol.Declarations()[0].Body() == nil {
 				return false
 			}
-			callbacks = append(callbacks, symbol.Declarations[0])
+			callbacks = append(callbacks, symbol.Declarations()[0])
 		default:
 			return false
 		}
@@ -1234,7 +1234,7 @@ func (lowering *lowering) bindingNamed(identifier *ast.Node) *ast.Symbol {
 	if symbol == nil {
 		return nil
 	}
-	if symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
 	return lowering.checker.GetExportSymbolOfSymbol(symbol)
@@ -1284,9 +1284,9 @@ func (lowering *lowering) firstCrossFunctionWrite(symbol *ast.Symbol) *ast.Node 
 		lowering.walkProgramModules(func(node *ast.Node) {
 			if node.Kind == ast.KindIdentifier && ast.IsAssignmentTarget(node) {
 				if written := lowering.bindingNamed(node); written != nil &&
-					written.ValueDeclaration != nil &&
+					written.ValueDeclaration() != nil &&
 					lowering.crossFunctionWrites[written] == nil &&
-					callBoundary(node) != callBoundary(written.ValueDeclaration) {
+					callBoundary(node) != callBoundary(written.ValueDeclaration()) {
 					lowering.crossFunctionWrites[written] = node
 				}
 			}

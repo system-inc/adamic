@@ -84,11 +84,14 @@ func programRegionCensus(test *testing.T, indexed bool) []byte {
 		tspath.RootedDirectoryPathFromAbsolute(filepath.ToSlash(root)),
 		fileSystem.CaseSensitivity(),
 	)
-	sourceProgram := compiler.NewProgram(compiler.ProgramOptions{
+	sourceProgram, newProgramError := compiler.NewProgram(context.Background(), compiler.ProgramOptions{
 		Config:         configuration,
 		Host:           compiler.NewCachedFSCompilerHost(fileSystem, bundled.LibPath(), nil, nil, nil),
 		SingleThreaded: core.TSTrue,
 	})
+	if newProgramError != nil {
+		test.Fatal(newProgramError)
+	}
 	entry := sourceProgram.GetSourceFile(roots[0])
 	if entry == nil {
 		test.Fatal("entry missing")

@@ -25,10 +25,10 @@ func (lowering *lowering) regexCallbackNoCaptures(node *ast.Node, depth int) boo
 		pattern, flags = text[1:end], text[end+1:]
 	case ast.KindIdentifier:
 		symbol := lowering.symbol(producer)
-		if symbol == nil || len(symbol.Declarations) != 1 {
+		if symbol == nil || len(symbol.Declarations()) != 1 {
 			return false
 		}
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		if declaration.Kind != ast.KindVariableDeclaration ||
 			declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||
 			declaration.AsVariableDeclaration().Initializer == nil {

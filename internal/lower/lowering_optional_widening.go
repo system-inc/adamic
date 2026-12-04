@@ -192,16 +192,16 @@ func (lowering *lowering) optionalWidenedEach(
 		return false
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(to) {
-		if skip[property.Name] {
+		if skip[property.Name()] {
 			continue
 		}
-		declared := lowering.checker.GetPropertyOfType(from, property.Name)
+		declared := lowering.checker.GetPropertyOfType(from, property.Name())
 		if declared == nil {
-			if property.Flags&ast.SymbolFlagsOptional != 0 &&
-				!lowering.classOptionalAbsent(from, property.Name) &&
+			if property.Flags()&ast.SymbolFlagsOptional != 0 &&
+				!lowering.classOptionalAbsent(from, property.Name()) &&
 				!lowering.recordAddedNameChecked(from, to, property) {
 				if each(&optionalWidening{
-					property:    property.Name,
+					property:    property.Name(),
 					source:      from,
 					target:      to,
 					constrained: constrained,
@@ -220,7 +220,7 @@ func (lowering *lowering) optionalWidenedEach(
 		if owner, method := libraryUnstoredMemberOf(declared); owner != "" &&
 			libraryUnstoredMember(property) == "" &&
 			(!method || programDeclared(property) && !lowering.methodViewOwnedElsewhere(from, to)) {
-			name := property.Name
+			name := property.Name()
 			if strings.HasPrefix(name, ast.InternalSymbolNamePrefix) {
 				// A well-known symbol's key is internal and per program; name it as the source spells it.
 				name = lowering.checker.SymbolToString(property)
@@ -554,7 +554,7 @@ func (lowering *lowering) optionalNodeHostCall(call *ast.Node) bool {
 	if symbol == nil {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		for ancestor := declaration; ancestor != nil; ancestor = ancestor.Parent {
 			if ancestor.Kind == ast.KindImportDeclaration {
 				specifier := ancestor.ModuleSpecifier()

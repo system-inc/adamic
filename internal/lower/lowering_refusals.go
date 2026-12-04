@@ -254,9 +254,9 @@ func (lowering *lowering) asyncGeneratorRefusal(node *ast.Node) error {
 func (lowering *lowering) shorthandLibraryMethodGap(node *ast.Node) error {
 	if node.Kind == ast.KindShorthandPropertyAssignment {
 		if symbol := lowering.checker.GetShorthandAssignmentValueSymbol(node); symbol != nil &&
-			len(symbol.Declarations) == 1 &&
-			symbol.Declarations[0].Kind == ast.KindVariableDeclaration {
-			if initializer := symbol.Declarations[0].AsVariableDeclaration().Initializer; initializer != nil {
+			len(symbol.Declarations()) == 1 &&
+			symbol.Declarations()[0].Kind == ast.KindVariableDeclaration {
+			if initializer := symbol.Declarations()[0].AsVariableDeclaration().Initializer; initializer != nil {
 				if _, known := lowering.libraryMethod(initializer, map[*ast.Symbol]bool{}); known {
 					return lowering.notYet(
 						node,
@@ -317,7 +317,7 @@ func (lowering *lowering) methodValueStop(node *ast.Node) error {
 		isRandom := lowering.isLibraryGlobal(access.Expression, "Math") && access.Name().Text() == "random"
 		if symbol := lowering.checker.GetSymbolAtLocation(
 			node,
-		); symbol != nil && symbol.Flags&ast.SymbolFlagsMethod != 0 && !isRandom {
+		); symbol != nil && symbol.Flags()&ast.SymbolFlagsMethod != 0 && !isRandom {
 			object := "its object"
 			if ast.IsIdentifier(access.Expression) || access.Expression.Kind == ast.KindThisKeyword {
 				object = scannedText(access.Expression)
@@ -329,19 +329,19 @@ func (lowering *lowering) methodValueStop(node *ast.Node) error {
 			); len(signatures) > 0 {
 				names := []string{}
 				for _, parameter := range signatures[0].Parameters() {
-					names = append(names, parameter.Name)
+					names = append(names, parameter.Name())
 				}
 				parameters = strings.Join(names, ", ")
 			}
 			return &Refused{
 				Where: lowering.program.Where(node),
-				What:  "a method read as a value (" + symbol.Name + " would lose its object, and this with it)",
+				What:  "a method read as a value (" + symbol.Name() + " would lose its object, and this with it)",
 				Fix: "call it in an arrow that keeps the object: (" +
 					parameters +
 					") => " +
 					object +
 					"." +
-					symbol.Name +
+					symbol.Name() +
 					"(" +
 					parameters +
 					") (unbound-method)",

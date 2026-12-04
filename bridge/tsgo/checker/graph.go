@@ -49,7 +49,7 @@ func (graph *graph) add(subjectType *checker.Type) uint64 {
 		subjectType.AsIntrinsicType().IntrinsicName() == "error"
 	if checker.IsNonDeferredTypeReference(subjectType) {
 		record.target = graph.id(subjectType.Target())
-		for _, argument := range checker.Checker_getTypeArguments(graph.checker, subjectType) {
+		for _, argument := range checker.CheckerGetTypeArguments(graph.checker, subjectType) {
 			record.arguments = append(record.arguments, graph.add(argument))
 		}
 	}
@@ -58,14 +58,14 @@ func (graph *graph) add(subjectType *checker.Type) uint64 {
 			record.parts = append(record.parts, graph.add(part))
 		}
 	}
-	record.array = checker.Checker_isArrayType(graph.checker, subjectType)
+	record.array = checker.CheckerIsArrayType(graph.checker, subjectType)
 	if checker.IsTupleType(subjectType) {
-		record.tupleFlags = int(checker.TupleType_combinedFlags(subjectType.TargetTupleType()))
+		record.tupleFlags = int(checker.CombinedFlagsOfTupleType(subjectType.TargetTupleType()))
 	}
 	// Only type parameters need a constraint in the wire graph. Rest parameters
 	// select their constrained root in Inspect before an index type is requested.
 	if subjectType.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		record.constraint = graph.add(checker.Checker_getBaseConstraintOfType(graph.checker, subjectType))
+		record.constraint = graph.add(checker.CheckerGetBaseConstraintOfType(graph.checker, subjectType))
 	}
 	graph.records[index] = record
 	return id

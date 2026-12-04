@@ -11,11 +11,11 @@ func (lowering *lowering) privateStaticMember(name *ast.Node) *ast.Node {
 	}
 	symbol := lowering.checker.GetSymbolAtLocation(name)
 	if symbol == nil ||
-		len(symbol.Declarations) == 0 ||
-		!ast.HasSyntacticModifier(symbol.Declarations[0], ast.ModifierFlagsStatic) {
+		len(symbol.Declarations()) == 0 ||
+		!ast.HasSyntacticModifier(symbol.Declarations()[0], ast.ModifierFlagsStatic) {
 		return nil
 	}
-	return symbol.Declarations[0]
+	return symbol.Declarations()[0]
 }
 
 // A static private brand is exact, rather than inherited. Keep the check as a call so

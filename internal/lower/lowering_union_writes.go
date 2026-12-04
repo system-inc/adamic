@@ -211,7 +211,7 @@ func (lowering *lowering) unionWriteKeys(key *ast.Node) []string {
 func (lowering *lowering) unionWriteSlot(member *checker.Type, name string, key *ast.Node) *checker.Type {
 	if name != "" {
 		if property := lowering.checker.GetPropertyOfType(member, name); property != nil {
-			return checker.Checker_getNonMissingTypeOfSymbol(lowering.checker, property)
+			return checker.CheckerGetNonMissingTypeOfSymbol(lowering.checker, property)
 		}
 	}
 	indexKey := lowering.checker.GetStringType()

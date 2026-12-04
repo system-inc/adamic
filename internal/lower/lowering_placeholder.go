@@ -87,7 +87,7 @@ func (lowering *lowering) placeholderResetRefusal(target *ast.Node, local int) e
 	what, fix := "", ""
 	var declaration *ast.Node
 	if symbol := lowering.symbol(target); symbol != nil {
-		declaration = symbol.ValueDeclaration
+		declaration = symbol.ValueDeclaration()
 	}
 	root := declaration
 	for root != nil && root.Kind == ast.KindBindingElement {
@@ -177,11 +177,11 @@ func (lowering *lowering) placeholderNullishTest(written *ast.Node) bool {
 }
 
 func (lowering *lowering) placeholderKey(symbol *ast.Symbol) string {
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return ""
 	}
-	declaration := symbol.Declarations[0]
-	return lowering.program.Where(declaration) + ":" + symbol.Name
+	declaration := symbol.Declarations()[0]
+	return lowering.program.Where(declaration) + ":" + symbol.Name()
 }
 
 func (lowering *lowering) placeholderSymbolOrigin(symbol *ast.Symbol) string {
@@ -425,9 +425,9 @@ func (lowering *lowering) walkPlaceholderSlots() {
 				for _, field := range lowering.checker.GetPropertiesOfType(target) {
 					if from := lowering.checker.GetPropertyOfType(
 						source,
-						field.Name,
-					); from != nil && len(from.Declarations) > 0 {
-						views = append(views, transfer{lowering.placeholderKey(field), from.Declarations[0].Name()})
+						field.Name(),
+					); from != nil && len(from.Declarations()) > 0 {
+						views = append(views, transfer{lowering.placeholderKey(field), from.Declarations()[0].Name()})
 					}
 				}
 			}
@@ -439,11 +439,11 @@ func (lowering *lowering) walkPlaceholderSlots() {
 					for _, field := range lowering.checker.GetPropertiesOfType(targetType) {
 						if source := lowering.checker.GetPropertyOfType(
 							sourceType,
-							field.Name,
-						); source != nil && len(source.Declarations) > 0 {
+							field.Name(),
+						); source != nil && len(source.Declarations()) > 0 {
 							views = append(
 								views,
-								transfer{lowering.placeholderKey(field), source.Declarations[0].Name()},
+								transfer{lowering.placeholderKey(field), source.Declarations()[0].Name()},
 							)
 						}
 					}

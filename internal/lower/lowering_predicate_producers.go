@@ -37,10 +37,10 @@ func (lowering *lowering) predicateProducerProven(call *ast.Node, target *checke
 		return false
 	}
 	symbol := lowering.symbol(callee)
-	if symbol == nil || len(symbol.Declarations) != 1 || lowering.assignedSymbol(symbol) {
+	if symbol == nil || len(symbol.Declarations()) != 1 || lowering.assignedSymbol(symbol) {
 		return false
 	}
-	producer := symbol.Declarations[0]
+	producer := symbol.Declarations()[0]
 	returned := lowering.predicateProducerReturns(producer)
 	if returned == nil {
 		return false
@@ -65,7 +65,7 @@ func (lowering *lowering) predicateProducerProven(call *ast.Node, target *checke
 	if claim == nil ||
 		claim.Kind() != checker.TypePredicateKindIdentifier ||
 		claim.Type() == nil ||
-		!checker.Checker_isTypeIdenticalTo(lowering.checker, claim.Type(), target) {
+		!checker.CheckerIsTypeIdenticalTo(lowering.checker, claim.Type(), target) {
 		return false
 	}
 	arguments := expression.Arguments.Nodes

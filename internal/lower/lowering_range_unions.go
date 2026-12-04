@@ -106,7 +106,7 @@ func (lowering *lowering) rangeFieldNamed(name string) bool {
 					lowering.checker.GetTypeFromTypeNode(node),
 				) {
 					if lowering.holdsRangeUnion(lowering.checker.GetTypeOfSymbol(property)) {
-						lowering.noteRangeField(property.Name)
+						lowering.noteRangeField(property.Name())
 					}
 				}
 			}

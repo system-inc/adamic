@@ -114,9 +114,9 @@ func (lowering *lowering) untaggedTagField(members []*checker.Type, target *chec
 		return ""
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(target) {
-		if lowering.fieldLiteral(target, property.Name) == nil ||
+		if lowering.fieldLiteral(target, property.Name()) == nil ||
 			!lowering.checker.IsReadonlySymbol(property) ||
-			property.Flags&ast.SymbolFlagsOptional != 0 {
+			property.Flags()&ast.SymbolFlagsOptional != 0 {
 			continue
 		}
 		// The test reads the field at the literal's representation, so every member must store it so: one that holds
@@ -125,18 +125,18 @@ func (lowering *lowering) untaggedTagField(members []*checker.Type, target *chec
 		want, wantKnown := lowering.representation(lowering.checker.GetTypeOfSymbol(property))
 		held := wantKnown
 		for _, member := range members {
-			inside := lowering.checker.GetPropertyOfType(member, property.Name)
+			inside := lowering.checker.GetPropertyOfType(member, property.Name())
 			held = held &&
 				inside != nil &&
 				lowering.checker.IsReadonlySymbol(inside) &&
-				inside.Flags&ast.SymbolFlagsOptional == 0
+				inside.Flags()&ast.SymbolFlagsOptional == 0
 			if held {
 				of, known := lowering.representation(lowering.checker.GetTypeOfSymbol(inside))
 				held = known && of == want
 			}
 		}
 		if held {
-			return property.Name
+			return property.Name()
 		}
 	}
 	return ""
@@ -169,7 +169,7 @@ func (lowering *lowering) unionHoldsLiterals(members []*checker.Type) bool {
 	for _, property := range lowering.checker.GetPropertiesOfType(members[0]) {
 		held := true
 		for _, member := range members {
-			held = held && lowering.fieldLiteral(member, property.Name) != nil
+			held = held && lowering.fieldLiteral(member, property.Name()) != nil
 		}
 		if held {
 			return true

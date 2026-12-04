@@ -71,7 +71,7 @@ func (lowering *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 		}
 
 		if list.Flags&ast.NodeFlagsBlockScoped == 0 && !namespaceVariable(list) {
-			if symbol := lowering.symbol(name); symbol != nil && len(symbol.Declarations) > 1 {
+			if symbol := lowering.symbol(name); symbol != nil && len(symbol.Declarations()) > 1 {
 				return nil, &Refused{
 					Where: lowering.program.Where(declaration),
 					What:  "repeated var assertion declarations",
@@ -264,8 +264,8 @@ func (lowering *lowering) symbol(node *ast.Node) *ast.Symbol {
 	if symbol == nil {
 		return nil
 	}
-	if symbol.Flags&ast.SymbolFlagsAlias != 0 &&
-		(symbol.Flags&ast.SymbolFlagsValue == 0 || ast.IsPartOfTypeNode(node)) {
+	if symbol.Flags()&ast.SymbolFlagsAlias != 0 &&
+		(symbol.Flags()&ast.SymbolFlagsValue == 0 || ast.IsPartOfTypeNode(node)) {
 		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
 	return lowering.checker.GetExportSymbolOfSymbol(symbol)
@@ -285,8 +285,8 @@ func (lowering *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
 	if symbol == nil {
 		return nil
 	}
-	if symbol.Flags&ast.SymbolFlagsAlias != 0 &&
-		(symbol.Flags&ast.SymbolFlagsValue == 0 || ast.IsPartOfTypeNode(node)) {
+	if symbol.Flags()&ast.SymbolFlagsAlias != 0 &&
+		(symbol.Flags()&ast.SymbolFlagsValue == 0 || ast.IsPartOfTypeNode(node)) {
 		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
 	return lowering.checker.GetExportSymbolOfSymbol(symbol)

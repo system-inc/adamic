@@ -54,7 +54,7 @@ func (lowering *lowering) collectionViewType(proven *checker.Type) bool {
 		return false
 	}
 	for _, member := range members {
-		if !slices.Contains(collectionViewMembers, member.Name) {
+		if !slices.Contains(collectionViewMembers, member.Name()) {
 			return false
 		}
 	}
@@ -102,7 +102,7 @@ func (lowering *lowering) collectionViewFits(node *ast.Node, contextual *checker
 	collection := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(node)))
 	for _, member := range lowering.checker.GetPropertiesOfType(lowering.concrete(contextual)) {
 		unjudged := "a Map or a Set handed where a collection view's " +
-			member.Name +
+			member.Name() +
 			" is held, which isn't judged yet (#8vcnjma)"
 		// An optional member is judged as the method it is where it's there, which on a Map or a Set
 		// it always is.
@@ -111,7 +111,7 @@ func (lowering *lowering) collectionViewFits(node *ast.Node, contextual *checker
 			checker.SignatureKindCall,
 		)
 		var stops []string
-		switch member.Name {
+		switch member.Name() {
 		case "size":
 			continue
 		case "clear":
@@ -212,9 +212,9 @@ func (lowering *lowering) noteCollectionViewForEach(node *ast.Node) {
 	}
 	symbol := lowering.symbol(receiver)
 	if symbol == nil ||
-		len(symbol.Declarations) != 1 ||
-		symbol.Declarations[0].Kind != ast.KindParameter ||
-		!lowering.collectionViewType(lowering.checker.GetTypeAtLocation(symbol.Declarations[0].Name())) {
+		len(symbol.Declarations()) != 1 ||
+		symbol.Declarations()[0].Kind != ast.KindParameter ||
+		!lowering.collectionViewType(lowering.checker.GetTypeAtLocation(symbol.Declarations()[0].Name())) {
 		return
 	}
 	site := collectionViewForEach{parameter: receiver.Text()}

@@ -38,7 +38,7 @@ func (lowering *lowering) nullishNumericSwitch(statement *ast.SwitchStatement, s
 		if clause.Kind == ast.KindDefaultClause {
 			continue
 		}
-		if !lowering.nullishNumericCase(clause.AsCaseOrDefaultClause().Expression) {
+		if !lowering.nullishNumericCase(clause.AsCaseClause().Expression) {
 			return false
 		}
 		hasLabel = true

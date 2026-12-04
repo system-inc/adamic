@@ -57,7 +57,7 @@ func (lowering *lowering) weakReadMayNameMethod(node *ast.Node, name string) boo
 		if member := lowering.checker.GetPropertyOfType(
 			class,
 			name,
-		); member != nil && member.Flags&ast.SymbolFlagsMethod != 0 {
+		); member != nil && member.Flags()&ast.SymbolFlagsMethod != 0 {
 			return true
 		}
 	}

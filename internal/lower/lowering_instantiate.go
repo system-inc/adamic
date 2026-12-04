@@ -82,8 +82,8 @@ func withoutNoInfer(proven *checker.Type) *checker.Type {
 
 // classNodeFor is where a class type's class is declared, to point at.
 func (lowering *lowering) classNodeFor(proven *checker.Type) *ast.Node {
-	if symbol := proven.Symbol(); symbol != nil && len(symbol.Declarations) > 0 {
-		return symbol.Declarations[0]
+	if symbol := proven.Symbol(); symbol != nil && len(symbol.Declarations()) > 0 {
+		return symbol.Declarations()[0]
 	}
 	return nil
 }

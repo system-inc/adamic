@@ -450,7 +450,7 @@ func (lowering *lowering) recordComputedEntry(literal, entry *ast.Node, of ir.Ty
 	for _, receiver := range receivers {
 		names := map[string]bool{}
 		for _, property := range lowering.checker.GetPropertiesOfType(receiver) {
-			if folded != nil && !folded[property.Name] {
+			if folded != nil && !folded[property.Name()] {
 				continue
 			}
 			if of == ir.Union {
@@ -460,7 +460,7 @@ func (lowering *lowering) recordComputedEntry(literal, entry *ast.Node, of ir.Ty
 					continue
 				}
 			}
-			names[property.Name] = true
+			names[property.Name()] = true
 		}
 		if len(names) == 0 {
 			continue
@@ -503,7 +503,7 @@ func (lowering *lowering) namedWriteStop(
 ) error {
 	from := lowering.checker.GetTypeAtLocation(value)
 	for _, property := range lowering.checker.GetPropertiesOfType(receiver) {
-		if names != nil && !names[property.Name] {
+		if names != nil && !names[property.Name()] {
 			continue
 		}
 		to := lowering.checker.GetNonMissingTypeOfSymbol(property)
@@ -514,7 +514,7 @@ func (lowering *lowering) namedWriteStop(
 				return lowering.recordStorageBounded(where, from, to)
 			}
 			return lowering.notYet(where, "an unrestricted dictionary write that can violate named property "+
-				property.Name+
+				property.Name()+
 				"; use a literal key or a value accepted by every named property")
 		}
 		if refuseInSlotError := lowering.refuseInSlot(value, to); refuseInSlotError != nil {
@@ -548,7 +548,7 @@ func (lowering *lowering) sameRecordNamedContracts(
 			continue // Finite partial records retain their existing element invariance rule.
 		}
 		for _, property := range lowering.checker.GetPropertiesOfType(pair[0]) {
-			other := lowering.checker.GetPropertyOfType(pair[1], property.Name)
+			other := lowering.checker.GetPropertyOfType(pair[1], property.Name())
 			propertyType := lowering.checker.GetNonMissingTypeOfSymbol(property)
 			if other == nil {
 				// A .ts view may drop the source's own contract (droppedContractRead), or add one the record's

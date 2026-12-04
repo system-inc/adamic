@@ -303,19 +303,19 @@ func (lowering *lowering) emptySpread(node *ast.Node, own []ir.Field) ([]ir.Fiel
 		lowering.checker.GetTypeAtLocation(spread.AsSpreadAssignment().Expression),
 	)
 	for _, property := range lowering.checker.GetPropertiesOfType(source) {
-		if given[property.Name] {
+		if given[property.Name()] {
 			continue
 		}
 		fieldType, _ := lowering.representation(lowering.checker.GetTypeOfSymbol(property))
 		switch fieldType {
 		case ir.Number, ir.MaybeNumber:
-			empty = append(empty, ir.Field{Name: property.Name, Value: ir.MaybeOf{Of: ir.MaybeNumber}})
+			empty = append(empty, ir.Field{Name: property.Name(), Value: ir.MaybeOf{Of: ir.MaybeNumber}})
 		case ir.String, ir.Object, ir.Array, ir.Map, ir.Closure:
-			empty = append(empty, ir.Field{Name: property.Name, Value: ir.Undefined{}})
+			empty = append(empty, ir.Field{Name: property.Name(), Value: ir.Undefined{}})
 		default:
 			return nil, lowering.notYet(
 				spread,
-				"spreading a value that may be undefined, whose field "+property.Name+" can't be left undefined yet",
+				"spreading a value that may be undefined, whose field "+property.Name()+" can't be left undefined yet",
 			)
 		}
 	}
@@ -412,7 +412,7 @@ func (lowering *lowering) hasProperty(node *ast.Node, name string) bool {
 	for _, property := range lowering.checker.GetPropertiesOfType(
 		lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(node)),
 	) {
-		if property.Name == name {
+		if property.Name() == name {
 			return true
 		}
 	}
@@ -1103,7 +1103,7 @@ func (lowering *lowering) tupleWhereArrayGoes(value *checker.Type, target *check
 	}
 	for _, field := range lowering.checker.GetPropertiesOfType(target) {
 		if lowering.tupleWhereArrayGoes(
-			lowering.checker.GetTypeOfPropertyOfType(value, field.Name),
+			lowering.checker.GetTypeOfPropertyOfType(value, field.Name()),
 			lowering.checker.GetTypeOfSymbol(field),
 			depth+1,
 		) {

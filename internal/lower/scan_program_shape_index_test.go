@@ -21,11 +21,11 @@ func (index *scanProgramShapeIndex) shape(subjectType *checker.Type) *programSha
 	shape := &programShape{all: map[string]bool{}, required: map[string]bool{}}
 	all, required := []string{}, []string{}
 	for _, field := range index.finder.lowering.checker.GetPropertiesOfType(subjectType) {
-		shape.all[field.Name] = true
-		all = append(all, field.Name)
-		if field.Flags&ast.SymbolFlagsOptional == 0 {
-			shape.required[field.Name] = true
-			required = append(required, field.Name)
+		shape.all[field.Name()] = true
+		all = append(all, field.Name())
+		if field.Flags()&ast.SymbolFlagsOptional == 0 {
+			shape.required[field.Name()] = true
+			required = append(required, field.Name())
 		}
 	}
 	sort.Strings(all)

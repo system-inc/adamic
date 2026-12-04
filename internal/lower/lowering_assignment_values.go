@@ -224,7 +224,7 @@ func (lowering *lowering) assignmentEvolvingLet(left *ast.Node, source *checker.
 	if symbol == nil {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindVariableDeclaration &&
 			declaration.Type() == nil &&
 			declaration.Initializer() == nil &&
@@ -244,7 +244,7 @@ func (lowering *lowering) assignmentWriteType(left *ast.Node) *checker.Type {
 	switch left.Kind {
 	case ast.KindIdentifier, ast.KindPropertyAccessExpression:
 		if symbol := lowering.symbol(left); symbol != nil {
-			return checker.Checker_getWriteTypeOfSymbol(lowering.checker, symbol)
+			return checker.CheckerGetWriteTypeOfSymbol(lowering.checker, symbol)
 		}
 	case ast.KindElementAccessExpression:
 		return lowering.checker.GetTypeAtLocation(left)

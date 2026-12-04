@@ -83,7 +83,7 @@ func (lowering *lowering) relationSite(node *ast.Node) (string, *checker.Type, *
 				returns := lowering.checker.GetReturnTypeOfSignature(
 					lowering.checker.GetSignatureFromDeclaration(function),
 				)
-				target = checker.Checker_getAwaitedType(lowering.checker, returns)
+				target = checker.CheckerGetAwaitedType(lowering.checker, returns)
 			}
 			break
 		}
@@ -120,9 +120,9 @@ func (lowering *lowering) relationSite(node *ast.Node) (string, *checker.Type, *
 				}
 				parameter := parameters[min(index, len(parameters)-1)]
 				target = lowering.checker.GetTypeOfSymbol(parameter)
-				if len(parameter.Declarations) > 0 &&
-					parameter.Declarations[0].Kind == ast.KindParameter &&
-					parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil {
+				if len(parameter.Declarations()) > 0 &&
+					parameter.Declarations()[0].Kind == ast.KindParameter &&
+					parameter.Declarations()[0].AsParameterDeclaration().DotDotDotToken != nil {
 					target = lowering.elementTypeOfArray(target)
 				}
 			}
@@ -262,11 +262,11 @@ func (lowering *lowering) voidWidened(
 		}
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(target) {
-		from := lowering.checker.GetTypeOfPropertyOfType(source, property.Name)
-		to := lowering.checker.GetTypeOfPropertyOfType(target, property.Name)
+		from := lowering.checker.GetTypeOfPropertyOfType(source, property.Name())
+		to := lowering.checker.GetTypeOfPropertyOfType(target, property.Name())
 		if found := lowering.voidContained(from, to, depth, seen); found != nil {
-			step := "." + property.Name
-			if strings.HasPrefix(property.Name, ast.InternalSymbolNamePrefix) {
+			step := "." + property.Name()
+			if strings.HasPrefix(property.Name(), ast.InternalSymbolNamePrefix) {
 				// A well-known symbol's key is internal; name it as the source spells it.
 				step = lowering.checker.SymbolToString(property)
 			}
@@ -323,8 +323,8 @@ func (lowering *lowering) discriminatedApart(source, arm *checker.Type) bool {
 		return false
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(arm) {
-		from := lowering.checker.GetTypeOfPropertyOfType(source, property.Name)
-		to := lowering.checker.GetTypeOfPropertyOfType(arm, property.Name)
+		from := lowering.checker.GetTypeOfPropertyOfType(source, property.Name())
+		to := lowering.checker.GetTypeOfPropertyOfType(arm, property.Name())
 		if from == nil || to == nil {
 			continue
 		}
@@ -337,11 +337,11 @@ func (lowering *lowering) discriminatedApart(source, arm *checker.Type) bool {
 		// exactOptionalPropertyTypes it doesn't, and two absent kinds would read as apart (Compiler, #wcva20f).
 		if inside := lowering.checker.GetPropertyOfType(
 			source,
-			property.Name,
-		); inside != nil && inside.Flags&ast.SymbolFlagsOptional != 0 {
+			property.Name(),
+		); inside != nil && inside.Flags()&ast.SymbolFlagsOptional != 0 {
 			fromValues["undefined"] = true
 		}
-		if property.Flags&ast.SymbolFlagsOptional != 0 {
+		if property.Flags()&ast.SymbolFlagsOptional != 0 {
 			toValues["undefined"] = true
 		}
 		shared := false
@@ -425,10 +425,10 @@ func (lowering *lowering) voidWidenedSignatures(
 			// Each instantiation of a generic interface clones its methods' type
 			// parameters, so Set's union<U> would build Set<T | U | U | ...> without
 			// end. The canonical signature restores the original unconstrained ones.
-			to, from := checker.Checker_getCanonicalSignature(
+			to, from := checker.CheckerGetCanonicalSignature(
 				lowering.checker,
 				to,
-			), checker.Checker_getCanonicalSignature(lowering.checker, from)
+			), checker.CheckerGetCanonicalSignature(lowering.checker, from)
 			if found := lowering.voidContained(
 				lowering.checker.GetReturnTypeOfSignature(from),
 				lowering.checker.GetReturnTypeOfSignature(to),
@@ -505,10 +505,10 @@ func (lowering *lowering) voidWidenedParameters(
 	}
 	for _, to := range lowering.checker.GetSignaturesOfType(target, checker.SignatureKindCall) {
 		for _, from := range lowering.checker.GetSignaturesOfType(source, checker.SignatureKindCall) {
-			to, from := checker.Checker_getCanonicalSignature(
+			to, from := checker.CheckerGetCanonicalSignature(
 				lowering.checker,
 				to,
-			), checker.Checker_getCanonicalSignature(lowering.checker, from)
+			), checker.CheckerGetCanonicalSignature(lowering.checker, from)
 			for position := range voidRelatedPositions(from, to) {
 				if found := lowering.voidContained(
 					lowering.checker.GetTypeAtPosition(to, position),

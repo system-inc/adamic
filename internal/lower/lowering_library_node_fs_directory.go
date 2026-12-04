@@ -18,7 +18,7 @@ func (lowering *lowering) nodeHostMember(node *ast.Node) (string, string) {
 	if symbol == nil {
 		return "", ""
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		source := ast.GetSourceFileOfNode(declaration)
 		if source == nil {
 			continue
@@ -61,7 +61,7 @@ func (lowering *lowering) nodeHostMember(node *ast.Node) (string, string) {
 			if owner == "StatsBase" || owner == "FSWatcher" {
 				return "", ""
 			}
-			member := symbol.Name
+			member := symbol.Name()
 			if module == "node:fs" {
 				switch member {
 				case "native":

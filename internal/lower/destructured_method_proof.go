@@ -88,10 +88,10 @@ func (proof *destructuredMethodProof) value(node *ast.Node, field string) bool {
 		return field != "" && proof.instanceMember(unwrapped, field)
 	case ast.KindIdentifier:
 		symbol := proof.valueSymbol(unwrapped)
-		if symbol == nil || len(symbol.Declarations) != 1 || proof.assignedSymbol(symbol) {
+		if symbol == nil || len(symbol.Declarations()) != 1 || proof.assignedSymbol(symbol) {
 			return false
 		}
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		switch declaration.Kind {
 		case ast.KindVariableDeclaration:
 			return proof.value(declaration.Initializer(), field)
@@ -149,10 +149,10 @@ func (proof *destructuredMethodProof) instanceMember(node *ast.Node, field strin
 		return false
 	}
 	symbol := proof.symbol(ctor)
-	if symbol == nil || len(symbol.Declarations) != 1 || proof.assignedSymbol(symbol) {
+	if symbol == nil || len(symbol.Declarations()) != 1 || proof.assignedSymbol(symbol) {
 		return false
 	}
-	class := symbol.Declarations[0]
+	class := symbol.Declarations()[0]
 	if class.Kind != ast.KindClassDeclaration || ast.GetClassExtendsHeritageElement(class) != nil {
 		return false
 	}
@@ -166,7 +166,7 @@ func (proof *destructuredMethodProof) instanceMember(node *ast.Node, field strin
 		return false
 	}
 	roots := proof.checker.GetRootSymbols(slots)
-	return len(roots) == 1 && len(roots[0].Declarations) == 1 && proof.member(roots[0].Declarations[0])
+	return len(roots) == 1 && len(roots[0].Declarations()) == 1 && proof.member(roots[0].Declarations()[0])
 }
 
 func (proof *destructuredMethodProof) member(node *ast.Node) bool {
@@ -189,10 +189,10 @@ func (proof *destructuredMethodProof) directFunction(callee *ast.Node) *ast.Node
 		return nil
 	}
 	symbol := proof.symbol(callee)
-	if symbol == nil || len(symbol.Declarations) != 1 || proof.assignedSymbol(symbol) {
+	if symbol == nil || len(symbol.Declarations()) != 1 || proof.assignedSymbol(symbol) {
 		return nil
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindFunctionDeclaration || declaration.Body() == nil {
 		return nil
 	}
@@ -277,7 +277,7 @@ func (proof *destructuredMethodProof) parameterArguments(owner *ast.Node, prove 
 		return false
 	}
 	symbol := proof.valueSymbol(function.Name())
-	if symbol == nil || len(symbol.Declarations) != 1 || proof.assignedSymbol(symbol) {
+	if symbol == nil || len(symbol.Declarations()) != 1 || proof.assignedSymbol(symbol) {
 		return false
 	}
 	entry := proof.program.Files()[0].AsNode().Symbol()

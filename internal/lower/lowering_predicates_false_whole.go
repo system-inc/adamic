@@ -66,7 +66,7 @@ func (lowering *lowering) checkedPredicateWholeRemainder(
 			continue
 		}
 		for _, member := range members {
-			held := lowering.checker.GetTypeOfPropertyOfType(member, property.Name)
+			held := lowering.checker.GetTypeOfPropertyOfType(member, property.Name())
 			if held == nil {
 				return false
 			}
@@ -79,7 +79,7 @@ func (lowering *lowering) checkedPredicateWholeRemainder(
 				if !fromKnown || !toKnown || from != to {
 					return false
 				}
-			} else if !checker.Checker_isTypeIdenticalTo(lowering.checker, held, wanted) {
+			} else if !checker.CheckerIsTypeIdenticalTo(lowering.checker, held, wanted) {
 				return false
 			}
 		}

@@ -405,7 +405,7 @@ func (lowering *lowering) overloadCallbackElement(
 	symbol *ast.Symbol,
 	flow *checker.Type,
 ) *checker.Type {
-	declaration := symbol.ValueDeclaration
+	declaration := symbol.ValueDeclaration()
 	// A let could be given another value inside the loop, and a pattern or an initializer hands the name
 	// something other than the element.
 	if declaration == nil ||
@@ -580,9 +580,9 @@ func (lowering *lowering) overloadCallbackHoldsAny(
 	// A library type's members are the library's, not values the type holds: ReadonlyArray's every and
 	// forEach take `thisArg?: any`, so walking them would find any in every array. Its type arguments,
 	// walked above, are what a value of it holds.
-	if symbol := subjectType.Symbol(); symbol != nil && len(symbol.Declarations) > 0 {
+	if symbol := subjectType.Symbol(); symbol != nil && len(symbol.Declarations()) > 0 {
 		library := true
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			file := ast.GetSourceFileOfNode(declaration)
 			if file == nil || !(load.IsLibrary(file) || load.IsPrelude(file)) {
 				library = false
@@ -758,7 +758,7 @@ func (lowering *lowering) activateCallbackSetReads(implementation *ast.Node) {
 		return
 	}
 	if symbol := lowering.symbol(implementation.Name()); symbol != nil {
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			lowering.activateCallbackReads(declaration)
 		}
 	}

@@ -43,7 +43,7 @@ func (lowering *lowering) phantomExtension(target *checker.Type) (*checker.Type,
 	if declared.ObjectFlags()&checker.ObjectFlagsInterface == 0 || declared.AsInterfaceType() == nil {
 		return nil, nil
 	}
-	bases := checker.Checker_getBaseTypes(lowering.checker, declared)
+	bases := checker.CheckerGetBaseTypes(lowering.checker, declared)
 	if len(bases) != 1 {
 		// Several bases, or none, would need a relation per base; a brand tsc writes extends one.
 		return nil, nil
@@ -77,7 +77,7 @@ func (lowering *lowering) phantomExtension(target *checker.Type) (*checker.Type,
 		return nil, nil
 	}
 	var members []string
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindInterfaceDeclaration {
 			return nil, nil
 		}
@@ -88,10 +88,10 @@ func (lowering *lowering) phantomExtension(target *checker.Type) (*checker.Type,
 			property := lowering.checker.GetSymbolAtLocation(member.Name())
 			if property == nil ||
 				!lowering.phantomBrandMember(property) ||
-				lowering.checker.GetPropertyOfType(base, property.Name) != nil {
+				lowering.checker.GetPropertyOfType(base, property.Name()) != nil {
 				return nil, nil
 			}
-			members = append(members, property.Name)
+			members = append(members, property.Name())
 		}
 	}
 	if len(members) == 0 {
@@ -99,7 +99,7 @@ func (lowering *lowering) phantomExtension(target *checker.Type) (*checker.Type,
 	}
 	// Every property the target has is the base's or one of those, so nothing reaches it another way.
 	for _, member := range lowering.checker.GetPropertiesOfType(target) {
-		if lowering.checker.GetPropertyOfType(base, member.Name) == nil && !slices.Contains(members, member.Name) {
+		if lowering.checker.GetPropertyOfType(base, member.Name()) == nil && !slices.Contains(members, member.Name()) {
 			return nil, nil
 		}
 	}

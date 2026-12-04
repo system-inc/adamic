@@ -106,11 +106,13 @@ func Open(configurationPath string, files []string) (*Program, error) {
 	if len(configuration.ContentMappers()) != 0 {
 		return nil, fmt.Errorf("content mappers are not supported by this bridge")
 	}
-	program := compiler.NewProgram(
+	// The compiler fails a build only when its context is cancelled, which the background context never is.
+	program, newProgramError := compiler.NewProgram(
+		context.Background(),
 		compiler.ProgramOptions{Config: configuration, Host: host, SingleThreaded: core.TSTrue},
 	)
-	if program == nil {
-		return nil, fmt.Errorf("checker built no program")
+	if newProgramError != nil {
+		return nil, fmt.Errorf("checker built no program: %w", newProgramError)
 	}
 	for _, file := range configuration.FileNames() {
 		if program.GetSourceFile(file) == nil {
@@ -200,7 +202,7 @@ func (program *Program) TypeParts(file string, start, end uint64, kind string) (
 	typeChecker, release := program.Compiler.GetTypeCheckerForFile(context.Background(), source)
 	defer release()
 	actual := typeChecker.GetTypeAtLocation(node)
-	if constraint := checker.Checker_getBaseConstraintOfType(typeChecker, actual); constraint != nil {
+	if constraint := checker.CheckerGetBaseConstraintOfType(typeChecker, actual); constraint != nil {
 		actual = constraint
 	}
 	parts := []*checker.Type{actual}
@@ -277,8 +279,8 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 		}
 		symbol := typeChecker.GetSymbolAtLocation(node)
 		file := ""
-		if symbol != nil && symbol.ValueDeclaration != nil {
-			if sourceFile := ast.GetSourceFileOfNode(symbol.ValueDeclaration); sourceFile != nil {
+		if symbol != nil && symbol.ValueDeclaration() != nil {
+			if sourceFile := ast.GetSourceFileOfNode(symbol.ValueDeclaration()); sourceFile != nil {
 				file = sourceFile.FileName().AsString()
 			}
 		}
@@ -303,7 +305,7 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 		} else if mode == "type-origin" {
 			writeSymbolOrigin(out, program, subject.Symbol())
 		} else {
-			writePropertyInfo(out, checker.Checker_getPropertyOfType(typeChecker, subject, split[2]))
+			writePropertyInfo(out, checker.CheckerGetPropertyOfType(typeChecker, subject, split[2]))
 		}
 	case "scope-locals":
 		if question != mode || node.Kind != ast.KindSourceFile {
@@ -333,7 +335,7 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 		if exactError != nil {
 			return "", exactError
 		}
-		out.yes(checker.Checker_isTypeAssignableTo(
+		out.yes(checker.CheckerIsTypeAssignableTo(
 			typeChecker,
 			typeChecker.GetTypeAtLocation(node),
 			typeChecker.GetTypeAtLocation(target),
@@ -354,7 +356,7 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 			}
 			selected[index] = program.typesById[id-1]
 		}
-		out.yes(checker.Checker_isTypeAssignableTo(typeChecker, selected[0], selected[1]))
+		out.yes(checker.CheckerIsTypeAssignableTo(typeChecker, selected[0], selected[1]))
 	case "enum-types":
 		if question != mode {
 			return "", fmt.Errorf("unexpected enum question suffix")
@@ -372,10 +374,10 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 			}
 			base := part
 			if symbol := part.Symbol(); symbol != nil &&
-				symbol.Flags&ast.SymbolFlagsEnumMember != 0 &&
-				symbol.ValueDeclaration != nil &&
-				symbol.ValueDeclaration.Parent != nil {
-				base = typeChecker.GetTypeAtLocation(symbol.ValueDeclaration.Parent)
+				symbol.Flags()&ast.SymbolFlagsEnumMember != 0 &&
+				symbol.ValueDeclaration() != nil &&
+				symbol.ValueDeclaration().Parent != nil {
+				base = typeChecker.GetTypeAtLocation(symbol.ValueDeclaration().Parent)
 			}
 			bases = append(bases, graph.id(base))
 		}
@@ -395,7 +397,7 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 		if mode == "type-symbol" {
 			name := ""
 			if symbol := program.typesById[id-1].Symbol(); symbol != nil {
-				name = symbol.Name
+				name = symbol.Name()
 			}
 			out.text(name)
 		} else {
@@ -420,8 +422,8 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 				out.number(0)
 				return
 			}
-			out.number(uint64(len(symbol.Declarations)))
-			for _, declaration := range symbol.Declarations {
+			out.number(uint64(len(symbol.Declarations())))
+			for _, declaration := range symbol.Declarations() {
 				out.text(strings.TrimPrefix(declaration.Kind.String(), "Kind"))
 				out.number(uint64(declaration.Pos()))
 				out.number(uint64(declaration.End()))
@@ -478,25 +480,25 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 			}
 			subject := program.typesById[id-1]
 			if mode == "apparent-shape" {
-				roots = append(roots, graph.add(checker.Checker_getApparentType(typeChecker, subject)))
+				roots = append(roots, graph.add(checker.CheckerGetApparentType(typeChecker, subject)))
 			} else if mode == "base-shapes" {
 				symbol := subject.Symbol()
-				if symbol != nil && symbol.Flags&(ast.SymbolFlagsClass|ast.SymbolFlagsInterface) != 0 {
-					for _, base := range checker.Checker_getBaseTypes(
+				if symbol != nil && symbol.Flags()&(ast.SymbolFlagsClass|ast.SymbolFlagsInterface) != 0 {
+					for _, base := range checker.CheckerGetBaseTypes(
 						typeChecker,
-						checker.Checker_getDeclaredTypeOfSymbol(typeChecker, symbol),
+						checker.CheckerGetDeclaredTypeOfSymbol(typeChecker, symbol),
 					) {
 						roots = append(roots, graph.add(base))
 					}
 				}
 			} else {
 				for _, signature := range typeChecker.GetSignaturesOfType(subject, checker.SignatureKindCall) {
-					parameters := checker.Signature_parameters(signature)
+					parameters := checker.ParametersOfSignature(signature)
 					if len(parameters) > 0 {
 						roots = append(
 							roots,
 							graph.add(
-								checker.Checker_getApparentType(
+								checker.CheckerGetApparentType(
 									typeChecker,
 									typeChecker.GetTypeOfSymbolAtLocation(parameters[0], node),
 								),
@@ -524,13 +526,13 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 				strconv.FormatUint(id, 10) != split[1] {
 				return "", fmt.Errorf("unknown checker type identity")
 			}
-			property := checker.Checker_getPropertyOfType(typeChecker, program.typesById[id-1], split[2])
+			property := checker.CheckerGetPropertyOfType(typeChecker, program.typesById[id-1], split[2])
 			present = property != nil
 			if present {
 				roots = append(roots, graph.add(typeChecker.GetTypeOfSymbolAtLocation(property, node)))
 			}
 		} else if mode == "contextual-shape" {
-			subjectType := checker.Checker_getContextualType(typeChecker, node, checker.ContextFlagsNone)
+			subjectType := checker.CheckerGetContextualType(typeChecker, node, checker.ContextFlagsNone)
 			present = subjectType != nil
 			if present {
 				roots = append(roots, graph.add(subjectType))
@@ -551,23 +553,23 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 			signature := typeChecker.GetResolvedSignature(node)
 			present = signature != nil
 			if signature != nil {
-				for _, parameter := range checker.Signature_parameters(signature) {
+				for _, parameter := range checker.ParametersOfSignature(signature) {
 					subjectType := typeChecker.GetTypeOfSymbolAtLocation(parameter, node)
 					if subjectType == nil {
 						continue
 					}
-					isRest := len(parameter.Declarations) > 0 &&
-						parameter.Declarations[0].Kind == ast.KindParameter &&
-						parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil
+					isRest := len(parameter.Declarations()) > 0 &&
+						parameter.Declarations()[0].Kind == ast.KindParameter &&
+						parameter.Declarations()[0].AsParameterDeclaration().DotDotDotToken != nil
 					if isRest {
 						subjectType = constrained(typeChecker, subjectType)
 						root := graph.add(subjectType)
 						// The number index is needed only for a signature's rest parameter.
 						element := graph.add(
-							checker.Checker_getIndexTypeOfType(
+							checker.CheckerGetIndexTypeOfType(
 								typeChecker,
 								subjectType,
-								checker.Checker_numberType(typeChecker),
+								checker.NumberTypeOfChecker(typeChecker),
 							),
 						)
 						for index := range graph.records {
@@ -591,10 +593,10 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 				subjectType = constrained(typeChecker, subjectType)
 			}
 			if mode == "widened-shape" {
-				subjectType = checker.Checker_getWidenedType(typeChecker, subjectType)
+				subjectType = checker.CheckerGetWidenedType(typeChecker, subjectType)
 			}
 			if mode == "base-type" {
-				subjectType = checker.Checker_getBaseTypeOfLiteralType(typeChecker, subjectType)
+				subjectType = checker.CheckerGetBaseTypeOfLiteralType(typeChecker, subjectType)
 			}
 			roots = append(roots, graph.add(subjectType))
 		}

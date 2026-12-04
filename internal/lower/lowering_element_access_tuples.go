@@ -30,7 +30,7 @@ func (lowering *lowering) indexedTupleRead(node *ast.Node, object ir.Expression)
 	}
 	stored := []ir.Type{}
 	for _, member := range members {
-		if checker.TupleType_combinedFlags(member.TargetTupleType())&checker.ElementFlagsVariable != 0 {
+		if checker.CombinedFlagsOfTupleType(member.TargetTupleType())&checker.ElementFlagsVariable != 0 {
 			return nil, true, lowering.notYet(node, "numeric indexing of a tuple with variable elements")
 		}
 		elements := lowering.checker.GetTypeArguments(member)

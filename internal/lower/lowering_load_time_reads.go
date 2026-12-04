@@ -51,8 +51,8 @@ func (lowering *lowering) proveModuleReads(files []*ast.SourceFile) {
 				}
 				if symbol != nil {
 					symbol = lowering.checker.SkipAlias(symbol)
-					if symbol != nil && symbol.ValueDeclaration != nil {
-						declaration := symbol.ValueDeclaration
+					if symbol != nil && symbol.ValueDeclaration() != nil {
+						declaration := symbol.ValueDeclaration()
 						provider := ast.GetSourceFileOfNode(declaration)
 						index, present := positions[provider]
 						if (declaration.Kind == ast.KindFunctionDeclaration &&

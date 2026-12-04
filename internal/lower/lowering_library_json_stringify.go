@@ -321,7 +321,7 @@ func (lowering *lowering) jsonLiteralField(node *ast.Node) (ir.Expression, *ir.J
 		return nil, nil, shorthandError
 	}
 	symbol := lowering.checker.GetShorthandAssignmentValueSymbol(node)
-	if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
 	if symbol == nil {
@@ -419,7 +419,7 @@ func (lowering *lowering) jsonLibrary(proven *checker.Type, seen map[*checker.Ty
 // literalAccessor reports whether an accessor is an object literal's own, which Node calls when it
 // prints the object; a class's is on its prototype, which Node leaves.
 func literalAccessor(property *ast.Symbol) bool {
-	for _, declaration := range property.Declarations {
+	for _, declaration := range property.Declarations() {
 		if declaration.Parent != nil && declaration.Parent.Kind == ast.KindObjectLiteralExpression {
 			return true
 		}

@@ -22,11 +22,11 @@ func (lowering *lowering) enumComparedMember(node *ast.Node, identity *ast.Symbo
 	}
 	// A shorthand's name is the property to the checker; the proof belongs to the local it reads.
 	symbol := lowering.valueSymbol(unwrapped)
-	if symbol == nil || symbol.ValueDeclaration == nil {
+	if symbol == nil || symbol.ValueDeclaration() == nil {
 		return false
 	}
-	if symbol.ValueDeclaration.Kind != ast.KindVariableDeclaration ||
-		symbol.ValueDeclaration.Parent.Flags&ast.NodeFlagsConst == 0 {
+	if symbol.ValueDeclaration().Kind != ast.KindVariableDeclaration ||
+		symbol.ValueDeclaration().Parent.Flags&ast.NodeFlagsConst == 0 {
 		return false
 	}
 	members := lowering.comparedMembers(unwrapped, symbol, identity)
@@ -106,7 +106,7 @@ func (lowering *lowering) comparedMembers(node *ast.Node, symbol, identity *ast.
 // either one ends the proof with nil, as does a read in the case's own expression or a case that isn't
 // one of identity's members.
 func (lowering *lowering) caseMembers(child, clause *ast.Node, identity *ast.Symbol) []*checker.Type {
-	if child == clause.AsCaseOrDefaultClause().Expression {
+	if clause.Kind == ast.KindDefaultClause || child == clause.AsCaseClause().Expression {
 		return nil
 	}
 	clauses := clause.Parent.AsCaseBlock().Clauses.Nodes
@@ -116,10 +116,10 @@ func (lowering *lowering) caseMembers(child, clause *ast.Node, identity *ast.Sym
 		if clauses[index].Kind == ast.KindDefaultClause {
 			return nil
 		}
-		if index < position && len(clauses[index].AsCaseOrDefaultClause().Statements.Nodes) != 0 {
+		if index < position && len(clauses[index].CaseOrDefaultClauseData().Statements.Nodes) != 0 {
 			return nil
 		}
-		member := lowering.identityMember(clauses[index].AsCaseOrDefaultClause().Expression, identity)
+		member := lowering.identityMember(clauses[index].AsCaseClause().Expression, identity)
 		if member == nil {
 			return nil
 		}

@@ -22,10 +22,10 @@ func (lowering *lowering) nodeProcessPath(node *ast.Node) string {
 		if unwrapped.Parent != nil && unwrapped.Parent.Kind == ast.KindShorthandPropertyAssignment {
 			symbol = lowering.checker.GetShorthandAssignmentValueSymbol(unwrapped.Parent)
 		}
-		if symbol == nil || len(symbol.Declarations) == 0 {
+		if symbol == nil || len(symbol.Declarations()) == 0 {
 			return ""
 		}
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			if load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) &&
 				declaration.Kind == ast.KindModuleDeclaration {
 				switch declaration.Name().Text() {
@@ -38,7 +38,7 @@ func (lowering *lowering) nodeProcessPath(node *ast.Node) string {
 				}
 			}
 		}
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		if !load.IsPrelude(ast.GetSourceFileOfNode(declaration)) &&
 			!load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) {
 			return ""
@@ -47,18 +47,18 @@ func (lowering *lowering) nodeProcessPath(node *ast.Node) string {
 			if parent.Kind == ast.KindModuleDeclaration {
 				switch parent.Name().Text() {
 				case "node:process", "process":
-					if symbol.Name == "process" {
+					if symbol.Name() == "process" {
 						return "process"
 					}
-					return "process." + symbol.Name
+					return "process." + symbol.Name()
 				case "node:os", "os":
-					return "os." + symbol.Name
+					return "os." + symbol.Name()
 				case "node:perf_hooks", "perf_hooks":
-					return symbol.Name
+					return symbol.Name()
 				}
 			}
 		}
-		if symbol.Name == "performance" {
+		if symbol.Name() == "performance" {
 			return "performance"
 		}
 		return ""
@@ -433,7 +433,7 @@ func (lowering *lowering) nodeProcessMethodObservation(node *ast.Node) bool {
 		if ast.IsIdentifier(receiver) {
 			symbol := lowering.symbol(receiver)
 			if symbol != nil {
-				for _, declaration := range symbol.Declarations {
+				for _, declaration := range symbol.Declarations() {
 					if declaration.Kind == ast.KindVariableDeclaration &&
 						declaration.AsVariableDeclaration().Initializer != nil &&
 						lowering.processPath(
@@ -484,17 +484,17 @@ func (lowering *lowering) nodeProcessHostBinding(node *ast.Node) bool {
 		return false
 	}
 	host := lowering.checker.GetTypeAtLocation(unwrapped).Symbol()
-	if host == nil || host.Name != "Process" {
+	if host == nil || host.Name() != "Process" {
 		return false
 	}
 	official := false
-	for _, declaration := range host.Declarations {
+	for _, declaration := range host.Declarations() {
 		official = official || load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration))
 	}
 	if !official {
 		return false
 	}
-	for _, declaration := range binding.Declarations {
+	for _, declaration := range binding.Declarations() {
 		for at := declaration; at != nil && at.Kind != ast.KindSourceFile; at = at.Parent {
 			if ast.HasSyntacticModifier(at, ast.ModifierFlagsAmbient) {
 				return true
@@ -654,8 +654,8 @@ func (lowering *lowering) stdoutHandleOrigin(node *ast.Node, depth int) bool {
 	unwrapped := ast.SkipOuterExpressions(node, ast.OEKParentheses|ast.OEKAssertions)
 	if ast.IsIdentifier(unwrapped) {
 		symbol := lowering.symbol(unwrapped)
-		if symbol != nil && len(symbol.Declarations) == 1 {
-			declaration := symbol.Declarations[0]
+		if symbol != nil && len(symbol.Declarations()) == 1 {
+			declaration := symbol.Declarations()[0]
 			if declaration.Kind == ast.KindVariableDeclaration &&
 				ast.IsIdentifier(declaration.Name()) &&
 				declaration.Parent != nil &&

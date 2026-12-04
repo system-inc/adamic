@@ -12,7 +12,7 @@ import (
 )
 
 // unbrandedCheckerArrayCalls are the checker's array questions that see a phantom brand as a non-array.
-var unbrandedCheckerArrayCalls = []string{"IsArrayType", "GetElementTypeOfArrayType", "Checker_isArrayOrTupleType"}
+var unbrandedCheckerArrayCalls = []string{"IsArrayType", "GetElementTypeOfArrayType", "CheckerIsArrayOrTupleType"}
 
 // unbrandedAllowed is each file that may ask the checker's array questions directly, with how many times
 // and why: every other file asks isArrayType and elementTypeOfArray, which see a phantom extension as its

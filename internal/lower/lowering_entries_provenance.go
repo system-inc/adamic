@@ -39,7 +39,7 @@ func (lowering *lowering) enumerationProven(written *ast.Node, element *checker.
 			}
 		}
 		for _, field := range lowering.checker.GetPropertiesOfType(lowering.checker.GetTypeAtLocation(node)) {
-			if field.Flags&ast.SymbolFlagsOptional != 0 || (!lowering.enumAssignable(
+			if field.Flags()&ast.SymbolFlagsOptional != 0 || (!lowering.enumAssignable(
 				lowering.checker.GetTypeOfSymbol(field),
 				element,
 			) || !lowering.checker.IsTypeAssignableTo(lowering.checker.GetTypeOfSymbol(field), element)) {
@@ -52,10 +52,10 @@ func (lowering *lowering) enumerationProven(written *ast.Node, element *checker.
 		return false
 	}
 	symbol := lowering.symbol(node)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return false
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindVariableDeclaration {
 		return false
 	}

@@ -33,23 +33,23 @@ func (lowering *lowering) enumValueUnique(tag *checker.Type) bool {
 	if lowering.tagHoldsAnyNumber(tag) {
 		return false
 	}
-	if tag.Flags()&checker.TypeFlagsEnumLiteral == 0 || symbol == nil || symbol.Flags&ast.SymbolFlagsEnumMember == 0 {
+	if tag.Flags()&checker.TypeFlagsEnumLiteral == 0 || symbol == nil || symbol.Flags()&ast.SymbolFlagsEnumMember == 0 {
 		return true
 	}
-	if symbol.ValueDeclaration == nil {
+	if symbol.ValueDeclaration() == nil {
 		return false
 	}
-	value := lowering.checker.GetConstantValue(symbol.ValueDeclaration)
+	value := lowering.checker.GetConstantValue(symbol.ValueDeclaration())
 	enum := lowering.enumIdentity(tag)
 	if value == nil || enum == nil {
 		return false
 	}
-	for _, declaration := range enum.Declarations {
+	for _, declaration := range enum.Declarations() {
 		if declaration.Kind != ast.KindEnumDeclaration {
 			return false
 		}
 		for _, member := range declaration.AsEnumDeclaration().Members.Nodes {
-			if member == symbol.ValueDeclaration {
+			if member == symbol.ValueDeclaration() {
 				continue
 			}
 			other := lowering.checker.GetConstantValue(member)

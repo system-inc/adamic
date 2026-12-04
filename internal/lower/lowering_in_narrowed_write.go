@@ -73,7 +73,7 @@ func (lowering *lowering) inNarrowingAdds(narrowed *checker.Type, name string) b
 	}
 	alias := narrowed.Alias()
 	if alias == nil ||
-		alias.Symbol().Name != "Record" ||
+		alias.Symbol().Name() != "Record" ||
 		!lowering.librarySymbol(alias.Symbol()) ||
 		len(alias.TypeArguments()) != 2 {
 		return false
@@ -96,7 +96,7 @@ func (lowering *lowering) inNarrowedDeclaredType(reference *ast.Node) *checker.T
 	default:
 		return nil
 	}
-	if symbol == nil || symbol.Flags&(ast.SymbolFlagsVariable|ast.SymbolFlagsProperty) == 0 {
+	if symbol == nil || symbol.Flags()&(ast.SymbolFlagsVariable|ast.SymbolFlagsProperty) == 0 {
 		return nil
 	}
 	return lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(symbol))

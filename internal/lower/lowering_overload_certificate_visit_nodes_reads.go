@@ -318,8 +318,8 @@ func (lowering *lowering) overloadGuardedAccessor(id ir.ViewContractId) string {
 				continue
 			}
 			for _, property := range lowering.checker.GetPropertiesOfType(target) {
-				if property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor) != 0 {
-					return lowering.checker.TypeToString(target) + "." + property.Name
+				if property.Flags()&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor) != 0 {
+					return lowering.checker.TypeToString(target) + "." + property.Name()
 				}
 			}
 		}

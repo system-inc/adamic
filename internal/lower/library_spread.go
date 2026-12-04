@@ -36,7 +36,7 @@ func everyClassPlain(int) bool {
 // libraryDeclared reports whether a symbol is declared by the library, the prelude or Node's types,
 // whose values' storage isn't a list of own enumerable properties.
 func libraryDeclared(symbol *ast.Symbol) bool {
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		source := ast.GetSourceFileOfNode(declaration)
 		if load.IsLibrary(source) || load.IsPrelude(source) || (source != nil &&
 			strings.Contains(strings.ReplaceAll(source.FileName().AsString(), "\\", "/"), "/@types/node/")) {

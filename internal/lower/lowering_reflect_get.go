@@ -292,7 +292,7 @@ func (lowering *lowering) dynamicKeyedGetterExpression(node *ast.Node, bare bool
 			return dynamicKeyedGetterSyntax
 		}
 		field := lowering.checker.GetSymbolAtLocation(node.Name())
-		if field == nil || field.Flags&ast.SymbolFlagsProperty == 0 || accessorSymbol(field) {
+		if field == nil || field.Flags()&ast.SymbolFlagsProperty == 0 || accessorSymbol(field) {
 			return dynamicKeyedGetterSyntax
 		}
 		if !bare && !dynamicKeyedPrimitive(lowering.checker.GetTypeOfSymbol(field)) {

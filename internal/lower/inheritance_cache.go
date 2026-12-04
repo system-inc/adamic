@@ -65,7 +65,7 @@ func inheritanceOnly(one, other map[*ast.Symbol]bool) string {
 			names = append(names, "(no symbol)")
 			continue
 		}
-		names = append(names, symbol.Name)
+		names = append(names, symbol.Name())
 	}
 	slices.Sort(names)
 	return "[" + strings.Join(names, " ") + "]"

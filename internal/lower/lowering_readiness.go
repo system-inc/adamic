@@ -26,10 +26,10 @@ func (lowering *lowering) uninitializedInitializer(node *ast.Node) bool {
 		return false
 	}
 	symbol := lowering.symbol(operand)
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return true
 	}
-	return load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
+	return load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0]))
 }
 
 func (lowering *lowering) uninitializedDeclaration(node *ast.Node) bool {

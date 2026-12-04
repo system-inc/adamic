@@ -795,13 +795,13 @@ func (finder *cycleFinder) viewPairMembers(
 		}
 	}
 	for _, field := range finder.fields(viewed) {
-		held := finder.lowering.checker.GetPropertyOfType(present, field.Name)
+		held := finder.lowering.checker.GetPropertyOfType(present, field.Name())
 		if held == nil {
 			// A source with an index signature holds the field among its values, and a view reads it
 			// from there (Runtime's pair on #vqzty8t): pair the values with the field.
 			for _, own := range finder.lowering.checker.GetIndexInfosOfType(present) {
 				if failure := follow(
-					"its field "+field.Name,
+					"its field "+field.Name(),
 					own.ValueType(),
 					finder.lowering.checker.GetTypeOfSymbol(field),
 				); failure != nil {
@@ -813,9 +813,9 @@ func (finder *cycleFinder) viewPairMembers(
 		// A writable view field over a source method or accessor writes where the finder doesn't walk
 		// (Language's third road, Lower's ruling on #vqzty8t).
 		if !finder.lowering.checker.IsReadonlySymbol(field) &&
-			field.Flags&ast.SymbolFlagsMethod == 0 &&
-			((held.Flags&ast.SymbolFlagsMethod != 0 && !literalMethod(held)) || accessorSymbol(held)) {
-			return &viewPairFailure{member: field.Name}
+			field.Flags()&ast.SymbolFlagsMethod == 0 &&
+			((held.Flags()&ast.SymbolFlagsMethod != 0 && !literalMethod(held)) || accessorSymbol(held)) {
+			return &viewPairFailure{member: field.Name()}
 		}
 		nestedSource, nestedTarget := finder.lowering.concrete(
 			finder.lowering.checker.GetTypeOfSymbol(held),
@@ -826,13 +826,13 @@ func (finder *cycleFinder) viewPairMembers(
 		// field can't hold what the view writes, takes a closure no flow into the source's slot names.
 		if finder.viewPairFunction(nestedSource) || finder.viewPairFunction(nestedTarget) {
 			if !finder.lowering.checker.IsReadonlySymbol(field) &&
-				field.Flags&ast.SymbolFlagsMethod == 0 &&
+				field.Flags()&ast.SymbolFlagsMethod == 0 &&
 				!finder.lowering.checker.IsTypeAssignableTo(nestedTarget, nestedSource) {
-				return &viewPairFailure{function: field.Name}
+				return &viewPairFailure{function: field.Name()}
 			}
 			continue
 		}
-		if failure := follow("its field "+field.Name, nestedSource, nestedTarget); failure != nil {
+		if failure := follow("its field "+field.Name(), nestedSource, nestedTarget); failure != nil {
 			return failure
 		}
 	}
@@ -889,7 +889,7 @@ func (finder *cycleFinder) viewPairElements(
 // sides share a value only by sharing a type.
 func (finder *cycleFinder) viewPairDisjoint(source, target *checker.Type) bool {
 	for _, field := range finder.fields(target) {
-		held := finder.lowering.checker.GetPropertyOfType(source, field.Name)
+		held := finder.lowering.checker.GetPropertyOfType(source, field.Name())
 		if held == nil {
 			continue
 		}

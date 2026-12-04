@@ -54,14 +54,14 @@ func (lowering *lowering) overloadDefaultPair(node *ast.Node) bool {
 	if symbol == nil {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindFunctionDeclaration && overloadThisParameter(declaration) {
 			// A this parameter shifts every position the proof compares (Compiler's should).
 			return false
 		}
 	}
 	overloads := 0
-	for _, overload := range symbol.Declarations {
+	for _, overload := range symbol.Declarations() {
 		if overload.Kind != ast.KindFunctionDeclaration || overload.Body() != nil {
 			continue
 		}

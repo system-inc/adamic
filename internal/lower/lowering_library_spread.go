@@ -59,7 +59,7 @@ func (lowering *lowering) librarySpreadCandidates(modules []*ast.SourceFile) map
 			return
 		}
 		if libraryDeclared(symbol) {
-			candidates[proven] = symbol.Name
+			candidates[proven] = symbol.Name()
 		}
 	}
 	var visit ast.Visitor

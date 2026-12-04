@@ -173,7 +173,7 @@ func (lowering *lowering) signatureTrap(node *ast.Node, symbol *ast.Symbol) erro
 	if !trapped {
 		return nil
 	}
-	return lowering.notYet(node, "a reference to "+symbol.Name+", whose signature trapped: "+message)
+	return lowering.notYet(node, "a reference to "+symbol.Name()+", whose signature trapped: "+message)
 }
 
 // firstLinkCatch runs one step of a unit's lowering. When it stops, by a NotYet, a Refused, any other error

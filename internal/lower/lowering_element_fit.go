@@ -313,10 +313,10 @@ func (lowering *lowering) fieldsSeenAs(
 		return nil
 	}
 	for _, field := range lowering.checker.GetPropertiesOfType(viewed) {
-		if field.Flags&ast.SymbolFlagsMethod != 0 {
+		if field.Flags()&ast.SymbolFlagsMethod != 0 {
 			continue
 		}
-		if inside := lowering.checker.GetPropertyOfType(stored, field.Name); inside != nil {
+		if inside := lowering.checker.GetPropertyOfType(stored, field.Name()); inside != nil {
 			// A field is stored as the object's own type holds it, and a plain read through viewed works it as
 			// viewed holds it, with nothing between to convert: a number or a boolean stored as itself and read
 			// as a union is read as a box it never was, and native faulted where Node printed the field
@@ -339,7 +339,7 @@ func (lowering *lowering) fieldsSeenAs(
 						read:   viewedField,
 						held:   held,
 						as:     as,
-						field:  field.Name,
+						field:  field.Name(),
 					}
 				}
 			}

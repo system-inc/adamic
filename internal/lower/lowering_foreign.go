@@ -70,8 +70,8 @@ type foreignSource struct {
 // isForeign reports whether a symbol is declared in one of Apple's binding files.
 func isForeign(symbol *ast.Symbol) bool {
 	return symbol != nil &&
-		len(symbol.Declarations) > 0 &&
-		load.IsApple(ast.GetSourceFileOfNode(symbol.Declarations[0]))
+		len(symbol.Declarations()) > 0 &&
+		load.IsApple(ast.GetSourceFileOfNode(symbol.Declarations()[0]))
 }
 
 // foreignTags reads a declaration's @objc tags.
@@ -326,12 +326,12 @@ func (lowering *lowering) resolvedDeclaration(node *ast.Node, symbol *ast.Symbol
 	if signature := lowering.checker.GetResolvedSignature(node); signature != nil && signature.Declaration() != nil {
 		return signature.Declaration()
 	}
-	return symbol.Declarations[0]
+	return symbol.Declarations()[0]
 }
 
 // foreignClass is the Objective-C class a class declared in a binding file stands for.
 func (lowering *lowering) foreignClass(node *ast.Node, symbol *ast.Symbol) (string, error) {
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindClassDeclaration {
 			continue
 		}
@@ -390,13 +390,13 @@ func (lowering *lowering) foreignCall(node *ast.Node) (ir.Expression, bool, erro
 // foreignProperty lowers a read of a property declared in a binding file, through its getter.
 func (lowering *lowering) foreignProperty(node *ast.Node) (ir.Expression, bool, error) {
 	property := lowering.symbol(node.Name())
-	if !isForeign(property) || property.Flags&ast.SymbolFlagsMethod != 0 {
+	if !isForeign(property) || property.Flags()&ast.SymbolFlagsMethod != 0 {
 		return nil, false, nil
 	}
 	if node.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return nil, true, lowering.notYet(node, "an optional read of an Apple property")
 	}
-	tag, foreignTagError := lowering.foreignTag(node, property.Declarations[0], "get", "function")
+	tag, foreignTagError := lowering.foreignTag(node, property.Declarations()[0], "get", "function")
 	if foreignTagError != nil {
 		return nil, true, foreignTagError
 	}
@@ -411,7 +411,7 @@ func (lowering *lowering) foreignSetProperty(target *ast.Node, valueNode *ast.No
 	if !isForeign(property) {
 		return nil, false, nil
 	}
-	tag, foreignTagError := lowering.foreignTag(target, property.Declarations[0], "set")
+	tag, foreignTagError := lowering.foreignTag(target, property.Declarations()[0], "set")
 	if foreignTagError != nil {
 		return nil, true, foreignTagError
 	}
@@ -479,7 +479,7 @@ func (lowering *lowering) foreignSend(
 	if receiver != nil {
 		receiverSymbol = lowering.symbol(ast.SkipParentheses(receiver))
 	}
-	isClass := receiverSymbol != nil && receiverSymbol.Flags&ast.SymbolFlagsClass != 0 && isForeign(receiverSymbol)
+	isClass := receiverSymbol != nil && receiverSymbol.Flags()&ast.SymbolFlagsClass != 0 && isForeign(receiverSymbol)
 	switch {
 	case tag.kind == "send":
 		foreign.Kind, foreign.Class = ir.ClassMessage, tag.class
@@ -707,7 +707,7 @@ func (lowering *lowering) foreignBlockFits(argument *ast.Node, block ir.NativeTy
 		if want := adamicType(block.Parameters[index]); !known || held != want {
 			return lowering.notYet(
 				argument,
-				fmt.Sprintf("a closure whose parameter %s isn't held as Apple gives it", parameter.Name),
+				fmt.Sprintf("a closure whose parameter %s isn't held as Apple gives it", parameter.Name()),
 			)
 		}
 	}
@@ -717,7 +717,7 @@ func (lowering *lowering) foreignBlockFits(argument *ast.Node, block ir.NativeTy
 // foreignReceiverClass is the class symbol a class message goes to: the receiver's, or for new, the
 // class constructed.
 func (lowering *lowering) foreignReceiverClass(symbol *ast.Symbol, receiver *ast.Node) *ast.Symbol {
-	if symbol != nil && symbol.Flags&ast.SymbolFlagsClass != 0 {
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsClass != 0 {
 		return symbol
 	}
 	return lowering.symbol(ast.SkipParentheses(receiver))

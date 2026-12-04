@@ -14,7 +14,7 @@ func (lowering *lowering) moduleNamespace(node *ast.Node) bool {
 	if symbol == nil {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindSourceFile &&
 			!load.IsLibrary(declaration.AsSourceFile()) &&
 			!load.IsPrelude(declaration.AsSourceFile()) {
@@ -43,7 +43,7 @@ func (lowering *lowering) moduleNamespaceRefusal(node *ast.Node) error {
 	if symbol == nil {
 		return nil
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if ast.IsFunctionLike(declaration) && namespaceOwnThis(declaration) {
 			return lowering.notYet(
 				node,
@@ -83,20 +83,20 @@ func (lowering *lowering) namespaceEnumView(node *ast.Node) (*ast.Node, error) {
 	viewed := lowering.checker.GetTypeAtLocation(cast)
 	properties := lowering.checker.GetPropertiesOfType(viewed)
 	if len(properties) != 1 ||
-		properties[0].Name != name ||
+		properties[0].Name() != name ||
 		!lowering.checker.IsReadonlySymbol(properties[0]) ||
 		len(lowering.checker.GetIndexInfosOfType(viewed)) != 0 {
 		return nil, nil
 	}
 	target := lowering.namespaceExport(namespace, name)
 	if target == nil ||
-		target.Flags&ast.SymbolFlagsEnum == 0 ||
-		target.ValueDeclaration == nil ||
-		target.ValueDeclaration.Kind != ast.KindEnumDeclaration ||
-		len(target.Declarations) != 1 {
+		target.Flags()&ast.SymbolFlagsEnum == 0 ||
+		target.ValueDeclaration() == nil ||
+		target.ValueDeclaration().Kind != ast.KindEnumDeclaration ||
+		len(target.Declarations()) != 1 {
 		return nil, nil
 	}
-	declaration := target.ValueDeclaration
+	declaration := target.ValueDeclaration()
 	if built, enumObjectBuiltError := lowering.enumObjectBuilt(declaration); enumObjectBuiltError != nil || !built {
 		return nil, enumObjectBuiltError
 	}
@@ -168,7 +168,7 @@ func (lowering *lowering) qualifiedNamespaceRead(node *ast.Node) bool {
 // as recordExports resolves them, or nil. A type-only export has no value.
 func (lowering *lowering) namespaceExport(namespace *ast.Node, name string) *ast.Symbol {
 	for _, exported := range lowering.namespaceExportSymbols(namespace) {
-		if exported.Name == name {
+		if exported.Name() == name {
 			return lowering.resolvedExport(exported)
 		}
 	}
@@ -188,7 +188,7 @@ func (lowering *lowering) resolvedExport(exported *ast.Symbol) *ast.Symbol {
 		return nil
 	}
 	resolved := exported
-	if exported.Flags&ast.SymbolFlagsAlias != 0 {
+	if exported.Flags()&ast.SymbolFlagsAlias != 0 {
 		resolved = lowering.checker.GetAliasedSymbol(exported)
 	}
 	return lowering.checker.GetExportSymbolOfSymbol(resolved)

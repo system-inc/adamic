@@ -193,9 +193,9 @@ func (lowering *lowering) predicateRefusal(node *ast.Node) error {
 // Adamic's condition 5).
 func (lowering *lowering) predicateOptionalFieldRefusal(node *ast.Node, member *checker.Type) *Refused {
 	for _, property := range lowering.checker.GetPropertiesOfType(member) {
-		if property.Flags&ast.SymbolFlagsOptional != 0 && !lowering.checkedAssertionSource(node) {
+		if property.Flags()&ast.SymbolFlagsOptional != 0 && !lowering.checkedAssertionSource(node) {
 			what := "a tag-proven predicate whose target has an optional field (" +
-				property.Name +
+				property.Name() +
 				" on " +
 				lowering.checker.TypeToString(member) +
 				") that the view can't check"
@@ -536,7 +536,7 @@ func (lowering *lowering) predicateArguments(node *ast.Node) error {
 // (checkedPredicateParameterPassed), so the two can't judge one argument apart.
 func predicateContract(parameter *ast.Symbol) *ast.Node {
 	var contract *ast.Node
-	for _, declaration := range parameter.Declarations {
+	for _, declaration := range parameter.Declarations() {
 		if declaration.Kind == ast.KindParameter &&
 			declaration.Type() != nil &&
 			declaration.Type().Kind == ast.KindFunctionType &&
@@ -558,7 +558,7 @@ func (lowering *lowering) predicateArgumentProof(parameter *ast.Symbol, contract
 	if argument.Kind == ast.KindIdentifier {
 		symbol := lowering.symbol(argument)
 		if symbol != nil {
-			for _, declaration := range symbol.Declarations {
+			for _, declaration := range symbol.Declarations() {
 				if ast.IsFunctionLike(declaration) && declaration.Body() != nil {
 					implementation = declaration
 				}
@@ -575,7 +575,7 @@ func (lowering *lowering) predicateArgumentProof(parameter *ast.Symbol, contract
 		return &Refused{
 			Where: lowering.program.Where(argument),
 			What: "an unproven predicate argument for parameter " +
-				parameter.Name +
+				parameter.Name() +
 				" (argument " +
 				fmt.Sprintf("%q", text) +
 				")",
@@ -638,7 +638,7 @@ func (lowering *lowering) predicateArgumentProof(parameter *ast.Symbol, contract
 		if argument == implementation {
 			if claim := lowering.checkedInferredArrowSlot(
 				argument,
-			); claim != nil && checker.Checker_isTypeIdenticalTo(lowering.checker, claim.Type(), target) {
+			); claim != nil && checker.CheckerIsTypeIdenticalTo(lowering.checker, claim.Type(), target) {
 				return nil
 			}
 		}
@@ -648,7 +648,7 @@ func (lowering *lowering) predicateArgumentProof(parameter *ast.Symbol, contract
 	} else {
 		annotation := implementation.Type().AsTypePredicateNode()
 		if annotation.Type == nil ||
-			!checker.Checker_isTypeIdenticalTo(
+			!checker.CheckerIsTypeIdenticalTo(
 				lowering.checker,
 				lowering.checker.GetTypeAtLocation(annotation.Type),
 				target,

@@ -36,7 +36,7 @@ func (lowering *lowering) refusePromiseIntoVoid(node *ast.Node) error {
 	if name == "return" && lowering.inAsyncFunction(node) {
 		// An async function's return adopts a promise it's handed, so its value is read awaited, as
 		// relationSite reads the target (`return fails();` keeps the task).
-		if awaited := checker.Checker_getAwaitedType(lowering.checker, source); awaited != nil {
+		if awaited := checker.CheckerGetAwaitedType(lowering.checker, source); awaited != nil {
 			source = awaited
 		}
 	}
@@ -179,11 +179,11 @@ func (lowering *lowering) promiseIntoVoid(
 		}
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(target) {
-		from := lowering.checker.GetTypeOfPropertyOfType(source, property.Name)
-		to := lowering.checker.GetTypeOfPropertyOfType(target, property.Name)
+		from := lowering.checker.GetTypeOfPropertyOfType(source, property.Name())
+		to := lowering.checker.GetTypeOfPropertyOfType(target, property.Name())
 		if found := lowering.promiseIntoVoid(from, to, depth+1, seen); found != nil {
-			step := "." + property.Name
-			if strings.HasPrefix(property.Name, ast.InternalSymbolNamePrefix) {
+			step := "." + property.Name()
+			if strings.HasPrefix(property.Name(), ast.InternalSymbolNamePrefix) {
 				// A well-known symbol's key is internal; name it as the source spells it.
 				step = lowering.checker.SymbolToString(property)
 			}
@@ -263,10 +263,10 @@ func (lowering *lowering) promiseIntoVoidSignatures(
 	}
 	for _, to := range targets {
 		for _, from := range sources {
-			to, from := checker.Checker_getCanonicalSignature(
+			to, from := checker.CheckerGetCanonicalSignature(
 				lowering.checker,
 				to,
-			), checker.Checker_getCanonicalSignature(lowering.checker, from)
+			), checker.CheckerGetCanonicalSignature(lowering.checker, from)
 			if found := lowering.promiseIntoVoid(
 				lowering.checker.GetReturnTypeOfSignature(from),
 				lowering.checker.GetReturnTypeOfSignature(to),

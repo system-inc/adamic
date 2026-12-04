@@ -198,7 +198,7 @@ func (lowering *lowering) returnsExactlyVoid(function *ast.Node) bool {
 	}
 	returns := lowering.checker.GetReturnTypeOfSignature(signature)
 	if ast.HasSyntacticModifier(function, ast.ModifierFlagsAsync) {
-		returns = checker.Checker_getAwaitedType(lowering.checker, returns)
+		returns = checker.CheckerGetAwaitedType(lowering.checker, returns)
 	}
 	return returns != nil && returns.Flags() == checker.TypeFlagsVoid
 }

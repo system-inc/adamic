@@ -183,7 +183,7 @@ func (rules *workerEnvironmentRules) parameterField(node *ast.Node) bool {
 	if symbol == nil {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindBindingElement {
 			continue
 		}
@@ -217,7 +217,7 @@ func (rules *workerEnvironmentRules) declared(access *ast.Node) bool {
 		return false
 	}
 	for _, field := range rules.lowering.checker.GetPropertiesOfType(rules.environment) {
-		if field.Name == name {
+		if field.Name() == name {
 			return true
 		}
 	}
@@ -300,10 +300,10 @@ func (rules *workerEnvironmentRules) workerEnvironmentCheck(node *ast.Node) erro
 						continue
 					}
 					parameter := parameters[min(index, len(parameters)-1)]
-					if len(parameter.Declarations) == 0 {
+					if len(parameter.Declarations()) == 0 {
 						return rules.observation(node, "an argument whose original parameter cannot be read")
 					}
-					for _, declaration := range parameter.Declarations {
+					for _, declaration := range parameter.Declarations() {
 						if declaration.Kind == ast.KindParameter &&
 							!rules.exact(rules.lowering.checker.GetTypeAtLocation(declaration)) {
 							return rules.observation(node, "widening through a generic argument")
@@ -373,7 +373,7 @@ func (rules *workerEnvironmentRules) kvSlot(slot *ast.Node, subjectType *checker
 	case ast.KindPropertySignature:
 		if rules.environment != nil {
 			for _, symbol := range rules.lowering.checker.GetPropertiesOfType(rules.environment) {
-				for _, declaration := range symbol.Declarations {
+				for _, declaration := range symbol.Declarations() {
 					if declaration == slot {
 						return true
 					}
@@ -398,7 +398,7 @@ func (rules *workerEnvironmentRules) kvOrigin(node *ast.Node) bool {
 	if symbol == nil {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if rules.kvSlot(declaration, rules.lowering.checker.GetTypeOfSymbol(symbol)) {
 			return true
 		}
@@ -412,10 +412,10 @@ func (rules *workerEnvironmentRules) kvFunction(symbol *ast.Symbol) bool {
 		return false
 	}
 	resolved := symbol
-	if symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		resolved = rules.lowering.checker.GetAliasedSymbol(symbol)
 	}
-	for _, declaration := range resolved.Declarations {
+	for _, declaration := range resolved.Declarations() {
 		if !ast.IsFunctionLike(declaration) {
 			continue
 		}
@@ -447,7 +447,7 @@ func (rules *workerEnvironmentRules) noteCapability(node *ast.Node, subjectType 
 	functions := []*ast.Node{function}
 	if name := function.Name(); name != nil {
 		if symbol := rules.lowering.checker.GetSymbolAtLocation(name); symbol != nil {
-			functions = append(functions, symbol.Declarations...)
+			functions = append(functions, symbol.Declarations()...)
 		}
 	}
 	for _, declaration := range functions {
@@ -477,7 +477,7 @@ func (rules *workerEnvironmentRules) envOrigin(node *ast.Node) bool {
 	if symbol == nil || !rules.exact(rules.lowering.checker.GetTypeOfSymbol(symbol)) {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindParameter {
 			return true
 		}
@@ -611,7 +611,7 @@ func (rules *workerEnvironmentRules) kvUse(node *ast.Node) error {
 		if symbol != nil {
 			declared := rules.lowering.checker.GetTypeOfSymbol(symbol)
 			if rules.kv(declared) || rules.exact(declared) && rules.holds(declared, map[*checker.Type]bool{}, 0, true) {
-				for _, declaration := range symbol.Declarations {
+				for _, declaration := range symbol.Declarations() {
 					if owner := workerEnvironmentFunction(
 						declaration,
 					); owner != nil && owner != workerEnvironmentFunction(node) {

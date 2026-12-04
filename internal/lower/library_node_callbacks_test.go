@@ -273,7 +273,7 @@ func (lowering *lowering) nodeCallbackHostObject(member *ast.Symbol) string {
 			for _, called := range lowering.checker.GetSignaturesOfType(callback, checker.SignatureKindCall) {
 				for _, handed := range called.Parameters() {
 					if host := lowering.nodeHeldHostObject(lowering.checker.GetTypeOfSymbol(handed), 0); host != nil {
-						return "a " + lowering.checker.TypeToString(host) + " to its " + parameter.Name
+						return "a " + lowering.checker.TypeToString(host) + " to its " + parameter.Name()
 					}
 				}
 			}

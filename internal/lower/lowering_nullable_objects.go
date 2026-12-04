@@ -242,12 +242,12 @@ func (lowering *lowering) nullableObjectSharedView(from, to *checker.Type, visit
 		return false
 	}
 	for _, field := range lowering.checker.GetPropertiesOfType(presentTo) {
-		if field.Flags&ast.SymbolFlagsMethod != 0 {
+		if field.Flags()&ast.SymbolFlagsMethod != 0 {
 			continue
 		}
 		if previous := lowering.checker.GetPropertyOfType(
 			presentFrom,
-			field.Name,
+			field.Name(),
 		); previous != nil &&
 			shared(lowering.checker.GetTypeOfSymbol(previous), lowering.checker.GetTypeOfSymbol(field)) {
 			return true
@@ -330,9 +330,9 @@ func (lowering *lowering) nullableObjectAdaptedMapCallback(node *ast.Node, conte
 		return false
 	}
 	for index, parameter := range actual[0].Parameters() {
-		if len(parameter.Declarations) > 0 &&
-			parameter.Declarations[0].Kind == ast.KindParameter &&
-			parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil {
+		if len(parameter.Declarations()) > 0 &&
+			parameter.Declarations()[0].Kind == ast.KindParameter &&
+			parameter.Declarations()[0].AsParameterDeclaration().DotDotDotToken != nil {
 			return false
 		}
 		if !lowering.nullableObjectCallbackStorageMatches(
@@ -381,9 +381,9 @@ func (lowering *lowering) nullableObjectAdaptedSearchCallback(node *ast.Node, co
 		return false
 	}
 	for index, parameter := range actual[0].Parameters() {
-		if len(parameter.Declarations) > 0 &&
-			parameter.Declarations[0].Kind == ast.KindParameter &&
-			parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil {
+		if len(parameter.Declarations()) > 0 &&
+			parameter.Declarations()[0].Kind == ast.KindParameter &&
+			parameter.Declarations()[0].AsParameterDeclaration().DotDotDotToken != nil {
 			return false
 		}
 		if index > 0 && !lowering.nullableObjectCallbackStorageMatches(

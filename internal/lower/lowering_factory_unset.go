@@ -30,10 +30,10 @@ func (lowering *lowering) factoryFieldOrigin(name string) string {
 				for _, field := range lowering.checker.GetPropertiesOfType(
 					lowering.concrete(lowering.checker.GetTypeAtLocation(node)),
 				) {
-					if old := lowering.result.FactoryFields[field.Name]; old == "" {
-						lowering.result.FactoryFields[field.Name] = factory
+					if old := lowering.result.FactoryFields[field.Name()]; old == "" {
+						lowering.result.FactoryFields[field.Name()] = factory
 					} else if old != factory && !strings.Contains(old, factory) {
-						lowering.result.FactoryFields[field.Name] = old + ", " + factory
+						lowering.result.FactoryFields[field.Name()] = old + ", " + factory
 					}
 				}
 			}
@@ -70,11 +70,11 @@ func (lowering *lowering) savedFactoryOrigin(node *ast.Node, seen map[*ast.Symbo
 		return ""
 	}
 	symbol := lowering.symbol(bare)
-	if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
+	if symbol == nil || seen[symbol] || len(symbol.Declarations()) != 1 {
 		return ""
 	}
 	seen[symbol] = true
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindVariableDeclaration ||
 		declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||
 		declaration.Type() != nil ||
@@ -193,7 +193,7 @@ func (lowering *lowering) factoryFieldRead(
 	}
 
 	field := lowering.checker.GetSymbolAtLocation(node.Name())
-	if field == nil || accessorSymbol(field) || field.Flags&ast.SymbolFlagsMethod != 0 {
+	if field == nil || accessorSymbol(field) || field.Flags()&ast.SymbolFlagsMethod != 0 {
 		return nil, false, nil
 	}
 	declared := lowering.checker.GetTypeOfSymbol(field)

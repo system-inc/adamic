@@ -84,11 +84,11 @@ func EsmModuleOrder(typeChecker *checker.Checker, entry *ast.SourceFile) ([]*ast
 				continue
 			}
 			target := typeChecker.GetSymbolAtLocation(specifier)
-			if target == nil || len(target.Declarations) == 0 || target.Declarations[0].Kind != ast.KindSourceFile {
+			if target == nil || len(target.Declarations()) == 0 || target.Declarations()[0].Kind != ast.KindSourceFile {
 				// 'adamic' is an ambient module in the prelude: nothing to run.
 				continue
 			}
-			imported := target.Declarations[0].AsSourceFile()
+			imported := target.Declarations()[0].AsSourceFile()
 			if load.IsPrelude(imported) || load.IsLibrary(imported) {
 				continue
 			}
@@ -275,13 +275,13 @@ func (lowering *lowering) declareModule(statements []*ast.Node) error {
 // unserved overload stops in its whole set's words, where that overload is declared (#4czdn4q).
 func (lowering *lowering) recordExports(entry *ast.SourceFile) error {
 	exports := lowering.checker.GetExportsOfModule(entry.AsNode().Symbol())
-	sort.Slice(exports, func(left, right int) bool { return exports[left].Name < exports[right].Name })
+	sort.Slice(exports, func(left, right int) bool { return exports[left].Name() < exports[right].Name() })
 	for _, exported := range exports {
 		if lowering.checker.GetTypeOnlyAliasDeclaration(exported) != nil {
 			continue
 		}
 		target := exported
-		if target.Flags&ast.SymbolFlagsAlias != 0 {
+		if target.Flags()&ast.SymbolFlagsAlias != 0 {
 			target = lowering.checker.GetAliasedSymbol(target)
 		}
 		target = lowering.checker.GetExportSymbolOfSymbol(target)
@@ -296,12 +296,12 @@ func (lowering *lowering) recordExports(entry *ast.SourceFile) error {
 			}
 			lowering.result.Exports = append(
 				lowering.result.Exports,
-				ir.Export{Name: exported.Name, Function: function},
+				ir.Export{Name: exported.Name(), Function: function},
 			)
 		} else if local, ok := lowering.locals[target]; ok && lowering.result.Locals[local].Type == ir.Closure {
 			lowering.result.Exports = append(
 				lowering.result.Exports,
-				ir.Export{Name: exported.Name, Function: -1, Local: local},
+				ir.Export{Name: exported.Name(), Function: -1, Local: local},
 			)
 		}
 	}

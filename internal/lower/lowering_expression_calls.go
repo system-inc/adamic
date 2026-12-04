@@ -288,7 +288,7 @@ func (lowering *lowering) overloadSetValueStop(node *ast.Node, symbol *ast.Symbo
 	); callbackOverloadSetStopError != nil {
 		return callbackOverloadSetStopError
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindFunctionDeclaration &&
 			declaration.Body() == nil &&
 			lowering.censusImplementation(declaration) != nil {
@@ -305,7 +305,7 @@ func (lowering *lowering) functionValue(node *ast.Node, target int) (ir.Expressi
 	symbol := lowering.symbol(node)
 	if node.Kind == ast.KindShorthandPropertyAssignment {
 		symbol = lowering.checker.GetShorthandAssignmentValueSymbol(node)
-		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+		if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 			symbol = lowering.checker.GetAliasedSymbol(symbol)
 		}
 		symbol = lowering.checker.GetExportSymbolOfSymbol(symbol)
@@ -319,7 +319,7 @@ func (lowering *lowering) functionValue(node *ast.Node, target int) (ir.Expressi
 	if held, isMade := lowering.forwarders[target]; isMade {
 		return ir.Read{Local: held, Of: ir.Closure}, nil
 	}
-	for _, parameter := range symbol.Declarations[0].Parameters() {
+	for _, parameter := range symbol.Declarations()[0].Parameters() {
 		if parameter.Name().Text() == "this" {
 			return nil, lowering.notYet(
 				parameter,
@@ -420,8 +420,8 @@ func (lowering *lowering) optionalCall(call *ast.Node) error {
 		callee.AsPropertyAccessExpression().QuestionDotToken != nil &&
 		call.AsCallExpression().QuestionDotToken == nil {
 		if method := lowering.checker.GetSymbolAtLocation(callee); method != nil &&
-			len(method.Declarations) > 0 &&
-			!load.IsLibrary(ast.GetSourceFileOfNode(method.Declarations[0])) {
+			len(method.Declarations()) > 0 &&
+			!load.IsLibrary(ast.GetSourceFileOfNode(method.Declarations()[0])) {
 			return lowering.optionalHostCall(call, method)
 		}
 	}
@@ -567,9 +567,9 @@ func (lowering *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 				break
 			}
 			parameter := parameters[min(position, len(parameters)-1)]
-			rest := len(parameter.Declarations) > 0 &&
-				parameter.Declarations[0].Kind == ast.KindParameter &&
-				parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil
+			rest := len(parameter.Declarations()) > 0 &&
+				parameter.Declarations()[0].Kind == ast.KindParameter &&
+				parameter.Declarations()[0].AsParameterDeclaration().DotDotDotToken != nil
 			proven := lowering.checker.GetTypeOfSymbol(parameter)
 			if rest {
 				// Only a reference has type arguments to read. The checker dereferences nil for a rest
@@ -593,9 +593,9 @@ func (lowering *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 				// The checker describes a defaulted parameter by its present type,
 				// but its incoming slot must preserve undefined until the body runs.
 				if !rest &&
-					len(parameter.Declarations) > 0 &&
-					parameter.Declarations[0].Kind == ast.KindParameter &&
-					parameter.Declarations[0].AsParameterDeclaration().Initializer != nil {
+					len(parameter.Declarations()) > 0 &&
+					parameter.Declarations()[0].Kind == ast.KindParameter &&
+					parameter.Declarations()[0].AsParameterDeclaration().Initializer != nil {
 					takes = ir.Maybe(takes)
 				}
 				arguments[index] = fit(arguments[index], takes)
@@ -782,7 +782,7 @@ func (lowering *lowering) valueSlotKeeps(node *ast.Node, slot *checker.Type) err
 			viewSignature := lowering.checker.GetSignaturesOfType(lowering.present(slot), checker.SignatureKindCall)[0]
 			if viewSignature.HasRestParameter() {
 				viewParameters := viewSignature.Parameters()
-				restName = viewParameters[len(viewParameters)-1].Name
+				restName = viewParameters[len(viewParameters)-1].Name()
 			}
 			return lowering.notYet(node, "a "+
 				lowering.checker.TypeToString(own)+

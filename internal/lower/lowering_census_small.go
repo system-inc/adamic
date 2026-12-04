@@ -23,7 +23,7 @@ func (lowering *lowering) censusImplementation(declaration *ast.Node) *ast.Node 
 	if symbol == nil {
 		return nil
 	}
-	for _, candidate := range symbol.Declarations {
+	for _, candidate := range symbol.Declarations() {
 		if candidate.Kind == ast.KindFunctionDeclaration && candidate.Body() != nil {
 			return candidate
 		}
@@ -61,7 +61,7 @@ func (lowering *lowering) censusOverloads(implementation *ast.Node) {
 		lowering.overloadVerdicts = map[*ast.Node]error{}
 	}
 	ordinal := 0
-	for _, overload := range symbol.Declarations {
+	for _, overload := range symbol.Declarations() {
 		if overload.Kind != ast.KindFunctionDeclaration || overload.Body() != nil {
 			continue
 		}
@@ -94,7 +94,7 @@ func (lowering *lowering) overloadSetVerdict(implementation *ast.Node) error {
 	if symbol == nil {
 		return nil
 	}
-	for _, overload := range symbol.Declarations {
+	for _, overload := range symbol.Declarations() {
 		if overload.Kind != ast.KindFunctionDeclaration || overload.Body() != nil {
 			continue
 		}
@@ -111,7 +111,7 @@ func (lowering *lowering) overloadSetImplementation(symbol *ast.Symbol) *ast.Nod
 	if symbol == nil {
 		return nil
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() == nil {
 			if implementation := lowering.censusImplementation(declaration); implementation != nil {
 				return implementation
@@ -547,7 +547,7 @@ func (lowering *lowering) censusOverloadResult(call *ast.CallExpression, value i
 	symbol := lowering.symbol(ast.SkipParentheses(call.Expression))
 	overloaded := false
 	if symbol != nil {
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			if declaration.Kind == ast.KindFunctionDeclaration &&
 				declaration.Body() == nil &&
 				lowering.censusImplementation(declaration) != nil {
@@ -587,7 +587,7 @@ func (lowering *lowering) censusOverloadResult(call *ast.CallExpression, value i
 				return lowering.censusOverloadFit(call, checked)
 			}
 			ordinal := 0
-			for _, declaration := range symbol.Declarations {
+			for _, declaration := range symbol.Declarations() {
 				if declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() == nil {
 					ordinal++
 					if declaration == overload {
@@ -648,7 +648,7 @@ func censusCallableSlotless(of ir.Type) bool {
 // A default's body-local type excludes undefined, but its incoming argument can be undefined.
 func (lowering *lowering) censusCallableParameter(parameter *ast.Symbol) (ir.Type, bool) {
 	of, known := lowering.representation(lowering.checker.GetTypeOfSymbol(parameter))
-	for _, declaration := range parameter.Declarations {
+	for _, declaration := range parameter.Declarations() {
 		if declaration.Kind == ast.KindParameter && declaration.AsParameterDeclaration().Initializer != nil {
 			of = ir.Maybe(of)
 		}
@@ -660,7 +660,7 @@ func (lowering *lowering) censusCallableParameter(parameter *ast.Symbol) (ir.Typ
 // callable contract also accepts undefined, which selects that parameter's default.
 func (lowering *lowering) censusCallableParameterType(parameter *ast.Symbol) *checker.Type {
 	of := lowering.checker.GetTypeOfSymbol(parameter)
-	for _, declaration := range parameter.Declarations {
+	for _, declaration := range parameter.Declarations() {
 		if declaration.Kind == ast.KindParameter && declaration.AsParameterDeclaration().Initializer != nil {
 			return lowering.checker.GetUnionType([]*checker.Type{of, lowering.checker.GetUndefinedType()})
 		}
@@ -743,7 +743,7 @@ func (lowering *lowering) censusNeverRestSignature(signature *checker.Signature)
 		return false
 	}
 	rest := false
-	for _, declaration := range parameters[0].Declarations {
+	for _, declaration := range parameters[0].Declarations() {
 		if declaration.Kind == ast.KindParameter && declaration.AsParameterDeclaration().DotDotDotToken != nil {
 			rest = true
 		}

@@ -125,7 +125,7 @@ func (lowering *lowering) overloadResultCheckable(promised *checker.Type, visite
 		if symbol == nil {
 			return false
 		}
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			if declaration.Kind == ast.KindClassDeclaration && len(declaration.TypeParameters()) == 0 {
 				return true
 			}

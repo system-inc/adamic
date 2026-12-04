@@ -70,18 +70,18 @@ func requestFunction(program *load.Program) (string, error) {
 		return "", nil
 	}
 	for _, symbol := range typeChecker.GetExportsOfModule(module) {
-		if symbol.Name != "handleRequest" {
+		if symbol.Name() != "handleRequest" {
 			continue
 		}
-		if symbol.Flags&ast.SymbolFlagsAlias != 0 {
+		if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 			symbol = typeChecker.GetAliasedSymbol(symbol)
 		}
 		if symbol == nil ||
-			len(symbol.Declarations) != 1 ||
-			symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
+			len(symbol.Declarations()) != 1 ||
+			symbol.Declarations()[0].Kind != ast.KindFunctionDeclaration {
 			return "", fmt.Errorf("not yet: handleRequest must export a named function declaration")
 		}
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		invalid := func() (string, error) {
 			return "", fmt.Errorf(
 				"%s: request handler must take one required string parameter and return a string",

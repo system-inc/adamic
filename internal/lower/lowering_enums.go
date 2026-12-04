@@ -130,7 +130,7 @@ func (lowering *lowering) wholeNumericEnums(members []*checker.Type) (whole []wh
 		present[identity]++
 	}
 	for _, identity := range order {
-		size := len(flattenedMembers(lowering.checker.GetTypeAtLocation(identity.ValueDeclaration.Name())))
+		size := len(flattenedMembers(lowering.checker.GetTypeAtLocation(identity.ValueDeclaration().Name())))
 		if present[identity] >= size {
 			whole = append(whole, wholeNumericEnum{symbol: identity, size: size})
 		}
@@ -152,7 +152,7 @@ func flattenedMembers(proven *checker.Type) []*checker.Type {
 // some 360 members (#e0k9s2t). The answer is a function of the symbol: its declaration's members and the checker's
 // constant values for them, neither of which lowering rewrites.
 func (lowering *lowering) numericEnum(symbol *ast.Symbol) bool {
-	if symbol == nil || symbol.ValueDeclaration == nil || symbol.ValueDeclaration.Kind != ast.KindEnumDeclaration {
+	if symbol == nil || symbol.ValueDeclaration() == nil || symbol.ValueDeclaration().Kind != ast.KindEnumDeclaration {
 		return false
 	}
 	if numeric, held := lowering.numericEnums[symbol]; held {
@@ -163,7 +163,7 @@ func (lowering *lowering) numericEnum(symbol *ast.Symbol) bool {
 	}
 	lowering.numericEnumWalks++
 	numeric := true
-	for _, member := range symbol.ValueDeclaration.AsEnumDeclaration().Members.Nodes {
+	for _, member := range symbol.ValueDeclaration().AsEnumDeclaration().Members.Nodes {
 		constant := lowering.checker.GetConstantValue(member)
 		if constant == nil || reflect.TypeOf(constant).Kind() != reflect.Float64 {
 			numeric = false
@@ -180,7 +180,7 @@ func enumObjectSymbol(proven *checker.Type) *ast.Symbol {
 	if proven.Flags()&checker.TypeFlagsObject == 0 {
 		return nil
 	}
-	if symbol := proven.Symbol(); symbol != nil && symbol.Flags&ast.SymbolFlagsEnum != 0 {
+	if symbol := proven.Symbol(); symbol != nil && symbol.Flags()&ast.SymbolFlagsEnum != 0 {
 		return symbol
 	}
 	return nil
@@ -214,10 +214,10 @@ func (lowering *lowering) enumObjectView(node *ast.Node) error {
 
 func (lowering *lowering) enumIdentity(proven *checker.Type) *ast.Symbol {
 	symbol := proven.Symbol()
-	if symbol != nil && symbol.Flags&ast.SymbolFlagsEnumMember != 0 && symbol.ValueDeclaration != nil {
-		return lowering.symbol(symbol.ValueDeclaration.Parent.Name())
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsEnumMember != 0 && symbol.ValueDeclaration() != nil {
+		return lowering.symbol(symbol.ValueDeclaration().Parent.Name())
 	}
-	if symbol != nil && symbol.Flags&ast.SymbolFlagsEnum != 0 {
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsEnum != 0 {
 		return symbol
 	}
 	if proven.Flags()&checker.TypeFlagsUnion != 0 && len(proven.Types()) > 0 {
@@ -234,8 +234,8 @@ func (lowering *lowering) enumMember(written *ast.Node) *ast.Node {
 		return nil
 	}
 	symbol := lowering.symbol(node)
-	if symbol != nil && symbol.Flags&ast.SymbolFlagsEnumMember != 0 {
-		return symbol.ValueDeclaration
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsEnumMember != 0 {
+		return symbol.ValueDeclaration()
 	}
 	return nil
 }
@@ -246,10 +246,10 @@ func (lowering *lowering) enumObject(node *ast.Node) *ast.Node {
 		return nil
 	}
 	symbol := proven.Symbol()
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsEnum == 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsEnum == 0 {
 		return nil
 	}
-	return symbol.ValueDeclaration
+	return symbol.ValueDeclaration()
 }
 
 func (lowering *lowering) enumConstant(member *ast.Node) (ir.Expression, error) {
@@ -380,9 +380,9 @@ func (lowering *lowering) reachedConstEnums() (map[*ast.Symbol]bool, error) {
 	reached := map[*ast.Symbol]bool{}
 	constEnum := func(symbol *ast.Symbol) bool {
 		return symbol != nil &&
-			symbol.ValueDeclaration != nil &&
-			symbol.ValueDeclaration.Kind == ast.KindEnumDeclaration &&
-			ast.HasSyntacticModifier(symbol.ValueDeclaration, ast.ModifierFlagsConst)
+			symbol.ValueDeclaration() != nil &&
+			symbol.ValueDeclaration().Kind == ast.KindEnumDeclaration &&
+			ast.HasSyntacticModifier(symbol.ValueDeclaration(), ast.ModifierFlagsConst)
 	}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -685,7 +685,7 @@ func (lowering *lowering) enumRefusal(node *ast.Node) error {
 			return lowering.notYet(node, "an enum inside a function or block; declare it at module scope")
 		}
 		symbol := lowering.symbol(node.Name())
-		if symbol != nil && len(symbol.Declarations) != 1 {
+		if symbol != nil && len(symbol.Declarations()) != 1 {
 			return lowering.notYet(node, "merged enum declarations; put the members in one declaration")
 		}
 		// Signed masks, including 1 << 31, are ordinary numeric enum constants.
@@ -767,7 +767,7 @@ func (lowering *lowering) enumTagsShareValue(union *checker.Type, only string) b
 			continue
 		}
 		for _, field := range lowering.checker.GetPropertiesOfType(member) {
-			if only != "" && field.Name != only {
+			if only != "" && field.Name() != only {
 				continue
 			}
 			tag := lowering.checker.GetTypeOfSymbol(field)
@@ -781,22 +781,22 @@ func (lowering *lowering) enumTagsShareValue(union *checker.Type, only string) b
 				}
 				identity := lowering.enumIdentity(part)
 				value := part.AsLiteralType().Value()
-				if tags[field.Name] == nil {
-					tags[field.Name] = map[any]map[*ast.Symbol][]int{}
+				if tags[field.Name()] == nil {
+					tags[field.Name()] = map[any]map[*ast.Symbol][]int{}
 				}
-				if tags[field.Name][value] == nil {
-					tags[field.Name][value] = map[*ast.Symbol][]int{}
+				if tags[field.Name()][value] == nil {
+					tags[field.Name()][value] = map[*ast.Symbol][]int{}
 				}
-				for other, earlierMembers := range tags[field.Name][value] {
+				for other, earlierMembers := range tags[field.Name()][value] {
 					for _, earlier := range earlierMembers {
 						if other != identity && earlier != index {
 							return true
 						}
 					}
 				}
-				members := tags[field.Name][value][identity]
+				members := tags[field.Name()][value][identity]
 				if len(members) < 2 && (len(members) == 0 || members[0] != index) {
-					tags[field.Name][value][identity] = append(members, index)
+					tags[field.Name()][value][identity] = append(members, index)
 				}
 			}
 		}
@@ -844,7 +844,7 @@ func (lowering *lowering) literalUpdateSlot(written *ast.Node) *checker.Type {
 			if member.Flags()&checker.TypeFlagsPrimitive != 0 {
 				continue
 			}
-			if property := lowering.checker.GetPropertyOfType(member, field.Name); property != nil {
+			if property := lowering.checker.GetPropertyOfType(member, field.Name()); property != nil {
 				slots = append(slots, lowering.checker.GetTypeOfSymbol(property))
 			}
 		}
@@ -874,7 +874,7 @@ func (lowering *lowering) enumSwitch(node *ast.Node) error {
 		if clause.Kind == ast.KindDefaultClause {
 			return nil
 		}
-		test := clause.AsCaseOrDefaultClause().Expression
+		test := clause.AsCaseClause().Expression
 		if member := lowering.enumMember(test); member != nil {
 			covered[lowering.checker.GetConstantValue(member)] = true
 		} else if value := lowering.checker.GetTypeAtLocation(test); value.Flags()&checker.TypeFlagsLiteral != 0 {
@@ -927,7 +927,7 @@ func (lowering *lowering) enumSwitchCovered(node *ast.Node) bool {
 		if clause.Kind == ast.KindDefaultClause {
 			continue
 		}
-		test := clause.AsCaseOrDefaultClause().Expression
+		test := clause.AsCaseClause().Expression
 		if member := lowering.enumMember(test); member != nil {
 			covered[lowering.checker.GetConstantValue(member)] = true
 		} else if value := lowering.checker.GetTypeAtLocation(test); value.Flags()&checker.TypeFlagsLiteral != 0 {

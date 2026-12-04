@@ -186,10 +186,10 @@ func TestArrayStoredLibraryTypesDeclareNoNodeName(test *testing.T) {
 		if !lowering.arrayStored(declared, map[*checker.Type]bool{}) {
 			continue
 		}
-		if _, met := stored[symbol.Name]; !met {
-			extending = append(extending, symbol.Name)
+		if _, met := stored[symbol.Name()]; !met {
+			extending = append(extending, symbol.Name())
 		}
-		stored[symbol.Name] = declared
+		stored[symbol.Name()] = declared
 	}
 	slices.Sort(extending)
 	if want := []string{
@@ -206,11 +206,11 @@ func TestArrayStoredLibraryTypesDeclareNoNodeName(test *testing.T) {
 	}
 	for name, proven := range stored {
 		for _, property := range checked.GetPropertiesOfType(proven) {
-			if slices.Contains(tscNodeNames, property.Name) {
+			if slices.Contains(tscNodeNames, property.Name()) {
 				test.Errorf(
 					"%s, stored as an array, has %s, one of Node's names (%s), so Node may hold an array",
 					name,
-					property.Name,
+					property.Name(),
 					strings.Join(tscNodeNames, ", "),
 				)
 			}

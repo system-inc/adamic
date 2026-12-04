@@ -229,8 +229,8 @@ func (lowering *lowering) sameKeepingWalkMode(
 		}
 	default:
 		for _, viewed := range lowering.checker.GetPropertiesOfType(presentTo) {
-			if viewed.Flags&ast.SymbolFlagsMethod != 0 {
-				if inside := lowering.checker.GetPropertyOfType(presentFrom, viewed.Name); inside != nil &&
+			if viewed.Flags()&ast.SymbolFlagsMethod != 0 {
+				if inside := lowering.checker.GetPropertyOfType(presentFrom, viewed.Name()); inside != nil &&
 					!lowering.sameWeakMethodSlots(
 						lowering.checker.GetTypeOfSymbol(inside),
 						lowering.checker.GetTypeOfSymbol(viewed),
@@ -241,7 +241,7 @@ func (lowering *lowering) sameKeepingWalkMode(
 			}
 			if inside := lowering.checker.GetPropertyOfType(
 				presentFrom,
-				viewed.Name,
+				viewed.Name(),
 			); inside != nil &&
 				!same(lowering.checker.GetTypeOfSymbol(inside), lowering.checker.GetTypeOfSymbol(viewed)) {
 				return false
@@ -396,7 +396,7 @@ func (lowering *lowering) sameKeepingStorage(
 	fromIndexes, toIndexes := lowering.checker.GetIndexInfosOfType(from), lowering.checker.GetIndexInfosOfType(to)
 	if len(fromIndexes) == 0 && len(toIndexes) != 0 {
 		for _, inside := range lowering.checker.GetPropertiesOfType(from) {
-			if inside.Flags&ast.SymbolFlagsMethod != 0 {
+			if inside.Flags()&ast.SymbolFlagsMethod != 0 {
 				continue
 			}
 			for _, viewed := range toIndexes {
@@ -414,7 +414,7 @@ func (lowering *lowering) sameKeepingStorage(
 		}
 	}
 	for _, viewed := range lowering.checker.GetPropertiesOfType(to) {
-		inside := lowering.checker.GetPropertyOfType(from, viewed.Name)
+		inside := lowering.checker.GetPropertyOfType(from, viewed.Name())
 		// The one skip left in storage mode: a view method over a source method isn't compared.
 		// Comparing it through sameCallablePair stopped every async program (Promise<T> seen as
 		// T | PromiseLike<T>, through then's generic signature) and arrays seen through unions, measured
@@ -423,7 +423,7 @@ func (lowering *lowering) sameKeepingStorage(
 		// PromiseLike keeps the member-typed-any stop that function names (#3h04df3). A view method over a
 		// source property is a stored closure called through its own slots, so it's compared like any
 		// callable field (Held's read: (x: Weakly) => string seen as read(x: Strong)).
-		if viewed.Flags&ast.SymbolFlagsMethod != 0 && (inside == nil || inside.Flags&ast.SymbolFlagsMethod != 0) {
+		if viewed.Flags()&ast.SymbolFlagsMethod != 0 && (inside == nil || inside.Flags()&ast.SymbolFlagsMethod != 0) {
 			continue
 		}
 		// A missing source property is never read through this view: optional_widening.go refuses
@@ -461,10 +461,10 @@ func (lowering *lowering) sameLibraryTargetArguments(
 		return true
 	}
 	symbol := from.Target().Symbol()
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return true
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 			return true
 		}
@@ -588,7 +588,7 @@ func (lowering *lowering) callableBoxedSplit(from, to *checker.Type) (slot strin
 		if inside, seen := lowering.checker.GetTypeOfSymbol(
 			fromParameters[index],
 		), lowering.checker.GetTypeOfSymbol(toParameters[index]); split(inside, seen) {
-			return "parameter " + toParameters[index].Name, inside, seen, true
+			return "parameter " + toParameters[index].Name(), inside, seen, true
 		}
 	}
 	if inside, seen := lowering.checker.GetReturnTypeOfSignature(
@@ -629,7 +629,7 @@ func (lowering *lowering) restHiddenByView(from, to *checker.Signature, viewed *
 	if declaration := from.Declaration(); declaration != nil && load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 		if parameters := from.Parameters(); len(parameters) > 0 {
 			if rest := lowering.checker.GetTypeOfSymbol(parameters[len(parameters)-1]); checker.IsTupleType(rest) &&
-				checker.TupleType_combinedFlags(rest.TargetTupleType())&checker.ElementFlagsVariable == 0 {
+				checker.CombinedFlagsOfTupleType(rest.TargetTupleType())&checker.ElementFlagsVariable == 0 {
 				return false
 			}
 		}
@@ -773,7 +773,7 @@ func (lowering *lowering) restHiddenWithin(from, to *checker.Type, flipped bool,
 		}
 	default:
 		for _, viewed := range lowering.checker.GetPropertiesOfType(presentTo) {
-			inside := lowering.checker.GetPropertyOfType(presentFrom, viewed.Name)
+			inside := lowering.checker.GetPropertyOfType(presentFrom, viewed.Name())
 			if inside == nil || libraryDeclaredMethod(inside) && libraryDeclaredMethod(viewed) {
 				// A method the library declares on both sides is its member read off its own object (an
 				// array's splice overloads against a tuple's), which the runtime dispatches by name. A
@@ -856,10 +856,10 @@ func (lowering *lowering) tupleSeenAsArray(
 		}
 	default:
 		for _, viewed := range lowering.checker.GetPropertiesOfType(presentTo) {
-			if viewed.Flags&ast.SymbolFlagsMethod != 0 {
+			if viewed.Flags()&ast.SymbolFlagsMethod != 0 {
 				continue
 			}
-			if inside := lowering.checker.GetPropertyOfType(presentFrom, viewed.Name); inside != nil {
+			if inside := lowering.checker.GetPropertyOfType(presentFrom, viewed.Name()); inside != nil {
 				if tuple, array := lowering.tupleSeenAsArray(
 					lowering.checker.GetTypeOfSymbol(inside),
 					lowering.checker.GetTypeOfSymbol(viewed),
@@ -961,9 +961,9 @@ func (lowering *lowering) weakTarget(proven *checker.Type) *checker.Type {
 	branded := false
 	for _, member := range proven.Types() {
 		if symbol := member.Symbol(); symbol != nil &&
-			symbol.Name == "WeakBrand" &&
-			len(symbol.Declarations) > 0 &&
-			load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
+			symbol.Name() == "WeakBrand" &&
+			len(symbol.Declarations()) > 0 &&
+			load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations()[0])) {
 			branded = true
 		} else if target == nil {
 			target = member

@@ -259,7 +259,7 @@ func (finder *cycleFinder) scalarShapeKey(proven *checker.Type, where *ast.Node)
 			return "", false
 		}
 		field := fields[index]
-		if field.Name != property.Name().Text() {
+		if field.Name() != property.Name().Text() {
 			return "", false
 		}
 		value := finder.lowering.checker.GetTypeOfSymbol(field)
@@ -273,10 +273,10 @@ func (finder *cycleFinder) scalarShapeKey(proven *checker.Type, where *ast.Node)
 				checker.TypeFlagsUndefined) != 0 {
 			return "", false
 		}
-		key.WriteString(strconv.Itoa(len(field.Name)))
+		key.WriteString(strconv.Itoa(len(field.Name())))
 		key.WriteByte(':')
-		key.WriteString(field.Name)
-		fmt.Fprintf(&key, ":%p:%d:%t;", value, field.Flags, finder.lowering.checker.IsReadonlySymbol(field))
+		key.WriteString(field.Name())
+		fmt.Fprintf(&key, ":%p:%d:%t;", value, field.Flags(), finder.lowering.checker.IsReadonlySymbol(field))
 	}
 	return key.String(), true
 }
@@ -369,7 +369,7 @@ func (finder *cycleFinder) whereOf(types ...*checker.Type) *ast.Node {
 		}
 		// A declaration in the library, the prelude or Node's types is no place the program can change: an
 		// array's is lib's Array, so the refusal points at the program's first file instead.
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			if file := ast.GetSourceFileOfNode(
 				declaration,
 			); file != nil && !load.IsLibrary(file) && !load.IsPrelude(file) && !load.IsNodeLibrary(file) {
@@ -385,8 +385,8 @@ func (finder *cycleFinder) whereOf(types ...*checker.Type) *ast.Node {
 
 // declaredAt is where a field is declared, to point at what its type is made of, or otherwise.
 func declaredAt(field *ast.Symbol, otherwise *ast.Node) *ast.Node {
-	if len(field.Declarations) > 0 {
-		return field.Declarations[0]
+	if len(field.Declarations()) > 0 {
+		return field.Declarations()[0]
 	}
 	return otherwise
 }
@@ -579,14 +579,14 @@ func (finder *cycleFinder) slotsOf(holder *checker.Type) error {
 			if finder.weak(proven) || !finder.reaches(proven, cycleNode{proven: holder}) {
 				continue
 			}
-			write := finder.cycleUnproven(fresh.WriteField, holder, field.Name)
+			write := finder.cycleUnproven(fresh.WriteField, holder, field.Name())
 			if write == nil {
 				continue
 			}
 			finder.noteRecordSlot(proven, holder, write)
 			where := finder.whereOf(holder)
-			if len(field.Declarations) > 0 {
-				where = field.Declarations[0]
+			if len(field.Declarations()) > 0 {
+				where = field.Declarations()[0]
 			}
 			target := lowering.checker.TypeToString(proven)
 			kind, orReadonly := "a mutable field", "; or make it readonly"
@@ -760,7 +760,7 @@ func (finder *cycleFinder) related(one *checker.Type, other *checker.Type) bool 
 }
 
 func literalMethod(property *ast.Symbol) bool {
-	for _, declaration := range property.Declarations {
+	for _, declaration := range property.Declarations() {
 		if declaration.Kind == ast.KindMethodDeclaration && declaration.Parent.Kind == ast.KindObjectLiteralExpression {
 			return true
 		}
@@ -804,7 +804,7 @@ func anyByDefault(reference *checker.Type, index int) bool {
 	if index >= len(parameters) || parameters[index].Symbol() == nil {
 		return false
 	}
-	for _, declaration := range parameters[index].Symbol().Declarations {
+	for _, declaration := range parameters[index].Symbol().Declarations() {
 		if declaration.Kind == ast.KindTypeParameter {
 			if fallback := declaration.AsTypeParameterDeclaration().DefaultType; fallback != nil &&
 				fallback.Kind == ast.KindAnyKeyword {
@@ -818,9 +818,9 @@ func anyByDefault(reference *checker.Type, index int) bool {
 func (finder *cycleFinder) deriveFields(proven *checker.Type) []*ast.Symbol {
 	fields := []*ast.Symbol{}
 	for _, property := range finder.lowering.checker.GetPropertiesOfType(proven) {
-		if (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&
+		if (property.Flags()&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&
 			!accessorSymbol(property) &&
-			!(finder.lowering.isStaticType(proven) && property.Name == "prototype") {
+			!(finder.lowering.isStaticType(proven) && property.Name() == "prototype") {
 			fields = append(fields, property)
 		}
 	}
@@ -1133,7 +1133,7 @@ func viewAlsoTable(
 			}
 		}
 		for _, field := range lowering.checker.GetPropertiesOfType(target) {
-			held := lowering.checker.GetPropertyOfType(source, field.Name)
+			held := lowering.checker.GetPropertyOfType(source, field.Name())
 			if held == nil {
 				// A source with an index signature holds the field among its values.
 				for _, own := range lowering.checker.GetIndexInfosOfType(source) {
@@ -1238,15 +1238,15 @@ func (finder *cycleFinder) shapeCandidates(proven *checker.Type) []*checker.Type
 			included[shape] = true
 			finder.shapeChoices = append(finder.shapeChoices, shape)
 			for _, property := range finder.lowering.checker.GetPropertiesOfType(shape) {
-				finder.shapeIndex[property.Name] = append(finder.shapeIndex[property.Name], shape)
+				finder.shapeIndex[property.Name()] = append(finder.shapeIndex[property.Name()], shape)
 			}
 		}
 		finder.shapeIndexSize = len(finder.shapes)
 	}
 	candidates := finder.shapeChoices
 	for _, property := range finder.lowering.checker.GetPropertiesOfType(proven) {
-		if property.Flags&ast.SymbolFlagsOptional == 0 && len(finder.shapeIndex[property.Name]) < len(candidates) {
-			candidates = finder.shapeIndex[property.Name]
+		if property.Flags()&ast.SymbolFlagsOptional == 0 && len(finder.shapeIndex[property.Name()]) < len(candidates) {
+			candidates = finder.shapeIndex[property.Name()]
 		}
 	}
 	return candidates
@@ -1276,12 +1276,12 @@ func (finder *cycleFinder) literalType(proven *checker.Type) *checker.Type {
 		trie := &finder.literalSlots
 		for _, property := range properties {
 			key := cycleSlotKey{
-				flags: property.Flags,
-				held: (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&
+				flags: property.Flags(),
+				held: (property.Flags()&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&
 					!accessorSymbol(property),
-				name:     property.Name,
+				name:     property.Name(),
 				proven:   finder.lowering.checker.GetTypeOfSymbol(property),
-				optional: property.Flags&ast.SymbolFlagsOptional != 0,
+				optional: property.Flags()&ast.SymbolFlagsOptional != 0,
 				readonly: finder.lowering.checker.IsReadonlySymbol(property),
 			}
 			if trie.next == nil {
@@ -1342,8 +1342,8 @@ func (finder *cycleFinder) cycleUnproven(kind fresh.WriteKind, holder *checker.T
 	// instantiation. Match those names once, preserving the old write order.
 	if kind == fresh.WriteField {
 		property := finder.lowering.checker.GetPropertyOfType(holder, name)
-		if property != nil && len(property.Declarations) == 1 {
-			declared := property.Declarations[0].Name()
+		if property != nil && len(property.Declarations()) == 1 {
+			declared := property.Declarations()[0].Name()
 			if declared != nil && declared.Kind == ast.KindPrivateIdentifier {
 				candidates = append([]int(nil), candidates...)
 				for key, indices := range finder.writeIndex {
@@ -1859,10 +1859,10 @@ func (finder *cycleFinder) writtenFunctionCells(holder *checker.Type, write *fre
 		return nil, false
 	}
 	property := finder.lowering.checker.GetPropertyOfType(holder, write.Name)
-	if property == nil || len(property.Declarations) != 1 {
+	if property == nil || len(property.Declarations()) != 1 {
 		return nil, false
 	}
-	if declared := property.Declarations[0].Name(); declared == nil || declared.Kind == ast.KindPrivateIdentifier {
+	if declared := property.Declarations()[0].Name(); declared == nil || declared.Kind == ast.KindPrivateIdentifier {
 		return nil, false
 	}
 	var cells []int
@@ -1916,11 +1916,11 @@ func (finder *cycleFinder) assignedFunction(receiver *ast.Node) int {
 	case ast.KindIdentifier:
 		symbol := finder.lowering.symbol(written)
 		if symbol == nil ||
-			len(symbol.Declarations) != 1 ||
-			symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
+			len(symbol.Declarations()) != 1 ||
+			symbol.Declarations()[0].Kind != ast.KindFunctionDeclaration {
 			return -1
 		}
-		target = symbol.Declarations[0]
+		target = symbol.Declarations()[0]
 	default:
 		return -1
 	}

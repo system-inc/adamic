@@ -88,7 +88,7 @@ func (lowering *lowering) elementTypeOfArray(subjectType *checker.Type) *checker
 func (lowering *lowering) pickedArray(subjectType *checker.Type) *checker.Type {
 	pick := subjectType.Alias()
 	if pick == nil ||
-		pick.Symbol().Name != "Pick" ||
+		pick.Symbol().Name() != "Pick" ||
 		!lowering.librarySymbol(pick.Symbol()) ||
 		len(pick.TypeArguments()) != 2 {
 		return nil
@@ -110,7 +110,7 @@ func (lowering *lowering) pickedArray(subjectType *checker.Type) *checker.Type {
 			return nil
 		}
 		property := lowering.checker.GetPropertyOfType(array, text)
-		if property == nil || property.Flags&ast.SymbolFlagsMethod == 0 || !lowering.librarySymbol(property) {
+		if property == nil || property.Flags()&ast.SymbolFlagsMethod == 0 || !lowering.librarySymbol(property) {
 			return nil
 		}
 	}

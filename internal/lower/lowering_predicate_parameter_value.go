@@ -33,10 +33,10 @@ func (lowering *lowering) predicateParameterArgument(argument *ast.Node) *ast.No
 		return nil
 	}
 	symbol := lowering.symbol(argument)
-	if symbol == nil || len(symbol.Declarations) != 1 || lowering.assignedSymbol(symbol) {
+	if symbol == nil || len(symbol.Declarations()) != 1 || lowering.assignedSymbol(symbol) {
 		return nil
 	}
-	parameter := symbol.Declarations[0]
+	parameter := symbol.Declarations()[0]
 	if parameter.Kind != ast.KindParameter ||
 		parameter.AsParameterDeclaration().QuestionToken != nil ||
 		parameter.AsParameterDeclaration().DotDotDotToken != nil ||
@@ -194,9 +194,9 @@ func (lowering *lowering) checkedPredicateParameterValue(node *ast.Node, value i
 	}
 	arguments := []ir.Expression{}
 	for _, parameter := range parameters {
-		if len(parameter.Declarations) > 0 &&
-			parameter.Declarations[0].Kind == ast.KindParameter &&
-			parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil {
+		if len(parameter.Declarations()) > 0 &&
+			parameter.Declarations()[0].Kind == ast.KindParameter &&
+			parameter.Declarations()[0].AsParameterDeclaration().DotDotDotToken != nil {
 			return nil, lowering.notYet(
 				node,
 				"a predicate parameter passed as a checked closure whose function type takes a rest",

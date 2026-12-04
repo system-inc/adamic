@@ -128,7 +128,7 @@ func (lowering *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 		// doesn't. An arm whose storage isn't known is judged.
 		return nil
 	}
-	if property != nil && property.Flags&ast.SymbolFlagsEnumMember != 0 {
+	if property != nil && property.Flags()&ast.SymbolFlagsEnumMember != 0 {
 		return nil // An enum's member is a constant no write reaches.
 	}
 	what := "a read of property " +

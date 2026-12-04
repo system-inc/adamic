@@ -7,7 +7,7 @@ func (lowering *lowering) namespaceMergedFunction(node *ast.Node) bool {
 	if symbol == nil || lowering.namespaceDeclaration(node) == nil {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindFunctionDeclaration {
 			return true
 		}
@@ -65,7 +65,7 @@ func (lowering *lowering) namespaceFixedFunction(node *ast.Node) bool {
 	if symbol == nil {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindFunctionDeclaration &&
 			(declaration.Parent.Kind == ast.KindModuleBlock || lowering.namespaceMergedFunction(unwrapped)) {
 			return true

@@ -72,13 +72,13 @@ func referenceViewLie(lowering *lowering, view viewSource, visits *int64) viewLi
 	for _, property := range lowering.checker.GetPropertiesOfType(view.target) {
 		var held *ast.Symbol
 		if source != nil &&
-			!lowering.result.CheckedField(lowering.viewFieldReceiverTypeId(nil, source), property.Name) {
-			held = lowering.checker.GetPropertyOfType(source, property.Name)
+			!lowering.result.CheckedField(lowering.viewFieldReceiverTypeId(nil, source), property.Name()) {
+			held = lowering.checker.GetPropertyOfType(source, property.Name())
 		}
 		if held == nil {
-			lie.liedTop[property.Name] = true
+			lie.liedTop[property.Name()] = true
 		} else {
-			lie.held[property.Name] = lowering.checker.GetTypeOfSymbol(held)
+			lie.held[property.Name()] = lowering.checker.GetTypeOfSymbol(held)
 		}
 		if held == nil ||
 			!lowering.checker.IsTypeAssignableTo(
@@ -87,7 +87,7 @@ func referenceViewLie(lowering *lowering, view viewSource, visits *int64) viewLi
 			) {
 			referenceViewContractNames(
 				lowering.result.ViewContracts,
-				contracts[property.Name],
+				contracts[property.Name()],
 				lie.liedInside,
 				map[ir.ViewContractId]bool{},
 				visits,
@@ -95,7 +95,7 @@ func referenceViewLie(lowering *lowering, view viewSource, visits *int64) viewLi
 		} else {
 			referenceViewContractNames(
 				lowering.result.ViewContracts,
-				contracts[property.Name],
+				contracts[property.Name()],
 				lie.honest,
 				map[ir.ViewContractId]bool{},
 				visits,

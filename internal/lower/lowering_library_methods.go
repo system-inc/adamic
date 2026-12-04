@@ -707,7 +707,7 @@ func (lowering *lowering) shorthand(property *ast.Node) (ir.Expression, error) {
 		return value, nodeTimerValueError
 	}
 	symbol := lowering.checker.GetShorthandAssignmentValueSymbol(property)
-	if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
 	if symbol != nil {

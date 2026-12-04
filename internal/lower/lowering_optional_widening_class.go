@@ -27,7 +27,7 @@ func (lowering *lowering) classOptionalAbsent(source *checker.Type, property str
 
 func optionalClassSymbol(symbol *ast.Symbol) bool {
 	if symbol != nil {
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			if declaration.Kind == ast.KindClassDeclaration || declaration.Kind == ast.KindClassExpression {
 				return true
 			}
@@ -145,7 +145,7 @@ func (lowering *lowering) noteOptionalClasses() {
 			seen[ancestor] = true
 			if fields := hierarchy.fields[ancestor]; fields != nil {
 				for _, property := range lowering.checker.GetPropertiesOfType(proven) {
-					fields[property.Name] = true
+					fields[property.Name()] = true
 				}
 			}
 			for _, base := range parents[ancestor] {

@@ -195,7 +195,7 @@ func (lowering *lowering) boundAssignedFunction(receiver *ast.Node) ([]int, bool
 	}
 	if ast.IsIdentifier(written) && written.Text() == "undefined" {
 		symbol := lowering.symbol(written)
-		if symbol == nil || len(symbol.Declarations) == 0 || lowering.isLibraryGlobal(written, "undefined") {
+		if symbol == nil || len(symbol.Declarations()) == 0 || lowering.isLibraryGlobal(written, "undefined") {
 			return nil, true
 		}
 	}
@@ -205,11 +205,11 @@ func (lowering *lowering) boundAssignedFunction(receiver *ast.Node) ([]int, bool
 	case ast.KindIdentifier:
 		symbol := lowering.symbol(written)
 		if symbol == nil ||
-			len(symbol.Declarations) != 1 ||
-			symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
+			len(symbol.Declarations()) != 1 ||
+			symbol.Declarations()[0].Kind != ast.KindFunctionDeclaration {
 			return nil, false
 		}
-		target = symbol.Declarations[0]
+		target = symbol.Declarations()[0]
 	default:
 		return nil, false
 	}
@@ -285,7 +285,7 @@ func (lowering *lowering) boundMemberUnreadable(proven *checker.Type, name strin
 	if property == nil {
 		return true
 	}
-	for _, declaration := range property.Declarations {
+	for _, declaration := range property.Declarations() {
 		if ast.GetSourceFileOfNode(declaration).IsDeclarationFile {
 			return true
 		}

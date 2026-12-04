@@ -63,17 +63,17 @@ func libraryUnstoredMemberOf(member *ast.Symbol) (string, bool) {
 	if member == nil {
 		return "", false
 	}
-	for _, declaration := range member.Declarations {
+	for _, declaration := range member.Declarations() {
 		owner := declaration.Parent
 		if owner == nil ||
 			owner.Kind != ast.KindInterfaceDeclaration ||
 			!load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 			continue
 		}
-		if stored, known := libraryStoredMembers[owner.Name().Text()]; known && !stored[member.Name] {
+		if stored, known := libraryStoredMembers[owner.Name().Text()]; known && !stored[member.Name()] {
 			return owner.Name().Text(), false
 		}
-		if declaration.Kind == ast.KindMethodSignature && !libraryServedMethods[owner.Name().Text()][member.Name] {
+		if declaration.Kind == ast.KindMethodSignature && !libraryServedMethods[owner.Name().Text()][member.Name()] {
 			return owner.Name().Text(), true
 		}
 	}
@@ -84,7 +84,7 @@ func libraryUnstoredMemberOf(member *ast.Symbol) (string, bool) {
 // outside TypeScript's library, Adamic's prelude (which redeclares lib's ReadonlySetLike, its has a
 // property) and Node's.
 func programDeclared(member *ast.Symbol) bool {
-	for _, declaration := range member.Declarations {
+	for _, declaration := range member.Declarations() {
 		file := ast.GetSourceFileOfNode(declaration)
 		if !load.IsLibrary(file) && !load.IsPrelude(file) && !load.IsNodeLibrary(file) {
 			return true

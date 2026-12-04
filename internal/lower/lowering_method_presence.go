@@ -52,10 +52,10 @@ func (lowering *lowering) methodPresenceTest(node *ast.Node) bool {
 // method declaration or signature that isn't optional.
 func (lowering *lowering) alwaysPresentMethod(node *ast.Node) bool {
 	symbol := lowering.checker.GetSymbolAtLocation(node)
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindMethodDeclaration && declaration.Kind != ast.KindMethodSignature ||
 			ast.HasQuestionToken(declaration) {
 			return false
@@ -246,10 +246,10 @@ func (lowering *lowering) methodPresence(
 // requiredStructuralMethod identifies required method signatures in the program.
 func (lowering *lowering) requiredStructuralMethod(node *ast.Node) bool {
 	symbol := lowering.checker.GetSymbolAtLocation(node)
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		file := ast.GetSourceFileOfNode(declaration)
 		if declaration.Kind != ast.KindMethodSignature || ast.HasQuestionToken(declaration) ||
 			load.IsLibrary(file) || load.IsNodeLibrary(file) || load.IsPrelude(file) {
@@ -263,10 +263,10 @@ func (lowering *lowering) requiredStructuralMethod(node *ast.Node) bool {
 // bundled library's.
 func (lowering *lowering) libraryDeclaredMethod(node *ast.Node) bool {
 	symbol := lowering.checker.GetSymbolAtLocation(node)
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 			return false
 		}
@@ -292,10 +292,10 @@ func (lowering *lowering) programClassMethod(node *ast.Node) bool {
 		return false
 	}
 	symbol := lowering.checker.GetSymbolAtLocation(node)
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		class := declaration.Parent
 		if declaration.Kind != ast.KindMethodDeclaration ||
 			declaration.Body() == nil ||
@@ -336,7 +336,7 @@ func (lowering *lowering) hostOriginMethod(node *ast.Node) bool {
 	}
 	member := lowering.checker.GetPropertyOfType(model, node.Name().Text())
 	return member != nil &&
-		member.Flags&ast.SymbolFlagsOptional == 0 &&
+		member.Flags()&ast.SymbolFlagsOptional == 0 &&
 		registered(member) &&
 		len(
 			lowering.checker.GetSignaturesOfType(lowering.checker.GetTypeOfSymbol(member), checker.SignatureKindCall),
@@ -421,9 +421,9 @@ func (lowering *lowering) hostOriginExport(node *ast.Node, path []string) *check
 	}
 	symbol := lowering.hostOriginSymbol(node)
 	if symbol == nil ||
-		symbol.Flags&ast.SymbolFlagsAlias == 0 ||
-		len(symbol.Declarations) != 1 ||
-		symbol.Declarations[0].Kind != ast.KindNamespaceImport {
+		symbol.Flags()&ast.SymbolFlagsAlias == 0 ||
+		len(symbol.Declarations()) != 1 ||
+		symbol.Declarations()[0].Kind != ast.KindNamespaceImport {
 		return nil
 	}
 	exported := lowering.nodeModuleExport(lowering.checker.GetAliasedSymbol(symbol), path[0])
@@ -443,13 +443,13 @@ func (lowering *lowering) hostOriginExport(node *ast.Node, path []string) *check
 // unknown.
 func (lowering *lowering) hostOriginBinding(node *ast.Node, path []string) (*ast.Node, []string) {
 	symbol := lowering.hostOriginSymbol(node)
-	if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return nil, nil
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	var value *ast.Node
 	read := path
 	switch declaration.Kind {
@@ -712,13 +712,13 @@ func (lowering *lowering) hostOriginFunction(node *ast.Node) *ast.Node {
 		return nil
 	}
 	symbol := lowering.checker.GetSymbolAtLocation(callee)
-	if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return nil
 	}
-	function := symbol.Declarations[0]
+	function := symbol.Declarations()[0]
 	if function.Kind != ast.KindFunctionDeclaration ||
 		function.Body() == nil ||
 		len(function.TypeParameters()) != 0 ||
@@ -739,7 +739,7 @@ func (lowering *lowering) hostOriginNullish(node *ast.Node) bool {
 		return false
 	}
 	symbol := lowering.checker.GetSymbolAtLocation(unwrapped)
-	return symbol == nil || len(symbol.Declarations) == 0
+	return symbol == nil || len(symbol.Declarations()) == 0
 }
 
 // libraryGlobalReceiver reports whether node names a library global, as isLibraryGlobal does for one
@@ -750,8 +750,8 @@ func (lowering *lowering) libraryGlobalReceiver(node *ast.Node) bool {
 	}
 	symbol := lowering.checker.GetSymbolAtLocation(node)
 	return symbol != nil &&
-		len(symbol.Declarations) > 0 &&
-		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
+		len(symbol.Declarations()) > 0 &&
+		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0]))
 }
 
 // methodPresenceTypeOf lowers typeof of a method read only to test for it: "function", or through ?.

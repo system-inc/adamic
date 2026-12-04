@@ -6,16 +6,16 @@ import (
 )
 
 func workersMemberName(symbol *ast.Symbol) string {
-	if symbol == nil || symbol.Parent == nil || symbol.Parent.Name != "KvNamespace" {
+	if symbol == nil || symbol.Parent() == nil || symbol.Parent().Name() != "KvNamespace" {
 		return ""
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if !load.IsPrelude(ast.GetSourceFileOfNode(declaration)) {
 			continue
 		}
 		for node := declaration.Parent; node != nil; node = node.Parent {
 			if node.Kind == ast.KindModuleDeclaration && node.Name().Text() == "adamic/workers" {
-				return "workers:KvNamespace." + symbol.Name
+				return "workers:KvNamespace." + symbol.Name()
 			}
 		}
 	}

@@ -15,10 +15,11 @@ func (lowering *lowering) speculativeCast(node *ast.Node) bool {
 	}
 	callee := ast.SkipParentheses(call.AsCallExpression().Expression)
 	symbol := lowering.symbol(callee)
-	if symbol == nil || len(symbol.Declarations) != 1 || symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
+	if symbol == nil || len(symbol.Declarations()) != 1 ||
+		symbol.Declarations()[0].Kind != ast.KindFunctionDeclaration {
 		return false
 	}
-	switch symbol.Name {
+	switch symbol.Name() {
 	case "lookAhead", "tryParse", "speculationHelper":
 	default:
 		return false
@@ -57,10 +58,10 @@ func (lowering *lowering) checkedSpeculativeResult(node *ast.Node) (ir.Expressio
 			return nil, lowering.notYet(node, "a speculative object result without a fixed scalar field contract")
 		}
 		for _, field := range lowering.checker.GetPropertiesOfType(present) {
-			if field.Flags&ast.SymbolFlagsOptional != 0 ||
+			if field.Flags()&ast.SymbolFlagsOptional != 0 ||
 				!interfaceScalar(lowering.checker.GetTypeOfSymbol(field)) ||
 				accessorSymbol(field) {
-				return nil, lowering.notYet(node, "a speculative object result with an unreifiable field "+field.Name)
+				return nil, lowering.notYet(node, "a speculative object result with an unreifiable field "+field.Name())
 			}
 		}
 	}
@@ -98,7 +99,7 @@ func (lowering *lowering) checkedSpeculativeResult(node *ast.Node) (ir.Expressio
 			of, _ := lowering.representation(lowering.checker.GetTypeOfSymbol(field))
 			builder.body = append(builder.body, ir.Evaluate{Value: ir.Property{
 				Object:      checked,
-				Name:        field.Name,
+				Name:        field.Name(),
 				Of:          of,
 				View:        message,
 				ViewType:    lowering.checker.TypeToString(lowering.checker.GetTypeOfSymbol(field)),

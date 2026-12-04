@@ -48,12 +48,12 @@ func stableImportFormRefusal(test *testing.T, name, what, position string) {
 			reference := file.Statements.Nodes[0].AsImportEqualsDeclaration().
 				ModuleReference.AsExternalModuleReference().Expression
 			symbol := checked.GetSymbolAtLocation(reference)
-			if symbol == nil || len(symbol.Declarations) == 0 || symbol.Declarations[0].Kind != ast.KindSourceFile {
+			if symbol == nil || len(symbol.Declarations()) == 0 || symbol.Declarations()[0].Kind != ast.KindSourceFile {
 				release()
 				test.Fatal("missing fixture module")
 			}
 			lowering := &lowering{program: program, checker: checked}
-			route := lowering.modulePath(symbol.Declarations[0].AsSourceFile())
+			route := lowering.modulePath(symbol.Declarations()[0].AsSourceFile())
 			release()
 			if !strings.Contains(route, "import-equals:true:x") {
 				test.Fatalf("fixture import-equals route: %s", route)
@@ -125,12 +125,12 @@ func TestStableImportEqualsRouteBindings(test *testing.T) {
 		reference := file.Statements.Nodes[0].AsImportEqualsDeclaration().
 			ModuleReference.AsExternalModuleReference().Expression
 		symbol := checked.GetSymbolAtLocation(reference)
-		if symbol == nil || len(symbol.Declarations) == 0 || symbol.Declarations[0].Kind != ast.KindSourceFile {
+		if symbol == nil || len(symbol.Declarations()) == 0 || symbol.Declarations()[0].Kind != ast.KindSourceFile {
 			release()
 			test.Fatal("missing imported source module")
 		}
 		lowering := &lowering{program: program, checker: checked}
-		route := lowering.modulePath(symbol.Declarations[0].AsSourceFile())
+		route := lowering.modulePath(symbol.Declarations()[0].AsSourceFile())
 		release()
 		if !strings.Contains(route, "import-equals:true:"+binding) || strings.Contains(route, root) {
 			test.Fatalf("route must use import kind and binding, not specifier: %s", route)

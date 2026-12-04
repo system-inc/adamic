@@ -258,8 +258,8 @@ func (lowering *lowering) widenedPast(
 					continue
 				}
 				for _, viewed := range lowering.checker.GetPropertiesOfType(member) {
-					inside := lowering.checker.GetPropertyOfType(from, viewed.Name)
-					if inside == nil || past[viewCastSlot{member, viewed.Name}] {
+					inside := lowering.checker.GetPropertyOfType(from, viewed.Name())
+					if inside == nil || past[viewCastSlot{member, viewed.Name()}] {
 						continue
 					}
 					source, slot := lowering.checker.GetTypeOfSymbol(
@@ -359,7 +359,7 @@ func (lowering *lowering) widenedPast(
 			// would hand the walk an any it accepts anything into, so that instantiation stops instead.
 			target := toSignatures[0]
 			if len(target.TypeParameters()) > 0 {
-				target = checker.Checker_getCanonicalSignature(lowering.checker, target)
+				target = checker.CheckerGetCanonicalSignature(lowering.checker, target)
 			}
 			instantiated := instantiateSignatureInContextOf(lowering.checker, fromSignatures[0], target, nil, nil)
 			if lowering.signatureAny(instantiated, target) != nil &&
@@ -471,13 +471,13 @@ func (lowering *lowering) widenedProperties(
 	visited map[[2]*checker.Type]bool,
 ) *widening {
 	for _, viewed := range lowering.checker.GetPropertiesOfType(to) {
-		inside := lowering.checker.GetPropertyOfType(from, viewed.Name)
-		if inside == nil || skip[viewed.Name] || past[viewCastSlot{to, viewed.Name}] {
+		inside := lowering.checker.GetPropertyOfType(from, viewed.Name())
+		if inside == nil || skip[viewed.Name()] || past[viewCastSlot{to, viewed.Name()}] {
 			continue
 		}
 		source, target := lowering.checker.GetTypeOfSymbol(inside), lowering.checker.GetTypeOfSymbol(viewed)
-		if viewed.Flags&ast.SymbolFlagsMethod == 0 &&
-			inside.Flags&ast.SymbolFlagsMethod != 0 &&
+		if viewed.Flags()&ast.SymbolFlagsMethod == 0 &&
+			inside.Flags()&ast.SymbolFlagsMethod != 0 &&
 			!lowering.hostDeclaredSymbol(inside) &&
 			!fresh &&
 			!lowering.checker.IsReadonlySymbol(viewed) &&
@@ -493,13 +493,13 @@ func (lowering *lowering) widenedProperties(
 			// method, write nothing here. A host's own method (hostDeclaredSymbol: process's, a Hash's, a
 			// RegExp's) is judged by the host rules, which stop a view of it or a write to it in their own
 			// words (nodeHostObject, the unstored-member rule, the host binding's relation).
-			return &widening{source: source, target: target, methodField: viewed.Name}
+			return &widening{source: source, target: target, methodField: viewed.Name()}
 		}
-		if viewed.Flags&ast.SymbolFlagsMethod != 0 || inside.Flags&ast.SymbolFlagsMethod != 0 {
+		if viewed.Flags()&ast.SymbolFlagsMethod != 0 || inside.Flags()&ast.SymbolFlagsMethod != 0 {
 			// A method isn't a slot anything writes, but what it returns and takes are views: the
 			// program's own methods. The library's (an Iterable's, an array's own) are left to the
 			// rules for the library's types.
-			if len(viewed.Declarations) == 0 || load.IsLibrary(ast.GetSourceFileOfNode(viewed.Declarations[0])) {
+			if len(viewed.Declarations()) == 0 || load.IsLibrary(ast.GetSourceFileOfNode(viewed.Declarations()[0])) {
 				continue
 			}
 			if lowering.generic(target) || lowering.generic(source) {
@@ -515,14 +515,14 @@ func (lowering *lowering) widenedProperties(
 				// nodeProcessStorageABI's signature scan. A generic the view alone brings (process.chdir
 				// seen as chdir<T>(directory: string | number)) isn't the host's, so that view stops too.
 				if source == target ||
-					checker.Checker_isTypeIdenticalTo(lowering.checker, source, target) ||
+					checker.CheckerIsTypeIdenticalTo(lowering.checker, source, target) ||
 					lowering.hostDeclaredSymbol(inside) && lowering.generic(source) {
 					continue
 				}
 				if len(lowering.checker.GetSignaturesOfType(source, checker.SignatureKindCall)) != 1 ||
 					len(lowering.checker.GetSignaturesOfType(target, checker.SignatureKindCall)) != 1 {
 					// An overload set has no one signature to relate, so it stays unjudged and stops.
-					return &widening{source: source, target: target, genericMethod: viewed.Name}
+					return &widening{source: source, target: target, genericMethod: viewed.Name()}
 				}
 				// One signature on each side is related as a function value is (widened's rule G), so the
 				// parameters a view narrows are refused there, with the method's own types.
@@ -541,7 +541,7 @@ func (lowering *lowering) widenedProperties(
 			// something narrower than its type says (it's covariant), can be seen as a writable one,
 			// and the wider type written into it. Only the identical type, which this walk never
 			// enters, is the same field.
-			return &widening{source: source, target: target, readonlyField: viewed.Name}
+			return &widening{source: source, target: target, readonlyField: viewed.Name()}
 		}
 		if !fresh &&
 			!lowering.checker.IsReadonlySymbol(viewed) &&
@@ -566,10 +566,10 @@ func (lowering *lowering) hostDeclaredSymbol(symbol *ast.Symbol) bool {
 		return false
 	}
 	for _, root := range roots {
-		if len(root.Declarations) == 0 {
+		if len(root.Declarations()) == 0 {
 			return false
 		}
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			file := ast.GetSourceFileOfNode(declaration)
 			if !load.IsLibrary(file) && !load.IsNodeLibrary(file) {
 				return false
@@ -768,7 +768,7 @@ func (lowering *lowering) canWrite(proven *checker.Type, visited map[*checker.Ty
 		return false
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(defined) {
-		if property.Flags&ast.SymbolFlagsMethod != 0 {
+		if property.Flags()&ast.SymbolFlagsMethod != 0 {
 			continue
 		}
 		if !lowering.checker.IsReadonlySymbol(property) ||
@@ -899,7 +899,7 @@ func (lowering *lowering) unionAdditionHasNoSharedField(added *checker.Type, sou
 	}
 	for _, arm := range source {
 		for _, property := range lowering.checker.GetPropertiesOfType(arm) {
-			name := property.Name
+			name := property.Name()
 			if lowering.checker.GetPropertyOfType(added, name) != nil ||
 				(array && (name == "length" || numericPropertyName(name))) {
 				return false

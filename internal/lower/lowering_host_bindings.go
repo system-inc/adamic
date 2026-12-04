@@ -196,7 +196,7 @@ func nodeLibraryModule(module *ast.Symbol) bool {
 	if module == nil {
 		return false
 	}
-	for _, declaration := range module.Declarations {
+	for _, declaration := range module.Declarations() {
 		if declaration.Kind == ast.KindModuleDeclaration && load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) {
 			return true
 		}
@@ -212,10 +212,11 @@ func (lowering *lowering) nodeModuleExport(module *ast.Symbol, name string) *ast
 		return nil
 	}
 	for _, exported := range lowering.checker.GetExportsOfModule(module) {
-		if exported.Name != name {
+		if exported.Name() != name {
 			continue
 		}
-		if resolved := lowering.resolvedExport(exported); resolved != nil && resolved.Flags&ast.SymbolFlagsValue != 0 {
+		if resolved := lowering.resolvedExport(exported); resolved != nil &&
+			resolved.Flags()&ast.SymbolFlagsValue != 0 {
 			return resolved
 		}
 	}
@@ -225,13 +226,13 @@ func (lowering *lowering) nodeModuleExport(module *ast.Symbol, name string) *ast
 // hostBindingExportEqualsModel admits only the export= value's own name, never another row's.
 // node:process exports its process value this way (#zqz01vh, Adamic and Lower, Nov 8 2026).
 func (lowering *lowering) hostBindingExportEqualsModel(module *ast.Symbol, name string) *checker.Type {
-	exported := module.Exports[ast.InternalSymbolNameExportEquals]
+	exported := module.Exports()[ast.InternalSymbolNameExportEquals]
 	if exported == nil {
 		return nil
 	}
 	if resolved := lowering.resolvedExport(
 		exported,
-	); resolved != nil && resolved.Name == name && resolved.Flags&ast.SymbolFlagsValue != 0 {
+	); resolved != nil && resolved.Name() == name && resolved.Flags()&ast.SymbolFlagsValue != 0 {
 		return lowering.checker.GetTypeOfSymbol(resolved)
 	}
 	return nil
@@ -265,21 +266,21 @@ func (lowering *lowering) hostBindingModelRefusal(declaration *ast.Node, row loa
 	subject := "the host binding " + row.Name + ", declared as " + lowering.checker.TypeToString(view) + ","
 	absent := map[string]bool{}
 	for _, property := range lowering.checker.GetPropertiesOfType(view) {
-		if lowering.checker.GetPropertyOfType(model, property.Name) != nil {
+		if lowering.checker.GetPropertyOfType(model, property.Name()) != nil {
 			continue
 		}
-		if !hostBindingAbsentMembers[export][property.Name] ||
-			property.Flags&ast.SymbolFlagsOptional == 0 ||
+		if !hostBindingAbsentMembers[export][property.Name()] ||
+			property.Flags()&ast.SymbolFlagsOptional == 0 ||
 			!lowering.checker.IsTypeAssignableTo(
 				lowering.checker.GetUndefinedType(),
 				lowering.checker.GetTypeOfSymbol(property),
 			) {
 			return lowering.notYet(
 				declaration,
-				subject+" whose "+property.Name+" its model export "+export+" doesn't have,",
+				subject+" whose "+property.Name()+" its model export "+export+" doesn't have,",
 			)
 		}
-		absent[property.Name] = true
+		absent[property.Name()] = true
 	}
 	if reached := lowering.nodeHostViewReach(
 		model,
@@ -306,21 +307,21 @@ func (lowering *lowering) hostBindingModelRefusal(declaration *ast.Node, row loa
 	// tsc never related the model to the declaration, so each member's type is related here, and the
 	// first that the model's doesn't fit is named.
 	for _, property := range lowering.checker.GetPropertiesOfType(view) {
-		if absent[property.Name] {
+		if absent[property.Name()] {
 			continue
 		}
-		member := lowering.checker.GetPropertyOfType(model, property.Name)
+		member := lowering.checker.GetPropertyOfType(model, property.Name())
 		if member == nil {
 			return lowering.notYet(
 				declaration,
-				subject+" whose "+property.Name+" its model export "+export+" doesn't have,",
+				subject+" whose "+property.Name()+" its model export "+export+" doesn't have,",
 			)
 		}
 		held, declared := lowering.checker.GetTypeOfSymbol(member), lowering.checker.GetTypeOfSymbol(property)
 		if !lowering.checker.IsTypeAssignableTo(held, declared) {
 			return lowering.notYet(declaration, subject+
 				" whose "+
-				property.Name+
+				property.Name()+
 				" is typed "+
 				lowering.checker.TypeToString(declared)+
 				" where its model export "+
@@ -545,13 +546,13 @@ func (lowering *lowering) hostBindingOf(written *ast.Node) (*load.HostBinding, *
 	default:
 		symbol = lowering.checker.GetSymbolAtLocation(node)
 	}
-	if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return nil, nil
 	}
-	row := lowering.hostBindingRow(symbol.Declarations[0])
+	row := lowering.hostBindingRow(symbol.Declarations()[0])
 	if row == nil {
 		return nil, nil
 	}
@@ -636,7 +637,7 @@ func (lowering *lowering) hostBindingRefusal(node *ast.Node) error {
 		return nil
 	}
 	row, symbol := lowering.hostBindingOf(node)
-	if row == nil || symbol.Declarations[0].Name() == node || ast.IsPartOfTypeNode(node) || inTypeQuery(node) {
+	if row == nil || symbol.Declarations()[0].Name() == node || ast.IsPartOfTypeNode(node) || inTypeQuery(node) {
 		return nil
 	}
 	if ast.IsAssignmentTarget(node) {
@@ -736,7 +737,7 @@ func init() {
 // compares typeof's constant "undefined" at run time, so this runs only if that was wrong.
 func (lowering *lowering) hostBindingDeadRead(symbol *ast.Symbol) ir.Statement {
 	return ir.Panic{Message: ir.StringConstant{Index: lowering.constant(
-		"compiler bug: the typeof guard of " + symbol.Name + ", a host binding absent on every target, was taken",
+		"compiler bug: the typeof guard of " + symbol.Name() + ", a host binding absent on every target, was taken",
 	)}}
 }
 

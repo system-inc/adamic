@@ -42,10 +42,10 @@ type restHiddenPair struct {
 // libraryDeclaredMethod reports whether a property is a method every declaration of which is in TypeScript's
 // bundled library.
 func libraryDeclaredMethod(property *ast.Symbol) bool {
-	if property.Flags&ast.SymbolFlagsMethod == 0 || len(property.Declarations) == 0 {
+	if property.Flags()&ast.SymbolFlagsMethod == 0 || len(property.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range property.Declarations {
+	for _, declaration := range property.Declarations() {
 		if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 			return false
 		}

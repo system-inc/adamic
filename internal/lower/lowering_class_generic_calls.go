@@ -13,10 +13,10 @@ import (
 // representations. Keep these functions' caches separate for each actual type vector.
 func (lowering *lowering) classGenericCall(node *ast.Node) (ir.Expression, bool, error) {
 	symbol := lowering.symbol(ast.SkipParentheses(node.AsCallExpression().Expression))
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return nil, false, nil
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindFunctionDeclaration || len(declaration.TypeParameters()) == 0 {
 		return nil, false, nil
 	}
@@ -93,8 +93,8 @@ func (lowering *lowering) genericUsesClasses(declaration *ast.Node, seen map[*as
 	visit = func(node *ast.Node) bool {
 		if ast.IsIdentifier(node) {
 			symbol := lowering.symbol(node)
-			if symbol != nil && len(symbol.Declarations) == 1 {
-				target := symbol.Declarations[0]
+			if symbol != nil && len(symbol.Declarations()) == 1 {
+				target := symbol.Declarations()[0]
 				if target.Kind == ast.KindClassDeclaration && len(target.TypeParameters()) > 0 {
 					needed = true
 					return true

@@ -84,7 +84,7 @@ func (proof *overloadCallbackProof) element(
 		if symbol == nil {
 			return nil
 		}
-		binding := symbol.ValueDeclaration
+		binding := symbol.ValueDeclaration()
 		if binding == nil || binding.Kind != ast.KindVariableDeclaration || !ast.IsIdentifier(binding.Name()) ||
 			!ast.IsVarConst(binding) || ast.GetContainingFunction(binding) != frame.function {
 			return nil
@@ -215,7 +215,7 @@ func (proof *overloadCallbackProof) target(reference *ast.Node) (*ast.CallExpres
 		return nil, nil, -1
 	}
 	var target *ast.Node
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindFunctionDeclaration {
 			return nil, nil, -1
 		}

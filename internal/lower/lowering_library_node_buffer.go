@@ -15,7 +15,7 @@ func nodeBufferModule(symbol *ast.Symbol) string {
 	if symbol == nil {
 		return ""
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		source := ast.GetSourceFileOfNode(declaration)
 		if source == nil ||
 			!strings.Contains(strings.ReplaceAll(source.FileName().AsString(), "\\", "/"), "/@types/node/") {
@@ -36,14 +36,14 @@ func nodeBufferModule(symbol *ast.Symbol) string {
 }
 func (lowering *lowering) nodeBufferSymbol(node *ast.Node, name string) bool {
 	symbol := lowering.symbol(node)
-	return symbol != nil && symbol.Name == name && nodeBufferModule(symbol) != ""
+	return symbol != nil && symbol.Name() == name && nodeBufferModule(symbol) != ""
 }
 func (lowering *lowering) nodeBufferType(proven *checker.Type, name string) bool {
 	if proven == nil {
 		return false
 	}
 	symbol := proven.Symbol()
-	return symbol != nil && symbol.Name == name && nodeBufferModule(symbol) != ""
+	return symbol != nil && symbol.Name() == name && nodeBufferModule(symbol) != ""
 }
 
 // nodeBufferAccessRefusal checks a member read that isn't called.
@@ -100,20 +100,20 @@ func (lowering *lowering) nodeBufferUnsupportedUse(node *ast.Node) error {
 		bare.Kind == ast.KindElementAccessExpression {
 		symbol := lowering.symbol(bare)
 		if module := nodeBufferModule(symbol); module != "" {
-			if symbol.Name == "Buffer" &&
+			if symbol.Name() == "Buffer" &&
 				bare.Parent != nil &&
 				bare.Parent.Kind == ast.KindPropertyAccessExpression &&
 				(bare.Parent.Name().Text() == "from" || bare.Parent.Name().Text() == "allocUnsafe") &&
 				called(bare.Parent) {
 				return nil
 			}
-			return lowering.notYet(bare, module+"."+symbol.Name+" read as a value")
+			return lowering.notYet(bare, module+"."+symbol.Name()+" read as a value")
 		}
 	}
 	if bare.Kind == ast.KindNewExpression {
 		symbol := lowering.symbol(bare.AsNewExpression().Expression)
 		if module := nodeBufferModule(symbol); module != "" {
-			return lowering.notYet(bare, module+"."+symbol.Name+" outside the host census")
+			return lowering.notYet(bare, module+"."+symbol.Name()+" outside the host census")
 		}
 	}
 	return nil
@@ -237,7 +237,10 @@ func (lowering *lowering) libraryNodeBuffer(node *ast.Node) (ir.Expression, bool
 	}
 	if callee.Kind != ast.KindPropertyAccessExpression {
 		if symbol := lowering.symbol(callee); nodeBufferModule(symbol) != "" {
-			return nil, true, lowering.notYet(node, nodeBufferModule(symbol)+"."+symbol.Name+" outside the host census")
+			return nil, true, lowering.notYet(
+				node,
+				nodeBufferModule(symbol)+"."+symbol.Name()+" outside the host census",
+			)
 		}
 		return nil, false, nil
 	}
@@ -292,7 +295,10 @@ func (lowering *lowering) libraryNodeBuffer(node *ast.Node) (ir.Expression, bool
 		}
 	default:
 		if symbol := lowering.symbol(callee); nodeBufferModule(symbol) != "" {
-			return nil, true, lowering.notYet(node, nodeBufferModule(symbol)+"."+symbol.Name+" outside the host census")
+			return nil, true, lowering.notYet(
+				node,
+				nodeBufferModule(symbol)+"."+symbol.Name()+" outside the host census",
+			)
 		}
 		return nil, false, nil
 	}

@@ -236,7 +236,7 @@ func (lowering *lowering) overloadNodeTestProof(implementation, overload *ast.No
 		// reads the same writes through valueSymbol).
 		local := lowering.valueSymbol(value)
 		if local == nil ||
-			len(local.Declarations) != 1 ||
+			len(local.Declarations()) != 1 ||
 			nestedWrites[local] ||
 			!lowering.predicateOverloadBinding(implementation, local) {
 			return false

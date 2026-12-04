@@ -39,10 +39,10 @@ func (lowering *lowering) realpathIdentity(written *ast.Node) bool {
 		return false
 	}
 	symbol := lowering.symbol(other)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return false
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	return declaration.Kind == ast.KindVariableDeclaration &&
 		declaration.Parent.Flags&ast.NodeFlagsConst != 0 &&
 		declaration.AsVariableDeclaration().Initializer != nil &&

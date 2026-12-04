@@ -235,7 +235,7 @@ func (lowering *lowering) nodeCaptureStackTraceValue(node *ast.Node) (ir.Express
 		if !known || censusCallableSlotless(of) {
 			return nil, lowering.notYet(node, nodeCaptureStackTraceMember+
 				" as a value taking a parameter "+
-				parameter.Name+
+				parameter.Name()+
 				" with no slot representation")
 		}
 		parameters = append(parameters, of)
@@ -277,7 +277,7 @@ func (lowering *lowering) nodeCaptureStackTraceValue(node *ast.Node) (ir.Express
 		local := len(lowering.result.Locals)
 		lowering.result.Locals = append(
 			lowering.result.Locals,
-			ir.Local{Name: signatures[0].Parameters()[position].Name, Type: of, Function: index},
+			ir.Local{Name: signatures[0].Parameters()[position].Name(), Type: of, Function: index},
 		)
 		function.Parameters = append(function.Parameters, local)
 	}

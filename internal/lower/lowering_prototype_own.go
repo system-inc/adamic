@@ -143,10 +143,10 @@ func (lowering *lowering) functionPrototype(node *ast.Node, depth int) int {
 	if _, found := lowering.generics[symbol]; found {
 		return 1
 	}
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return -1
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindVariableDeclaration ||
 		declaration.Parent == nil ||
 		declaration.Parent.Flags&ast.NodeFlagsConst == 0 {

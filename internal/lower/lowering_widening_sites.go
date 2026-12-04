@@ -843,8 +843,8 @@ func (lowering *lowering) literalMemberKey(member *ast.Node) (key string, ok boo
 		return name.Text(), true
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(lowering.checker.GetTypeAtLocation(member.Parent)) {
-		if slices.Contains(property.Declarations, member) {
-			return property.Name, true
+		if slices.Contains(property.Declarations(), member) {
+			return property.Name(), true
 		}
 	}
 	return "", false

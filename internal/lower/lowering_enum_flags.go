@@ -10,10 +10,10 @@ import (
 
 // Shape is the opt-in. Numerically identical implicit or arithmetic initializers stay closed.
 func (lowering *lowering) flagEnum(symbol *ast.Symbol) bool {
-	if symbol == nil || symbol.ValueDeclaration == nil || symbol.ValueDeclaration.Kind != ast.KindEnumDeclaration {
+	if symbol == nil || symbol.ValueDeclaration() == nil || symbol.ValueDeclaration().Kind != ast.KindEnumDeclaration {
 		return false
 	}
-	declaration := symbol.ValueDeclaration
+	declaration := symbol.ValueDeclaration()
 	members := declaration.AsEnumDeclaration().Members.Nodes
 	if len(members) == 0 {
 		return false
@@ -87,7 +87,8 @@ func (lowering *lowering) flagTarget(proven *checker.Type) *ast.Symbol {
 		return nil
 	}
 	symbol := lowering.enumIdentity(nonNullable)
-	if !lowering.flagEnum(symbol) || nonNullable != lowering.checker.GetTypeAtLocation(symbol.ValueDeclaration.Name()) {
+	if !lowering.flagEnum(symbol) ||
+		nonNullable != lowering.checker.GetTypeAtLocation(symbol.ValueDeclaration().Name()) {
 		return nil
 	}
 	return symbol
@@ -132,8 +133,8 @@ func (lowering *lowering) flagDomainSeen(node *ast.Node, target *ast.Symbol, see
 	proven := lowering.checker.GetTypeAtLocation(unwrapped)
 	if proven.Flags()&checker.TypeFlagsEnumLike == 0 && ast.IsIdentifier(unwrapped) {
 		symbol := lowering.flagValueSymbol(unwrapped)
-		if symbol != nil && symbol.ValueDeclaration != nil {
-			declaration := symbol.ValueDeclaration
+		if symbol != nil && symbol.ValueDeclaration() != nil {
+			declaration := symbol.ValueDeclaration()
 			if declaration.Kind == ast.KindVariableDeclaration &&
 				declaration.Parent.Flags&ast.NodeFlagsConst != 0 &&
 				!seen[declaration] {
@@ -217,7 +218,7 @@ func (lowering *lowering) flagMemberWidened(node *ast.Node, contextual *checker.
 func (lowering *lowering) flagValueSymbol(node *ast.Node) *ast.Symbol {
 	if node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment {
 		symbol := lowering.checker.GetShorthandAssignmentValueSymbol(node.Parent)
-		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+		if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 			symbol = lowering.checker.GetAliasedSymbol(symbol)
 		}
 		if symbol != nil {

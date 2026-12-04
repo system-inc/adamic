@@ -26,11 +26,12 @@ func (lowering *lowering) constructionCast(node *ast.Node) bool {
 		return false
 	}
 	for _, field := range fields {
-		if strings.ContainsRune(field.Name, 0) || strings.HasPrefix(field.Name, "#") || field.Name == "__proto__" {
+		if strings.ContainsRune(field.Name(), 0) || strings.HasPrefix(field.Name(), "#") ||
+			field.Name() == "__proto__" {
 			return false
 		}
 		held, known := lowering.representation(lowering.checker.GetTypeOfSymbol(field))
-		if field.Flags&ast.SymbolFlagsOptional != 0 ||
+		if field.Flags()&ast.SymbolFlagsOptional != 0 ||
 			!known ||
 			held < ir.Number ||
 			held > ir.String ||
@@ -87,7 +88,7 @@ func (lowering *lowering) constructLiteral(node *ast.Node) (ir.Expression, error
 		present[field.Name] = true
 	}
 	for _, field := range lowering.checker.GetPropertiesOfType(target) {
-		if present[field.Name] {
+		if present[field.Name()] {
 			continue
 		}
 		held, _ := lowering.representation(lowering.checker.GetTypeOfSymbol(field))
@@ -97,7 +98,7 @@ func (lowering *lowering) constructLiteral(node *ast.Node) (ir.Expression, error
 		}
 		literal.Fields = append(
 			literal.Fields,
-			ir.Field{Name: field.Name, Value: zero, Absent: true, Uninitialized: true},
+			ir.Field{Name: field.Name(), Value: zero, Absent: true, Uninitialized: true},
 		)
 	}
 	return literal, nil
@@ -147,10 +148,11 @@ func (lowering *lowering) constructionJson(node *ast.Node) (*ir.JsonSchema, bool
 		return nil, false
 	}
 	symbol := lowering.symbol(node)
-	if symbol == nil || len(symbol.Declarations) != 1 || symbol.Declarations[0].Kind != ast.KindVariableDeclaration {
+	if symbol == nil || len(symbol.Declarations()) != 1 ||
+		symbol.Declarations()[0].Kind != ast.KindVariableDeclaration {
 		return nil, false
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 		return nil, false
 	}
@@ -166,11 +168,11 @@ func (lowering *lowering) constructionJson(node *ast.Node) (*ir.JsonSchema, bool
 	if initializer.Kind == ast.KindCallExpression {
 		callee := lowering.symbol(ast.SkipParentheses(initializer.AsCallExpression().Expression))
 		if callee == nil ||
-			len(callee.Declarations) != 1 ||
-			callee.Declarations[0].Kind != ast.KindFunctionDeclaration {
+			len(callee.Declarations()) != 1 ||
+			callee.Declarations()[0].Kind != ast.KindFunctionDeclaration {
 			return nil, false
 		}
-		body := callee.Declarations[0].Body()
+		body := callee.Declarations()[0].Body()
 		if body == nil || body.Kind != ast.KindBlock || len(body.AsBlock().Statements.Nodes) != 1 {
 			return nil, false
 		}
@@ -193,8 +195,8 @@ func (lowering *lowering) constructionJson(node *ast.Node) (*ir.JsonSchema, bool
 	}
 	target := lowering.concrete(lowering.checker.GetTypeAtLocation(assertion))
 	for _, field := range lowering.checker.GetPropertiesOfType(target) {
-		if !present[field.Name] {
-			names = append(names, field.Name)
+		if !present[field.Name()] {
+			names = append(names, field.Name())
 		}
 	}
 	schema := &ir.JsonSchema{Kind: "object"}
@@ -221,10 +223,11 @@ func (lowering *lowering) factoryConstructionSource(node *ast.Node) *ast.Node {
 		return nil
 	}
 	callee := lowering.symbol(ast.SkipParentheses(source.AsCallExpression().Expression))
-	if callee == nil || len(callee.Declarations) != 1 || callee.Declarations[0].Kind != ast.KindFunctionDeclaration {
+	if callee == nil || len(callee.Declarations()) != 1 ||
+		callee.Declarations()[0].Kind != ast.KindFunctionDeclaration {
 		return nil
 	}
-	body := callee.Declarations[0].Body()
+	body := callee.Declarations()[0].Body()
 	if body == nil || body.Kind != ast.KindBlock || len(body.AsBlock().Statements.Nodes) != 1 {
 		return nil
 	}
@@ -262,7 +265,7 @@ func (lowering *lowering) reserveFactoryFields(node *ast.Node, literal ir.Object
 				lowering.concrete(lowering.checker.GetTypeAtLocation(candidate)),
 			) {
 				held, _ := lowering.representation(lowering.checker.GetTypeOfSymbol(field))
-				if old, found := present[field.Name]; found {
+				if old, found := present[field.Name()]; found {
 					if old != held {
 						failure = lowering.notYet(candidate, "factory target layouts with incompatible field storage")
 					}
@@ -274,9 +277,9 @@ func (lowering *lowering) reserveFactoryFields(node *ast.Node, literal ir.Object
 				}
 				literal.Fields = append(
 					literal.Fields,
-					ir.Field{Name: field.Name, Value: zero, Absent: true, Uninitialized: true},
+					ir.Field{Name: field.Name(), Value: zero, Absent: true, Uninitialized: true},
 				)
-				present[field.Name] = held
+				present[field.Name()] = held
 			}
 		}
 		return candidate.ForEachChild(visit)

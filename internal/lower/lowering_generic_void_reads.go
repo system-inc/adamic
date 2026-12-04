@@ -148,7 +148,7 @@ func (lowering *lowering) genericVoidCallBindings(
 		constraint := parameter.AsTypeParameterDeclaration().Constraint
 		otherConstraint := other.AsTypeParameterDeclaration().Constraint
 		if parameter.Name().Text() != other.Name().Text() || (constraint == nil) != (otherConstraint == nil) ||
-			constraint != nil && !checker.Checker_isTypeIdenticalTo(
+			constraint != nil && !checker.CheckerIsTypeIdenticalTo(
 				lowering.checker,
 				lowering.checker.GetTypeAtLocation(constraint),
 				lowering.checker.GetTypeAtLocation(otherConstraint),
@@ -311,7 +311,7 @@ func (lowering *lowering) voidReadSignatureOpen(
 		// The checker also returns nil for circular metadata. A declared edge
 		// with no resolved type cannot establish closure.
 		if symbol := parameter.Symbol(); symbol != nil {
-			for _, declaration := range symbol.Declarations {
+			for _, declaration := range symbol.Declarations() {
 				if ast.IsTypeParameterDeclaration(declaration) {
 					node := declaration.AsTypeParameterDeclaration()
 					if constraint == nil && node.Constraint != nil || defaultType == nil && node.DefaultType != nil {
@@ -503,7 +503,7 @@ func (lowering *lowering) voidValueUse(node *ast.Node, source *checker.Type) str
 			return "" // #se1zcgr's discard: returned from a function that returns exactly void.
 		}
 		if ast.HasSyntacticModifier(function, ast.ModifierFlagsAsync) &&
-			keeps(checker.Checker_getAwaitedType(lowering.checker, returns), "") == "" {
+			keeps(checker.CheckerGetAwaitedType(lowering.checker, returns), "") == "" {
 			return ""
 		}
 		return keeps(returns, "a returned value")

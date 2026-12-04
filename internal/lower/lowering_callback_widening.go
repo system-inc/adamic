@@ -51,9 +51,9 @@ func (lowering *lowering) adaptArrayCallbackForType(
 			break
 		}
 		parameter := parameters[min(index, len(parameters)-1)]
-		rest := len(parameter.Declarations) > 0 &&
-			parameter.Declarations[0].Kind == ast.KindParameter &&
-			parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil
+		rest := len(parameter.Declarations()) > 0 &&
+			parameter.Declarations()[0].Kind == ast.KindParameter &&
+			parameter.Declarations()[0].AsParameterDeclaration().DotDotDotToken != nil
 		if !rest && index >= len(parameters) {
 			break
 		}
@@ -68,13 +68,13 @@ func (lowering *lowering) adaptArrayCallbackForType(
 		if !known {
 			return nil, 0, lowering.notYet(
 				node,
-				"an intrinsic callback parameter "+parameter.Name+" with an unknown representation",
+				"an intrinsic callback parameter "+parameter.Name()+" with an unknown representation",
 			)
 		}
 		if !rest &&
-			len(parameter.Declarations) > 0 &&
-			parameter.Declarations[0].Kind == ast.KindParameter &&
-			parameter.Declarations[0].AsParameterDeclaration().Initializer != nil {
+			len(parameter.Declarations()) > 0 &&
+			parameter.Declarations()[0].Kind == ast.KindParameter &&
+			parameter.Declarations()[0].AsParameterDeclaration().Initializer != nil {
 			of = ir.Maybe(of)
 		}
 		if fit(ir.Read{Of: given}, of).Type() != of {
@@ -87,13 +87,13 @@ func (lowering *lowering) adaptArrayCallbackForType(
 			return nil, 0, &Refused{
 				Where: lowering.program.Where(node),
 				What: "an intrinsic callback parameter " +
-					parameter.Name +
+					parameter.Name() +
 					" of type " +
 					lowering.checker.TypeToString(target) +
 					" receiving array element type " +
 					source +
 					" without a representation adapter",
-				Fix: "annotate parameter " + parameter.Name + " as the element type " + source,
+				Fix: "annotate parameter " + parameter.Name() + " as the element type " + source,
 			}
 		}
 		if given.IsReference() && given != ir.Union && of == ir.Union && index < len(incoming) {

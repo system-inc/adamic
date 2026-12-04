@@ -19,7 +19,7 @@ func (lowering *lowering) censusNumberObject(node *ast.Node, value ir.Expression
 		for _, name := range []string{"valueOf", "toString", "join"} {
 			property := lowering.checker.GetPropertyOfType(proven, name)
 			if property != nil {
-				for _, declaration := range property.Declarations {
+				for _, declaration := range property.Declarations() {
 					if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 						return nil, lowering.notYet(node, "numeric coercion of an array with a custom conversion")
 					}
@@ -52,11 +52,11 @@ func (lowering *lowering) censusNumberObject(node *ast.Node, value ir.Expression
 	for _, name := range []string{"valueOf", "toString"} {
 		property := lowering.checker.GetPropertyOfType(proven, name)
 		if property == nil ||
-			len(property.Declarations) == 0 ||
-			load.IsLibrary(ast.GetSourceFileOfNode(property.Declarations[0])) {
+			len(property.Declarations()) == 0 ||
+			load.IsLibrary(ast.GetSourceFileOfNode(property.Declarations()[0])) {
 			continue
 		}
-		for _, declaration := range property.Declarations {
+		for _, declaration := range property.Declarations() {
 			if declaration.Kind == ast.KindGetAccessor {
 				return nil, lowering.notYet(node, "numeric coercion through a conversion getter")
 			}

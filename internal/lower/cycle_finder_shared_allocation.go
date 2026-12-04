@@ -109,10 +109,10 @@ func (finder *cycleFinder) allocationShapeOf(proven *checker.Type) *allocationSh
 		universal := finder.allocationUniversal()
 		held := []string{}
 		for _, property := range finder.lowering.checker.GetPropertiesOfType(read) {
-			shape.held[property.Name] = true
-			held = append(held, property.Name)
-			if property.Flags&ast.SymbolFlagsOptional == 0 && !universal[property.Name] {
-				shape.required = append(shape.required, property.Name)
+			shape.held[property.Name()] = true
+			held = append(held, property.Name())
+			if property.Flags()&ast.SymbolFlagsOptional == 0 && !universal[property.Name()] {
+				shape.required = append(shape.required, property.Name())
 			}
 		}
 		sort.Strings(held)
@@ -142,7 +142,7 @@ func (finder *cycleFinder) allocationUniversal() map[string]bool {
 		for _, property := range finder.lowering.checker.GetPropertiesOfType(
 			finder.lowering.checker.GetDeclaredTypeOfSymbol(symbol),
 		) {
-			finder.allocationUniversalNames[property.Name] = true
+			finder.allocationUniversalNames[property.Name()] = true
 		}
 	}
 	return finder.allocationUniversalNames

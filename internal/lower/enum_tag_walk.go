@@ -84,7 +84,7 @@ func (walk *enumTagWalk) visit(start *ast.FlowNode) bool {
 					nil,
 					flow,
 				)
-				return checker.Checker_isTypeIdenticalTo(walk.lowering.checker, assigned, walk.declared)
+				return checker.CheckerIsTypeIdenticalTo(walk.lowering.checker, assigned, walk.declared)
 			}
 			if enumTagContainsReference(walk.lowering.checker, walk.reference, flow.Node) {
 				return true
@@ -159,7 +159,7 @@ func (walk *enumTagWalk) stepAt(flow *ast.FlowNode, at *ast.Node, field string) 
 		return walk.proves(at)
 	}
 	after := predicateFlowType(walk.lowering.checker, walk.reference, walk.declared, walk.declared, nil, flow)
-	if checker.Checker_isTypeIdenticalTo(walk.lowering.checker, after, before) {
+	if checker.CheckerIsTypeIdenticalTo(walk.lowering.checker, after, before) {
 		return true
 	}
 	if handled, passes := walk.nullishOnlyStep(at, before, after); handled {
@@ -246,10 +246,10 @@ func (walk *enumTagWalk) exactKindCall(condition *ast.Node) (kindCall, bool) {
 		return kindCall{}, false
 	}
 	symbol := walk.lowering.symbol(callee)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return kindCall{}, false
 	}
-	function := symbol.Declarations[0]
+	function := symbol.Declarations()[0]
 	if function.Kind == ast.KindVariableDeclaration {
 		variable := function.AsVariableDeclaration()
 		if function.Parent == nil ||
@@ -336,7 +336,7 @@ func (walk *enumTagWalk) kindPredicateStep(flow *ast.FlowNode, call kindCall) bo
 		}
 		property := walk.lowering.checker.GetPropertyOfType(member, call.field)
 		if property == nil ||
-			property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
+			property.Flags()&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
 			return false
 		}
 	}
@@ -376,7 +376,7 @@ func (walk *enumTagWalk) kindPredicateStep(flow *ast.FlowNode, call kindCall) bo
 				// outside K(S) have no source of S to check; the cache is per kind.
 				if fit {
 					for _, kind := range call.members {
-						if !checker.Checker_isTypeAssignableTo(walk.lowering.checker, kind, kinds) {
+						if !checker.CheckerIsTypeAssignableTo(walk.lowering.checker, kind, kinds) {
 							continue
 						}
 						if !walk.lowering.closedKindSourcesFit(member, call.field, kind, claimed) {
@@ -402,7 +402,7 @@ func (walk *enumTagWalk) kindPredicateStep(flow *ast.FlowNode, call kindCall) bo
 		walk.lowering.checker,
 		predicateFlowType(walk.lowering.checker, walk.reference, walk.declared, walk.declared, nil, flow),
 	)
-	if !checker.Checker_isTypeIdenticalTo(
+	if !checker.CheckerIsTypeIdenticalTo(
 		walk.lowering.checker,
 		after,
 		enumTagReducedType(walk.lowering.checker, walk.lowering.checker.GetUnionType(kept)),
@@ -460,7 +460,7 @@ func (walk *enumTagWalk) fieldRead(written *ast.Node) string {
 		}
 		property := walk.lowering.checker.GetPropertyOfType(member, name)
 		if property == nil ||
-			property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
+			property.Flags()&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
 			return ""
 		}
 	}

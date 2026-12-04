@@ -30,7 +30,7 @@ func (lowering *lowering) arraySearchContract(
 	}
 	first := lowering.concrete(lowering.checker.GetTypeOfSymbol(parameters[0]))
 	defaulted := false
-	if declaration := parameters[0].ValueDeclaration; declaration != nil && declaration.Kind == ast.KindParameter {
+	if declaration := parameters[0].ValueDeclaration(); declaration != nil && declaration.Kind == ast.KindParameter {
 		parameter := declaration.AsParameterDeclaration()
 		defaulted = parameter.Initializer != nil
 	}

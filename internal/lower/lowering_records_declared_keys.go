@@ -166,7 +166,7 @@ func (lowering *lowering) declaredKeyWrite(node *ast.Node) error {
 							" by " +
 							sourceExpression(key) +
 							": " +
-							property.Name +
+							property.Name() +
 							" is declared " +
 							lowering.checker.TypeToString(lowering.checker.GetTypeOfSymbol(property)) +
 							")",
@@ -179,7 +179,7 @@ func (lowering *lowering) declaredKeyWrite(node *ast.Node) error {
 							node,
 							"a write into a record with declared properties through a key that is not one literal, "+
 								"of no one expression's value, whose type isn't declared property "+
-								property.Name+
+								property.Name()+
 								"'s type itself",
 						)
 					}
@@ -253,7 +253,7 @@ func (lowering *lowering) declaredKeyMisfit(
 	names map[string]bool,
 ) (misfit *ast.Symbol, bounded bool) {
 	for _, property := range lowering.checker.GetPropertiesOfType(receiver) {
-		if names != nil && !names[property.Name] {
+		if names != nil && !names[property.Name()] {
 			continue
 		}
 		if walk := newRecordStorageWalk(); lowering.checker.IsReadonlySymbol(property) ||
@@ -269,9 +269,9 @@ func (lowering *lowering) declaredKeyMisfit(
 // type a value of type written, its literals at their base type, isn't itself, or nil. It judges a write
 // whose value is no one expression, which the registry has nothing to run over.
 func (lowering *lowering) writtenWholly(receiver, written *checker.Type, names map[string]bool) *ast.Symbol {
-	widened := checker.Checker_getBaseTypeOfLiteralType(lowering.checker, lowering.checker.GetWidenedType(written))
+	widened := checker.CheckerGetBaseTypeOfLiteralType(lowering.checker, lowering.checker.GetWidenedType(written))
 	for _, property := range lowering.checker.GetPropertiesOfType(receiver) {
-		if names != nil && !names[property.Name] {
+		if names != nil && !names[property.Name()] {
 			continue
 		}
 		if to := lowering.checker.GetNonMissingTypeOfSymbol(
@@ -316,7 +316,7 @@ func (lowering *lowering) writtenValue(target *ast.Node) (*ast.Node, *checker.Ty
 // of type value: written under its name through an index signature, value would break it.
 func (lowering *lowering) declaredNarrower(declares, value *checker.Type, skip func(name string) bool) *ast.Symbol {
 	for _, property := range lowering.checker.GetPropertiesOfType(declares) {
-		if skip != nil && skip(property.Name) {
+		if skip != nil && skip(property.Name()) {
 			continue
 		}
 		declared := lowering.checker.GetTypeOfSymbol(property)
@@ -348,7 +348,7 @@ func (lowering *lowering) declaredKeyWidened(from, to *checker.Type, skip map[st
 			return &widening{
 				source:      lowering.checker.GetTypeOfSymbol(property),
 				target:      info.ValueType(),
-				declaredKey: property.Name,
+				declaredKey: property.Name(),
 			}
 		}
 	}
@@ -365,7 +365,7 @@ func (lowering *lowering) declaredKeyWidened(from, to *checker.Type, skip map[st
 			return &widening{
 				source:      info.ValueType(),
 				target:      lowering.checker.GetTypeOfSymbol(property),
-				declaredKey: property.Name,
+				declaredKey: property.Name(),
 				dictionary:  true,
 			}
 		}

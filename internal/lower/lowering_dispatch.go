@@ -290,9 +290,9 @@ func (lowering *lowering) dispatchArm(
 			continue
 		}
 		// As callClosure: a defaulted parameter's incoming slot keeps undefined until the body runs.
-		if len(parameter.Declarations) > 0 &&
-			parameter.Declarations[0].Kind == ast.KindParameter &&
-			parameter.Declarations[0].AsParameterDeclaration().Initializer != nil {
+		if len(parameter.Declarations()) > 0 &&
+			parameter.Declarations()[0].Kind == ast.KindParameter &&
+			parameter.Declarations()[0].AsParameterDeclaration().Initializer != nil {
 			takes = ir.Maybe(takes)
 		}
 		handed[index] = fit(handed[index], takes)

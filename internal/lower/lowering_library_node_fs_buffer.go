@@ -40,16 +40,16 @@ func (lowering *lowering) nodeFileSystemFileBufferArgument(node *ast.Node) bool 
 		return false
 	}
 	symbol := lowering.symbol(ast.SkipParentheses(call.Expression))
-	if symbol == nil || (symbol.Name != "readSync" && symbol.Name != "writeFileSync") {
+	if symbol == nil || (symbol.Name() != "readSync" && symbol.Name() != "writeFileSync") {
 		return false
 	}
-	if symbol.Name == "readSync" && len(call.Arguments.Nodes) != 5 {
+	if symbol.Name() == "readSync" && len(call.Arguments.Nodes) != 5 {
 		return false
 	}
-	if symbol.Name == "writeFileSync" && len(call.Arguments.Nodes) > 3 {
+	if symbol.Name() == "writeFileSync" && len(call.Arguments.Nodes) > 3 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		file := ast.GetSourceFileOfNode(declaration)
 		if load.IsNodeLibrary(file) && strings.HasSuffix(file.FileName().AsString(), "/fs.d.ts") {
 			return true

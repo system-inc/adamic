@@ -40,7 +40,7 @@ func (lowering *lowering) inheritedLibrarySymbol(symbol *ast.Symbol) bool {
 		return false
 	}
 	for _, root := range lowering.checker.GetRootSymbols(symbol) {
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 				return true
 			}
@@ -60,7 +60,7 @@ func (lowering *lowering) inheritedLibrarySymbol(symbol *ast.Symbol) bool {
 //     move), every member of the receiver's type is the library's IteratorYieldResult or
 //     IteratorReturnResult, the result a hand-driven next() gives (#qk8rztp S2c-2a).
 func (lowering *lowering) iteratorResultField(receiver *ast.Node, symbol *ast.Symbol) bool {
-	if symbol == nil || (symbol.Name != "done" && symbol.Name != "value") {
+	if symbol == nil || (symbol.Name() != "done" && symbol.Name() != "value") {
 		return false
 	}
 	if lowering.iteratorReturnResultRoots(symbol) {
@@ -86,7 +86,7 @@ func (lowering *lowering) iteratorResultField(receiver *ast.Node, symbol *ast.Sy
 // IteratorReturnResult.
 func (lowering *lowering) iteratorReturnResultRoots(symbol *ast.Symbol) bool {
 	for _, root := range lowering.checker.GetRootSymbols(symbol) {
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 				continue
 			}
@@ -110,10 +110,10 @@ func (lowering *lowering) librarySymbol(symbol *ast.Symbol) bool {
 		return false
 	}
 	for _, root := range roots {
-		if len(root.Declarations) == 0 {
+		if len(root.Declarations()) == 0 {
 			return false
 		}
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 				return false
 			}
@@ -285,8 +285,8 @@ func (lowering *lowering) objectPrototypeCallArguments(
 	if name == "toLocaleString" {
 		toString := lowering.checker.GetPropertyOfType(lowering.checker.GetTypeAtLocation(receiver), "toString")
 		if toString == nil ||
-			len(toString.Declarations) == 0 ||
-			!load.IsLibrary(ast.GetSourceFileOfNode(toString.Declarations[0])) {
+			len(toString.Declarations()) == 0 ||
+			!load.IsLibrary(ast.GetSourceFileOfNode(toString.Declarations()[0])) {
 			return nil, true, lowering.notYet(node, "toLocaleString delegating to a user-defined toString")
 		}
 	}
@@ -418,7 +418,7 @@ func (lowering *lowering) memberTagged(member *checker.Type) bool {
 	if own := lowering.memberOwnAnswer(member); own == "" || own == regexpGroupsAnswer {
 		return false
 	}
-	return ir.LibraryObjectTag(lowering.unbranded(member).Symbol().Name) != ""
+	return ir.LibraryObjectTag(lowering.unbranded(member).Symbol().Name()) != ""
 }
 
 // libraryTagAtRunTime reports whether Object.prototype.toString of receiver, an object, is read from the value at
@@ -480,22 +480,22 @@ func (lowering *lowering) memberOwnAnswer(member *checker.Type) string {
 	symbol := lowering.unbranded(member).Symbol()
 	// A host's object is declared in a declaration file, lib, the prelude or @types/node alike (node:buffer's
 	// Buffer lives in @types/node, #e0cnaa9), so any declaration file counts, never lib alone.
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return ""
 	}
 	if file := ast.GetSourceFileOfNode(
-		symbol.Declarations[0],
+		symbol.Declarations()[0],
 	); !file.IsDeclarationFile && !load.IsLibrary(file) && !load.IsApple(file) {
 		return ""
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind == ast.KindInterfaceDeclaration || declaration.Kind == ast.KindClassDeclaration {
-		switch symbol.Name {
+		switch symbol.Name() {
 		case "Object", "IteratorYieldResult", "IteratorReturnResult", "Map", "ReadonlyMap", "Set", "ReadonlySet",
 			"Array", "ReadonlyArray", "String", "Number", "Boolean":
 			return ""
 		}
-		return "a library " + symbol.Name
+		return "a library " + symbol.Name()
 	}
 	for owner := declaration.Parent; owner != nil; owner = owner.Parent {
 		if owner.Kind == ast.KindInterfaceDeclaration && strings.HasPrefix(owner.Name().Text(), "RegExp") {
@@ -799,7 +799,7 @@ func (lowering *lowering) prototypeHazardWithErrorTable(receiver *ast.Node, name
 				}
 				if name == "" || name == "hasOwnProperty" || name == "propertyIsEnumerable" {
 					for _, field := range lowering.checker.GetPropertiesOfType(shape) {
-						if strings.ContainsRune(field.Name, 0) {
+						if strings.ContainsRune(field.Name(), 0) {
 							reason = "a field name contains NUL, which native shape names cannot represent"
 							return true
 						}
@@ -931,10 +931,10 @@ func (lowering *lowering) exactPlainObject(node *ast.Node) bool {
 	literal := ast.SkipParentheses(node)
 	if ast.IsIdentifier(literal) {
 		symbol := lowering.checker.GetSymbolAtLocation(literal)
-		if symbol == nil || len(symbol.Declarations) != 1 {
+		if symbol == nil || len(symbol.Declarations()) != 1 {
 			return false
 		}
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		if declaration.Kind != ast.KindVariableDeclaration ||
 			declaration.AsVariableDeclaration().Type != nil ||
 			declaration.Parent == nil ||

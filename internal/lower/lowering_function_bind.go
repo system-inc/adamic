@@ -64,7 +64,7 @@ func (lowering *lowering) functionBind(node *ast.Node) (ir.Expression, bool, err
 	}
 	parameters := signatures[0].Parameters()
 	for _, parameter := range parameters {
-		for _, declaration := range parameter.Declarations {
+		for _, declaration := range parameter.Declarations() {
 			if declaration.Kind == ast.KindParameter && declaration.AsParameterDeclaration().DotDotDotToken != nil {
 				return nil, true, lowering.notYet(node, "bind of a rest-parameter function")
 			}
@@ -280,7 +280,7 @@ func (lowering *lowering) boundSource(node *ast.Node, seen map[*ast.Symbol]bool)
 		return false
 	}
 	seen[symbol] = true
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindVariableDeclaration &&
 			lowering.boundSource(declaration.AsVariableDeclaration().Initializer, seen) {
 			return true
@@ -350,7 +350,7 @@ func (lowering *lowering) boundLengthMethodEntry(node *ast.Node, seen map[*ast.S
 		return true
 	}
 	seen[symbol] = true
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindVariableDeclaration && declaration.AsVariableDeclaration().Initializer != nil {
 			return lowering.boundLengthMethodEntry(declaration.AsVariableDeclaration().Initializer, seen)
 		}
@@ -380,7 +380,7 @@ func (lowering *lowering) boundLengthOriginal(node *ast.Node, seen map[*ast.Symb
 			return false
 		}
 		seen[symbol] = true
-		for _, declaration := range symbol.Declarations {
+		for _, declaration := range symbol.Declarations() {
 			if declaration.Kind == ast.KindFunctionDeclaration {
 				return true
 			}
@@ -645,7 +645,7 @@ func (lowering *lowering) checkBoundArguments() error {
 
 func (lowering *lowering) bindParameterType(parameter *ast.Symbol) (ir.Type, bool) {
 	of, known := lowering.representation(lowering.checker.GetTypeOfSymbol(parameter))
-	for _, declaration := range parameter.Declarations {
+	for _, declaration := range parameter.Declarations() {
 		if declaration.Kind == ast.KindParameter && declaration.AsParameterDeclaration().Initializer != nil {
 			of = ir.Maybe(of)
 		}
@@ -659,10 +659,10 @@ func (lowering *lowering) bindOwnPlainProperty(receiver *ast.Node) bool {
 	literal := ast.SkipParentheses(receiver)
 	if ast.IsIdentifier(literal) {
 		symbol := lowering.symbol(literal)
-		if symbol == nil || len(symbol.Declarations) != 1 {
+		if symbol == nil || len(symbol.Declarations()) != 1 {
 			return false
 		}
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		if declaration.Kind != ast.KindVariableDeclaration ||
 			declaration.Parent == nil ||
 			declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
@@ -722,7 +722,7 @@ func (lowering *lowering) bindReceiverRule(node *ast.Node) error {
 	same := ast.IsIdentifier(argument) && lowering.symbol(receiver) == lowering.symbol(argument)
 	symbol := lowering.memberSymbol(target)
 	if !same {
-		if symbol != nil && symbol.Flags&ast.SymbolFlagsMethod != 0 {
+		if symbol != nil && symbol.Flags()&ast.SymbolFlagsMethod != 0 {
 			return lowering.notYet(node, "method bind with a different receiver")
 		}
 		return nil
@@ -759,10 +759,10 @@ func (lowering *lowering) bindReceiverRule(node *ast.Node) error {
 
 func (lowering *lowering) stableBindReceiver(node *ast.Node) bool {
 	symbol := lowering.symbol(node)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return false
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind == ast.KindParameter {
 		return !lowering.assignedSymbol(symbol)
 	}
@@ -776,12 +776,12 @@ func (lowering *lowering) stableBindReceiver(node *ast.Node) bool {
 func (lowering *lowering) bindReceiverKind(node *ast.Node) string {
 	symbol := lowering.symbol(node)
 	switch {
-	case symbol == nil || len(symbol.Declarations) == 0:
+	case symbol == nil || len(symbol.Declarations()) == 0:
 		return "a name with no declaration"
-	case len(symbol.Declarations) != 1:
+	case len(symbol.Declarations()) != 1:
 		return "a name declared more than once"
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	switch {
 	case declaration.Kind == ast.KindParameter:
 		return "a parameter the function assigns"

@@ -74,8 +74,8 @@ func (lowering *lowering) superAccessor(target *ast.Node, valueNode *ast.Node) (
 		if lowering.instance.static {
 			symbol := lowering.checker.GetSymbolAtLocation(target.Name())
 			if symbol != nil &&
-				len(symbol.Declarations) > 0 &&
-				symbol.Declarations[0].Kind == ast.KindPropertyDeclaration {
+				len(symbol.Declarations()) > 0 &&
+				symbol.Declarations()[0].Kind == ast.KindPropertyDeclaration {
 				of, typeOfSymbolError := lowering.typeOfSymbol(target, symbol)
 				if typeOfSymbolError != nil {
 					return nil, true, typeOfSymbolError
@@ -675,7 +675,7 @@ func (lowering *lowering) finishAccessors() error {
 }
 
 func accessorSymbol(symbol *ast.Symbol) bool {
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if accessorMember(declaration) {
 			return true
 		}

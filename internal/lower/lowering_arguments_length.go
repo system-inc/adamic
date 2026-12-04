@@ -15,7 +15,7 @@ func (lowering *lowering) builtinArguments(node *ast.Node) bool {
 		return false
 	}
 	symbol := lowering.checker.GetSymbolAtLocation(unwrapped)
-	return symbol != nil && len(symbol.Declarations) == 0
+	return symbol != nil && len(symbol.Declarations()) == 0
 }
 
 func (lowering *lowering) isArgumentsLength(node *ast.Node) bool {
@@ -32,7 +32,7 @@ func (lowering *lowering) isArgumentsLength(node *ast.Node) bool {
 func (lowering *lowering) argumentsObjectRefusal(node *ast.Node) error {
 	if node.Kind == ast.KindIdentifier && node.Text() == "arguments" {
 		// JavaScript's arguments object, not a variable the program named arguments.
-		if symbol := lowering.checker.GetSymbolAtLocation(node); symbol != nil && len(symbol.Declarations) == 0 {
+		if symbol := lowering.checker.GetSymbolAtLocation(node); symbol != nil && len(symbol.Declarations()) == 0 {
 			if argumentsRefusalError := lowering.argumentsRefusal(node); argumentsRefusalError != nil {
 				return argumentsRefusalError
 			}
@@ -492,8 +492,8 @@ func (lowering *lowering) signatureSlots(node *ast.Node, signature *checker.Sign
 	slots := []ir.Type{}
 	for _, parameter := range signature.Parameters() {
 		declaration := (*ast.Node)(nil)
-		if len(parameter.Declarations) > 0 && parameter.Declarations[0].Kind == ast.KindParameter {
-			declaration = parameter.Declarations[0]
+		if len(parameter.Declarations()) > 0 && parameter.Declarations()[0].Kind == ast.KindParameter {
+			declaration = parameter.Declarations()[0]
 		}
 		proven := lowering.checker.GetTypeOfSymbol(parameter)
 		if declaration != nil && declaration.AsParameterDeclaration().DotDotDotToken != nil {
@@ -698,8 +698,8 @@ func (lowering *lowering) resolveStructuralMethodThunks(modules []*ast.SourceFil
 					receiver := lowering.concrete(lowering.checker.GetTypeAtLocation(access.Expression))
 					method := lowering.checker.GetSymbolAtLocation(callee)
 					nativeMethod := method != nil &&
-						len(method.Declarations) > 0 &&
-						method.Declarations[0].Kind == ast.KindMethodDeclaration &&
+						len(method.Declarations()) > 0 &&
+						method.Declarations()[0].Kind == ast.KindMethodDeclaration &&
 						access.QuestionDotToken == nil
 					if !nativeMethod {
 						for index, function := range lowering.result.Functions {

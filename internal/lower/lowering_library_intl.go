@@ -69,8 +69,8 @@ func (lowering *lowering) isIntlCollatorType(proven *checker.Type) bool {
 	if !lowering.isLibraryType(present, "Collator") {
 		return false
 	}
-	parent := lowering.unbranded(present).Symbol().Parent
-	return parent != nil && parent.Name == "Intl"
+	parent := lowering.unbranded(present).Symbol().Parent()
+	return parent != nil && parent.Name() == "Intl"
 }
 
 // intlCollatorRefusal is the refusal walk's stop for each road to a collator head 1 doesn't build,

@@ -135,9 +135,9 @@ class Child extends Base { readonly label = 'child'; }`), 0o644); writeError != 
 	finder := cycleFinder{lowering: &lowering{checker: checked}}
 	fields := finder.fields(checked.GetTypeAtLocation(child.Name()))
 	for _, field := range fields {
-		if field.Name == "parent" &&
-			field.Declarations[0].Parent.Kind == ast.KindClassDeclaration &&
-			field.Declarations[0].Parent.Name().Text() == "Base" {
+		if field.Name() == "parent" &&
+			field.Declarations()[0].Parent.Kind == ast.KindClassDeclaration &&
+			field.Declarations()[0].Parent.Name().Text() == "Base" {
 			return
 		}
 	}

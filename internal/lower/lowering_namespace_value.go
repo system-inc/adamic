@@ -151,7 +151,7 @@ func (lowering *lowering) namespaceValueAdmission(node, declaration *ast.Node) e
 // namespaceBlocks counts the namespace blocks declaring a namespace's symbol.
 func (lowering *lowering) namespaceBlocks(declaration *ast.Node) int {
 	blocks := 0
-	for _, other := range lowering.symbol(declaration.Name()).Declarations {
+	for _, other := range lowering.symbol(declaration.Name()).Declarations() {
 		if other.Kind == ast.KindModuleDeclaration {
 			blocks++
 		}
@@ -183,7 +183,7 @@ func (lowering *lowering) namespaceValueExport(member *ast.Node) error {
 		}
 		return nil
 	case ast.KindFunctionDeclaration:
-		if member.Body() == nil || len(lowering.symbol(member.Name()).Declarations) != 1 {
+		if member.Body() == nil || len(lowering.symbol(member.Name()).Declarations()) != 1 {
 			return lowering.notYet(member, "an exported overloaded or bodiless function in a namespace used as a value")
 		}
 		if len(member.TypeParameters()) > 0 || generatorDeclaration(member) {
@@ -205,12 +205,12 @@ func (lowering *lowering) namespaceOfType(proven *checker.Type) *ast.Node {
 	}
 	symbol := present.Symbol()
 	if symbol == nil ||
-		symbol.Flags&ast.SymbolFlagsValueModule == 0 ||
-		symbol.Flags&(ast.SymbolFlagsFunction|ast.SymbolFlagsClass|ast.SymbolFlagsEnum) != 0 ||
+		symbol.Flags()&ast.SymbolFlagsValueModule == 0 ||
+		symbol.Flags()&(ast.SymbolFlagsFunction|ast.SymbolFlagsClass|ast.SymbolFlagsEnum) != 0 ||
 		lowering.checker.GetTypeOfSymbol(symbol) != present {
 		return nil
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindModuleDeclaration &&
 			ast.IsIdentifier(declaration.Name()) &&
 			namespaceProgram(declaration) {
@@ -257,11 +257,11 @@ func (lowering *lowering) namespaceValueUse(node *ast.Node) error {
 	// { N } reads N through a name namespaceValueNode counts as a declaration's.
 	if node.Kind == ast.KindShorthandPropertyAssignment {
 		value := lowering.checker.GetShorthandAssignmentValueSymbol(node)
-		if value != nil && value.Flags&ast.SymbolFlagsAlias != 0 {
+		if value != nil && value.Flags()&ast.SymbolFlagsAlias != 0 {
 			value = lowering.checker.GetAliasedSymbol(value)
 		}
-		if value != nil && value.Flags&ast.SymbolFlagsValueModule != 0 {
-			for _, declaration := range value.Declarations {
+		if value != nil && value.Flags()&ast.SymbolFlagsValueModule != 0 {
+			for _, declaration := range value.Declarations() {
 				if declaration.Kind == ast.KindModuleDeclaration && namespaceProgram(declaration) {
 					return lowering.notYet(node, "a namespace value seen as a field or an element")
 				}
@@ -428,13 +428,13 @@ func (lowering *lowering) namespaceDirectCallee(callee *ast.Node) *ast.Node {
 		return nil
 	}
 	symbol := lowering.symbol(callee)
-	if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return nil
 	}
-	function := symbol.Declarations[0]
+	function := symbol.Declarations()[0]
 	if function.Kind != ast.KindFunctionDeclaration ||
 		function.Body() == nil ||
 		len(function.TypeParameters()) > 0 ||
@@ -487,7 +487,7 @@ func (lowering *lowering) namespaceValueMember(receiver, access *ast.Node) error
 		}
 	}
 	member := lowering.symbol(access)
-	if member == nil || member.Flags&ast.SymbolFlagsConstEnum == 0 {
+	if member == nil || member.Flags()&ast.SymbolFlagsConstEnum == 0 {
 		return nil
 	}
 	read := access.Parent

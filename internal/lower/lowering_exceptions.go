@@ -64,11 +64,11 @@ func (lowering *lowering) throwStatement(node *ast.Node) ([]ir.Statement, error)
 			return false
 		}
 		symbol := lowering.symbol(unwrapped)
-		if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
+		if symbol == nil || seen[symbol] || len(symbol.Declarations()) != 1 {
 			return false
 		}
 		seen[symbol] = true
-		declaration := symbol.Declarations[0]
+		declaration := symbol.Declarations()[0]
 		if declaration.Kind != ast.KindVariableDeclaration ||
 			declaration.Parent == nil ||
 			declaration.Parent.Kind != ast.KindVariableDeclarationList ||

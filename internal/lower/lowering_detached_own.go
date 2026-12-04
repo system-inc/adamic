@@ -43,8 +43,8 @@ func (lowering *lowering) detachedOwnAlias(node *ast.Node) *ast.Node {
 		return nil
 	}
 	symbol := lowering.symbol(bare)
-	if symbol != nil && len(symbol.Declarations) == 1 && lowering.detachedOwnDeclaration(symbol.Declarations[0]) {
-		return symbol.Declarations[0]
+	if symbol != nil && len(symbol.Declarations()) == 1 && lowering.detachedOwnDeclaration(symbol.Declarations()[0]) {
+		return symbol.Declarations()[0]
 	}
 	return nil
 }
@@ -109,7 +109,8 @@ func (lowering *lowering) detachedOwnRefusal(node *ast.Node) error {
 	}
 	if node.Kind == ast.KindShorthandPropertyAssignment {
 		symbol := lowering.checker.GetShorthandAssignmentValueSymbol(node)
-		if symbol != nil && len(symbol.Declarations) == 1 && lowering.detachedOwnDeclaration(symbol.Declarations[0]) {
+		if symbol != nil && len(symbol.Declarations()) == 1 &&
+			lowering.detachedOwnDeclaration(symbol.Declarations()[0]) {
 			return refused()
 		}
 	}
@@ -253,10 +254,10 @@ func (lowering *lowering) detachedOwnObjectParameter(node *ast.Node) bool {
 		return false
 	}
 	symbol := lowering.symbol(node)
-	if symbol == nil || len(symbol.Declarations) != 1 || symbol.Declarations[0].Kind != ast.KindParameter {
+	if symbol == nil || len(symbol.Declarations()) != 1 || symbol.Declarations()[0].Kind != ast.KindParameter {
 		return false
 	}
-	parameter := symbol.Declarations[0]
+	parameter := symbol.Declarations()[0]
 	function := parameter.Parent
 	if function == nil || function.Body() == nil {
 		return false
@@ -306,8 +307,8 @@ func (lowering *lowering) detachedOwnOpaqueArgument(at *ast.Node) bool {
 			continue
 		}
 		parameter := signature.Parameters()[index]
-		if len(parameter.Declarations) == 1 && parameter.Declarations[0].Kind == ast.KindParameter {
-			return lowering.detachedOwnObjectParameter(parameter.Declarations[0].Name())
+		if len(parameter.Declarations()) == 1 && parameter.Declarations()[0].Kind == ast.KindParameter {
+			return lowering.detachedOwnObjectParameter(parameter.Declarations()[0].Name())
 		}
 	}
 	return false

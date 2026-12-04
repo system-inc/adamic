@@ -300,10 +300,11 @@ func (lowering *lowering) representationReason(proven *checker.Type) (ir.Type, b
 
 func (lowering *lowering) indexSignatureRepresentationReason(proven *checker.Type) string {
 	if base := lowering.nodeArrayBase(proven, map[*checker.Type]bool{}); base != nil && proven.Symbol() != nil {
-		declared := proven.Symbol().Members
+		declared := proven.Symbol().Members()
 		for _, property := range lowering.checker.GetPropertiesOfType(proven) {
-			if declared[property.Name] != nil && lowering.checker.GetPropertyOfType(base, property.Name) == nil {
-				return "an array type with its own member " + property.Name + ", held as neither an array nor an object"
+			if declared[property.Name()] != nil && lowering.checker.GetPropertyOfType(base, property.Name()) == nil {
+				return "an array type with its own member " + property.Name() +
+					", held as neither an array nor an object"
 			}
 		}
 	}
@@ -327,12 +328,12 @@ func (lowering *lowering) scalarUndefinedRepresentationReason(proven *checker.Ty
 func (lowering *lowering) isLibraryType(proven *checker.Type, names ...string) bool {
 	symbol := lowering.unbranded(proven).Symbol()
 	if symbol == nil ||
-		len(symbol.Declarations) == 0 ||
-		!load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
+		len(symbol.Declarations()) == 0 ||
+		!load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0])) {
 		return false
 	}
 	for _, name := range names {
-		if symbol.Name == name {
+		if symbol.Name() == name {
 			return true
 		}
 	}
@@ -1461,10 +1462,10 @@ func (lowering *lowering) addedObjectsConvert(proven *checker.Type, visited map[
 		return false
 	}
 	symbol := lowering.unbranded(concrete).Symbol()
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		// A type any declaration file declares is a host's object, never one the program builds: lib's, the
 		// prelude's, @types/node's (node:buffer's Buffer) and a program's own .d.ts alike, and Apple's
 		// bindings too.

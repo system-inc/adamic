@@ -62,9 +62,13 @@ func run() error {
 		}
 		configuration = configuration.WithFileNames(roots)
 	}
-	program := compiler.NewProgram(
+	program, newProgramError := compiler.NewProgram(
+		context.Background(),
 		compiler.ProgramOptions{Config: configuration, Host: host, SingleThreaded: core.TSTrue},
 	)
+	if newProgramError != nil {
+		return fmt.Errorf("building the program: %w", newProgramError)
+	}
 	loadTime := time.Since(start)
 	queryTime := time.Duration(0)
 	count := 0

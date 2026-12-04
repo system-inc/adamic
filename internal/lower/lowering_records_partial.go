@@ -18,7 +18,7 @@ func (lowering *lowering) finitePartialRecordElement(subjectType *checker.Type) 
 	}
 	alias := partial.Alias()
 	if alias == nil ||
-		alias.Symbol().Name != "Partial" ||
+		alias.Symbol().Name() != "Partial" ||
 		!lowering.librarySymbol(alias.Symbol()) ||
 		len(alias.TypeArguments()) != 1 {
 		return nil
@@ -30,7 +30,7 @@ func (lowering *lowering) finitePartialRecordElement(subjectType *checker.Type) 
 	}
 	record := base.Alias()
 	if record == nil ||
-		record.Symbol().Name != "Record" ||
+		record.Symbol().Name() != "Record" ||
 		!lowering.librarySymbol(record.Symbol()) ||
 		len(record.TypeArguments()) != 2 {
 		return nil
@@ -54,7 +54,7 @@ func (lowering *lowering) finitePartialRecordElement(subjectType *checker.Type) 
 	}
 	value := lowering.concrete(record.TypeArguments()[1])
 	for _, property := range properties {
-		if property.Flags&ast.SymbolFlagsOptional == 0 ||
+		if property.Flags()&ast.SymbolFlagsOptional == 0 ||
 			lowering.checker.IsReadonlySymbol(property) ||
 			lowering.concrete(lowering.checker.GetNonMissingTypeOfSymbol(property)) != value {
 			return nil
@@ -76,7 +76,7 @@ func (lowering *lowering) pickedRecordBase(subjectType *checker.Type) *checker.T
 	}
 	alias := picked.Alias()
 	if alias == nil ||
-		alias.Symbol().Name != "Pick" ||
+		alias.Symbol().Name() != "Pick" ||
 		!lowering.librarySymbol(alias.Symbol()) ||
 		len(alias.TypeArguments()) != 2 {
 		return nil
@@ -110,15 +110,15 @@ func (lowering *lowering) recordUtilityAlias(subjectType *checker.Type, name str
 			return nil
 		}
 		symbol := alias.Symbol()
-		if symbol.Name == name && lowering.librarySymbol(symbol) {
+		if symbol.Name() == name && lowering.librarySymbol(symbol) {
 			return aliased
 		}
-		if len(symbol.Declarations) != 1 || symbol.Declarations[0].Kind != ast.KindTypeAliasDeclaration {
+		if len(symbol.Declarations()) != 1 || symbol.Declarations()[0].Kind != ast.KindTypeAliasDeclaration {
 			return nil
 		}
-		declaration := symbol.Declarations[0].AsTypeAliasDeclaration()
+		declaration := symbol.Declarations()[0].AsTypeAliasDeclaration()
 		next := lowering.checker.GetTypeAtLocation(declaration.Type)
-		parameters := symbol.Declarations[0].TypeParameters()
+		parameters := symbol.Declarations()[0].TypeParameters()
 		arguments := alias.TypeArguments()
 		if len(parameters) != len(arguments) {
 			return nil

@@ -489,15 +489,15 @@ func cycleLowerForComparison(
 			name := ast.SymbolName(symbol)
 			// Computed names carry checker-local unique-symbol numbers. Their
 			// source spelling and declaration spans identify the same symbol across checkers.
-			if len(symbol.Declarations) != 0 {
-				if declared := symbol.Declarations[0].Name(); declared != nil {
+			if len(symbol.Declarations()) != 0 {
+				if declared := symbol.Declarations()[0].Name(); declared != nil {
 					if source := ast.GetSourceFileOfNode(declared); source != nil {
 						name = strings.TrimSpace(source.Text()[declared.Pos():declared.End()])
 					}
 				}
 			}
 			identity += " symbol=" + name
-			for _, declaration := range symbol.Declarations {
+			for _, declaration := range symbol.Declarations() {
 				identity += fmt.Sprintf(" %s:%d:%d", program.Where(declaration), declaration.Pos(), declaration.End())
 			}
 		}
@@ -764,7 +764,7 @@ func TestCycleIndexLibraryFunctionLinks(test *testing.T) {
 		test.Fatal("scanning discovery omitted IArguments.callee")
 	}
 	for _, field := range indexed.fields(function) {
-		test.Logf("Function field %s -> %s", field.Name, checked.TypeToString(checked.GetTypeOfSymbol(field)))
+		test.Logf("Function field %s -> %s", field.Name(), checked.TypeToString(checked.GetTypeOfSymbol(field)))
 	}
 	before, after := scanning.programOwningLinks(
 		cycleNode{proven: function},

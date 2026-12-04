@@ -33,7 +33,7 @@ func (lowering *lowering) hostMemberDeclared(node *ast.Node) bool {
 		return false
 	}
 	member := lowering.checker.GetSymbolAtLocation(node)
-	if member == nil || member.Flags&ast.SymbolFlagsMethod == 0 || member.Flags&ast.SymbolFlagsOptional != 0 {
+	if member == nil || member.Flags()&ast.SymbolFlagsMethod == 0 || member.Flags()&ast.SymbolFlagsOptional != 0 {
 		return false
 	}
 	roots := lowering.checker.GetRootSymbols(member)
@@ -41,10 +41,10 @@ func (lowering *lowering) hostMemberDeclared(node *ast.Node) bool {
 		return false
 	}
 	for _, root := range roots {
-		if len(root.Declarations) == 0 {
+		if len(root.Declarations()) == 0 {
 			return false
 		}
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if declaration.Kind != ast.KindMethodSignature ||
 				declaration.Parent == nil ||
 				declaration.Parent.Kind != ast.KindInterfaceDeclaration &&

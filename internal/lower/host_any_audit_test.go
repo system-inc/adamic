@@ -110,9 +110,12 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 			}
 			if name := node.Name(); name != nil {
 				if symbol := lowering.symbol(name); symbol != nil {
-					for _, declaration := range symbol.Declarations {
+					for _, declaration := range symbol.Declarations() {
 						// Examine every merged declaration, using the production naming rule.
-						one := &ast.Symbol{Name: symbol.Name, Declarations: []*ast.Node{declaration}}
+						// NewSymbol gives the symbol the data SetName and SetDeclarations write into.
+						one := ast.NewSymbol()
+						one.SetName(symbol.Name())
+						one.SetDeclarations([]*ast.Node{declaration})
 						member := nodeLibraryName(one)
 						if audit.admitted(one) {
 							add(member, symbol, declaration)
@@ -142,7 +145,7 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 		if strings.HasPrefix(name, "node:process.") && processType != nil {
 			member := strings.TrimPrefix(name, "node:process.")
 			if symbol := typeChecker.GetPropertyOfType(processType, member); symbol != nil {
-				for _, declaration := range symbol.Declarations {
+				for _, declaration := range symbol.Declarations() {
 					if load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) {
 						add(name, symbol, declaration)
 					}
@@ -154,7 +157,7 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 				typeChecker.GetTypeAtLocation(owners[name[:dot]]),
 				name[dot+1:],
 			); symbol != nil {
-				for _, declaration := range symbol.Declarations {
+				for _, declaration := range symbol.Declarations() {
 					if load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) {
 						add(name, symbol, declaration)
 					}
@@ -304,7 +307,7 @@ func (audit *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 			// arguments were visited above, including host objects held in containers.
 			if symbol := walked.Symbol(); symbol != nil {
 				host := false
-				for _, declaration := range symbol.Declarations {
+				for _, declaration := range symbol.Declarations() {
 					host = host || hostAnyLibraryFile(ast.GetSourceFileOfNode(declaration))
 				}
 				if !host {
@@ -334,29 +337,31 @@ func (audit *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 						fmt.Sprintf("%s.signature[%d:%d].return", path, kind, index),
 					)
 					for _, parameter := range signature.Parameters() {
-						for _, pd := range parameter.Declarations {
+						for _, pd := range parameter.Declarations() {
 							walk(
 								audit.checker.GetTypeOfSymbolAtLocation(parameter, pd),
 								!out,
 								pd,
-								fmt.Sprintf("%s.signature[%d:%d].parameter(%s)", path, kind, index, parameter.Name),
+								fmt.Sprintf("%s.signature[%d:%d].parameter(%s)", path, kind, index, parameter.Name()),
 							)
 						}
 					}
 				}
 			}
 			properties := slices.Clone(audit.checker.GetPropertiesOfType(walked))
-			sort.Slice(properties, func(left, right int) bool { return properties[left].Name < properties[right].Name })
+			sort.Slice(properties, func(left, right int) bool {
+				return properties[left].Name() < properties[right].Name()
+			})
 			for _, property := range properties {
 				if !audit.admitted(property) {
 					continue
 				} // Gated by rule 800 and host-object coverage.
-				for _, declaration := range property.Declarations {
+				for _, declaration := range property.Declarations() {
 					walk(
 						audit.checker.GetTypeOfSymbolAtLocation(property, declaration),
 						out,
 						declaration,
-						path+"."+property.Name,
+						path+"."+property.Name(),
 					)
 				}
 			}

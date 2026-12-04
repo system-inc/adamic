@@ -292,7 +292,7 @@ func (lowering *lowering) slotWriteSite(name string, written *checker.Type, lite
 // to say. It is empty when built holds the field so, and the NotYet's words after the write's otherwise.
 func (lowering *lowering) slotWriteBuilt(name string, written, built *checker.Type, layout bool) string {
 	property := lowering.checker.GetPropertyOfType(built, name)
-	if property == nil || property.Flags&ast.SymbolFlagsProperty == 0 {
+	if property == nil || property.Flags()&ast.SymbolFlagsProperty == 0 {
 		return ", where a value reaching it is built as " +
 			lowering.checker.TypeToString(built) +
 			", whose layout holds no " +

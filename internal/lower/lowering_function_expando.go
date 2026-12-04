@@ -42,22 +42,22 @@ func (lowering *lowering) functionExpandoRefusal(node *ast.Node) error {
 			member = lowering.checker.GetPropertyOfType(lowering.checker.GetTypeAtLocation(receiver), spelled)
 		}
 	}
-	if member == nil || member.Flags&ast.SymbolFlagsAssignment == 0 {
+	if member == nil || member.Flags()&ast.SymbolFlagsAssignment == 0 {
 		return nil
 	}
-	name := function.Name
+	name := function.Name()
 	if ast.IsIdentifier(receiver) {
 		name = receiver.Text()
 	}
 	return &Refused{
 		Where: lowering.program.Where(node),
-		What:  "an expando: adding " + member.Name + " to function " + name + " after it's made",
+		What:  "an expando: adding " + member.Name() + " to function " + name + " after it's made",
 		Fix: "declare " +
-			member.Name +
+			member.Name() +
 			" on an object with a call method, or put " +
 			name +
 			" and " +
-			member.Name +
+			member.Name() +
 			" in a namespace (adamic/no-expando)",
 	}
 }
@@ -68,7 +68,7 @@ func expandoFunction(symbol *ast.Symbol) bool {
 	if symbol == nil {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindFunctionDeclaration {
 			return true
 		}

@@ -289,10 +289,10 @@ func (lowering *lowering) overloadIdentityDefault(initializer *ast.Node) bool {
 		return false
 	}
 	symbol := lowering.symbol(unwrapped)
-	if symbol == nil || len(symbol.Declarations) != 1 || !overloadCertificateFunction(symbol.Declarations[0]) {
+	if symbol == nil || len(symbol.Declarations()) != 1 || !overloadCertificateFunction(symbol.Declarations()[0]) {
 		return false
 	}
-	identity := symbol.Declarations[0]
+	identity := symbol.Declarations()[0]
 	parameters := identity.Parameters()
 	if len(parameters) != 1 ||
 		!ast.IsIdentifier(parameters[0].Name()) ||

@@ -106,14 +106,14 @@ func (lowering *lowering) nodeSetTimeout(node *ast.Node, written []*ast.Node) (i
 			if !known {
 				return nil, lowering.notYet(
 					argument,
-					nodeSetTimeoutName+" with a callback whose parameter "+parameter.Name+" can't be held",
+					nodeSetTimeoutName+" with a callback whose parameter "+parameter.Name()+" can't be held",
 				)
 			}
 			// The checker describes a defaulted parameter by its present type, but its incoming slot
 			// must preserve undefined until the body runs.
-			if len(parameter.Declarations) > 0 &&
-				parameter.Declarations[0].Kind == ast.KindParameter &&
-				parameter.Declarations[0].AsParameterDeclaration().Initializer != nil {
+			if len(parameter.Declarations()) > 0 &&
+				parameter.Declarations()[0].Kind == ast.KindParameter &&
+				parameter.Declarations()[0].AsParameterDeclaration().Initializer != nil {
 				takes = ir.Maybe(takes)
 			}
 			value = fit(value, takes)
@@ -230,7 +230,7 @@ func (lowering *lowering) nodeTimerValueName(node *ast.Node) string {
 	var symbol *ast.Symbol
 	if node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment && node.Parent.Name() == node {
 		symbol = lowering.checker.GetShorthandAssignmentValueSymbol(node.Parent)
-		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+		if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 			symbol = lowering.checker.GetAliasedSymbol(symbol)
 		}
 	} else {

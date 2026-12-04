@@ -53,7 +53,7 @@ func (setBody *kindSetBody) read(node *ast.Node) bool {
 func (setBody *kindSetBody) member(node *ast.Node) *checker.Type {
 	unwrapped := ast.SkipParentheses(node)
 	symbol := setBody.lowering.symbol(unwrapped)
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsEnumMember == 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsEnumMember == 0 {
 		return nil
 	}
 	subjectType := setBody.lowering.checker.GetTypeAtLocation(unwrapped)
@@ -67,7 +67,7 @@ func (setBody *kindSetBody) member(node *ast.Node) *checker.Type {
 
 func (setBody *kindSetBody) add(subjectType *checker.Type) {
 	for _, held := range setBody.members {
-		if checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, held, subjectType) {
+		if checker.CheckerIsTypeIdenticalTo(setBody.lowering.checker, held, subjectType) {
 			return
 		}
 	}
@@ -209,25 +209,25 @@ func (setBody *kindSetBody) switchBody(node *ast.Node, tailFalse bool) bool {
 		var statements []*ast.Node
 		var value *checker.Type
 		if clause.Kind == ast.KindCaseClause {
-			value = setBody.member(clause.AsCaseOrDefaultClause().Expression)
+			value = setBody.member(clause.AsCaseClause().Expression)
 			if value == nil {
 				return false
 			}
 			// Duplicate labels are legal TypeScript, but the first wins at runtime.
 			// Reading backwards must never let a later true case replace it.
 			for _, earlier := range seen {
-				if checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, earlier, value) {
+				if checker.CheckerIsTypeIdenticalTo(setBody.lowering.checker, earlier, value) {
 					return false
 				}
 			}
 			seen = append(seen, value)
-			statements = clause.AsCaseOrDefaultClause().Statements.Nodes
+			statements = clause.CaseOrDefaultClauseData().Statements.Nodes
 		} else if clause.Kind == ast.KindDefaultClause {
 			if hasDefault {
 				return false
 			}
 			hasDefault = true
-			statements = clause.AsCaseOrDefaultClause().Statements.Nodes
+			statements = clause.CaseOrDefaultClauseData().Statements.Nodes
 		} else {
 			return false
 		}
@@ -274,10 +274,10 @@ func (setBody *kindSetBody) kindHelperCall(node *ast.Node) bool {
 		return false
 	}
 	symbol := setBody.lowering.symbol(callee)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return false
 	}
-	function := symbol.Declarations[0]
+	function := symbol.Declarations()[0]
 	if function.Kind == ast.KindVariableDeclaration {
 		declaration := function.AsVariableDeclaration()
 		if function.Parent == nil ||
@@ -418,12 +418,12 @@ func (setBody *kindSetBody) kindHelperSwitch(node *ast.Node, tail bool, tailSet 
 		clause := clauses[index]
 		var kind *checker.Type
 		if clause.Kind == ast.KindCaseClause {
-			kind = setBody.member(clause.AsCaseOrDefaultClause().Expression)
+			kind = setBody.member(clause.AsCaseClause().Expression)
 			if kind == nil {
 				return false
 			}
 			for _, held := range seen {
-				if checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, held, kind) {
+				if checker.CheckerIsTypeIdenticalTo(setBody.lowering.checker, held, kind) {
 					return false
 				}
 			}
@@ -436,7 +436,7 @@ func (setBody *kindSetBody) kindHelperSwitch(node *ast.Node, tail bool, tailSet 
 		} else {
 			return false
 		}
-		statements := clause.AsCaseOrDefaultClause().Statements.Nodes
+		statements := clause.CaseOrDefaultClauseData().Statements.Nodes
 		if len(statements) > 0 {
 			if len(statements) != 1 ||
 				statements[0].Kind != ast.KindReturnStatement ||
@@ -484,7 +484,7 @@ func (setBody *kindSetBody) kindHelperSwitch(node *ast.Node, tail bool, tailSet 
 	for _, kind := range fallback {
 		excluded := false
 		for _, label := range seen {
-			if checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, label, kind) {
+			if checker.CheckerIsTypeIdenticalTo(setBody.lowering.checker, label, kind) {
 				excluded = true
 				break
 			}

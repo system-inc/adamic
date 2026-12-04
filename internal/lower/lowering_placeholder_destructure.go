@@ -36,7 +36,7 @@ func (lowering *lowering) placeholderDestructuredRead(
 	}
 	if defaulted {
 		return nil, lowering.notYet(binding, "a destructuring default for field "+
-			field.Name+
+			field.Name()+
 			", which may still hold its placeholder (undefined!): Node takes the default there, where a placeholder use stops")
 	}
 	stored, typeOfSymbolError := lowering.typeOfSymbol(binding, field)

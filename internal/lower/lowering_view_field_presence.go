@@ -94,13 +94,13 @@ func (lowering *lowering) viewFieldPresenceOperand(node *ast.Node, defined bool)
 func (lowering *lowering) presenceFieldDeclared(node *ast.Node) bool {
 	symbol := lowering.checker.GetSymbolAtLocation(node.AsPropertyAccessExpression().Name())
 	if symbol == nil ||
-		len(symbol.Declarations) == 0 ||
-		symbol.Flags&ast.SymbolFlagsOptional != 0 ||
+		len(symbol.Declarations()) == 0 ||
+		symbol.Flags()&ast.SymbolFlagsOptional != 0 ||
 		accessorSymbol(symbol) ||
-		lowering.accessorNames[symbol.Name] {
+		lowering.accessorNames[symbol.Name()] {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		file := ast.GetSourceFileOfNode(declaration)
 		if declaration.Kind != ast.KindPropertySignature && declaration.Kind != ast.KindPropertyDeclaration ||
 			load.IsLibrary(file) ||
@@ -131,7 +131,7 @@ func (lowering *lowering) presenceAnsweredOwn(source *checker.Type, name string)
 		if property := lowering.checker.GetPropertyOfType(
 			member,
 			name,
-		); property != nil && (property.Flags&ast.SymbolFlagsMethod != 0 || accessorSymbol(property)) {
+		); property != nil && (property.Flags()&ast.SymbolFlagsMethod != 0 || accessorSymbol(property)) {
 			return false
 		}
 	}
@@ -141,10 +141,10 @@ func (lowering *lowering) presenceAnsweredOwn(source *checker.Type, name string)
 // programDeclared is whether every declaration of a type's symbol is in the program's own files.
 func (lowering *lowering) programDeclared(proven *checker.Type) bool {
 	symbol := proven.Symbol()
-	if symbol == nil || len(symbol.Declarations) == 0 {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		file := ast.GetSourceFileOfNode(declaration)
 		if load.IsLibrary(file) || load.IsNodeLibrary(file) || load.IsPrelude(file) {
 			return false

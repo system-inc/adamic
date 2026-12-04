@@ -282,10 +282,10 @@ func (lowering *lowering) overloadIntrinsicMethod(callee *ast.Node, owner, metho
 		return false
 	}
 	for _, root := range roots {
-		if len(root.Declarations) == 0 {
+		if len(root.Declarations()) == 0 {
 			return false
 		}
-		for _, declaration := range root.Declarations {
+		for _, declaration := range root.Declarations() {
 			if declaration.Kind != ast.KindMethodSignature ||
 				!ast.IsIdentifier(declaration.Name()) ||
 				declaration.Name().Text() != method ||

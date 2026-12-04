@@ -24,7 +24,7 @@ func (lowering *lowering) classMergeRefusal(node *ast.Node) error {
 		return nil
 	}
 	symbol := lowering.symbol(node.Name())
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsClass == 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsClass == 0 {
 		return nil
 	}
 
@@ -79,7 +79,7 @@ func (lowering *lowering) firstInterfaceHeritageMember(node *ast.Node, instanceN
 			for _, property := range lowering.checker.GetPropertiesOfType(
 				lowering.checker.GetTypeAtLocation(heritage),
 			) {
-				if instanceNames[property.Name] {
+				if instanceNames[property.Name()] {
 					continue
 				}
 				name := ast.SymbolName(property)
@@ -107,7 +107,7 @@ func (lowering *lowering) classMergeDeclarations(
 			return
 		}
 		seen[class] = true
-		for _, declaration := range class.Declarations {
+		for _, declaration := range class.Declarations() {
 			if !ast.IsClassLike(declaration) {
 				continue
 			}
@@ -160,11 +160,11 @@ func (lowering *lowering) mergeIndexKey(member *ast.Node) *checker.Type {
 func firstNamespaceMergeMember(namespace *ast.Node, symbol *ast.Symbol, staticNames map[string]bool) string {
 	var first *ast.Node
 	var name string
-	for key, exported := range symbol.Exports {
+	for key, exported := range symbol.Exports() {
 		if staticNames[key] {
 			continue
 		}
-		for _, declaration := range exported.Declarations {
+		for _, declaration := range exported.Declarations() {
 			for parent := declaration.Parent; parent != nil; parent = parent.Parent {
 				if parent == namespace {
 					if first == nil || declaration.Pos() < first.Pos() {

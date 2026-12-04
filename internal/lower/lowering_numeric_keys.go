@@ -95,7 +95,7 @@ func (lowering *lowering) numericKey(name *ast.Node) (string, bool) {
 		if expression.Kind == ast.KindPropertyAccessExpression {
 			named = expression.Name()
 		}
-		if member := lowering.symbol(named); member == nil || member.Flags&ast.SymbolFlagsEnumMember == 0 {
+		if member := lowering.symbol(named); member == nil || member.Flags()&ast.SymbolFlagsEnumMember == 0 {
 			return "", false
 		}
 	default:

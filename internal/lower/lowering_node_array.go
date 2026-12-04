@@ -57,7 +57,7 @@ func (lowering *lowering) nodeArrayLayoutOf(proven *checker.Type) (ArrayLayout, 
 	}
 	extras := []FieldContract{}
 	for _, property := range lowering.checker.GetPropertiesOfType(proven) {
-		if lowering.checker.GetPropertyOfType(base, property.Name) != nil {
+		if lowering.checker.GetPropertyOfType(base, property.Name()) != nil {
 			continue
 		}
 		declared := lowering.checker.GetTypeOfSymbol(property)
@@ -66,10 +66,10 @@ func (lowering *lowering) nodeArrayLayoutOf(proven *checker.Type) (ArrayLayout, 
 			return ArrayLayout{}, nil, false
 		}
 		extras = append(extras, FieldContract{
-			Name:         property.Name,
+			Name:         property.Name(),
 			DeclaredType: lowering.checker.TypeToString(declared),
 			Of:           of,
-			Optional:     property.Flags&ast.SymbolFlagsOptional != 0,
+			Optional:     property.Flags()&ast.SymbolFlagsOptional != 0,
 		})
 	}
 	layout, nodeArrayLayoutError := NodeArrayLayout(held, extras)
@@ -202,7 +202,7 @@ func (lowering *lowering) nodeArrayTuple(proven *checker.Type) (nodeArrayTuplePa
 	if tuple == nil ||
 		parts.nodeArray == nil ||
 		!tuple.TargetTupleType().IsReadonly() ||
-		checker.TupleType_combinedFlags(tuple.TargetTupleType())&checker.ElementFlagsNonRequired != 0 {
+		checker.CombinedFlagsOfTupleType(tuple.TargetTupleType())&checker.ElementFlagsNonRequired != 0 {
 		return nodeArrayTupleParts{}, false
 	}
 	for _, member := range others {
@@ -251,14 +251,14 @@ func (lowering *lowering) nodeArrayImpliedMember(nodeArray, member *checker.Type
 		return false
 	}
 	for _, property := range lowering.checker.GetPropertiesOfType(member) {
-		own := lowering.checker.GetPropertyOfType(nodeArray, property.Name)
+		own := lowering.checker.GetPropertyOfType(nodeArray, property.Name())
 		if own == nil ||
-			property.Flags&ast.SymbolFlagsOptional != own.Flags&ast.SymbolFlagsOptional ||
+			property.Flags()&ast.SymbolFlagsOptional != own.Flags()&ast.SymbolFlagsOptional ||
 			!lowering.checker.IsReadonlySymbol(property) ||
 			!lowering.checker.IsReadonlySymbol(own) {
 			return false
 		}
-		if !checker.Checker_isTypeIdenticalTo(
+		if !checker.CheckerIsTypeIdenticalTo(
 			lowering.checker,
 			lowering.checker.GetTypeOfSymbol(property),
 			lowering.checker.GetTypeOfSymbol(own),
@@ -321,7 +321,7 @@ func (lowering *lowering) nodeArrayTupleRead(
 		receiver,
 		position,
 		at,
-		checker.Checker_isTypeIdenticalTo(lowering.checker, at, parts.element),
+		checker.CheckerIsTypeIdenticalTo(lowering.checker, at, parts.element),
 	) {
 		return read, true, nil
 	}
@@ -401,7 +401,7 @@ func (lowering *lowering) nodeArrayPositionProven(
 				return false
 			}
 			return names(call.Arguments.Nodes[claim.ParameterIndex()]) &&
-				checker.Checker_isTypeIdenticalTo(lowering.checker, lowering.concrete(claim.Type()), intersection)
+				checker.CheckerIsTypeIdenticalTo(lowering.checker, lowering.concrete(claim.Type()), intersection)
 		}
 		if conjunct.Kind != ast.KindBinaryExpression {
 			return false
@@ -551,7 +551,7 @@ func (lowering *lowering) nodeArrayTupleMembership(
 		Right:    ir.NumberConstant{Value: float64(len(parts.positions))},
 	}}
 	for position, at := range parts.positions {
-		if checker.Checker_isTypeIdenticalTo(lowering.checker, lowering.concrete(element), at) {
+		if checker.CheckerIsTypeIdenticalTo(lowering.checker, lowering.concrete(element), at) {
 			continue
 		}
 		statements, member, predicateMembershipError := lowering.predicateMembership(

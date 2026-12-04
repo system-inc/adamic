@@ -11,9 +11,9 @@ func writeSymbolOrigin(out *fields, program *Program, symbol *ast.Symbol) {
 	if symbol == nil {
 		return
 	}
-	out.text(symbol.Name)
-	out.number(uint64(len(symbol.Declarations)))
-	for _, declaration := range symbol.Declarations {
+	out.text(symbol.Name())
+	out.number(uint64(len(symbol.Declarations())))
+	for _, declaration := range symbol.Declarations() {
 		source := ast.GetSourceFileOfNode(declaration)
 		if source == nil {
 			// Invariant: every declaration a checker symbol holds was parsed from one of the program's source files,
@@ -26,12 +26,12 @@ func writeSymbolOrigin(out *fields, program *Program, symbol *ast.Symbol) {
 	}
 }
 func writePropertyInfo(out *fields, symbol *ast.Symbol) {
-	present := symbol != nil && symbol.ValueDeclaration != nil
+	present := symbol != nil && symbol.ValueDeclaration() != nil
 	out.yes(present)
 	if !present {
 		return
 	}
-	declaration := symbol.ValueDeclaration
+	declaration := symbol.ValueDeclaration()
 	out.text(strings.TrimPrefix(declaration.Kind.String(), "Kind"))
 	var initializer *ast.Node
 	var parameters *ast.NodeList

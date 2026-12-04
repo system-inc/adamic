@@ -86,10 +86,10 @@ func TestClosedIntersectionRemainderRefusesUndeclaredPart(test *testing.T) {
 		test.Fatal("MappedKind must be a plain object intersection")
 	}
 	merged := lowering.checker.GetPropertyOfType(member, "kind")
-	if merged == nil || len(merged.Declarations) == 0 {
+	if merged == nil || len(merged.Declarations()) == 0 {
 		test.Fatal("the merged kind must have a declaration")
 	}
-	for _, declaration := range merged.Declarations {
+	for _, declaration := range merged.Declarations() {
 		if declaration.Kind != ast.KindPropertySignature && declaration.Kind != ast.KindPropertyDeclaration {
 			test.Fatalf("the merged kind must have only field declarations, got %v", declaration.Kind)
 		}
@@ -100,7 +100,7 @@ func TestClosedIntersectionRemainderRefusesUndeclaredPart(test *testing.T) {
 		if property := lowering.checker.GetPropertyOfType(
 			part,
 			"kind",
-		); property != nil && len(property.Declarations) == 0 {
+		); property != nil && len(property.Declarations()) == 0 {
 			missing = lowering.checker.TypeToString(part)
 			break
 		}

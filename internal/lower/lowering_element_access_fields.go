@@ -37,7 +37,7 @@ func (lowering *lowering) finiteElementRead(node *ast.Node, object ir.Expression
 			Object: heldObject,
 			Name:   name,
 			Of:     stored,
-			Absent: fields[index].Flags&ast.SymbolFlagsOptional != 0,
+			Absent: fields[index].Flags()&ast.SymbolFlagsOptional != 0,
 		}
 		read = fit(read, result)
 		if read.Type() != result {
@@ -112,11 +112,11 @@ func (lowering *lowering) finiteKeyFields(node *ast.Node) ([]string, []ir.Expres
 		field := lowering.checker.GetPropertyOfType(receiver, name)
 		if field == nil ||
 			accessorSymbol(field) ||
-			(lowering.accessorNames[name] && field.Flags&ast.SymbolFlagsOptional != 0) ||
+			(lowering.accessorNames[name] && field.Flags()&ast.SymbolFlagsOptional != 0) ||
 			name == "__proto__" {
 			return nil, nil, nil, lowering.notYet(node, "a computed key without an own data field")
 		}
-		for _, declaration := range field.Declarations {
+		for _, declaration := range field.Declarations() {
 			if load.IsLibrary(ast.GetSourceFileOfNode(declaration)) || declaration.Kind == ast.KindMethodDeclaration {
 				return nil, nil, nil, lowering.notYet(node, "a computed prototype or method read")
 			}
@@ -216,7 +216,7 @@ func (lowering *lowering) finiteElementWrite(
 		if lowering.checker.IsReadonlySymbol(field) {
 			return nil, lowering.notYet(target, "a computed write to readonly field "+names[index])
 		}
-		if field.Flags&ast.SymbolFlagsMethod != 0 {
+		if field.Flags()&ast.SymbolFlagsMethod != 0 {
 			return nil, lowering.notYet(target, "replacing a represented method at runtime")
 		}
 		// A computed access spells no path an if could have tested, so no presence test vouches for it.

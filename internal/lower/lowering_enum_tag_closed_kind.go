@@ -469,7 +469,7 @@ func (lowering *lowering) closedKindObjectLiteral(site closedKindSite, field str
 		return lowering.checker.GetTypeAtLocation(own.AsPropertyAssignment().Initializer)
 	case ast.KindShorthandPropertyAssignment:
 		symbol := lowering.checker.GetShorthandAssignmentValueSymbol(own)
-		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+		if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 			symbol = lowering.checker.GetAliasedSymbol(symbol)
 		}
 		if symbol == nil {
@@ -641,7 +641,7 @@ func (lowering *lowering) closedKindJudgeUse(name *ast.Node) {
 func (lowering *lowering) closedKindNewOfClass(created *ast.Node) bool {
 	callee := ast.SkipParentheses(created.AsNewExpression().Expression)
 	symbol := lowering.checker.GetTypeAtLocation(callee).Symbol()
-	return symbol != nil && symbol.Flags&ast.SymbolFlagsClass != 0
+	return symbol != nil && symbol.Flags()&ast.SymbolFlagsClass != 0
 }
 
 // closedKindFitKey is a closed S, its field, a kind k in K(S), and the predicate's type, the key of
@@ -689,7 +689,7 @@ func (lowering *lowering) closedKindSourcesFitOf(of *checker.Type, field string,
 			return false
 		}
 		for _, literal := range literals {
-			if checker.Checker_isTypeIdenticalTo(lowering.checker, literal, kind) {
+			if checker.CheckerIsTypeIdenticalTo(lowering.checker, literal, kind) {
 				return true
 			}
 		}

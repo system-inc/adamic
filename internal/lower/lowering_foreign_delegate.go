@@ -113,14 +113,14 @@ func (lowering *lowering) appleProtocols(declaration *ast.Node) []*ast.Node {
 					continue
 				}
 				symbol := lowering.symbol(named)
-				if symbol == nil || len(symbol.Declarations) == 0 {
+				if symbol == nil || len(symbol.Declarations()) == 0 {
 					continue
 				}
 				if clause.AsHeritageClause().Token == ast.KindExtendsKeyword {
 					base = lowering.classes[symbol]
 					continue
 				}
-				if found := symbol.Declarations[0]; isForeign(symbol) && found.Kind == ast.KindInterfaceDeclaration {
+				if found := symbol.Declarations()[0]; isForeign(symbol) && found.Kind == ast.KindInterfaceDeclaration {
 					protocols = append(protocols, found)
 				}
 			}
@@ -172,9 +172,9 @@ func (lowering *lowering) delegateMethod(
 			"a delegate implementing "+name.Text()+", which a program's class can't implement for Apple yet",
 		)
 	}
-	if len(property.Declarations) == 0 ||
-		property.Declarations[0].Kind != ast.KindMethodDeclaration ||
-		ast.HasSyntacticModifier(property.Declarations[0], ast.ModifierFlagsStatic) {
+	if len(property.Declarations()) == 0 ||
+		property.Declarations()[0].Kind != ast.KindMethodDeclaration ||
+		ast.HasSyntacticModifier(property.Declarations()[0], ast.ModifierFlagsStatic) {
 		return lowering.notYet(argument, "a delegate whose "+name.Text()+" isn't one of its class's methods")
 	}
 	if selectors[implement.selector] {
@@ -207,7 +207,7 @@ func (lowering *lowering) delegateMethod(
 			return lowering.notYet(argument, fmt.Sprintf(
 				"a delegate's %s whose parameter %s isn't held as Apple hands it",
 				name.Text(),
-				parameter.Name,
+				parameter.Name(),
 			))
 		}
 	}
@@ -223,7 +223,7 @@ func (lowering *lowering) delegateMethod(
 	}
 
 	// The function Apple's call reaches: the object, then what Apple hands it.
-	method := lowering.fieldName(property.Declarations[0].Name())
+	method := lowering.fieldName(property.Declarations()[0].Name())
 	function := len(lowering.result.Functions)
 	declared := ir.Function{
 		Name:    "apple_" + delegate.Name + "_" + strings.ReplaceAll(implement.selector, ":", "_"),
@@ -275,11 +275,11 @@ func (lowering *lowering) foreignClassName(proven *checker.Type) string {
 	symbol := proven.Symbol()
 	if symbol == nil ||
 		!isForeign(symbol) ||
-		len(symbol.Declarations) == 0 ||
-		symbol.Declarations[0].Kind != ast.KindClassDeclaration {
+		len(symbol.Declarations()) == 0 ||
+		symbol.Declarations()[0].Kind != ast.KindClassDeclaration {
 		return ""
 	}
-	tags, foreignTagsError := lowering.foreignTags(symbol.Declarations[0])
+	tags, foreignTagsError := lowering.foreignTags(symbol.Declarations()[0])
 	if foreignTagsError != nil {
 		return ""
 	}
@@ -339,6 +339,6 @@ func (lowering *lowering) extendsApple(where *ast.Node, base *ast.Symbol) error 
 	}
 	return lowering.notYet(
 		where,
-		"a class extending Apple's "+base.Name+" (a program's class can implement an Apple protocol)",
+		"a class extending Apple's "+base.Name()+" (a program's class can implement an Apple protocol)",
 	)
 }

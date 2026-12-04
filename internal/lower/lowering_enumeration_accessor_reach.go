@@ -232,8 +232,8 @@ func (lowering *lowering) enumerationAccessorOwners(
 		if static {
 			side = lowering.checker.GetTypeOfSymbol(classSymbol)
 		}
-		property := lowering.checker.GetPropertyOfType(side, symbol.Name)
-		if property == nil || !slices.Contains(property.Declarations, accessor) {
+		property := lowering.checker.GetPropertyOfType(side, symbol.Name())
+		if property == nil || !slices.Contains(property.Declarations(), accessor) {
 			continue
 		}
 		if enumerationGenericContext(class.Parent) {
@@ -279,11 +279,11 @@ func (lowering *lowering) enumerationLiteralDeclaredOwner(literal *ast.Node) (*c
 			open = true
 		case ast.KindTypeReference:
 			symbol := lowering.symbol(node.AsTypeReferenceNode().TypeName)
-			if symbol == nil || symbol.Flags&ast.SymbolFlagsTypeParameter != 0 {
+			if symbol == nil || symbol.Flags()&ast.SymbolFlagsTypeParameter != 0 {
 				open = true
 				break
 			}
-			for _, named := range symbol.Declarations {
+			for _, named := range symbol.Declarations() {
 				open = open || enumerationGenericContext(named)
 			}
 		}

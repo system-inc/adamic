@@ -100,11 +100,11 @@ func (lowering *lowering) neverRestOnly(symbol *ast.Symbol) bool {
 // nil: every declaration is a function declaration in a place neverRestPlace admits, in a program file,
 // not a library's or the prelude's, none a generator, async or taking this, and exactly one has a body.
 func (lowering *lowering) neverRestImplementation(symbol *ast.Symbol) *ast.Node {
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsFunction == 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsFunction == 0 {
 		return nil
 	}
 	var implementation *ast.Node
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindFunctionDeclaration ||
 			declaration.Name() == nil ||
 			!neverRestPlace(declaration) ||
@@ -184,7 +184,7 @@ func (lowering *lowering) neverRestReferenceIndex() map[*ast.Symbol][]*ast.Node 
 		if ast.IsIdentifier(node) {
 			if symbol := lowering.neverRestReferent(
 				node,
-			); symbol != nil && symbol.Flags&ast.SymbolFlagsFunction != 0 && neverRestRead(node) {
+			); symbol != nil && symbol.Flags()&ast.SymbolFlagsFunction != 0 && neverRestRead(node) {
 				references[symbol] = append(references[symbol], node)
 			}
 			return false
@@ -220,7 +220,7 @@ func (lowering *lowering) neverRestReferent(identifier *ast.Node) *ast.Symbol {
 		parent.Kind == ast.KindShorthandPropertyAssignment &&
 		parent.Name() == identifier {
 		symbol := lowering.checker.GetShorthandAssignmentValueSymbol(parent)
-		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+		if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 			symbol = lowering.checker.GetAliasedSymbol(symbol)
 		}
 		if symbol == nil {
@@ -345,7 +345,7 @@ func (lowering *lowering) neverRestParameter(call *ast.Node, position int, visit
 	}
 	// An overload's argument lands in its implementation's parameter, the one body there is.
 	var implementation *ast.Node
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() != nil {
 			if implementation != nil {
 				return false

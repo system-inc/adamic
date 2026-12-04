@@ -117,9 +117,9 @@ func (lowering *lowering) dynamicScalarProperty(node *ast.Node) bool {
 	if ast.IsIdentifier(read) {
 		symbol := lowering.symbol(read)
 		if symbol != nil &&
-			len(symbol.Declarations) == 1 &&
-			symbol.Declarations[0].Kind == ast.KindVariableDeclaration {
-			declaration := symbol.Declarations[0]
+			len(symbol.Declarations()) == 1 &&
+			symbol.Declarations()[0].Kind == ast.KindVariableDeclaration {
+			declaration := symbol.Declarations()[0]
 			if declaration.Parent.Flags&ast.NodeFlagsConst != 0 &&
 				declaration.AsVariableDeclaration().Initializer != nil {
 				read = ast.SkipParentheses(declaration.AsVariableDeclaration().Initializer)
@@ -407,7 +407,7 @@ func (lowering *lowering) weakCollectionType(proven *checker.Type) bool {
 // Node's lengths are 1 and 2. The static read refuses that length too (tupleLength).
 func variableTuple(proven *checker.Type) bool {
 	return checker.IsTupleType(proven) &&
-		checker.TupleType_combinedFlags(proven.TargetTupleType())&checker.ElementFlagsNonRequired != 0
+		checker.CombinedFlagsOfTupleType(proven.TargetTupleType())&checker.ElementFlagsNonRequired != 0
 }
 
 // A key that could denote a getter or a prototype method cannot yet be read dynamically.

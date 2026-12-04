@@ -15,11 +15,11 @@ func (lowering *lowering) caseLabel(node *ast.Node) (ir.Expression, error) {
 		return lowering.expression(node)
 	}
 	symbol := lowering.checker.GetSymbolAtLocation(name)
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsAlias == 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsAlias == 0 {
 		return lowering.expression(node)
 	}
 	symbol = lowering.symbol(name)
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindVariableDeclaration ||
 			declaration.Parent == nil ||
 			declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||

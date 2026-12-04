@@ -36,7 +36,7 @@ func (lowering *lowering) overloadKindExtract(promised, produced *checker.Type) 
 	}
 	covered := map[*checker.Type]bool{}
 	for _, subject := range subjects {
-		if checker.Checker_isTypeIdenticalTo(lowering.checker, subject, produced) {
+		if checker.CheckerIsTypeIdenticalTo(lowering.checker, subject, produced) {
 			for _, member := range members {
 				covered[member] = true
 			}
@@ -44,7 +44,7 @@ func (lowering *lowering) overloadKindExtract(promised, produced *checker.Type) 
 		}
 		found := false
 		for _, member := range members {
-			if !covered[member] && checker.Checker_isTypeIdenticalTo(lowering.checker, subject, member) {
+			if !covered[member] && checker.CheckerIsTypeIdenticalTo(lowering.checker, subject, member) {
 				covered[member], found = true, true
 				break
 			}
@@ -63,7 +63,7 @@ func (lowering *lowering) overloadKindExtract(promised, produced *checker.Type) 
 		}
 		property := lowering.checker.GetPropertyOfType(member, "kind")
 		if property == nil ||
-			property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod|
+			property.Flags()&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod|
 				ast.SymbolFlagsOptional) != 0 {
 			return false
 		}
@@ -100,14 +100,14 @@ func (lowering *lowering) overloadKindExtractArms(promised *checker.Type) ([]*ch
 	for _, arm := range arms {
 		extract := arm.Alias()
 		if extract == nil ||
-			extract.Symbol().Name != "Extract" ||
+			extract.Symbol().Name() != "Extract" ||
 			!lowering.librarySymbol(extract.Symbol()) ||
 			len(extract.TypeArguments()) != 2 {
 			return nil, nil, false
 		}
 		pick := extract.TypeArguments()[1].Alias()
 		if pick == nil ||
-			pick.Symbol().Name != "Pick" ||
+			pick.Symbol().Name() != "Pick" ||
 			!lowering.librarySymbol(pick.Symbol()) ||
 			len(pick.TypeArguments()) != 2 {
 			return nil, nil, false
@@ -163,7 +163,7 @@ func (lowering *lowering) overloadKindExtractIntersection(promised, produced *ch
 		}
 		served := false
 		for _, member := range members {
-			if checker.Checker_isTypeIdenticalTo(lowering.checker, subject, member) {
+			if checker.CheckerIsTypeIdenticalTo(lowering.checker, subject, member) {
 				served = true
 			}
 		}

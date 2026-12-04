@@ -77,13 +77,13 @@ func (lowering *lowering) kindUnionCast(node *ast.Node, source, target *checker.
 	}
 	var vacuous *Refused
 	for _, property := range lowering.checker.GetPropertiesOfType(source) {
-		cast := &kindUnion{field: property.Name, members: members}
+		cast := &kindUnion{field: property.Name(), members: members}
 		var fieldType ir.Type
 		valid := true
 		if unionSource {
 			for _, member := range source.Types() {
 				tag := lowering.checker.GetPropertyOfType(member, cast.field)
-				if tag == nil || accessorSymbol(tag) || tag.Flags&ast.SymbolFlagsOptional != 0 {
+				if tag == nil || accessorSymbol(tag) || tag.Flags()&ast.SymbolFlagsOptional != 0 {
 					valid = false
 					break
 				}
@@ -190,7 +190,7 @@ func (lowering *lowering) widenedPastReadonly(from, to *checker.Type) *widening 
 			inside == nil ||
 			lowering.checker.IsReadonlySymbol(viewed) ||
 			!lowering.checker.IsReadonlySymbol(inside) ||
-			(viewed.Flags|inside.Flags)&ast.SymbolFlagsMethod != 0 {
+			(viewed.Flags()|inside.Flags())&ast.SymbolFlagsMethod != 0 {
 			return found
 		}
 		source, target := lowering.checker.GetTypeOfSymbol(inside), lowering.checker.GetTypeOfSymbol(viewed)

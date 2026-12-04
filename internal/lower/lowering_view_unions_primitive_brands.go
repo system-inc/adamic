@@ -56,7 +56,7 @@ func (lowering *lowering) phantomBase(proven *checker.Type) *checker.Type {
 			return nil
 		}
 		for _, field := range lowering.checker.GetPropertiesOfType(object) {
-			if !lowering.phantomBrandMember(field) || primitiveMember(primitive.Flags(), field.Name) {
+			if !lowering.phantomBrandMember(field) || primitiveMember(primitive.Flags(), field.Name()) {
 				return nil
 			}
 		}

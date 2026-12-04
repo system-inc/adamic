@@ -100,7 +100,7 @@ func (lowering *lowering) shapeFit(
 		}
 	}
 	for _, member := range members {
-		if !shapeFitServed[[2]ir.Type{held, slot}][member.Name] {
+		if !shapeFitServed[[2]ir.Type{held, slot}][member.Name()] {
 			return stop, true
 		}
 	}
@@ -230,10 +230,10 @@ func (lowering *lowering) shapeFitProtocol(proven *checker.Type) bool {
 	if proven.Flags()&checker.TypeFlagsObject == 0 ||
 		proven.ObjectFlags()&checker.ObjectFlagsReference == 0 ||
 		symbol == nil ||
-		len(symbol.Declarations) == 0 ||
-		!slices.Contains(shapeFitProtocols, symbol.Name) {
+		len(symbol.Declarations()) == 0 ||
+		!slices.Contains(shapeFitProtocols, symbol.Name()) {
 		return false
 	}
-	file := ast.GetSourceFileOfNode(symbol.Declarations[0])
+	file := ast.GetSourceFileOfNode(symbol.Declarations()[0])
 	return load.IsLibrary(file) || load.IsPrelude(file)
 }

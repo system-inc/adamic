@@ -145,7 +145,7 @@ func (lowering *lowering) switchStatement(node *ast.Node) ([]ir.Statement, error
 			continue
 		}
 		if !isDefault {
-			test, caseLabelError := lowering.caseLabel(clause.AsCaseOrDefaultClause().Expression)
+			test, caseLabelError := lowering.caseLabel(clause.AsCaseClause().Expression)
 			if caseLabelError != nil {
 				return nil, caseLabelError
 			}
@@ -161,7 +161,7 @@ func (lowering *lowering) switchStatement(node *ast.Node) ([]ir.Statement, error
 			}
 			tests = append(tests, test)
 		}
-		body, statementsError := lowering.statements(clause.AsCaseOrDefaultClause().Statements.Nodes)
+		body, statementsError := lowering.statements(clause.CaseOrDefaultClauseData().Statements.Nodes)
 		if statementsError != nil {
 			return nil, statementsError
 		}

@@ -46,7 +46,7 @@ func checkedWorkerEnvironment(types *checker.Checker, program *load.Program) ([]
 	entry := program.Files()[0]
 	var exported *ast.Symbol
 	for _, symbol := range types.GetExportsOfModule(entry.AsNode().Symbol()) {
-		if symbol.Name == "handle" && types.GetTypeOnlyAliasDeclaration(symbol) == nil {
+		if symbol.Name() == "handle" && types.GetTypeOnlyAliasDeclaration(symbol) == nil {
 			exported = symbol
 			break
 		}
@@ -63,16 +63,16 @@ func checkedWorkerEnvironment(types *checker.Checker, program *load.Program) ([]
 		return nil, nil, refuse()
 	}
 	target := exported
-	if target.Flags&ast.SymbolFlagsAlias != 0 {
+	if target.Flags()&ast.SymbolFlagsAlias != 0 {
 		target = types.GetAliasedSymbol(target)
 	}
 	functionType := types.GetTypeOfSymbolAtLocation(target, entry.AsNode())
 	found = "handle: " + types.TypeToString(functionType)
 	signatures := types.GetSignaturesOfType(functionType, checker.SignatureKindCall)
-	if len(signatures) != 1 || len(target.Declarations) != 1 {
+	if len(signatures) != 1 || len(target.Declarations()) != 1 {
 		return nil, nil, refuse()
 	}
-	declaration := target.Declarations[0]
+	declaration := target.Declarations()[0]
 	if declaration.Kind != ast.KindFunctionDeclaration ||
 		len(declaration.TypeParameters()) != 0 ||
 		(len(declaration.Parameters()) < 1 || len(declaration.Parameters()) > 2) {
@@ -91,7 +91,7 @@ func checkedWorkerEnvironment(types *checker.Checker, program *load.Program) ([]
 	var requestType *checker.Type
 	var responseType *checker.Type
 	for _, symbol := range types.GetExportsOfModule(runtime) {
-		switch symbol.Name {
+		switch symbol.Name() {
 		case "HttpRequest":
 			requestType = types.GetDeclaredTypeOfSymbol(symbol)
 		case "HttpResponse":
@@ -138,9 +138,9 @@ func workerLibraryPromise(proven *checker.Type) bool {
 	}
 	symbol := proven.Symbol()
 	return symbol != nil &&
-		symbol.Name == "Promise" &&
-		len(symbol.Declarations) != 0 &&
-		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
+		symbol.Name() == "Promise" &&
+		len(symbol.Declarations()) != 0 &&
+		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations()[0]))
 }
 
 // refuseDroppedExports refuses each value export of the entry that lowering didn't keep. Lowering keeps
@@ -156,21 +156,21 @@ func refuseDroppedExports(program *load.Program, lowered *ir.Program) error {
 	types, release := program.Checker(context.Background(), entry)
 	defer release()
 	exports := types.GetExportsOfModule(entry.AsNode().Symbol())
-	sort.Slice(exports, func(left, right int) bool { return exports[left].Name < exports[right].Name })
+	sort.Slice(exports, func(left, right int) bool { return exports[left].Name() < exports[right].Name() })
 	for _, exported := range exports {
-		if kept[exported.Name] || types.GetTypeOnlyAliasDeclaration(exported) != nil {
+		if kept[exported.Name()] || types.GetTypeOnlyAliasDeclaration(exported) != nil {
 			continue
 		}
 		target := exported
-		if target.Flags&ast.SymbolFlagsAlias != 0 {
+		if target.Flags()&ast.SymbolFlagsAlias != 0 {
 			target = types.GetAliasedSymbol(target)
 		}
-		if target.Flags&ast.SymbolFlagsValue == 0 || len(target.Declarations) == 0 {
+		if target.Flags()&ast.SymbolFlagsValue == 0 || len(target.Declarations()) == 0 {
 			continue
 		}
-		declaration := target.Declarations[0]
-		if target.ValueDeclaration != nil {
-			declaration = target.ValueDeclaration
+		declaration := target.Declarations()[0]
+		if target.ValueDeclaration() != nil {
+			declaration = target.ValueDeclaration()
 		}
 		kind := "a " + declaration.Kind.String()
 		switch declaration.Kind {
@@ -199,7 +199,7 @@ func refuseDroppedExports(program *load.Program, lowered *ir.Program) error {
 			program.FileName(source),
 			line+1,
 			column+1,
-			exported.Name,
+			exported.Name(),
 			kind,
 		)
 	}
@@ -308,16 +308,16 @@ func BuildWith(entry, output string, options Options) error {
 			continue
 		}
 		target := exported
-		if target.Flags&ast.SymbolFlagsAlias != 0 {
+		if target.Flags()&ast.SymbolFlagsAlias != 0 {
 			target = types.GetAliasedSymbol(target)
 		}
-		for _, declaration := range target.Declarations {
-			if exported.Name == "handle" {
+		for _, declaration := range target.Declarations() {
+			if exported.Name() == "handle" {
 				asyncHandle = ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAsync)
 			}
 			if declaration.Kind == ast.KindFunctionDeclaration && len(declaration.TypeParameters()) != 0 {
 				if genericExport == "" {
-					genericExport = exported.Name
+					genericExport = exported.Name()
 				}
 			}
 		}

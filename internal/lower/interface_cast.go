@@ -26,7 +26,7 @@ const checkedFieldAliasNotScalar = "a checked field alias whose field isn't a sc
 // whose representation isn't a plain scalar. Empty means the alias needs none.
 func checkedFieldAliasGap(access *ast.PropertyAccessExpression, field *ast.Symbol, scalar bool) string {
 	switch {
-	case field.Flags&ast.SymbolFlagsOptional != 0 || access.QuestionDotToken != nil:
+	case field.Flags()&ast.SymbolFlagsOptional != 0 || access.QuestionDotToken != nil:
 		return "a checked field alias of an optional field or through ?."
 	case accessorSymbol(field):
 		return checkedFieldAliasAccessor

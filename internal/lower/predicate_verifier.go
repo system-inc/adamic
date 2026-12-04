@@ -341,7 +341,7 @@ func (verifier *predicateVerifier) expression(
 		}
 		symbol := verifier.lowering.symbol(call.Expression)
 		if symbol != nil {
-			for _, declaration := range symbol.Declarations {
+			for _, declaration := range symbol.Declarations() {
 				if values, ok := verifier.summaries[declaration]; ok {
 					// This summary partitions the helper's predicate parameter,
 					// not an arbitrary argument with the same caller symbol.
@@ -378,7 +378,7 @@ func (verifier *predicateVerifier) constant(node *ast.Node) bool {
 	case ast.KindPropertyAccessExpression:
 		symbol := verifier.lowering.checker.GetSymbolAtLocation(bare)
 		return symbol != nil &&
-			(symbol.Flags&ast.SymbolFlagsEnumMember != 0 || verifier.lowering.checker.IsReadonlySymbol(symbol))
+			(symbol.Flags()&ast.SymbolFlagsEnumMember != 0 || verifier.lowering.checker.IsReadonlySymbol(symbol))
 	}
 	return false
 }
@@ -536,10 +536,10 @@ func (verifier *predicateVerifier) neverCall(node *ast.Node, visiting map[*ast.N
 		return false
 	}
 	symbol := verifier.lowering.symbol(callee)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return false
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if declaration.Kind != ast.KindFunctionDeclaration || declaration.Body() == nil || visiting[declaration] {
 		return false
 	}

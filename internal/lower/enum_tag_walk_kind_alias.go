@@ -33,10 +33,10 @@ func (walk *enumTagWalk) kindAliasField(statement *ast.Node) string {
 		return ""
 	}
 	symbol := walk.lowering.symbol(name)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return ""
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	list := declaration.Parent
 	if declaration.Kind != ast.KindVariableDeclaration ||
 		list == nil ||

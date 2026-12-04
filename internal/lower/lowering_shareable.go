@@ -80,7 +80,7 @@ func (lowering *lowering) shareableWith(
 			// Mapped collection APIs can still expose mutable Map/Set methods. They
 			// must not turn into empty immutable records when methods are omitted.
 			for _, property := range lowering.checker.GetPropertiesOfType(current) {
-				for _, declaration := range property.Declarations {
+				for _, declaration := range property.Declarations() {
 					parent := declaration.Parent
 					if parent == nil ||
 						parent.Kind != ast.KindInterfaceDeclaration ||
@@ -96,7 +96,7 @@ func (lowering *lowering) shareableWith(
 				}
 			}
 			if symbol := current.Symbol(); symbol != nil {
-				for _, declaration := range symbol.Declarations {
+				for _, declaration := range symbol.Declarations() {
 					if ast.GetSourceFileOfNode(declaration).IsDeclarationFile &&
 						current.ObjectFlags()&checker.ObjectFlagsMapped == 0 {
 						return name + " has a type the compiler cannot see the whole of"
@@ -105,32 +105,32 @@ func (lowering *lowering) shareableWith(
 			}
 			for _, field := range finder.fields(current) {
 				if !lowering.checker.IsReadonlySymbol(field) {
-					return name + "." + field.Name + " is a mutable field"
+					return name + "." + field.Name() + " is a mutable field"
 				}
-				child(lowering.checker.GetTypeOfSymbol(field), "."+field.Name)
+				child(lowering.checker.GetTypeOfSymbol(field), "."+field.Name())
 			}
 
 			// A readonly interface or base class may hide a subtype's extra fields.
 			// Reuse cycleFinder's shapes and use graph; do not add another type walker.
 			visible := map[string]bool{}
 			for _, field := range finder.fields(current) {
-				visible[field.Name] = true
+				visible[field.Name()] = true
 			}
 			for _, shape := range shapes {
 				if shape == current || !lowering.checker.IsTypeAssignableTo(lowering.relatedShape(shape), current) {
 					continue
 				}
-				class := shape.Symbol() != nil && shape.Symbol().Flags&ast.SymbolFlagsClass != 0
+				class := shape.Symbol() != nil && shape.Symbol().Flags()&ast.SymbolFlagsClass != 0
 				for _, field := range finder.fields(shape) {
-					if visible[field.Name] && !class {
+					if visible[field.Name()] && !class {
 						continue
 					}
-					fieldPath := name + "." + field.Name
+					fieldPath := name + "." + field.Name()
 					if !lowering.checker.IsReadonlySymbol(field) {
 						return fieldPath + " is a mutable field hidden by " + lowering.checker.TypeToString(current)
 					}
 					held := lowering.checker.GetTypeOfSymbol(field)
-					child(held, "."+field.Name)
+					child(held, "."+field.Name())
 					beforeTypes, beforeShapes := len(finder.seen), len(finder.shapes)
 					finder.use(held, where)
 					types = append(types, finder.seen[beforeTypes:]...)

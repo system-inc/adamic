@@ -180,8 +180,8 @@ var kindHelperMutations = []kindHelperMutation{
 	{
 		"DuplicateCase",
 		"internal/lower/kind_set_body.go",
-		"if checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, held, kind) {",
-		"if false && checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, held, kind) {",
+		"if checker.CheckerIsTypeIdenticalTo(setBody.lowering.checker, held, kind) {",
+		"if false && checker.CheckerIsTypeIdenticalTo(setBody.lowering.checker, held, kind) {",
 		"TestKindHelperFallbacksRejectWholeBody/h05",
 		"kind-helper fallback h05",
 		[]string{},

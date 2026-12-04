@@ -90,11 +90,12 @@ func optionalProgram(paths []string, overlay map[string]string) (*compiler.Progr
 		fileSystem.CaseSensitivity(),
 	)
 	host := compiler.NewCachedFSCompilerHost(fileSystem, bundled.LibPath(), nil, nil, nil)
-	program := compiler.NewProgram(
+	program, newProgramError := compiler.NewProgram(
+		context.Background(),
 		compiler.ProgramOptions{Config: configuration, Host: host, SingleThreaded: core.TSTrue},
 	)
-	if program == nil {
-		return nil, nil, errors.New("building optional-property declaration resolver")
+	if newProgramError != nil {
+		return nil, nil, fmt.Errorf("building optional-property declaration resolver: %w", newProgramError)
 	}
 	return program, owned, nil
 }
@@ -200,13 +201,13 @@ func optionalAdaptations(paths []string, overlay map[string]string, before error
 				}
 				source := typeChecker.GetTypeAtLocation(expression)
 				for _, property := range properties {
-					actual := typeChecker.GetPropertyOfType(source, property.Name)
+					actual := typeChecker.GetPropertyOfType(source, property.Name())
 					if actual == nil {
 						continue
 					}
 					value := typeChecker.GetTypeOfSymbolAtLocation(actual, expression)
-					if len(actual.Declarations) == 1 {
-						declaration := actual.Declarations[0]
+					if len(actual.Declarations()) == 1 {
+						declaration := actual.Declarations()[0]
 						if declaration.Kind == ast.KindPropertyAssignment &&
 							unprovenIndexRead(typeChecker, declaration.AsPropertyAssignment().Initializer) {
 							continue
@@ -214,11 +215,11 @@ func optionalAdaptations(paths []string, overlay map[string]string, before error
 					}
 					// An optional source property without an explicit undefined union does not supply
 					// evidence of a present-undefined write. Its read type includes absent/missing too.
-					if actual.Flags&ast.SymbolFlagsOptional != 0 {
-						if len(actual.Declarations) != 1 || actual.Declarations[0].Type() == nil {
+					if actual.Flags()&ast.SymbolFlagsOptional != 0 {
+						if len(actual.Declarations()) != 1 || actual.Declarations()[0].Type() == nil {
 							continue
 						}
-						value = typeChecker.GetTypeFromTypeNode(actual.Declarations[0].Type())
+						value = typeChecker.GetTypeFromTypeNode(actual.Declarations()[0].Type())
 					}
 					for _, declaration := range selectOptional(typeChecker, property, value, owned) {
 						selected[declaration] = true
@@ -298,7 +299,7 @@ func selectOptional(
 	value *checker.Type,
 	owned map[string]bool,
 ) []*ast.Node {
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsOptional == 0 || len(symbol.Declarations) == 0 || value == nil {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsOptional == 0 || len(symbol.Declarations()) == 0 || value == nil {
 		return nil
 	}
 	parts := []*checker.Type{value}
@@ -316,7 +317,7 @@ func selectOptional(
 	}
 	// Resolve every declaration of a merged symbol. Never rewrite external libraries,
 	// required properties, live methods/accessors, inferred slots, or a narrower generic contract.
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind != ast.KindPropertySignature &&
 			declaration.Kind != ast.KindPropertyDeclaration &&
 			declaration.Kind != ast.KindMethodSignature {
@@ -329,7 +330,7 @@ func selectOptional(
 		}
 		var target *checker.Type
 		if declaration.Kind == ast.KindMethodSignature {
-			if len(symbol.Declarations) != 1 {
+			if len(symbol.Declarations()) != 1 {
 				return nil
 			}
 			target = typeChecker.GetTypeOfSymbolAtLocation(symbol, declaration)
@@ -360,7 +361,7 @@ func selectOptional(
 			}
 		}
 	}
-	return symbol.Declarations
+	return symbol.Declarations()
 }
 
 func hasIndexRead(node *ast.Node) bool {

@@ -61,17 +61,17 @@ func (lowering *lowering) optionalMethodSignature(node *ast.Node) *checker.Signa
 		return nil
 	}
 	method := lowering.checker.GetSymbolAtLocation(call.Expression)
-	if method == nil || method.Flags&ast.SymbolFlagsOptional == 0 || len(method.Declarations) == 0 {
+	if method == nil || method.Flags()&ast.SymbolFlagsOptional == 0 || len(method.Declarations()) == 0 {
 		return nil
 	}
-	for _, declaration := range method.Declarations {
+	for _, declaration := range method.Declarations() {
 		if (declaration.Kind != ast.KindMethodSignature && declaration.Kind != ast.KindPropertySignature) ||
 			!ast.HasQuestionToken(declaration) ||
 			load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 			return nil
 		}
 	}
-	if len(method.Declarations) > 1 &&
+	if len(method.Declarations()) > 1 &&
 		lowering.unionFieldStorageDiffers(
 			lowering.checker.GetTypeAtLocation(receiver),
 			call.Expression.Name().Text(),
@@ -107,7 +107,7 @@ func (lowering *lowering) optionalValueSignature(node *ast.Node) *checker.Signat
 		return nil
 	}
 	symbol := lowering.symbol(call.Expression)
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 || len(symbol.Declarations) == 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsVariable == 0 || len(symbol.Declarations()) == 0 {
 		return nil
 	}
 	declared := lowering.checker.GetTypeAtLocation(call.Expression)
