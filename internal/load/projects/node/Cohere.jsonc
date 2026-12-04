@@ -111,5 +111,10 @@
                 "nexus/import-require-node-namespace": "off",
             },
         },
+        {
+            "files": ["../../../../bench/holdout/**/*.a"],
+            "reason": "bench/holdout is Adamic's fixed measurement set: three Benchmarks Game programs written once in Adamic and timed against their Node runs, held byte for byte so a measurement compares like with like across commits. A style or correctness rewrite would change what is measured, so their lint is Adamic's own rules alone, through rulesFrom, while the type check and format still run (Adamic's ruling, Dec 3, #h2c34ad; cohere #xm60qr6).",
+            "rulesFrom": ["cohere:adamic"],
+        },
     ],
 }
