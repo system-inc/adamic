@@ -5,7 +5,7 @@
     "visit": "visit",
     "oracle": "oracleNoVarDeclarations",
     "upstreamPackage": "core",
-    "upstreamTest": "TestNoVariable",
+    "upstreamTest": "TestNoVarDeclarations",
     "factory": "create",
     "class": "Rule",
     "parent": true

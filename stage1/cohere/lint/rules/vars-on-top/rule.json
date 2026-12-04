@@ -5,7 +5,7 @@
     "node": true,
     "oracle": "oracleVarDeclarationsOnTop",
     "upstreamPackage": "core",
-    "upstreamTest": "TestVariablesOnTop",
+    "upstreamTest": "TestVarDeclarationsOnTop",
     "factory": "create",
     "class": "Rule",
     "parent": true
