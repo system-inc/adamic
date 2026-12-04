@@ -1053,19 +1053,55 @@ func TestEveryVerbButBuildKeysItsTests(test *testing.T) {
 	}
 }
 
+// The package TestGoBuildKeysTheFilesABuildConstraintLeavesOut keys: main.go, the one file a build compiles, beside a
+// Go file, a test file and an assembly file a build constraint leaves out. The test writes them into a module of its
+// own, so the tree holds no Go file that no build compiles.
+const constrainedMainSource = "// The one file of the package a build compiles.\npackage main\n\nfunc main() {}\n"
+
+const constrainedNeverSource = "//go:build never\n\n" +
+	"// Compiled only under a tag no build sets: its constraint is what an edit would change.\n" +
+	"package main\n\nconst never = true\n"
+
+const constrainedNeverTestSource = "//go:build never\n\n" +
+	"// A test file under a tag no build sets.\n" +
+	"package main\n\nimport \"testing\"\n\nfunc TestNever(t *testing.T) {}\n"
+
+const constrainedNeverAssemblySource = "//go:build never\n\n" +
+	"// Assembled only under a tag no build sets, as ignored_never.go is compiled: its constraint is what an edit\n" +
+	"// would change (#ntrv3zb).\n"
+
 // A file a build constraint leaves out is keyed, since editing the constraint compiles it in and moves no file the
-// build lists (#kp7mx3z): a build of testdata/ignored keys ignored_never.go, and never ignored_never_test.go, which no
+// build lists (#kp7mx3z): a build of the package keys ignored_never.go, and never ignored_never_test.go, which no
 // build compiles. go test -c of the package keys that test file too, though go lists no test variant of a package whose
-// every test file is left out. Mutants, each caught: IgnoredGoFiles left out of the key; a build keying an ignored
-// _test.go; a test verb keeping an ignored _test.go only in a package whose import path names a test variant, as first
-// written.
+// every test file is left out. The package is written into the test's own module and keyed there, by the keyInputs
+// GoInputs runs. Mutants, each caught: IgnoredGoFiles left out of the key; a build keying an ignored _test.go; a test
+// verb keeping an ignored _test.go only in a package whose import path names a test variant, as first written.
 func TestGoBuildKeysTheFilesABuildConstraintLeavesOut(test *testing.T) {
 	test.Parallel()
-	root := repositoryRootForTest(test)
-	directory := "internal/buildcache/testdata/ignored"
-	built, goInputsError := GoInputs("ignored", "./"+directory, nil, nil)
-	if goInputsError != nil {
-		test.Fatal(goInputsError)
+	root, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
+	}
+	directory := "ignored"
+	for name, content := range map[string]string{
+		"go.mod":                             "module example.com/ignored\n\ngo 1.21\n",
+		directory + "/main.go":               constrainedMainSource,
+		directory + "/ignored_never.go":      constrainedNeverSource,
+		directory + "/ignored_never_test.go": constrainedNeverTestSource,
+		directory + "/ignored_never.s":       constrainedNeverAssemblySource,
+	} {
+		write(test, root, name, content)
+	}
+	// The module is its own, so no workspace of the process's environment reaches it.
+	environment := []string{"GOWORK=off"}
+	built, builtError := goRequest{
+		verb:        "build",
+		output:      "ignored",
+		pkg:         "./" + directory,
+		environment: environment,
+	}.keyInputs(root, overlayKey{})
+	if builtError != nil {
+		test.Fatal(builtError)
 	}
 	ignoredFile, ignoredTest := slices.Contains(
 		built.Files,
@@ -1087,10 +1123,12 @@ func TestGoBuildKeysTheFilesABuildConstraintLeavesOut(test *testing.T) {
 			built.Files,
 		)
 	}
-	tested, keyInputsError := goRequest{verb: "test -c", output: "ignored.test", pkg: "./" + directory}.keyInputs(
-		root,
-		overlayKey{},
-	)
+	tested, keyInputsError := goRequest{
+		verb:        "test -c",
+		output:      "ignored.test",
+		pkg:         "./" + directory,
+		environment: environment,
+	}.keyInputs(root, overlayKey{})
 	if keyInputsError != nil {
 		test.Fatal(keyInputsError)
 	}
