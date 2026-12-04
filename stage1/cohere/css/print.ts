@@ -7,8 +7,8 @@ import { quote } from '../selector/nodes.ts';
 import { adjustStrings, printString } from '../cssstrings/strings.ts';
 import { adjustNumbers } from '../cssnumbers/numbers.ts';
 import { Documents } from './print_doc.ts';
+import { Node } from './node.ts';
 import {
-    Node,
     Path,
     lower,
     maybeLower,

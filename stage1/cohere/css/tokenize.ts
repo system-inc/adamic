@@ -1,24 +1,8 @@
 // Cohere's port of postcss 8.5.16 lib/tokenize.js.
 import { panic } from 'adamic';
 import type { Input } from './input.ts';
+import { Token } from './token.ts';
 
-export class Token {
-    readonly kind: string;
-    readonly value: string;
-    readonly start: number;
-    readonly end: number;
-    readonly inline: boolean;
-    constructor(kind: string, value: string, start: number, end = -1, inline = false) {
-        this.kind = kind;
-        this.value = value;
-        this.start = start;
-        this.end = end;
-        this.inline = inline;
-    }
-    endOrStart(): number {
-        return this.end > 0 ? this.end : this.start;
-    }
-}
 function space(code: number): boolean {
     return code === 32 || code === 10 || code === 9 || code === 13 || code === 12;
 }

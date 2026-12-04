@@ -1,7 +1,8 @@
 import { panic, utf8Length } from 'adamic';
 import type { Tree } from './tree.ts';
 import { ByteView } from './byte_view.ts';
-import type { Input, Position } from './input.ts';
+import type { Input } from './input.ts';
+import type { Position } from './position.ts';
 import type { CssNode } from './nodes.ts';
 import type { SelectorNode } from '../selector/nodes.ts';
 import type { MediaNode } from '../mediaquery/nodes.ts';

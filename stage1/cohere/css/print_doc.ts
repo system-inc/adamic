@@ -1,73 +1,7 @@
 // The CSS-used subset of cohere's document IR and printer. Links are arena handles.
 import { panic } from 'adamic';
 import { repeatText } from './convert.ts';
-import { wideStarts, wideEnds, emojiPatternSource, narrowEmojiPatternSource } from './print_width_data.ts';
-const emojis = new RegExp(emojiPatternSource, 'gu');
-const narrow = new RegExp(narrowEmojiPatternSource, 'u');
-export function stringWidth(text: string): number {
-    let ascii = true;
-    for(let i = 0; i < text.length; i++) {
-        const c = text.charCodeAt(i);
-        if(c < 0x20 || c > 0x7f) {
-            ascii = false;
-            break;
-        }
-    }
-    if(ascii) return text.length;
-    let mapped = '';
-    for(let i = 0; i < text.length; i++) {
-        const c = text.charCodeAt(i);
-        mapped += String.fromCodePoint(c >= 0xd800 && c <= 0xdfff ? 0x100000 + c - 0xd800 : c);
-    }
-    let width = 0;
-    let rest = '';
-    let start = 0;
-    emojis.lastIndex = 0;
-    let match = emojis.exec(mapped);
-    while(match !== null) {
-        const text = match[0] ?? '';
-        width += narrow.test(text) ? 1 : 2;
-        rest += mapped.slice(start, match.index);
-        start = match.index + text.length;
-        match = emojis.exec(mapped);
-    }
-    rest += mapped.slice(start);
-    let decoded = '';
-    for(const c of rest) {
-        const n = c.codePointAt(0) ?? 0;
-        decoded += String.fromCharCode(n >= 0x100000 && n <= 0x1007ff ? n - 0x100000 + 0xd800 : n);
-    }
-    for(const c of decoded) {
-        const n = c.codePointAt(0) ?? 0;
-        if(n <= 31 || (n >= 127 && n <= 159) || (n >= 0x300 && n <= 0x36f) || (n >= 0xfe00 && n <= 0xfe0f)) continue;
-        let lo = 0;
-        let hi = wideEnds.length;
-        while(lo < hi) {
-            const mid = Math.floor((lo + hi) / 2);
-            if((wideEnds[mid] ?? 0) < n) lo = mid + 1;
-            else hi = mid;
-        }
-        width += lo < wideEnds.length && (wideStarts[lo] ?? 0) <= n ? 2 : 1;
-    }
-    return width;
-}
-export class DocNode {
-    readonly kind: string;
-    readonly parts: number[];
-    readonly text: string;
-    broken: boolean;
-    private cachedWidth = -1;
-    constructor(kind: string, parts: number[], text = '', broken = false) {
-        this.kind = kind;
-        this.parts = parts;
-        this.text = text;
-        this.broken = broken;
-    }
-    width(): number {
-        if(this.cachedWidth < 0) this.cachedWidth = stringWidth(this.text);
-        return this.cachedWidth;
-    }
-}
+import { DocNode } from './doc_node.ts';
 type CommandType = { readonly doc: number; readonly indent: number; readonly flat: boolean; readonly offset: number };
 function command(doc: number, indent: number, flat: boolean, offset = 0): CommandType {
     return { doc, indent, flat, offset };
@@ -153,7 +87,7 @@ export class Documents {
             if(this.propagate(p)) broken = true;
         }
         if(n.kind === 'group') {
-            n.broken = n.broken || broken;
+            n.broken ||= broken;
             return n.broken;
         }
         return broken;
@@ -161,10 +95,12 @@ export class Documents {
     fits(
         next: CommandType,
         rest: readonly CommandType[],
-        remaining: number,
-        suffix: boolean,
+        available: number,
+        suffixPending: boolean,
         mustFlat: boolean,
     ): boolean {
+        let remaining = available;
+        let suffix = suffixPending;
         const stack: CommandType[] = [next];
         let ri = rest.length;
         let pending = false;
@@ -239,10 +175,9 @@ export class Documents {
                 stack.push(command(n.parts[0] ?? 0, c.indent, flat));
             }
             else if(n.kind === 'fill') {
-                const offset = c.offset;
-                const length = n.parts.length - offset;
+                const length = n.parts.length - c.offset;
                 if(length > 0) {
-                    const content = n.parts[offset] ?? 0;
+                    const content = n.parts[c.offset] ?? 0;
                     const fits = this.fits(
                         command(content, c.indent, true),
                         emptyCommands(),
@@ -251,7 +186,7 @@ export class Documents {
                         true,
                     );
                     if(length > 2) {
-                        const both = this.concat([content, n.parts[offset + 1] ?? 0, n.parts[offset + 2] ?? 0]);
+                        const both = this.concat([content, n.parts[c.offset + 1] ?? 0, n.parts[c.offset + 2] ?? 0]);
                         const all = this.fits(
                             command(both, c.indent, true),
                             emptyCommands(),
@@ -259,12 +194,12 @@ export class Documents {
                             suffix.length > 0,
                             true,
                         );
-                        stack.push(command(c.doc, c.indent, c.flat, offset + 2));
-                        stack.push(command(n.parts[offset + 1] ?? 0, c.indent, all));
+                        stack.push(command(c.doc, c.indent, c.flat, c.offset + 2));
+                        stack.push(command(n.parts[c.offset + 1] ?? 0, c.indent, all));
                         stack.push(command(content, c.indent, fits));
                     }
                     else {
-                        if(length === 2) stack.push(command(n.parts[offset + 1] ?? 0, c.indent, fits));
+                        if(length === 2) stack.push(command(n.parts[c.offset + 1] ?? 0, c.indent, fits));
                         stack.push(command(content, c.indent, fits));
                     }
                 }

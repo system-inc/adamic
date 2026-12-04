@@ -1,50 +1,7 @@
 // CSS printer predicates and path reads from cohere/utilities.go and print_helpers.go.
-import type { Tree, ObjectNode } from './tree.ts';
+import type { Tree } from './tree.ts';
 import type { ByteView } from './byte_view.ts';
-export class Node {
-    readonly tree: Tree;
-    readonly index: number;
-    constructor(tree: Tree, index: number) {
-        this.tree = tree;
-        this.index = index;
-    }
-    data(): ObjectNode {
-        return this.tree.maybe(this.index);
-    }
-    type(): string {
-        return this.data().type();
-    }
-    string(key: string): string {
-        return this.data().string(key);
-    }
-    has(key: string): boolean {
-        return this.data().keys.includes(key);
-    }
-    child(key: string): Node {
-        return new Node(this.tree, this.data().object(key));
-    }
-    list(key: string): number[] {
-        return this.data().list(key);
-    }
-    truth(key: string): boolean {
-        const n = this.data();
-        return (
-            n.booleans.get(key) || n.string(key) !== '' || n.objects.has(key) || n.lists.has(key) || n.number(key) !== 0
-        );
-    }
-    raw(key: string): string {
-        return this.child('raws').string(key);
-    }
-    start(): number {
-        return this.child('source').data().number('startOffset');
-    }
-    end(): number {
-        return this.child('source').data().number('endOffset');
-    }
-    line(): number {
-        return this.child('source').child('start').data().number('line');
-    }
-}
+import { Node } from './node.ts';
 export class Path {
     readonly tree: Tree;
     readonly nodes: number[];
@@ -208,33 +165,32 @@ export function precedeSoft(path: Path): boolean {
         path.key(2) === 'value'
     );
 }
-export function hasNewline(view: ByteView, offset: number, backwards: boolean): boolean {
-    return hasNewlineAt(view.text, view.prefixLength(offset), backwards);
-}
-function hasNewlineAt(text: string, index: number, backwards: boolean): boolean {
-    if(backwards) index--;
+function hasNewlineAt(text: string, start: number, backwards: boolean): boolean {
+    let index = backwards ? start - 1 : start;
     while(index >= 0 && index < text.length && (text[index] === ' ' || text[index] === '\t'))
         index += backwards ? -1 : 1;
     return /[\n\r\u2028\u2029]/.test(text.slice(index, index + 1));
 }
+export function hasNewline(view: ByteView, offset: number, backwards: boolean): boolean {
+    return hasNewlineAt(view.text, view.prefixLength(offset), backwards);
+}
 export function nextEmpty(view: ByteView, offset: number): boolean {
-    const text = view.text;
     let index = view.prefixLength(offset);
     let old = -1;
     while(old !== index) {
         old = index;
-        while(index < text.length && ',; \t'.includes(text[index] ?? '')) index++;
-        if(text.slice(index, index + 2) === '/*') {
-            const end = text.indexOf('*/', index + 2);
+        while(index < view.text.length && ',; \t'.includes(view.text[index] ?? '')) index++;
+        if(view.text.slice(index, index + 2) === '/*') {
+            const end = view.text.indexOf('*/', index + 2);
             if(end >= 0) index = end + 2;
         }
-        while(index < text.length && ' \t'.includes(text[index] ?? '')) index++;
+        while(index < view.text.length && ' \t'.includes(view.text[index] ?? '')) index++;
     }
-    if(text.slice(index, index + 2) === '//') {
-        while(index < text.length && text[index] !== '\n' && text[index] !== '\r') index++;
+    if(view.text.slice(index, index + 2) === '//') {
+        while(index < view.text.length && view.text[index] !== '\n' && view.text[index] !== '\r') index++;
     }
-    if(text.slice(index, index + 2) === '\r\n') index += 2;
-    else if(/[\n\r\u2028\u2029]/.test(text.slice(index, index + 1))) index++;
+    if(view.text.slice(index, index + 2) === '\r\n') index += 2;
+    else if(/[\n\r\u2028\u2029]/.test(view.text.slice(index, index + 1))) index++;
     else return false;
-    return hasNewlineAt(text, index, false);
+    return hasNewlineAt(view.text, index, false);
 }
