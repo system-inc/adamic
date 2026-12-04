@@ -24,7 +24,7 @@ var rangeTableArray = regexp.MustCompile(`(?s)export const (\w+): readonly numbe
 // width family each read their own tables through it, so their recordings keep their edges by one rule.
 func RangeEdges(test *testing.T, root string, ranges [][2]rune, tables []RangeTable) []rune {
 	test.Helper()
-	ranges = append([][2]rune{}, ranges...)
+	edgeRanges := append([][2]rune{}, ranges...)
 	for _, table := range tables {
 		source, readError := os.ReadFile(filepath.Join(root, "stage1/cohere/markdown_blocks", table.File))
 		if readError != nil {
@@ -50,7 +50,7 @@ func RangeEdges(test *testing.T, root string, ranges [][2]rune, tables []RangeTa
 				test.Fatalf("%s's %s holds %d bounds, which pair into no ranges", table.File, match[1], len(bounds))
 			}
 			for index := 0; index < len(bounds); index += 2 {
-				ranges = append(ranges, [2]rune{bounds[index], bounds[index+1]})
+				edgeRanges = append(edgeRanges, [2]rune{bounds[index], bounds[index+1]})
 			}
 		}
 		if found == 0 {
@@ -58,7 +58,7 @@ func RangeEdges(test *testing.T, root string, ranges [][2]rune, tables []RangeTa
 		}
 	}
 	kept := map[rune]bool{}
-	for _, edge := range ranges {
+	for _, edge := range edgeRanges {
 		for _, code := range []rune{edge[0] - 1, edge[0], edge[1], edge[1] + 1} {
 			if code >= 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) {
 				kept[code] = true

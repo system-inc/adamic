@@ -61,10 +61,10 @@ func textSplittingGroups(test *testing.T, root string) (every, recorded []textSp
 	}
 	// The ranges splitText treats alike are textClasses.ts' classes (CJK, variation selectors, punctuation, Hangul and
 	// space separators, generated from cohere's pinned classes_table.go and held to it by
-	// TestMarkdownTextSplitting_Setup), the Basic Multilingual Plane, where splitText's UTF-16 indexes step by one unit,
-	// the planes above it, where they step by two, and the surrogates, which are no scalars. A range moved by a scalar
-	// at either end still changes a recorded answer. A scalar's class changed inside a range, with no edge moved, is
-	// left to the corpus and the sequences.
+	// TestMarkdownTextSplitting_Setup), the Basic Multilingual Plane, where splitText's UTF-16 indexes step by one
+	// unit, the planes above it, where they step by two, and the surrogates, which are no scalars. A range moved by a
+	// scalar at either end still changes a recorded answer. A scalar's class changed inside a range, with no edge
+	// moved, is left to the corpus and the sequences.
 	edges := textSplittingGroup{name: "the scalars at the text classes' range edges"}
 	for _, code := range oracles.RangeEdges(
 		test,

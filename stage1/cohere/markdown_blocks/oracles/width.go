@@ -37,10 +37,10 @@ func grainWidthGroups(test *testing.T, root string) ([]grainWidthGroup, int) {
 	}
 	// The ranges StringWidth treats alike are wideRanges in widthTables.ts and the emoji matchers' rune classes in
 	// widthRuneRanges.ts, both generated from cohere's pinned string_width_generated.go (TestMarkdownUnicodeWidths_011
-	// holds them to it), and the zero-width ranges StringWidth names in its code. The fork's width of every scalar, about
-	// 1.1 million answers, can't be recorded under the 1 MB a public repository takes, so the scalars kept are the ones a
-	// range moved by a scalar at either end changes the width of. A scalar's width changed inside a range, with no edge
-	// moved, is left to the corpus and the sequences.
+	// holds them to it), and the zero-width ranges StringWidth names in its code. The fork's width of every scalar,
+	// about 1.1 million answers, can't be recorded under the 1 MB a public repository takes, so the scalars kept are
+	// the ones a range moved by a scalar at either end changes the width of. A scalar's width changed inside a range,
+	// with no edge moved, is left to the corpus and the sequences.
 	edges := grainWidthGroup{name: "the scalars at the width tables' range edges"}
 	for _, code := range RangeEdges(
 		test,

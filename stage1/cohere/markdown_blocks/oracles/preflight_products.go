@@ -175,6 +175,9 @@ func preflightGo(budget *preflightProductBudget, directory string, arguments ...
 	defer func() { budget.groups.Delete(processId) }()
 	return child_guard.CombinedOutput(
 		command,
-		child_guard.Options{Unbounded: true, Started: func(pid int) { processId = pid; budget.groups.Store(pid, true) }},
+		child_guard.Options{
+			Unbounded: true,
+			Started:   func(pid int) { processId = pid; budget.groups.Store(pid, true) },
+		},
 	)
 }

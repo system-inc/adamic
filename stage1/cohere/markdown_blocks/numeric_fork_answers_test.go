@@ -67,7 +67,7 @@ const numericForkSequenceLength = 3
 // numericForkCorpusFamilies are the families of the corpus's documents, the frozen audit document and each generator's
 // prefix, and the first document of each is asked of the fork. Its answers turn on the document's units and lines,
 // never on the Markdown they spell, so one document stands for its family. The frozen document is the small prose
-// one: GAPS.md's events alone would be 754 KB. A document's family is the longest of these its name starts with.
+// one: `GAPS.md`'s events alone would be 754 KB. A document's family is the longest of these its name starts with.
 var numericForkCorpusFamilies = []string{
 	"stage1/cohere/markdown_blocks/gaps/7_postfix_property.mutant.md",
 	"generated/list/",

@@ -24,7 +24,7 @@ import (
 var blockForkFamily = regexp.MustCompile(`^generated/(?:[a-z][a-z-]*/)*`)
 
 // blockForkDocumentLimit is the size a representative's text stays under, in bytes. The fork's answers run to about 60
-// times a document on the path question, so the frozen GAPS.md, 63 KB, answers 3.7 MB alone.
+// times a document on the path question, so the frozen `GAPS.md`, 63 KB, answers 3.7 MB alone.
 const blockForkDocumentLimit = 1024
 
 // blockForkCut is the names of the documents of corpus, blockCorpus("whitespace") and its files, the fork's
@@ -70,21 +70,22 @@ func auditNames(inputs []auditInput) []string {
 func blockForkSegments(test *testing.T, stream []byte, count int) []string {
 	test.Helper()
 	var segments []string
-	for len(stream) > 0 {
+	unread := stream
+	for len(unread) > 0 {
 		length := 0
 		for {
-			end := bytes.IndexByte(stream[length:], '\n')
+			end := bytes.IndexByte(unread[length:], '\n')
 			if end < 0 {
 				test.Fatalf("Go's transport holds rows after its F row %d", len(segments))
 			}
-			row := stream[length : length+end+1]
+			row := unread[length : length+end+1]
 			length += end + 1
 			if string(row) == "F\n" {
 				break
 			}
 		}
-		segments = append(segments, string(stream[:length]))
-		stream = stream[length:]
+		segments = append(segments, string(unread[:length]))
+		unread = unread[length:]
 	}
 	if len(segments) != count {
 		test.Fatalf("Go's transport holds %d cases for %d inputs", len(segments), count)

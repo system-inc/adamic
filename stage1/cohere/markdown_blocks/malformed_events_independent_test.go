@@ -37,7 +37,7 @@ const malformedEventsForkAnswers = "oracles/testdata/forkanswers/malformed_event
 const malformedEventsForkOptions = "mdast_library.mjs --error: the markdown bundle's mdast compiler on the event " +
 	"list the case names, and the message it throws"
 
-// malformedEventsForkMessages is each case's message from the fork, as GAPS.md retains it: Go's, with the token's
+// malformedEventsForkMessages is each case's message from the fork, as `GAPS.md` retains it: Go's, with the token's
 // position beside its name.
 var malformedEventsForkMessages = map[string]string{
 	"unclosed": "Cannot close document, a token (`paragraph`, 1:1-1:1) is still open",

@@ -109,7 +109,7 @@ func TestMdastIdentifierWitnesses(test *testing.T) {
 		test.Fatal(readError)
 	}
 	equal(test, "Go witness", goResult.stdout, golden)
-	// gaps/identifier_case_fork.txt is the fork's trees as GAPS.md shows them, held line by line to the recording.
+	// gaps/identifier_case_fork.txt is the fork's trees as `GAPS.md` shows them, held line by line to the recording.
 	golden, readError = os.ReadFile("gaps/identifier_case_fork.txt")
 	if readError != nil {
 		test.Fatal(readError)

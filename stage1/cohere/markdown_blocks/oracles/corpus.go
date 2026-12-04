@@ -420,7 +420,7 @@ func root(test testing.TB) string {
 // auditCorpusDocuments are this package's own Markdown files, the audit corpus's repository part, as they're named
 // under stage1/cohere/markdown_blocks. Each is read from its copy in oracles/testdata/auditcorpus, frozen at its bytes
 // in adamic f46a5cb7d3 with .txt after its name. Answers of cohere's Prettier fork are recorded once for these texts,
-// and the fork can't answer again, so the corpus doesn't follow an edit, and GAPS.md is edited whenever a gap moves:
+// and the fork can't answer again, so the corpus doesn't follow an edit, and `GAPS.md` is edited whenever a gap moves:
 // its witnesses are read from the live file by the tests that hold them, never from here. The .txt keeps the copies out
 // of every Markdown walk, the census's below and markdown_inline's among them.
 var auditCorpusDocuments = []string{
