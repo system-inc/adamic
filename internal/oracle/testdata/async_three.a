@@ -10,5 +10,5 @@ async function leaf(seed: string): Promise<string> {
     return held;
 }
 console.log('before');
-const result = await leaf(`input${1}`);
+const result = await leaf(`input1`);
 console.log(`done ${result}`);

@@ -4,7 +4,7 @@ async function fail(message: string): Promise<string> {
 }
 async function relay(message: string): Promise<string> {
     const held = `${message}!`;
-    return await fail(held);
+    return fail(held);
 }
 async function outer(message: string): Promise<void> {
     const held = `${message}?`;
@@ -12,4 +12,4 @@ async function outer(message: string): Promise<void> {
     console.log(result);
 }
 console.log('before');
-await outer(`nested${5}`);
+await outer(`nested5`);

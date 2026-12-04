@@ -1,21 +1,24 @@
-// An array read by a run-time key answers as Node's does (#ys4naww): an index below length answers
-// its element, boxed by how the array holds its slots (numbers, booleans, numbers that may be
-// undefined, and references: strings, objects, a mix, null); an index at or past length, a key that
-// isn't a canonical index, and a name no array has read undefined; length answers a number; and a
-// match array answers its own index, input and groups (array_methods.a reads inherited names). A null
-// element reads null where the array boxes its elements as a Union (a string | null, an object | null
-// | undefined); an object | null array is NotYet where it's viewed (refuse_null_object_array.a).
+/*
+ * An array read by a run-time key answers as Node's does (#ys4naww): an index below length answers
+ * its element, boxed by how the array holds its slots (numbers, booleans, numbers that may be
+ * undefined, and references: strings, objects, a mix, null); an index at or past length, a key that
+ * isn't a canonical index, and a name no array has read undefined; length answers a number; and a
+ * match array answers its own index, input and groups (array_methods.a reads inherited names). A null
+ * element reads null where the array boxes its elements as a Union (a string | null, an object | null
+ * | undefined); an object | null array is NotYet where it's viewed (refuse_null_object_array.a).
+ */
 import { propertyOf } from './hostErrors.ts';
 
 function show(label: string, value: unknown): void {
-	if (typeof value === 'string') console.log(`${label} string ${value}`);
-	else if (typeof value === 'number') console.log(`${label} number ${String(value)}`);
-	else if (typeof value === 'boolean') console.log(`${label} boolean ${value ? 'true' : 'false'}`);
-	else if (value === null) console.log(`${label} null`);
-	else if (typeof value === 'object') {
-		const name = propertyOf(value, 'name');
-		console.log(`${label} object ${typeof name === 'string' ? name : typeof name}`);
-	} else console.log(`${label} ${typeof value}`);
+    if(typeof value === 'string') console.log(`${label} string ${value}`);
+    else if(typeof value === 'number') console.log(`${label} number ${String(value)}`);
+    else if(typeof value === 'boolean') console.log(`${label} boolean ${value ? 'true' : 'false'}`);
+    else if(value === null) console.log(`${label} null`);
+    else if(typeof value === 'object') {
+        const name = propertyOf(value, 'name');
+        console.log(`${label} object ${typeof name === 'string' ? name : typeof name}`);
+    }
+    else console.log(`${label} ${typeof value}`);
 }
 
 const numbers = [1.5, 2, 3];
@@ -54,15 +57,15 @@ show('negative', propertyOf(numbers, '-1'));
 show('fraction', propertyOf(numbers, '1.5'));
 show('past the last index', propertyOf(numbers, '4294967295'));
 const match = /b(c)(x)?/.exec('abcd');
-if (match !== null) {
-	show('match 0', propertyOf(match, '0'));
-	show('match 1', propertyOf(match, '1'));
-	show('match 2', propertyOf(match, '2'));
-	show('match 3', propertyOf(match, '3'));
-	show('match length', propertyOf(match, 'length'));
-	show('match index', propertyOf(match, 'index'));
-	show('match input', propertyOf(match, 'input'));
-	show('match groups', propertyOf(match, 'groups'));
+if(match !== null) {
+    show('match 0', propertyOf(match, '0'));
+    show('match 1', propertyOf(match, '1'));
+    show('match 2', propertyOf(match, '2'));
+    show('match 3', propertyOf(match, '3'));
+    show('match length', propertyOf(match, 'length'));
+    show('match index', propertyOf(match, 'index'));
+    show('match input', propertyOf(match, 'input'));
+    show('match groups', propertyOf(match, 'groups'));
 }
 const nullableStrings: (string | null)[] = ['s', null];
 show('nullable strings 0', propertyOf(nullableStrings, '0'));

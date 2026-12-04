@@ -13,7 +13,9 @@ for(const name of ['preserve', 'react', 'react-native', 'react-jsx', 'react-jsxd
     emit++;
     jsxOptionMap.set(name.toUpperCase().toLowerCase(), emit);
 }
-const inverseJsxOptionMap: Map<string, string> = new Map(mapIterator(jsxOptionMap.entries(), ([key, value]: [string, number]) => ['' + value, key] as const));
+const inverseJsxOptionMap = new Map<string, string>(
+    mapIterator(jsxOptionMap.entries(), ([key, value]: [string, number]) => [`${value}`, key] as const),
+);
 console.log(String(inverseJsxOptionMap.size));
 for(const [emitted, name] of inverseJsxOptionMap) {
     console.log(`${emitted} ${name}`);

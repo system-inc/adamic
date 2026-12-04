@@ -3,6 +3,6 @@
 // Minimal namespace-initialization preflight stop: this Map call does not read Debug.
 const emptyMap: ReadonlyMap<never, never> = new Map<never, never>();
 namespace Debug {
-    export let isDebugging = false;
+    export const isDebugging = false;
 }
 console.log(`${emptyMap.size}:${Debug.isDebugging}`);

@@ -1,10 +1,11 @@
 // Object.assign of a caught Error through a structural view, a road that already stops.
 try {
-	throw new Error('m');
-} catch (e) {
-	if (e instanceof Error) {
-		const o: { message: string } = e;
-		const copy = Object.assign({}, o);
-		console.log(JSON.stringify(copy) ?? 'undefined');
-	}
+    throw new Error('m');
+}
+catch(e) {
+    if(e instanceof Error) {
+        const o: { message: string } = e;
+        const copy = { ...o };
+        console.log(JSON.stringify(copy) ?? 'undefined');
+    }
 }

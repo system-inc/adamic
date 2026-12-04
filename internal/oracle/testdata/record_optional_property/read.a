@@ -4,11 +4,11 @@ interface Options {
 }
 
 function show(value: Options | undefined): void {
-    console.log(value?.name ?? "missing");
+    console.log(value?.name ?? 'missing');
 }
 
 const missing: Options = {};
-missing["other"] = "entry";
+missing.other = 'entry';
 show(missing);
-show({ name: "set" });
+show({ name: 'set' });
 show(undefined);

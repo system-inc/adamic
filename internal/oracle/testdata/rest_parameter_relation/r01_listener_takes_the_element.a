@@ -1,8 +1,10 @@
 class Logger {
-	onError(seen: Error): void { console.log(`logged ${seen.message}`); }
+    onError(seen: Error): void {
+        console.log(`logged ${seen.message}`);
+    }
 }
 interface Handler {
-	onError(...args: [error: Error]): void;
+    onError: (...args: [error: Error]) => void;
 }
 const logger = new Logger();
 const handler: Handler = logger;

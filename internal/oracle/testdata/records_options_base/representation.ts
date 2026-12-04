@@ -5,5 +5,5 @@ interface Options {
     strict?: boolean;
     [option: string]: string | boolean | undefined;
 }
-const show: (options: { [option: string]: string }) => string = (options: Options) => String(options.strict);
-console.log(show({ outDir: "out" }));
+const show: (options: Record<string, string>) => string = (options: Options) => String(options.strict);
+console.log(show({ outDir: 'out' }));

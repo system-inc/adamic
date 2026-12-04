@@ -1,4 +1,6 @@
-interface H { f(x: number): number }
+interface H {
+    f: (x: number) => number;
+}
 const f = (x: number): number => x + 1;
 const first: H = { f };
 const second: H = { f };

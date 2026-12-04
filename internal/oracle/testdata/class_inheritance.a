@@ -2,8 +2,8 @@ import type { Weak } from 'adamic';
 
 let order = '';
 function mark(label: string): string {
-    order = order + label + '|';
-    return label + `${order.length}`;
+    order = `${order + label}|`;
+    return `${label}${order.length}`;
 }
 
 abstract class Root {
@@ -13,7 +13,7 @@ abstract class Root {
     }
     abstract kind(): string;
     describe(): string {
-        return 'root/' + this.kind();
+        return `root/${this.kind()}`;
     }
     number(value: number): number {
         return value + 1;
@@ -21,7 +21,7 @@ abstract class Root {
 }
 class Middle extends Root {
     readonly middleLabel = mark('middle field');
-    readonly inheritedCopy = this.rootLabel + '/copy';
+    readonly inheritedCopy = `${this.rootLabel}/copy`;
     constructor(value: number) {
         mark('before middle super');
         super(value + 1);
@@ -31,7 +31,7 @@ class Middle extends Root {
         return 'middle';
     }
     override describe(): string {
-        return super.describe() + '/middle';
+        return `${super.describe()}/middle`;
     }
     override number(value: number): number {
         return super.number(value) + 10;
@@ -49,7 +49,7 @@ class Leaf extends Middle {
         return 'leaf';
     }
     override describe(): string {
-        return super.describe() + '/leaf';
+        return `${super.describe()}/leaf`;
     }
     override number(value: number): number {
         return super.number(value) + 100;
@@ -79,16 +79,16 @@ const plain = { rootLabel: 'plain' };
 console.log(`${plain instanceof Root}`);
 
 class PrivateBase {
-    #value = `base${1}`;
+    #value = `base1`;
     baseValue(): string {
         return this.#value;
     }
 }
 class PrivateChild extends PrivateBase {
-    #value = `child${2}`;
+    #value = `child2`;
     childValue(): string {
         return this.#value;
     }
 }
 const privateChild = new PrivateChild();
-console.log(privateChild.baseValue() + '/' + privateChild.childValue());
+console.log(`${privateChild.baseValue()}/${privateChild.childValue()}`);

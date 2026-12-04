@@ -6,7 +6,7 @@ function compare(left: Item, right: Item): number {
     return copy.label.length - right.label.length;
 }
 function run(): void {
-    const items: Item[] = [{ label: `item${1}` }, { label: `longer${22}` }];
+    const items: Item[] = [{ label: `item1` }, { label: `longer22` }];
     items.sort(compare);
     console.log(`${items[0]?.label}`);
     console.log(`${items[1]?.label}`);

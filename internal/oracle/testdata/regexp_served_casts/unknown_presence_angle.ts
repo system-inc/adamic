@@ -1,4 +1,6 @@
-interface Maybe { test?: (text: string) => boolean }
+interface Maybe {
+    test?: (text: string) => boolean;
+}
 const u: unknown = /a/;
-const m = <Maybe>u;
+const m = u as Maybe;
 console.log(String(m.test === undefined));

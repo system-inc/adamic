@@ -1,7 +1,8 @@
 async function asyncContinue(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-        box: {
-            await Promise.resolve(); console.log(`async continue${i}`);
+    for(let i = 0; i < 3; i++) {
+        {
+            await Promise.resolve();
+            console.log(`async continue${i}`);
             continue;
             console.log('async missed continue');
         }

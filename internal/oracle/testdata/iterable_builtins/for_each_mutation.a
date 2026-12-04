@@ -1,16 +1,19 @@
 // A Map that gains keys inside its own forEach callback, called through a collection view
 // (#8vcnjma, wave 2): the view's forEach is the Map's own, live as Node's is, so each key the callback
 // adds before the walk reaches it is visited too.
-function visit(map: { forEach(action: (value: number, key: string) => void): void }, into: Map<string, number>): void {
-    map.forEach((value: number, key: string): void => {
+function visit(
+    map: { forEach: (action: (value: number, key: string) => void) => void },
+    into: Map<string, number>,
+): void {
+    map.forEach(function(value: number, key: string): void {
         console.log(`${key}=${String(value)}`);
-        if (into.size < 5) {
+        if(into.size < 5) {
             into.set(`${key}+`, value + 1);
         }
     });
 }
 const counts = new Map<string, number>();
-counts.set(`a${""}`, 1);
-counts.set(`b${""}`, 2);
+counts.set(`a`, 1);
+counts.set(`b`, 2);
 visit(counts, counts);
 console.log(String(counts.size));

@@ -1,6 +1,6 @@
 function syncBreak(): void {
-    for (let i = 0; i < 3; i++) {
-        box: {
+    for(let i = 0; i < 3; i++) {
+        {
             console.log(`sync break${i}`);
             break;
             console.log('sync missed break');
@@ -10,8 +10,8 @@ function syncBreak(): void {
     console.log('sync break done');
 }
 function syncContinue(): void {
-    for (let i = 0; i < 3; i++) {
-        box: {
+    for(let i = 0; i < 3; i++) {
+        {
             console.log(`sync continue${i}`);
             continue;
             console.log('sync missed continue');
@@ -21,9 +21,9 @@ function syncContinue(): void {
     console.log('sync continue done');
 }
 function syncSwitchBreak(): void {
-    for (let i = 0; i < 2; i++) {
+    for(let i = 0; i < 2; i++) {
         box: {
-            switch (i) {
+            switch(i) {
                 case 0:
                     console.log('sync switch break');
                     break box;
@@ -37,9 +37,9 @@ function syncSwitchBreak(): void {
     }
 }
 function syncOuterContinue(): void {
-    outer: for (let i = 0; i < 2; i++) {
-        box: {
-            for (let j = 0; j < 2; j++) {
+    outer: for(let i = 0; i < 2; i++) {
+        {
+            for(let j = 0; j < 2; j++) {
                 console.log(`sync outer${i}:${j}`);
                 continue outer;
             }
@@ -51,9 +51,10 @@ function syncOuterContinue(): void {
 }
 
 async function asyncBreak(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-        box: {
-            await Promise.resolve(); console.log(`async break${i}`);
+    for(let i = 0; i < 3; i++) {
+        {
+            await Promise.resolve();
+            console.log(`async break${i}`);
             break;
             console.log('async missed break');
         }
@@ -62,9 +63,10 @@ async function asyncBreak(): Promise<void> {
     console.log('async break done');
 }
 async function asyncContinue(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-        box: {
-            await Promise.resolve(); console.log(`async continue${i}`);
+    for(let i = 0; i < 3; i++) {
+        {
+            await Promise.resolve();
+            console.log(`async continue${i}`);
             continue;
             console.log('async missed continue');
         }
@@ -73,14 +75,16 @@ async function asyncContinue(): Promise<void> {
     console.log('async continue done');
 }
 async function asyncSwitchBreak(): Promise<void> {
-    for (let i = 0; i < 2; i++) {
+    for(let i = 0; i < 2; i++) {
         box: {
-            switch (i) {
+            switch(i) {
                 case 0:
-                    await Promise.resolve(); console.log('async switch break');
+                    await Promise.resolve();
+                    console.log('async switch break');
                     break box;
                 default:
-                    await Promise.resolve(); console.log('async default break');
+                    await Promise.resolve();
+                    console.log('async default break');
                     break box;
             }
             console.log('async wrong switch break');
@@ -89,10 +93,11 @@ async function asyncSwitchBreak(): Promise<void> {
     }
 }
 async function asyncOuterContinue(): Promise<void> {
-    outer: for (let i = 0; i < 2; i++) {
-        box: {
-            for (let j = 0; j < 2; j++) {
-                await Promise.resolve(); console.log(`async outer${i}:${j}`);
+    outer: for(let i = 0; i < 2; i++) {
+        {
+            for(let j = 0; j < 2; j++) {
+                await Promise.resolve();
+                console.log(`async outer${i}:${j}`);
                 continue outer;
             }
             console.log('async wrong inner continue');

@@ -1,32 +1,34 @@
-// An array through String and a template over an unknown is Array.prototype.join's "," (#09dvwny):
-// each element written as String writes it, through its own toString, but null and undefined as
-// nothing. An array whose join is under way joins as "", as V8's join stack makes it, however deep
-// the cycle, through a toString that joins it again too, and a throw from an element's toString lets
-// the array go, so it joins again after. An empty array is "", an array of numbers among them. An
-// array of unknown has no element storage yet, so the arrays that hold anything are of Item.
+/*
+ * An array through String and a template over an unknown is Array.prototype.join's "," (#09dvwny):
+ * each element written as String writes it, through its own toString, but null and undefined as
+ * nothing. An array whose join is under way joins as "", as V8's join stack makes it, however deep
+ * the cycle, through a toString that joins it again too, and a throw from an element's toString lets
+ * the array go, so it joins again after. An empty array is "", an array of numbers among them. An
+ * array of unknown has no element storage yet, so the arrays that hold anything are of Item.
+ */
 type Item = string | number | boolean | null | undefined | object;
 let failing = true;
 class Named {
-	toString(): string {
-		return 'named';
-	}
+    toString(): string {
+        return 'named';
+    }
 }
 class Back {
-	toString(): string {
-		return '[' + String(viewed) + ']';
-	}
+    toString(): string {
+        return `[${String(viewed)}]`;
+    }
 }
 class Fails {
-	toString(): string {
-		if (failing) {
-			throw new Error('mid-join');
-		}
-		return 'recovered';
-	}
+    toString(): string {
+        if(failing) {
+            throw new Error('mid-join');
+        }
+        return 'recovered';
+    }
 }
 function show(value: unknown): void {
-	console.log(String(value));
-	console.log(`<${value}>`);
+    console.log(String(value));
+    console.log(`<${value}>`);
 }
 const mixed: Item[] = ['a', 1, null, undefined, true, new Named(), ['b', 'c'], new Error('e')];
 show(mixed);
@@ -64,9 +66,10 @@ holder.push(new Back());
 show(holder);
 const throwing: Item[] = ['t', new Fails()];
 try {
-	show(throwing);
-} catch (error) {
-	show(error);
+    show(throwing);
+}
+catch(error) {
+    show(error);
 }
 failing = false;
 show(throwing);

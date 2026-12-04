@@ -10,4 +10,4 @@ function loop(): Loop {
 }
 const node = loop();
 const again = node.self;
-console.log(again === undefined ? 'gone' : `${again.pattern.test('a') ? 'yes' : 'no'}`);
+console.log(again === undefined ? 'gone' : again.pattern.test('a') ? 'yes' : 'no');

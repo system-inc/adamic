@@ -2,18 +2,18 @@
 // hands tsc's own one (#8vcnjma). T is string, so the parameter is held as a union, and its one use,
 // the for-of, steps the Set by a collection iterator its dispatch makes over it.
 function suggest<T>(candidates: Iterable<T>, name: (candidate: T) => string): string {
-    const wanted = `len${"ght"}`;
-    let best = "";
+    const wanted = `lenght`;
+    let best = '';
     let bestScore = -1;
-    for (const candidate of candidates) {
+    for(const candidate of candidates) {
         const spelled = name(candidate);
         let score = 0;
-        for (let index = 0; index < spelled.length && index < wanted.length; index++) {
-            if (spelled.charCodeAt(index) === wanted.charCodeAt(index)) {
+        for(let index = 0; index < spelled.length && index < wanted.length; index++) {
+            if(spelled.charCodeAt(index) === wanted.charCodeAt(index)) {
                 score++;
             }
         }
-        if (score > bestScore) {
+        if(score > bestScore) {
             best = spelled;
             bestScore = score;
         }
@@ -21,8 +21,8 @@ function suggest<T>(candidates: Iterable<T>, name: (candidate: T) => string): st
     return best;
 }
 const names = new Set<string>();
-for (const stem of ["wid", "leng", "lef", "lev"]) {
-    names.add(`${stem}${stem.length > 3 ? "th" : "el"}`);
+for(const stem of ['wid', 'leng', 'lef', 'lev']) {
+    names.add(`${stem}${stem.length > 3 ? 'th' : 'el'}`);
 }
 console.log(suggest(names, (candidate: string): string => candidate));
 console.log(suggest(new Set<string>([`lens`, `lent`]), (candidate: string): string => candidate.toUpperCase()));

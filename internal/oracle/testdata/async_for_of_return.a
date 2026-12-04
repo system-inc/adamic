@@ -1,8 +1,10 @@
 async function find(): Promise<string> {
-    for (const item of [`item${1}`, `item${2}`, `item${3}`]) {
+    for(const item of [`item1`, `item2`, `item3`]) {
         const held = await Promise.resolve(item);
-        if (held === "item2") { return `${item}:found`; }
+        if(held === 'item2') {
+            return `${item}:found`;
+        }
     }
-    return "missing";
+    return 'missing';
 }
 console.log(await find());

@@ -1,1 +1,1 @@
-console.log(String(Object.prototype.hasOwnProperty.call(new Error("x", { cause: 1 }), "cause")));
+console.log(String(Object.hasOwn(new Error('x', { cause: 1 }), 'cause')));

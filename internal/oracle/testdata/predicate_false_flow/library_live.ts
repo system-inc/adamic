@@ -13,35 +13,34 @@ type Node = Expression | Statement;
 let calls = 0;
 // Checked, and honest.
 function isStatement(n: Node): n is Statement {
-    calls = calls + 1;
+    calls += 1;
     return n.kind === 'S' && calls > 0;
 }
 const held = isStatement;
 function not(x: number[] | string): string {
-    if (!Array.isArray(x)) {
+    if(!Array.isArray(x)) {
         return x.toUpperCase();
     }
     return String(x.length);
 }
 function otherwise(x: number[] | string): string {
-    if (Array.isArray(x)) {
+    if(Array.isArray(x)) {
         return String(x.length);
-    } else {
-        return x.toUpperCase();
     }
+    return x.toUpperCase();
 }
 function equalsFalse(x: number[] | string): string {
-    if (Array.isArray(x) === false) {
+    if(!Array.isArray(x)) {
         return x.toUpperCase();
     }
     return String(x.length);
 }
 function early(x: number[] | string): string {
-    if (Array.isArray(x)) {
+    if(Array.isArray(x)) {
         return String(x.length);
     }
     return x.toUpperCase();
 }
-console.log(not('ab') + ' ' + not([1, 2]) + ' ' + otherwise('cd') + ' ' + otherwise([3]));
-console.log(equalsFalse('ef') + ' ' + equalsFalse([4, 5, 6]) + ' ' + early('gh') + ' ' + early([]));
+console.log(`${not('ab')} ${not([1, 2])} ${otherwise('cd')} ${otherwise([3])}`);
+console.log(`${equalsFalse('ef')} ${equalsFalse([4, 5, 6])} ${early('gh')} ${early([])}`);
 console.log(typeof held);

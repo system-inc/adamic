@@ -1,4 +1,4 @@
 function copy(source: { readonly label: string }): { readonly label: string } {
-	return { ...source };
+    return { ...source };
 }
-console.log(copy({ label: `owned${7}` }).label);
+console.log(copy({ label: `owned7` }).label);

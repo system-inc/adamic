@@ -1,6 +1,6 @@
 async function choose(value: number): Promise<number> {
     let result = 0;
-    switch (value) {
+    switch(value) {
         case 1:
             result = await Promise.resolve(10);
             break;
@@ -15,14 +15,14 @@ async function choose(value: number): Promise<number> {
 }
 console.log(`${await choose(1)} ${await choose(2)} ${await choose(3)} ${await choose(8)}`);
 async function direct(value: string): Promise<string> {
-    switch (value) {
-        case "a":
-            return await Promise.resolve(`case${1}`);
-        case "b":
-        case "c":
-            return await Promise.resolve(`case${2}`);
+    switch(value) {
+        case 'a':
+            return Promise.resolve(`case1`);
+        case 'b':
+        case 'c':
+            return Promise.resolve(`case2`);
         default:
-            return await Promise.resolve(`case${3}`);
+            return Promise.resolve(`case3`);
     }
 }
-console.log(`${await direct("a")} ${await direct("b")} ${await direct("c")} ${await direct("d")}`);
+console.log(`${await direct('a')} ${await direct('b')} ${await direct('c')} ${await direct('d')}`);

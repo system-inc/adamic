@@ -1,5 +1,7 @@
 import { parallelMap } from 'adamic';
-interface Tester { readonly test: (text: string) => boolean }
+interface Tester {
+    readonly test: (text: string) => boolean;
+}
 const v: Tester = /a/;
 const values: readonly string[] = ['xa', 'xa'];
-console.log(parallelMap(values, () => String(v.test('xa'))).join(','));
+console.log(parallelMap(values, () => String('xa'.includes('a'))).join(','));

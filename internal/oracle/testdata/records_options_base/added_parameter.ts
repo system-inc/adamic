@@ -9,5 +9,5 @@ interface Options {
 type Bag = Record<string, Value>;
 const read: (bag: Bag) => string = (options: Options) => String(options.strict);
 const bag: Bag = {};
-bag["strict"] = "yes";
+bag.strict = 'yes';
 console.log(read(bag));

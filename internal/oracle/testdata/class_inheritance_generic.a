@@ -38,11 +38,11 @@ function stringRead(box: Box<string>): string {
     return box.read();
 }
 const numberPair = new Pair<number>(11, 22);
-const stringPair = new Pair<string>(`left${1}`, `right${2}`);
+const stringPair = new Pair<string>(`left1`, `right2`);
 const booleanPair = new Pair<boolean>(false, true);
-const text = new TextPair(`one${3}`, `two${4}`);
+const text = new TextPair(`one3`, `two4`);
 const array = new ArrayBox<number>([31, 32]);
-const object = new Pair<{ readonly text: string }>({ text: `a${5}` }, { text: `b${6}` });
+const object = new Pair<{ readonly text: string }>({ text: `a5` }, { text: `b6` });
 console.log(`${numberPair.value}/${numberRead(numberPair)}`);
 console.log(`${stringPair.value}/${stringRead(stringPair)}`);
 console.log(`${booleanPair.value}/${booleanPair.read()}`);
@@ -72,7 +72,7 @@ class Duo<A, B> extends Box<A> {
     }
 }
 class Flipped<A, B> extends Duo<B, A> {}
-const flipped = new Flipped<number, string>(`flipped${7}`, 88);
+const flipped = new Flipped<number, string>(`flipped7`, 88);
 console.log(`${flipped.read()}/${flipped.readSecond()}/${flipped instanceof Box}`);
 
 class Back<T> extends Box<T> {
@@ -85,7 +85,7 @@ class Back<T> extends Box<T> {
         return `${super.describe()}/${this.parent?.label}`;
     }
 }
-const back = new Back<string>(`back${9}`, numberPair);
+const back = new Back<string>(`back9`, numberPair);
 console.log(`${back.read()}/${back.describe()}/${back.parent === numberPair}`);
 
 function makePair<T>(left: T, right: T): Pair<T> {
@@ -98,9 +98,9 @@ function genericRead<T>(box: Box<T>): T {
     return box.read();
 }
 const madeNumber = forwardPair<number>(51, 52);
-const madeString = forwardPair<string>(`factory${10}`, `factory${11}`);
+const madeString = forwardPair<string>(`factory10`, `factory11`);
 const madeArray = makePair<readonly number[]>([61], [62]);
-const madeObject = makePair<{ readonly text: string }>({ text: `c${12}` }, { text: `d${13}` });
+const madeObject = makePair<{ readonly text: string }>({ text: `c12` }, { text: `d13` });
 console.log(
     `${genericRead(madeNumber)}/${genericRead(madeString)}/${genericRead(madeArray)[0]}/${genericRead(madeObject).text}`,
 );
@@ -110,7 +110,7 @@ function makeProjected<T extends { readonly native: number | string }>(value: T[
     return new Projected<T>(value);
 }
 const projectedNumber = makeProjected<{ readonly native: number }>(71);
-const projectedString = makeProjected<{ readonly native: string }>(`projection${14}`);
+const projectedString = makeProjected<{ readonly native: string }>(`projection14`);
 console.log(
     `${projectedNumber.read()}/${projectedString.read()}/${projectedNumber instanceof Box}/${projectedString instanceof Projected}`,
 );

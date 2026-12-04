@@ -2,7 +2,10 @@
 // (#8vcnjma, wave 2): its parameter is a collection view, { forEach; clear }, so forEach calls the
 // callback with each value and key in insertion order, as a direct forEach does, and clear empties the
 // very Map the caller holds.
-export function clearMap<K, T>(map: { forEach: Map<K, T>["forEach"]; clear: Map<K, T>["clear"]; }, onDeleteValue: (valueInMap: T, key: K) => void): void {
+export function clearMap<K, T>(
+    map: { forEach: Map<K, T>['forEach']; clear: Map<K, T>['clear'] },
+    onDeleteValue: (valueInMap: T, key: K) => void,
+): void {
     // Remove all
     map.forEach(onDeleteValue);
     map.clear();
@@ -12,19 +15,22 @@ interface FileWatcher {
     closed: boolean;
 }
 const watches = new Map<string, FileWatcher>();
-for (let index = 3; index > 0; index--) {
+for(let index = 3; index > 0; index--) {
     watches.set(`/src/${String(index)}.ts`, { path: `/src/${String(index)}`, closed: false });
 }
 const closed: string[] = [];
-clearMap(watches, (watcher: FileWatcher, key: string): void => {
+clearMap(watches, function(watcher: FileWatcher, key: string): void {
     watcher.closed = true;
     closed.push(`${key}:${watcher.path}`);
 });
-console.log(closed.join(" "));
+console.log(closed.join(' '));
 console.log(String(watches.size));
-const counts = new Map<number, number>([[1, 10], [2, 20]]);
+const counts = new Map<number, number>([
+    [1, 10],
+    [2, 20],
+]);
 let total = 0;
-clearMap(counts, (value: number, key: number): void => {
+clearMap(counts, function(value: number, key: number): void {
     total += value * key;
 });
 console.log(`${String(total)} ${String(counts.size)}`);

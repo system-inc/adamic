@@ -1,5 +1,5 @@
 class Base {
-    static readonly label: string = "base";
+    static readonly label: string = 'base';
     readonly value: number;
     constructor(value: number) {
         this.value = value;
@@ -14,7 +14,7 @@ class Derived extends Base {
 }
 let Constructor: typeof Base = Base;
 function change(): number {
-    console.log("argument");
+    console.log('argument');
     Constructor = Derived;
     return 7;
 }
@@ -28,7 +28,7 @@ console.log(`second ${second.value}`);
 console.log(`parameter ${make(Base, 9).value}`);
 console.log(`parameter ${make(Derived, 10).value}`);
 function choose(): typeof Base {
-    console.log("choose");
+    console.log('choose');
     return Constructor;
 }
 const third = new (choose())(11);
@@ -36,12 +36,12 @@ console.log(`chosen ${third.value}`);
 Constructor = Base;
 const fourth = new (Constructor === Base ? Constructor : Derived)(12);
 console.log(`conditional ${fourth.value}`);
-const holder: {readonly Ctor: typeof Base} = {Ctor: Constructor};
+const holder: { readonly Ctor: typeof Base } = { Ctor: Constructor };
 const fifth = new holder.Ctor(change());
 console.log(`property ${fifth.value}`);
-function getHolder(): {readonly Ctor: typeof Base} {
-    console.log("holder");
-    return {Ctor: Constructor};
+function getHolder(): { readonly Ctor: typeof Base } {
+    console.log('holder');
+    return { Ctor: Constructor };
 }
 const sixth = new (getHolder().Ctor)(13);
 console.log(`holder ${sixth.value}`);
@@ -51,6 +51,6 @@ function makeStructural(Ctor: new (value: number) => Base, value: number): Base 
 }
 console.log(`structural ${makeStructural(Derived, 14).value}`);
 let Cached: typeof Base | undefined;
-const cachedFirst = new (Cached ?? (Cached = choose()))(15);
-const cachedSecond = new (Cached ?? (Cached = choose()))(16);
+const cachedFirst = new (Cached ??= choose())(15);
+const cachedSecond = new (Cached ??= choose())(16);
 console.log(`cached ${cachedFirst.value} ${cachedSecond.value}`);
