@@ -370,17 +370,17 @@ func (graph *allocationFlowGraph) plainSpreadSources(
 		}
 		return true
 	}
-	switch value := expression.(type) {
+	switch source := expression.(type) {
 	case ir.ObjectLiteral:
 		// A spread result has already been checked at its own source. An accessor
 		// literal's synthetic class holds its accessors as its own, which a spread copies.
-		return value.Class == 0 || graph.program.Classes[value.Class-1].Literal || plainClass(value.Class)
+		return source.Class == 0 || graph.program.Classes[source.Class-1].Literal || plainClass(source.Class)
 	case ir.Undefined, ir.Null:
 		return true
 	case ir.Read:
-		return sources(value.Local + 1)
+		return sources(source.Local + 1)
 	case ir.Call:
-		targets := graph.program.CallTargets(value)
+		targets := graph.program.CallTargets(source)
 		if len(targets) == 0 {
 			return false
 		}
@@ -391,7 +391,7 @@ func (graph *allocationFlowGraph) plainSpreadSources(
 		}
 		return true
 	case ir.CallClosure:
-		targets := graph.program.ClosureTargets(value)
+		targets := graph.program.ClosureTargets(source)
 		if targets.Unknown || len(targets.Functions) == 0 {
 			return false
 		}
@@ -402,21 +402,21 @@ func (graph *allocationFlowGraph) plainSpreadSources(
 		}
 		return true
 	case ir.Conditional:
-		return graph.plainSpreadSources(value.WhenTrue, active, plainClass) &&
-			graph.plainSpreadSources(value.WhenNot, active, plainClass)
+		return graph.plainSpreadSources(source.WhenTrue, active, plainClass) &&
+			graph.plainSpreadSources(source.WhenNot, active, plainClass)
 	case ir.Coalesce:
-		return graph.plainSpreadSources(value.Value, active, plainClass) &&
-			graph.plainSpreadSources(value.Fallback, active, plainClass)
+		return graph.plainSpreadSources(source.Value, active, plainClass) &&
+			graph.plainSpreadSources(source.Fallback, active, plainClass)
 	case ir.Box:
-		return graph.plainSpreadSources(value.Value, active, plainClass)
+		return graph.plainSpreadSources(source.Value, active, plainClass)
 	case ir.Narrow:
-		return graph.plainSpreadSources(value.Value, active, plainClass)
+		return graph.plainSpreadSources(source.Value, active, plainClass)
 	case ir.Unwrap:
-		return graph.plainSpreadSources(value.Value, active, plainClass)
+		return graph.plainSpreadSources(source.Value, active, plainClass)
 	case ir.Defined:
-		return graph.plainSpreadSources(value.Value, active, plainClass)
+		return graph.plainSpreadSources(source.Value, active, plainClass)
 	case ir.CheckedCast:
-		return graph.plainSpreadSources(value.Value, active, plainClass)
+		return graph.plainSpreadSources(source.Value, active, plainClass)
 	default:
 		// Every other expression isn't known to come only from plain-class literals.
 	}
