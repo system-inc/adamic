@@ -44,6 +44,10 @@ func wholeCases() []string {
 		`type T = *; type T = ?T; type T = !T; type T = T!; type T = T?;`,
 		// An escaped keyword on a new line ends the initializer before it and names the next member.
 		"class A {\n\ta = 1\n\t\\u0069n\n\tb = 2\n\t\\u{69}nstanceof\n}\nclass B {\n\ta = 1\n\t\\u{69}n\n\tb = 2\n\t\\u0069nstanceof\n}",
+		// `immediate` is an identifier, not a keyword, so it can be a label and a break target. The scanner's
+		// agreement shards read the stage1 tree and refuse one that differs from `HEAD`, so a keyword planted in
+		// tokens.ts shows here.
+		`immediate: while (immediate) { break immediate; }`,
 	}
 	// Shift every position across UTF-8/UTF-16 boundaries and exercise CRLF trivia.
 	original := append([]string(nil), cases...)
