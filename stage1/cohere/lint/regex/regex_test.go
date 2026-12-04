@@ -34,11 +34,11 @@ func run(test *testing.T, cwd, command string, arguments ...string) []byte {
 		process = toolchain.CommandIn(cwd, command, arguments...)
 	}
 	var out bytes.Buffer
-	var err bytes.Buffer
+	var stderr bytes.Buffer
 	process.Stdout = &out
-	process.Stderr = &err
-	if runError := process.Run(); runError != nil || err.Len() != 0 {
-		test.Fatalf("%s: %v stderr=%s", command, runError, err.String())
+	process.Stderr = &stderr
+	if runError := process.Run(); runError != nil || stderr.Len() != 0 {
+		test.Fatalf("%s: %v stderr=%s", command, runError, stderr.String())
 	}
 	return out.Bytes()
 }
