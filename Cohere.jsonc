@@ -67,11 +67,6 @@
         "internal/oracle/testdata/records_buckets/**",
         "internal/lower/testdata/input-spread/*_array.a",
         {
-            "pattern": "stage1/cohere/lint/rules/*/oracle.go",
-            "reason": "Lint-oracle adapters behind the lintoracle build tag: they import cohere's internal packages, so they compile and are checked only inside cohere's module with an overlay, by adamic's oracle tests (docs/lint-registration.md:80). No build of adamic's module can compile them.",
-            "kind": "input",
-        },
-        {
             "pattern": "stage1/cohere/lint/.generated/registry.ts",
             "reason": "Written by stage1/cohere/lint/registry's Render, and registry.go's Stale check, run inside every lint test, holds it to Render's bytes (Adamic's ruling, Dec 3, #h2c34ad).",
             "kind": "generated",
@@ -191,4 +186,20 @@
             },
         },
     ],
+    "go": {
+        "rules": {},
+        "placedPackages": [
+            {
+                "files": [
+                    "stage1/cohere/lint/testdata/oracle.go",
+                    "stage1/cohere/lint/.generated/registry.go",
+                    "stage1/cohere/lint/rules/*/oracle.go",
+                ],
+                "module": "cohere",
+                "as": "adamic_lint_oracle",
+                "tags": ["lintoracle"],
+                "reason": "Each lint-oracle adapter imports cohere's internal packages to run the real Go rule as stage 1's reference answer, so it compiles only as a package of cohere's module, placed there as adamic's oracle tests place it (stage1/cohere/lint/oracles/oracles.go, goOracleOverlay).",
+            },
+        ],
+    },
 }
