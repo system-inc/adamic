@@ -13,8 +13,8 @@ export function fixedPatterns(): RegExp[] {
         /^page\.[jt]sx?(?![\s\S])/gu, // next/no_html_link_for_pages_routes.go:182
         /^layout\.[jt]sx?(?![\s\S])/gu, // next/no_html_link_for_pages_routes.go:183
         /\[[^\n\r\u2028\u2029]*\]/gu, // next/no_html_link_for_pages_routes.go:292
-        /^(?:[a-z][0-9+.a-z-]*:|\/\/)/gui, // next/no_location_assign_relative_destination.go:26
-        /handle|on[A-Z]|event/gui, // nexus/consistency_no_ambiguous_identifier.go:17
+        /^(?:[a-z][0-9+.a-z-]*:|\/\/)/giu, // next/no_location_assign_relative_destination.go:26
+        /handle|on[A-Z]|event/giu, // nexus/consistency_no_ambiguous_identifier.go:17
         /^on[A-Z]/gu, // nexus/consistency_no_ambiguous_identifier.go:18
         /^[a-z](?![\s\S])/gu, // nexus/consistency_no_ambiguous_identifier.go:19
         /(Interface|Type|Result|Response|Properties)+(?![\s\S])/gu, // nexus/consistency_no_boolean_outcome.go:48
@@ -38,7 +38,7 @@ export function fixedPatterns(): RegExp[] {
         /^\d+\/\d+(?![\s\S])/gu, // tailwind/collapse/class_list_entry_upstream_order.go:10
         /^\d+(?![\s\S])/gu, // tailwind/collapse/readings_population.go:208
         /className="([^"]*)"/gu, // tailwind/collapse/readings_population.go:333
-        /#(?:[a-f0-9]{8}|[a-f0-9]{6}|[a-f0-9]{4}|[a-f0-9]{3})/gui, // tailwind/collapse/signature.go:71
+        /#(?:[a-f0-9]{8}|[a-f0-9]{6}|[a-f0-9]{4}|[a-f0-9]{3})/giu, // tailwind/collapse/signature.go:71
         /--alpha\(|--spacing\(|--theme\(|theme\(/gu, // tailwind/collapse/signature_compile.go:74
         /(?<=\n|^)[ \t\n\f\r]*([^ \t\n\f\r{}@][^:{}]*?): [^{\n]*;(?=\n|(?![\s\S]))/gu, // tailwind/collapse/signature_row.go:51
         /\\\*/gu, // tailwind/collapse/utility_nodes.go:134
@@ -72,7 +72,7 @@ export function fixedPatterns(): RegExp[] {
         /^object-left-bottom(?![\s\S])/gu, // tailwind/no_deprecated_classes.go:108
         /^object-right-top(?![\s\S])/gu, // tailwind/no_deprecated_classes.go:113
         /^object-right-bottom(?![\s\S])/gu, // tailwind/no_deprecated_classes.go:115
-        /^-?(?:[a-z]+:)*(?:[a-z]+-)?[a-z]+(?:-[a-z0-9.\[\]\/]+)?(?![\s\S])/gu, // tailwind/no_physical_direction.go:290
+        /^-?(?:[a-z]+:)*(?:[a-z]+-)?[a-z]+(?:-[a-z0-9.[\]/]+)?(?![\s\S])/gu, // tailwind/no_physical_direction.go:290
         /(?:class|className)[ \t\n\f\r]*=[ \t\n\f\r]*"([^"\n{}$]+)"/gu, // tailwind/tools/class_lists/class_lists.go:33
         /[0-9]+(?:\.[0-9]+)?/gu, // tailwind/tools/generate_signatures/main.go:334
         /^[a-z][a-z0-9-]+:/gu, // tailwind/tools/generate_variant/main.go:269
@@ -80,5 +80,9 @@ export function fixedPatterns(): RegExp[] {
         /\$(?![\s\S])/gu, // typescript/no_unnecessary_template_expression.go:579
     ];
 }
-export function inlineCommentDirective(): RegExp { return /^(?:eslint[- ]|(?:globals?|exported) )/u; }
-export function warningSelfDirective(): RegExp { return /\bno-warning-comments\b/u; }
+export function inlineCommentDirective(): RegExp {
+    return /^(?:eslint[- ]|(?:globals?|exported) )/u;
+}
+export function warningSelfDirective(): RegExp {
+    return /\bno-warning-comments\b/u;
+}
