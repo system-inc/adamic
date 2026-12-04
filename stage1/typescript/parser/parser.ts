@@ -225,7 +225,11 @@ export class Parser {
                 return this.make('ParenthesizedExpression', pos, [expression]);
             }
             default:
-                if(this.kind() === 'Identifier' || this.kind().endsWith('Keyword')) {
+                if(
+                    this.recording
+                        ? this.isIdentifier()
+                        : this.kind() === 'Identifier' || this.kind().endsWith('Keyword')
+                ) {
                     return this.identifier();
                 }
                 // parser.go's createMissingIdentifier: a token that can't start an expression isn't consumed.
@@ -261,6 +265,21 @@ export class Parser {
             },
             typeTrailing: () => this.lastTypeTrailing,
         });
+    }
+    // typescript-go's isIdentifier: an identifier, or a keyword that isn't a reserved word, except that `await` in an
+    // await context and `yield` in a yield context are keywords. A recording reading asks it where parser.go does, in
+    // primary and for a label, so a module reading refuses `await:` and `await in x` as Go's does; the default reading
+    // keeps taking any keyword there, as it always has, so no other reader of this parser sees a change. A binding name
+    // never asks it: parser.go's isBindingIdentifier takes `await` and `yield` and leaves them to the binder.
+    isIdentifier(): boolean {
+        const kind = this.kind();
+        if(kind === 'Identifier') {
+            return true;
+        }
+        if((kind === 'YieldKeyword' && this.yieldContext) || (kind === 'AwaitKeyword' && this.awaitContext)) {
+            return false;
+        }
+        return kind.endsWith('Keyword') && !reservedKinds.includes(kind);
     }
     bindingIdentifier(): boolean {
         return (
@@ -1105,6 +1124,8 @@ export class Parser {
                 this.diagnose(slice, at, message);
             },
             abandoned: () => this.abandoned(),
+            recording: () => this.recording,
+            isIdentifier: () => this.isIdentifier(),
             node: (index) => this.node(index),
             make: (kind, pos, children: number[] = []) => this.make(kind, pos, children),
             entityName: () => this.entityName(),

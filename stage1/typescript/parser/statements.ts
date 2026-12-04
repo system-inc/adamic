@@ -12,6 +12,8 @@ export interface StatementContextInterface {
     readonly expect: (kind: string) => void;
     readonly diagnose: (slice: string, at: number, message: string) => void;
     readonly abandoned: () => boolean;
+    readonly recording: () => boolean;
+    readonly isIdentifier: () => boolean;
     readonly node: (index: number) => ParseNode;
     readonly make: (kind: string, pos: number, children?: number[]) => number;
     readonly entityName: () => number;
@@ -849,7 +851,12 @@ export class Statements {
             this.semicolon();
             return this.parser.make(kind, pos, children);
         }
-        if(this.parser.kind() === 'Identifier' && this.parser.peek() === 'ColonToken') {
+        // A label is an identifier as typescript-go's isIdentifier reads one: a recording reading asks it, so a module
+        // reading refuses `await:` as Go's does; the default reading keeps taking only an Identifier token.
+        if(
+            (this.parser.recording() ? this.parser.isIdentifier() : this.parser.kind() === 'Identifier') &&
+            this.parser.peek() === 'ColonToken'
+        ) {
             const name = this.parser.identifier();
             this.parser.next();
             const body = this.statement();
