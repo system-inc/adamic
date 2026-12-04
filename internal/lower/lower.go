@@ -313,6 +313,11 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 			return nil, err
 		}
 	}
+	if err := lowering.checkNarrowingTagsTested(); err != nil || lowering.firstLinkTraps {
+		if err = lowering.firstLinkPass("checkNarrowingTagsTested", false, err, lowering.checkNarrowingTagsTested); err != nil {
+			return nil, err
+		}
+	}
 	if err := checkGeneratorRoads(lowering.result); err != nil || lowering.firstLinkTraps {
 		if err = lowering.firstLinkPass("checkGeneratorRoads", false, err, func() error { return checkGeneratorRoads(lowering.result) }); err != nil {
 			return nil, err

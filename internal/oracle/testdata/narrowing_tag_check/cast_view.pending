@@ -1,0 +1,1 @@
+awaits #svct8kb: a cast to the tagged arm keeps its own checked view, so its readonly array read through slice stops until slice over a viewed array lowers as a checked copy
