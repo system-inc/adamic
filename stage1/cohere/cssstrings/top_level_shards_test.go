@@ -341,3 +341,10 @@ func TestCssStrings_288(test *testing.T) { test.Parallel(); runCssStringsShard(t
 func TestCssStrings_289(test *testing.T) { test.Parallel(); runCssStringsShard(test, 289) }
 func TestCssStrings_290(test *testing.T) { test.Parallel(); runCssStringsShard(test, 290) }
 func TestCssStrings_291(test *testing.T) { test.Parallel(); runCssStringsShard(test, 291) }
+func TestCssStrings_292(test *testing.T) { test.Parallel(); runCssStringsShard(test, 292) }
+func TestCssStrings_293(test *testing.T) { test.Parallel(); runCssStringsShard(test, 293) }
+func TestCssStrings_294(test *testing.T) { test.Parallel(); runCssStringsShard(test, 294) }
+func TestCssStrings_295(test *testing.T) { test.Parallel(); runCssStringsShard(test, 295) }
+func TestCssStrings_296(test *testing.T) { test.Parallel(); runCssStringsShard(test, 296) }
+func TestCssStrings_297(test *testing.T) { test.Parallel(); runCssStringsShard(test, 297) }
+func TestCssStrings_298(test *testing.T) { test.Parallel(); runCssStringsShard(test, 298) }

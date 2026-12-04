@@ -220,7 +220,7 @@ func TestJsonUpstreamParityRekeys(test *testing.T) {
 		false,
 	)
 	edit("stage1/cohere/json/testdata/library.mjs", "texts in", "cases in", false)
-	edit("stage1/cohere/json/testdata/corpus.pin", `"count": 1278`, `"count": 1279`, false)
+	edit("stage1/cohere/json/testdata/corpus.pin", `"count": 1689`, `"count": 1690`, false)
 	if keys(corpusfiles.CohereCommit, repositoryCorpusCommit, []byte("oracle")) != base {
 		test.Fatal("restoring every file did not restore the key")
 	}

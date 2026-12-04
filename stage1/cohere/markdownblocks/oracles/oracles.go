@@ -928,10 +928,11 @@ func TokenizerEventLiveEnumeration(test *testing.T) (string, [][]uint16, []strin
 	if repositoryFiles == 0 {
 		test.Fatal("repository Markdown corpus is empty")
 	}
-	// Only pinned upstream counts are fixed: cohere 7945d102 and
-	// TypeScript d92d9bfe, using AuditCorpus's explicitly selected roots.
-	if Census() && (cohereFiles != 786 || checkerFiles != 67) {
-		test.Fatalf("pinned upstream file counts: cohere %d/786, TypeScript %d/67", cohereFiles, checkerFiles)
+	// Only pinned upstream counts are fixed: cohere aba50ec7a and
+	// TypeScript 4c947079, using AuditCorpus's explicitly selected roots.
+	// Census at that pin: cohere 786 to 800, TypeScript 67 to 65.
+	if Census() && (cohereFiles != 800 || checkerFiles != 65) {
+		test.Fatalf("pinned upstream file counts: cohere %d/800, TypeScript %d/65", cohereFiles, checkerFiles)
 	}
 	inputs := [][]uint16{{}}
 	names := []string{"empty"}

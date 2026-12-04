@@ -234,7 +234,8 @@ func textVerifyCorpus(test *testing.T, inputs []auditInput) {
 	}
 	// These upstream file counts are fixed by corpusfiles.CohereCommit and
 	// corpusfiles.TypeScriptGoCommit; repository case totals always remain live.
-	if census() && (cohereFiles != 786 || typeScriptFiles != 67) {
+	// Census at cohere aba50ec7a with TypeScript 4c947079: cohere 786 to 800, TypeScript 67 to 65.
+	if census() && (cohereFiles != 800 || typeScriptFiles != 65) {
 		test.Fatalf("pinned corpus lost files: cohere=%d TypeScript=%d", cohereFiles, typeScriptFiles)
 	}
 }

@@ -14,7 +14,9 @@ import (
 
 const repository = "../../.."
 
-const testCssNumbersShards = 362
+// Census 362 to 369 at cohere aba50ec7a: 8 .css files added under rules/tailwind/collapse/testdata and the
+// vendored preflight.css gone, each file a raw unit.
+const testCssNumbersShards = 369
 
 // run is one execution's observable behavior.
 type run struct {
