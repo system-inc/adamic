@@ -41,10 +41,14 @@ def literal(p):
  [ and / are plain characters, and cohere's no-useless-escape reads \\[ and \\/ there as noise, so they lose
  the backslash. Every other escape, \\] included, is kept. JS has no literal leading ]: [] is the empty class
  and [^] any character, so the first unescaped ] always closes a class.
+ Go's \\x0B, the vertical tab, is written \\v: the same character, and cohere's no-control-regex refuses the hex
+ spelling of a control character but not its named escape.
  """
  out='';inside=False;i=0
  while i<len(p):
   c=p[i]
+  if c=='\\' and p[i+1]=='x' and p[i+2:i+4].upper()=='0B':
+   out+='\\v';i+=4;continue
   if c=='\\':
    escaped=p[i+1];out+=escaped if inside and escaped in '[/' else c+escaped;i+=2;continue
   if c=='[':inside=True

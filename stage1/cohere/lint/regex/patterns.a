@@ -5,8 +5,8 @@ export function fixedPatterns(): RegExp[] {
         /Pagination(?![\s\S])/gu, // base/consistency_require_pagination_argument_name.go:33
         /^(?:eslint[- ]|(?:globals?|exported) )/gu, // core/no_inline_comments.go:40
         /\bno-warning-comments\b/gu, // core/no_warning_comments.go:357
-        /[\t\n\x0B\f\r \u{00A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}]-{2,}[\t\n\x0B\f\r \u{00A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}]/gu, // core/require_description.go:222
-        /^(eslint(?:-env|-enable|-disable(?:(?:-next)?-line)?)?|exported|globals?)(?:[\t\n\x0B\f\r \u{00A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}]|(?![\s\S]))/gu, // core/require_description.go:225
+        /[\t\n\v\f\r \u{00A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}]-{2,}[\t\n\v\f\r \u{00A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}]/gu, // core/require_description.go:222
+        /^(eslint(?:-env|-enable|-disable(?:(?:-next)?-line)?)?|exported|globals?)(?:[\t\n\v\f\r \u{00A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}]|(?![\s\S]))/gu, // core/require_description.go:225
         /^eslint-disable-(next-)?line(?![\s\S])/gu, // core/require_description.go:230
         /\.[jt]sx?(?![\s\S])/gu, // next/no_html_link_for_pages_routes.go:180
         /^index\.[jt]sx?(?![\s\S])/gu, // next/no_html_link_for_pages_routes.go:181
