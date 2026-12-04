@@ -66,7 +66,7 @@ func TestPickedArrayAgrees(test *testing.T) {
 
 // A Pick is structural, so an object literal or a class instance with a push method fits its type too. Each
 // stops where it goes into the slot held as an array, beside a union with undefined and at a generic
-// entry, where T is instantiated (Lower's should). On the one-doorway head
+// entry, where T is instantiated (Lower's should). On the head where pickedArray alone held such a Pick,
 // before the fit check, each lowered and clang refused its native build (J-jjmfxnc). Mutant: the fit check
 // dropped, and each lowers.
 func TestPickedArrayEntryStops(test *testing.T) {

@@ -77,7 +77,7 @@ func (lowering *lowering) elementTypeOfArray(subjectType *checker.Type) *checker
 // pickedArray is the array behind `Pick<A[], K>` when every key in K is one of the methods Array declares,
 // or nil. tsc's JSON helpers take their errors as `Pick<DiagnosticWithLocation[], "push">`, adaptation 71's
 // narrowing, and every caller hands the array itself, so the Pick is held as that array and its methods are
-// the array's own (#kr1v0tn A, Lower's ruling). It's the only doorway: representation holds such a Pick as
+// the array's own (#kr1v0tn A, Lower's ruling). It's the one place a Pick becomes an array: representation holds it as
 // ir.Array, and elementTypeOfArray reads its elements, so an Array method call lowers on it. isArrayType and
 // unbranded never see through it, since 35 readers pair isArrayType with the checker's own GetTypeArguments,
 // which a mapped type has none of (optional_widening.go panicked so, J-e6bdjfj). A Pick is structural, so an

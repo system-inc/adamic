@@ -1,4 +1,4 @@
-# The front door to main
+# Submitting a Change to Main
 
 Every change reaches main through Loom's queue at `https://loom.system.inc`. Nobody else pushes
 main. Loom's contracts are in system-inc/loom, `docs/contracts.md`.
