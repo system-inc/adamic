@@ -23,10 +23,10 @@ func TestMain(suite *testing.M) {
 	if os.Getenv("ADAMIC_FILE_DRIVER_SETUP_CHILD") == "1" {
 		os.Exit(suite.Run())
 	}
-	pattern, err := regexp.Compile(flag.Lookup("test.run").Value.String())
-	if err != nil {
+	pattern, compileError := regexp.Compile(flag.Lookup("test.run").Value.String())
+	if compileError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, compileError)
 		os.Exit(1)
 	}
 	selected := pattern.MatchString("TestFileDriver_Setup") || pattern.MatchString("TestFileDriverUnion")
@@ -37,10 +37,10 @@ func TestMain(suite *testing.M) {
 	if !selected || flag.Lookup("test.list").Value.String() != "" {
 		os.Exit(suite.Run())
 	}
-	directory, err := os.MkdirTemp("", "yaml-file-driver-state-")
-	if err != nil {
+	directory, temporaryDirectoryError := os.MkdirTemp("", "yaml-file-driver-state-")
+	if temporaryDirectoryError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, temporaryDirectoryError)
 		os.Exit(1)
 	}
 	manifest := filepath.Join(directory, "state.json")
@@ -59,14 +59,14 @@ func TestMain(suite *testing.M) {
 	// WaitDelay: the child writes straight to this process's own stdout and stderr files, so exec copies nothing and
 	// no read can be cut short; the delay only bounds the wait after the deadline kills the group.
 	command.WaitDelay = time.Second
-	err = command.Run()
+	setupError := command.Run()
 	cancel()
-	if err == nil {
-		err = fileDriverReadState(manifest)
+	if setupError == nil {
+		setupError = fileDriverReadState(manifest)
 	}
-	if err != nil {
+	if setupError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
-		fmt.Fprintln(os.Stderr, "file-driver setup:", err)
+		fmt.Fprintln(os.Stderr, "file-driver setup:", setupError)
 		removeFileDriverState(directory)
 		os.Exit(1)
 	}
