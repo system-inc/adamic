@@ -113,7 +113,7 @@ var viewReceiverCallers = []struct {
 		"write: every SetProperty's raw id, its optional fields kept for checkSlotWrites",
 	},
 	{
-		"logical_assignment.go logicalAssignment viewWriteReceiverTypeID",
+		"lowering_logical_assignment.go logicalAssignment viewWriteReceiverTypeID",
 		1,
 		"write: a logical assignment's keyed SetProperty",
 	},
