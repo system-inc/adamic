@@ -1,6 +1,6 @@
 # Speculative IR field policies
 
-`ir_fields.go` and its parts beside it (`ir_fields_views.go`,
+`ir_fields.go` and its parts beside it (`ir_fields_program.go`, `ir_fields_views.go`,
 `ir_fields_expressions.go`, `ir_fields_library.go`) are the explicit exported-field
 inventory, merged once into `irSpecFields`; a field named in two parts stops the
 generator. Each entry names the IR owner and field, exact declared type, action, and reason. It is never regenerated
