@@ -136,7 +136,7 @@ func TestProcessEnvironmentInheritedKeyPanics(test *testing.T) {
 	processEnvironmentBackends(test, "prototype.a", nil, expected)
 }
 
-func TestProcessEnvironmentNULFixtureMatchesNode(test *testing.T) {
+func TestProcessEnvironmentNulFixtureMatchesNode(test *testing.T) {
 	test.Parallel()
 	for _, one := range []struct {
 		name        string

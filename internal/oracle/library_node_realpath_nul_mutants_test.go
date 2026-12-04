@@ -77,9 +77,9 @@ func realpathNulRuntimeMutant(test *testing.T, file, before, after string) {
 		test.Fatalf("must finish sanitizer-clean: Node %+v mutant %+v", truth, got)
 	}
 	if bytes.Equal(truth.stdout, got.stdout) {
-		test.Fatal("mutant survived TestHostRealpathNULMatchesNode's comparison")
+		test.Fatal("mutant survived TestHostRealpathNulMatchesNode's comparison")
 	}
-	test.Logf("TestHostRealpathNULMatchesNode goes red: Node %q; mutant %q", truth.stdout, got.stdout)
+	test.Logf("TestHostRealpathNulMatchesNode goes red: Node %q; mutant %q", truth.stdout, got.stdout)
 }
 
 func TestHostRealpathNulMutantNonThrowingPath(test *testing.T) {

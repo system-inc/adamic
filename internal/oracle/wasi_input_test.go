@@ -131,7 +131,7 @@ func inputFixturePaths() []string {
 // TestWASIInputAgreesWithNode_000 and on each run the fixtures their shard owns, since each is an adamic build of
 // the whole runtime when the gate runs uncached, and all eight in one test ran past Loom's 60 s budget. Within a
 // shard the fixtures run in order, and each shard logs its own counts.
-func runWASIInputShard(test *testing.T, shard int) {
+func runWasiInputShard(test *testing.T, shard int) {
 	test.Helper()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")

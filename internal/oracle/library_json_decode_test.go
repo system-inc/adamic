@@ -57,7 +57,7 @@ func init() {
 }
 func jsonDecodeKeys() []string { return jsonDecodeFixtures }
 
-func runJSONDecodeShard(test *testing.T, shard int) {
+func runJsonDecodeShard(test *testing.T, shard int) {
 	for _, index := range familyCases(test, "TestJSONDecode", shard, jsonDecodeKeys()) {
 		name := jsonDecodeFixtures[index]
 		test.Run(name, func(test *testing.T) {

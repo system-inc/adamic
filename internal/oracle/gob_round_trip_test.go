@@ -103,7 +103,7 @@ func runGobRoundTripThreadSanitizedShard(test *testing.T, shard int) {
 	gobRoundTripShard(test, "TestGobRoundTripEmitsTheSameThreadSanitized", shard)
 }
 
-func runGobRoundTripWASIShard(test *testing.T, shard int) {
+func runGobRoundTripWasiShard(test *testing.T, shard int) {
 	gobRoundTripShard(test, "TestGobRoundTripEmitsTheSameWASI", shard)
 }
 

@@ -84,7 +84,7 @@ func TestWasiShimWorkingDirectoryImports(test *testing.T) {
 // 579.6 s in Loom against its 60 s budget. Within a shard the fixtures run in parallel, as TestWASIAgreesWithNode's
 // do, since one after another a shard of 15 ran 34 s on a loaded box, and each shard logs its own counts once they
 // have all finished.
-func runWASIShimShard(test *testing.T, shard int) {
+func runWasiShimShard(test *testing.T, shard int) {
 	test.Helper()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")

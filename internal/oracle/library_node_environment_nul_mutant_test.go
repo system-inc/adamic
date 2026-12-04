@@ -82,7 +82,7 @@ func TestProcessEnvironmentNulRejectMutantIsCaught(test *testing.T) {
 		test.Fatalf("must finish sanitizer-clean: Node %+v mutant %+v", truth, got)
 	}
 	if bytes.Equal(truth.stdout, got.stdout) {
-		test.Fatal("mutant survived TestProcessEnvironmentNULFixtureMatchesNode/nul")
+		test.Fatal("mutant survived TestProcessEnvironmentNulFixtureMatchesNode/nul")
 	}
-	test.Logf("TestProcessEnvironmentNULFixtureMatchesNode/nul goes red: Node %q; mutant %q", truth.stdout, got.stdout)
+	test.Logf("TestProcessEnvironmentNulFixtureMatchesNode/nul goes red: Node %q; mutant %q", truth.stdout, got.stdout)
 }

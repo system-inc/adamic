@@ -81,7 +81,7 @@ var fileSystemWatchMutations = []fileSystemWatchMutation{
 		"node_fs_watch_impl.h",
 		`!= 0 ? "rename" : "change";`,
 		`!= 0 ? "change" : "rename";`,
-		"TestFSWatchCreateMatchesNode",
+		"TestFsWatchCreateMatchesNode",
 		"",
 		false,
 	},
@@ -91,7 +91,7 @@ var fileSystemWatchMutations = []fileSystemWatchMutation{
 		"node_fs_watch_impl.h",
 		"event->len != 0 ? event->name : watcher->base",
 		`event->len != 0 ? event->name : ""`,
-		"TestFSWatchWriteMatchesNode",
+		"TestFsWatchWriteMatchesNode",
 		"",
 		false,
 	},
@@ -101,7 +101,7 @@ var fileSystemWatchMutations = []fileSystemWatchMutation{
 		"node_fs_watch_impl.h",
 		"    if (fs_watchers == NULL) fs_watch_stop(); else fs_watch_reference();\n",
 		"    /* mutant: the last close leaves the shared source registered */\n    if (fs_watchers != NULL) fs_watch_reference();\n",
-		"TestFSWatchSelfCloseExitsMatchesNode",
+		"TestFsWatchSelfCloseExitsMatchesNode",
 		"",
 		true,
 	},
@@ -111,7 +111,7 @@ var fileSystemWatchMutations = []fileSystemWatchMutation{
 		"node_fs_watch_impl.h",
 		`    if (event == NULL || event->heap.kind != adamic_kind_string || event->length != 5 || memcmp(event->bytes, "error", 5) != 0) {`,
 		"    if (event == NULL && false) {",
-		"TestFSWatchViewOtherEventStopsByName",
+		"TestFsWatchViewOtherEventStopsByName",
 		fileSystemWatchOtherEventStop,
 		false,
 	},
@@ -123,7 +123,7 @@ var fileSystemWatchMutations = []fileSystemWatchMutation{
 		"sources_impl.h",
 		"    source_pending_closes++;\n}\n/* A pending close counts only under the default wait,",
 		"    /* mutant: the logical watcher close is done at once */\n}\n/* A pending close counts only under the default wait,",
-		"TestFSWatchClosePendingMatchesNode",
+		"TestFsWatchClosePendingMatchesNode",
 		"",
 		false,
 	},
@@ -133,7 +133,7 @@ var fileSystemWatchMutations = []fileSystemWatchMutation{
 		"async_host_impl.h",
 		"return source_closes_waiting() ? 0 : timer_wait_ms();",
 		"(void)source_closes_waiting(); return timer_wait_ms(); /* mutant: the default timeout */",
-		"TestFSWatchCloseTwiceMatchesNode",
+		"TestFsWatchCloseTwiceMatchesNode",
 		"",
 		true,
 	},
@@ -143,7 +143,7 @@ var fileSystemWatchMutations = []fileSystemWatchMutation{
 		"node_watch_file_impl.h",
 		"    adamic_source_pending_close();\n",
 		"    /* mutant: the poller's close is done at once */\n",
-		"TestFSWatchUnwatchFilePendingMatchesNode",
+		"TestFsWatchUnwatchFilePendingMatchesNode",
 		"",
 		false,
 	},
@@ -298,11 +298,11 @@ func TestFileSystemWatchTscShapeMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "tsc_shape")
 }
-func TestFSWatchWriteMatchesNode(test *testing.T) {
+func TestFsWatchWriteMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "write")
 }
-func TestFSWatchCreateMatchesNode(test *testing.T) {
+func TestFsWatchCreateMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "create")
 }
@@ -318,7 +318,7 @@ func TestFileSystemWatchSelfDeleteMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "self_delete")
 }
-func TestFSWatchSelfCloseExitsMatchesNode(test *testing.T) {
+func TestFsWatchSelfCloseExitsMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "self_close")
 }
@@ -333,7 +333,7 @@ func TestFileSystemWatchMissingThrowsMatchesNode(test *testing.T) {
 
 // Also the pending close's no-hang pin: a lone persistent watcher closed with nothing else armed
 // exits within the 5 s deadline, its close's one turn never blocking.
-func TestFSWatchCloseTwiceMatchesNode(test *testing.T) {
+func TestFsWatchCloseTwiceMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "close_twice")
 }
@@ -351,7 +351,7 @@ func TestFileSystemWatchRecursiveStopsByName(test *testing.T) {
 
 // tsc's FsWatchWorkerWatcher view reaches on's slot, where lowering's literal "error" can't look: an
 // event other than 'error', and an on after close, stop by name at run time on every leg.
-func TestFSWatchViewOtherEventStopsByName(test *testing.T) {
+func TestFsWatchViewOtherEventStopsByName(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchStops(test, "view_other_event", fileSystemWatchOtherEventStop)
 }
@@ -461,13 +461,13 @@ func TestFileSystemWatchTwoEventsIsRefused(test *testing.T) {
 // TestSourcePendingCloseKeepsOneTurn): no program here can keep a file changing across that turn
 // deterministically, since a listener's own write is read in the same dispatch, as libuv reads
 // until `EAGAIN`.
-func TestFSWatchClosePendingMatchesNode(test *testing.T) {
+func TestFsWatchClosePendingMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "close_pending")
 }
 
 // fs.unwatchFile pends its close the same way: its poller lives on the timer provider, not a source.
-func TestFSWatchUnwatchFilePendingMatchesNode(test *testing.T) {
+func TestFsWatchUnwatchFilePendingMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "unwatch_file_pending")
 }

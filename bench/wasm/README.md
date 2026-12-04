@@ -120,7 +120,7 @@ Every measured artifact was checked against the source on Node for exact stdout,
 | lto           |  323 |    0 |    0 |    0 |
 | no-whole      |  323 |    0 |    0 |    0 |
 
-The existing `TestWasiOracleCatchesMutants` and `TestWASIRunnerCatchesMutants` passed: a changed output byte and exit 23 each triggered their intended disagreement. The benchmark also changed `Kenneth Lane Thompson` to `Kenneth Lane Thompson!` in emitted JS, appended `process.exitCode = 23`, and appended a stderr write, independently. Each compiled/executed and was rejected by the exact comparison. A real Go no-tests-selected green run was rejected by the nonzero subtest guard. Compressing input plus `!` was rejected by both decompressed-byte equality checks; adding `!` to the observed reactor response was rejected by the source response comparison. These are recorded in `results/mutants.json`. No mutant modified compiler or runtime sources.
+The existing `TestWasiOracleCatchesMutants` and `TestWasiRunnerCatchesMutants` passed: a changed output byte and exit 23 each triggered their intended disagreement. The benchmark also changed `Kenneth Lane Thompson` to `Kenneth Lane Thompson!` in emitted JS, appended `process.exitCode = 23`, and appended a stderr write, independently. Each compiled/executed and was rejected by the exact comparison. A real Go no-tests-selected green run was rejected by the nonzero subtest guard. Compressing input plus `!` was rejected by both decompressed-byte equality checks; adding `!` to the observed reactor response was rejected by the source response comparison. These are recorded in `results/mutants.json`. No mutant modified compiler or runtime sources.
 
 ## Reproduce
 

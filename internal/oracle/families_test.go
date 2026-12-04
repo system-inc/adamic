@@ -34,7 +34,7 @@ var families = []family{
 	{
 		name:    "TestJSONDecode",
 		shards:  8,
-		runner:  "runJSONDecodeShard",
+		runner:  "runJsonDecodeShard",
 		keys:    jsonDecodeKeys,
 		planted: "json_decode_scalars.a",
 		caught:  "stdout differs",
@@ -43,7 +43,7 @@ var families = []family{
 	{
 		name:    "TestJSONEncode",
 		shards:  4,
-		runner:  "runJSONEncodeShard",
+		runner:  "runJsonEncodeShard",
 		keys:    jsonEncodeKeys,
 		planted: "json_encode_objects.a",
 		caught:  "stdout differs",
@@ -51,7 +51,7 @@ var families = []family{
 	{
 		name:    "TestJSONDecodeValidationMutants",
 		shards:  8,
-		runner:  "runJSONDecodeValidationMutantsShard",
+		runner:  "runJsonDecodeValidationMutantsShard",
 		keys:    jsonDecodeValidationKeys,
 		planted: "number_scalar",
 		caught:  "mutant changed nothing",
@@ -59,7 +59,7 @@ var families = []family{
 	{
 		name:    "TestJSONEncodePinnedDifferences",
 		shards:  3,
-		runner:  "runJSONEncodePinnedDifferencesShard",
+		runner:  "runJsonEncodePinnedDifferencesShard",
 		keys:    jsonPinnedDifferenceKeys,
 		planted: "runtime_order",
 		caught:  "pinned encode text",
@@ -67,7 +67,7 @@ var families = []family{
 	{
 		name:    "TestJSONEncodeNonfinitePinned",
 		shards:  3,
-		runner:  "runJSONEncodeNonfinitePinnedShard",
+		runner:  "runJsonEncodeNonfinitePinnedShard",
 		keys:    jsonNonfiniteKeys,
 		planted: "NaN",
 		caught:  "stdout differs",
@@ -229,7 +229,7 @@ var families = []family{
 	{
 		name:     "TestWASIAgreesWithNode",
 		shards:   128,
-		runner:   "runWASIAgreesShard",
+		runner:   "runWasiAgreesShard",
 		keys:     fixturePaths,
 		planted:  "dedication/dedication.a",
 		caught:   "stdout differs",
@@ -381,7 +381,7 @@ var families = []family{
 	{
 		name:     "TestWASIShimAgreesWithNode",
 		shards:   128,
-		runner:   "runWASIShimShard",
+		runner:   "runWasiShimShard",
 		keys:     fixturePaths,
 		planted:  "dedication/dedication.a",
 		caught:   "shim vs expected witness: stdout differs",
@@ -396,7 +396,7 @@ var families = []family{
 	{
 		name:     "TestWASIInputAgreesWithNode",
 		shards:   8,
-		runner:   "runWASIInputShard",
+		runner:   "runWasiInputShard",
 		keys:     inputFixturePaths,
 		planted:  "internal/oracle/testdata/read_files.a",
 		caught:   "read_files.a: stdout differs",
@@ -643,7 +643,7 @@ var families = []family{
 	{
 		name:    "TestGobRoundTripEmitsTheSameWASI",
 		shards:  32,
-		runner:  "runGobRoundTripWASIShard",
+		runner:  "runGobRoundTripWasiShard",
 		keys:    gobRoundTripPaths,
 		planted: gobRoundTripWitness,
 		caught:  "-0 constants, its decode 0",

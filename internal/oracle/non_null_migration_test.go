@@ -20,8 +20,9 @@ func TestMigratedNonNullFixturesRemainCovered(test *testing.T) {
 	}
 	var report struct {
 		Moves []struct {
-			From, To, SHA256 string
-			Counted          bool `json:"had_count_row"`
+			From, To string
+			Sha256   string `json:"sha256"`
+			Counted  bool   `json:"had_count_row"`
 		}
 	}
 	if decodeError := json.Unmarshal(data, &report); decodeError != nil {
@@ -53,7 +54,7 @@ func TestMigratedNonNullFixturesRemainCovered(test *testing.T) {
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			if got := fmt.Sprintf("%x", sha256.Sum256(source)); got != move.SHA256 {
+			if got := fmt.Sprintf("%x", sha256.Sum256(source)); got != move.Sha256 {
 				test.Fatalf("program changed while migrating %s: %s", move.From, got)
 			}
 			if move.Counted && counts[move.To] == "" && predicateCounts[move.To] == "" {

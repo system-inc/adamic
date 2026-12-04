@@ -36,7 +36,7 @@ func init() {
 }
 func jsonEncodeKeys() []string { return jsonEncodeFixtures }
 
-func runJSONEncodeShard(test *testing.T, shard int) {
+func runJsonEncodeShard(test *testing.T, shard int) {
 	for _, index := range familyCases(test, "TestJSONEncode", shard, jsonEncodeKeys()) {
 		name := jsonEncodeFixtures[index]
 		test.Run(name, func(test *testing.T) {
@@ -219,7 +219,7 @@ function witnessEncodeJson(value,schema) {
 func jsonPinnedDifferenceKeys() []string {
 	return []string{"runtime_order", "hidden_field", "integer_keys"}
 }
-func runJSONEncodePinnedDifferencesShard(test *testing.T, shard int) {
+func runJsonEncodePinnedDifferencesShard(test *testing.T, shard int) {
 	for _, index := range familyCases(test, "TestJSONEncodePinnedDifferences", shard, jsonPinnedDifferenceKeys()) {
 		key := jsonPinnedDifferenceKeys()[index]
 		test.Run(key, func(test *testing.T) {
@@ -280,7 +280,7 @@ process.on('beforeExit',()=>{const key='`+key+`';if(key==='runtime_order') asser
 // Pin all three nonfinite spellings against V8, independently of our schema runtime.
 // They encode as null, which deliberately cannot round-trip through decodeJson<number>.
 func jsonNonfiniteKeys() []string { return []string{"NaN", "Infinity", "-Infinity"} }
-func runJSONEncodeNonfinitePinnedShard(test *testing.T, shard int) {
+func runJsonEncodeNonfinitePinnedShard(test *testing.T, shard int) {
 	for _, index := range familyCases(test, "TestJSONEncodeNonfinitePinned", shard, jsonNonfiniteKeys()) {
 		key := jsonNonfiniteKeys()[index]
 		test.Run(key, func(test *testing.T) {

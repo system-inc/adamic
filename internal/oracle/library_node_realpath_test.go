@@ -129,7 +129,7 @@ func TestHostRealpathClosureMatchesNode(test *testing.T) {
 	realpathAgreement(test, "closure.a")
 }
 
-func TestHostRealpathNULMatchesNode(test *testing.T) {
+func TestHostRealpathNulMatchesNode(test *testing.T) {
 	test.Parallel()
 	realpathAgreement(test, "nul.a")
 }

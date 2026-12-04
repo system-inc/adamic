@@ -150,7 +150,7 @@ func jsonDecodeValidationKeys() []string {
 	return keys
 }
 
-func runJSONDecodeValidationMutantsShard(test *testing.T, shard int) {
+func runJsonDecodeValidationMutantsShard(test *testing.T, shard int) {
 	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
 	if readError != nil {
 		test.Fatal(readError)

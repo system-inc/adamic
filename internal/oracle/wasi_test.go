@@ -18,7 +18,7 @@ import (
 // TestWASIAgreesWithNode runs every ordinary fixture as a `WASI` command, as a family (families_test.go):
 // TestWASIAgreesWithNode_000 and on each run the fixtures their shard owns.
 // Opt in with ADAMIC_ORACLE_WASI=1; these observations always run uncached.
-func runWASIAgreesShard(test *testing.T, shard int) {
+func runWasiAgreesShard(test *testing.T, shard int) {
 	test.Helper()
 	planted, probing := familyProbe("TestWASIAgreesWithNode")
 	var mutate func(string, *ir.Program)
@@ -195,7 +195,7 @@ func TestWasiOracleCatchesMutants_001(test *testing.T) {
 }
 
 // This probe holds the runner to real Wasm artifacts even before the runtime port is available.
-func TestWASIRunnerCatchesMutants(test *testing.T) {
+func TestWasiRunnerCatchesMutants(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")

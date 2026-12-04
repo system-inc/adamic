@@ -82,7 +82,7 @@ func jsonDecodeShapeRun(test *testing.T, code string, sanitize bool) run {
 	return executeWith(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, binary)
 }
 
-func TestJSONDecodeShapeKinds(test *testing.T) {
+func TestJsonDecodeShapeKinds(test *testing.T) {
 	test.Parallel()
 	for _, sanitize := range []bool{false, true} {
 		got := jsonDecodeShapeRun(test, jsonDecodeShapeProbe, sanitize)
@@ -116,7 +116,7 @@ func TestJsonDecodeShapeInternKindMutant(test *testing.T) {
 	got := jsonDecodeShapeRun(test, inlineDecodeMutant(mutant, jsonDecodeShapeProbe), false)
 	if got.exitCode != 1 || !strings.Contains(string(got.stderr), "decoder storage kinds share a shape") {
 		test.Fatalf(
-			"intern-kind mutant escaped TestJSONDecodeShapeKinds: exit %d stdout %s stderr %s",
+			"intern-kind mutant escaped TestJsonDecodeShapeKinds: exit %d stdout %s stderr %s",
 			got.exitCode,
 			got.stdout,
 			got.stderr,

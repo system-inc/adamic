@@ -5,7 +5,7 @@ internal/oracle/library_map_set_test.go	TestLibraryMapSetMutants
 internal/oracle/namespaces_test.go	TestNamespaceSemanticMutants
 internal/oracle/parameter_properties_test.go	TestParameterPropertyMutants
 internal/oracle/wasi_test.go	TestWasiOracleCatchesMutants
-internal/oracle/wasi_test.go	TestWASIRunnerCatchesMutants
+internal/oracle/wasi_test.go	TestWasiRunnerCatchesMutants
 stage1/cohere/estree/misc_shards_test.go	TestMiscShardGrowthKeepsAssignments
 stage1/cohere/estree/misc_shards_test.go	TestMiscShardUnionRejectsInvalidEnumeration
 stage1/cohere/estree/recovery_cache_inputs_test.go	TestRecoveryCacheInputKeys
