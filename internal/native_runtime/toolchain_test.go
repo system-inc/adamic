@@ -30,7 +30,7 @@ func TestWasiClangIsPinned(test *testing.T) {
 		test,
 		"clang version 20.1.8-wasi-sdk (https://github.com/llvm/llvm-project 87f0227cb60147a26a1eeb4fb06e3b505e9c7261)",
 	)); checkWasiClangError != nil {
-		test.Fatalf("wasi-sdk %s's clang refused: %v", WasisdkVersion, checkWasiClangError)
+		test.Fatalf("wasi-sdk %s's clang refused: %v", WasiSdkVersion, checkWasiClangError)
 	}
 	for _, version := range []string{
 		"Ubuntu clang version 18.1.3 (1ubuntu1)",
@@ -40,11 +40,11 @@ func TestWasiClangIsPinned(test *testing.T) {
 	} {
 		checkWasiClangError := checkWasiClang(fake(test, version))
 		if checkWasiClangError == nil {
-			test.Errorf("accepted %q as wasi-sdk %s's clang", version, WasisdkVersion)
+			test.Errorf("accepted %q as wasi-sdk %s's clang", version, WasiSdkVersion)
 			continue
 		}
 		if !strings.Contains(checkWasiClangError.Error(), version) ||
-			!strings.Contains(checkWasiClangError.Error(), "wasi-sdk "+WasisdkVersion) {
+			!strings.Contains(checkWasiClangError.Error(), "wasi-sdk "+WasiSdkVersion) {
 			test.Errorf("refusal must name the clang found and the pinned release: %v", checkWasiClangError)
 		}
 	}

@@ -119,10 +119,10 @@ func ValidateOptions(options Options) error {
 	return wasiClangError
 }
 
-// WasisdkVersion is the one wasi-sdk release every wasm32 build and test uses (bash cloud/setup.sh
+// WasiSdkVersion is the one wasi-sdk release every wasm32 build and test uses (bash cloud/setup.sh
 // --wasi-sdk installs it). Another clang can emit different Wasm for the same sha, and then two boxes
 // give two verdicts, so any other clang is refused by name.
-const WasisdkVersion = "27"
+const WasiSdkVersion = "27"
 
 // wasiClangVersion is how that release's clang begins its --version output.
 const wasiClangVersion = "clang version 20.1.8-wasi-sdk"
@@ -154,7 +154,7 @@ func checkWasiClang(path string) error {
 	if statError != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
 		return fmt.Errorf(
 			"native: wasm32-wasi is pinned to wasi-sdk %s, whose clang belongs at %s beside WASI_SYSROOT, and none is there; run bash cloud/setup.sh --wasi-sdk",
-			WasisdkVersion,
+			WasiSdkVersion,
 			path,
 		)
 	}
@@ -163,7 +163,7 @@ func checkWasiClang(path string) error {
 	if outputError != nil {
 		return fmt.Errorf(
 			"native: wasm32-wasi is pinned to wasi-sdk %s (%s); %s --version failed: %w",
-			WasisdkVersion,
+			WasiSdkVersion,
 			wasiClangVersion,
 			path,
 			outputError,
@@ -173,7 +173,7 @@ func checkWasiClang(path string) error {
 	if !strings.HasPrefix(first, wasiClangVersion) {
 		return fmt.Errorf(
 			"native: wasm32-wasi is pinned to wasi-sdk %s (%s); %s is %q",
-			WasisdkVersion,
+			WasiSdkVersion,
 			wasiClangVersion,
 			path,
 			strings.TrimSpace(first),
