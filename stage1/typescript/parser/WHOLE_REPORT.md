@@ -64,11 +64,11 @@ JSDoc comment/tag parser.
 | Corpus                                          | Identical canonical bytes | Implementations                               |
 | ----------------------------------------------- | ------------------------: | --------------------------------------------- |
 | 77 whole compiler files                         |                44,766,682 | Go, Node, sanitized native and release native |
-| 68 generated whole files                        |                    93,323 | Go, Node, sanitized native                    |
+| 70 generated whole files                        |                           | Go, Node, sanitized native                    |
 | Two JSDoc annotation types                      |                       250 | Go, Node, sanitized native                    |
 | Obsolete assert import/export/import-type forms |                     1,021 | Go, Node, sanitized native                    |
 
-Total new canonical agreement: 44,861,276 bytes. The obsolete-assertion probe
+Total new canonical agreement, the generated whole files aside: 44,767,953 bytes. The obsolete-assertion probe
 uses an explicit oracle option which requires that Go emit only diagnostic 2880. Ordinary tests still reject every parse diagnostic. This compares the
 obsolete forms' trees and does not claim diagnostic parity.
 

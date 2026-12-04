@@ -250,7 +250,7 @@ Closure validation on compiler/area-gaps: `go test -v
 -count=1 -timeout 30m` passed (89.627s). The unchanged gap program matches
 Node in both backends, including sanitizer/leak checks. The changed parser
 and statements composition matches Go and source Node for 58 expressions
-(17,463 canonical bytes) and 68 generated whole files (93,323 bytes).
+(17,463 canonical bytes) and 70 generated whole files.
 Native and Node caught the existing wrong-output mutants for precedence,
 optional-chain flags and parenthesized expressions misclassified as arrows.
 Changing the gap fixture's default from 1 to 2 made its normal Node output
