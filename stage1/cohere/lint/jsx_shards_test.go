@@ -874,7 +874,12 @@ func jsxContextCommand(test *testing.T, parent context.Context, directory, name 
 	return lintCommand(timeoutContext, directory, name, arguments...)
 }
 
-func jsxCaseExecute(test *testing.T, callerContext context.Context, directory, name string, arguments ...string) execution {
+func jsxCaseExecute(
+	test *testing.T,
+	callerContext context.Context,
+	directory, name string,
+	arguments ...string,
+) execution {
 	test.Helper()
 	command := jsxContextCommand(test, callerContext, directory, name, arguments...)
 	output, temporaryFileError := os.CreateTemp(test.TempDir(), "stdout-")

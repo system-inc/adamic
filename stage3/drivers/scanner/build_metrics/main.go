@@ -48,7 +48,10 @@ func main() {
 		"timing_scope": "native.Build wall time, runtime prewarmed; includes splitting, preprocessing, cache checks, compilation and linking; excludes C emission and Go startup",
 	}
 	start := time.Now()
-	if _, runtimeLibraryError := native_runtime.RuntimeLibrary("", native_runtime.Options{}); runtimeLibraryError != nil {
+	if _, runtimeLibraryError := native_runtime.RuntimeLibrary(
+		"",
+		native_runtime.Options{},
+	); runtimeLibraryError != nil {
 		panic(runtimeLibraryError)
 	}
 	report["runtime_preparation_seconds"] = time.Since(start).Seconds()

@@ -506,7 +506,10 @@ func prepareInlineShards(
 		)
 		compare(
 			"Node",
-			timed("Node", func() run { return onNode(test, filepath.Join(nodeDirectory, "main.mjs"), "--batch", cases) }),
+			timed(
+				"Node",
+				func() run { return onNode(test, filepath.Join(nodeDirectory, "main.mjs"), "--batch", cases) },
+			),
 		)
 		compare("JavaScript backend", timed(
 			"backend",

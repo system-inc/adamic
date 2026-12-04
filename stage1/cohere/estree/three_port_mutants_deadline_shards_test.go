@@ -351,7 +351,10 @@ func threePortCommand(callerContext context.Context, name string, arguments ...s
 
 func threePortExecute(test *testing.T, callerContext context.Context, name string, arguments ...string) []byte {
 	test.Helper()
-	output, stderr, captureError := childguard.Capture(callerContext, threePortCommand(callerContext, name, arguments...))
+	output, stderr, captureError := childguard.Capture(
+		callerContext,
+		threePortCommand(callerContext, name, arguments...),
+	)
 	if callerContext.Err() != nil {
 		test.Fatalf("cooked: %s exceeded leaf's 90s deadline", test.Name())
 	}

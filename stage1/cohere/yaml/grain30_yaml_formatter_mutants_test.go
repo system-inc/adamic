@@ -73,7 +73,11 @@ func formatterMutantsDeadline(test *testing.T) func() {
 
 // Commands share their unit's deadline. Kill the entire process group rather than
 // leaving children behind.
-func formatterMutantsCommand(callerContext context.Context, directory, name string, arguments ...string) ([]byte, error) {
+func formatterMutantsCommand(
+	callerContext context.Context,
+	directory, name string,
+	arguments ...string,
+) ([]byte, error) {
 	command := exec.CommandContext(callerContext, name, arguments...)
 	command.Dir = directory
 	if !strings.ContainsRune(name, filepath.Separator) {
@@ -266,7 +270,12 @@ func formatterMutantsShard(test *testing.T, index int) {
 		{"native", filepath.Join(product, "mutant"), []string{"--cases", cases}},
 		{"Node", "node", []string{"--disable-warning=ExperimentalWarning", runner, entry, "--cases", cases}},
 	} {
-		out, formatterMutantsCommandError := formatterMutantsCommand(timeoutContext, "", side.command, side.arguments...)
+		out, formatterMutantsCommandError := formatterMutantsCommand(
+			timeoutContext,
+			"",
+			side.command,
+			side.arguments...,
+		)
 		if formatterMutantsCommandError != nil {
 			test.Fatal(formatterMutantsCommandError)
 		}

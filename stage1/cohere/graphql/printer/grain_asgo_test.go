@@ -429,7 +429,13 @@ func printerAsGoUnit(test *testing.T, unit int) {
 			case "linux":
 				jobs = append(
 					jobs,
-					printerAsGoJob{"leaks", products.sanitized, arguments, []string{"ASAN_OPTIONS=detect_leaks=1"}, false},
+					printerAsGoJob{
+						"leaks",
+						products.sanitized,
+						arguments,
+						[]string{"ASAN_OPTIONS=detect_leaks=1"},
+						false,
+					},
 				)
 			case "darwin":
 				jobs = append(jobs, printerAsGoJob{

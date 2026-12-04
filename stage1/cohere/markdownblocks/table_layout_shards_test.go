@@ -645,7 +645,12 @@ func tableLayoutChecks(
 			var elapsed time.Duration
 			for round := 0; round < 3; round++ {
 				start := time.Now()
-				result, tableLayoutExecuteError := tableLayoutExecute(callerContext, nil, side.command, side.arguments...)
+				result, tableLayoutExecuteError := tableLayoutExecute(
+					callerContext,
+					nil,
+					side.command,
+					side.arguments...,
+				)
 				if tableLayoutExecuteError != nil {
 					test.Fatal(tableLayoutExecuteError)
 				}

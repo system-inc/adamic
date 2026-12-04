@@ -94,7 +94,14 @@ func AnswerProductInputs(name, identity, tool string, files []string, cases []An
 		Toolchain: tool,
 	}
 }
-func runOracle(test *testing.T, binary string, arguments []string, input []byte, path string, bounded bool) ([]byte, error) {
+func runOracle(
+	test *testing.T,
+	binary string,
+	arguments []string,
+	input []byte,
+	path string,
+	bounded bool,
+) ([]byte, error) {
 	if writeError := os.WriteFile(path, input, 0o644); writeError != nil {
 		return nil, writeError
 	}

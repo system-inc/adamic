@@ -33,7 +33,10 @@ func statementPrepareCommon(test *testing.T, shards *oracles.StatementGateShards
 		if createDirectoryError := os.MkdirAll(keep, 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		for name, source := range map[string]string{"port.c": filepath.Join(loweredDirectory, "port.c"), "port": release} {
+		for name, source := range map[string]string{
+			"port.c": filepath.Join(loweredDirectory, "port.c"),
+			"port":   release,
+		} {
 			data, readError := os.ReadFile(source)
 			if readError != nil {
 				test.Fatal(readError)

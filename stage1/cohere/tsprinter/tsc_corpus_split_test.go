@@ -254,7 +254,13 @@ func tscAgreementRun(test *testing.T, number int) {
 	check("Node", node(products.source, arguments...))
 	check(
 		"native",
-		tscAgreementExecute(test, timeoutContext, []string{"ASAN_OPTIONS=detect_leaks=0"}, products.sanitized, arguments...),
+		tscAgreementExecute(
+			test,
+			timeoutContext,
+			[]string{"ASAN_OPTIONS=detect_leaks=0"},
+			products.sanitized,
+			arguments...,
+		),
 	)
 	check("backend", node(products.backend, arguments...))
 	switch runtime.GOOS {
