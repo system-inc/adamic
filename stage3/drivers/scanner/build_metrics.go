@@ -16,14 +16,14 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-// usageError is a command line the measurement can't run with, which exits 2 where every other failure exits 1.
-var usageError = errors.New("usage")
+// errorUsage is a command line the measurement can't run with, which exits 2 where every other failure exits 1.
+var errorUsage = errors.New("usage")
 
 func main() {
 	failed, runError := run(os.Args[1:])
 	if runError != nil {
 		exitCode := 1
-		if errors.Is(runError, usageError) {
+		if errors.Is(runError, errorUsage) {
 			exitCode = 2
 		}
 		// Ignored: the exit code already reports the failure, and stderr is the only place left to say why.
@@ -39,15 +39,18 @@ func main() {
 // prints it. It answers whether a build failed, which the report records, and an error when it couldn't measure.
 func run(arguments []string) (bool, error) {
 	if len(arguments) != 3 {
-		return false, fmt.Errorf("%w: build_metrics GENERATED_C NEW_OUTPUT_DIRECTORY JOBS", usageError)
+		return false, fmt.Errorf("%w: build_metrics GENERATED_C NEW_OUTPUT_DIRECTORY JOBS", errorUsage)
 	}
 	var jobs int
 	if _, scanError := fmt.Sscan(arguments[2], &jobs); scanError != nil || jobs < 1 {
-		return false, fmt.Errorf("%w: jobs must be positive", usageError)
+		return false, fmt.Errorf("%w: jobs must be positive", errorUsage)
 	}
 	source, readError := os.ReadFile(arguments[0])
-	if readError != nil || len(source) == 0 {
-		return false, fmt.Errorf("generated C must exist and be nonempty: %v", readError)
+	if readError != nil {
+		return false, fmt.Errorf("generated C must exist and be nonempty: %w", readError)
+	}
+	if len(source) == 0 {
+		return false, fmt.Errorf("generated C must exist and be nonempty: %s is empty", arguments[0])
 	}
 	out, absolutePathError := filepath.Abs(arguments[1])
 	if absolutePathError != nil {
