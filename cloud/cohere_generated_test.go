@@ -52,7 +52,7 @@ func checkCohereGeneratedEntries(root string, settings []byte) []string {
 			problems = append(problems, fmt.Sprintf("an ignore entry doesn't parse: %v", unmarshalError))
 			continue
 		}
-		if entry.Kind != "generated" || strings.ContainsAny(entry.Pattern, "*?{[") {
+		if entry.Kind != "Generated" || strings.ContainsAny(entry.Pattern, "*?{[") {
 			continue
 		}
 		generated++
@@ -146,9 +146,9 @@ func TestCohereGeneratedEntriesCheckCanFail(test *testing.T) {
     // a comment, as Cohere.jsonc may hold
     "ignorePatterns": [
         "review/**",
-        {"pattern": "out/kept.json", "reason": "Written by tools/make.py, which names it.", "kind": "generated"},
-        {"pattern": "out/orphan.json", "reason": "Written by tools/make.py, which doesn't name it.", "kind": "generated"},
-        {"pattern": "out/missing.json", "reason": "Written by tools/make.py's missing output.", "kind": "generated"},
+        {"pattern": "out/kept.json", "reason": "Written by tools/make.py, which names it.", "kind": "Generated"},
+        {"pattern": "out/orphan.json", "reason": "Written by tools/make.py, which doesn't name it.", "kind": "Generated"},
+        {"pattern": "out/missing.json", "reason": "Written by tools/make.py's missing output.", "kind": "Generated"},
     ],
 }`
 	problems := strings.Join(checkCohereGeneratedEntries(root, []byte(settings)), "\n")
