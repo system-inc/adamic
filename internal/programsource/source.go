@@ -74,7 +74,10 @@ func Request(test testing.TB, repository string) (buildcache.Inputs, func(string
 		}
 		var manifest struct {
 			Commit string `json:"typescript_commit"`
-			Files  []struct{ Path, SHA256 string }
+			Files  []struct {
+				Path   string
+				Sha256 string `json:"sha256"`
+			}
 		}
 		if decodeError := json.Unmarshal(data, &manifest); decodeError != nil {
 			return decodeError
@@ -88,7 +91,7 @@ func Request(test testing.TB, repository string) (buildcache.Inputs, func(string
 			if readError != nil {
 				return readError
 			}
-			if fmt.Sprintf("%x", sha256.Sum256(data)) != file.SHA256 {
+			if fmt.Sprintf("%x", sha256.Sum256(data)) != file.Sha256 {
 				return fmt.Errorf("Program parse corpus hash mismatch: %s", relative)
 			}
 		}
