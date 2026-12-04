@@ -1,5 +1,5 @@
 // Reads: cohere policy/Shouting.json, through internal/text_rules/shouting/vocabulary.go.
-// Regenerate: go run ./stage1/cohere/lint/rules/nexus-consistency-no-shouting/tools/generate_policy_data
+// Regenerate: python3 stage1/cohere/lint/rules/nexus-consistency-no-shouting/testdata/generate.py
 export const allowedUppercaseTokens: readonly string[] = [
     'AAB',
     'AAC',
