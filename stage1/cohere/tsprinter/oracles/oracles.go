@@ -117,10 +117,10 @@ func buildTsPrinterPinnedCorpus(inputs buildcache.Inputs, pin string) func(direc
 // as they name the checkout (tsPrinterLabelRoots, read by parallel tests that never fetched it, so atomic), and its
 // files there, in order.
 var pinnedCorpus struct {
-	once      sync.Once
-	directory atomic.Pointer[string]
-	files     []string
-	err       error
+	once        sync.Once
+	directory   atomic.Pointer[string]
+	files       []string
+	corpusError error
 }
 
 func PinnedCorpusFiles(test *testing.T) []string {
@@ -132,12 +132,12 @@ func PinnedCorpusFiles(test *testing.T) []string {
 			oracleBuild(inputs.Name, buildTsPrinterPinnedCorpus(inputs, RepositoryCorpusCommit)),
 		)
 		if getError != nil {
-			pinnedCorpus.err = fmt.Errorf("tsprinter pinned corpus: %w", getError)
+			pinnedCorpus.corpusError = fmt.Errorf("tsprinter pinned corpus: %w", getError)
 			return
 		}
 		list, readError := os.ReadFile(filepath.Join(directory, corpusListName))
 		if readError != nil {
-			pinnedCorpus.err = fmt.Errorf("tsprinter pinned corpus: %w", readError)
+			pinnedCorpus.corpusError = fmt.Errorf("tsprinter pinned corpus: %w", readError)
 			return
 		}
 		for _, name := range strings.Split(strings.TrimSuffix(string(list), "\n"), "\n") {
@@ -145,8 +145,8 @@ func PinnedCorpusFiles(test *testing.T) []string {
 		}
 		pinnedCorpus.directory.Store(&directory)
 	})
-	if pinnedCorpus.err != nil {
-		test.Fatal(pinnedCorpus.err)
+	if pinnedCorpus.corpusError != nil {
+		test.Fatal(pinnedCorpus.corpusError)
 	}
 	return append([]string(nil), pinnedCorpus.files...)
 }
@@ -170,9 +170,9 @@ func readingLabelRoots(root, external string) [][2]string {
 
 func TrackedRootFiles(test *testing.T, checkout, root string) ([]string, error) {
 	test.Helper()
-	info, err := os.Stat(filepath.Join(checkout, root))
-	if err != nil {
-		return nil, fmt.Errorf("corpus root %s: missing directory (%w)", root, err)
+	info, statError := os.Stat(filepath.Join(checkout, root))
+	if statError != nil {
+		return nil, fmt.Errorf("corpus root %s: missing directory (%w)", root, statError)
 	}
 	if !info.IsDir() {
 		return nil, fmt.Errorf("corpus root %s: missing directory (not a directory)", root)
@@ -184,9 +184,10 @@ func TrackedRootFiles(test *testing.T, checkout, root string) ([]string, error) 
 	// put every directory under bench, bridge, cmd, internal and stage1 into their read sets, and any file added there,
 	// a css gap's or a Go file's, moved tsprinter's keys and every product downstream of them (#0rx19ha).
 	var paths []string
-	buildcache.Keying(func() { paths, err = tracked.PathsUnder(checkout, root) })
-	if err != nil {
-		return nil, fmt.Errorf("corpus root %s: tracked files: %w", root, err)
+	var pathsError error
+	buildcache.Keying(func() { paths, pathsError = tracked.PathsUnder(checkout, root) })
+	if pathsError != nil {
+		return nil, fmt.Errorf("corpus root %s: tracked files: %w", root, pathsError)
 	}
 	var files []string
 	for _, name := range paths {
@@ -197,9 +198,10 @@ func TrackedRootFiles(test *testing.T, checkout, root string) ([]string, error) 
 	// Without .git, a .ts file the manifest leaves out (and no .gitignore ignores) is a stale manifest, refused: a
 	// check, never a byte a build reads, so it runs as key-time work too.
 	var extra []string
-	buildcache.Keying(func() { extra, err = tracked.Unrecorded(checkout, root) })
-	if err != nil {
-		return nil, fmt.Errorf("corpus root %s: %w", root, err)
+	var unrecordedError error
+	buildcache.Keying(func() { extra, unrecordedError = tracked.Unrecorded(checkout, root) })
+	if unrecordedError != nil {
+		return nil, fmt.Errorf("corpus root %s: %w", root, unrecordedError)
 	}
 	for _, name := range extra {
 		if strings.HasSuffix(name, ".ts") {
@@ -2069,10 +2071,10 @@ func statementContext(test *testing.T) context.Context {
 // lose (Unbounded), and the case's context and the unit's own ceiling bound it.
 func StatementExecute(test *testing.T, environment []string, name string, arguments ...string) Run {
 	test.Helper()
-	ctx := statementContext(test)
-	command := toolchain.CommandContextIn(ctx, "", name, arguments...)
+	caseContext := statementContext(test)
+	command := toolchain.CommandContextIn(caseContext, "", name, arguments...)
 	command.Env = append(os.Environ(), environment...)
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(caseContext, command)
 	if captureError != nil && (command.ProcessState == nil || command.ProcessState.Success()) {
 		test.Fatalf("running %s: %v", name, captureError)
 	}
@@ -2145,9 +2147,9 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 		if writeError := os.WriteFile(directory+"/request.json", request, 0o644); writeError != nil {
 			return writeError
 		}
-		ctx := statementContext(test)
+		caseContext := statementContext(test)
 		command := toolchain.CommandContextIn(
-			ctx,
+			caseContext,
 			"",
 			oracleDirectory+"/oracle",
 			"-test.v",
@@ -2160,7 +2162,7 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 		// Read through childguard.Capture for StatementExecute's reason, stdout then stderr: a five-second WaitDelay
 		// could fail a corpus run that had finished. The stall guard it loses watched a run that prints its one `RUN`
 		// line and then nothing until its summary, so it was never progress; the product unit's ceiling bounds it.
-		stdout, stderr, captureError := childguard.Capture(ctx, command)
+		stdout, stderr, captureError := childguard.Capture(caseContext, command)
 		output := append(stdout, stderr...)
 		if captureError != nil {
 			return fmt.Errorf("Go statement corpus: %w\n%s", captureError, output)
