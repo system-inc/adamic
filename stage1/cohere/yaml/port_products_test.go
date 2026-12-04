@@ -155,8 +155,8 @@ func TestProduct_YamlComposeLowered(test *testing.T) { test.Parallel(); yamlComp
 func TestProduct_YamlComposeNative(test *testing.T)  { test.Parallel(); yamlComposeBuild.native(test) }
 func TestProduct_YamlUnistLowered(test *testing.T)   { test.Parallel(); yamlUnistBuild.lowered(test) }
 func TestProduct_YamlUnistNative(test *testing.T)    { test.Parallel(); yamlUnistBuild.native(test) }
-func TestProduct_YamlcstLowered(test *testing.T)     { test.Parallel(); yamlCstBuild.lowered(test) }
-func TestProduct_YamlcstNative(test *testing.T)      { test.Parallel(); yamlCstBuild.native(test) }
+func TestProduct_YamlCstLowered(test *testing.T)     { test.Parallel(); yamlCstBuild.lowered(test) }
+func TestProduct_YamlCstNative(test *testing.T)      { test.Parallel(); yamlCstBuild.native(test) }
 func TestProduct_YamlPropsLowered(test *testing.T)   { test.Parallel(); yamlPropsBuild.lowered(test) }
 func TestProduct_YamlPropsNative(test *testing.T)    { test.Parallel(); yamlPropsBuild.native(test) }
 func TestProduct_YamlSchemaLowered(test *testing.T)  { test.Parallel(); yamlSchemaBuild.lowered(test) }

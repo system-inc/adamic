@@ -91,9 +91,9 @@ var cstMutants = yamlMutants{
 	},
 }
 
-func TestProduct_YamlcstMutant000(test *testing.T) { test.Parallel(); cstMutants.product(test, 0) }
-func TestProduct_YamlcstMutant001(test *testing.T) { test.Parallel(); cstMutants.product(test, 1) }
-func TestProduct_YamlcstMutant002(test *testing.T) { test.Parallel(); cstMutants.product(test, 2) }
+func TestProduct_YamlCstMutant000(test *testing.T) { test.Parallel(); cstMutants.product(test, 0) }
+func TestProduct_YamlCstMutant001(test *testing.T) { test.Parallel(); cstMutants.product(test, 1) }
+func TestProduct_YamlCstMutant002(test *testing.T) { test.Parallel(); cstMutants.product(test, 2) }
 
 func TestCstMutants(test *testing.T) {
 	test.Parallel()

@@ -62,7 +62,7 @@ func oracleOwner(output string) string {
 	case "go-lexer-oracle-owner-v1":
 		return "LexerGo"
 	case "go-cst-oracle-owner-v1":
-		return "CSTGo"
+		return "CstGo"
 	case "go-unist-oracle-owner-v1":
 		return "UnistGo"
 	case "go-width-oracle-owner-v1":
@@ -424,7 +424,7 @@ func formatterComparisonBuild(test *testing.T, output, adapter string, mutations
 			test,
 			ownedOutput,
 			inputs,
-			"stage1/cohere/yaml/oracles TestProduct_YAML"+oracleOwner(ownedOutput),
+			"stage1/cohere/yaml/oracles TestProduct_Yaml"+oracleOwner(ownedOutput),
 			func(string) error { return fmt.Errorf("settle the yaml/oracles owner first") },
 		)
 		return filepath.Join(directory, ownedOutput)

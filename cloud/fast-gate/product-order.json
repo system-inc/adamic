@@ -1834,7 +1834,7 @@
         "stage1/cohere/values TestProduct_ValuesFindsGoOracle": [
             "stage1/cohere/values/oracles TestProduct_ValuesGoOracle"
         ],
-        "stage1/cohere/yaml TestProduct_YamlFindsCstGo": ["stage1/cohere/yaml/oracles TestProduct_YamlcstGo"],
+        "stage1/cohere/yaml TestProduct_YamlFindsCstGo": ["stage1/cohere/yaml/oracles TestProduct_YamlCstGo"],
         "stage1/cohere/yaml TestProduct_YamlFindsComposeGo": ["stage1/cohere/yaml/oracles TestProduct_YamlComposeGo"],
         "stage1/cohere/yaml TestProduct_YamlFindsFormatGo": ["stage1/cohere/yaml/oracles TestProduct_YamlFormatGo"],
         "stage1/cohere/yaml TestProduct_YamlFindsFormatterMutantsOracle": [

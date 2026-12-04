@@ -14,7 +14,7 @@ func TestMain(suite *testing.M) {
 }
 func TestProduct_YamlFormatGo(test *testing.T)  { test.Parallel(); Formatter(test) }
 func TestProduct_YamlLexerGo(test *testing.T)   { test.Parallel(); Lexer(test) }
-func TestProduct_YamlcstGo(test *testing.T)     { test.Parallel(); ConcreteSyntaxTree(test) }
+func TestProduct_YamlCstGo(test *testing.T)     { test.Parallel(); ConcreteSyntaxTree(test) }
 func TestProduct_YamlUnistGo(test *testing.T)   { test.Parallel(); Unist(test) }
 func TestProduct_YamlWidthGo(test *testing.T)   { test.Parallel(); Width(test) }
 func TestProduct_YamlSchemaGo(test *testing.T)  { test.Parallel(); Schema(test) }
