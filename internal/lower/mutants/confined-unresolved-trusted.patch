@@ -1,0 +1,13 @@
+diff --git a/internal/lower/view_arrays.go b/internal/lower/view_arrays.go
+index 4a93488bf5..5311efcad8 100644
+--- a/internal/lower/view_arrays.go
++++ b/internal/lower/view_arrays.go
+@@ -397,7 +397,7 @@ func (l *lowering) checkViewArrays() error {
+ 	// lowered has none: its nil is what makes the viewed set Unknown, and the locals it holds are unseen. So while
+ 	// any narrowing view is unresolved, confinement excuses nothing (Language's must on #ga8cxre).
+ 	confined := newConfinedSites(program)
+-	confinementSees := l.narrowingOrigins.allResolved()
++	confinementSees := true
+ 	demanded := func(array ir.Expression) bool {
+ 		if len(program.ViewOrigins) == 0 || !hasArrayView {
+ 			return false

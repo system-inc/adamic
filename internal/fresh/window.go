@@ -75,10 +75,14 @@ func ConstructionWindow(program *ir.Program, function int, allocation *ir.Statem
 }
 
 // windowWatch is what the judging pass keeps of one allocation's window: its site once the
-// allocation has run, and for each instruction and block it judged, the window's own facts.
+// allocation has run, the site's origin, and for each instruction and block it judged, the window's
+// own facts. viewed is Confined's: each local a view's value reads, every read of which hands off what
+// the local holds; a construction window has none.
 type windowWatch struct {
 	allocation *ir.Statement
 	site       int
+	origin     int
+	viewed     map[int]bool
 
 	facts        map[flow.InstructionId]*windowFact
 	entryExposed map[flow.BlockId]bool
@@ -145,7 +149,7 @@ func (w *windowWatch) ran(a *analysis, id flow.InstructionId) {
 		if held, tracked := a.state.locals[local]; tracked && len(held.strong) == 1 {
 			for made := range held.strong {
 				if made > 0 && made == newest(siteOf(made)) {
-					w.site = siteOf(made)
+					w.site, w.origin = siteOf(made), a.siteOrigin[siteOf(made)]
 				}
 			}
 		}

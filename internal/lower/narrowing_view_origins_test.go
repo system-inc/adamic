@@ -56,8 +56,9 @@ var narrowingViewSources = []struct{ name, source string }{
 // A narrowing view's value enters it at each read the floor sent through it, so each such read's lowered value is
 // its origin, as a cast's value is a cast's (Adamic's ruling on #ga8cxre). What the views do reach still stops: a
 // stale arm's array sliced, a cast that makes the viewed readonly array writable. A type predicate over an open
-// interface registers its view with no read the floor sent through it, so a field it narrows stays Unknown, and the
-// local beside it, pushed and sliced, stops as before.
+// interface registers its view with no read the floor sent through it, so a field it narrows stays Unknown. The
+// local beside it, pushed and sliced, is confined (view_confined.go), but the array its slice makes is no allocation
+// the flow graph tracks, so that array's join stops.
 func TestNarrowingViewOriginsLower(t *testing.T) {
 	t.Parallel()
 	const slice = "a checked view's array read through slice (not checked yet)"
@@ -86,7 +87,7 @@ function outline(holder: Holder): string {
 	for _, row := range []struct{ name, source, stop string }{
 		{narrowingViewSources[1].name, narrowingViewSources[1].source, slice},
 		{"writable cast", writable, "a cast that makes a viewed readonly array writable"},
-		{"type predicate", predicate, slice},
+		{"type predicate", predicate, "a checked view's array read through join (not checked yet)"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
