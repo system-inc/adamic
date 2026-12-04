@@ -13,6 +13,7 @@ import (
 
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 	"github.com/system-inc/adamic/stage1/cohere/markdownblocks/oracles"
 )
 
@@ -57,6 +58,19 @@ func TestMicromarkInputChunks(test *testing.T) {
 			names = append(names, fmt.Sprintf("columns/%q/%q", prefix, tail))
 		}
 	}
+	forkRows := numericForkRows(test, names)
+	if directory := os.Getenv("ADAMIC_RECORD_FORK"); directory != "" {
+		numericForkRecord(
+			test,
+			"testdata/chunks_library.mjs",
+			chunksForkOptions,
+			inputs,
+			names,
+			forkRows,
+			filepath.Join(directory, "chunks"),
+		)
+		return
+	}
 	selection := selectMarkdownFiles(test, root, corpus, files, markdownCorpusStride)
 	if selection.Sample {
 		test.Log(selection.Log(test.Name()))
@@ -73,7 +87,6 @@ func TestMicromarkInputChunks(test *testing.T) {
 		fullCases = filepath.Join(dir, "mutant-cases.txt")
 		write(test, fullCases, numericBatch(fullInputs))
 	}
-	cohere := filepath.Join(root, "cohere")
 	goBinary := chunksGoOracle(test)
 	fullWant := execute(test, nil, goBinary, fullCases)
 	clean(test, "full Go mutant oracle", fullWant)
@@ -82,19 +95,27 @@ func TestMicromarkInputChunks(test *testing.T) {
 		want = selectedNumericAnswers(test, fullWant, rows, len(fullInputs))
 	}
 	clean(test, "Go chunks", want)
-	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if fork == "" {
-		fork = filepath.Join(cohere, "internal/format/prettier/bundles")
+	// The fork's preprocessing is its recorded answers, on the cases numericForkRows asks it, held to Go's chunks for
+	// them and to the whole set of those cases, so a case added, dropped or changed fails here, naming it.
+	recording := forkanswers.Open(test, chunksForkAnswers)
+	recording.RequireExactly(numericForkAsked(chunksForkOptions, fullInputs, fullNames, forkRows))
+	goChunks := strings.Split(strings.TrimSuffix(string(fullWant.stdout), "\n"), "\n")
+	if len(goChunks) != len(fullInputs) {
+		test.Fatalf("Go chunked %d lines for %d cases", len(goChunks), len(fullInputs))
 	}
-	installed, readError := os.ReadFile(filepath.Join(fork, "plugins/markdown.js"))
-	if readError != nil {
-		test.Fatal(readError)
+	numericForkCompare(
+		test,
+		recording,
+		chunksForkOptions,
+		fullInputs,
+		fullNames,
+		forkRows,
+		"Go's chunks",
+		func(row int) string { return goChunks[row] },
+	)
+	if test.Failed() {
+		test.FailNow()
 	}
-	pinned, readError := os.ReadFile(filepath.Join(cohere, "internal/format/prettier/bundles/plugins/markdown.js"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	equal(test, "pinned bundle", installed, pinned)
 	main, absolutePathError := filepath.Abs("testdata/chunks_probe.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -107,10 +128,6 @@ func TestMicromarkInputChunks(test *testing.T) {
 		name   string
 		result run
 	}{
-		{
-			"actual original micromark preprocessing",
-			execute(test, nil, "node", "testdata/chunks_library.mjs", fork, cases),
-		},
 		{"native", answer}, {"source Node", onNode(test, main, cases)}, {"backend", onNode(test, emitted, cases)},
 	} {
 		clean(test, side.name, side.result)
@@ -169,6 +186,7 @@ func TestMicromarkInputChunks(test *testing.T) {
 					break
 				}
 			}
+			numericForkCaught(test, chunksForkAnswers, chunksForkOptions, fullInputs, fullNames, forkRows, observed)
 		})
 	}
 	for _, side := range []struct {
@@ -177,7 +195,6 @@ func TestMicromarkInputChunks(test *testing.T) {
 	}{
 		{"actual Go", goBinary, []string{cases}},
 		{"native", fast, []string{cases}},
-		{"actual original Node", "node", []string{"testdata/chunks_library.mjs", fork, cases}},
 	} {
 		started := time.Now()
 		for index := 0; index < 3; index++ {
@@ -192,9 +209,10 @@ func TestMicromarkInputChunks(test *testing.T) {
 		)
 	}
 	test.Logf(
-		"%d cases: %d physical documents; 4943 layout documents; all 65536 UTF-16 units, including lone surrogates; special-code sequences through length five; column/BOM/NUL/CRLF/tab edges",
+		"%d cases: %d physical documents; 4943 layout documents; all 65536 UTF-16 units, including lone surrogates; special-code sequences through length five; column/BOM/NUL/CRLF/tab edges; the fork's recording answers %d of them",
 		len(inputs),
 		len(selection.Paths),
+		len(forkRows),
 	)
 }
 

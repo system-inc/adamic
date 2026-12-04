@@ -1,8 +1,11 @@
 package markdownblocks
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 	"github.com/system-inc/adamic/stage1/cohere/markdownblocks/oracles"
 )
 
@@ -10,6 +13,9 @@ func tokenizerEventLiveEnumeration(test *testing.T) (string, [][]uint16, []strin
 	return oracles.TokenizerEventLiveEnumeration(test)
 }
 
+// TestTokenizerEventsUnion holds the shards to every case, each once, and the fork's recording to every case the fork
+// is asked (numericForkRows), so a case dropped or changed leaves no answer behind that compares against nothing. With
+// ADAMIC_RECORD_FORK set it records the fork's answers instead.
 func TestTokenizerEventsUnion(test *testing.T) {
 	test.Parallel()
 	_, inputs, names, _ := tokenizerEventLiveEnumeration(test)
@@ -18,6 +24,21 @@ func TestTokenizerEventsUnion(test *testing.T) {
 		test.Fatal("static shard count mismatch")
 	}
 	validateTokenizerEventUnion(test, len(inputs), shards)
+	forkRows := numericForkRows(test, names)
+	if directory := os.Getenv("ADAMIC_RECORD_FORK"); directory != "" {
+		numericForkRecord(
+			test,
+			"testdata/events_library.mjs",
+			tokenizerEventForkOptions,
+			inputs,
+			names,
+			forkRows,
+			filepath.Join(directory, "events"),
+		)
+		return
+	}
+	forkanswers.Open(test, tokenizerEventForkAnswers).
+		RequireExactly(numericForkAsked(tokenizerEventForkOptions, inputs, names, forkRows))
 }
 
 func TestTokenizerEvents_000(test *testing.T) { test.Parallel(); tokenizerEventTopLevelUnit(test, 0) }

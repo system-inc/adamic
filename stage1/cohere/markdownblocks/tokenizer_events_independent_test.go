@@ -9,6 +9,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 )
 
 const testTokenizerEventsShards = 512
@@ -19,6 +21,9 @@ const testTokenizerEventsShards = 512
 // A fixed 512-way hash of path/generated-name plus its per-name case index
 // leaves headroom without moving existing cases when repository files grow.
 // Shards 000 to 002 additionally retain the three full-corpus mutant checks.
+// The fork's tokenizer is its recorded answers on the cases numericForkRows
+// asks it: each shard holds Go's events for its own of those cases to them,
+// and each mutant must also fail against them.
 func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 	setup := tokenizerEventReady(test)
 	configureMarkdownMemory(test)
@@ -47,7 +52,8 @@ func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 		fullCases = filepath.Join(test.TempDir(), "full-cases.txt")
 		write(test, fullCases, setup.fullBatch)
 	}
-	fork := setup.fork
+	// A recording run asks the fork in TestTokenizerEventsUnion, so a shard has no recording to read.
+	recorded := os.Getenv("ADAMIC_RECORD_FORK") == ""
 	main, backend, goBinary := setup.products.main, setup.products.backend, setup.products.goBinary
 	binary, fast := setup.products.sanitized, setup.products.release
 	slots := setup.slots
@@ -97,6 +103,17 @@ func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 				break
 			}
 		}
+		if recorded {
+			numericForkCaught(
+				test,
+				tokenizerEventForkAnswers,
+				tokenizerEventForkOptions,
+				inputs,
+				fullNames,
+				setup.forkRows,
+				observed,
+			)
+		}
 	}
 	for ordinal, rows := range shards {
 		if ordinal != unit || !selected(ordinal) {
@@ -143,13 +160,11 @@ func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 				repeats                int
 			}
 			checks := []check{
-				{"actual original tokenizer", "node", []string{"testdata/events_library.mjs", fork, cases}, nil, 1},
 				{"native", binary, []string{cases}, []string{"ASAN_OPTIONS=detect_leaks=0"}, 1},
 				{"source Node", "node", []string{"--disable-warning=ExperimentalWarning", runner, main, cases}, nil, 1},
 				{"backend", "node", []string{"--disable-warning=ExperimentalWarning", runner, backend, cases}, nil, 1},
 				{"actual Go", goBinary, []string{cases}, nil, 3},
 				{"native release", fast, []string{cases}, nil, 3},
-				{"actual original Node", "node", []string{"testdata/events_library.mjs", fork, cases}, nil, 3},
 			}
 			if runtime.GOOS == "linux" {
 				checks = append(
@@ -205,7 +220,33 @@ func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 					)
 				}
 			}
-			test.Logf("union cases %d; stable keys hashed to shard %03d", len(rows), ordinal)
+			var asked []int
+			for _, row := range rows {
+				if setup.forkAsked[row] {
+					asked = append(asked, row)
+				}
+			}
+			if recorded && len(asked) > 0 {
+				numericForkCompare(
+					test,
+					forkanswers.Open(test, tokenizerEventForkAnswers),
+					tokenizerEventForkOptions,
+					inputs,
+					names,
+					asked,
+					"Go's events",
+					func(row int) string { return string(answers[row]) },
+				)
+				if test.Failed() {
+					test.FailNow()
+				}
+			}
+			test.Logf(
+				"union cases %d; stable keys hashed to shard %03d; the fork's recording answers %d of them",
+				len(rows),
+				ordinal,
+				len(asked),
+			)
 			if ordinal < len(mutants) {
 				runMutant(test, ordinal)
 			}

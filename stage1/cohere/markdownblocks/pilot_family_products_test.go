@@ -166,7 +166,10 @@ type tokenizerEventSetup struct {
 	fullBatch []byte
 	fullWant  run
 	answers   [][]byte
-	fork      string
+	// forkRows is the cases the fork's recording answers (numericForkRows), and forkAsked the same rows as a set, so a
+	// shard finds its own among them.
+	forkRows  []int
+	forkAsked map[int]bool
 	slots     chan struct{}
 }
 
@@ -179,7 +182,7 @@ func tokenizerEventReady(test *testing.T) tokenizerEventSetup {
 		configureMarkdownMemory(test)
 		markdownMemory.acquire(4)
 		defer markdownMemory.release(4)
-		root, inputs, names, files := tokenizerEventLiveEnumeration(test)
+		_, inputs, names, files := tokenizerEventLiveEnumeration(test)
 		shards := tokenizerEventShards(tokenizerEventKeys(names))
 		validateTokenizerEventUnion(test, len(inputs), shards)
 		products := pilotProductsReady(test, "events")
@@ -189,20 +192,11 @@ func tokenizerEventReady(test *testing.T) tokenizerEventSetup {
 		if len(answers) != len(inputs) {
 			test.Fatalf("Go oracle rows %d, want %d", len(answers), len(inputs))
 		}
-		cohere := filepath.Join(root, "cohere")
-		fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-		if fork == "" {
-			fork = filepath.Join(cohere, "internal/format/prettier/bundles")
+		forkRows := numericForkRows(test, names)
+		forkAsked := make(map[int]bool, len(forkRows))
+		for _, row := range forkRows {
+			forkAsked[row] = true
 		}
-		installed, readError := os.ReadFile(filepath.Join(fork, "plugins/markdown.js"))
-		if readError != nil {
-			test.Fatal(readError)
-		}
-		pinned, readError := os.ReadFile(filepath.Join(cohere, "internal/format/prettier/bundles/plugins/markdown.js"))
-		if readError != nil {
-			test.Fatal(readError)
-		}
-		equal(test, "pinned bundle", installed, pinned)
 		tokenizerEventShared = tokenizerEventSetup{
 			products:  products,
 			inputs:    inputs,
@@ -212,7 +206,8 @@ func tokenizerEventReady(test *testing.T) tokenizerEventSetup {
 			fullBatch: batch,
 			fullWant:  want,
 			answers:   answers,
-			fork:      fork,
+			forkRows:  forkRows,
+			forkAsked: forkAsked,
 			slots:     make(chan struct{}, 4),
 		}
 	})
