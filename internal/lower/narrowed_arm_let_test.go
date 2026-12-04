@@ -63,6 +63,7 @@ func TestNarrowedArmLetRead(t *testing.T) {
 			switch row.ts {
 			case "STOP", "AGREE":
 				classes, observed := narrowedArmLetClasses(t, row.source)
+				t.Logf("ROW %s: %v; %s", row.name, classes, observed)
 				for backend, class := range classes {
 					if class != row.ts {
 						t.Fatalf("want %s on every backend, got %s on %s; %s", row.ts, class, backend, observed)

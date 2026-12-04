@@ -97,6 +97,7 @@ func TestNarrowedArmPropertyRead(t *testing.T) {
 				}
 			case "STOP", "AGREE":
 				nativeClass, javascriptClass, observed := narrowedArmViewClasses(t, row.source)
+				t.Logf("ROW %s: native %s, JavaScript %s; %s", row.name, nativeClass, javascriptClass, observed)
 				if nativeClass != row.want || javascriptClass != row.want {
 					t.Fatalf("want %s on both backends, got native %s and JavaScript %s; %s", row.want, nativeClass, javascriptClass, observed)
 				}
