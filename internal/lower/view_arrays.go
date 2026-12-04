@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"fmt"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/ir"
@@ -387,6 +388,21 @@ func (l *lowering) checkViewArrays() error {
 	}
 	graph, viewed, unknown := l.viewedAllocations(program, true)
 	hasArrayView := l.demandingArrayContracts(program)
+	if ga8Road3 != nil {
+		checked, views := 0, 0
+		for key := range l.narrowingOrigins.slots {
+			views++
+			if l.narrowingOrigins.tagChecked(key) {
+				checked++
+			}
+		}
+		ga8Road3.add(fmt.Sprintf("ARRAYS demand on %t, origins %d, program-wide unknown %t, narrowing views %d tag-checked %d", hasArrayView, len(program.ViewOrigins), unknown, views, checked))
+		for key, slot := range l.narrowingOrigins.slots {
+			if !l.narrowingOrigins.tagChecked(key) {
+				ga8Road3.add(fmt.Sprintf("  unchecked view slot %d %s to %s, %d sites", slot, l.checker.TypeToString(key.source), l.checker.TypeToString(key.target), len(l.narrowingOrigins.sites[key])))
+			}
+		}
+	}
 
 	demanded := func(array ir.Expression) bool {
 		if len(program.ViewOrigins) == 0 || !hasArrayView {
@@ -502,6 +518,10 @@ func (l *lowering) checkViewArrays() error {
 	}
 	var refused error
 	stop := func(where, member string) {
+		if ga8Road3 != nil && ga8Road3.skipArrays {
+			ga8Road3.add("ARRAYS stop at " + where + " through " + member)
+			return
+		}
 		if refused == nil {
 			refused = &NotYet{Where: where, What: "a checked view's array read through " + member + " (not checked yet)"}
 		}
@@ -516,6 +536,10 @@ func (l *lowering) checkViewArrays() error {
 		unsafe := opaque || reaches.Unknown
 		for _, site := range reaches.Sites {
 			unsafe = unsafe || writable[site]
+		}
+		if unsafe && ga8Road3 != nil && ga8Road3.skipArrays {
+			ga8Road3.add("ARRAYS writable cast at " + cast.Where)
+			continue
 		}
 		if unsafe {
 			return &NotYet{Where: cast.Where, What: "a cast that makes a viewed readonly array writable"}
