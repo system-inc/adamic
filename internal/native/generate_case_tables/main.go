@@ -22,6 +22,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -102,11 +103,15 @@ func read(directory string, name string) ([]byte, error) {
 	if getError != nil {
 		return nil, getError
 	}
-	defer response.Body.Close()
+	body, readError := io.ReadAll(response.Body)
+	closeError := response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: %s", name, response.Status)
 	}
-	return io.ReadAll(response.Body)
+	if bodyError := errors.Join(readError, closeError); bodyError != nil {
+		return nil, bodyError
+	}
+	return body, nil
 }
 
 func point(field string) rune {
@@ -175,7 +180,8 @@ type fullMapping struct {
 // Final_Sigma's, which case.c carries itself; anything else stops the generator rather than being
 // left out quietly.
 func specialCasing(contents []byte, upper map[rune]rune, lower map[rune]rune) ([]fullMapping, []fullMapping) {
-	var fullUpper, fullLower []fullMapping
+	var fullUpper []fullMapping
+	var fullLower []fullMapping
 	finalSigma := false
 	for _, fields := range dataLines(contents) {
 		// code; lower; title; upper; (condition_list;)
@@ -229,7 +235,7 @@ func specialCasing(contents []byte, upper map[rune]rune, lower map[rune]rune) ([
 		log.Fatal("SpecialCasing.txt: no Final_Sigma mapping for U+03A3")
 	}
 	for _, full := range [][]fullMapping{fullUpper, fullLower} {
-		sort.Slice(full, func(i, j int) bool { return full[i].code < full[j].code })
+		sort.Slice(full, func(left, right int) bool { return full[left].code < full[right].code })
 	}
 	return fullUpper, fullLower
 }
@@ -255,7 +261,7 @@ func property(contents []byte, name string) []span {
 	if len(spans) == 0 {
 		log.Fatalf("DerivedCoreProperties.txt: no %s", name)
 	}
-	sort.Slice(spans, func(i, j int) bool { return spans[i].first < spans[j].first })
+	sort.Slice(spans, func(left, right int) bool { return spans[left].first < spans[right].first })
 	merged := []span{spans[0]}
 	for _, next := range spans[1:] {
 		top := &merged[len(merged)-1]
@@ -286,7 +292,7 @@ func runs(mapping map[rune]rune) []run {
 	for code := range mapping {
 		codes = append(codes, code)
 	}
-	sort.Slice(codes, func(i, j int) bool { return codes[i] < codes[j] })
+	sort.Slice(codes, func(left, right int) bool { return codes[left] < codes[right] })
 	var all []run
 	for _, code := range codes {
 		delta := mapping[code] - code

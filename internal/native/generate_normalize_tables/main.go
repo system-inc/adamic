@@ -1,8 +1,8 @@
 // generate_normalize_tables writes internal/native_runtime/c/normalize_tables.h: what String.prototype.normalize
 // needs, from the Unicode Character Database of the Unicode version Node reports (process.versions.unicode).
 //
-// UAX #15 normalization takes three things from it: each code point's canonical combining class and
-// decomposition mapping (UnicodeData.txt, fields 3 and 5; a mapping with a <tag> is a compatibility
+// Unicode Standard Annex #15's normalization takes three things from it: each code point's canonical combining class
+// and decomposition mapping (UnicodeData.txt, fields 3 and 5; a mapping with a <tag> is a compatibility
 // one), and which canonical pairs never recompose (Full_Composition_Exclusion, in
 // DerivedNormalizationProps.txt, which already includes CompositionExclusions.txt). Hangul syllables
 // decompose and compose by arithmetic, so they're in normalize.c, not here.
@@ -21,6 +21,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -85,11 +86,11 @@ func main() {
 		}
 		pairs = append(pairs, [3]rune{mapping.points[0], mapping.points[1], code})
 	}
-	sort.Slice(pairs, func(i, j int) bool {
-		if pairs[i][0] != pairs[j][0] {
-			return pairs[i][0] < pairs[j][0]
+	sort.Slice(pairs, func(left, right int) bool {
+		if pairs[left][0] != pairs[right][0] {
+			return pairs[left][0] < pairs[right][0]
 		}
-		return pairs[i][1] < pairs[j][1]
+		return pairs[left][1] < pairs[right][1]
 	})
 
 	var out bytes.Buffer
@@ -127,11 +128,15 @@ func read(directory string, name string) ([]byte, error) {
 	if getError != nil {
 		return nil, getError
 	}
-	defer response.Body.Close()
+	body, readError := io.ReadAll(response.Body)
+	closeError := response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: %s", name, response.Status)
 	}
-	return io.ReadAll(response.Body)
+	if bodyError := errors.Join(readError, closeError); bodyError != nil {
+		return nil, bodyError
+	}
+	return body, nil
 }
 
 func point(field string) rune {
@@ -237,7 +242,7 @@ func writeClasses(out *bytes.Buffer, classes map[rune]int) {
 	for code := range classes {
 		codes = append(codes, code)
 	}
-	sort.Slice(codes, func(i, j int) bool { return codes[i] < codes[j] })
+	sort.Slice(codes, func(left, right int) bool { return codes[left] < codes[right] })
 	type run struct {
 		first, last rune
 		class       int
@@ -268,7 +273,7 @@ func writeDecompositions(out *bytes.Buffer, decompositions map[rune]decompositio
 	for code := range decompositions {
 		codes = append(codes, code)
 	}
-	sort.Slice(codes, func(i, j int) bool { return codes[i] < codes[j] })
+	sort.Slice(codes, func(left, right int) bool { return codes[left] < codes[right] })
 	var list []rune
 	fmt.Fprintf(
 		out,
