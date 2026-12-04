@@ -205,8 +205,14 @@ func (lowering *lowering) instantiate(
 	outerClassType, outerClassNode, outerMapper := lowering.classType, lowering.classNode, lowering.typeMapper
 	lowering.substitution, lowering.instance = substitution, lowered
 	lowering.classType, lowering.classNode, lowering.typeMapper = viewType, declaration.Name(), mapper
+	// unsetUntil is a position in the constructor being lowered when a new of this class asked for it, in that
+	// constructor's file. This class's methods aren't in that constructor, and a position in another file means
+	// nothing against theirs, so they're lowered with none, and each constructor sets its own.
+	outerUnset := lowering.unsetUntil
+	lowering.unsetUntil = 0
 	defer func() {
 		lowering.classType, lowering.classNode, lowering.typeMapper = outerClassType, outerClassNode, outerMapper
+		lowering.unsetUntil = outerUnset
 	}()
 	lowering.locals = map[*ast.Symbol]int{}
 	for symbol, local := range outerLocals {
