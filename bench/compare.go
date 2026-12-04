@@ -350,8 +350,12 @@ func compareCommits(request compareRequest) {
 		entry.candidate = filepath.Join(sides[1], base)
 		candidateSource := entry.program.source
 		if request.plant == "candidate" {
-			candidateSource = filepath.Join(plantedDirectory, base+filepath.Ext(entry.program.source))
-			plantedCopyError := plantedCopy(entry.program.source, candidateSource, request.plantInMilliseconds)
+			var plantedCopyError error
+			candidateSource, plantedCopyError = plantedCopy(
+				entry.program.source,
+				filepath.Join(plantedDirectory, base),
+				request.plantInMilliseconds,
+			)
 			if plantedCopyError != nil {
 				fail(plantedCopyError)
 			}
@@ -1282,13 +1286,40 @@ func padded(random *rand.Rand, settings []string) []string {
 	return append(slices.Clone(settings), "ADAMIC_BENCH_PAD="+strings.Repeat("x", random.IntN(4096)))
 }
 
-// plantedCopy writes a copy of a source with a plant of milliseconds appended.
-func plantedCopy(source, planted string, milliseconds int) error {
+// plantedCopy writes a copy of a source with a plant of milliseconds appended, into a directory of its own, and
+// returns the copy's path. A program can import modules beside it (devirtualize.a imports ./devirtualize/visitor.a),
+// so the directory links every other entry of the source's directory by its own name, and the copy's relative imports
+// reach the same modules the source's do.
+func plantedCopy(source, directory string, milliseconds int) (string, error) {
 	contents, readError := os.ReadFile(source)
 	if readError != nil {
-		return readError
+		return "", readError
 	}
-	return os.WriteFile(planted, append(contents, plantLoop(milliseconds)...), 0o644)
+	sourceDirectory, absoluteError := filepath.Abs(filepath.Dir(source))
+	if absoluteError != nil {
+		return "", absoluteError
+	}
+	siblings, readDirectoryError := os.ReadDir(sourceDirectory)
+	if readDirectoryError != nil {
+		return "", readDirectoryError
+	}
+	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
+		return "", createDirectoryError
+	}
+	for _, sibling := range siblings {
+		if sibling.Name() == filepath.Base(source) {
+			continue
+		}
+		linkError := os.Symlink(
+			filepath.Join(sourceDirectory, sibling.Name()),
+			filepath.Join(directory, sibling.Name()),
+		)
+		if linkError != nil {
+			return "", linkError
+		}
+	}
+	planted := filepath.Join(directory, filepath.Base(source))
+	return planted, os.WriteFile(planted, append(contents, plantLoop(milliseconds)...), 0o644)
 }
 
 // busyProcesses names every process over 5% CPU, from ps. On Linux the figure is the process's

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -555,5 +557,38 @@ func TestThePlantIsItsMilliseconds(test *testing.T) {
 	loop := plantLoop(95)
 	if !strings.Contains(loop, "< 95)") || strings.Contains(loop, "console") {
 		test.Fatalf("the plant for 95 ms was %q; want a 95 ms spin that prints nothing", loop)
+	}
+}
+
+// A planted copy sits where the source's relative imports still reach their modules: devirtualize.a imports
+// ./devirtualize/visitor.a, and a copy written alone into the work directory built with that import unresolved.
+func TestThePlantedCopyReachesTheModulesBesideItsSource(test *testing.T) {
+	sourceDirectory := test.TempDir()
+	if createError := os.MkdirAll(filepath.Join(sourceDirectory, "program"), 0o755); createError != nil {
+		test.Fatal(createError)
+	}
+	module := filepath.Join(sourceDirectory, "program", "module.a")
+	if writeError := os.WriteFile(module, []byte("export const answer = 42;\n"), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	source := filepath.Join(sourceDirectory, "program.a")
+	entry := "import { answer } from './program/module.a';\nconsole.log(`${answer}`);\n"
+	if writeError := os.WriteFile(source, []byte(entry), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	planted, plantError := plantedCopy(source, filepath.Join(test.TempDir(), "program"), 95)
+	if plantError != nil {
+		test.Fatal(plantError)
+	}
+	reached, readError := os.ReadFile(filepath.Join(filepath.Dir(planted), "program", "module.a"))
+	if readError != nil || string(reached) != "export const answer = 42;\n" {
+		test.Fatalf(
+			"beside the planted copy %s, ./program/module.a read %q, %v; want the source's module",
+			planted, reached, readError,
+		)
+	}
+	copied, copyError := os.ReadFile(planted)
+	if copyError != nil || !strings.HasPrefix(string(copied), entry) || !strings.Contains(string(copied), "< 95)") {
+		test.Fatalf("the planted copy read %q, %v; want the source with a 95 ms plant after it", copied, copyError)
 	}
 }
