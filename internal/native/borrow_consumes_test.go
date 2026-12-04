@@ -42,7 +42,7 @@ func TestPassThroughsAreNotConsumers(test *testing.T) {
 		"FunctionLength":    ir.FunctionLength{},
 		"Length":            ir.Length{},
 		"StringLength":      ir.StringLength{},
-		"CharCodeAt":        ir.CharCodeAt{},
+		"CharacterCodeAt":   ir.CharacterCodeAt{},
 		"StringIndex":       ir.StringIndex{},
 		"ArrayIndex":        ir.ArrayIndex{},
 		"Property":          ir.Property{},

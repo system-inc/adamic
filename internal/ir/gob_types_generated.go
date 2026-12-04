@@ -36,7 +36,7 @@ var gobTypes = []any{
 	Break{},
 	Call{},
 	CallClosure{},
-	CharCodeAt{},
+	CharacterCodeAt{},
 	CheckedCast{},
 	ClosureSelf{},
 	Coalesce{},

@@ -1300,7 +1300,7 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 			".join(" +
 			javascriptEmitter.value(expression.Separator) +
 			")"
-	case ir.CharCodeAt:
+	case ir.CharacterCodeAt:
 		return javascriptEmitter.value(expression.Value) +
 			".charCodeAt(" +
 			javascriptEmitter.value(expression.Index) +

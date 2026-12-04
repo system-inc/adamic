@@ -429,8 +429,8 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 		class: graphFlowCannotHold,
 		why:   "a number or a maybe number (ir.go:1217)",
 	},
-	reflect.TypeFor[ir.CharCodeAt](): {class: graphFlowCannotHold, why: "a number (ir.go:1223)"},
-	reflect.TypeFor[ir.Trim]():       {class: graphFlowCannotHold, why: "a string (ir.go:1224)"},
+	reflect.TypeFor[ir.CharacterCodeAt](): {class: graphFlowCannotHold, why: "a number (ir.go:1223)"},
+	reflect.TypeFor[ir.Trim]():            {class: graphFlowCannotHold, why: "a string (ir.go:1224)"},
 	reflect.TypeFor[ir.CodePoints](): {
 		class: graphFlowCannotHold,
 		why:   "a new array of strings (ir.go:1225)",

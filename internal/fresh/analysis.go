@@ -667,7 +667,7 @@ func (analysis *analysis) value(expression ir.Expression) value {
 	case ir.StringLength:
 		analysis.value(expression.Value)
 		return value{}
-	case ir.CharCodeAt:
+	case ir.CharacterCodeAt:
 		analysis.value(expression.Value)
 		analysis.value(expression.Index)
 		return value{}

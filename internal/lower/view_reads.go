@@ -107,7 +107,7 @@ func viewReadOf(program *ir.Program, expression ir.Expression) viewRead {
 	case ir.ArrayConcat, ir.ArrayFill, ir.ArrayFrom, ir.ArrayIndex, ir.ArrayIsArray, ir.ArrayJoin, ir.ArrayLiteral,
 		ir.ArrayMap, ir.ArrayOfScalars, ir.ArrayPop, ir.ArrayPush, ir.ArrayReduce, ir.ArrayReverse, ir.ArraySearch,
 		ir.ArraySlice, ir.ArraySort, ir.ArraySplice, ir.ArrayVisit, ir.Await, ir.Binary, ir.BooleanToString, ir.Box,
-		ir.Call, ir.CallClosure, ir.CharCodeAt, ir.Coalesce, ir.CodePoints, ir.Comma, ir.Concat, ir.Conditional,
+		ir.Call, ir.CallClosure, ir.CharacterCodeAt, ir.Coalesce, ir.CodePoints, ir.Comma, ir.Concat, ir.Conditional,
 		ir.Defined, ir.Effects, ir.ErrorToString, ir.FileStatus, ir.GeneratorDone, ir.GeneratorNext, ir.HasAccessor,
 		ir.HasOwn, ir.HasProperty, ir.InstanceOf, ir.IntlCollatorCompareValue, ir.IntlCollatorNew,
 		ir.IsCollectionIterator, ir.IsGenerator, ir.IsMapOrSet, ir.IsNull, ir.IsRegExpGroups, ir.IsUndefined,

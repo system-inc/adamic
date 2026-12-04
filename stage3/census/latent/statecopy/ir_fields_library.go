@@ -503,12 +503,12 @@ var irLibraryFields = map[string]irFieldPolicy{
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"CharCodeAt.Value": {
+	"CharacterCodeAt.Value": {
 		"Expression",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"CharCodeAt.Index": {
+	"CharacterCodeAt.Index": {
 		"Expression",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",

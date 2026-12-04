@@ -140,7 +140,7 @@ var rangeMoves = []rangeUnionExample{
 	{ir.Box{}, "the value itself, where a union goes"},
 	{ir.Call{}, "moves its arguments into the callee's parameters, where the reads are classed"},
 	{ir.CallClosure{}, "moves its arguments into the closure's parameters, where the reads are classed"},
-	{ir.CharCodeAt{}, "reads a string"},
+	{ir.CharacterCodeAt{}, "reads a string"},
 	{ir.Coalesce{}, "one of its operands"},
 	{ir.CodePoints{}, "a new array of a string's code points"},
 	{ir.CollectionIterator{}, "an iterator over an array, a Map or a Set"},

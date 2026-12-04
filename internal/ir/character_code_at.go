@@ -1,8 +1,8 @@
 package ir
 
-// CharCodeAt is string.charCodeAt(Index): a UTF-16 code unit, or NaN.
-type CharCodeAt struct{ Value, Index Expression }
+// CharacterCodeAt is string.charCodeAt(Index): a UTF-16 code unit, or NaN.
+type CharacterCodeAt struct{ Value, Index Expression }
 
-func (CharCodeAt) Type() Type { return Number }
+func (CharacterCodeAt) Type() Type { return Number }
 
-func (CharCodeAt) node() {}
+func (CharacterCodeAt) node() {}

@@ -85,7 +85,7 @@ func rangeUnionOf(expression ir.Expression) rangeUnion {
 	case ir.ArrayConcat, ir.ArrayFill, ir.ArrayFrom, ir.ArrayIndex, ir.ArrayJoin, ir.ArrayLiteral, ir.ArrayMap,
 		ir.ArrayOfScalars, ir.ArrayPop, ir.ArrayPush, ir.ArrayReduce, ir.ArrayReverse, ir.ArraySearch, ir.ArraySlice,
 		ir.ArraySort, ir.ArraySplice, ir.ArrayVisit, ir.Await, ir.Binary, ir.BooleanToString, ir.Box, ir.Call,
-		ir.CallClosure, ir.CharCodeAt, ir.Coalesce, ir.CodePoints, ir.CollectionIterator, ir.Comma, ir.Concat,
+		ir.CallClosure, ir.CharacterCodeAt, ir.Coalesce, ir.CodePoints, ir.CollectionIterator, ir.Comma, ir.Concat,
 		ir.Conditional, ir.Defined, ir.Effects, ir.FileStatus, ir.FunctionLength, ir.GeneratorDone, ir.GeneratorNext,
 		ir.IntlCollatorCompareValue, ir.IntlCollatorNew, ir.IsNull, ir.IsUndefined, ir.IterableOf, ir.IteratorNext,
 		ir.JsonDecode, ir.JoinEnter, ir.Length, ir.Logical, ir.LogicalAssignment, ir.MakeError, ir.MapClear,

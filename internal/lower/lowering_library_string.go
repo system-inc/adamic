@@ -304,7 +304,7 @@ func (lowering *lowering) libraryStringMethod(
 		if len(arguments) > 0 {
 			position = arguments[0]
 		}
-		return ir.CharCodeAt{Value: value, Index: position}, true, nil
+		return ir.CharacterCodeAt{Value: value, Index: position}, true, nil
 	case "charAt", "substring":
 		return lowering.stringIndexMethod(value, name, arguments), true, nil
 	case "codePointAt":

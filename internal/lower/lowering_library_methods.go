@@ -686,7 +686,7 @@ func (lowering *lowering) stringMethod(node *ast.Node, receiver *ast.Node, name 
 			return nil, true, lowering.notYet(node, "charCodeAt with an index that isn't a number")
 		}
 	}
-	return ir.CharCodeAt{Value: value, Index: index}, true, nil
+	return ir.CharacterCodeAt{Value: value, Index: index}, true, nil
 }
 
 // shorthand lowers the value of { value }. The name there is the field's, and asked for its symbol

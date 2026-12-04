@@ -918,7 +918,7 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 			))
 		}
 		return fmt.Sprintf("adamic_string_length(%s)", nativeEmitter.value(expression.Value))
-	case ir.CharCodeAt:
+	case ir.CharacterCodeAt:
 		value := nativeEmitter.value(expression.Value)
 		index := nativeEmitter.value(expression.Index)
 		return fmt.Sprintf("adamic_string_char_code_at(%s, %s)", value, index)

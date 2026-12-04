@@ -9,8 +9,9 @@ var inertExpressions = func() map[string]bool {
 	result := map[string]bool{}
 	for _, name := range strings.Fields(
 		`ArrayConcat ArrayFill ArrayIndex ArrayIsArray ArrayLiteral ArrayOfScalars ArrayPop
-		ArrayPush ArrayReverse ArraySearch ArraySlice ArraySplice Binary BooleanConstant BooleanToString Box CharCodeAt
-		CheckedCast ClosureSelf Coalesce CodePoints CollectionIterator Comma Conditional Defined Effects ErrorToString
+		ArrayPush ArrayReverse ArraySearch ArraySlice ArraySplice Binary BooleanConstant BooleanToString Box
+		CharacterCodeAt CheckedCast ClosureSelf Coalesce CodePoints CollectionIterator Comma Conditional Defined Effects
+		ErrorToString
 		GeneratorDone HasAccessor HasOwn HasProperty InstanceOf IsCollectionIterator IsGenerator IsMapOrSet IsNull IsRegExpGroups IsUndefined
 		IterableOf JsonDecode JsonNull JoinEnter JoinLeave FunctionLength Length LibraryGlobal Logical LogicalAssignment MakeClosure
 		MakeError MapClear MapDelete MapEntries MapGet MapHas MapKeys MapNew MapSet MapSize MapValues MathCall MaybeOf
