@@ -190,6 +190,7 @@ var rangeMoves = []rangeUnionExample{
 	{ir.PlaceholderUse{}, "the placeholder's value itself, once its readiness flag is checked"},
 	{ir.ProcessCall{}, "a host operation on the prelude's process"},
 	{ir.PromiseValue{}, "the value itself, settled"},
+	{ir.ReadBinaryFile{}, "reads a path from the host"},
 	{ir.ReadDirectory{}, "reads a path from the host"},
 	{ir.ReadTextFile{}, "reads a path from the host"},
 	{ir.RecordCall{}, "a record's own entries, its values moved"},

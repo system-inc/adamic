@@ -127,6 +127,7 @@
 `input.c:write_prefix:1`
 # Shape metadata a result registers so a run-time key read sees a plain object: union.c's
 # adamic_register_shape_types writes next and registered once, under its lock, and nothing after.
+`input.c:binary_metadata:1`
 `input.c:error_metadata:1`
 `input.c:ok_metadata:1`
 `input.c:written_metadata:1`

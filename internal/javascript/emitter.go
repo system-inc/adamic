@@ -1739,6 +1739,8 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 			")"
 	case ir.ReadTextFile:
 		return "readTextFile(" + javascriptEmitter.value(expression.Path) + ")"
+	case ir.ReadBinaryFile:
+		return "readBinaryFile(" + javascriptEmitter.value(expression.Path) + ")"
 	case ir.ProgramArguments:
 		return "programArguments()"
 	case ir.Utf8Length:

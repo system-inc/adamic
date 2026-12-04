@@ -41,6 +41,9 @@ declare module 'adamic' {
     export function readTextFile(
         path: string,
     ): { readonly kind: 'Ok'; readonly text: string } | { readonly kind: 'Error'; readonly message: string };
+    export function readBinaryFile(
+        path: string,
+    ): { readonly kind: 'Ok'; readonly bytes: Uint8Array } | { readonly kind: 'Error'; readonly message: string };
     export function programArguments(): readonly string[];
     export function writeTextFile(
         path: string,

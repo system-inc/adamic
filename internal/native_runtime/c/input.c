@@ -310,18 +310,26 @@ static int read_all(int descriptor, unsigned char **bytes, size_t *length) {
 	}
 }
 
-adamic_object *adamic_read_text_file(const adamic_string *path) {
+// read_path reads a whole file named by a path, the way readTextFile and readBinaryFile both do, into
+// a buffer the caller frees. It returns true with the bytes, or false with the errno that stopped it,
+// or 0 where the path can name no file at all (a zero byte in it), which the callers answer as a failure
+// whose reason is plain "failed".
+static bool read_path(const adamic_string *path, unsigned char **bytes, size_t *length, int *error) {
 	// What was printed comes first, as on Node: the file may be stdin, waiting on a prompt.
 	adamic_output_flush();
+	*bytes = NULL;
+	*length = 0;
 #ifdef ADAMIC_TARGET_WASI
 	// WASI libc cannot resolve an empty capability path. Node treats it as ENOENT.
 	if (path->length == 0) {
-		return failure(path, ENOENT, false);
+		*error = ENOENT;
+		return false;
 	}
 #endif
 	char *name = file_name(path);
 	if (name == NULL) {
-		return failure(path, 0, false);
+		*error = 0;
+		return false;
 	}
 	int descriptor;
 	do {
@@ -329,21 +337,28 @@ adamic_object *adamic_read_text_file(const adamic_string *path) {
 	} while (descriptor < 0 && errno == EINTR);
 	free(name);
 	if (descriptor < 0) {
-		return failure(path, errno, false);
+		*error = errno;
+		return false;
 	}
 #ifdef ADAMIC_TARGET_WASI
 	// fd_read on a directory returns EBADF in WASI; Node reports EISDIR instead.
 	struct stat status;
 	if (fstat(descriptor, &status) == 0 && S_ISDIR(status.st_mode)) {
 		close(descriptor);
-		return failure(path, EISDIR, false);
+		*error = EISDIR;
+		return false;
 	}
 #endif
+	*error = read_all(descriptor, bytes, length);
+	close(descriptor);
+	return *error == 0;
+}
+
+adamic_object *adamic_read_text_file(const adamic_string *path) {
 	unsigned char *bytes;
 	size_t length;
-	int error = read_all(descriptor, &bytes, &length);
-	close(descriptor);
-	if (error != 0) {
+	int error;
+	if (!read_path(path, &bytes, &length, &error)) {
 		return failure(path, error, false);
 	}
 	// Node's readFileSync throws ERR_STRING_TOO_LONG for a file of V8's longest string in bytes or
@@ -359,6 +374,40 @@ adamic_object *adamic_read_text_file(const adamic_string *path) {
 	adamic_register_shape_types(&ok_metadata);
 	result->slots[0].reference = &ok_kind;
 	result->slots[1].reference = text;
+	return result;
+}
+
+// The shape readBinaryFile's success comes in, { kind, bytes }: both references, a string and a
+// Uint8Array. Like the others it is a plain object on Node, so its methods are none.
+static const char *const binary_names[] = {"kind", "bytes"};
+static const adamic_shape binary_shape = {2, binary_names, both_references, NULL, ok_kinds};
+static adamic_shape_types binary_metadata = {&binary_shape, result_types, NULL, false};
+
+// Node's readFileSync throws a coded error, ERR_FS_FILE_TOO_LARGE, for a file past kIoMaxLength, 2 GiB
+// less one byte, and failure reads a code it doesn't name as "failed".
+#define BINARY_FILE_MAX 2147483647u
+
+adamic_object *adamic_read_binary_file(const adamic_string *path) {
+	unsigned char *bytes;
+	size_t length;
+	int error;
+	if (!read_path(path, &bytes, &length, &error)) {
+		return failure(path, error, false);
+	}
+	// A length the allocator can't take is the same failure as one Node refuses, never a panic.
+	adamic_typed_array *array = length > BINARY_FILE_MAX ? NULL : adamic_typed_array_try_make(adamic_typed_array_uint8, length);
+	if (array == NULL) {
+		free(bytes);
+		return failure(path, 0, false);
+	}
+	if (length > 0) {
+		memcpy(array->data, bytes, length);
+	}
+	free(bytes);
+	adamic_object *result = adamic_object_new(&binary_shape);
+	adamic_register_shape_types(&binary_metadata);
+	result->slots[0].reference = &ok_kind;
+	result->slots[1].reference = array;
 	return result;
 }
 

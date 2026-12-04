@@ -201,6 +201,13 @@ var hostShapeTable = []hostShapeRow{
 	},
 	{
 		file:    hostShapeRuntime + "input.c",
+		name:    "binary_shape",
+		verdict: hostShapePlain,
+		answer:  plainFixture,
+		row:     "show('read bytes', ",
+	},
+	{
+		file:    hostShapeRuntime + "input.c",
 		name:    "written_shape",
 		verdict: hostShapePlain,
 		answer:  plainFixture,

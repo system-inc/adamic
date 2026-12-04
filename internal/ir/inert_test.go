@@ -27,6 +27,7 @@ func TestInertFailsClosedOnAMadeUpExpression(test *testing.T) {
 		Yield{},
 		DynamicKeyedProperty{},
 		ReadTextFile{},
+		ReadBinaryFile{},
 		NodeFsFile{},
 	} {
 		if Inert(expression) {

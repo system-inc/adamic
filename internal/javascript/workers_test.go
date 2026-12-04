@@ -41,7 +41,7 @@ func TestWorkersCalleeWithoutNodeGlobals(test *testing.T) {
 					Body:           []ir.Statement{ir.Return{Value: ir.NumberConstant{Value: 1}}},
 				}},
 			}
-			runtime := "const noop=()=>{}; export {noop as encodeJson,noop as decodeJson,noop as fileStatus,noop as panic,noop as programArguments,noop as readDirectory,noop as readTextFile,noop as utf8At,noop as utf8Length,noop as writeTextFile};"
+			runtime := "const noop=()=>{}; export {noop as encodeJson,noop as decodeJson,noop as fileStatus,noop as panic,noop as programArguments,noop as readBinaryFile,noop as readDirectory,noop as readTextFile,noop as utf8At,noop as utf8Length,noop as writeTextFile};"
 			code := JavaScriptWith(program, Options{RuntimeImport: "data:text/javascript," + runtime})
 			if forbidden := NodeGlobalUse(code); forbidden != "" {
 				test.Fatalf("Workers module uses unavailable %s", forbidden)

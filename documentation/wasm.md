@@ -75,7 +75,8 @@ They cover all ten 0.1 examples, strings, numbers, bitwise operations, functions
 regions and region exceptions, Weak and reuse, normalization, maps, JSON,
 RegExp collections, Object keys, array flattening, file reads and a file/directory
 round trip. `read_files.a` runs in its own fixture directory, including malformed
-UTF-8, BOMs, NULs, missing files, a directory and an empty path.
+UTF-8, BOMs, NULs, missing files, a directory and an empty path. `read_binary_files.a` runs there
+too and reads every byte value back untouched with `readBinaryFile`, beside the same failures.
 
 The other three are explicitly classified and checked, not counted as equivalent:
 

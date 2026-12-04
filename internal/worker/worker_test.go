@@ -356,7 +356,7 @@ for (const text of texts) {
 		`);
  }
 }
-for (const name of ['readTextFile', 'writeTextFile', 'readDirectory', 'fileStatus', 'programArguments']) {
+for (const name of ['readTextFile', 'readBinaryFile', 'writeTextFile', 'readDirectory', 'fileStatus', 'programArguments']) {
  assert.throws(() => runtime[name](), error => error instanceof runtime.AdamicPanic && error.message === name + ': not available on Workers');
 }
 globalThis.Buffer = undefined;

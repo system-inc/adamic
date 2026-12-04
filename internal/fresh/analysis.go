@@ -716,6 +716,9 @@ func (analysis *analysis) value(expression ir.Expression) value {
 	case ir.ReadTextFile:
 		analysis.value(expression.Path)
 		return analysis.fresh(anyField, value{})
+	case ir.ReadBinaryFile:
+		analysis.value(expression.Path)
+		return analysis.fresh(anyField, value{})
 	case ir.WriteTextFile:
 		analysis.value(expression.Path)
 		analysis.value(expression.Text)

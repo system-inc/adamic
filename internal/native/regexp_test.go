@@ -359,6 +359,7 @@ var regexWitnessRuntimeSources = map[string]bool{
 	"string.c":            true,
 	"string_index.c":      true,
 	"string_share.c":      true,
+	"typed_array.c":       true,
 	"union.c":             true,
 	"view_unions_mixed.c": true,
 	"weak.c":              true,

@@ -448,6 +448,10 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 		class: graphFlowCannotHold,
 		why:   "{ kind, text } or { kind, message }, strings (ir.go:1280)",
 	},
+	reflect.TypeFor[ir.ReadBinaryFile](): {
+		class: graphFlowCannotHold,
+		why:   "{ kind, bytes } or { kind, message }, a typed array of bytes and a string (ir.go:1288)",
+	},
 	reflect.TypeFor[ir.ProgramArguments](): {
 		class: graphFlowCannotHold,
 		why:   "a new array of strings (ir.go:1281)",

@@ -19,6 +19,9 @@ export const { utf8Length, utf8At } = createUtf8(panic);
 export function readTextFile() {
     panic('readTextFile: not available on Workers');
 }
+export function readBinaryFile() {
+    panic('readBinaryFile: not available on Workers');
+}
 export function writeTextFile() {
     panic('writeTextFile: not available on Workers');
 }

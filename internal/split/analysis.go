@@ -93,7 +93,12 @@ func (analysis *analysis) walk(body []ir.Statement) {
 			// Panic is Wasm-safe: it aborts this call in either backend. The
 			// bridge turns AdamicPanic or native exit 70 into the same 500,
 			// preserving the message. Operand calls still undergo purity checks.
-		case ir.ReadTextFile, ir.WriteTextFile, ir.ReadDirectory, ir.FileStatus, ir.ProgramArguments:
+		case ir.ReadTextFile,
+			ir.ReadBinaryFile,
+			ir.WriteTextFile,
+			ir.ReadDirectory,
+			ir.FileStatus,
+			ir.ProgramArguments:
 			analysis.fail("impure: adamic I/O")
 		case ir.Read:
 			local := analysis.program.Locals[node.Local]

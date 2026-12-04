@@ -1497,6 +1497,11 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 			ir.Object,
 			fmt.Sprintf("adamic_read_text_file(%s)", nativeEmitter.value(expression.Path)),
 		)
+	case ir.ReadBinaryFile:
+		return nativeEmitter.own(
+			ir.Object,
+			fmt.Sprintf("adamic_read_binary_file(%s)", nativeEmitter.value(expression.Path)),
+		)
 	case ir.ProgramArguments:
 		return nativeEmitter.own(ir.Array, "adamic_program_arguments()")
 	case ir.Utf8Length:

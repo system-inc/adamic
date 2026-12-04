@@ -82,6 +82,7 @@ int main(void) {
 		"adamic_arguments_save",
 		"adamic_program_arguments",
 		"adamic_read_text_file",
+		"adamic_read_binary_file",
 		"adamic_write_text_file",
 		"adamic_path_bytes",
 	} {

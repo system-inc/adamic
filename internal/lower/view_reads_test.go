@@ -187,6 +187,7 @@ var viewNoField = []viewReadExample{
 	{ir.PlaceholderUse{}, "the placeholder's value itself, once its readiness flag is checked (slice 5)"},
 	{ir.ProcessCall{}, "a host operation on the prelude's process"},
 	{ir.PromiseValue{}, "the value itself, settled"},
+	{ir.ReadBinaryFile{}, "reads a path from the host"},
 	{ir.ReadDirectory{}, "reads a path from the host"},
 	{ir.ReadTextFile{}, "reads a path from the host"},
 	{

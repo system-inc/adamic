@@ -1223,6 +1223,11 @@ var irLibraryFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
+	"ReadBinaryFile.Path": {
+		"Expression",
+		deepIr,
+		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
+	},
 	"ReadDirectory.Path": {
 		"Expression",
 		deepIr,

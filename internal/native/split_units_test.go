@@ -260,10 +260,10 @@ func TestRetainedSplitCoverage(test *testing.T) {
 	})
 	test.Run("WASI", func(test *testing.T) {
 		test.Parallel()
-		if len(wasiFixtures) != 35 {
-			test.Fatalf("got %d WASI fixtures, want 35", len(wasiFixtures))
+		if len(wasiFixtures) != 36 {
+			test.Fatalf("got %d WASI fixtures, want 36", len(wasiFixtures))
 		}
-		want := "a7207f91f36f405d152fc3e2be706f49eecd3dbd916c0c7f5f0ae3303a56497a"
+		want := "9e26b99ccd0f2b0349f79a0c882d3fe8b07b86324541ac3b72b92779cfde602f"
 		if got := fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(wasiFixtures, "\n")))); got != want {
 			test.Fatalf("WASI fixture membership changed: %s", got)
 		}

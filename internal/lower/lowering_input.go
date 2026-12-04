@@ -10,6 +10,7 @@ import (
 // inputFunctions are the prelude functions input lowers.
 var inputFunctions = []string{
 	"readTextFile",
+	"readBinaryFile",
 	"writeTextFile",
 	"utf8Length",
 	"utf8At",
@@ -18,8 +19,8 @@ var inputFunctions = []string{
 	"programArguments",
 }
 
-// input lowers the program's doors in from outside, opened in 0.2: readTextFile(path) and
-// programArguments() from 'adamic', the door out, writeTextFile(path, text), and what a walk of the
+// input lowers the program's doors in from outside, opened in 0.2: readTextFile(path), readBinaryFile(path)
+// and programArguments() from 'adamic', the door out, writeTextFile(path, text), and what a walk of the
 // file system needs, readDirectory(path) and fileStatus(path). isInput is false for any other call.
 func (lowering *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 	if value, found, nodeHostError := lowering.nodeHost(node); found {
@@ -71,6 +72,22 @@ func (lowering *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 				": readTextFile's path isn't a string, and the checker let it through")
 		}
 		return ir.ReadTextFile{Path: path}, true, nil
+	case lowering.isPreludeFunction(callee, "readBinaryFile"):
+		if len(arguments) != 1 {
+			return nil, true, errors.New("lower: " +
+				lowering.program.Where(node) +
+				": readBinaryFile takes one path, and the checker let another count through")
+		}
+		path, expressionError := lowering.expression(arguments[0])
+		if expressionError != nil {
+			return nil, true, expressionError
+		}
+		if path.Type() != ir.String {
+			return nil, true, errors.New("lower: " +
+				lowering.program.Where(arguments[0]) +
+				": readBinaryFile's path isn't a string, and the checker let it through")
+		}
+		return ir.ReadBinaryFile{Path: path}, true, nil
 	case lowering.isPreludeFunction(callee, "writeTextFile"):
 		if len(arguments) != 2 {
 			return nil, true, errors.New("lower: " +

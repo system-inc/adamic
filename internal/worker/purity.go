@@ -54,7 +54,8 @@ func CheckPure(program *ir.Program, function int, capabilities map[ir.SourcePosi
 			switch node := value.Interface().(type) {
 			case ir.WriteLine:
 				return fmt.Errorf("calls console")
-			case ir.ReadTextFile, ir.WriteTextFile, ir.ReadDirectory, ir.FileStatus, ir.ProgramArguments:
+			case ir.ReadTextFile, ir.ReadBinaryFile, ir.WriteTextFile, ir.ReadDirectory, ir.FileStatus,
+				ir.ProgramArguments:
 				return fmt.Errorf("calls adamic I/O (%T)", node)
 			case ir.NodeFsFile:
 				return fmt.Errorf("impure: host operation %s", node.Operation)

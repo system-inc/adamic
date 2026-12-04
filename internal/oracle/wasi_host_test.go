@@ -228,7 +228,7 @@ func TestWasiFileAgreesWithNode_004(test *testing.T) {
 
 func TestWasiHostShardCoverage(test *testing.T) {
 	test.Parallel()
-	if len(inputFixtures) != 23 || len(fileSystemFileFixtures) != 7 {
+	if len(inputFixtures) != 24 || len(fileSystemFileFixtures) != 7 {
 		test.Fatalf(
 			"host fixture registry changed: input=%d files=%d; regenerate host shards",
 			len(inputFixtures),
