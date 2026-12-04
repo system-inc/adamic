@@ -23,6 +23,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
 	"go/format"
@@ -45,7 +46,7 @@ import (
 // updated.
 const unicodeVersion = cohere.Version
 
-// pinned is each UCD file's SHA-256. UnicodeData.txt's hash is the same pin
+// pinned is each Unicode Character Database file's SHA-256. UnicodeData.txt's hash is the same pin
 // internal/native's case tables use, so the two generators cannot drift apart
 // onto different copies of Unicode 17.
 var pinned = map[string]string{
@@ -66,7 +67,7 @@ var sourceUrl = map[string]string{
 
 // stringProperties are ECMA-262's table of binary Unicode properties of strings,
 // in the table's order. RGI_Emoji is the union of the other six, which is how
-// UTS #51 defines it and how emoji-sequences.txt's header says a regular
+// Unicode Technical Standard #51 defines it and how emoji-sequences.txt's header says a regular
 // expression should read it. None of them has an alias.
 var stringPropertyNames = []string{
 	"Basic_Emoji",
@@ -82,19 +83,28 @@ func main() {
 	data := flag.String("data", "", "a directory holding the UCD files, instead of downloading them")
 	output := flag.String("output", "tables.go", "where to write the tables")
 	flag.Parse()
+	if runError := run(*data, *output); runError != nil {
+		log.Fatal(runError)
+	}
+}
 
-	directory := *data
+// run writes the tables to output from the files in data, or from a scratch directory it downloads them into and
+// removes when it returns, with an error or without one.
+func run(data string, output string) (runError error) {
+	directory := data
 	if directory == "" {
 		scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-ucd-")
 		if temporaryDirectoryError != nil {
-			log.Fatal(temporaryDirectoryError)
+			return temporaryDirectoryError
 		}
-		defer os.RemoveAll(scratch)
+		defer func() {
+			runError = errors.Join(runError, os.RemoveAll(scratch))
+		}()
 		directory = scratch
 		log.Printf("downloading Unicode %s into %s", unicodeVersion, directory)
 		for name, url := range sourceUrl {
 			if downloadError := download(url, filepath.Join(directory, name)); downloadError != nil {
-				log.Fatal(downloadError)
+				return downloadError
 			}
 		}
 	}
@@ -103,17 +113,17 @@ func main() {
 	for name, sum := range pinned {
 		contents, readError := os.ReadFile(filepath.Join(directory, name))
 		if readError != nil {
-			log.Fatal(readError)
+			return readError
 		}
 		hash := sha256.Sum256(contents)
 		if got := hex.EncodeToString(hash[:]); got != sum {
-			log.Fatalf("%s: SHA-256 %s, want %s", name, got, sum)
+			return fmt.Errorf("%s: SHA-256 %s, want %s", name, got, sum)
 		}
 		files[name] = contents
 	}
 	for _, name := range []string{"emoji-sequences.txt", "emoji-zwj-sequences.txt"} {
 		if !bytes.Contains(files[name][:400], []byte("Version: 17.0")) {
-			log.Fatalf("%s does not say Version: 17.0", name)
+			return fmt.Errorf("%s does not say Version: 17.0", name)
 		}
 	}
 
@@ -123,17 +133,18 @@ func main() {
 	writeTables(&out, sequences)
 	formatted, formatError := format.Source(out.Bytes())
 	if formatError != nil {
-		log.Fatalf("tables.go does not format: %v", formatError)
+		return fmt.Errorf("tables.go does not format: %w", formatError)
 	}
-	if writeError := os.WriteFile(*output, formatted, 0o644); writeError != nil {
-		log.Fatal(writeError)
+	if writeError := os.WriteFile(output, formatted, 0o644); writeError != nil {
+		return writeError
 	}
 	writeCanonicalize(
-		filepath.Join(filepath.Dir(*output), "canonicalize_tables.go"),
+		filepath.Join(filepath.Dir(output), "canonicalize_tables.go"),
 		files["CaseFolding.txt"],
 		files["SpecialCasing.txt"],
 		files["UnicodeData.txt"],
 	)
+	return nil
 }
 
 func download(url string, path string) error {
@@ -147,13 +158,13 @@ func download(url string, path string) error {
 	if requestError != nil {
 		return requestError
 	}
-	defer response.Body.Close()
+	contents, readError := io.ReadAll(response.Body)
+	closeError := response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s: %s", url, response.Status)
 	}
-	contents, readError := io.ReadAll(response.Body)
-	if readError != nil {
-		return readError
+	if bodyError := errors.Join(readError, closeError); bodyError != nil {
+		return bodyError
 	}
 	return os.WriteFile(path, contents, 0o644)
 }
@@ -168,8 +179,7 @@ func point(field string) uint32 {
 
 // span parses "0041" or "0041..005A".
 func span(field string) (uint32, uint32) {
-	field = strings.TrimSpace(field)
-	loField, hiField, ranged := strings.Cut(field, "..")
+	loField, hiField, ranged := strings.Cut(strings.TrimSpace(field), "..")
 	lo := point(loField)
 	hi := lo
 	if ranged {
@@ -218,9 +228,7 @@ func emojiSequences(sequencesFile, zwjFile []byte) map[string][]string {
 				log.Fatalf("emoji sequence line %q", fields)
 			}
 			name := fields[1]
-			for _, sequence := range expandSequence(fields[0]) {
-				out[name] = append(out[name], sequence)
-			}
+			out[name] = append(out[name], expandSequence(fields[0])...)
 		}
 	}
 	take(sequencesFile)
@@ -262,12 +270,12 @@ func expandSequence(field string) []string {
 	}
 	parts := strings.Fields(field)
 	runes := make([]rune, len(parts))
-	for i, part := range parts {
+	for index, part := range parts {
 		cp := point(part)
 		if cp >= 0xD800 && cp <= 0xDFFF {
 			log.Fatalf("emoji sequence has a surrogate: %q", field)
 		}
-		runes[i] = rune(cp)
+		runes[index] = rune(cp)
 	}
 	return []string{string(runes)}
 }
@@ -319,7 +327,7 @@ func writeTables(out *bytes.Buffer, sequences map[string][]string) {
 	fmt.Fprintf(out, "}\n")
 
 	for _, name := range stringPropertyNames {
-		fmt.Fprintf(os.Stderr, "%s sequences %d\n", name, len(sequences[name]))
+		log.Printf("%s sequences %d", name, len(sequences[name]))
 	}
 }
 
@@ -357,7 +365,7 @@ func writeCanonicalize(path string, caseFolding, specialCasing, unicodeData []by
 	for from, to := range fold {
 		unicodePairs = append(unicodePairs, pair{from, to})
 	}
-	sort.Slice(unicodePairs, func(i, j int) bool { return unicodePairs[i].from < unicodePairs[j].from })
+	sort.Slice(unicodePairs, func(left, right int) bool { return unicodePairs[left].from < unicodePairs[right].from })
 	for _, mapping := range unicodePairs {
 		if next, mapped := fold[mapping.to]; mapped && next != mapping.to {
 			log.Fatalf(
@@ -380,10 +388,12 @@ func writeCanonicalize(path string, caseFolding, specialCasing, unicodeData []by
 	unicodeClasses := make([]class, 0, len(unicodeGroups))
 	for canon, members := range unicodeGroups {
 		members = append(members, canon)
-		sort.Slice(members, func(i, j int) bool { return members[i] < members[j] })
+		sort.Slice(members, func(left, right int) bool { return members[left] < members[right] })
 		unicodeClasses = append(unicodeClasses, class{canon, members})
 	}
-	sort.Slice(unicodeClasses, func(i, j int) bool { return unicodeClasses[i].canon < unicodeClasses[j].canon })
+	sort.Slice(unicodeClasses, func(left, right int) bool {
+		return unicodeClasses[left].canon < unicodeClasses[right].canon
+	})
 
 	legacyPairs := make([]pair, 0)
 	legacyGroups := map[uint32][]uint32{}
@@ -399,10 +409,12 @@ func writeCanonicalize(path string, caseFolding, specialCasing, unicodeData []by
 	legacyClasses := make([]class, 0, len(legacyGroups))
 	for canon, members := range legacyGroups {
 		members = append(members, canon)
-		sort.Slice(members, func(i, j int) bool { return members[i] < members[j] })
+		sort.Slice(members, func(left, right int) bool { return members[left] < members[right] })
 		legacyClasses = append(legacyClasses, class{canon, members})
 	}
-	sort.Slice(legacyClasses, func(i, j int) bool { return legacyClasses[i].canon < legacyClasses[j].canon })
+	sort.Slice(legacyClasses, func(left, right int) bool {
+		return legacyClasses[left].canon < legacyClasses[right].canon
+	})
 
 	var out bytes.Buffer
 	fmt.Fprintf(&out, "// Code generated by generate_tables/main.go from Unicode %s. Do not edit.\n", unicodeVersion)
@@ -489,10 +501,9 @@ func writeCanonicalize(path string, caseFolding, specialCasing, unicodeData []by
 	if writeError := os.WriteFile(path, formatted, 0o644); writeError != nil {
 		log.Fatal(writeError)
 	}
-	fmt.Fprintf(os.Stderr, "simple case folds %d, unicode classes %d\n", len(unicodePairs), len(unicodeClasses))
-	fmt.Fprintf(
-		os.Stderr,
-		"legacy non-identity %d, legacy classes %d, non-ASCII-to-ASCII kept %d\n",
+	log.Printf("simple case folds %d, unicode classes %d", len(unicodePairs), len(unicodeClasses))
+	log.Printf(
+		"legacy non-identity %d, legacy classes %d, non-ASCII-to-ASCII kept %d",
 		len(legacyPairs),
 		len(legacyClasses),
 		len(keptAscii),
