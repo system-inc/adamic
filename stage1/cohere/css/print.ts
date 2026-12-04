@@ -57,102 +57,102 @@ export class Printer {
     adjusted(value: string): string {
         return adjustNumbers(adjustStrings(value, this.options.single));
     }
-    textOf(n: Node): string {
-        return this.bytes.slice(n.start(), n.end());
+    textOf(node: Node): string {
+        return this.bytes.slice(node.start(), node.end());
     }
     list(path: Path, key: string): number[] {
         const printed: number[] = [];
-        for(let i = 0; i < path.node().list(key).length; i++) printed.push(this.print(path.child(key, i)));
+        for(let index = 0; index < path.node().list(key).length; index++) printed.push(this.print(path.child(key, index)));
         return printed;
     }
     sequence(path: Path): number {
-        const d = this.docs;
+        const documents = this.docs;
         const parts: number[] = [];
         const nodes = path.node().list('nodes');
-        for(let i = 0; i < nodes.length; i++) {
-            const child = path.child('nodes', i);
-            const n = child.node();
+        for(let index = 0; index < nodes.length; index++) {
+            const child = path.child('nodes', index);
+            const node = child.node();
             const previous = child.sibling(-1);
             const next = child.sibling(1);
             parts.push(
                 previous.type() === 'css-comment' && previous.string('text').trim() === 'prettier-ignore'
-                    ? d.text(this.textOf(n))
+                    ? documents.text(this.textOf(node))
                     : this.print(child),
             );
-            if(i === nodes.length - 1) continue;
+            if(index === nodes.length - 1) continue;
             if(
                 (next.type() === 'css-comment' &&
                     !hasNewline(this.bytes, next.start(), true) &&
-                    n.type() !== 'front-matter') ||
-                (next.type() === 'css-atrule' && next.string('name') === 'else' && n.type() !== 'css-comment')
+                    node.type() !== 'front-matter') ||
+                (next.type() === 'css-atrule' && next.string('name') === 'else' && node.type() !== 'css-comment')
             )
-                parts.push(d.text(' '));
+                parts.push(documents.text(' '));
             else {
-                parts.push(d.hard());
-                if(nextEmpty(this.bytes, n.end()) && n.type() !== 'front-matter') parts.push(d.hard());
+                parts.push(documents.hard());
+                if(nextEmpty(this.bytes, node.end()) && node.type() !== 'front-matter') parts.push(documents.hard());
             }
         }
-        return d.concat(parts);
+        return documents.concat(parts);
     }
-    namespace(n: Node): number {
-        const d = this.docs;
-        return !n.truth('namespace')
-            ? d.text('')
-            : d.text(`${n.data().booleans.get('namespace') ? '' : n.string('namespace').trim()}|`);
+    namespace(node: Node): number {
+        const documents = this.docs;
+        return !node.truth('namespace')
+            ? documents.text('')
+            : documents.text(`${node.data().booleans.get('namespace') ? '' : node.string('namespace').trim()}|`);
     }
     print(path: Path): number {
-        const n = path.node();
-        const p = path.up(1);
-        const d = this.docs;
-        const value = n.string('value');
+        const node = path.node();
+        const parent = path.up(1);
+        const documents = this.docs;
+        const value = node.string('value');
         const child = (key: string) => {
-            if(n.data().strings.has(key)) throw new Error(`Unexpected PostCSS node type: ${quote('')}.`);
+            if(node.data().strings.has(key)) throw new Error(`Unexpected PostCSS node type: ${quote('')}.`);
             return this.print(path.child(key));
         };
-        if(n.index < 0) return d.text('');
-        if(n.data().literal) return d.text(n.data().literalValue);
-        switch(n.type()) {
+        if(node.index < 0) return documents.text('');
+        if(node.data().literal) return documents.text(node.data().literalValue);
+        switch(node.type()) {
             case 'front-matter':
-                return ['yaml', 'toml'].includes(n.string('language')) && n.string('value').trim() === ''
-                    ? d.concat([
-                          d.text(n.string('startDelimiter') + n.string('explicitLanguage')),
-                          d.hard(),
-                          d.text(n.string('endDelimiter')),
+                return ['yaml', 'toml'].includes(node.string('language')) && node.string('value').trim() === ''
+                    ? documents.concat([
+                          documents.text(node.string('startDelimiter') + node.string('explicitLanguage')),
+                          documents.hard(),
+                          documents.text(node.string('endDelimiter')),
                       ])
-                    : d.text(n.string('raw'));
+                    : documents.text(node.string('raw'));
             case 'css-root': {
-                let after = n.raw('after').trim();
+                let after = node.raw('after').trim();
                 if(after.startsWith(';')) after = after.slice(1).trim();
-                return d.concat([
-                    n.child('frontMatter').index >= 0
-                        ? d.concat([child('frontMatter'), d.hard(), n.list('nodes').length > 0 ? d.hard() : d.text('')])
-                        : d.text(''),
+                return documents.concat([
+                    node.child('frontMatter').index >= 0
+                        ? documents.concat([child('frontMatter'), documents.hard(), node.list('nodes').length > 0 ? documents.hard() : documents.text('')])
+                        : documents.text(''),
                     this.sequence(path),
-                    d.text(after === '' ? '' : ` ${after}`),
-                    n.list('nodes').length > 0 ? d.hard() : d.text(''),
+                    documents.text(after === '' ? '' : ` ${after}`),
+                    node.list('nodes').length > 0 ? documents.hard() : documents.text(''),
                 ]);
             }
             case 'css-comment':
-                return d.text(
-                    n.truth('inline') || n.child('raws').truth('inline') ? this.textOf(n).trimEnd() : this.textOf(n),
+                return documents.text(
+                    node.truth('inline') || node.child('raws').truth('inline') ? this.textOf(node).trimEnd() : this.textOf(node),
                 );
             case 'css-rule': {
-                const selector = n.child('selector');
-                let block = d.text(';');
-                if(n.truth('nodes'))
-                    block = d.concat([
+                const selector = node.child('selector');
+                let block = documents.text(';');
+                if(node.truth('nodes'))
+                    block = documents.concat([
                         selector.type() === 'selector-unknown' && inlineLast(selector.string('value'))
-                            ? d.line()
-                            : d.text(selector.index >= 0 ? ' ' : ''),
-                        d.text('{'),
-                        n.list('nodes').length > 0 ? d.indent(d.concat([d.hard(), this.sequence(path)])) : d.text(''),
-                        d.hard(),
-                        d.text('}'),
-                        d.text(
+                            ? documents.line()
+                            : documents.text(selector.index >= 0 ? ' ' : ''),
+                        documents.text('{'),
+                        node.list('nodes').length > 0 ? documents.indent(documents.concat([documents.hard(), this.sequence(path)])) : documents.text(''),
+                        documents.hard(),
+                        documents.text('}'),
+                        documents.text(
                             /^@[^\n\r\u2028\u2029]+:[^\n\r\u2028\u2029]*$/.test(selector.string('value')) ? ';' : '',
                         ),
                     ]);
-                return d.concat([child('selector'), d.text(n.truth('important') ? ' !important' : ''), block]);
+                return documents.concat([child('selector'), documents.text(node.truth('important') ? ' !important' : ''), block]);
             }
             case 'css-decl':
                 return this.declaration(path);
@@ -160,58 +160,58 @@ export class Printer {
                 return this.atRule(path);
             case 'media-query-list': {
                 const parts: number[] = [];
-                for(let i = 0; i < n.list('nodes').length; i++) {
-                    const c = path.child('nodes', i);
-                    if(c.node().type() === 'media-query' && c.node().string('value') === '') continue;
-                    parts.push(this.print(c));
+                for(let index = 0; index < node.list('nodes').length; index++) {
+                    const childPath = path.child('nodes', index);
+                    if(childPath.node().type() === 'media-query' && childPath.node().string('value') === '') continue;
+                    parts.push(this.print(childPath));
                 }
-                return d.group(d.indent(d.join(d.line(), parts)));
+                return documents.group(documents.indent(documents.join(documents.line(), parts)));
             }
             case 'media-query':
-                return d.concat([d.join(d.text(' '), this.list(path, 'nodes')), d.text(path.last() ? '' : ',')]);
+                return documents.concat([documents.join(documents.text(' '), this.list(path, 'nodes')), documents.text(path.last() ? '' : ',')]);
             case 'media-type':
             case 'media-value':
-                return d.text(this.adjusted(value));
+                return documents.text(this.adjusted(value));
             case 'media-feature-expression':
-                return n.truth('nodes')
-                    ? d.concat([d.text('('), ...this.list(path, 'nodes'), d.text(')')])
-                    : d.text(value);
+                return node.truth('nodes')
+                    ? documents.concat([documents.text('('), ...this.list(path, 'nodes'), documents.text(')')])
+                    : documents.text(value);
             case 'media-feature':
-                return d.text(maybeLower(adjustStrings(value.replace(/ +/g, ' '), this.options.single)));
+                return documents.text(maybeLower(adjustStrings(value.replace(/ +/g, ' '), this.options.single)));
             case 'media-colon':
-                return d.text(`${value} `);
+                return documents.text(`${value} `);
             case 'media-keyword':
-                return d.text(adjustStrings(value, this.options.single));
+                return documents.text(adjustStrings(value, this.options.single));
             case 'media-url':
-                return d.text(
+                return documents.text(
                     adjustStrings(value.replace(/^url\(\s+/i, 'url(').replace(/\s+\)$/, ')'), this.options.single),
                 );
             case 'media-unknown':
-                return d.text(value);
+                return documents.text(value);
             case 'selector-root':
-                return d.group(
-                    d.concat([
+                return documents.group(
+                    documents.concat([
                         path.insideRule(['custom-selector'])
-                            ? d.concat([d.text(path.ancestor('css-atrule').string('customSelector')), d.line()])
-                            : d.text(''),
-                        d.join(
-                            d.concat([
-                                d.text(','),
-                                path.insideRule(['extend', 'custom-selector', 'nest']) ? d.line() : d.hard(),
+                            ? documents.concat([documents.text(path.ancestor('css-atrule').string('customSelector')), documents.line()])
+                            : documents.text(''),
+                        documents.join(
+                            documents.concat([
+                                documents.text(','),
+                                path.insideRule(['extend', 'custom-selector', 'nest']) ? documents.line() : documents.hard(),
                             ]),
                             this.list(path, 'nodes'),
                         ),
                     ]),
                 );
             case 'selector-selector': {
-                const body = d.concat(this.list(path, 'nodes'));
-                return d.group(n.list('nodes').length > 2 ? d.indent(body) : body);
+                const body = documents.concat(this.list(path, 'nodes'));
+                return documents.group(node.list('nodes').length > 2 ? documents.indent(body) : body);
             }
             case 'selector-comment':
             case 'selector-nesting':
-                return d.text(value);
+                return documents.text(value);
             case 'selector-string':
-                return d.text(adjustStrings(value, this.options.single));
+                return documents.text(adjustStrings(value, this.options.single));
             case 'selector-tag': {
                 let adjusted = value;
                 if(path.sibling(-1).type() !== 'selector-nesting') {
@@ -222,12 +222,12 @@ export class Printer {
                         adjusted = lower(value);
                     adjusted = adjustNumbers(adjusted);
                 }
-                return d.concat([this.namespace(n), d.text(adjusted)]);
+                return documents.concat([this.namespace(node), documents.text(adjusted)]);
             }
             case 'selector-id':
-                return d.text(`#${value}`);
+                return documents.text(`#${value}`);
             case 'selector-class':
-                return d.text(`.${this.adjusted(value)}`);
+                return documents.text(`.${this.adjusted(value)}`);
             case 'selector-attribute': {
                 let attr = adjustStrings(value.trim(), this.options.single);
                 let flag = '';
@@ -237,93 +237,93 @@ export class Printer {
                     flag = match[2] ?? '';
                 }
                 if(attr !== '' && !attr.includes('"') && !attr.includes("'")) {
-                    const q = this.options.single ? "'" : '"';
-                    attr = q + attr + q;
+                    const quoteMark = this.options.single ? "'" : '"';
+                    attr = quoteMark + attr + quoteMark;
                 }
                 if(flag !== '') attr += ` ${flag}`;
                 const parts: number[] = [];
                 const lines = attr.split('\n');
-                for(let i = 0; i < lines.length; i++) {
-                    if(i > 0) parts.push(d.literal());
-                    parts.push(d.text(lines[i] ?? ''));
+                for(let index = 0; index < lines.length; index++) {
+                    if(index > 0) parts.push(documents.literal());
+                    parts.push(documents.text(lines[index] ?? ''));
                 }
-                return d.concat([
-                    d.text('['),
-                    this.namespace(n),
-                    d.text(n.string('attribute').trim() + n.string('operator')),
-                    d.concat(parts),
-                    d.text(n.truth('insensitive') ? ' i]' : ']'),
+                return documents.concat([
+                    documents.text('['),
+                    this.namespace(node),
+                    documents.text(node.string('attribute').trim() + node.string('operator')),
+                    documents.concat(parts),
+                    documents.text(node.truth('insensitive') ? ' i]' : ']'),
                 ]);
             }
             case 'selector-combinator': {
                 if(['+', '>', '~', '>>>'].includes(value))
-                    return d.concat([
-                        p.type() === 'selector-selector' && p.list('nodes')[0] === n.index ? d.text('') : d.line(),
-                        d.text(value),
-                        d.text(path.last() ? '' : ' '),
+                    return documents.concat([
+                        parent.type() === 'selector-selector' && parent.list('nodes')[0] === node.index ? documents.text('') : documents.line(),
+                        documents.text(value),
+                        documents.text(path.last() ? '' : ' '),
                     ]);
                 const adjusted = this.adjusted(value.trim());
-                return d.concat([
-                    value.trimStart().startsWith('(') ? d.line() : d.text(''),
-                    adjusted === '' ? d.line() : d.text(adjusted),
+                return documents.concat([
+                    value.trimStart().startsWith('(') ? documents.line() : documents.text(''),
+                    adjusted === '' ? documents.line() : documents.text(adjusted),
                 ]);
             }
             case 'selector-universal':
-                return d.concat([this.namespace(n), d.text(value)]);
+                return documents.concat([this.namespace(node), documents.text(value)]);
             case 'selector-pseudo':
-                return d.concat([
-                    d.text(maybeLower(value)),
-                    n.list('nodes').length > 0
-                        ? d.group(
-                              d.concat([
-                                  d.text('('),
-                                  d.indent(
-                                      d.concat([
-                                          d.soft(),
-                                          d.join(d.concat([d.text(','), d.line()]), this.list(path, 'nodes')),
+                return documents.concat([
+                    documents.text(maybeLower(value)),
+                    node.list('nodes').length > 0
+                        ? documents.group(
+                              documents.concat([
+                                  documents.text('('),
+                                  documents.indent(
+                                      documents.concat([
+                                          documents.soft(),
+                                          documents.join(documents.concat([documents.text(','), documents.line()]), this.list(path, 'nodes')),
                                       ]),
                                   ),
-                                  d.soft(),
-                                  d.text(')'),
+                                  documents.soft(),
+                                  documents.text(')'),
                               ]),
                           )
-                        : d.text(''),
+                        : documents.text(''),
                 ]);
             case 'selector-unknown': {
                 if(path.ancestor('css-rule').truth('isScssNestedProperty'))
-                    return d.text(this.adjusted(maybeLower(value)));
-                if(p.raw('selector') !== '')
-                    return d.text(this.bytes.slice(p.start(), p.start() + utf8Length(p.raw('selector'))).trim());
+                    return documents.text(this.adjusted(maybeLower(value)));
+                if(parent.raw('selector') !== '')
+                    return documents.text(this.bytes.slice(parent.start(), parent.start() + utf8Length(parent.raw('selector'))).trim());
                 if(
-                    p.type() === 'value-paren_group' &&
+                    parent.type() === 'value-paren_group' &&
                     path.up(2).type() === 'value-func' &&
                     path.up(2).string('value') === 'selector'
                 ) {
-                    const text = this.bytes.slice(p.child('open').end() + 1, p.child('close').start()).trim();
-                    return inlineLast(text) ? d.concat([d.add('break'), d.text(text)]) : d.text(text);
+                    const text = this.bytes.slice(parent.child('open').end() + 1, parent.child('close').start()).trim();
+                    return inlineLast(text) ? documents.concat([documents.add('break'), documents.text(text)]) : documents.text(text);
                 }
-                return d.text(value);
+                return documents.text(value);
             }
             case 'value-root':
             case 'value-value':
                 return child('group');
             case 'value-comment':
-                return n.truth('inline') ? d.suffix(d.text(this.textOf(n).trimEnd())) : d.text(this.textOf(n));
+                return node.truth('inline') ? documents.suffix(documents.text(this.textOf(node).trimEnd())) : documents.text(this.textOf(node));
             case 'value-comma_group':
                 return this.comma(path);
             case 'value-paren_group':
                 return this.parentheses(path);
             case 'value-func':
-                return d.concat([
-                    d.text(value),
-                    d.text(path.insideRule(['supports']) && ['not', 'and', 'or'].includes(lower(value)) ? ' ' : ''),
+                return documents.concat([
+                    documents.text(value),
+                    documents.text(path.insideRule(['supports']) && ['not', 'and', 'or'].includes(lower(value)) ? ' ' : ''),
                     child('group'),
                 ]);
             case 'value-paren':
             case 'value-operator':
             case 'value-unicode-range':
             case 'value-unknown':
-                return d.text(value);
+                return documents.text(value);
             case 'value-number': {
                 let number =
                     value.length === 1
@@ -336,7 +336,7 @@ export class Printer {
                               .replace(/(\.\d+?)0+(e|$)/, '$1$2')
                               .replace(/\.(e|$)/, '$1');
                 number = number.replace(/\.0($|e)/, '$1');
-                const rawUnit = n.string('unit');
+                const rawUnit = node.string('unit');
                 const lowerUnit = lower(rawUnit);
                 const known = knownUnits;
                 const unit = !known.includes(lowerUnit)
@@ -348,289 +348,289 @@ export class Printer {
                         : lowerUnit === 'khz'
                           ? 'kHz'
                           : lowerUnit;
-                return d.text(number + unit);
+                return documents.text(number + unit);
             }
             case 'value-word':
-                return d.text(
-                    (n.truth('isColor') && n.truth('isHex')) ||
+                return documents.text(
+                    (node.truth('isColor') && node.truth('isHex')) ||
                         ['initial', 'inherit', 'unset', 'revert'].includes(lower(value))
                         ? lower(value)
                         : value,
                 );
             case 'value-colon':
-                return d.group(
-                    d.concat([
-                        d.text(value),
+                return documents.group(
+                    documents.concat([
+                        documents.text(value),
                         path.sibling(-1).string('value').endsWith('\\') || path.insideFunc('url')
-                            ? d.text('')
-                            : d.line(),
+                            ? documents.text('')
+                            : documents.line(),
                     ]),
                 );
             case 'value-string': {
-                const q = n.raw('quote');
-                return d.text(printString(q + value + q, this.options.single));
+                const quoteMark = node.raw('quote');
+                return documents.text(printString(quoteMark + value + quoteMark, this.options.single));
             }
             case 'value-atword':
-                return d.text(`@${value}`);
+                return documents.text(`@${value}`);
             default:
-                throw new Error(`Unexpected PostCSS node type: ${quote(n.type())}.`);
+                throw new Error(`Unexpected PostCSS node type: ${quote(node.type())}.`);
         }
     }
     declaration(path: Path): number {
-        const n = path.node();
-        const p = path.up(1);
-        const d = this.docs;
-        const between = n.raw('between');
+        const node = path.node();
+        const parent = path.up(1);
+        const documents = this.docs;
+        const between = node.raw('between');
         const trimmed = between.trim();
         const colon = trimmed === ':';
-        const stringValue = n.data().strings.has('value');
-        let value = stringValue ? d.text(n.string('value')) : this.print(path.child('value'));
+        const stringValue = node.data().strings.has('value');
+        let value = stringValue ? documents.text(node.string('value')) : this.print(path.child('value'));
         if(
-            n.child('value').type() === 'value-root' &&
-            n.child('value').child('group').type() === 'value-value' &&
-            lower(n.string('prop')) === 'composes'
+            node.child('value').type() === 'value-root' &&
+            node.child('value').child('group').type() === 'value-value' &&
+            lower(node.string('prop')) === 'composes'
         )
-            value = d.removeLines(value);
+            value = documents.removeLines(value);
         if(!colon && inlineLast(trimmed) && !breakList(path.child('value').child('group').child('group')))
-            value = d.indent(d.concat([d.hard(), d.dedent(value)]));
+            value = documents.indent(documents.concat([documents.hard(), documents.dedent(value)]));
         const prop =
-            (p.type() === 'css-atrule' && p.truth('variable')) || path.icss()
-                ? n.string('prop')
-                : maybeLower(n.string('prop'));
+            (parent.type() === 'css-atrule' && parent.truth('variable')) || path.icss()
+                ? node.string('prop')
+                : maybeLower(node.string('prop'));
         let space = ' ';
         if(
-            n.truth('extend') ||
-            (stringValue && /^ *$/.test(n.string('value'))) ||
+            node.truth('extend') ||
+            (stringValue && /^ *$/.test(node.string('value'))) ||
             (!(between.endsWith(' ') && colon) &&
-                n.truth('isNested') &&
-                (placeholder(n.child('value').child('group').child('group')) ||
+                node.truth('isNested') &&
+                (placeholder(node.child('value').child('group').child('group')) ||
                     placeholder(
-                        new Node(this.tree, n.child('value').child('group').child('group').list('groups')[0] ?? -1),
+                        new Node(this.tree, node.child('value').child('group').child('group').list('groups')[0] ?? -1),
                     )))
         )
             space = '';
         const flag = (name: string, pattern: RegExp, suffix: string) =>
-            n.raw(name) !== '' ? n.raw(name).replace(pattern, suffix) : n.truth(name) ? suffix : '';
-        let ending = d.text(';');
-        if(n.truth('nodes'))
-            ending = d.concat([
-                d.text(' {'),
-                n.list('nodes').length > 0 ? d.indent(d.concat([d.soft(), this.sequence(path)])) : d.text(''),
-                d.soft(),
-                d.text('}'),
+            node.raw(name) !== '' ? node.raw(name).replace(pattern, suffix) : node.truth(name) ? suffix : '';
+        let ending = documents.text(';');
+        if(node.truth('nodes'))
+            ending = documents.concat([
+                documents.text(' {'),
+                node.list('nodes').length > 0 ? documents.indent(documents.concat([documents.soft(), this.sequence(path)])) : documents.text(''),
+                documents.soft(),
+                documents.text('}'),
             ]);
         else if(
-            n.string('prop').startsWith('@prettier-placeholder') &&
-            !p.child('raws').truth('semicolon') &&
-            this.bytes.slice(n.end() - 1, n.end()) !== ';'
+            node.string('prop').startsWith('@prettier-placeholder') &&
+            !parent.child('raws').truth('semicolon') &&
+            this.bytes.slice(node.end() - 1, node.end()) !== ';'
         )
-            ending = d.text('');
-        return d.concat([
-            d.text(n.raw('before').replace(/[\s;]/g, '')),
-            d.text(prop),
-            d.text(trimmed.startsWith('//') ? ' ' : ''),
-            d.text(trimmed),
-            d.text(space),
+            ending = documents.text('');
+        return documents.concat([
+            documents.text(node.raw('before').replace(/[\s;]/g, '')),
+            documents.text(prop),
+            documents.text(trimmed.startsWith('//') ? ' ' : ''),
+            documents.text(trimmed),
+            documents.text(space),
             value,
-            d.text(flag('important', /\s*!\s*important/i, ' !important')),
-            d.text(flag('scssDefault', /\s*!default/i, ' !default')),
-            d.text(flag('scssGlobal', /\s*!global/i, ' !global')),
+            documents.text(flag('important', /\s*!\s*important/i, ' !important')),
+            documents.text(flag('scssDefault', /\s*!default/i, ' !default')),
+            documents.text(flag('scssGlobal', /\s*!global/i, ' !global')),
             ending,
         ]);
     }
     atRule(path: Path): number {
-        const n = path.node();
-        const p = path.up(1);
-        const d = this.docs;
-        const name = n.string('name');
-        const params = n.child('params');
-        const selector = n.child('selector');
+        const node = path.node();
+        const parent = path.up(1);
+        const documents = this.docs;
+        const name = node.string('name');
+        const params = node.child('params');
+        const selector = node.child('selector');
         const template = name.startsWith('prettier-placeholder');
-        const detached = /^\(\s*\)$/.test(n.raw('params'));
+        const detached = /^\(\s*\)$/.test(node.raw('params'));
         const printedName = detached || name.endsWith(':') || template ? name : maybeLower(name);
-        let printedParams = d.text('');
-        if(n.truth('params')) {
-            let leading = d.text(detached ? '' : ' ');
+        let printedParams = documents.text('');
+        if(node.truth('params')) {
+            let leading = documents.text(detached ? '' : ' ');
             if(template) {
-                const after = n.raw('afterName');
-                if(after === '') leading = d.text('');
+                const after = node.raw('afterName');
+                if(after === '') leading = documents.text('');
                 else if(!name.endsWith(':')) {
-                    if(/^\s*\n\s*\n/.test(after)) leading = d.concat([d.hard(), d.hard()]);
-                    else if(/^\s*\n/.test(after)) leading = d.hard();
+                    if(/^\s*\n\s*\n/.test(after)) leading = documents.concat([documents.hard(), documents.hard()]);
+                    else if(/^\s*\n/.test(after)) leading = documents.hard();
                 }
             }
-            printedParams = d.concat([
+            printedParams = documents.concat([
                 leading,
-                n.data().strings.has('params') ? d.text(n.string('params')) : this.print(path.child('params')),
+                node.data().strings.has('params') ? documents.text(node.string('params')) : this.print(path.child('params')),
             ]);
         }
         const printedSelector =
-            selector.index < 0 ? d.text('') : d.indent(d.concat([d.text(' '), this.print(path.child('selector'))]));
-        let printedValue = d.text(name === 'else' ? ' ' : '');
-        if(n.truth('value')) {
-            let after = d.text('');
-            if(control(n, this.scss)) {
-                const group = n.child('value').child('group').child('group');
+            selector.index < 0 ? documents.text('') : documents.indent(documents.concat([documents.text(' '), this.print(path.child('selector'))]));
+        let printedValue = documents.text(name === 'else' ? ' ' : '');
+        if(node.truth('value')) {
+            let after = documents.text('');
+            if(control(node, this.scss)) {
+                const group = node.child('value').child('group').child('group');
                 after =
                     group.type() === 'value-paren_group' &&
                     !group.data().nulls.has('open') &&
                     !group.data().nulls.has('close')
-                        ? d.text(' ')
-                        : d.line();
+                        ? documents.text(' ')
+                        : documents.line();
             }
-            printedValue = d.group(d.concat([d.text(' '), this.print(path.child('value')), after]));
+            printedValue = documents.group(documents.concat([documents.text(' '), this.print(path.child('value')), after]));
         }
-        let ending = d.text(';');
-        if(n.truth('nodes')) {
-            let opening = d.text(control(n, this.scss) ? '' : ' ');
+        let ending = documents.text(';');
+        if(node.truth('nodes')) {
+            let opening = documents.text(control(node, this.scss) ? '' : ' ');
             if(
-                !control(n, this.scss) &&
+                !control(node, this.scss) &&
                 ((selector.index >= 0 &&
                     !selector.truth('nodes') &&
                     selector.data().strings.has('value') &&
                     inlineLast(selector.string('value'))) ||
-                    (selector.index < 0 && n.data().strings.has('params') && inlineLast(n.string('params'))))
+                    (selector.index < 0 && node.data().strings.has('params') && inlineLast(node.string('params'))))
             )
-                opening = d.line();
-            ending = d.concat([
+                opening = documents.line();
+            ending = documents.concat([
                 opening,
-                d.text('{'),
-                n.list('nodes').length > 0 ? d.indent(d.concat([d.soft(), this.sequence(path)])) : d.text(''),
-                d.soft(),
-                d.text('}'),
+                documents.text('{'),
+                node.list('nodes').length > 0 ? documents.indent(documents.concat([documents.soft(), this.sequence(path)])) : documents.text(''),
+                documents.soft(),
+                documents.text('}'),
             ]);
         }
         else if(
-            (template && !p.child('raws').truth('semicolon') && this.bytes.slice(n.end() - 1, n.end()) !== ';') ||
+            (template && !parent.child('raws').truth('semicolon') && this.bytes.slice(node.end() - 1, node.end()) !== ';') ||
             (name === 'import' && params.type() === 'value-unknown' && params.string('value').endsWith(';'))
         )
-            ending = d.text('');
-        return d.concat([d.text(`@${printedName}`), printedParams, printedSelector, printedValue, ending]);
+            ending = documents.text('');
+        return documents.concat([documents.text(`@${printedName}`), printedParams, printedSelector, printedValue, ending]);
     }
     trailing(path: Path): number {
-        const d = this.docs;
-        const n = path.node();
+        const documents = this.docs;
+        const node = path.node();
         const parent = path.up(1);
         const grand = path.up(2);
         if(
             grand.type() === 'value-func' &&
             lower(grand.string('value')) === 'var' &&
-            n.truth('source') &&
-            this.bytes.slice(n.start(), parent.child('close').start()).trimEnd().endsWith(',')
+            node.truth('source') &&
+            this.bytes.slice(node.start(), parent.child('close').start()).trimEnd().endsWith(',')
         )
-            return d.text(',');
+            return documents.text(',');
         if(
-            n.type() !== 'value-comment' &&
+            node.type() !== 'value-comment' &&
             !(
-                n.type() === 'value-comma_group' &&
-                n.list('groups').every((i) => new Node(this.tree, i).type() === 'value-comment')
+                node.type() === 'value-comma_group' &&
+                node.list('groups').every((group) => new Node(this.tree, group).type() === 'value-comment')
             ) &&
             ['es5', 'all'].includes(this.options.trailingComma) &&
             mapItem(path.parent(), this.scss)
         )
-            return d.ifBreak(d.text(','));
-        return d.text('');
+            return documents.ifBreak(documents.text(','));
+        return documents.text('');
     }
     parentheses(path: Path): number {
-        const n = path.node();
-        const p = path.up(1);
-        const d = this.docs;
-        const groups = n.list('groups');
+        const node = path.node();
+        const parent = path.up(1);
+        const documents = this.docs;
+        const groups = node.list('groups');
         const printed = this.list(path, 'groups');
         const first = new Node(this.tree, groups[0] ?? -1);
         if(
-            p.type() === 'value-func' &&
-            lower(p.string('value')) === 'url' &&
+            parent.type() === 'value-func' &&
+            lower(parent.string('value')) === 'url' &&
             (groups.length === 1 ||
                 (first.type() === 'value-comma_group' &&
                     new Node(this.tree, first.list('groups')[0] ?? -1).type() === 'value-word' &&
                     new Node(this.tree, first.list('groups')[0] ?? -1).string('value').startsWith('data:')))
         )
-            return d.concat([
-                n.child('open').index < 0 ? d.text('') : this.print(path.child('open')),
-                d.join(d.text(','), printed),
-                n.child('close').index < 0 ? d.text('') : this.print(path.child('close')),
+            return documents.concat([
+                node.child('open').index < 0 ? documents.text('') : this.print(path.child('open')),
+                documents.join(documents.text(','), printed),
+                node.child('close').index < 0 ? documents.text('') : this.print(path.child('close')),
             ]);
-        if(n.child('open').index < 0) {
+        if(node.child('open').index < 0) {
             const joined: number[] = [];
-            for(let i = 0; i < printed.length; i++) {
-                joined.push(d.concat([printed[i] ?? 0, i < printed.length - 1 ? d.text(',') : d.text('')]));
+            for(let index = 0; index < printed.length; index++) {
+                joined.push(documents.concat([printed[index] ?? 0, index < printed.length - 1 ? documents.text(',') : documents.text('')]));
             }
             const force = breakList(path);
-            if(force) return d.indent(d.concat([d.hard(), d.join(d.hard(), joined)]));
+            if(force) return documents.indent(documents.concat([documents.hard(), documents.join(documents.hard(), joined)]));
             const fill: number[] = [];
-            for(let i = 0; i < joined.length; i++) {
-                if(i > 0) fill.push(d.line());
-                fill.push(joined[i] ?? 0);
+            for(let index = 0; index < joined.length; index++) {
+                if(index > 0) fill.push(documents.line());
+                fill.push(joined[index] ?? 0);
             }
-            const parts: number[] = precedeSoft(path) ? [d.soft()] : [];
-            parts.push(d.fill(fill));
-            return d.indent(d.group(d.concat(parts)));
+            const parts: number[] = precedeSoft(path) ? [documents.soft()] : [];
+            parts.push(documents.fill(fill));
+            return documents.indent(documents.group(documents.concat(parts)));
         }
         const parts: number[] = [];
-        for(let i = 0; i < groups.length; i++) {
-            const c = path.child('groups', i);
-            const child = c.node();
+        for(let index = 0; index < groups.length; index++) {
+            const childPath = path.child('groups', index);
+            const child = childPath.node();
             const childGroups = child.list('groups');
-            let document = printed[i] ?? 0;
+            let document = printed[index] ?? 0;
             if(
                 pair(child) &&
                 new Node(this.tree, childGroups[0] ?? -1).type() !== 'value-paren_group' &&
                 childGroups.length > 2 &&
                 new Node(this.tree, childGroups[2] ?? -1).type() === 'value-paren_group'
             ) {
-                const outer = d.at(document);
-                const middle = d.at(outer.parts[0] ?? 0);
-                if(outer.kind === 'group' && middle.kind === 'indent' && d.at(middle.parts[0] ?? 0).kind === 'fill')
-                    document = d.group(d.dedent(document));
+                const outer = documents.at(document);
+                const middle = documents.at(outer.parts[0] ?? 0);
+                if(outer.kind === 'group' && middle.kind === 'indent' && documents.at(middle.parts[0] ?? 0).kind === 'fill')
+                    document = documents.group(documents.dedent(document));
             }
-            const one: number[] = [document, i === groups.length - 1 ? this.trailing(c) : d.text(',')];
-            if(i < groups.length - 1 && child.type() === 'value-comma_group' && childGroups.length > 0) {
+            const one: number[] = [document, index === groups.length - 1 ? this.trailing(childPath) : documents.text(',')];
+            if(index < groups.length - 1 && child.type() === 'value-comma_group' && childGroups.length > 0) {
                 let last = new Node(this.tree, childGroups[childGroups.length - 1] ?? -1);
                 if(!last.truth('source') && last.child('close').index >= 0) last = last.child('close');
-                if(last.truth('source') && nextEmpty(this.bytes, last.end())) one.push(d.hard());
+                if(last.truth('source') && nextEmpty(this.bytes, last.end())) one.push(documents.hard());
             }
-            parts.push(d.concat(one));
+            parts.push(documents.concat(one));
         }
-        const pg = p.list('groups');
-        const i = pg.indexOf(n.index);
-        const isKey = pair(p) && i >= 0 && new Node(this.tree, pg[i + 1] ?? -1).type() === 'value-colon';
-        const previous = new Node(this.tree, pg[i - 1] ?? -1);
+        const pg = parent.list('groups');
+        const position = pg.indexOf(node.index);
+        const isKey = pair(parent) && position >= 0 && new Node(this.tree, pg[position + 1] ?? -1).type() === 'value-colon';
+        const previous = new Node(this.tree, pg[position - 1] ?? -1);
         const config =
-            parens(n) &&
-            groups.every((g) => new Node(this.tree, g).type() === 'value-comma_group') &&
-            p.type() === 'value-comma_group' &&
+            parens(node) &&
+            groups.every((group) => new Node(this.tree, group).type() === 'value-comma_group') &&
+            parent.type() === 'value-comma_group' &&
             valueWord(previous, 'with');
-        const document = d.group(
-            d.concat([
-                n.child('open').index < 0 ? d.text('') : this.print(path.child('open')),
-                d.indent(d.concat([d.soft(), d.join(d.line(), parts)])),
-                d.soft(),
-                d.boundary(),
-                n.child('close').index < 0 ? d.text('') : this.print(path.child('close')),
+        const document = documents.group(
+            documents.concat([
+                node.child('open').index < 0 ? documents.text('') : this.print(path.child('open')),
+                documents.indent(documents.concat([documents.soft(), documents.join(documents.line(), parts)])),
+                documents.soft(),
+                documents.boundary(),
+                node.child('close').index < 0 ? documents.text('') : this.print(path.child('close')),
             ]),
             config || (mapItem(path, this.scss) && !isKey),
         );
-        return config || isKey ? d.dedent(document) : document;
+        return config || isKey ? documents.dedent(document) : document;
     }
     comma(path: Path): number {
-        const n = path.node();
+        const valueNode = path.node();
         const parent = path.up(1);
         const grand = path.up(2);
-        const d = this.docs;
-        const groups = n.list('groups');
+        const documents = this.docs;
+        const groups = valueNode.list('groups');
         const printed = this.list(path, 'groups');
         const prop = lower(path.ancestor('css-decl').string('prop'));
         const at = path.ancestor('css-atrule');
         const grid =
             prop !== '' && parent.type() === 'value-value' && (prop === 'grid' || prop.startsWith('grid-template'));
         const directive = control(at, this.scss);
-        let parts: number[] = [d.text('')];
+        let parts: number[] = [documents.text('')];
         const append = function(doc: number) {
             const last = parts.length - 1;
-            parts[last] = d.concat([parts[last] ?? 0, doc]);
+            parts[last] = documents.concat([parts[last] ?? 0, doc]);
         };
-        const atIndex = (i: number) => new Node(this.tree, groups[i] ?? -1);
+        const atIndex = (position: number) => new Node(this.tree, groups[position] ?? -1);
         const color = (node: Node) =>
             node.type() === 'value-func' &&
             [
@@ -667,20 +667,20 @@ export class Printer {
                     lower(node.string('value')).startsWith('--')));
         let interpolation = false;
         let didBreak = false;
-        for(let i = 0; i < groups.length; i++) {
-            const prev = atIndex(i - 1);
-            const current = atIndex(i);
-            const next = atIndex(i + 1);
-            const nextNext = atIndex(i + 2);
+        for(let index = 0; index < groups.length; index++) {
+            const prev = atIndex(index - 1);
+            const current = atIndex(index);
+            const next = atIndex(index + 1);
+            const nextNext = atIndex(index + 2);
             const cv = current.string('value');
             const nv = next.string('value');
             if(inlineValue(current) && next.index < 0) {
-                append(d.suffix(d.concat([d.text(' '), printed[i] ?? 0])));
+                append(documents.suffix(documents.concat([documents.text(' '), printed[index] ?? 0])));
                 continue;
             }
-            append(printed[i] ?? 0);
+            append(printed[index] ?? 0);
             if(path.insideFunc('url')) {
-                if(operator(next, '+') || operator(current, '+')) append(d.text(' '));
+                if(operator(next, '+') || operator(current, '+')) append(documents.text(' '));
                 continue;
             }
             if(
@@ -748,12 +748,12 @@ export class Printer {
             if(path.insideFunc('calc') && (operator(current, '+-') || operator(next, '+-')) && emptyBefore(next))
                 continue;
             if(this.scss && operator(current, '-') && next.type() === 'value-func' && current.end() !== next.start()) {
-                append(d.text(' '));
+                append(documents.text(' '));
                 continue;
             }
             const adjuster =
                 operator(current, '+-') &&
-                i === 0 &&
+                index === 0 &&
                 (next.type() === 'value-number' || next.truth('isHex')) &&
                 color(grand) &&
                 !emptyBefore(next);
@@ -776,8 +776,8 @@ export class Printer {
             if(this.scss && operator(current, '-') && parens(next) && current.end() === next.child('open').start())
                 continue;
             if(inlineValue(current)) {
-                parts.push(parent.type() === 'value-paren_group' ? d.dedent(d.hard()) : d.hard());
-                parts.push(d.text(''));
+                parts.push(parent.type() === 'value-paren_group' ? documents.dedent(documents.hard()) : documents.hard());
+                parts.push(documents.text(''));
                 continue;
             }
             if(
@@ -787,20 +787,20 @@ export class Printer {
                     valueWord(current, 'in') ||
                     (current.type() === 'value-word' && ['from', 'through', 'end'].includes(cv)))
             ) {
-                append(d.text(' '));
+                append(documents.text(' '));
                 continue;
             }
             if(lower(at.string('name')) === 'namespace') {
-                append(d.text(' '));
+                append(documents.text(' '));
                 continue;
             }
             if(grid) {
                 if(current.truth('source') && next.truth('source') && current.line() !== next.line()) {
-                    parts.push(d.hard());
-                    parts.push(d.text(''));
+                    parts.push(documents.hard());
+                    parts.push(documents.text(''));
                     didBreak = true;
                 }
-                else append(d.text(' '));
+                else append(documents.text(' '));
                 continue;
             }
             if(prop === 'font' || prop.startsWith('--')) {
@@ -808,18 +808,18 @@ export class Printer {
                 if(operator(current, '/') && emptyBefore(current) && fontSize(prev)) continue;
             }
             if(nextMath) {
-                append(d.text(' '));
+                append(documents.text(' '));
                 continue;
             }
             if(nv === '...') continue;
             if(placeholder(current) && placeholder(next) && current.end() === next.start()) continue;
             if(placeholder(current) && parens(next) && current.end() === next.child('open').start()) {
-                parts.push(d.soft());
-                parts.push(d.text(''));
+                parts.push(documents.soft());
+                parts.push(documents.text(''));
                 continue;
             }
             if(cv === 'with' && parens(next)) {
-                parts = [d.concat([d.fill(parts), d.text(' ')])];
+                parts = [documents.concat([documents.fill(parts), documents.text(' ')])];
                 continue;
             }
             if(cv.endsWith('#') && nv === '{' && parens(next.child('group'))) continue;
@@ -828,21 +828,21 @@ export class Printer {
                 at.index < 0 &&
                 current.type() === 'value-comment' &&
                 !current.truth('inline') &&
-                groups.slice(0, i).every((g) => new Node(this.tree, g).type() === 'value-comment')
+                groups.slice(0, index).every((group) => new Node(this.tree, group).type() === 'value-comment')
             ) {
-                parts.push(d.dedent(d.line()));
-                parts.push(d.text(''));
+                parts.push(documents.dedent(documents.line()));
+                parts.push(documents.text(''));
                 continue;
             }
-            parts.push(d.line());
-            parts.push(d.text(''));
+            parts.push(documents.line());
+            parts.push(documents.text(''));
         }
-        if(groups.some((g) => inlineValue(new Node(this.tree, g)))) append(d.add('break'));
-        if(didBreak) parts = [d.text(''), d.hard(), ...parts];
-        if(directive) return d.group(d.indent(d.concat(parts)));
+        if(groups.some((group) => inlineValue(new Node(this.tree, group)))) append(documents.add('break'));
+        if(didBreak) parts = [documents.text(''), documents.hard(), ...parts];
+        if(directive) return documents.group(documents.indent(documents.concat(parts)));
         if(groups.length === 2 && at.string('name') === 'import' && atIndex(0).string('value') === 'url')
-            return d.group(d.fill(parts));
-        return d.group(d.indent(d.fill(parts)));
+            return documents.group(documents.fill(parts));
+        return documents.group(documents.indent(documents.fill(parts)));
     }
 }
 export type FormatResultType =

@@ -72,23 +72,23 @@ export class Documents {
         return this.concat(joined);
     }
     removeLines(index: number): number {
-        const n = this.at(index);
-        if(n.kind === 'line') return this.text(' ');
-        if(n.kind === 'soft' || n.kind === 'if')
-            return n.kind === 'if' ? this.removeLines(n.parts[1] ?? 0) : this.text('');
+        const docNode = this.at(index);
+        if(docNode.kind === 'line') return this.text(' ');
+        if(docNode.kind === 'soft' || docNode.kind === 'if')
+            return docNode.kind === 'if' ? this.removeLines(docNode.parts[1] ?? 0) : this.text('');
         const parts: number[] = emptyParts();
-        for(const p of n.parts) parts.push(this.removeLines(p));
-        return this.add(n.kind, parts, n.text, n.broken);
+        for(const part of docNode.parts) parts.push(this.removeLines(part));
+        return this.add(docNode.kind, parts, docNode.text, docNode.broken);
     }
     propagate(index: number): boolean {
-        const n = this.at(index);
-        let broken = n.kind === 'break';
-        for(const p of n.parts) {
-            if(this.propagate(p)) broken = true;
+        const docNode = this.at(index);
+        let broken = docNode.kind === 'break';
+        for(const part of docNode.parts) {
+            if(this.propagate(part)) broken = true;
         }
-        if(n.kind === 'group') {
-            n.broken ||= broken;
-            return n.broken;
+        if(docNode.kind === 'group') {
+            docNode.broken ||= broken;
+            return docNode.broken;
         }
         return broken;
     }
@@ -111,33 +111,33 @@ export class Documents {
                 stack.push(rest[ri] ?? panic('fit rest'));
                 continue;
             }
-            const c = stack.pop() ?? panic('fit command');
-            const n = this.at(c.doc);
-            if(n.kind === 'text') {
-                if(n.text !== '') {
+            const current = stack.pop() ?? panic('fit command');
+            const docNode = this.at(current.doc);
+            if(docNode.kind === 'text') {
+                if(docNode.text !== '') {
                     if(pending) {
                         remaining--;
                         pending = false;
                     }
-                    remaining -= n.width();
+                    remaining -= docNode.width();
                 }
             }
-            else if(n.kind === 'group') {
-                if(mustFlat && n.broken) return false;
-                stack.push(command(n.parts[0] ?? 0, 0, c.flat && !n.broken));
+            else if(docNode.kind === 'group') {
+                if(mustFlat && docNode.broken) return false;
+                stack.push(command(docNode.parts[0] ?? 0, 0, current.flat && !docNode.broken));
             }
-            else if(n.kind === 'line' || n.kind === 'soft' || n.kind === 'hard' || n.kind === 'literal') {
-                if(!c.flat || n.kind === 'hard' || n.kind === 'literal') return true;
-                if(n.kind === 'line') pending = true;
+            else if(docNode.kind === 'line' || docNode.kind === 'soft' || docNode.kind === 'hard' || docNode.kind === 'literal') {
+                if(!current.flat || docNode.kind === 'hard' || docNode.kind === 'literal') return true;
+                if(docNode.kind === 'line') pending = true;
             }
-            else if(n.kind === 'suffix') suffix = true;
-            else if(n.kind === 'boundary') {
+            else if(docNode.kind === 'suffix') suffix = true;
+            else if(docNode.kind === 'boundary') {
                 if(suffix) return false;
             }
-            else if(n.kind === 'if') stack.push(command(n.parts[c.flat ? 1 : 0] ?? 0, 0, c.flat));
-            else if(n.kind !== 'break') {
-                for(let i = n.parts.length - 1; i >= (n.kind === 'fill' ? c.offset : 0); i--)
-                    stack.push(command(n.parts[i] ?? 0, 0, c.flat));
+            else if(docNode.kind === 'if') stack.push(command(docNode.parts[current.flat ? 1 : 0] ?? 0, 0, current.flat));
+            else if(docNode.kind !== 'break') {
+                for(let index = docNode.parts.length - 1; index >= (docNode.kind === 'fill' ? current.offset : 0); index--)
+                    stack.push(command(docNode.parts[index] ?? 0, 0, current.flat));
             }
         }
         return false;
@@ -150,80 +150,80 @@ export class Documents {
         let column = 0;
         let remeasure = false;
         while(stack.length > 0) {
-            const c = stack.pop() ?? panic('print command');
-            const n = this.at(c.doc);
-            if(n.kind === 'text') {
-                result += n.text;
-                if(stack.length > 0) column += n.width();
+            const current = stack.pop() ?? panic('print command');
+            const docNode = this.at(current.doc);
+            if(docNode.kind === 'text') {
+                result += docNode.text;
+                if(stack.length > 0) column += docNode.width();
             }
-            else if(n.kind === 'indent' || n.kind === 'dedent')
-                stack.push(command(n.parts[0] ?? 0, Math.max(0, c.indent + (n.kind === 'indent' ? 1 : -1)), c.flat));
-            else if(n.kind === 'group') {
-                let flat = c.flat && !remeasure && !n.broken;
-                if(!c.flat || remeasure) {
+            else if(docNode.kind === 'indent' || docNode.kind === 'dedent')
+                stack.push(command(docNode.parts[0] ?? 0, Math.max(0, current.indent + (docNode.kind === 'indent' ? 1 : -1)), current.flat));
+            else if(docNode.kind === 'group') {
+                let flat = current.flat && !remeasure && !docNode.broken;
+                if(!current.flat || remeasure) {
                     remeasure = false;
                     flat =
-                        !n.broken &&
+                        !docNode.broken &&
                         this.fits(
-                            command(n.parts[0] ?? 0, c.indent, true),
+                            command(docNode.parts[0] ?? 0, current.indent, true),
                             stack,
                             width - column,
                             suffix.length > 0,
                             false,
                         );
                 }
-                stack.push(command(n.parts[0] ?? 0, c.indent, flat));
+                stack.push(command(docNode.parts[0] ?? 0, current.indent, flat));
             }
-            else if(n.kind === 'fill') {
-                const length = n.parts.length - c.offset;
+            else if(docNode.kind === 'fill') {
+                const length = docNode.parts.length - current.offset;
                 if(length > 0) {
-                    const content = n.parts[c.offset] ?? 0;
+                    const content = docNode.parts[current.offset] ?? 0;
                     const fits = this.fits(
-                        command(content, c.indent, true),
+                        command(content, current.indent, true),
                         emptyCommands(),
                         width - column,
                         suffix.length > 0,
                         true,
                     );
                     if(length > 2) {
-                        const both = this.concat([content, n.parts[c.offset + 1] ?? 0, n.parts[c.offset + 2] ?? 0]);
+                        const both = this.concat([content, docNode.parts[current.offset + 1] ?? 0, docNode.parts[current.offset + 2] ?? 0]);
                         const all = this.fits(
-                            command(both, c.indent, true),
+                            command(both, current.indent, true),
                             emptyCommands(),
                             width - column,
                             suffix.length > 0,
                             true,
                         );
-                        stack.push(command(c.doc, c.indent, c.flat, c.offset + 2));
-                        stack.push(command(n.parts[c.offset + 1] ?? 0, c.indent, all));
-                        stack.push(command(content, c.indent, fits));
+                        stack.push(command(current.doc, current.indent, current.flat, current.offset + 2));
+                        stack.push(command(docNode.parts[current.offset + 1] ?? 0, current.indent, all));
+                        stack.push(command(content, current.indent, fits));
                     }
                     else {
-                        if(length === 2) stack.push(command(n.parts[c.offset + 1] ?? 0, c.indent, fits));
-                        stack.push(command(content, c.indent, fits));
+                        if(length === 2) stack.push(command(docNode.parts[current.offset + 1] ?? 0, current.indent, fits));
+                        stack.push(command(content, current.indent, fits));
                     }
                 }
             }
-            else if(n.kind === 'if') stack.push(command(n.parts[c.flat ? 1 : 0] ?? 0, c.indent, c.flat));
-            else if(n.kind === 'suffix') suffix.push(command(n.parts[0] ?? 0, c.indent, c.flat));
-            else if(n.kind === 'boundary') {
-                if(suffix.length > 0) stack.push(command(this.add('hard'), c.indent, c.flat));
+            else if(docNode.kind === 'if') stack.push(command(docNode.parts[current.flat ? 1 : 0] ?? 0, current.indent, current.flat));
+            else if(docNode.kind === 'suffix') suffix.push(command(docNode.parts[0] ?? 0, current.indent, current.flat));
+            else if(docNode.kind === 'boundary') {
+                if(suffix.length > 0) stack.push(command(this.add('hard'), current.indent, current.flat));
             }
-            else if(n.kind === 'line' || n.kind === 'soft' || n.kind === 'hard' || n.kind === 'literal') {
-                if(c.flat && (n.kind === 'line' || n.kind === 'soft')) {
-                    if(n.kind === 'line') {
+            else if(docNode.kind === 'line' || docNode.kind === 'soft' || docNode.kind === 'hard' || docNode.kind === 'literal') {
+                if(current.flat && (docNode.kind === 'line' || docNode.kind === 'soft')) {
+                    if(docNode.kind === 'line') {
                         result += ' ';
                         column++;
                     }
                 }
                 else {
-                    if(c.flat) remeasure = true;
+                    if(current.flat) remeasure = true;
                     if(suffix.length > 0) {
-                        stack.push(c);
-                        for(let i = suffix.length - 1; i >= 0; i--) stack.push(suffix[i] ?? panic('suffix'));
+                        stack.push(current);
+                        for(let index = suffix.length - 1; index >= 0; index--) stack.push(suffix[index] ?? panic('suffix'));
                         suffix.splice(0);
                     }
-                    else if(n.kind === 'literal') {
+                    else if(docNode.kind === 'literal') {
                         result += '\n';
                         column = 0;
                     }
@@ -232,18 +232,18 @@ export class Documents {
                         while(end > 0 && (result.charCodeAt(end - 1) === 32 || result.charCodeAt(end - 1) === 9)) end--;
                         // Concatenate directly after trimming: appending to a shared slice currently
                         // underflows the runtime's capacity check (gaps/7_shared_slice_append.ts).
-                        const newline = `\n${repeatText(tabs ? '\t' : ' ', c.indent * (tabs ? 1 : tabWidth))}`;
+                        const newline = `\n${repeatText(tabs ? '\t' : ' ', current.indent * (tabs ? 1 : tabWidth))}`;
                         if(end !== result.length) result = result.slice(0, end) + newline;
                         else result += newline;
-                        column = c.indent * tabWidth;
+                        column = current.indent * tabWidth;
                     }
                 }
             }
-            else if(n.kind !== 'break') {
-                for(let i = n.parts.length - 1; i >= 0; i--) stack.push(command(n.parts[i] ?? 0, c.indent, c.flat));
+            else if(docNode.kind !== 'break') {
+                for(let index = docNode.parts.length - 1; index >= 0; index--) stack.push(command(docNode.parts[index] ?? 0, current.indent, current.flat));
             }
             if(stack.length === 0 && suffix.length > 0) {
-                for(let i = suffix.length - 1; i >= 0; i--) stack.push(suffix[i] ?? panic('suffix'));
+                for(let index = suffix.length - 1; index >= 0; index--) stack.push(suffix[index] ?? panic('suffix'));
                 suffix.splice(0);
             }
         }

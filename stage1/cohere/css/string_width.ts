@@ -4,18 +4,18 @@ const emojis = new RegExp(emojiPatternSource, 'gu');
 const narrow = new RegExp(narrowEmojiPatternSource, 'u');
 export function stringWidth(text: string): number {
     let ascii = true;
-    for(let i = 0; i < text.length; i++) {
-        const c = text.charCodeAt(i);
-        if(c < 0x20 || c > 0x7f) {
+    for(let unit = 0; unit < text.length; unit++) {
+        const code = text.charCodeAt(unit);
+        if(code < 0x20 || code > 0x7f) {
             ascii = false;
             break;
         }
     }
     if(ascii) return text.length;
     let mapped = '';
-    for(let i = 0; i < text.length; i++) {
-        const c = text.charCodeAt(i);
-        mapped += String.fromCodePoint(c >= 0xd800 && c <= 0xdfff ? 0x100000 + c - 0xd800 : c);
+    for(let unit = 0; unit < text.length; unit++) {
+        const code = text.charCodeAt(unit);
+        mapped += String.fromCodePoint(code >= 0xd800 && code <= 0xdfff ? 0x100000 + code - 0xd800 : code);
     }
     let width = 0;
     let rest = '';
@@ -31,21 +31,21 @@ export function stringWidth(text: string): number {
     }
     rest += mapped.slice(start);
     let decoded = '';
-    for(const c of rest) {
-        const n = c.codePointAt(0) ?? 0;
-        decoded += String.fromCharCode(n >= 0x100000 && n <= 0x1007ff ? n - 0x100000 + 0xd800 : n);
+    for(const character of rest) {
+        const point = character.codePointAt(0) ?? 0;
+        decoded += String.fromCharCode(point >= 0x100000 && point <= 0x1007ff ? point - 0x100000 + 0xd800 : point);
     }
-    for(const c of decoded) {
-        const n = c.codePointAt(0) ?? 0;
-        if(n <= 31 || (n >= 127 && n <= 159) || (n >= 0x300 && n <= 0x36f) || (n >= 0xfe00 && n <= 0xfe0f)) continue;
+    for(const character of decoded) {
+        const point = character.codePointAt(0) ?? 0;
+        if(point <= 31 || (point >= 127 && point <= 159) || (point >= 0x300 && point <= 0x36f) || (point >= 0xfe00 && point <= 0xfe0f)) continue;
         let lo = 0;
         let hi = wideEnds.length;
         while(lo < hi) {
             const mid = Math.floor((lo + hi) / 2);
-            if((wideEnds[mid] ?? 0) < n) lo = mid + 1;
+            if((wideEnds[mid] ?? 0) < point) lo = mid + 1;
             else hi = mid;
         }
-        width += lo < wideEnds.length && (wideStarts[lo] ?? 0) <= n ? 2 : 1;
+        width += lo < wideEnds.length && (wideStarts[lo] ?? 0) <= point ? 2 : 1;
     }
     return width;
 }

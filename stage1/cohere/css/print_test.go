@@ -17,20 +17,20 @@ var printerMutants = []mutant{
 	{
 		"declarations lose their semicolons",
 		"print.ts",
-		"let ending = d.text(';');\n        if(n.truth('nodes'))\n            ending",
-		"let ending = d.text('');\n        if(n.truth('nodes'))\n            ending",
+		"let ending = documents.text(';');\n        if(node.truth('nodes'))\n            ending",
+		"let ending = documents.text('');\n        if(node.truth('nodes'))\n            ending",
 	},
 	{
 		"rule bodies lose indentation",
 		"print.ts",
-		"d.indent(d.concat([d.hard(), this.sequence(path)]))",
-		"d.concat([d.hard(), this.sequence(path)])",
+		"documents.indent(documents.concat([documents.hard(), this.sequence(path)]))",
+		"documents.concat([documents.hard(), this.sequence(path)])",
 	},
 	{
 		"groups ignore the remaining width",
 		"print_doc.ts",
-		"flat =\n                        !n.broken &&\n                        this.fits(\n                            command(n.parts[0] ?? 0, c.indent, true),\n                            stack,\n                            width - column,\n                            suffix.length > 0,\n                            false,\n                        );",
-		"flat = !n.broken;",
+		"flat =\n                        !docNode.broken &&\n                        this.fits(\n                            command(docNode.parts[0] ?? 0, current.indent, true),\n                            stack,\n                            width - column,\n                            suffix.length > 0,\n                            false,\n                        );",
+		"flat = !docNode.broken;",
 	},
 }
 

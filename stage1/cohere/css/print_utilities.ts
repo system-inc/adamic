@@ -23,17 +23,17 @@ export class Path {
         return this.keys[this.keys.length - depth - 1] ?? '';
     }
     child(key: string, position = -1): Path {
-        const n = this.node();
-        const index = position < 0 ? n.child(key).index : (n.list(key)[position] ?? -1);
+        const node = this.node();
+        const index = position < 0 ? node.child(key).index : (node.list(key)[position] ?? -1);
         return new Path(this.tree, [...this.nodes, index], [...this.keys, key], [...this.positions, position]);
     }
     parent(): Path {
         return new Path(this.tree, this.nodes.slice(0, -1), this.keys.slice(0, -1), this.positions.slice(0, -1));
     }
     ancestor(type: string): Node {
-        for(let i = this.nodes.length - 2; i >= 0; i--) {
-            const n = new Node(this.tree, this.nodes[i] ?? -1);
-            if(n.type() === type) return n;
+        for(let index = this.nodes.length - 2; index >= 0; index--) {
+            const node = new Node(this.tree, this.nodes[index] ?? -1);
+            if(node.type() === type) return node;
         }
         return new Node(this.tree, -1);
     }
@@ -51,11 +51,11 @@ export class Path {
         return this.ancestor('value-func').string('value').toLowerCase() === name;
     }
     icss(): boolean {
-        for(let i = this.nodes.length - 2; i >= 0; i--) {
-            const n = new Node(this.tree, this.nodes[i] ?? -1);
+        for(let index = this.nodes.length - 2; index >= 0; index--) {
+            const node = new Node(this.tree, this.nodes[index] ?? -1);
             if(
-                n.type() === 'css-rule' &&
-                (n.raw('selector').startsWith(':import') || n.raw('selector').startsWith(':export'))
+                node.type() === 'css-rule' &&
+                (node.raw('selector').startsWith(':import') || node.raw('selector').startsWith(':export'))
             )
                 return true;
         }
@@ -79,71 +79,71 @@ export function maybeLower(value: string): string {
 export function inlineLast(text: string): boolean {
     return text.slice(Math.max(text.lastIndexOf('\n'), text.lastIndexOf('\r')) + 1).includes('//');
 }
-export function emptyBefore(n: Node): boolean {
-    return n.child('raws').data().strings.has('before') && n.raw('before') === '';
+export function emptyBefore(node: Node): boolean {
+    return node.child('raws').data().strings.has('before') && node.raw('before') === '';
 }
-export function control(n: Node, scss: boolean): boolean {
-    return scss && n.type() === 'css-atrule' && ['if', 'else', 'for', 'each', 'while'].includes(n.string('name'));
+export function control(node: Node, scss: boolean): boolean {
+    return scss && node.type() === 'css-atrule' && ['if', 'else', 'for', 'each', 'while'].includes(node.string('name'));
 }
-export function placeholder(n: Node): boolean {
-    return n.type() === 'value-atword' && n.string('value').startsWith('prettier-placeholder-');
+export function placeholder(node: Node): boolean {
+    return node.type() === 'value-atword' && node.string('value').startsWith('prettier-placeholder-');
 }
-export function operator(n: Node, values = '*/+-%'): boolean {
-    return n.type() === 'value-operator' && values.includes(n.string('value')) && n.string('value') !== '';
+export function operator(node: Node, values = '*/+-%'): boolean {
+    return node.type() === 'value-operator' && values.includes(node.string('value')) && node.string('value') !== '';
 }
-export function word(n: Node): boolean {
-    return n.type() === 'value-word' || n.type() === 'value-atword';
+export function word(node: Node): boolean {
+    return node.type() === 'value-word' || node.type() === 'value-atword';
 }
-export function valueWord(n: Node, value: string): boolean {
-    return n.type() === 'value-word' && n.string('value') === value;
+export function valueWord(node: Node, value: string): boolean {
+    return node.type() === 'value-word' && node.string('value') === value;
 }
-export function inlineValue(n: Node): boolean {
-    return n.type() === 'value-comment' && n.truth('inline');
+export function inlineValue(node: Node): boolean {
+    return node.type() === 'value-comment' && node.truth('inline');
 }
-export function pair(n: Node): boolean {
+export function pair(node: Node): boolean {
     return (
-        n.type() === 'value-comma_group' &&
-        n.list('groups').length > 1 &&
-        new Node(n.tree, n.list('groups')[1] ?? -1).type() === 'value-colon'
+        node.type() === 'value-comma_group' &&
+        node.list('groups').length > 1 &&
+        new Node(node.tree, node.list('groups')[1] ?? -1).type() === 'value-colon'
     );
 }
-export function parenPair(n: Node): boolean {
-    return n.type() === 'value-paren_group' && pair(new Node(n.tree, n.list('groups')[0] ?? -1));
+export function parenPair(node: Node): boolean {
+    return node.type() === 'value-paren_group' && pair(new Node(node.tree, node.list('groups')[0] ?? -1));
 }
-export function parens(n: Node): boolean {
+export function parens(node: Node): boolean {
     return (
-        n.type() === 'value-paren_group' &&
-        n.child('open').string('value') === '(' &&
-        n.child('close').string('value') === ')'
+        node.type() === 'value-paren_group' &&
+        node.child('open').string('value') === '(' &&
+        node.child('close').string('value') === ')'
     );
 }
 export function mapItem(path: Path, scss: boolean): boolean {
     if(!scss) return false;
-    const n = path.node();
-    const groups = n.list('groups');
+    const node = path.node();
+    const groups = node.list('groups');
     const parent = path.up(1);
     const grand = path.up(2);
     if(groups.length === 0) return false;
     if(
-        n.type() === 'value-paren_group' &&
-        n.child('open').index >= 0 &&
-        n.child('close').index >= 0 &&
+        node.type() === 'value-paren_group' &&
+        node.child('open').index >= 0 &&
+        node.child('close').index >= 0 &&
         groups.length === 1 &&
-        new Node(n.tree, groups[0] ?? -1).type() !== 'value-comma_group'
+        new Node(node.tree, groups[0] ?? -1).type() !== 'value-comma_group'
     )
         return false;
     if(parent.type() === 'value-func' && parent.string('value') === 'if') return false;
-    if(!parenPair(n) && !parenPair(grand)) return false;
+    if(!parenPair(node) && !parenPair(grand)) return false;
     if(path.ancestor('css-decl').string('prop').startsWith('$')) return true;
-    if(parenPair(grand)) return !parent.list('groups').some((i) => operator(new Node(n.tree, i)));
+    if(parenPair(grand)) return !parent.list('groups').some((group) => operator(new Node(node.tree, group)));
     return grand.type() === 'value-func';
 }
 export function breakList(path: Path): boolean {
-    const n = path.node();
+    const node = path.node();
     return (
-        n.type() === 'value-paren_group' &&
-        n.child('open').index < 0 &&
-        n.list('groups').some((i) => new Node(n.tree, i).type() === 'value-comma_group') &&
+        node.type() === 'value-paren_group' &&
+        node.child('open').index < 0 &&
+        node.list('groups').some((group) => new Node(node.tree, group).type() === 'value-comma_group') &&
         path.up(1).type() === 'value-value' &&
         path.key() === 'group' &&
         path.up(2).type() === 'value-root' &&

@@ -28,13 +28,13 @@ export class Node {
         return this.data().list(key);
     }
     truth(key: string): boolean {
-        const n = this.data();
+        const objectNode = this.data();
         return (
-            n.booleans.get(key) === true ||
-            n.string(key) !== '' ||
-            n.objects.has(key) ||
-            n.lists.has(key) ||
-            n.number(key) !== 0
+            objectNode.booleans.get(key) === true ||
+            objectNode.string(key) !== '' ||
+            objectNode.objects.has(key) ||
+            objectNode.lists.has(key) ||
+            objectNode.number(key) !== 0
         );
     }
     raw(key: string): string {
