@@ -62,7 +62,7 @@ func main() {
 	started := time.Now()
 	fs := bundled.WrapFS(osvfs.FS())
 	host := compiler.NewCachedFSCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
-	config, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(tspath.RootedFilePathFromAbsolute(filepath.ToSlash(configPath)), nil, nil, fs, nil)
+	config, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(tspath.RootedFilePathFromAbsolute(filepath.ToSlash(configPath)), nil, nil, tsoptions.NewDefaultParseConfigHost(fs), nil)
 	if config == nil || len(diagnostics) > 0 || len(config.Errors) > 0 {
 		panic("invalid tsconfig")
 	}
