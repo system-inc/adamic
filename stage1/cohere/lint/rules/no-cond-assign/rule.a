@@ -1,6 +1,6 @@
 import { panic } from 'adamic';
 import type { RuleContext } from '../../context.ts';
-import { condAssign } from './messages.a';
+import { messageAssignmentAsCondition, messageAssignmentInCondition } from './messages.a';
 
 export class Rule {
     readonly context: RuleContext;
@@ -84,13 +84,14 @@ export class Rule {
         }
         return false;
     }
-    report(index: number): void {
-        this.context.report(this.context.child(index, 1), 'no-cond-assign', 'condAssign', condAssign, '', '', '');
+    // Each mode reports ESLint's id for it, as Go does: `unexpected` under `always`, `missing` otherwise.
+    report(index: number, id: string, message: string): void {
+        this.context.report(this.context.child(index, 1), 'no-cond-assign', id, message, '', '', '');
     }
     visit(index: number): void {
         if(this.always) {
             if(this.assignment(index) && this.inTest(index)) {
-                this.report(index);
+                this.report(index, 'unexpected', messageAssignmentInCondition);
             }
             return;
         }
@@ -103,7 +104,7 @@ export class Rule {
             test = this.context.unwrap(test);
         }
         if(this.assignment(test)) {
-            this.report(test);
+            this.report(test, 'missing', messageAssignmentAsCondition);
         }
     }
 }

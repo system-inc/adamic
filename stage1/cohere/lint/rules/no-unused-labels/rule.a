@@ -32,18 +32,22 @@ export class Rule {
             if(this.directive(labeled, body) || this.rejoin(start, end)) {
                 safe = false;
             }
+            // The fix retains the body's first token, writing it back unchanged, as Go's RetainRange does: the
+            // next label of a chain starts its removal at that token, so the two overlap and one lands per pass.
+            this.context.scanAt(end);
+            const retainedEnd = this.context.scanEnd();
             const finding = this.context.report(
                 label,
                 'no-unused-labels',
                 'unusedLabel',
                 messageUnusedLabel,
                 safe ? 'fix' : '',
-                '',
+                safe ? this.context.source.slice(end, retainedEnd) : '',
                 '',
             );
             if(safe) {
                 finding.editStart = start;
-                finding.editEnd = end;
+                finding.editEnd = retainedEnd;
             }
         }
     }
@@ -80,8 +84,11 @@ export class Rule {
         if(this.context.kind(body) !== 'ExpressionStatement') {
             return false;
         }
+        // Through parentheses, as Go reads it: ESLint's tree keeps none, so `A: ("use strict")` declines too.
         if(
-            !['StringLiteral', 'NoSubstitutionTemplateLiteral'].includes(this.context.kind(this.context.child(body, 0)))
+            !['StringLiteral', 'NoSubstitutionTemplateLiteral'].includes(
+                this.context.kind(this.context.unwrap(this.context.child(body, 0))),
+            )
         ) {
             return false;
         }

@@ -13,5 +13,5 @@
     "class": "Rule",
     "oracle": "oracleNoAssignmentInCondition",
     "upstreamPackage": "core",
-    "upstreamTest": "TestNoCondAssign"
+    "upstreamTest": "TestNoAssignmentInCondition"
 }
