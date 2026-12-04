@@ -321,7 +321,7 @@ console.log(String(node.flowNode === undefined));
 // slotWriteCallers is every function that records a write for checkSlotWrites, each a road an optional field's
 // slot is asked of, and slotWriteJudges every function that asks reachHoldsSlot, the one answer.
 var (
-	slotWriteCallers = []string{"absentOptionalFieldWrite", "kindUnionWrites", "viewWriteReceiverTypeID"}
+	slotWriteCallers = []string{"absentOptionalFieldWrite", "kindUnionWrites", "viewWriteReceiverTypeId"}
 	slotWriteJudges  = []string{"checkSlotWrites", "reachHoldsSlot"}
 )
 

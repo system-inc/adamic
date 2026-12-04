@@ -10,18 +10,18 @@ import (
 // view. Ownership is selected only after the whole program's cycle proof runs.
 func (lowering *lowering) graphAllocation(value ir.Expression, node *ast.Node) ir.Expression {
 	own := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
-	ids := []int{lowering.cycleTypeID(own)}
+	ids := []int{lowering.cycleTypeId(own)}
 	// Fresh literal identities may change across checker queries. The variable's
 	// widened allocation view is stable and is the type the cycle finder visits.
 	if node.Parent != nil && node.Parent.Kind == ast.KindVariableDeclaration && node.Parent.Name() != nil {
 		ids = append(
 			ids,
-			lowering.cycleTypeID(lowering.concrete(lowering.checker.GetTypeAtLocation(node.Parent.Name()))),
+			lowering.cycleTypeId(lowering.concrete(lowering.checker.GetTypeAtLocation(node.Parent.Name()))),
 		)
 	}
 	contextual := lowering.slotType(node)
 	if contextual != nil {
-		ids = append(ids, lowering.cycleTypeID(lowering.concrete(contextual)))
+		ids = append(ids, lowering.cycleTypeId(lowering.concrete(contextual)))
 	}
 	switch value := value.(type) {
 	case ir.BoundClosure:
@@ -82,9 +82,9 @@ func (lowering *lowering) graphAllocation(value ir.Expression, node *ast.Node) i
 	return value
 }
 
-// cycleTypeID keeps the checker's allocation identity unchanged. The optional
+// cycleTypeId keeps the checker's allocation identity unchanged. The optional
 // capture lets differential tests resolve even transient allocation types.
-func (lowering *lowering) cycleTypeID(proven *checker.Type) int {
+func (lowering *lowering) cycleTypeId(proven *checker.Type) int {
 	id := int(proven.Id())
 	if lowering.cycleTypes != nil {
 		lowering.cycleTypes[id] = proven

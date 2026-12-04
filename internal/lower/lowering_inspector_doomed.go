@@ -26,7 +26,7 @@ func (lowering *lowering) inspectorProgramHasRequire() bool {
 		visit = func(node *ast.Node) bool {
 			if node.Kind == ast.KindCallExpression &&
 				nodeInspectorRequireThrows(node) &&
-				lowering.nodeCommonJSRequireRoot(node) == node {
+				lowering.nodeCommonJsRequireRoot(node) == node {
 				return true
 			}
 			return node.ForEachChild(visit)
@@ -74,7 +74,7 @@ func (lowering *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.S
 		if initializer.Kind == ast.KindCallExpression &&
 			lowering.nodeLibraryMember(initializer) == nodeRequireMember &&
 			nodeInspectorRequireThrows(initializer) {
-			return lowering.nodeCommonJSRequireRoot(initializer), false
+			return lowering.nodeCommonJsRequireRoot(initializer), false
 		}
 		if root := inspectorReceiverRoot(initializer); root != nil {
 			return lowering.inspectorDoomedBinding(root, seen)

@@ -16,7 +16,7 @@ import (
 // matches unknown exactly, so these fixtures must stop at their declarations. With the oracle
 // environment set, this test runs alone in a subprocess with a synthetic row to exercise the model
 // judgment and read representation. Isolation keeps that private replacement out of parallel tests.
-func TestHostBindingProcessOracleIR(test *testing.T) {
+func TestHostBindingProcessOracleIr(test *testing.T) {
 	test.Parallel()
 	of := os.Getenv("ADAMIC_PROCESS_ORACLE_TYPE")
 	if of == "" {
@@ -52,7 +52,7 @@ func TestHostBindingProcessOracleIR(test *testing.T) {
 		}
 		return
 	}
-	if flag.Lookup("test.run").Value.String() != "^TestHostBindingProcessOracleIR$" {
+	if flag.Lookup("test.run").Value.String() != "^TestHostBindingProcessOracleIr$" {
 		test.Fatal("the typed-row builder must be the only selected test")
 	}
 	switch of {

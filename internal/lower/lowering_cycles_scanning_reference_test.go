@@ -122,7 +122,7 @@ func (lowering *lowering) scanSelectProgramMembership(
 	program.ProgramTypes = ir.SortedMap[int, bool]{}
 	for node := range selected {
 		if node.proven != nil && !finder.weak(node.proven) && !finder.l.isLibraryType(node.proven, "Promise") {
-			program.ProgramTypes[finder.l.cycleTypeID(node.proven)] = true
+			program.ProgramTypes[finder.l.cycleTypeId(node.proven)] = true
 		}
 		if node.cell != 0 {
 			program.Locals[node.cell-1].ProgramRegion = true

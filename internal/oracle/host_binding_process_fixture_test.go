@@ -35,7 +35,7 @@ func hostBindingTypedProcessAgrees(test *testing.T, of string) {
 	command := exec.CommandContext(
 		timeoutContext,
 		lowerBinary,
-		"-test.run=^TestHostBindingProcessOracleIR$",
+		"-test.run=^TestHostBindingProcessOracleIr$",
 		"-test.count=1",
 		"-test.timeout=900s",
 	)

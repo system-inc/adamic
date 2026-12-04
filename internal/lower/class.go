@@ -707,7 +707,7 @@ func (lowering *lowering) fieldStore(
 		DeclaredType:       lowering.checker.TypeToString(declared),
 		Class:              lowering.classOfField(field),
 		Site:               lowering.writeSite(receiver),
-		ViewReceiverTypeId: lowering.viewWriteReceiverTypeID(target, receiver, name),
+		ViewReceiverTypeId: lowering.viewWriteReceiverTypeId(target, receiver, name),
 	}
 }
 
@@ -1076,7 +1076,7 @@ func (lowering *lowering) updateProperty(
 		Value:  updated,
 		Class:  lowering.classOf(target),
 		Site:   lowering.writeSite(target.AsPropertyAccessExpression().Expression),
-		ViewReceiverTypeId: lowering.viewWriteReceiverTypeID(
+		ViewReceiverTypeId: lowering.viewWriteReceiverTypeId(
 			target,
 			target.AsPropertyAccessExpression().Expression,
 			name,

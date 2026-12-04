@@ -645,7 +645,7 @@ func (lowering *lowering) recordLiteral(node *ast.Node, subjectType *checker.Typ
 	// (graphAllocation): a record of a type graphTypes selects is a graph member wherever it flows, and
 	// graphFlows adds the literal's own site where a graph value is demanded through it (#1vb0x5s).
 	if record != nil {
-		result.GraphTypes = []int{lowering.cycleTypeID(lowering.concrete(record))}
+		result.GraphTypes = []int{lowering.cycleTypeId(lowering.concrete(record))}
 	}
 	// The record types noteRecordSlot asks a seed's slot to reach (reachedRecords). The empty fallback a
 	// spread of R | undefined takes below is a second allocation, but it holds nothing and is only spread

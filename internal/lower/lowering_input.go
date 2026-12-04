@@ -25,7 +25,7 @@ func (lowering *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 	if value, found, nodeHostError := lowering.nodeHost(node); found {
 		return value, true, nodeHostError
 	}
-	if value, found, nodeFileSystemFileError := lowering.nodeFSFile(node); found {
+	if value, found, nodeFileSystemFileError := lowering.nodeFsFile(node); found {
 		return value, true, nodeFileSystemFileError
 	}
 	if value, found, encodeJsonError := lowering.encodeJson(node); found {

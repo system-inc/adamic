@@ -116,11 +116,11 @@ func (lowering *lowering) nodeCommonJsModuleValue(node *ast.Node) (ir.Expression
 	return ir.ProcessCall{Operation: operation, Of: ir.String}, true, nil
 }
 
-// nodeCommonJSRequireRoot is the require call a value's evaluation starts with, when it's one that
+// nodeCommonJsRequireRoot is the require call a value's evaluation starts with, when it's one that
 // lowers: node itself, or the receiver its member accesses and calls are made on, through
 // parentheses, assertions and a non-null. The require throws before anything after it in the chain
 // is evaluated, so the whole chain lowers as its throw. Nil for any other node.
-func (lowering *lowering) nodeCommonJSRequireRoot(node *ast.Node) *ast.Node {
+func (lowering *lowering) nodeCommonJsRequireRoot(node *ast.Node) *ast.Node {
 	at := node
 	for {
 		switch at.Kind {
@@ -150,7 +150,7 @@ func (lowering *lowering) nodeCommonJSRequireRoot(node *ast.Node) *ast.Node {
 // is held as the slot it's written into holds it (sys.ts:1619's `module: require(modulePath)`), and
 // with no such slot it's NotYet as before.
 func (lowering *lowering) nodeCommonJsRequireValue(node *ast.Node) (ir.Expression, bool, error) {
-	call := lowering.nodeCommonJSRequireRoot(node)
+	call := lowering.nodeCommonJsRequireRoot(node)
 	if call == nil {
 		return nil, false, nil
 	}

@@ -63,7 +63,7 @@ console.log(held[0]);
 			lowering.result.GraphTypes[int(each.Id())] = true
 		}
 		if planned {
-			lowering.result.GraphTypes[lowering.cycleTypeID(pairType)] = true
+			lowering.result.GraphTypes[lowering.cycleTypeId(pairType)] = true
 		}
 		return (&cycleFinder{l: lowering, selected: selected}).graphAdoptionBoundary()
 	}

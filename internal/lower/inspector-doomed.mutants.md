@@ -132,7 +132,7 @@ No lowering state field was added.
 
 | Pin                                                    | Requirement                                                                                                                                                                                                     |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TestInspectorDoomedLetTSCShape`                       | The committed fixture has exactly four writes, including the bare declaration, and both guarded post and const-alias disconnect are doomed; the program lowers with final contract checks                       |
+| `TestInspectorDoomedLetTscShape`                       | The committed fixture has exactly four writes, including the bare declaration, and both guarded post and const-alias disconnect are doomed; the program lowers with final contract checks                       |
 | `TestInspectorLetParenthesizedCalleeKeepsReceiverFlow` | Parenthesized callees cannot substitute the method function type for the underlying union receiver type                                                                                                         |
 | `TestInspectorLetWrappedOptionalCalleeStaysRefused`    | A non-null callee cannot admit its inner optional member                                                                                                                                                        |
 | `TestInspectorLetDerivedWriteStaysRefused`             | A string array derived with split from a doomed let refuses the receiving let and keeps its later narrowed post NotYet                                                                                          |
@@ -150,7 +150,7 @@ No lowering state field was added.
 
 | Mutation                                                                              | Named pin                                  | Red line                             |
 | ------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------ |
-| Insert a fifth non-doomed Session write into the fixture text through its test reader | `TestInspectorDoomedLetTSCShape`           | `tsc shape post must be doomed`      |
+| Insert a fifth non-doomed Session write into the fixture text through its test reader | `TestInspectorDoomedLetTscShape`           | `tsc shape post must be doomed`      |
 | Treat any let as a const and ignore its later writes                                  | `TestInspectorLetParameterStaysRefused`    | `unclassified let must stay refused` |
 | Skip the symbol-reference write scan                                                  | `TestInspectorLetParameterStaysRefused`    | `unclassified let must stay refused` |
 | Drop the let receiver flow/optional gate                                              | `TestInspectorLetOptionalStaysRefused`     | `unclassified let must stay refused` |
@@ -219,7 +219,7 @@ IsCaught tests all passed with the red lines in the mutation table.
 
 `inspectorProgramHasRequire` memoizes a graph-wide fact on the lowering. It scans
 all non-declaration source files from the loaded compiler program, filtering the
-inspector literal before confirming the existing `nodeCommonJSRequireRoot` form.
+inspector literal before confirming the existing `nodeCommonJsRequireRoot` form.
 The fact only skips recorder/trap work; the admission predicate is unchanged.
 `TestInspectorDoomedAbsentGateSkipsMemberLookups` clears the program and checker
 after caching false, proving both entries return before a lookup or another scan.

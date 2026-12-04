@@ -31,7 +31,7 @@ import (
 // Three roads ask it, and reachHoldsSlot is the one answer each gets (TestSlotWritesHaveOneJudgment):
 //   - a plain write to an optional own field some producer leaves out (absentOptionalFieldWrite), past the
 //     admissions made where it's lowered, a presence test of the same spelling and a const literal giving it;
-//   - a write through a checked view to a field the view declares optional (viewWriteReceiverTypeID), whose
+//   - a write through a checked view to a field the view declares optional (viewWriteReceiverTypeId), whose
 //     checked write checks the slot's presence and representation but can't add one (#c7w6j0y);
 //   - a named write through a kind-checked cast's union (kindUnionWrites, #b5w3ycg head 2), written at the
 //     type its members declare alike, required or optional.

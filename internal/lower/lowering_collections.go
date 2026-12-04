@@ -248,7 +248,7 @@ func (lowering *lowering) pairGraphTypes(node, receiver *ast.Node) []int {
 	if pair == nil {
 		return nil
 	}
-	return []int{lowering.cycleTypeID(pair)}
+	return []int{lowering.cycleTypeId(pair)}
 }
 
 // mapPairType is the tuple a Map's or a Set's entries() gives, [K, V] as the checker names it (the
@@ -660,7 +660,7 @@ func (lowering *lowering) destructureFrom(
 		}
 		value := ir.Property{Object: ir.Read{Local: held, Of: ir.Object}, Name: field, Of: stored, Absent: absent}
 		value.View = sourceExpression(binding) + " (field " + field + ")"
-		value.ViewReceiverTypeId = lowering.viewFieldReceiverTypeID(nil, destructured)
+		value.ViewReceiverTypeId = lowering.viewFieldReceiverTypeId(nil, destructured)
 		value.ViewTypeId = lowering.viewTypeId(fieldType)
 		value.ViewWhere = lowering.program.Where(binding)
 		value.ViewType = lowering.checker.TypeToString(fieldType)

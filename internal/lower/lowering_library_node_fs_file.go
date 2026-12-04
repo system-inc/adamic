@@ -10,7 +10,7 @@ import (
 )
 
 // Recognize declarations, including aliased imports, rather than user spellings.
-func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) nodeFsFile(node *ast.Node) (ir.Expression, bool, error) {
 	call := node.AsCallExpression()
 	callee := ast.SkipParentheses(call.Expression)
 	symbol := lowering.symbol(callee)
@@ -571,7 +571,7 @@ func (lowering *lowering) nodeFileSystemFileDate(node *ast.Node) (ir.Expression,
 
 // These native intrinsics inspect options synchronously and never write or
 // retain them. Borrowing here does not authorize a wider mutable assignment.
-func (lowering *lowering) nodeFSFileReadOnlyArgument(node *ast.Node) bool {
+func (lowering *lowering) nodeFsFileReadOnlyArgument(node *ast.Node) bool {
 	outer := node
 	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
 		outer = outer.Parent

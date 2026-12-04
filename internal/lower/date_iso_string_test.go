@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-func TestDateISOStringOtherMethodStopsByName(test *testing.T) {
+func TestDateIsoStringOtherMethodStopsByName(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceAsError := lowerSourceAs(test, `console.log(new Date(0).toUTCString());`, ".ts")
 	var missing *NotYet
@@ -86,7 +86,7 @@ func TestDateIsoStringMethodMutantIsCaught(test *testing.T) {
 		timeoutContext,
 		binary,
 		"-test.run",
-		"^TestDateISOStringOtherMethodStopsByName$",
+		"^TestDateIsoStringOtherMethodStopsByName$",
 		"-test.count=1",
 		"-test.v",
 	))

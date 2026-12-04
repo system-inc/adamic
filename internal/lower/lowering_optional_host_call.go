@@ -12,14 +12,14 @@ import (
 // (#3625x53). optionalCall admits object?.method(...) when lib doesn't declare the method, and Node's
 // @types files aren't lib's (load.IsNodeLibrary, not load.IsLibrary), so such a call went on to builtin,
 // whose host lowering lowered it as a plain call unless it read the optional flag itself. Dirent's
-// predicates (nodeFSDirectoryCall) didn't: an undefined entry was a null access natively and a TypeError
+// predicates (nodeFsDirectoryCall) didn't: an undefined entry was a null access natively and a TypeError
 // on the JavaScript backend, where Node gives undefined. So the call is NotYet unless the host lowering
 // of every Node declaration it may reach is named in optionalHostCallGuarded.
 
 // optionalHostCallGuarded names each Node host method whose own lowering of a call through ?. tests the
 // receiver, evaluates it once and gives undefined where it's missing, by its registration name
 // (nodeLibraryName). StatsBase's and Dirent's predicates guard through optionalIntrinsic's scoped mark,
-// checked by nodeFSFile (library_node_fs_file.go) and nodeFSDirectoryCall (library_node_fs_directory.go).
+// checked by nodeFsFile (library_node_fs_file.go) and nodeFsDirectoryCall (library_node_fs_directory.go).
 // The other host lowerings that read NodeFlagsOptionalChain refuse the optional call or read
 // (Error.captureStackTrace and global.gc, process.platform, process.env, realpathSync.native,
 // process.stdout.write and isTTY, fs.watchFile and unwatchFile, fs.watch and FSWatcher.on), and the rest

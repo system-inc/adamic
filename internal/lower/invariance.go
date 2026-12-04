@@ -1054,7 +1054,7 @@ func (lowering *lowering) refuseWidening(node *ast.Node) error {
 }
 
 func (lowering *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) error {
-	if lowering.nodeFSFileReadOnlyArgument(node) || lowering.regexCallbackIntrinsicView(node) {
+	if lowering.nodeFsFileReadOnlyArgument(node) || lowering.regexCallbackIntrinsicView(node) {
 		return nil
 	}
 	if literalMember(node) && !judgedLiteralMembers[node.Kind] {
@@ -1993,7 +1993,7 @@ func (lowering *lowering) castSlotWidened(node *ast.Node) (*checker.Type, *check
 // judgment castSlotWidened makes, for a checked cast, whose relation to its operand stringWideningRefusal
 // leaves to cast.go.
 func (lowering *lowering) castSlotRefusal(node *ast.Node) error {
-	if lowering.nodeFSFileReadOnlyArgument(node) || lowering.regexCallbackIntrinsicView(node) {
+	if lowering.nodeFsFileReadOnlyArgument(node) || lowering.regexCallbackIntrinsicView(node) {
 		return nil
 	}
 	own, contextual, found := lowering.castSlotWidened(node)

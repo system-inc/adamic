@@ -593,7 +593,7 @@ func (lowering *lowering) nodeStdoutTtyMember(node *ast.Node) bool {
 	return lowering.nodeStdoutIsTtyMember(node) || lowering.nodeStdoutColumnsMember(node)
 }
 
-func (lowering *lowering) nodeStdoutIsTTYRefusal(node *ast.Node) error {
+func (lowering *lowering) nodeStdoutIsTtyRefusal(node *ast.Node) error {
 	member := "isTTY"
 	if lowering.nodeStdoutColumnsMember(node) {
 		member = "columns"
@@ -628,7 +628,7 @@ func (lowering *lowering) nodeStdoutIsTtyRead(node *ast.Node) (ir.Expression, bo
 	if !lowering.nodeStdoutTtyMember(node) {
 		return nil, false, nil
 	}
-	if nodeStdoutIsTtyRefusalError := lowering.nodeStdoutIsTTYRefusal(node); nodeStdoutIsTtyRefusalError != nil {
+	if nodeStdoutIsTtyRefusalError := lowering.nodeStdoutIsTtyRefusal(node); nodeStdoutIsTtyRefusalError != nil {
 		return nil, true, nodeStdoutIsTtyRefusalError
 	}
 	if lowering.nodeStdoutColumnsMember(node) {
@@ -646,7 +646,7 @@ func (lowering *lowering) nodeStdoutUseRefusal(node *ast.Node) (bool, error) {
 	if node.Kind == ast.KindDeleteExpression {
 		target := ast.SkipParentheses(node.AsDeleteExpression().Expression)
 		if lowering.nodeStdoutTtyMember(target) {
-			return true, lowering.nodeStdoutIsTTYRefusal(target)
+			return true, lowering.nodeStdoutIsTtyRefusal(target)
 		}
 	}
 
@@ -661,7 +661,7 @@ func (lowering *lowering) nodeStdoutUseRefusal(node *ast.Node) (bool, error) {
 	if receiver.Parent != nil &&
 		lowering.nodeStdoutTtyMember(receiver.Parent) &&
 		ast.SkipParentheses(receiver.Parent.AsPropertyAccessExpression().Expression) == access {
-		return true, lowering.nodeStdoutIsTTYRefusal(receiver.Parent)
+		return true, lowering.nodeStdoutIsTtyRefusal(receiver.Parent)
 	}
 	// A const alias of process.stdout is stdout itself (nodeStdoutAlias). As the receiver of write it's
 	// judged by the write's own rule when the access is visited; anywhere else it stops by name, so
@@ -680,7 +680,7 @@ func (lowering *lowering) nodeStdoutUseRefusal(node *ast.Node) (bool, error) {
 	switch name {
 	case "node:tty.WriteStream.isTTY", "node:tty.ReadStream.isTTY":
 		if lowering.nodeStdoutIsTtyMember(access) {
-			return true, lowering.nodeStdoutIsTTYRefusal(access)
+			return true, lowering.nodeStdoutIsTtyRefusal(access)
 		}
 		receiver := "node:tty stream"
 		if access.Kind == ast.KindPropertyAccessExpression {
@@ -689,7 +689,7 @@ func (lowering *lowering) nodeStdoutUseRefusal(node *ast.Node) (bool, error) {
 		return true, lowering.notYet(access, receiver+".isTTY is not bound (fix: read process.stdout.isTTY)")
 	case "node:tty.WriteStream.columns":
 		if lowering.nodeStdoutColumnsMember(access) {
-			return true, lowering.nodeStdoutIsTTYRefusal(access)
+			return true, lowering.nodeStdoutIsTtyRefusal(access)
 		}
 		return true, lowering.notYet(
 			access,
@@ -707,7 +707,7 @@ func (lowering *lowering) nodeStdoutUseRefusal(node *ast.Node) (bool, error) {
 			outer = outer.Parent
 		}
 		if outer.Parent != nil && lowering.nodeStdoutTtyMember(outer.Parent) {
-			return true, lowering.nodeStdoutIsTTYRefusal(outer.Parent)
+			return true, lowering.nodeStdoutIsTtyRefusal(outer.Parent)
 		}
 		if outer.Parent != nil &&
 			lowering.nodeStdoutAlias(outer.Parent) &&

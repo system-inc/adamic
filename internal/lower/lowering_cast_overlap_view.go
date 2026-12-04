@@ -55,7 +55,7 @@ func (lowering *lowering) overlapViewCast(
 func (lowering *lowering) viewCastRefusal(node *ast.Node) error {
 	if lowering.stringReadOnlyArgument(node) ||
 		lowering.regexReplacementArgument(node) ||
-		lowering.nodeFSFileReadOnlyArgument(node) ||
+		lowering.nodeFsFileReadOnlyArgument(node) ||
 		lowering.regexCallbackIntrinsicView(node) {
 		return nil
 	}

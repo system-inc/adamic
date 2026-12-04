@@ -260,7 +260,7 @@ func (finder *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	finder.l.result.GraphTypes = map[int]bool{}
 	for node := range graph {
 		if node.proven != nil && !finder.weak(node.proven) {
-			if id := finder.l.cycleTypeID(node.proven); !finder.l.result.GraphTypes[id] {
+			if id := finder.l.cycleTypeId(node.proven); !finder.l.result.GraphTypes[id] {
 				finder.l.result.GraphTypes[id] = true
 				finder.selected = append(finder.selected, node.proven)
 			}
@@ -550,7 +550,7 @@ func (finder *cycleFinder) restGraphTypes() {
 			continue
 		}
 		key := ir.FunctionRestArguments(function)
-		id := finder.l.cycleTypeID(proven)
+		id := finder.l.cycleTypeId(proven)
 		known := false
 		for _, existing := range finder.l.result.RestGraphTypes[key] {
 			known = known || existing == id
@@ -1044,7 +1044,7 @@ func (finder *cycleFinder) unplannedPair() *graphPairSite {
 			return site
 		}
 		// The plan's own key (pairGraphTypes), so the two can't drift.
-		if finder.l.result.GraphTypes[finder.l.cycleTypeID(site.pair)] || judged[site.pair] {
+		if finder.l.result.GraphTypes[finder.l.cycleTypeId(site.pair)] || judged[site.pair] {
 			continue
 		}
 		judged[site.pair] = true
@@ -1127,7 +1127,7 @@ func (finder *cycleFinder) unplannedNodeArray() *graphNodeArraySite {
 	}
 	for index := range finder.l.graphNodeArrays {
 		site := &finder.l.graphNodeArrays[index]
-		if finder.l.result.GraphTypes[finder.l.cycleTypeID(site.array)] {
+		if finder.l.result.GraphTypes[finder.l.cycleTypeId(site.array)] {
 			return site
 		}
 		for _, held := range finder.selected {

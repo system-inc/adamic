@@ -119,7 +119,7 @@ var stopWhereAllowed = []struct {
 	{"lowering_library_json_decode.go jsonSchemaType", 2, stopWhereNode},
 	{"lowering_library_json_stringify.go jsonCall", 1, stopWhereNode},
 	{"lowering_library_method_values.go delayedArrayWritesFit", 1, stopWhereNode},
-	{"lowering_library_node_fs_file.go nodeFSFile", 1, stopWhereNode},
+	{"lowering_library_node_fs_file.go nodeFsFile", 1, stopWhereNode},
 	{"lowering_library_object.go objectAssignCallableSourceRefusal", 2, stopWhereNode},
 	{"lowering_library_object.go objectCallArguments", 1, stopWhereNode},
 	{"lowering_library_spread.go librarySpreadRefusal", 1, stopWhereNode},

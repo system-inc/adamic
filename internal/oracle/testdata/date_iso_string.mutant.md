@@ -35,7 +35,7 @@ the Date host arm does not add another optional-chain implementation.
 
 `TestDateIsoStringMethodMutantIsCaught` uses `buildcache.GoTestMutated` to remove
 the Date-arm allowlist. Its child must fail
-`TestDateISOStringOtherMethodStopsByName` at `date_iso_string_test.go:19`, with
+`TestDateIsoStringOtherMethodStopsByName` at `date_iso_string_test.go:19`, with
 `Date method boundary must retain named NotYet`. The child has no oracle/toolchain
 control. The exact `toUTCString` NotYet is unchanged from main.
 

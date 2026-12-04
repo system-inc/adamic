@@ -27,9 +27,9 @@ Counts were generated with `TestCountsAreRecorded` and `-update-counts`.
 
 ## Local guarded-path mark witness
 
-`TestNodeFSStatsOptionalReceiverRequiresGuard` calls `nodeFSFile` directly,
+`TestNodeFsStatsOptionalReceiverRequiresGuard` calls `nodeFsFile` directly,
 without `optionalIntrinsic`, and requires the exact StatsBase optional-call stop.
-The catch line is `unguarded nodeFSFile must refuse node:fs.StatsBase.isFile through an optional call`.
+The catch line is `unguarded nodeFsFile must refuse node:fs.StatsBase.isFile through an optional call`.
 `TestNodeFileSystemStatsOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
 to remove only the mark check. It requires that direct test to fail at the catch
 line. The ordinary full-Lower pins run in the lower unit; the native, JavaScript
@@ -38,9 +38,9 @@ the mutated lower binary. The shared receiver nullish guard is retained in this 
 
 ## Dirent guarded-path mark witness
 
-`TestNodeFSDirentOptionalReceiverRequiresGuard` calls `nodeFSDirectoryCall`
+`TestNodeFsDirentOptionalReceiverRequiresGuard` calls `nodeFsDirectoryCall`
 directly and requires `node:fs.Dirent.isFile through an optional call`.
-Its catch line is `unguarded nodeFSDirectoryCall must refuse node:fs.Dirent.isFile through an optional call`.
+Its catch line is `unguarded nodeFsDirectoryCall must refuse node:fs.Dirent.isFile through an optional call`.
 `TestNodeFileSystemDirentOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
 to remove only the Dirent mark check. Both mark mutants retain the shared
 nullish guard. Each catcher requires only its direct-call pin to fail; the full-Lower
@@ -68,8 +68,8 @@ Earlier observation on Linux with the restored WASI SDK environment: both mark-m
 catchers pass. Their direct-test subprocesses exit 1 with these catch lines:
 
 ```
-library_node_fs_stats_optional_test.go:44: unguarded nodeFSFile must refuse node:fs.StatsBase.isFile through an optional call: handled=true value=ir.NodeHostCall err=<nil>
-library_node_fs_dirent_optional_test.go:39: unguarded nodeFSDirectoryCall must refuse node:fs.Dirent.isFile through an optional call: handled=true value=ir.NodeHostCall err=<nil>
+library_node_fs_stats_optional_test.go:44: unguarded nodeFsFile must refuse node:fs.StatsBase.isFile through an optional call: handled=true value=ir.NodeHostCall err=<nil>
+library_node_fs_dirent_optional_test.go:39: unguarded nodeFsDirectoryCall must refuse node:fs.Dirent.isFile through an optional call: handled=true value=ir.NodeHostCall err=<nil>
 ```
 
 For each mutant, the full-Lower control and the same expanded fixture remain

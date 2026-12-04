@@ -13,9 +13,9 @@ import (
 
 // viewReceiverCallers is every call of the receiver id functions in this package, by file, enclosing
 // function and callee, with how many such calls it makes and why each is a read or a write. A read is
-// checked under the id viewFieldReceiverTypeID decides, so the read lowering emits and every guard asking
-// whether that read is checked ask the same id; a write takes viewWriteReceiverTypeID, which keeps
-// viewReceiverTypeID's raw id (Lower's rule on 148e6df3, after the record guard asked the raw id of a routed
+// checked under the id viewFieldReceiverTypeId decides, so the read lowering emits and every guard asking
+// whether that read is checked ask the same id; a write takes viewWriteReceiverTypeId, which keeps
+// viewReceiverTypeId's raw id (Lower's rule on 148e6df3, after the record guard asked the raw id of a routed
 // read and failed open; #x0nd1mh's write helper, Nov 2).
 var viewReceiverCallers = []struct {
 	caller string
@@ -23,64 +23,64 @@ var viewReceiverCallers = []struct {
 	role   string
 }{
 	{
-		"lowering_object.go propertyRead viewFieldReceiverTypeID",
+		"lowering_object.go propertyRead viewFieldReceiverTypeId",
 		1,
 		"read guard: a union or optional field read beside record storage is NotYet when its read is checked (checkRecordGuardedReads)",
 	},
 	{
-		"lowering_object.go viewedField viewFieldReceiverTypeID",
+		"lowering_object.go viewedField viewFieldReceiverTypeId",
 		1,
 		"read: a property access's emitted field read, raw when it's an assignment target's read half",
 	},
 	{
-		"lowering_object.go elementAccess viewFieldReceiverTypeID",
+		"lowering_object.go elementAccess viewFieldReceiverTypeId",
 		1,
 		"read: a tuple element's emitted read, raw when it's an assignment target's read half",
 	},
 	{
-		"lowering_collections.go destructureFrom viewFieldReceiverTypeID",
+		"lowering_collections.go destructureFrom viewFieldReceiverTypeId",
 		1,
 		"read: a destructured binding's emitted field read",
 	},
 	{
-		"lowering_range_fields.go rangeDestructure viewFieldReceiverTypeID",
+		"lowering_range_fields.go rangeDestructure viewFieldReceiverTypeId",
 		1,
 		"read: a destructured binding's emitted field read through a range type's Union, the object arm of its read by kind, as destructureFrom's",
 	},
 	{
-		"lowering_assignments.go objectDestructuringAssignment viewFieldReceiverTypeID",
+		"lowering_assignments.go objectDestructuringAssignment viewFieldReceiverTypeId",
 		1,
 		"read: an object pattern assignment's emitted field read, as a destructured binding's",
 	},
 	{
-		"lowering_predicates_relative.go relativePredicateMembership viewFieldReceiverTypeID",
+		"lowering_predicates_relative.go relativePredicateMembership viewFieldReceiverTypeId",
 		1,
 		"read: a refined field's checked read at a checked predicate's call, keyed by the target as its view registered the field (ruling 11)",
 	},
 	{
-		"lowering_view_widened.go viewLie viewFieldReceiverTypeID",
+		"lowering_view_widened.go viewLie viewFieldReceiverTypeId",
 		1,
 		"read guard: whether a view's source holds a field honestly, or only as a checked read",
 	},
 	{
-		"lowering_view_copies.go checkedViewType viewFieldReceiverTypeID",
+		"lowering_view_copies.go checkedViewType viewFieldReceiverTypeId",
 		1,
 		"read guard: a whole copy reads every field, NotYet when its type is a checked view's receiver",
 	},
 	{
-		"lowering_interface_cast.go checkedViewReceiverField viewFieldReceiverTypeID",
+		"lowering_interface_cast.go checkedViewReceiverField viewFieldReceiverTypeId",
 		1,
 		"read guard: the id the asked access is checked under, read or write by its node",
 	},
 	{
-		"lowering_interface_cast.go viewFieldReceiverTypeID viewReceiverTypeID",
+		"lowering_interface_cast.go viewFieldReceiverTypeId viewReceiverTypeId",
 		1,
 		"write: an assignment target keeps its write's raw id",
 	},
 	{
-		"lowering_interface_cast.go viewFieldReceiverTypeID viewReadReceiverTypeID",
+		"lowering_interface_cast.go viewFieldReceiverTypeId viewReadReceiverTypeId",
 		1,
-		"read: the routed id, the only caller of viewReadReceiverTypeID",
+		"read: the routed id, the only caller of viewReadReceiverTypeId",
 	},
 	{
 		"lowering_interface_cast.go judgeViewAccess checkedViewReceiverField",
@@ -108,26 +108,26 @@ var viewReceiverCallers = []struct {
 		"read guard: a destructured field read through an object-union view",
 	},
 	{
-		"lowering_view_optional_writes.go viewWriteReceiverTypeID viewReceiverTypeID",
+		"lowering_view_optional_writes.go viewWriteReceiverTypeId viewReceiverTypeId",
 		1,
 		"write: every SetProperty's raw id, its optional fields kept for checkSlotWrites",
 	},
 	{
-		"lowering_logical_assignment.go logicalAssignment viewWriteReceiverTypeID",
+		"lowering_logical_assignment.go logicalAssignment viewWriteReceiverTypeId",
 		1,
 		"write: a logical assignment's keyed SetProperty",
 	},
 	{
-		"class.go fieldStore viewWriteReceiverTypeID",
+		"class.go fieldStore viewWriteReceiverTypeId",
 		1,
 		"write: a property assignment's SetProperty, and each arm of a computed one's",
 	},
-	{"class.go updateProperty viewWriteReceiverTypeID", 1, "write: a compound assignment's SetProperty"},
-	{"lowering_assignments.go increment viewWriteReceiverTypeID", 1, "write: an increment's SetProperty"},
+	{"class.go updateProperty viewWriteReceiverTypeId", 1, "write: a compound assignment's SetProperty"},
+	{"lowering_assignments.go increment viewWriteReceiverTypeId", 1, "write: an increment's SetProperty"},
 }
 
-// Every call of viewReceiverTypeID, viewReadReceiverTypeID, viewFieldReceiverTypeID,
-// viewWriteReceiverTypeID and checkedViewReceiverField is named in viewReceiverCallers as a read or a write, so a new
+// Every call of viewReceiverTypeId, viewReadReceiverTypeId, viewFieldReceiverTypeId,
+// viewWriteReceiverTypeId and checkedViewReceiverField is named in viewReceiverCallers as a read or a write, so a new
 // caller has to say which id it asks, and a guard of a read can't ask the raw id the read isn't checked under.
 // The test reads this package's source.
 func TestViewReceiverCallersAreClassified(test *testing.T) {
@@ -137,10 +137,10 @@ func TestViewReceiverCallersAreClassified(test *testing.T) {
 		test.Fatal(readDirectoryError)
 	}
 	callees := map[string]bool{
-		"viewReceiverTypeID":       true,
-		"viewReadReceiverTypeID":   true,
-		"viewFieldReceiverTypeID":  true,
-		"viewWriteReceiverTypeID":  true,
+		"viewReceiverTypeId":       true,
+		"viewReadReceiverTypeId":   true,
+		"viewFieldReceiverTypeId":  true,
+		"viewWriteReceiverTypeId":  true,
 		"checkedViewReceiverField": true,
 	}
 	files := token.NewFileSet()
@@ -189,7 +189,7 @@ func TestViewReceiverCallersAreClassified(test *testing.T) {
 	sort.Strings(unclassified)
 	if len(unclassified) > 0 {
 		test.Errorf(
-			"a receiver id call isn't classified as a read or a write; a read asks viewFieldReceiverTypeID, a write viewWriteReceiverTypeID, and viewReceiverCallers says which and why:\n%s",
+			"a receiver id call isn't classified as a read or a write; a read asks viewFieldReceiverTypeId, a write viewWriteReceiverTypeId, and viewReceiverCallers says which and why:\n%s",
 			strings.Join(unclassified, "\n"),
 		)
 	}

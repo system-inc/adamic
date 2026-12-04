@@ -383,7 +383,7 @@ func (lowering *lowering) optionalValue(node *ast.Node, target *checker.Type) *o
 // used as a value). A cast can cross on a checked view of its own type because the view checks
 // hidden optional fields at the read, as at other relation sites (rulings.md:74, #zkp356b).
 func (lowering *lowering) optionalAtSite(node *ast.Node) (*optionalWidening, *relationSite) {
-	if lowering.nodeFSFileReadOnlyArgument(node) {
+	if lowering.nodeFsFileReadOnlyArgument(node) {
 		return nil, nil
 	}
 	// Only argument positions of a directly imported node:* call can use the host exemption.

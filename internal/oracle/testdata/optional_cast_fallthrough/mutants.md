@@ -27,10 +27,10 @@ M1 in `optionalAtSite` in `internal/lower/optional_widening.go`
 +site = nil
 ```
 
-M2 in `viewWriteReceiverTypeID` in `internal/lower/lowering_view_optional_writes.go`
+M2 in `viewWriteReceiverTypeId` in `internal/lower/lowering_view_optional_writes.go`
 
 ```diff
--id := lowering.viewReceiverTypeID(lowering.checker.GetTypeAtLocation(receiver))
+-id := lowering.viewReceiverTypeId(lowering.checker.GetTypeAtLocation(receiver))
 +id := 0
 ```
 

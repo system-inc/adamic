@@ -89,7 +89,7 @@ func (lowering *lowering) countTypeTargets(types map[int]*checker.Type) error {
 	ids := make([]int, 0, len(types))
 	targets := make([]*checker.Type, 0, len(types))
 	for id, proven := range types {
-		lowering.cycleTypeID(proven) // Retain transient count-target types for differential tests.
+		lowering.cycleTypeId(proven) // Retain transient count-target types for differential tests.
 		ids = append(ids, id)
 		targets = append(targets, proven)
 	}
@@ -388,20 +388,20 @@ func countTypeShape(typeChecker *checker.Checker, proven *checker.Type) string {
 		key.mark('a')
 		key.symbolAddress(alias.Symbol())
 		for _, argument := range alias.TypeArguments() {
-			key.typeID(argument)
+			key.typeId(argument)
 		}
 	}
 	switch {
 	case flags&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0:
 		key.mark('u')
 		for _, member := range proven.Types() {
-			key.typeID(member)
+			key.typeId(member)
 		}
 	case objectFlags&checker.ObjectFlagsReference != 0:
 		key.mark('r')
-		key.typeID(proven.Target())
+		key.typeId(proven.Target())
 		for _, argument := range typeChecker.GetTypeArguments(proven) {
-			key.typeID(argument)
+			key.typeId(argument)
 		}
 	default:
 		if objectFlags&checker.ObjectFlagsInstantiated != 0 {
@@ -417,12 +417,12 @@ func countTypeShape(typeChecker *checker.Checker, proven *checker.Type) string {
 			key.number(int64(property.Flags))
 			key.number(int64(property.CheckFlags &^ countTypeDiscriminantFlags))
 			key.boolean(typeChecker.IsReadonlySymbol(property))
-			key.typeID(propertyType)
+			key.typeId(propertyType)
 		}
 		key.mark('x')
 		for _, info := range typeChecker.GetIndexInfosOfType(proven) {
-			key.typeID(info.KeyType())
-			key.typeID(info.ValueType())
+			key.typeId(info.KeyType())
+			key.typeId(info.ValueType())
 			key.boolean(info.IsReadonly())
 		}
 	}
@@ -449,7 +449,7 @@ func (key *countTypeKey) signatures(typeChecker *checker.Checker, proven *checke
 			key.number(int64(signature.Flags()))
 			if this := signature.ThisParameter(); this != nil {
 				key.mark('t')
-				key.typeID(typeChecker.GetTypeOfSymbol(this))
+				key.typeId(typeChecker.GetTypeOfSymbol(this))
 			} else {
 				key.mark('-')
 			}
@@ -457,22 +457,22 @@ func (key *countTypeKey) signatures(typeChecker *checker.Checker, proven *checke
 			key.number(int64(signature.MinArgumentCount()))
 			key.boolean(signature.HasRestParameter())
 			for _, parameter := range signature.Parameters() {
-				key.typeID(typeChecker.GetTypeOfSymbol(parameter))
+				key.typeId(typeChecker.GetTypeOfSymbol(parameter))
 			}
-			key.typeID(typeChecker.GetReturnTypeOfSignature(signature))
+			key.typeId(typeChecker.GetReturnTypeOfSignature(signature))
 			if predicate := typeChecker.GetTypePredicateOfSignature(signature); predicate != nil {
 				key.mark('p')
 				key.number(int64(predicate.Kind()))
 				key.number(int64(predicate.ParameterIndex()))
 				if predicate.Type() != nil {
-					key.typeID(predicate.Type())
+					key.typeId(predicate.Type())
 				} else {
 					key.mark('-')
 				}
 			}
 			key.mark('<')
 			for _, parameter := range signature.TypeParameters() {
-				key.typeID(parameter)
+				key.typeId(parameter)
 			}
 			key.signatureAddress(signature.Target())
 			key.mark(';')
@@ -517,9 +517,9 @@ func (key *countTypeKey) signatureAddress(value *checker.Signature) {
 	key.shape = fmt.Appendf(key.shape, "%p,", value)
 }
 
-// typeID names a nested type by its checker id. A type the checker didn't give is a part the key can't read
+// typeId names a nested type by its checker id. A type the checker didn't give is a part the key can't read
 // (#mh5kdde).
-func (key *countTypeKey) typeID(proven *checker.Type) {
+func (key *countTypeKey) typeId(proven *checker.Type) {
 	if proven == nil {
 		key.unreadable = true
 		return

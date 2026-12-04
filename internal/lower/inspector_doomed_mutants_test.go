@@ -25,7 +25,7 @@ func inspectorDoomedMutant(test *testing.T, mode string) string {
 	case "AnyRequire":
 		mutations = []buildcache.Mutation{{
 			File:   file,
-			Before: "if initializer.Kind == ast.KindCallExpression &&\n\t\t\tlowering.nodeLibraryMember(initializer) == nodeRequireMember &&\n\t\t\tnodeInspectorRequireThrows(initializer) {\n\t\t\treturn lowering.nodeCommonJSRequireRoot(initializer), false\n\t\t}",
+			Before: "if initializer.Kind == ast.KindCallExpression &&\n\t\t\tlowering.nodeLibraryMember(initializer) == nodeRequireMember &&\n\t\t\tnodeInspectorRequireThrows(initializer) {\n\t\t\treturn lowering.nodeCommonJsRequireRoot(initializer), false\n\t\t}",
 			After:  "if initializer.Kind == ast.KindCallExpression && lowering.nodeLibraryMember(initializer) == nodeRequireMember { return initializer, false }",
 		}}
 	case "Let":
@@ -224,7 +224,7 @@ func TestInspectorLetDeclaredTypeMutantIsCaught(test *testing.T) {
 }
 func TestInspectorLetFifthWriteMutantIsCaught(test *testing.T) {
 	test.Parallel()
-	inspectorDoomedCaught(test, "FifthWrite", "TestInspectorDoomedLetTSCShape", "tsc shape post must be doomed")
+	inspectorDoomedCaught(test, "FifthWrite", "TestInspectorDoomedLetTscShape", "tsc shape post must be doomed")
 }
 
 func TestProduct_InspectorLetAnyLetMutant(test *testing.T) {

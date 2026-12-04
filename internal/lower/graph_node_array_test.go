@@ -57,7 +57,7 @@ console.log(String(nodes.length + plain.length + counts.length));
 		lowering := &lowering{program: program, checker: checked, result: &ir.Program{GraphTypes: map[int]bool{}}}
 		lowering.graphNodeArrays = []graphNodeArraySite{{node: declared["nodes"], array: nodesType}}
 		for _, each := range selected {
-			lowering.result.GraphTypes[lowering.cycleTypeID(each)] = true
+			lowering.result.GraphTypes[lowering.cycleTypeId(each)] = true
 		}
 		return (&cycleFinder{l: lowering, selected: selected}).graphAdoptionBoundary()
 	}

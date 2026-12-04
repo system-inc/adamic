@@ -17,7 +17,7 @@ func inspectorLetFixture(test *testing.T) string {
 	return string(data)
 }
 
-func TestInspectorDoomedLetTSCShape(test *testing.T) {
+func TestInspectorDoomedLetTscShape(test *testing.T) {
 	test.Parallel()
 	source := inspectorLetFixture(test)
 	lowering, file := inspectorDoomedAnalysis(test, source)

@@ -16,9 +16,9 @@ import (
 )
 
 const statsOptionalReceiverSource = "import {statSync} from 'node:fs';\nconst stat = statSync('missing', {throwIfNoEntry: false});\nconsole.log(`${stat?.isFile()}`);\n"
-const statsOptionalReceiverCatch = "unguarded nodeFSFile must refuse node:fs.StatsBase.isFile through an optional call"
+const statsOptionalReceiverCatch = "unguarded nodeFsFile must refuse node:fs.StatsBase.isFile through an optional call"
 
-func TestNodeFSStatsOptionalReceiverRequiresGuard(test *testing.T) {
+func TestNodeFsStatsOptionalReceiverRequiresGuard(test *testing.T) {
 	test.Parallel()
 	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", statsOptionalReceiverSource)})
 	if loadError != nil {
@@ -46,7 +46,7 @@ func TestNodeFSStatsOptionalReceiverRequiresGuard(test *testing.T) {
 					lowering.locals = map[*ast.Symbol]int{
 						lowering.symbol(callee.AsPropertyAccessExpression().Expression): 0,
 					}
-					value, handled, nodeFileSystemFileError := lowering.nodeFSFile(node)
+					value, handled, nodeFileSystemFileError := lowering.nodeFsFile(node)
 					var refused *NotYet
 					if !handled ||
 						!errors.As(nodeFileSystemFileError, &refused) ||
@@ -101,7 +101,7 @@ func TestNodeFileSystemStatsOptionalReceiverMarkMutantIsCaught(test *testing.T) 
 	checkEntryReceiverMarkMutant(
 		test,
 		lower,
-		"TestNodeFSStatsOptionalReceiverRequiresGuard",
+		"TestNodeFsStatsOptionalReceiverRequiresGuard",
 		statsOptionalReceiverCatch,
 	)
 }

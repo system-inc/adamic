@@ -9,8 +9,8 @@ import "github.com/microsoft/TypeScript/tsc/shim/ast"
 //
 // Today that's the require row (module.d.ts:707): a value whose evaluation starts with one of
 // nodeCommonJSRequireThrows' two forms, through parentheses, assertions, non-nulls and the member
-// accesses and calls made on it, which nodeCommonJSRequireRoot already finds. The require throws before
+// accesses and calls made on it, which nodeCommonJsRequireRoot already finds. The require throws before
 // anything after it in the chain runs, so no part of the chain is ever had.
 func (lowering *lowering) hostModelledNever(node *ast.Node) bool {
-	return lowering.nodeCommonJSRequireRoot(node) != nil
+	return lowering.nodeCommonJsRequireRoot(node) != nil
 }

@@ -72,7 +72,7 @@ func referenceViewLie(lowering *lowering, view viewSource, visits *int64) viewLi
 	for _, property := range lowering.checker.GetPropertiesOfType(view.target) {
 		var held *ast.Symbol
 		if source != nil &&
-			!lowering.result.CheckedField(lowering.viewFieldReceiverTypeID(nil, source), property.Name) {
+			!lowering.result.CheckedField(lowering.viewFieldReceiverTypeId(nil, source), property.Name) {
 			held = lowering.checker.GetPropertyOfType(source, property.Name)
 		}
 		if held == nil {

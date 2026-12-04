@@ -1142,7 +1142,7 @@ func (lowering *lowering) propertyRead(node *ast.Node, lowered ir.Expression, na
 				lowering.recordGuardedReads,
 				recordGuardedRead{
 					node:           node,
-					receiverTypeId: lowering.viewFieldReceiverTypeID(node, receiver),
+					receiverTypeId: lowering.viewFieldReceiverTypeId(node, receiver),
 					name:           name,
 				},
 			)
@@ -1245,7 +1245,7 @@ func (lowering *lowering) viewedField(node *ast.Node, property ir.Property) ir.P
 	var receiver *ast.Node
 	if node.Kind == ast.KindPropertyAccessExpression {
 		receiver = node.AsPropertyAccessExpression().Expression
-		property.ViewReceiverTypeId = lowering.viewFieldReceiverTypeID(
+		property.ViewReceiverTypeId = lowering.viewFieldReceiverTypeId(
 			node,
 			lowering.checker.GetTypeAtLocation(receiver),
 		)
@@ -1335,7 +1335,7 @@ func (lowering *lowering) builtin(node *ast.Node) (ir.Expression, bool, error) {
 	if value, known, intlCollatorCompareError := lowering.intlCollatorCompare(node); known {
 		return value, true, intlCollatorCompareError
 	}
-	if value, known, nodeFileSystemDirectoryCallError := lowering.nodeFSDirectoryCall(node); known {
+	if value, known, nodeFileSystemDirectoryCallError := lowering.nodeFsDirectoryCall(node); known {
 		return value, true, nodeFileSystemDirectoryCallError
 	}
 	if value, known, arrayIsArrayError := lowering.arrayIsArray(node); known {
@@ -3105,7 +3105,7 @@ func (lowering *lowering) elementAccess(node *ast.Node) (ir.Expression, error) {
 		if position >= 0 && position < len(elements) {
 			property.ViewTypeId = lowering.viewTypeId(elements[position])
 			property.ViewContract = lowering.result.ViewContractTypes[property.ViewTypeId]
-			property.ViewReceiverTypeId = lowering.viewFieldReceiverTypeID(node, receiver)
+			property.ViewReceiverTypeId = lowering.viewFieldReceiverTypeId(node, receiver)
 			property.ViewType = lowering.checker.TypeToString(elements[position])
 			property.ViewAllowed = lowering.viewLiterals(elements[position])
 			property.View = sourceExpression(node)

@@ -808,7 +808,7 @@ func (finder *scanCycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	finder.l.result.GraphTypes = map[int]bool{}
 	for node := range graph {
 		if node.proven != nil && !finder.weak(node.proven) {
-			finder.l.result.GraphTypes[finder.l.cycleTypeID(node.proven)] = true
+			finder.l.result.GraphTypes[finder.l.cycleTypeId(node.proven)] = true
 		}
 		if node.cell != 0 {
 			finder.l.result.Locals[node.cell-1].GraphCell = true

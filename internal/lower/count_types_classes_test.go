@@ -288,7 +288,7 @@ func TestCountTypeTargetsKeepMethodsApartFromFunctions(test *testing.T) {
 // return, not a callback parameter, because compareSignaturesRelated relates a callback parameter's signatures in
 // callback mode, where strictVariance is off whatever the declaration (relater.go's
 // `checkMode&SignatureCheckModeCallback == 0`), so there a method and a function answer alike. Mutant: the return
-// type dropped from countTypeShape's key, `key.typeID(typeChecker.GetReturnTypeOfSignature(signature))` in
+// type dropped from countTypeShape's key, `key.typeId(typeChecker.GetReturnTypeOfSignature(signature))` in
 // signatures deleted, and the two share one class.
 func TestCountTypeClassesKeepNestedMethodsApartFromFunctions(test *testing.T) {
 	test.Parallel()
@@ -331,7 +331,7 @@ func TestCountTypeClassesKeepNestedMethodsApartFromFunctions(test *testing.T) {
 // function type in the other, are identical, and the relater reads the member's declaration where it relates the two
 // objects, deeper than any key of the outer type's own facts reaches. So the key names each parameter's type by id,
 // and the two are two classes. Mutant: the parameter type ids dropped from countTypeShape's key, the loop
-// `for _, parameter := range signature.Parameters() { key.typeID(typeChecker.GetTypeOfSymbol(parameter)) }` in
+// `for _, parameter := range signature.Parameters() { key.typeId(typeChecker.GetTypeOfSymbol(parameter)) }` in
 // signatures deleted, and the two share one class.
 func TestCountTypeClassesKeepParameterMembersApart(test *testing.T) {
 	test.Parallel()

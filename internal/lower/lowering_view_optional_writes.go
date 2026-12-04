@@ -2,7 +2,7 @@ package lower
 
 import "github.com/microsoft/TypeScript/tsc/shim/ast"
 
-// viewWriteReceiverTypeID is a field write's ViewReceiverTypeId, the one way a SetProperty gets one, so
+// viewWriteReceiverTypeId is a field write's ViewReceiverTypeId, the one way a SetProperty gets one, so
 // every write a view may check is seen here (TestViewWriteReceiverHoldsEveryWrite holds the producers to
 // it). A write to a field its receiver declares optional is kept for checkSlotWrites: target is the write,
 // receiver its object, and names the fields it may write, one by name or a computed key's.
@@ -15,8 +15,8 @@ import "github.com/microsoft/TypeScript/tsc/shim/ast"
 // allocation reaching it holds a slot for it (reachHoldsSlot, #w8nanzw), judged once lowering is done, since
 // a view lowered after the write can still make its field checked. A required field keeps its checked write,
 // since every value a view admits holds it.
-func (lowering *lowering) viewWriteReceiverTypeID(target, receiver *ast.Node, names ...string) int {
-	id := lowering.viewReceiverTypeID(lowering.checker.GetTypeAtLocation(receiver))
+func (lowering *lowering) viewWriteReceiverTypeId(target, receiver *ast.Node, names ...string) int {
+	id := lowering.viewReceiverTypeId(lowering.checker.GetTypeAtLocation(receiver))
 	held := lowering.viewTypes[id]
 	// A class instance isn't set aside: its own fields each get a slot (fieldInitializers writes every
 	// property declaration), but an optional member an interface merged into the class declares has none.

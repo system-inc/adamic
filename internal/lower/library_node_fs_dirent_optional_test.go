@@ -12,9 +12,9 @@ import (
 )
 
 const direntOptionalReceiverSource = "import {readdirSync, type Dirent} from 'node:fs';\nfunction inspect(dirent: Dirent | undefined) { console.log(`${dirent?.isFile()}`); }\ninspect(undefined);\ninspect(readdirSync('.', {withFileTypes: true})[0]);\n"
-const direntOptionalReceiverCatch = "unguarded nodeFSDirectoryCall must refuse node:fs.Dirent.isFile through an optional call"
+const direntOptionalReceiverCatch = "unguarded nodeFsDirectoryCall must refuse node:fs.Dirent.isFile through an optional call"
 
-func TestNodeFSDirentOptionalReceiverRequiresGuard(test *testing.T) {
+func TestNodeFsDirentOptionalReceiverRequiresGuard(test *testing.T) {
 	test.Parallel()
 	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", direntOptionalReceiverSource)})
 	if loadError != nil {
@@ -44,7 +44,7 @@ func TestNodeFSDirentOptionalReceiverRequiresGuard(test *testing.T) {
 					lowering.locals = map[*ast.Symbol]int{
 						lowering.symbol(callee.AsPropertyAccessExpression().Expression): 0,
 					}
-					value, handled, nodeFileSystemDirectoryCallError := lowering.nodeFSDirectoryCall(node)
+					value, handled, nodeFileSystemDirectoryCallError := lowering.nodeFsDirectoryCall(node)
 					var refused *NotYet
 					if !handled ||
 						!errors.As(nodeFileSystemDirectoryCallError, &refused) ||
@@ -113,7 +113,7 @@ func TestNodeFileSystemDirentOptionalReceiverMarkMutantIsCaught(test *testing.T)
 	checkEntryReceiverMarkMutant(
 		test,
 		lower,
-		"TestNodeFSDirentOptionalReceiverRequiresGuard",
+		"TestNodeFsDirentOptionalReceiverRequiresGuard",
 		direntOptionalReceiverCatch,
 	)
 }

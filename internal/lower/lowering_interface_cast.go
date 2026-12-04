@@ -608,39 +608,39 @@ func (lowering *lowering) legacyView(
 // Nullable receivers read the present object's contract. A generic receiver
 // uses its instantiated type, or its constraint when the binder remains rigid.
 // Neither operation relates unrelated objects merely because their names match.
-func (lowering *lowering) viewReceiverTypeID(receiver *checker.Type) int {
+func (lowering *lowering) viewReceiverTypeId(receiver *checker.Type) int {
 	return lowering.viewTypeId(lowering.viewReceiver(receiver))
 }
 
-// viewFieldReceiverTypeID is the one place the id a field read is checked under is
+// viewFieldReceiverTypeId is the one place the id a field read is checked under is
 // decided, for the read lowering emits and for every guard that asks whether that
 // read is checked (record storage's, the alias refusals, a destructured view, a
 // view's lie, a whole copy), so a guard can't ask an id the read isn't checked
-// under (Lower, Nov 2). A read takes viewReadReceiverTypeID's routed id. An
-// assignment target takes the raw viewReceiverTypeID its write uses, the read half
+// under (Lower, Nov 2). A read takes viewReadReceiverTypeId's routed id. An
+// assignment target takes the raw viewReceiverTypeId its write uses, the read half
 // of a compound or logical assignment included. A nil node is a read with no
 // access of its own: a destructured binding, a view's source, a copied value.
 // TestViewReceiverCallersAreClassified holds every caller to a role.
-func (lowering *lowering) viewFieldReceiverTypeID(node *ast.Node, receiver *checker.Type) int {
+func (lowering *lowering) viewFieldReceiverTypeId(node *ast.Node, receiver *checker.Type) int {
 	var id int
 	if node != nil && ast.IsAssignmentTarget(node) {
-		id = lowering.viewReceiverTypeID(receiver)
+		id = lowering.viewReceiverTypeId(receiver)
 	} else {
-		id = lowering.viewReadReceiverTypeID(receiver)
+		id = lowering.viewReadReceiverTypeId(receiver)
 	}
 	// Whether a record's or a merged class's field name checks it (#9jnjwrw).
 	lowering.plainReceiver(id)
 	return id
 }
 
-// viewReadReceiverTypeID is a field read's receiver id, viewReceiverTypeID's but
+// viewReadReceiverTypeId is a field read's receiver id, viewReceiverTypeId's but
 // with a branded supertype intersected only with its supertypes read as that
 // supertype (brandedIntersectionReceiver). Only a read is routed: a write keeps
 // its receiver's own id, since a write routed to S's checked write checked the
 // slot S's view keys, which a value admitted as S needn't have, and stopped where
 // Node wrote (Language's y4, Optimizer's ruling, Nov 2). Only
-// viewFieldReceiverTypeID calls it.
-func (lowering *lowering) viewReadReceiverTypeID(receiver *checker.Type) int {
+// viewFieldReceiverTypeId calls it.
+func (lowering *lowering) viewReadReceiverTypeId(receiver *checker.Type) int {
 	return lowering.viewTypeId(lowering.brandedIntersectionReceiver(lowering.viewReceiver(receiver)))
 }
 
@@ -667,9 +667,9 @@ func (lowering *lowering) viewTypeId(named *checker.Type) int {
 // A union receiver can carry a checked member's allocation. Preserve that
 // boundary for its common field without marking unrelated receiver types. Node
 // is the access asked about, or nil for a read with none, and decides the id as
-// its read is checked under (viewFieldReceiverTypeID).
+// its read is checked under (viewFieldReceiverTypeId).
 func (lowering *lowering) checkedViewReceiverField(node *ast.Node, receiver *checker.Type, name string) bool {
-	id := lowering.viewFieldReceiverTypeID(node, receiver)
+	id := lowering.viewFieldReceiverTypeId(node, receiver)
 	if lowering.result.CheckedField(id, name) {
 		return true
 	}

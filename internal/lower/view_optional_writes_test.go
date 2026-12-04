@@ -166,13 +166,13 @@ relabel(labelled);`, ".ts")
 }
 
 // viewWriteProducers are the functions that make a SetProperty with a ViewReceiverTypeId, each through
-// viewWriteReceiverTypeID, which the walk has to see or it proved nothing about them.
+// viewWriteReceiverTypeId, which the walk has to see or it proved nothing about them.
 var viewWriteProducers = []string{"increment", "fieldStore", "updateProperty", "logicalAssignment"}
 
-// Every SetProperty a view may check takes its ViewReceiverTypeId from viewWriteReceiverTypeID, so
+// Every SetProperty a view may check takes its ViewReceiverTypeId from viewWriteReceiverTypeId, so
 // checkSlotWrites sees every write to an optional field (Lower's ruling, Nov 2). The test reads
 // this package's source: an ir.SetProperty literal that sets ViewReceiverTypeId sets it to a call of the
-// helper, so a sixth producer can't skip it. Mutant: updateProperty given l.viewReceiverTypeID directly,
+// helper, so a sixth producer can't skip it. Mutant: updateProperty given l.viewReceiverTypeId directly,
 // and it's named here.
 func TestViewWriteReceiverHoldsEveryWrite(test *testing.T) {
 	test.Parallel()
@@ -213,7 +213,7 @@ func TestViewWriteReceiverHoldsEveryWrite(test *testing.T) {
 					helper := false
 					if call, isCall := field.Value.(*ast.CallExpr); isCall {
 						selector, isSelector := call.Fun.(*ast.SelectorExpr)
-						helper = isSelector && selector.Sel.Name == "viewWriteReceiverTypeID"
+						helper = isSelector && selector.Sel.Name == "viewWriteReceiverTypeId"
 					}
 					if !helper {
 						skipped = append(skipped, files.Position(field.Pos()).String()+" in "+function.Name.Name)
@@ -226,7 +226,7 @@ func TestViewWriteReceiverHoldsEveryWrite(test *testing.T) {
 	sort.Strings(skipped)
 	if len(skipped) > 0 {
 		test.Errorf(
-			"a SetProperty takes its ViewReceiverTypeId from something other than viewWriteReceiverTypeID, so a write to an optional field through a checked view can lower unjudged; give it the helper's:\n%s",
+			"a SetProperty takes its ViewReceiverTypeId from something other than viewWriteReceiverTypeId, so a write to an optional field through a checked view can lower unjudged; give it the helper's:\n%s",
 			strings.Join(skipped, "\n"),
 		)
 	}

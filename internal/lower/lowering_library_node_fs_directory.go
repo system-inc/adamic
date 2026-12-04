@@ -81,7 +81,7 @@ func (lowering *lowering) nodeHostMember(node *ast.Node) (string, string) {
 	return "", ""
 }
 
-func (lowering *lowering) nodeFSDirectoryCall(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) nodeFsDirectoryCall(node *ast.Node) (ir.Expression, bool, error) {
 	if value, found, nodeRealpathCallError := lowering.nodeRealpathCall(node); found {
 		return value, found, nodeRealpathCallError
 	}

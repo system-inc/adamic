@@ -93,7 +93,7 @@ func (lowering *lowering) checkViewCopies() error {
 // checkedViewType is the view receiver type a copied value's type is, or holds as a union or
 // intersection member, or nil.
 func (lowering *lowering) checkedViewType(copied *checker.Type, receivers map[int]bool) *checker.Type {
-	if receivers[lowering.viewFieldReceiverTypeID(nil, copied)] {
+	if receivers[lowering.viewFieldReceiverTypeId(nil, copied)] {
 		return copied
 	}
 	present := lowering.checker.GetNonNullableType(lowering.concrete(copied))

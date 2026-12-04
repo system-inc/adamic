@@ -388,7 +388,7 @@ func (lowering *lowering) objectDestructuringAssignment(
 			Absent: symbol.Flags&ast.SymbolFlagsOptional != 0,
 		}
 		read.View = sourceExpression(property) + " (field " + field + ")"
-		read.ViewReceiverTypeId = lowering.viewFieldReceiverTypeID(nil, destructured)
+		read.ViewReceiverTypeId = lowering.viewFieldReceiverTypeId(nil, destructured)
 		read.ViewTypeId = lowering.viewTypeId(fieldType)
 		read.ViewWhere = lowering.program.Where(property)
 		read.ViewType = lowering.checker.TypeToString(fieldType)
@@ -491,7 +491,7 @@ func (lowering *lowering) increment(node *ast.Node) ([]ir.Statement, error) {
 				Value:  fit(updated, of),
 				Class:  lowering.classOf(target),
 				Site:   lowering.writeSite(target.AsPropertyAccessExpression().Expression),
-				ViewReceiverTypeId: lowering.viewWriteReceiverTypeID(
+				ViewReceiverTypeId: lowering.viewWriteReceiverTypeId(
 					target,
 					target.AsPropertyAccessExpression().Expression,
 					name,
