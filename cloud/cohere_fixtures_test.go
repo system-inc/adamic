@@ -9,18 +9,38 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
 )
 
-// compilerFixtureDirectories are the directories Cohere.jsonc's compiler fixtures override covers, each named whole:
-// the programs the oracle, lower and load tests compile and hold to Node or to a refusal. A directory joins the
-// override only by being named here too, so the fence widens by a reviewed edit and never by a glob.
+// compilerFixtureDirectories are the directories the compiler fixtures overrides cover, each named whole: the programs
+// the oracle and load tests compile and hold to Node or to a refusal. A directory joins the overrides only by being
+// named here too, so the fence widens by a reviewed edit and never by a glob. internal/lower/testdata holds fixtures of
+// the same kind, but no tsconfig puts them in a program, so cohere lints none of them, and a pattern naming it would
+// reach no file, which cohere refuses as a vacuous selector.
 var compilerFixtureDirectories = []string{
 	"internal/load/testdata",
-	"internal/lower/testdata",
 	"internal/oracle/testdata",
+}
+
+// compilerFixtureProject is a TypeScript project whose program holds compiler fixtures: the settings file its run
+// reads, which is its own directory's Cohere.jsonc, and the tsconfig that names its files. cohere checks each project
+// discovered under the root in a run of its own, given that project's directory, so a project reads only its own
+// directory's Cohere.jsonc, resolves its patterns against that directory, and refuses an override pattern that reaches
+// none of its program's files. So every project holding fixtures carries the fence in its own settings file, written
+// relative to its own directory, and every fenced directory must hold a file of every such project's program.
+type compilerFixtureProject struct {
+	settings string
+	tsconfig string
+}
+
+// compilerFixtureProjects are the projects whose programs hold the compiler fixtures: the root's, and the node
+// project's, which names the fixtures that need Node's types, the ones the root tsconfig.json excludes.
+var compilerFixtureProjects = []compilerFixtureProject{
+	{settings: "Cohere.jsonc", tsconfig: "tsconfig.json"},
+	{settings: "internal/load/projects/node/Cohere.jsonc", tsconfig: "internal/load/projects/node/tsconfig.json"},
 }
 
 // compilerFixturesReason is the sentence Kirk's ruling gives for the override (Dec 3, #h2c34ad), held verbatim, and
@@ -111,17 +131,18 @@ type cohereOverride struct {
 	Reason string                     `json:"reason"`
 }
 
-// checkCompilerFixturesOverride holds Cohere.jsonc's compiler fixtures overrides to their fence. One block gives the
+// checkCompilerFixturesOverride holds a project's compiler fixtures overrides to their fence. One block gives the
 // ruling's reason, and every rule it names is off and is a style rule by cohere's metadata. One more gives
 // nodeNamespaceReason and turns off nodeNamespaceRule alone. Each one's files are exactly compilerFixtureDirectories,
-// each written as the whole directory, and no file outside them falls under either.
-func checkCompilerFixturesOverride(root string, settings []byte) []string {
+// each written as the whole directory relative to the project's settings file, and no file outside them falls under
+// either.
+func checkCompilerFixturesOverride(root string, project compilerFixtureProject, settings []byte) []string {
 	cleaned := jsoncTrailingComma.ReplaceAll(jsoncComment.ReplaceAll(settings, nil), []byte("$1"))
 	var document struct {
 		Overrides []cohereOverride `json:"overrides"`
 	}
 	if unmarshalError := json.Unmarshal(cleaned, &document); unmarshalError != nil {
-		return []string{fmt.Sprintf("Cohere.jsonc doesn't parse: %v", unmarshalError)}
+		return []string{fmt.Sprintf("%s doesn't parse: %v", project.settings, unmarshalError)}
 	}
 	problems := []string{}
 	style, missing := overrideGiving(document.Overrides, compilerFixturesReason, "the compiler fixtures' reason")
@@ -132,14 +153,14 @@ func checkCompilerFixturesOverride(root string, settings []byte) []string {
 			problems = append(problems, "the compiler fixtures override's reason doesn't say why it was chosen over a "+
 				"comment on each line")
 		}
-		problems = append(problems, fixtureFilesProblems(root, style.Files)...)
+		problems = append(problems, fixtureFilesProblems(root, project, style.Files)...)
 		problems = append(problems, fixtureRulesProblems(style.Rules)...)
 	}
 	purpose, missing := overrideGiving(document.Overrides, nodeNamespaceReason, "the Node namespace reason")
 	if missing != "" {
 		return append(problems, missing)
 	}
-	problems = append(problems, fixtureFilesProblems(root, purpose.Files)...)
+	problems = append(problems, fixtureFilesProblems(root, project, purpose.Files)...)
 	for name, setting := range purpose.Rules {
 		if name != nodeNamespaceRule || !bytes.Equal(bytes.TrimSpace(setting), []byte(`"off"`)) {
 			problems = append(problems, fmt.Sprintf("the Node namespace override sets %s to %s, where it turns off "+
@@ -167,28 +188,33 @@ func overrideGiving(overrides []cohereOverride, reason, described string) (coher
 	return giving[0], ""
 }
 
-// fixtureFilesProblems reports a files list that isn't exactly compilerFixtureDirectories, each as "<directory>/**",
-// a listed directory that isn't in the tree, and any file in the tree a pattern matches outside the listed
-// directories. The walk skips .git, node_modules and the cohere submodule, which ignorePatterns keeps out of every run.
-func fixtureFilesProblems(root string, files []string) []string {
+// fixtureFilesProblems reports a files list that isn't exactly compilerFixtureDirectories, each as "<directory>/**"
+// written relative to the project's settings file, a listed directory that isn't in the tree, and any file in the tree
+// a pattern matches outside the listed directories. The walk skips .git, node_modules and the cohere submodule, which
+// ignorePatterns keeps out of every run.
+func fixtureFilesProblems(root string, project compilerFixtureProject, files []string) []string {
 	problems := []string{}
+	settingsDirectory := path.Dir(project.settings)
 	listed := map[string]bool{}
 	for _, directory := range compilerFixtureDirectories {
 		listed[directory] = true
 	}
 	named := map[string]bool{}
 	for _, pattern := range files {
-		directory, isWhole := strings.CutSuffix(pattern, "/**")
-		if !isWhole || strings.ContainsAny(directory, "*?{[") || !listed[directory] {
-			problems = append(problems, fmt.Sprintf("%s isn't a directory compilerFixtureDirectories lists, "+
-				"written as <directory>/**", pattern))
+		written, isWhole := strings.CutSuffix(pattern, "/**")
+		directory := path.Join(settingsDirectory, written)
+		if !isWhole || strings.ContainsAny(written, "*?{[") || !listed[directory] ||
+			written != relativeSlashPath(settingsDirectory, directory) {
+			problems = append(problems, fmt.Sprintf("%s in %s isn't a directory compilerFixtureDirectories lists, "+
+				"written as <directory>/** relative to %s", pattern, project.settings, settingsDirectory))
 			continue
 		}
 		named[directory] = true
 	}
 	for _, directory := range compilerFixtureDirectories {
 		if !named[directory] {
-			problems = append(problems, fmt.Sprintf("%s is listed but the override doesn't name it", directory))
+			problems = append(problems, fmt.Sprintf("%s is listed but %s's override doesn't name it", directory,
+				project.settings))
 		}
 		information, statError := os.Stat(filepath.Join(root, filepath.FromSlash(directory)))
 		if statError != nil || !information.IsDir() {
@@ -215,10 +241,170 @@ func fixtureFilesProblems(root string, files []string) []string {
 				return nil
 			}
 		}
+		fromSettings := relativeSlashPath(settingsDirectory, relative)
 		for _, pattern := range files {
-			if globMatches(pattern, relative) {
-				problems = append(problems, fmt.Sprintf("%s falls under the compiler fixtures override (%s) "+
-					"outside its directories", relative, pattern))
+			if globMatches(pattern, fromSettings) {
+				problems = append(problems, fmt.Sprintf("%s falls under %s's compiler fixtures override (%s) "+
+					"outside its directories", relative, project.settings, pattern))
+				break
+			}
+		}
+		return nil
+	})
+	if walkError != nil {
+		problems = append(problems, fmt.Sprintf("walking the tree: %v", walkError))
+	}
+	return problems
+}
+
+// relativeSlashPath is target, a slash-separated path from the root, as seen from directory, another: how cohere
+// sees a file from the directory of the settings file it reads.
+func relativeSlashPath(directory, target string) string {
+	relative, relativePathError := filepath.Rel(filepath.FromSlash(directory), filepath.FromSlash(target))
+	if relativePathError != nil {
+		return target
+	}
+	return filepath.ToSlash(relative)
+}
+
+// fixtureTsconfig is what a tsconfig.json says about which files are in its program.
+type fixtureTsconfig struct {
+	Files            []string `json:"files"`
+	Include          []string `json:"include"`
+	Exclude          []string `json:"exclude"`
+	SourceExtensions []string `json:"sourceExtensions"`
+}
+
+// readFixtureTsconfig reads the tsconfig at tsconfig, a slash-separated path from root.
+func readFixtureTsconfig(root, tsconfig string) (fixtureTsconfig, error) {
+	content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(tsconfig)))
+	if readError != nil {
+		return fixtureTsconfig{}, readError
+	}
+	cleaned := jsoncTrailingComma.ReplaceAll(jsoncComment.ReplaceAll(content, nil), []byte("$1"))
+	var configuration fixtureTsconfig
+	if unmarshalError := json.Unmarshal(cleaned, &configuration); unmarshalError != nil {
+		return fixtureTsconfig{}, fmt.Errorf("%s doesn't parse: %w", tsconfig, unmarshalError)
+	}
+	return configuration, nil
+}
+
+// names reports whether the tsconfig at tsconfig puts file, a slash-separated path from the root, in its program: a
+// file of a TypeScript extension or one of its sourceExtensions, named under files, or under an include and no
+// exclude. With neither files nor include, it includes everything below its directory, as tsc does. It reads no
+// extends, which no tsconfig holding fixtures uses.
+func (configuration fixtureTsconfig) names(tsconfig, file string) bool {
+	extension := path.Ext(file)
+	if extension != ".ts" && extension != ".tsx" && extension != ".mts" && extension != ".cts" &&
+		!slices.Contains(configuration.SourceExtensions, extension) {
+		return false
+	}
+	directory := path.Dir(tsconfig)
+	for _, named := range configuration.Files {
+		if path.Join(directory, named) == file {
+			return true
+		}
+	}
+	include := configuration.Include
+	if include == nil && configuration.Files == nil {
+		include = []string{"**/*"}
+	}
+	relative := relativeSlashPath(directory, file)
+	reaches := func(patterns []string) bool {
+		for _, pattern := range patterns {
+			// A pattern reaches above the tsconfig's directory only by saying so: tsc's `**/*` never climbs.
+			if strings.HasPrefix(relative, "../") && !strings.HasPrefix(pattern, "../") {
+				continue
+			}
+			if globMatches(pattern, relative) || !strings.ContainsAny(pattern, "*?{[") &&
+				strings.HasPrefix(relative, strings.TrimSuffix(pattern, "/")+"/") {
+				return true
+			}
+		}
+		return false
+	}
+	return reaches(include) && !reaches(configuration.Exclude)
+}
+
+// checkFixtureProjects holds the fence to the programs cohere lints. Every project in projects puts at least one file
+// of every fenced directory in its program, since a pattern reaching none of a project's files is refused as vacuous
+// there. And no other tsconfig.json in the tree puts a fenced file in its program, since that project's run would read
+// a settings file with no fence and judge those fixtures by every rule. The walk skips what the fence walk skips.
+func checkFixtureProjects(root string, projects []compilerFixtureProject) []string {
+	fenced := []string{}
+	for _, directory := range compilerFixtureDirectories {
+		walkError := filepath.WalkDir(
+			filepath.Join(root, filepath.FromSlash(directory)),
+			func(walked string, entry fs.DirEntry, pathError error) error {
+				if pathError != nil {
+					return pathError
+				}
+				if entry.Type().IsRegular() {
+					relative, relativePathError := filepath.Rel(root, walked)
+					if relativePathError != nil {
+						return relativePathError
+					}
+					fenced = append(fenced, filepath.ToSlash(relative))
+				}
+				return nil
+			},
+		)
+		if walkError != nil {
+			return []string{fmt.Sprintf("walking %s: %v", directory, walkError)}
+		}
+	}
+	problems := []string{}
+	known := map[string]bool{}
+	for _, project := range projects {
+		known[project.tsconfig] = true
+		configuration, readError := readFixtureTsconfig(root, project.tsconfig)
+		if readError != nil {
+			problems = append(problems, readError.Error())
+			continue
+		}
+		for _, directory := range compilerFixtureDirectories {
+			holds := false
+			for _, file := range fenced {
+				if strings.HasPrefix(file, directory+"/") && configuration.names(project.tsconfig, file) {
+					holds = true
+					break
+				}
+			}
+			if !holds {
+				problems = append(problems, fmt.Sprintf("%s puts no file of %s in its program, so the fence's "+
+					"pattern for it would reach nothing there, which cohere refuses as vacuous", project.tsconfig,
+					directory))
+			}
+		}
+	}
+	walkError := filepath.WalkDir(root, func(walked string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
+		}
+		relative, relativePathError := filepath.Rel(root, walked)
+		if relativePathError != nil {
+			return relativePathError
+		}
+		relative = filepath.ToSlash(relative)
+		if entry.IsDir() {
+			if relative == ".git" || relative == "cohere" || entry.Name() == "node_modules" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if entry.Name() != "tsconfig.json" || known[relative] {
+			return nil
+		}
+		configuration, readError := readFixtureTsconfig(root, relative)
+		if readError != nil {
+			// A tsconfig that doesn't parse is a fixture of its own (stage3's records inputs hold some), and no
+			// project's run builds a program from it.
+			return nil
+		}
+		for _, file := range fenced {
+			if configuration.names(relative, file) {
+				problems = append(problems, fmt.Sprintf("%s puts %s in its program, and no settings file "+
+					"compilerFixtureProjects lists fences that project", relative, file))
 				break
 			}
 		}
@@ -300,11 +486,16 @@ func TestCohereCompilerFixturesOverrideIsFenced(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	settings, readError := os.ReadFile(filepath.Join(root, "Cohere.jsonc"))
-	if readError != nil {
-		test.Fatal(readError)
+	for _, project := range compilerFixtureProjects {
+		settings, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(project.settings)))
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		for _, problem := range checkCompilerFixturesOverride(root, project, settings) {
+			test.Error(problem)
+		}
 	}
-	for _, problem := range checkCompilerFixturesOverride(root, settings) {
+	for _, problem := range checkFixtureProjects(root, compilerFixtureProjects) {
 		test.Error(problem)
 	}
 }
@@ -365,12 +556,13 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
         },
     ],
 }`
-	problems := strings.Join(checkCompilerFixturesOverride(root, []byte(settings)), "\n")
+	rootProject := compilerFixtureProject{settings: "Cohere.jsonc", tsconfig: "tsconfig.json"}
+	problems := strings.Join(checkCompilerFixturesOverride(root, rootProject, []byte(settings)), "\n")
 	for _, want := range []string{
-		"internal/conformance/testdata/** isn't a directory compilerFixtureDirectories lists",
-		"internal/*/testdata/** isn't a directory compilerFixtureDirectories lists",
-		"internal/conformance/testdata/program.a falls under the compiler fixtures override",
-		"internal/load/testdata is listed but the override doesn't name it",
+		"internal/conformance/testdata/** in Cohere.jsonc isn't a directory compilerFixtureDirectories lists",
+		"internal/*/testdata/** in Cohere.jsonc isn't a directory compilerFixtureDirectories lists",
+		"internal/conformance/testdata/program.a falls under Cohere.jsonc's compiler fixtures override",
+		"internal/load/testdata is listed but Cohere.jsonc's override doesn't name it",
 		"no-self-compare isn't a style rule",
 		"adamic/no-unchecked-cast isn't a style rule",
 		"nexus/correctness-no-caller-data-mutation isn't a style rule",
@@ -388,8 +580,73 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 		}
 	}
 	unreasoned := strings.Replace(settings, compilerFixturesReason, "these files are fixtures.", 1)
-	unreasonedProblems := strings.Join(checkCompilerFixturesOverride(root, []byte(unreasoned)), "\n")
+	unreasonedProblems := strings.Join(checkCompilerFixturesOverride(root, rootProject, []byte(unreasoned)), "\n")
 	if !strings.Contains(unreasonedProblems, "0 overrides give the compiler fixtures' reason") {
 		test.Errorf("an override without the ruling's reason went unreported:\n%s", unreasonedProblems)
+	}
+}
+
+// TestCohereCompilerFixturesProjectsCheckCanFail plants a nested project whose settings write the fence relative to
+// the root rather than to their own directory, a project whose tsconfig puts no file of a fenced directory in its
+// program, and a tsconfig no listed project is that puts a fixture in its program, and requires each to be reported,
+// while the nested project's fence written relative to its own directory isn't.
+func TestCohereCompilerFixturesProjectsCheckCanFail(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	files := map[string]string{
+		"internal/load/testdata/loaded.a":        "console.log(1);\n",
+		"internal/oracle/testdata/judged.a":      "console.log(2);\n",
+		"internal/oracle/testdata/hosted.a":      "console.log(3);\n",
+		"internal/oracle/testdata/notes.md":      "not a program\n",
+		"tsconfig.json":                          `{"sourceExtensions": [".a"], "include": ["internal/oracle/testdata"]}`,
+		"internal/host/tsconfig.json":            `{"sourceExtensions": [".a"], "files": ["../oracle/testdata/hosted.a"]}`,
+		"internal/stray/tsconfig.json":           `{"sourceExtensions": [".a"], "files": ["../load/testdata/loaded.a"]}`,
+		"internal/unparsed/tsconfig.json":        `{"files": [`,
+		"internal/elsewhere/tsconfig.json":       `{"sourceExtensions": [".a"]}`,
+		"internal/elsewhere/own.a":               "console.log(4);\n",
+		"internal/oracle/testdata/deep/inner.ts": "export {};\n",
+	}
+	for name, content := range files {
+		file := filepath.Join(root, filepath.FromSlash(name))
+		if mkdirError := os.MkdirAll(filepath.Dir(file), 0o755); mkdirError != nil {
+			test.Fatal(mkdirError)
+		}
+		if writeError := os.WriteFile(file, []byte(content), 0o600); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	projects := []compilerFixtureProject{
+		{settings: "Cohere.jsonc", tsconfig: "tsconfig.json"},
+		{settings: "internal/host/Cohere.jsonc", tsconfig: "internal/host/tsconfig.json"},
+	}
+	problems := strings.Join(checkFixtureProjects(root, projects), "\n")
+	for _, want := range []string{
+		"tsconfig.json puts no file of internal/load/testdata in its program",
+		"internal/host/tsconfig.json puts no file of internal/load/testdata in its program",
+		"internal/stray/tsconfig.json puts internal/load/testdata/loaded.a in its program, and no settings file",
+	} {
+		if !strings.Contains(problems, want) {
+			test.Errorf("a project the fence misses went unreported: want %q in:\n%s", want, problems)
+		}
+	}
+	for _, sound := range []string{"of internal/oracle/testdata", "internal/elsewhere", "internal/unparsed"} {
+		if strings.Contains(problems, sound) {
+			test.Errorf("a sound project, or %s, was reported:\n%s", sound, problems)
+		}
+	}
+
+	reason, marshalError := json.Marshal(compilerFixturesReason + " " + compilerFixturesChoice + ".")
+	if marshalError != nil {
+		test.Fatal(marshalError)
+	}
+	nested := `{"overrides": [{"files": ["../load/testdata/**", "internal/oracle/testdata/**"], "reason": ` +
+		string(reason) + `, "rules": {"prefer-template": "off"}}]}`
+	nestedProblems := strings.Join(checkCompilerFixturesOverride(root, projects[1], []byte(nested)), "\n")
+	if !strings.Contains(nestedProblems, "internal/oracle/testdata/** in internal/host/Cohere.jsonc isn't a directory "+
+		"compilerFixtureDirectories lists, written as <directory>/** relative to internal/host") {
+		test.Errorf("a nested fence written relative to the root went unreported:\n%s", nestedProblems)
+	}
+	if strings.Contains(nestedProblems, "../load/testdata/** in") || strings.Contains(nestedProblems, "falls under") {
+		test.Errorf("a nested fence written relative to its own directory was reported:\n%s", nestedProblems)
 	}
 }

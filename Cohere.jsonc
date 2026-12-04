@@ -74,8 +74,8 @@
     ],
     "overrides": [
         {
-            "files": ["internal/load/testdata/**", "internal/lower/testdata/**", "internal/oracle/testdata/**"],
-            "reason": "Compiler fixtures, the programs the oracle, lower and load tests compile and hold to Node or to a refusal: these files exist so the compiler meets one construct each, and style rewrites would quietly stop the test covering it. Kirk chose this over a comment on each line, because a thousand ignore lines would move the line numbers and bytes those tests pin (Kirk's ruling, Dec 3, #h2c34ad). Off here are only the rules cohere's metadata calls style, an upstream meta.type of suggestion or layout or a house consistency-* rule, each named below; types, formatting, every problem and correctness-* rule and every adamic/* rule still run on these files. cloud/cohere_fixtures_test.go holds the block to these three directories and to style rules.",
+            "files": ["internal/load/testdata/**", "internal/oracle/testdata/**"],
+            "reason": "Compiler fixtures, the programs the oracle and load tests compile and hold to Node or to a refusal: these files exist so the compiler meets one construct each, and style rewrites would quietly stop the test covering it. Kirk chose this over a comment on each line, because a thousand ignore lines would move the line numbers and bytes those tests pin (Kirk's ruling, Dec 3, #h2c34ad). Off here are only the rules cohere's metadata calls style, an upstream meta.type of suggestion or layout or a house consistency-* rule, each named below; types, formatting, every problem and correctness-* rule and every adamic/* rule still run on these files. This file fences the fixtures the root tsconfig.json puts in its program; the ones that need Node's types are the node project's (internal/load/projects/node), whose run reads its own Cohere.jsonc, which carries the same two blocks. internal/lower/testdata is in no project's program, so cohere lints none of it and a block naming it would reach no file. cloud/cohere_fixtures_test.go holds the block to these two directories and to style rules.",
             "rules": {
                 "@typescript-eslint/array-type": "off",
                 "@typescript-eslint/consistent-generic-constructors": "off",
@@ -139,8 +139,8 @@
             },
         },
         {
-            "files": ["internal/load/testdata/**", "internal/lower/testdata/**", "internal/oracle/testdata/**"],
-            "reason": "Compiler fixtures, the same three directories, with nexus/import-require-node-namespace off by purpose rather than by the style metadata, which gives it the import category: how a program names a Node module is a construct the lowering meets, so rewriting a fixture's import changes what it tests (Adamic's ruling, Dec 3, #h2c34ad). cloud/cohere_fixtures_test.go holds it as the one rule off on these files outside the style list.",
+            "files": ["internal/load/testdata/**", "internal/oracle/testdata/**"],
+            "reason": "Compiler fixtures, the same two directories, with nexus/import-require-node-namespace off by purpose rather than by the style metadata, which gives it the import category: how a program names a Node module is a construct the lowering meets, so rewriting a fixture's import changes what it tests (Adamic's ruling, Dec 3, #h2c34ad). cloud/cohere_fixtures_test.go holds it as the one rule off on these files outside the style list.",
             "rules": {
                 "nexus/import-require-node-namespace": "off",
             },
