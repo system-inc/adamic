@@ -21,7 +21,7 @@ import (
 // determinismMutation is the probe's planted nondeterminism: methodList's sort dropped, so a class's dispatch map
 // follows map order.
 var determinismMutation = buildcache.Mutation{
-	File:   "internal/lower/class.go",
+	File:   "internal/lower/instance.go",
 	Before: "\tsort.Strings(names)\n",
 	After:  "\t_ = sort.Strings\n",
 }

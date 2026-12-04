@@ -131,7 +131,7 @@ func TestGeneratorMethodBothWays(test *testing.T) {
 
 // (f) A class method overloaded around a generator implementation: tsc refuses `*` on an overload
 // signature (TS1222), so only the implementation carries it, and the class writes each overload's
-// signature into the implementation's function first (class.go). The gate reads the implementation
+// signature into the implementation's function first (lowering_class.go). The gate reads the implementation
 // from the first overload, so the method, stepped or dropped, stops in generatorForm's words, never
 // as an overload's ordinary signature. Mutant: signature's overload check (generatorImplementation)
 // taken out; the first overload is written as an ordinary method and stops in other words, and this

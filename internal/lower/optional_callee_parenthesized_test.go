@@ -20,7 +20,7 @@ import (
 // present and a call put back to missing, so the program type-checks as Seats' does. Each must stop: refused at
 // compile time, or at exit 70 with nothing printed on the JavaScript backend and natively under the
 // sanitizers, where Node throws. Mutants: optionalCallee taking the callee through its parentheses, as main
-// did, and the string, map and join rows print undefined; class.go's stop dropped, and the class method row
+// did, and the string, map and join rows print undefined; lowering_class.go's stop dropped, and the class method row
 // prints undefined. The RegExp row stops at main's own NotYet for an optional RegExp call either way. The
 // spread and continuing rows (J-g1zw2ta) are a library method whose call optionalIntrinsic once declined
 // before reaching its stop: mutant, the spread and continuing returns moved back above the stop, and push,

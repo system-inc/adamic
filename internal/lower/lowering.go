@@ -523,10 +523,10 @@ type lowering struct {
 	closures      []int
 
 	// classes maps each module class's symbol to its declaration, and instances each instantiation
-	// already lowered (class.go).
+	// already lowered (lowering_class.go).
 	// omittedOptionals names every optional property some producer leaves out, by name: a contextually
 	// typed object literal, or any type a decodeJson schema reaches. That object has no slot for it, and
-	// a view of it through any type naming the field reaches the same object (class.go's
+	// a view of it through any type naming the field reaches the same object (lowering_class.go's
 	// absentOptionalWrite).
 	omittedOptionals map[string]bool
 	// A concrete class layout can omit a merged field whose type has no storage, or whose slot could

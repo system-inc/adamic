@@ -219,7 +219,7 @@ func TestDestructuredMethodsCannotLoadOwnSlots(test *testing.T) {
 // A generic class instance seen through its iterator protocol at a wider union argument, Sequence<number>
 // held as Sequence<number | undefined>, is refused for its nominal ancestry before iteration is lowered:
 // generic arguments are kept as declared, never loosened to a union. It's the only test that fails when
-// class.go's generic-argument identity loosens for union targets (the test audit's D04, #p7jmj7a), so it
+// lowering_class.go's generic-argument identity loosens for union targets (the test audit's D04, #p7jmj7a), so it
 // stays under the name of what it guards.
 func TestGenericIteratorViewAtAWiderUnionArgumentIsRefusedForNominalAncestry(test *testing.T) {
 	test.Parallel()

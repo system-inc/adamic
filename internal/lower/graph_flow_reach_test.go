@@ -394,8 +394,8 @@ console.log(String(run(first)) + ' ' + String(run(second)) + ' ' + String(a.next
 // though the callee writes a graph pointer into it. Lowering must stop before that plan is asked, and invariance
 // does: its walk of the mutable field n through the flipped parameter refuses the view of wide as narrow
 // (J-8aa38vp, at 8:47). #avybwv1's stop on writing a possibly absent optional own field can't fire here, since it
-// judges only an optional field (class.go's absentOptionalFieldWrite) and Holder's n isn't one, so the pin names
-// invariance alone: if it ever stops holding, this says so instead of passing on another stop (Lower's should).
+// judges only an optional field (lowering_class.go's absentOptionalFieldWrite) and Holder's n isn't one, so the pin
+// names invariance alone: if it ever stops holding, this says so instead of passing on another stop (Lower's should).
 func TestGraphFlowWiderTargetParameterStops(test *testing.T) {
 	test.Parallel()
 	// invarianceWords end wideningRefusal's words for the field: Holder's n can be written a Node where the

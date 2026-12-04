@@ -102,7 +102,7 @@ func (lowering *lowering) implementationSignature(index int, declaration *ast.No
 	}
 	if implementation := generatorImplementation(declaration); implementation != nil {
 		// A class writes each overload's signature into its implementation's function before the
-		// implementation's own (class.go), so the gate reads the implementation from the first one,
+		// implementation's own (lowering_class.go), so the gate reads the implementation from the first one,
 		// before an overload could write it as an ordinary function's.
 		return lowering.generatorNotYet(implementation, generatorForm(implementation))
 	}

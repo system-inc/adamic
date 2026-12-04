@@ -24,8 +24,8 @@ import (
 // cycle, so an expanding edge whose two ends are in one strongly connected component (a self-loop
 // included) is a generic that grows without end, and the first one in source order is the stop. It's
 // refused, not NotYet: generics compile by monomorphization, one copy per instantiation, and docs/0.1.md
-// refuses a generic that would instantiate itself without bound, the rule class.go and lowering_generic.go already
-// keep for classes and functions in the same words, which this keeps for every program generic.
+// refuses a generic that would instantiate itself without bound, the rule lowering_class.go and lowering_generic.go
+// already keep for classes and functions in the same words, which this keeps for every program generic.
 //
 // It reads only syntax and asks the checker only for symbols, never for a type, so it instantiates
 // nothing itself. That's why it ends: the graph is as large as the program's type parameters, however

@@ -742,7 +742,7 @@ func (lowering *lowering) finishClassCalls() {
 	}
 }
 
-// walkInheritance notes every class a class in modules extends, which class.go reads as hasDescendants.
+// walkInheritance notes every class a class in modules extends, which lowering_class.go reads as hasDescendants.
 // noteInheritance runs it, or takes a copy where a latent census run already walked it over the same checker
 // and program (inheritance_cache.go, #hjspb3b).
 func (lowering *lowering) walkInheritance(modules []*ast.SourceFile) {

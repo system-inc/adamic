@@ -17,7 +17,7 @@ FactoryReadPlan(summary FactoryCompletion, field string) FieldReadPlan
 
 Integration points: functions.go asks at a concrete factory body/return; cast.go
 asks before admitting a base-result cast; object.go asks while forming a Property
-read. class.go writes publish readiness after their RHS. The bounded analyzer supplies source proofs in its focused tests. Production
+read. lowering_class.go writes publish readiness after their RHS. The bounded analyzer supplies source proofs in its focused tests. Production
 currently keeps declared-T checks rather than erasing them from those summaries;
 no production check-erasure optimization has acceptance credit.
 
@@ -113,7 +113,7 @@ Array Object.keys lists present indices ascending, followed by extra string fiel
 in first-write order. Array JSON.stringify ignores extra fields. length counts
 only elements; metadata never changes array identity, element count or serialization.
 
-object.go handles named reads and array construction; class.go handles metadata
+object.go handles named reads and array construction; lowering_class.go handles metadata
 writes. Built IR uses ArrayLiteral{Element, Elements, Metadata []Field} with absent
 fixed extras and unchanged ir.Array identity. ObjectLiteral fields carry Absent and
 Uninitialized. Native construction.c allocates the metadata inline in the array's

@@ -95,7 +95,7 @@ Virtual return allocation currently uses the heap calling convention. Region esc
 
 ## Integration files
 
-Files outside the original new lowering/native files and `internal/lower/class.go`, across the initial unit and continuation:
+Files outside the original new lowering/native files and `internal/lower/lowering_class.go`, across the initial unit and continuation:
 
 | File                                                       | Reason                                                                       |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |

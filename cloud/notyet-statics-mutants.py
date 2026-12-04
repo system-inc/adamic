@@ -9,7 +9,7 @@ import tempfile
 root = Path(__file__).resolve().parent.parent
 logs = Path('/tmp/notyet-statics-mutants')
 logs.mkdir(exist_ok=True)
-class_path = root / 'internal/lower/class.go'
+class_path = root / 'internal/lower/lowering_class.go'
 static_path = root / 'internal/lower/lowering_class_static.go'
 expression_path = root / 'internal/lower/expression.go'
 class_source = class_path.read_text()

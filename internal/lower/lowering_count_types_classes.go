@@ -450,8 +450,8 @@ func countTypeFresh(proven *checker.Type) bool {
 }
 
 // assignableRelationKey is the key the checker's assignable relation caches a pair under, its own, pulled from its
-// package as class.go pulls isTypeIdenticalTo. A pair whose comparison spent its budget is cached under it marked as
-// overflowed (relater.go's checkTypeRelatedToEx) (#mh5kdde).
+// package as lowering_class.go pulls isTypeIdenticalTo. A pair whose comparison spent its budget is cached under it
+// marked as overflowed (relater.go's checkTypeRelatedToEx) (#mh5kdde).
 //
 // Unsafe: this declaration is getRelationKey's own signature in the checker go.work pins, which only reads the two
 // types to build their key.

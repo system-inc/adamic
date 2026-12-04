@@ -155,7 +155,7 @@ func (finder *cycleFinder) allocationPlain(proven *checker.Type) bool {
 		proven.ObjectFlags()&checker.ObjectFlagsReverseMapped != 0 {
 		return false
 	}
-	// The checker's own isGenericObjectType (class.go's allocationGeneric).
+	// The checker's own isGenericObjectType (lowering_class.go's allocationGeneric).
 	if allocationGeneric(finder.lowering.checker, proven) {
 		return false
 	}

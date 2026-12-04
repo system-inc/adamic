@@ -85,7 +85,7 @@ Each mutation changed real lowering or runtime code, was run, then restored. The
 
 ## Files outside the original territory
 
-The original territory is new files under internal/lower and internal/native, plus internal/lower/class.go. Additional files:
+The original territory is new files under internal/lower and internal/native, plus internal/lower/lowering_class.go. Additional files:
 
 | File                                                | Why                                                                       |
 | --------------------------------------------------- | ------------------------------------------------------------------------- |

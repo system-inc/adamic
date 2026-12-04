@@ -94,7 +94,7 @@ console.log(String(accessor.area));
 // A toString or valueOf field a base class declares is an own field of every subclass's object, which
 // Node reads before any method (Lower's should on #09dvwny), so a subclass's arm stops as its base's
 // does, never calling an inherited method or answering "[object Object]". It holds because a subclass's
-// Fields begin with its base's (class.go's instantiate). A field stops only where the hint's order reaches
+// Fields begin with its base's (lowering_class.go's instantiate). A field stops only where the hint's order reaches
 // it (#1rxjj3m, Language's p18): under String's hint Base's and Derived's toString field stops, while
 // Valued answers "[object Object]" and Below calls its method, as Node does, never reading the valueOf
 // field; under addition's default hint the valueOf field is read first, so all four stop. Mutant:

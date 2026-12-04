@@ -26,7 +26,7 @@ var instanceTableWriters = map[string]string{
 // door test). The test reads this package's source: a function that writes to an instance table by key
 // calls brandedRequest before its first read or write of one, or is named in instanceTableWriters with
 // why it lowers no body. A third door, a generic method if one is ever admitted, then can't skip the
-// judgment by writing a table of its own. Mutant: class.go's brandedRequest call removed, and instantiate
+// judgment by writing a table of its own. Mutant: lowering_class.go's brandedRequest call removed, and instantiate
 // is named here.
 func TestBrandedRequestHoldsEveryInstanceDoor(test *testing.T) {
 	test.Parallel()

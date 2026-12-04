@@ -87,7 +87,7 @@ feature sets have witnesses: TestRuntimeSetsAreEachUsed lowers those separately.
 - **G**: GoBuild input name `go build ./cmd/adamic adamic`; dependency files and
   module pins from go list, reproducible flags, resolved build settings, Go/C
   tool reports. The mutant additionally keys its exact before/after replacement
-  of the sort in internal/lower/class.go. The Go build compiles the compiler;
+  of the sort in internal/lower/instance.go. The Go build compiles the compiler;
   its harness need not import it. GoBuild already uses a lean recipe on this main.
 - **S**: ordinary Product; Files are compilerinputs.Lowering() plus
   `internal/oracle/testdata/moves/accepted/objects.a`; toolchain is Go version,

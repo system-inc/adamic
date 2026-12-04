@@ -118,11 +118,11 @@ var viewReceiverCallers = []struct {
 		"write: a logical assignment's keyed SetProperty",
 	},
 	{
-		"class.go fieldStore viewWriteReceiverTypeId",
+		"lowering_class.go fieldStore viewWriteReceiverTypeId",
 		1,
 		"write: a property assignment's SetProperty, and each arm of a computed one's",
 	},
-	{"class.go updateProperty viewWriteReceiverTypeId", 1, "write: a compound assignment's SetProperty"},
+	{"lowering_class.go updateProperty viewWriteReceiverTypeId", 1, "write: a compound assignment's SetProperty"},
 	{"lowering_assignments.go increment viewWriteReceiverTypeId", 1, "write: an increment's SetProperty"},
 }
 

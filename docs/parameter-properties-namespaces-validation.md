@@ -120,7 +120,7 @@ unchanged. These are the four new rows:
 | internal/load/load_test.go                   | Remove the obsolete syntax-option rejection; enum lowering stays refused.                                                 |
 | tsconfig.json                                | Match the loader option.                                                                                                  |
 | oracle/node.mjs                              | Use independent Node transform mode for parameter properties and namespaces.                                              |
-| internal/lower/class.go                      | Recognize parameter properties as fields in layout lookup and constructor this checks.                                    |
+| internal/lower/lowering_class.go             | Recognize parameter properties as fields in layout lookup and constructor this checks.                                    |
 | internal/lower/lowering_class_inheritance.go | Include parameter fields in overrides/layout and place derived resets/stores around super.                                |
 | internal/lower/lowering_functions.go         | Bind the lexical parameter symbol, check defaults and emit base stores after defaults.                                    |
 | internal/lower/lower.go                      | Run namespace initialization preflight.                                                                                   |

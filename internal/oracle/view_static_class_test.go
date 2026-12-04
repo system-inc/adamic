@@ -87,7 +87,7 @@ var viewStaticClassStops = []viewStaticClassStop{
 	// The value is evaluated before the guard on both backends, as native's writeProperty orders it.
 	{name: "write_value_order.ts", stdout: "before\nvalue\n", stderr: viewStaticClassWrite},
 	{name: "logical.ts", stdout: "before\nvalue\n", stderr: viewStaticClassWrite},
-	// Each lowers to a SetProperty (class.go's compound assignment, assignments.go's increment).
+	// Each lowers to a SetProperty (lowering_class.go's compound assignment, assignments.go's increment).
 	{name: "compound.ts", stdout: "before\n", stderr: viewStaticClassWrite},
 	{name: "increment.ts", stdout: "before\n", stderr: viewStaticClassWrite},
 }
