@@ -1852,7 +1852,23 @@ func recordUnion(root, cache, nameKey, name string, set readSet, placing func(ke
 				continue
 			}
 			if back := readsBackTo(cache, entry.Path, nameKey); back != "" {
-				return fmt.Errorf("it reads product %s, %s", entry.Path[:min(12, len(entry.Path))], back)
+				// The older sets that close the ring are given up before this one is recorded (retireRing), never
+				// the set itself: a lookup would never have chosen them, and the ring refuses as it always did when
+				// they can't be.
+				plan, why := retireRing(cache, entry.Path, nameKey)
+				if why == "" {
+					if err := applyRetirements(cache, nameKey, plan); err != nil {
+						why = err.Error()
+					}
+				}
+				if why != "" {
+					return fmt.Errorf("it reads product %s, %s; its older sets that close the ring weren't retired: %s", entry.Path[:min(12, len(entry.Path))], back, why)
+				}
+				if back = readsBackTo(cache, entry.Path, nameKey); back != "" {
+					return fmt.Errorf("it reads product %s, %s", entry.Path[:min(12, len(entry.Path))], back)
+				}
+				// What the pass held of the products it looked up, and their components, was read with the ring in it.
+				known = freshMemo(nameKey)
 			}
 		}
 		reachBackChecked(nameKey)
