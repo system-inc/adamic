@@ -56,7 +56,7 @@ func main() {
 	if os.Getenv("LATENT_ASSERT_NO_OUTPUT") == "" {
 		panic("entry census requires LATENT_ASSERT_NO_OUTPUT")
 	}
-	output, failure := lower.LowerWithOptions(context.Background(), program, lower.Options{ModuleFormat: moduleformat.Resolve(lower.ModuleFormatCommonJSBundle, lower.ModuleFormatEcmaScript), ProgramRegion: os.Getenv("ADAMIC_PROGRAM_REGION") == "1", OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1"})
+	output, failure := lower.LowerWithOptions(context.Background(), program, lower.Options{ModuleFormat: moduleformat.Resolve(lower.ModuleFormatCommonJsBundle, lower.ModuleFormatEcmaScript), ProgramRegion: os.Getenv("ADAMIC_PROGRAM_REGION") == "1", OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1"})
 	if output != nil || failure == nil || failure.Error() != "latent census: measurement only; no IR output" {
 		panic("measurement returned usable IR")
 	}

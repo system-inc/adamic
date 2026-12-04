@@ -28,6 +28,7 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 	inputs.Files = append(inputs.Files,
 		"stage3/census/scan-all/products_test.go",
 		"stage3/census/scan-all/make_overlay.py",
+		"stage3/census/latent/declared.py",
 		"stage3/census/scan-all/main.go.txt",
 		"stage3/census/scan-all/scout.go.txt",
 		"stage3/census/scan-all/production.go.txt",

@@ -8,11 +8,8 @@ import (
 
 func TestLatentRelationOverflowHooksAndProductionWording(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/lower.go
-	main, readMainLowerError := readMainLower("lower.go")
-	if readMainLowerError != nil {
-		test.Fatal(readMainLowerError)
-	}
+	// Reads: internal/lower/*.go
+	main := readMainLowerDeclaring(test, "lowering", "relationOverflowStop")
 	helper, readError := os.ReadFile("../relation_overflow.go.txt")
 	if readError != nil {
 		test.Fatal(readError)

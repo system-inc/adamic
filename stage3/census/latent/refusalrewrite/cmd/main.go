@@ -8,7 +8,7 @@ import (
 )
 
 func main() {
-	input := flag.String("input", "", "compiler refusals.go")
+	input := flag.String("input", "", "the internal/lower file that declares lowering.refuse")
 	output := flag.String("output", "", "scratch overlay output")
 	flag.Parse()
 	source, runError := os.ReadFile(*input)

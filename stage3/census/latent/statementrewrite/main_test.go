@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/stage3/census/latent/declared"
 )
 
 func TestMissingStatementFailsWithMethodName(test *testing.T) {
@@ -141,12 +142,16 @@ func TestStatementRewriteRefusesOtherSignatures(test *testing.T) {
 // not at the next meter run.
 func TestStatementRewriteReadsMainStatements(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/lowering_statements.go
-	input, absolutePathError := filepath.Abs("../../../../internal/lower/statements.go")
+	// Reads: internal/lower/*.go
+	lower, absolutePathError := filepath.Abs("../../../../internal/lower")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	output, log, rewrittenFileError := rewrittenFile(test, input, filepath.Join(test.TempDir(), "statements.go"))
+	input, findError := declared.Method(lower, "lowering", "statement")
+	if findError != nil {
+		test.Fatal(findError)
+	}
+	output, log, rewrittenFileError := rewrittenFile(test, input, filepath.Join(test.TempDir(), filepath.Base(input)))
 	if rewrittenFileError != nil || !strings.Contains(output, "func (lowering *lowering) latentStatementRaw(") {
 		test.Fatalf("main's lowering.statement doesn't rewrite: %v %s", rewrittenFileError, log)
 	}

@@ -29,11 +29,17 @@ done
 python3 - "$repo" "$SCAN_ALL_SCRATCH" <<'PYTHON'
 import os, pathlib, shutil, subprocess, sys, tempfile
 repo, scratch = map(pathlib.Path, sys.argv[1:])
+sys.path.insert(0, str(repo/'stage3/census/latent'))
+from declared import Package
 name = 'TestScanAllMainAnchorsMatchExactly'
 lower_anchor = 'lowering.refuse(module)'
 refusal_anchor = 'contracts = func(node *ast.Node) bool {'
 signature = 'func (lowering *lowering) refuse(module *ast.SourceFile) error {'
-files = ['internal/lower/lower.go', 'internal/lower/refusals.go',
+# The files that declare Lower and lowering.refuse, wherever internal/lower keeps them, as make_overlay.py finds them.
+package = Package(repo, 'internal/lower')
+lower_file = package.path(package.declaring('func Lower('))
+refusal_file = package.path(package.declaring(signature))
+files = [lower_file, refusal_file, 'stage3/census/latent/declared.py',
          'stage3/census/scan-all/make_overlay.py', 'stage3/census/scan-all/scan_all_test.go']
 real_go = shutil.which('go')
 with tempfile.TemporaryDirectory(prefix='scan-all-anchor-copies-', dir=scratch) as temporary:
@@ -55,8 +61,8 @@ with tempfile.TemporaryDirectory(prefix='scan-all-anchor-copies-', dir=scratch) 
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(repo/filename, target)
         (root/'go.mod').write_text('module scanall-anchor-proof\n\ngo 1.27\n')
-        lower = root/'internal/lower/lower.go'
-        refusal = root/'internal/lower/refusals.go'
+        lower = root/lower_file
+        refusal = root/refusal_file
         if case == 'lower-removed':
             lower.write_text(lower.read_text().replace(lower_anchor, 'lowering.removedAnchor(module)', 1))
         elif case == 'lower-duplicated':

@@ -4,223 +4,259 @@ package overlaytext
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/stage3/census/latent/declared"
 )
 
-// overlayAnchor is one string make_overlay.py finds in an internal/lower file before it edits there. once is its
-// `.count(...) == 1` assert; without it, the script's `in` assert, `.index(...)` or bare `.replace(...)` needs the
-// anchor at least once, since a replace that finds nothing drops its hook without a word.
+// mainLower is main's own internal/lower, from this package's directory.
+const mainLower = "../../../../internal/lower"
+
+// overlayAnchor is one edit make_overlay.py makes inside a declaration of internal/lower, which it finds by its
+// header in whichever file declares it (declared.py). anchor is the text it edits there, which its replace_once needs
+// exactly once; once is false where the script needs it at least once, its .index cut. An empty anchor is an edit
+// of the header itself.
 type overlayAnchor struct {
-	file   string
-	anchor string
-	once   bool
-	lines  string
+	declaration string
+	anchor      string
+	once        bool
 }
 
-// overlayAnchors mirrors make_overlay.py's own anchors on internal/lower, in its order, by its line numbers; an edit
-// there is an edit here. refusals.go, statements.go and latent_state.go are left out: refusalrewrite, statementrewrite
-// and statecopy each test theirs. The anchors from line 118 on are counted on the script's output, which its earlier
-// inserts never add to, so main's own count is the output's.
+// overlayAnchors mirrors make_overlay.py's own edits on internal/lower, in its order; an edit there is an edit here.
+// The statement and refusal rewrites and the lowering struct's copier are left out: statementrewrite, refusalrewrite
+// and statecopy each test theirs.
 var overlayAnchors = []overlayAnchor{
-	{"lower.go", "\tfiles := program.Files()", false, "19"},
-	{"lower.go", "type lowering struct {", false, "22"},
+	{"func lowerTarget(", "\tfiles := program.Files()", false},
+	{"func lowerChecked(", "", true},
+	{"func lowerCheckedWithCycleTypes(", "", true},
+	{"func lowerWithElementKey(", "", true},
+	{"type lowering struct {", "", true},
+	{"func (lowering *lowering) entriesProgramHasRecords() bool {", "", true},
+	{"func (lowering *lowering) entriesRecordLiteral(literal *ast.Node) bool {", "", true},
 	{
-		"expression.go",
 		"func (lowering *lowering) callFunction(call *ast.CallExpression, function int) (ir.Expression, error) {",
-		false,
-		"70-72",
-	},
-	{
-		"expression.go",
-		"func (lowering *lowering) functionValue(node *ast.Node, target int) (ir.Expression, error) {",
-		false,
-		"73-75",
-	},
-	{
-		"functions.go",
-		"lowering.signed[index] = signed{this: this, defaults: defaults, patterns: patterns}",
-		false,
-		"78-80",
-	},
-	{
-		"functions.go",
-		"func (lowering *lowering) lowerFunction(index int, declaration *ast.Node, this int) error {",
-		false,
-		"82-86",
-	},
-	{
-		"generic.go",
-		"func (lowering *lowering) instantiateFunctionSignature(\n\tcall *ast.Node,\n\tdeclaration *ast.Node,\n\tresolved *checker.Signature,\n) (int, error) {",
+		"",
 		true,
-		"138-140",
 	},
-	{"generic.go", "\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)", true, "145-147"},
+	{"func (lowering *lowering) functionValue(node *ast.Node, target int) (ir.Expression, error) {", "", true},
 	{
-		"generic.go",
+		"func (lowering *lowering) arraySort(node *ast.Node, array ir.Expression, element ir.Type) " +
+			"(ir.Expression, bool, error) {",
+		"\n\tdeclared := lowering.result.Functions[function]\n",
+		true,
+	},
+	{
+		"func (lowering *lowering) implementationSignature(",
+		"lowering.signed[index] = signed{this: this, defaults: defaults, patterns: patterns}",
+		true,
+	},
+	{"func (lowering *lowering) lowerFunction(index int, declaration *ast.Node, this int) error {", "", true},
+	{
+		"func (lowering *lowering) instantiateFunctionSignature(",
+		"func (lowering *lowering) instantiateFunctionSignature(\n\tcall *ast.Node,\n\tdeclaration *ast.Node,\n" +
+			"\tresolved *checker.Signature,\n) (int, error) {",
+		true,
+	},
+	{
+		"func (lowering *lowering) instantiateFunctionSignature(",
+		"\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)",
+		true,
+	},
+	{
+		"func (lowering *lowering) instantiateFunctionSignature(",
 		"if lowerFunctionError := lowering.lowerFunction(index, declaration, -1); lowerFunctionError != nil {",
 		true,
-		"89-90",
 	},
-	{"locals.go", "local, isLocal := lowering.locals[symbol]", true, "99-100"},
-	{"locals.go", "func (lowering *lowering) declareLocal(name *ast.Node) (int, error) {", true, "129, 135"},
-	{
-		"expression.go",
-		"func (lowering *lowering) expression(node *ast.Node) (ir.Expression, error) {",
-		true,
-		"130, 135",
-	},
-	{"functions.go", "\tpending := lowering.signed[index]", true, "148-149"},
+	{"func (lowering *lowering) localOf(", "local, isLocal := lowering.locals[symbol]", true},
+	{"func (lowering *lowering) declareLocal(name *ast.Node) (int, error) {", "", true},
+	{"func (lowering *lowering) expression(node *ast.Node) (ir.Expression, error) {", "", true},
+	{"func (lowering *lowering) lowerImplementation(", "\tpending := lowering.signed[index]", true},
 }
 
-// overlayAnchorGaps is every make_overlay.py text edit the internal/lower files read reach would miss, in the
-// script's order. read takes a file name within internal/lower.
-func overlayAnchorGaps(read func(file string) (string, error)) []string {
-	gaps := []string{}
-	sources := map[string]string{}
-	source := func(file string) (string, bool) {
-		if text, ok := sources[file]; ok {
-			return text, true
+// declarationText is the text of the one declaration header opens across files, as declared.py reads it: from the
+// line header starts to the first brace alone at a line's start after it, or the header's own line when it closes
+// there. found counts the lines header starts across every file.
+func declarationText(files map[string]string, header string) (text string, found int) {
+	pattern := regexp.MustCompile("(?m)^" + regexp.QuoteMeta(header))
+	for _, file := range slices.Sorted(maps.Keys(files)) {
+		source := files[file]
+		for _, start := range pattern.FindAllStringIndex(source, -1) {
+			found++
+			rest := source[start[0]:]
+			line, _, _ := strings.Cut(rest, "\n")
+			if strings.HasSuffix(strings.TrimSpace(line), "}") && strings.Count(line, "{") == strings.Count(line, "}") {
+				text = line
+				continue
+			}
+			if end := strings.Index(rest, "\n}"); end >= 0 {
+				text = rest[:end+2]
+			}
 		}
-		text, readError := read(file)
-		if readError != nil {
-			gaps = append(gaps, readError.Error())
-			return "", false
-		}
-		sources[file] = text
-		return text, true
 	}
+	return text, found
+}
+
+// overlayAnchorGaps is every make_overlay.py edit main's internal/lower, as read gives it, would miss, in the
+// script's order. read gives each non-test file of the package by name.
+func overlayAnchorGaps(read func() (map[string]string, error)) []string {
+	files, readError := read()
+	if readError != nil {
+		return []string{readError.Error()}
+	}
+	gaps := []string{}
 	for _, overlayAnchor := range overlayAnchors {
-		text, ok := source(overlayAnchor.file)
-		if !ok {
+		text, found := declarationText(files, overlayAnchor.declaration)
+		if found != 1 {
+			gaps = append(gaps, fmt.Sprintf("%q is declared %d times, want 1", overlayAnchor.declaration, found))
+			continue
+		}
+		if overlayAnchor.anchor == "" {
 			continue
 		}
 		count := strings.Count(text, overlayAnchor.anchor)
 		if overlayAnchor.once && count != 1 {
 			gaps = append(gaps, fmt.Sprintf(
-				"%s %q (make_overlay.py line %s): found %d, want 1",
-				overlayAnchor.file,
+				"%q in %q: found %d, want 1",
 				overlayAnchor.anchor,
-				overlayAnchor.lines,
+				overlayAnchor.declaration,
 				count,
 			))
 		} else if count == 0 {
 			gaps = append(gaps, fmt.Sprintf(
-				"%s %q (make_overlay.py line %s): found 0, want at least 1",
-				overlayAnchor.file,
+				"%q in %q: found 0, want at least 1",
 				overlayAnchor.anchor,
-				overlayAnchor.lines,
+				overlayAnchor.declaration,
 			))
 		}
 	}
-	// Line 20 cuts Lower's body from line 19's anchor to the first lowering struct after it.
-	if text, ok := source("lower.go"); ok {
-		if start := strings.Index(
-			text,
-			"\tfiles := program.Files()",
-		); start >= 0 && !strings.Contains(text[start:], "\n}\n\ntype lowering") {
-			gaps = append(gaps, fmt.Sprintf(
-				"lower.go %q after %q (make_overlay.py line 20): found 0, want at least 1",
-				"\n}\n\ntype lowering",
-				"\tfiles := program.Files()",
-			))
-		}
+	// A package with no signatureReturn has signature renamed and a signatureReturn appended beside it, so one of the
+	// two has to be declared exactly once.
+	declaration := "func (lowering *lowering) signatureReturn(" +
+		"index int, declaration *ast.Node, this int, returns *checker.Type) error {"
+	if _, found := declarationText(files, "func (lowering *lowering) signatureReturn("); found == 0 {
+		declaration = "func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {"
 	}
-	// Lines 120-126: a functions.go with no signatureReturn has signature renamed and a signatureReturn appended, so
-	// line 135 counts the appended one. Either way one declaration has to be there exactly once.
-	if text, ok := source("functions.go"); ok {
-		anchor, lines := "func (lowering *lowering) signatureReturn(index int, declaration *ast.Node, this int, "+
-			"returns *checker.Type) error {", "131, 135"
-		if !strings.Contains(text, "func (lowering *lowering) signatureReturn(") {
-			anchor, lines = "func (lowering *lowering) signature(index int, declaration "+
-				"*ast.Node, this int) error {", "121-122"
-		}
-		if count := strings.Count(text, anchor); count != 1 {
-			gaps = append(
-				gaps,
-				fmt.Sprintf("functions.go %q (make_overlay.py line %s): found %d, want 1", anchor, lines, count),
-			)
-		}
+	if _, found := declarationText(files, declaration); found != 1 {
+		gaps = append(gaps, fmt.Sprintf("%q is declared %d times, want 1", declaration, found))
 	}
 	return gaps
 }
 
-// readMainLower reads a file from main's own internal/lower.
-func readMainLower(file string) (string, error) {
-	text, readError := os.ReadFile(filepath.Join("../../../../internal/lower", file))
-	return string(text), readError
+// readMainLowerFiles reads every non-test file of main's own internal/lower, by name.
+func readMainLowerFiles() (map[string]string, error) {
+	paths, globError := filepath.Glob(filepath.Join(mainLower, "*.go"))
+	if globError != nil {
+		return nil, globError
+	}
+	files := map[string]string{}
+	for _, path := range paths {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		text, readError := os.ReadFile(path)
+		if readError != nil {
+			return nil, readError
+		}
+		files[filepath.Base(path)] = string(text)
+	}
+	return files, nil
 }
 
-// Main's own internal/lower holds every anchor make_overlay.py edits by text, as many times as it asserts.
+// readMainLowerDeclaring reads the file of main's own internal/lower that declares name, a method of receiver, or a
+// plain function when receiver is "".
+func readMainLowerDeclaring(test testing.TB, receiver, name string) string {
+	test.Helper()
+	find := func() (string, error) { return declared.Method(mainLower, receiver, name) }
+	if receiver == "" {
+		find = func() (string, error) { return declared.Function(mainLower, name) }
+	}
+	path, findError := find()
+	if findError != nil {
+		test.Fatal(findError)
+	}
+	text, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	return string(text)
+}
+
+// Main's own internal/lower holds every declaration make_overlay.py edits, and every text it edits in one, as many
+// times as it asserts.
 func TestMakeOverlayTextEditsHoldOnMainLower(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/lower.go
-	// Reads: internal/lower/expression.go
-	// Reads: internal/lower/lowering_functions.go
-	// Reads: internal/lower/lowering_generic.go
-	// Reads: internal/lower/lowering_locals.go
-	if gaps := overlayAnchorGaps(readMainLower); len(gaps) > 0 {
+	// Reads: internal/lower/*.go
+	if gaps := overlayAnchorGaps(readMainLowerFiles); len(gaps) > 0 {
 		test.Fatalf("make_overlay.py's text edits miss main's internal/lower:\n%s", strings.Join(gaps, "\n"))
 	}
 }
 
-// A reshape is named by file, anchor and make_overlay.py line. Mutants on main's own text: functions.go's pending
-// read renamed, signature given a second declaration, and the line-20 cut's lowering struct gone.
+// A reshape is named by its declaration and text. Mutants on main's own text: lowerImplementation's pending read
+// renamed, signature declared a second time, instantiateFunctionSignature's instanceTypes call respelled, and the
+// lowering struct renamed.
 func TestMakeOverlayTextEditsNameAReshape(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/lower.go
-	// Reads: internal/lower/expression.go
-	// Reads: internal/lower/lowering_functions.go
-	// Reads: internal/lower/lowering_generic.go
-	// Reads: internal/lower/lowering_locals.go
+	// Reads: internal/lower/*.go
 	mutants := []struct {
 		name   string
-		file   string
 		old    string
 		new    string
 		wanted []string
 	}{
-		{"pending renamed", "functions.go", "\tpending := lowering.signed[index]", "\tpending := lowering.signed[at]",
+		{"pending renamed", "\tpending := lowering.signed[index]", "\tpending := lowering.signed[at]",
 			[]string{
-				`functions.go "\tpending := lowering.signed[index]" (make_overlay.py line 148-149): found 0, want 1`,
+				`"\tpending := lowering.signed[index]" in "func (lowering *lowering) lowerImplementation(": found 0, want 1`,
 			}},
 		{
 			"signature twice",
-			"functions.go",
 			"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {",
-			"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {\n// func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {",
+			"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {\n\treturn nil\n}\n\n" +
+				"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {",
 			[]string{
-				`functions.go "func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {" (make_overlay.py line 121-122): found 2, want 1`,
+				`"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {" ` +
+					`is declared 2 times, want 1`,
 			},
 		},
 		{
 			"instanceTypes anchor gone",
-			"generic.go",
 			"\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)",
 			"\tconcreteTypes := lowering.instanceTypes(declaration, target, resolvedSignature)",
 			[]string{
-				`generic.go "\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)" (make_overlay.py line 145-147): found 0, want 1`,
+				`"\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)" ` +
+					`in "func (lowering *lowering) instantiateFunctionSignature(": found 0, want 1`,
 			},
 		},
-		{"lowering struct gone", "lower.go", "\ntype lowering struct {", "\ntype lowered struct {",
-			[]string{
-				`lower.go "type lowering struct {" (make_overlay.py line 22): found 0, want at least 1`,
-				`lower.go "\n}\n\ntype lowering" after "\tfiles := program.Files()" (make_overlay.py line 20): found 0, want at least 1`,
-			}},
+		{"lowering struct gone", "\ntype lowering struct {", "\ntype lowered struct {",
+			[]string{`"type lowering struct {" is declared 0 times, want 1`}},
 	}
 	for _, mutant := range mutants {
-		gaps := overlayAnchorGaps(func(file string) (string, error) {
-			text, readMainLowerError := readMainLower(file)
-			if readMainLowerError != nil || file != mutant.file {
-				return text, readMainLowerError
+		gaps := overlayAnchorGaps(func() (map[string]string, error) {
+			files, readError := readMainLowerFiles()
+			if readError != nil {
+				return nil, readError
 			}
-			if !strings.Contains(text, mutant.old) {
-				return "", fmt.Errorf("mutant %s: main's %s no longer holds %q", mutant.name, file, mutant.old)
+			holders := []string{}
+			for name, text := range files {
+				if strings.Contains(text, mutant.old) {
+					holders = append(holders, name)
+				}
 			}
-			return strings.Replace(text, mutant.old, mutant.new, 1), nil
+			if len(holders) != 1 {
+				return nil, fmt.Errorf(
+					"mutant %s: main's internal/lower holds %q in %v, want one file",
+					mutant.name,
+					mutant.old,
+					holders,
+				)
+			}
+			files[holders[0]] = strings.Replace(files[holders[0]], mutant.old, mutant.new, 1)
+			return files, nil
 		})
 		if !slices.Equal(gaps, mutant.wanted) {
 			test.Errorf("mutant %s: gaps = %q, want %q", mutant.name, gaps, mutant.wanted)

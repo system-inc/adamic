@@ -10,8 +10,11 @@ import (
 	"go/types"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/stage3/census/latent/declared"
 )
 
 func TestLatentStatecopySortedMapProgramMembership(test *testing.T) {
@@ -50,7 +53,7 @@ func TestLatentStatecopyCoversEveryLoweringStateField(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	generator := loadedGenerator(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	generator := loadedGenerator(test, root, mainLoweringFile(test, root))
 	done := map[string]bool{}
 	for {
 		progressed := false
@@ -122,6 +125,16 @@ func fieldSource(root, name string) string {
 	return name
 }
 
+// mainLoweringFile is the file of main's internal/lower that declares the lowering struct, wherever it's kept.
+func mainLoweringFile(test testing.TB, root string) string {
+	test.Helper()
+	path, findError := declared.Type(filepath.Join(root, "internal/lower"), "lowering")
+	if findError != nil {
+		test.Fatal(findError)
+	}
+	return path
+}
+
 // loadedGenerator is loadGenerator for a test, which fails the test on a refusal.
 func loadedGenerator(test testing.TB, root, lowerInput string) *generator {
 	test.Helper()
@@ -153,7 +166,7 @@ func TestLatentStatecopySharesSourceIdentities(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	result := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	result := generatedCopier(test, root, mainLoweringFile(test, root))
 	if !strings.Contains(result, "func latentCopy_lowering(") {
 		test.Fatal("no lowering copier was generated")
 	}
@@ -202,7 +215,7 @@ func TestLatentStatecopyNamesEveryPrivateIrField(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	generator := loadedGenerator(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	generator := loadedGenerator(test, root, mainLoweringFile(test, root))
 	declared := map[string]bool{}
 	for _, key := range generator.privateIrFields {
 		declared[key] = true
@@ -212,7 +225,7 @@ func TestLatentStatecopyNamesEveryPrivateIrField(test *testing.T) {
 			test.Errorf("irPrivateFields names %s, which internal/ir no longer declares", key)
 		}
 	}
-	generated := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	generated := generatedCopier(test, root, mainLoweringFile(test, root))
 	for _, want := range []string{
 		"func latentPrivateIRField(",
 		"func latentSharedIRPointer(",
@@ -305,25 +318,39 @@ func TestLatentCarryFactsAuditedFields(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	for _, gap := range carryFactGuardGaps(root, filepath.Join(root, "internal/lower/lower.go")) {
+	for _, gap := range carryFactGuardGaps(root, mainLoweringFile(test, root)) {
 		test.Error(gap)
 	}
 }
 
+// A lowering field no carried fact names keeps the default unit snapshot: with futureMemo added to main's lowering
+// struct, in a copy of the file that declares it, the generator reads the struct with futureMemo and every audited
+// carried fact still has its table entry, its type and its copies.
 func TestLatentCarryFactsIgnoresUncarriedFields(test *testing.T) {
 	test.Parallel()
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	input, readError := os.ReadFile(filepath.Join(root, "internal/lower/lower.go"))
+	loweringFile := mainLoweringFile(test, root)
+	input, readError := os.ReadFile(loweringFile)
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	path := filepath.Join(test.TempDir(), "lower.go")
+	if count := strings.Count(string(input), "type lowering struct {"); count != 1 {
+		test.Fatalf("%s declares the lowering struct %d times as type lowering struct {, want 1", loweringFile, count)
+	}
+	path := filepath.Join(test.TempDir(), filepath.Base(loweringFile))
 	source := strings.Replace(string(input), "type lowering struct {", "type lowering struct {\n futureMemo bool", 1)
 	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
+	}
+	// The added field reaches the generator, so the gaps below are judged on a lowering that holds it.
+	lowering, isLowering := loadedGenerator(test, root, path).types["lowering"].(*ast.StructType)
+	if !isLowering || !slices.ContainsFunc(lowering.Fields.List, func(field *ast.Field) bool {
+		return len(field.Names) == 1 && field.Names[0].Name == "futureMemo"
+	}) {
+		test.Fatal("the generator's lowering struct lacks the added futureMemo field")
 	}
 	if gaps := carryFactGuardGaps(root, path); len(gaps) > 0 {
 		test.Fatalf("an unrelated lowering field must retain the default unit snapshot: %v", gaps)
@@ -369,7 +396,7 @@ func TestLatentSpeculativePrivateIrFields(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	generated, generateError := generate(root, filepath.Join(root, "internal/lower/lower.go"))
+	generated, generateError := generate(root, mainLoweringFile(test, root))
 	if generateError != nil {
 		test.Fatal(generateError)
 	}
@@ -484,7 +511,7 @@ func TestLatentSpeculativeBoundaryPolicyRequiredAtBuild(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	generator := loadedGenerator(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	generator := loadedGenerator(test, root, mainLoweringFile(test, root))
 	policies := map[string]irFieldPolicy{}
 	for key, value := range irSpecFields {
 		policies[key] = value
@@ -504,7 +531,7 @@ func TestLatentSpeculativeEveryIrFieldPolicyIsCurrent(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	generator := loadedGenerator(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	generator := loadedGenerator(test, root, mainLoweringFile(test, root))
 	declared := map[string]bool{}
 	for name, expression := range generator.irTypes {
 		if structure, ok := expression.(*ast.StructType); ok && ast.IsExported(name) {
@@ -522,7 +549,7 @@ func TestLatentSpeculativeEveryIrFieldPolicyIsCurrent(test *testing.T) {
 			test.Errorf("stale speculative field policy %s", key)
 		}
 	}
-	generated := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	generated := generatedCopier(test, root, mainLoweringFile(test, root))
 	for _, want := range []string{
 		"result.Boundary = latentCopyIR(value.Boundary, seen)",
 		"result.Source = latentCopyIR(value.Source, seen)",
@@ -792,7 +819,7 @@ func TestLatentScopedOptionalReceiverCallCopyPolicy(test *testing.T) {
 	if loweringFieldPolicies["optionalReceiverCall"] != scopedAstIdentity {
 		test.Fatal("optionalReceiverCall must preserve scoped AST identity, not carry a program fact")
 	}
-	input := filepath.Join(root, "internal/lower/lower.go")
+	input := mainLoweringFile(test, root)
 	generator := loadedGenerator(test, root, input)
 	found := false
 	lowering, isLowering := generator.types["lowering"].(*ast.StructType)
@@ -832,7 +859,7 @@ func TestInspectorDoomedMarkersStaySnapshotOwned(test *testing.T) {
 	if loweringFieldPolicies["inspectorSkippedContracts"] != speculativeState {
 		test.Fatal("inspector marker policy must stay snapshot-only")
 	}
-	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	text := generatedCopier(test, root, mainLoweringFile(test, root))
 	if !strings.Contains(text, "result.inspectorSkippedContracts = func(value map[*ast.Node]int)") {
 		test.Fatal("inspector markers lost their owned map snapshot")
 	}
@@ -856,7 +883,7 @@ func TestRelationViewsStaySnapshotOwned(test *testing.T) {
 			test.Fatalf("%s's policy must stay snapshot-only", name)
 		}
 	}
-	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	text := generatedCopier(test, root, mainLoweringFile(test, root))
 	for _, want := range []string{
 		"result.relationViews = func(value map[*ast.Node]relationView)",
 		"result.relationViewsTaken = func(value map[*ast.Node]bool)",
@@ -889,7 +916,7 @@ func TestSourceSlotPendingStaysSnapshotOwned(test *testing.T) {
 			test.Fatalf("%s's policy must stay snapshot-only", name)
 		}
 	}
-	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	text := generatedCopier(test, root, mainLoweringFile(test, root))
 	for _, want := range []string{
 		"result.sourceSlotPending = func(value []sourceSlotPendingStop)",
 		"result.loweredStatements = func(value map[*ast.Node]bool)",
@@ -917,7 +944,7 @@ func TestOverloadVerdictsStaySnapshotOwned(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	text := generatedCopier(test, root, mainLoweringFile(test, root))
 	for name, of := range map[string]string{
 		"overloadVerdicts":     "map[*ast.Node]error",
 		"overloadVerdictCalls": "map[*ast.Node]bool",
@@ -946,7 +973,7 @@ func TestEnumerationReachSitesStaySnapshotOwned(test *testing.T) {
 	if loweringFieldPolicies["enumerationReachSites"] != speculativeState {
 		test.Fatal("enumerationReachSites' policy must stay snapshot-only")
 	}
-	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	text := generatedCopier(test, root, mainLoweringFile(test, root))
 	if !strings.Contains(text, "result.enumerationReachSites = func(value []enumerationReachSite)") {
 		test.Fatal("enumerationReachSites lost its owned snapshot")
 	}
@@ -967,7 +994,7 @@ func TestArrayArmSitesStaySnapshotOwned(test *testing.T) {
 	if loweringFieldPolicies["arrayArmSites"] != speculativeState {
 		test.Fatal("arrayArmSites' policy must stay snapshot-only")
 	}
-	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	text := generatedCopier(test, root, mainLoweringFile(test, root))
 	if !strings.Contains(text, "result.arrayArmSites = func(value []arrayArmSite)") {
 		test.Fatal("arrayArmSites lost its owned snapshot")
 	}
@@ -988,7 +1015,7 @@ func TestClosureSpreadSitesStaySnapshotOwned(test *testing.T) {
 	if loweringFieldPolicies["closureSpreadSites"] != speculativeState {
 		test.Fatal("closureSpreadSites' policy must stay snapshot-only")
 	}
-	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
+	text := generatedCopier(test, root, mainLoweringFile(test, root))
 	if !strings.Contains(text, "result.closureSpreadSites = func(value []closureSpreadSite)") {
 		test.Fatal("closureSpreadSites lost its owned snapshot")
 	}

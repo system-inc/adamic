@@ -9,22 +9,26 @@ import (
 
 func TestLatentNamespaceValueScanEntryMatchesMain(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/namespaces.go
-	// Reads: internal/lower/namespace_value.go
+	// Reads: internal/lower/*.go
 	// Reads: stage3/census/latent/lower.go.txt
 	// Reads: stage3/census/latent/units.go.txt
 	// Reads: stage3/census/latent/speculative.go.txt
 	repo := filepath.Join("..", "..", "..", "..")
-	anchors := []struct{ path, text string }{
+	// Main's side is read from the file that declares each method, wherever internal/lower keeps it.
+	lowerAnchors := []struct{ method, text string }{
 		{
-			"internal/lower/namespaces.go",
+			"namespaceInitialization",
 			"func (lowering *lowering) namespaceInitialization(modules []*ast.SourceFile) error {\n\tlowering.noteNamespaceValues(modules)\n",
 		},
-		{
-			"internal/lower/namespace_value.go",
-			"func (lowering *lowering) noteNamespaceValues(modules []*ast.SourceFile) {",
-		},
-		{"internal/lower/namespace_value.go", "return lowering.namespaceValues[lowering.symbol(declaration.Name())]"},
+		{"noteNamespaceValues", "func (lowering *lowering) noteNamespaceValues(modules []*ast.SourceFile) {"},
+		{"namespaceHasValue", "return lowering.namespaceValues[lowering.symbol(declaration.Name())]"},
+	}
+	for _, anchor := range lowerAnchors {
+		if strings.Count(readMainLowerDeclaring(test, "lowering", anchor.method), anchor.text) != 1 {
+			test.Errorf("lowering.%s: namespace value scan hook moved: %q", anchor.method, anchor.text)
+		}
+	}
+	anchors := []struct{ path, text string }{
 		{"stage3/census/latent/lower.go.txt", "l := fresh()\n\t\t\t\tl.latentInstallNamespaceValues(&namespaceFacts)"},
 		{
 			"stage3/census/latent/units.go.txt",

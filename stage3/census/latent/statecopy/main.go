@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/system-inc/adamic/stage3/census/latent/declared"
 )
 
 type generator struct {
@@ -257,6 +259,9 @@ func (generator *generator) copyMap(ty string, key, item ast.Expr, value string)
 		value +
 		")", nil
 }
+
+// loadGenerator reads the IR's types and internal/lower's, with lowerInput read in place of the file that declares
+// the lowering struct, wherever internal/lower keeps it: the overlay's edited copy of that file, or the file itself.
 func loadGenerator(repository, lowerInput string) (*generator, error) {
 	generator := &generator{
 		irTypes:   map[string]ast.Expr{},
@@ -317,7 +322,12 @@ func loadGenerator(repository, lowerInput string) (*generator, error) {
 	if checkError := generator.checkIrFields(irPositions, irSpecFields); checkError != nil {
 		return nil, checkError
 	}
-	paths, globError := filepath.Glob(filepath.Join(repository, "internal/lower/*.go"))
+	lower := filepath.Join(repository, "internal/lower")
+	loweringFile, loweringFileError := declared.Type(lower, "lowering")
+	if loweringFileError != nil {
+		return nil, loweringFileError
+	}
+	paths, globError := filepath.Glob(filepath.Join(lower, "*.go"))
 	if globError != nil {
 		return nil, globError
 	}
@@ -326,14 +336,16 @@ func loadGenerator(repository, lowerInput string) (*generator, error) {
 			continue
 		}
 		input := path
-		if filepath.Base(path) == "lower.go" {
+		if path == loweringFile {
 			input = lowerInput
 		}
 		file, parseFileError := parser.ParseFile(generator.positions, input, nil, 0)
 		if parseFileError != nil {
 			return nil, parseFileError
 		}
+		declaresLowering := false
 		for _, decl := range file.Decls {
+			declaresLowering = declaresLowering || declared.DeclaresType(decl, "lowering")
 			if group, ok := decl.(*ast.GenDecl); ok {
 				for _, spec := range group.Specs {
 					if spec, ok := spec.(*ast.TypeSpec); ok {
@@ -341,6 +353,10 @@ func loadGenerator(repository, lowerInput string) (*generator, error) {
 					}
 				}
 			}
+		}
+		// An overlay that lost the struct would leave the generator copying a lowering no census binary has.
+		if path == loweringFile && !declaresLowering {
+			return nil, fmt.Errorf("%s stands for %s, which declares lowering, but declares no lowering", input, path)
 		}
 	}
 	return generator, nil
@@ -592,7 +608,7 @@ func generate(repository, lowerInput string) ([]byte, error) {
 }
 func main() {
 	if len(os.Args) != 4 {
-		fail(errors.New("usage: statecopy repository overlaid-lower.go output.go"))
+		fail(errors.New("usage: statecopy repository overlaid-lowering-struct-file output.go"))
 	}
 	text, generateError := generate(os.Args[1], os.Args[2])
 	if generateError != nil {

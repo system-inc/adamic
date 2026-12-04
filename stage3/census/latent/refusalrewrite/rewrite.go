@@ -59,9 +59,9 @@ func statements(text string) []ast.Stmt {
 // Every supported walker must have its own error binding and exactly one child walk.
 func Rewrite(source []byte) ([]byte, error) {
 	fs := token.NewFileSet()
-	file, parseFileError := parser.ParseFile(fs, "refusals.go", source, 0)
+	file, parseFileError := parser.ParseFile(fs, "refuse.go", source, 0)
 	if parseFileError != nil {
-		return nil, fail("cannot parse refusals.go: %v", parseFileError)
+		return nil, fail("cannot parse the file that declares lowering.refuse: %v", parseFileError)
 	}
 	var matches []*ast.FuncDecl
 	for _, declaration := range file.Decls {

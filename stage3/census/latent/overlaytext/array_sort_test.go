@@ -1,21 +1,16 @@
 package overlaytext
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func TestLatentArraySortReadsNamedComparatorSignature(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/object.go
-	source, readError := os.ReadFile(filepath.Join("..", "..", "..", "..", "internal", "lower", "object.go"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
+	// Reads: internal/lower/*.go
+	source := readMainLowerDeclaring(test, "lowering", "arraySort")
 	const header = "func (lowering *lowering) arraySort(node *ast.Node, array ir.Expression, element ir.Type) (ir.Expression, bool, error) {"
-	_, body, found := strings.Cut(string(source), header)
+	_, body, found := strings.Cut(source, header)
 	if !found {
 		test.Fatal("arraySort signature hook moved")
 	}

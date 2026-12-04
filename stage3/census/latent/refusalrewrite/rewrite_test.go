@@ -13,6 +13,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/stage3/census/latent/declared"
 )
 
 func TestCompiler41231d51Shape(test *testing.T) {
@@ -360,8 +361,12 @@ func TestCompilerSlice3Shape(test *testing.T) {
 // internal/lower reds here, at its author's change, not at the next meter run.
 func TestRefusalRewriteReadsMainRefusals(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/refusals.go
-	source, readError := os.ReadFile("../../../../internal/lower/refusals.go")
+	// Reads: internal/lower/*.go
+	refusals, findError := declared.Method("../../../../internal/lower", "lowering", "refuse")
+	if findError != nil {
+		test.Fatal(findError)
+	}
+	source, readError := os.ReadFile(refusals)
 	if readError != nil {
 		test.Fatal(readError)
 	}
