@@ -2,8 +2,8 @@
 
 ## 1. Constructor proof carried into another object's method
 
-Observed at the current branch baseline: `gaps/1_nested_constructor.ts` prints
-`1` on Node. Stage 0 returns `lower.Refused` at line 7, column 16:
+`gaps/1_nested_constructor.ts` prints `1` on Node. Stage 0 returned
+`lower.Refused` at line 7, column 16:
 
 ```
 Adamic 0.1 refuses this escaping a constructor before every field is set
@@ -13,20 +13,24 @@ That location is `Inner.touch` calling `this.read()`. `Inner.value` is already
 initialized. The unset field belongs to Outer (`label`), and the inner object
 has no reference to Outer. The refusal prevents compiling correct TypeScript;
 this is an observed compiler defect, not a reference-counting cycle or an
-intended language restriction. `TestNestedConstructorGap` requires Node's exact
-answer and the constructor-refusal category. Removing the method delegation
-made the reduction compile, which isolates the proof-state interaction.
+intended language restriction. Removing the method delegation made the
+reduction compile, which isolates the proof-state interaction.
 
 Inference from the reduction and the inspected `unsetUntil` code: lowering a
 callee while a caller's constructor is active carries the caller's initialization
 boundary into the other object's method. No compiler or runtime code is changed
 in this unit.
 
+Closed by adamic 304e74e9ac (a class first lowered from inside another
+constructor judges its methods without that constructor's unset point): it
+lowers, and native and the JavaScript backend print what Node prints
+(TestClosedGaps).
+
 The initial linter constructed its parser inside its constructor and encountered
 this refusal in `Parser.token`, at its delegated `this.make` call. Workaround:
 construct the parser and scanner in the driver, pass the initialized objects to
 Linter, and parse/walk from `run()` after Linter's construction. The ordinary
-three-way tests compile and execute that workaround.
+three-way tests compile and execute that workaround. The workaround still stands.
 
 ## Existing parser representation gaps used by this slice
 
@@ -44,7 +48,7 @@ this slice adds no new interface-method workaround.
 
 `gaps/2_optional_index.ts` prints `1` on Node. Stage 0 returned `lower.NotYet`:
 `?.[] on a value`. Closed by compiler/area-stack (views slice 1, Oct 8): it lowers, and
-native and the JavaScript backend print what Node prints (TestClosedComparatorGaps).
+native and the JavaScript backend print what Node prints (TestClosedGaps).
 The option reader initially used `this.values.get(name)?.[0] ?? fallback`.
 Workaround: bind the optional array, guard `undefined`, then index it.
 
@@ -57,7 +61,7 @@ Workaround: test each numeric difference against zero and return explicitly.
 This is a stage 0 lowering limit; it does not change sorting semantics.
 
 Closed by compiler/area-next: numeric `||` lowers with JavaScript's ToBoolean, and native and the
-JavaScript backend print what Node prints (TestClosedComparatorGaps). The workaround can go.
+JavaScript backend print what Node prints (TestClosedGaps). The workaround can go.
 
 ## Go regex and Unicode services
 
@@ -102,7 +106,7 @@ not live cohere filesystem integration.
 The method-signature fixer needs the last opening delimiter before the first
 parameter. `gaps/4_last_index_position.ts` prints `1` on Node; stage 0 refuses
 the two-argument `lastIndexOf` form. Closed by compiler/area-stack (views slice 1, Oct 8):
-it lowers, and TestClosedComparatorGaps holds native and the JavaScript backend to Node. The port searches `source.slice(0, firstParameterStart)` using
+it lowers, and TestClosedGaps holds native and the JavaScript backend to Node. The port searches `source.slice(0, firstParameterStart)` using
 the supported one-argument form. The three-way fixtures hold the resulting
 fixes to Go, including generic and commented signatures.
 
