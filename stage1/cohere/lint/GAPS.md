@@ -147,6 +147,7 @@ gives rules no checker. The port takes that same branch, so it reports nothing, 
 every agreement this rule is in (owned witnesses, the checker and corpus splits,
 rules agree, its mutant) compares two empty answers. That is a skip in effect.
 `TestNoWrapperObjectTypesWaitsForATypeChecker` holds it in place:
+
 - it fails if the port reports this rule's finding without a checker;
 - it fails if this entry goes missing while `hasTypeChecker` is false;
 - it fails if `typedRuleGapWitnesses` names any rule but this one;
