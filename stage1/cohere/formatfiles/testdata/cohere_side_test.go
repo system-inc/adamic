@@ -165,6 +165,18 @@ func adamicCohereTrees(t *testing.T) ([]adamicTree, int) {
 		".git/HEAD": "ref: refs/heads/main\n", ".gitignore": "build/\n", "build/out/a.ts": "x\n", "build/out/deep/b.ts": "x\n",
 	}
 	trees = append(trees, adamicTree{name: "a project its repository ignores", root: writeTree(t, contents), below: "build/out", paths: []string{"a.ts", "deep", "deep/b.ts"}})
+	// Go's vendor directories (cohere 76c33e857): beside a go.mod and beside a go.work, which the walk never
+	// enters; beside a directory named go.mod, and beside nothing, which it enters.
+	contents = map[string]string{
+		"go.mod": "module example\n", "vendor/m.ts": "x\n", "a.ts": "x\n",
+		"work/go.work": "go 1.25\n", "work/vendor/w.ts": "x\n",
+		"directory/go.mod/x.ts": "x\n", "directory/vendor/d.ts": "x\n",
+		"plain/vendor/p.ts": "x\n",
+	}
+	trees = append(trees, adamicTree{name: "Go's vendor directories", root: writeTree(t, contents), paths: []string{
+		"go.mod", "vendor", "vendor/m.ts", "a.ts", "work/go.work", "work/vendor/w.ts",
+		"directory/go.mod", "directory/go.mod/x.ts", "directory/vendor/d.ts", "plain/vendor/p.ts",
+	}})
 	return trees, leftOut
 }
 
@@ -179,7 +191,7 @@ var (
 		"l.\uff21", "m.\U0001f600", "n.\ue000", "o.", "noext", ".hidden", ".hidden.ts", "p.d.ts", "q.tsx", "r.TS ",
 		"next-env.d.ts", "pnpm-lock.yaml", "x.sqlite", "x.SQLITE", "x.sqlite3", "x.db", "x.db-wal", "x.db-shm", "x.db-wa",
 		"keep.log", "x.log", "top.ts", "built.ts", "#hash.ts", " space.ts", "\u00e9.ts", "e\u0301.ts", "Z.ts", "_.ts", "~.ts",
-		".prettierignore", "package.json", "source.a", "source.A", ".a", "libfoo.a",
+		".prettierignore", "package.json", "source.a", "source.A", ".a", "libfoo.a", "go.mod", "go.work",
 		// Names the output escapes, at the edges of what it escapes: DEL, U+001F, a tab, a newline, a
 		// quote and a backslash, and U+0020 and U+007E just inside.
 		"del\u007f.ts", "unit\u001f.ts", "tab\t.ts", "line\n.ts", "quote\".ts", "back\\slash.ts", "~tilde .ts",

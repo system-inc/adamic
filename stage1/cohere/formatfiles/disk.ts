@@ -61,6 +61,13 @@ export function statIsDirectory(path: string): boolean {
     return status.kind === 'Ok' && status.type === 'directory';
 }
 
+// statFindsNonDirectory is whether os.Stat finds something at path that is not a directory, following
+// symbolic links.
+export function statFindsNonDirectory(path: string): boolean {
+    const status = fileStatus(path);
+    return status.kind === 'Ok' && status.type !== 'directory';
+}
+
 // followedEntry is what a path names once its links are followed, as a gitignore Entry, or undefined
 // when it names nothing.
 function followedEntry(path: string): EntryType | undefined {

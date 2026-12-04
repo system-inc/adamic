@@ -169,6 +169,25 @@ var mutants = []mutant{
 		from: "if(directory === clean(repository) || dir(directory) === directory) {",
 		to:   "if(directory === clean(root) || dir(directory) === directory) {",
 	},
+	// cohere 76c33e857: a vendor directory beside a go.mod or a go.work file is never entered.
+	{
+		name: "a vendor directory beside a Go module entered",
+		file: "enumerate.ts",
+		from: "if(base(path) === GoVendoredLayer && holdsGoModule(dir(path))) {",
+		to:   "if(base(path) === GoVendoredLayer && holdsGoModule(dir(path)) && false) {",
+	},
+	{
+		name: "a go.work not taken for a Go module",
+		file: "enumerate.ts",
+		from: "const goModuleNames = ['go.mod', 'go.work'];",
+		to:   "const goModuleNames = ['go.mod'];",
+	},
+	{
+		name: "a directory named go.mod taken for a Go module",
+		file: "enumerate.ts",
+		from: "if(statFindsNonDirectory(join(directory, name))) {",
+		to:   "if(statExists(join(directory, name))) {",
+	},
 }
 
 // portDirectory copies the port into a directory of its own, with a mutant applied when there is one,

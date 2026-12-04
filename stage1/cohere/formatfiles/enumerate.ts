@@ -30,7 +30,14 @@ import { ExcludeFile, IgnoreFileName } from '../gitignore/gitignore.ts';
 import { type Matcher, newMatcher } from '../gitignore/matcher.ts';
 import { compilePatterns, type Patterns } from '../gitignore/patterns.ts';
 import { base, clean, dir } from '../gitignore/path.ts';
-import { DiskTree, lstat, statExists, statIsDirectory, type LinkStatusInterface } from './disk.ts';
+import {
+    DiskTree,
+    lstat,
+    statExists,
+    statFindsNonDirectory,
+    statIsDirectory,
+    type LinkStatusInterface,
+} from './disk.ts';
 import { ext, goToLower, join, rel } from './golang.ts';
 
 // format_options: what Resolve gives Enumerate. houseIgnore is the format block's `ignore` list, and
@@ -55,6 +62,7 @@ export const HouseIgnoreLayer = 'format.ignore';
 export const IgnorePatternsLayer = 'ignorePatterns';
 export const FixturesLayer = 'testdata';
 export const VendoredLayer = 'Vendor';
+export const GoVendoredLayer = 'vendor';
 
 // enumerate.go: Enumeration, what a walk found, and why each file did not survive it. Every number is a
 // subtraction someone can check: walked minus the ignore counts minus unhandled minus symbolicLinks is
@@ -175,6 +183,21 @@ function walkDir(root: string, visit: VisitType): WalkStepType {
     const status = lstat(root);
     const step = status.exists ? walkDirectories(root, status, visit) : visit(root, status, true);
     return step.kind === 'SkipDirectory' ? proceed : step;
+}
+
+// The names that make a directory a Go module's, or a Go workspace's.
+const goModuleNames = ['go.mod', 'go.work'];
+
+// enumerate.go: holdsGoModuleListed, read from the disk: whether directory holds a go.mod or a go.work that
+// os.Stat finds as something other than a directory, which makes a vendor directory beside it the Go
+// tool's copy of its dependencies.
+function holdsGoModule(directory: string): boolean {
+    for(const name of goModuleNames) {
+        if(statFindsNonDirectory(join(directory, name))) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // enumerate.go: parentOf, a slash path's directory, '' for an entry of the root, as the matchers key
@@ -463,6 +486,13 @@ export function enumerate(
             // enumerate.go: Vendor at any depth holds someone else's code, counted under VendoredLayer.
             if(base(path) === VendoredLayer) {
                 count(VendoredLayer);
+                return skipDirectory;
+            }
+            // enumerate.go: a vendor directory beside a go.mod or a go.work is what `go mod vendor` or `go
+            // work vendor` copied in, counted under GoVendoredLayer (cohere 76c33e857). One with no Go module
+            // beside it is entered, since a JavaScript project may keep its own code in one.
+            if(base(path) === GoVendoredLayer && holdsGoModule(dir(path))) {
+                count(GoVendoredLayer);
                 return skipDirectory;
             }
             disk.load(`${inRepository(relative)}/.git`);
