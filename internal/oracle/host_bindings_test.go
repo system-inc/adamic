@@ -95,15 +95,15 @@ func TestHostBindingsHeldToNode(test *testing.T) {
 					row.Node.TypeOf,
 				)
 			}
-			if row.Node.CommonJS != "" {
+			if row.Node.CommonJs != "" {
 				script := onNodeCommonJs(test, "typeof "+row.Name)
-				if script.exitCode != 0 || string(script.stdout) != row.Node.CommonJS+"\n" {
+				if script.exitCode != 0 || string(script.stdout) != row.Node.CommonJs+"\n" {
 					test.Fatalf(
 						"Node, as a CommonJS script: exit %d, stdout %q, stderr %q, want the row's CommonJS typeof %q",
 						script.exitCode,
 						script.stdout,
 						script.stderr,
-						row.Node.CommonJS,
+						row.Node.CommonJs,
 					)
 				}
 			}

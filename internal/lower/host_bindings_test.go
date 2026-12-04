@@ -452,21 +452,21 @@ func TestHostBindingStopInJudgesTheCommonJsAnswer(test *testing.T) {
 			require = row
 		}
 	}
-	if process.Node.CommonJS != "object" || require.Node.CommonJS != "function" {
+	if process.Node.CommonJs != "object" || require.Node.CommonJs != "function" {
 		test.Fatalf(
 			"the table's core.ts rows answer %q and %q as CommonJS scripts, want \"object\" and \"function\"",
-			process.Node.CommonJS,
-			require.Node.CommonJS,
+			process.Node.CommonJs,
+			require.Node.CommonJs,
 		)
 	}
 	unmeasured, absentAnswer, otherDefined, unclaimed := process, process, process, process
-	unmeasured.Node.CommonJS = ""
-	absentAnswer.Node.CommonJS = "undefined"
+	unmeasured.Node.CommonJs = ""
+	absentAnswer.Node.CommonJs = "undefined"
 	// Both answers defined and different: the model was held to "object", and the bundle's Node says
 	// "function" (Platforms' must on #93w9rtz).
-	otherDefined.Node.CommonJS = "function"
+	otherDefined.Node.CommonJs = "function"
 	// Both answers "undefined", agreeing, and the columns Provided: only the columns test stops it.
-	unclaimed.Node.TypeOf, unclaimed.Node.CommonJS = "undefined", "undefined"
+	unclaimed.Node.TypeOf, unclaimed.Node.CommonJs = "undefined", "undefined"
 	bundle, es := &lowering{moduleFormat: ModuleFormatCommonJsBundle}, &lowering{}
 	for _, probe := range []struct {
 		name  string

@@ -474,25 +474,25 @@ func hostBindingRowStop(row load.HostBinding) string {
 // declaration and at every use, with nothing folded.
 func (lowering *lowering) hostBindingStopIn(row load.HostBinding) string {
 	if lowering.moduleFormat == ModuleFormatCommonJsBundle {
-		if row.Node.CommonJS == "" {
+		if row.Node.CommonJs == "" {
 			return "the host binding " +
 				row.Name +
 				" in a build declared one CommonJS bundle, its row measured in ES module mode only (#redxes2),"
 		}
-		if row.Node.CommonJS != row.Node.TypeOf {
+		if row.Node.CommonJs != row.Node.TypeOf {
 			return "the host binding " +
 				row.Name +
 				" in a build declared one CommonJS bundle, where Node's typeof is \"" +
-				row.Node.CommonJS +
+				row.Node.CommonJs +
 				"\" as a CommonJS script and \"" +
 				row.Node.TypeOf +
 				"\" as an ES module (#93w9rtz),"
 		}
-		if !hostBindingColumnsGive(row, row.Node.CommonJS) {
+		if !hostBindingColumnsGive(row, row.Node.CommonJs) {
 			return "the host binding " +
 				row.Name +
 				" in a build declared one CommonJS bundle, where Node's typeof is \"" +
-				row.Node.CommonJS +
+				row.Node.CommonJs +
 				"\" and its columns don't give that (#93w9rtz),"
 		}
 	}

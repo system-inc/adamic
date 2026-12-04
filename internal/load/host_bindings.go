@@ -45,7 +45,7 @@ type HostBindingDeclaration struct {
 }
 
 // HostBindingNode is Node's answer for the name's typeof, measured on the version named, running the
-// declaring file as an ECMAScript module, as oracle/node.mjs runs every program. CommonJS is Node's answer
+// declaring file as an ECMAScript module, as oracle/node.mjs runs every program. CommonJs is Node's answer
 // with the same probe run as a CommonJS script (`node probe.cjs`), the mode tsc's own bundle `_tsc.js`
 // runs in, or "" while it's unmeasured; a build declared one CommonJS bundle admits a row only by that
 // answer (internal/lower/lowering_host_bindings.go, hostBindingStopIn; #93w9rtz).
@@ -53,7 +53,7 @@ type HostBindingNode struct {
 	Version  string `json:"version"`
 	Module   string `json:"module"`
 	TypeOf   string `json:"typeof"`
-	CommonJS string `json:"commonjs"`
+	CommonJs string `json:"commonjs"`
 }
 
 // HostBindingColumn is one target's answer; a pending column names the owner who clears it.
@@ -153,7 +153,7 @@ func hostBindingProblem(row HostBinding) string {
 		!hostBindingTypeOfAnswers[row.Node.TypeOf] {
 		return "Node's answer needs its version, module mode ES and a typeof answer"
 	}
-	if row.Node.CommonJS != "" && !hostBindingTypeOfAnswers[row.Node.CommonJS] {
+	if row.Node.CommonJs != "" && !hostBindingTypeOfAnswers[row.Node.CommonJs] {
 		return "Node's CommonJS answer, when it's recorded, is a typeof answer"
 	}
 	provided := false

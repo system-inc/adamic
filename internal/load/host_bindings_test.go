@@ -86,8 +86,8 @@ func hostBindingCells(row HostBinding) []string {
 		divergence = row.Divergence
 	}
 	node := fmt.Sprintf("%s, %s module, `%s`", row.Node.Version, row.Node.Module, row.Node.TypeOf)
-	if row.Node.CommonJS != "" {
-		node += fmt.Sprintf("; CommonJS script, `%s`", row.Node.CommonJS)
+	if row.Node.CommonJs != "" {
+		node += fmt.Sprintf("; CommonJS script, `%s`", row.Node.CommonJs)
 	}
 	return []string{
 		row.Name,
