@@ -510,8 +510,7 @@ func (l *lowering) checkViewArrays() error {
 		}
 	}
 	for _, cast := range program.ViewArrayCasts {
-		origins := append([]ir.Expression{}, program.ViewOrigins[:cast.OriginStart]...)
-		origins = append(origins, program.ViewOrigins[cast.OriginEnd:]...)
+		origins := l.viewOrigins(program, cast.OriginStart, cast.OriginEnd)
 		if len(origins) == 0 {
 			continue
 		}
