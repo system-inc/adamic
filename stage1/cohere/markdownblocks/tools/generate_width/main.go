@@ -41,6 +41,7 @@ func appendWideRanges(ranges [][2]int, spec *ast.ValueSpec) ([][2]int, error) {
 	if !isTable {
 		return nil, fmt.Errorf("wideRanges is a %T, not a table", spec.Values[0])
 	}
+	appended := ranges
 	for _, elt := range table.Elts {
 		pair, isPair := elt.(*ast.CompositeLit)
 		if !isPair {
@@ -58,9 +59,9 @@ func appendWideRanges(ranges [][2]int, spec *ast.ValueSpec) ([][2]int, error) {
 			}
 			wideRange[index] = int(value)
 		}
-		ranges = append(ranges, wideRange)
+		appended = append(appended, wideRange)
 	}
-	return ranges, nil
+	return appended, nil
 }
 
 // stringConstant is the text of spec, a constant whose value is a string literal.

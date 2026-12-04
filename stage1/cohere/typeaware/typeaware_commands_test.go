@@ -104,7 +104,7 @@ func typeAwareKillCommandGroups() {
 			// pids of the children it started.
 			panic(fmt.Sprintf("typeAwareCommandGroups holds a %T key, not a pid", key))
 		}
-		// A group already gone answers ESRCH: its command finished between the deadline and this kill.
+		// A group already gone answers `ESRCH`: its command finished between the deadline and this kill.
 		if killError := syscall.Kill(-pid, syscall.SIGKILL); killError != nil && !errors.Is(killError, syscall.ESRCH) {
 			// Ignored: the process exits next with status 1, and stdout, where the deadline's own line went, is the
 			// only place left to say which group outlived it.
