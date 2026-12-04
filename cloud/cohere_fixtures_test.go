@@ -612,17 +612,26 @@ func fixtureRulesProblems(rules map[string]json.RawMessage, class string) []stri
 		switch found := fenceRuleClass(name); found {
 		case class:
 		case "":
-			problems = append(problems, fmt.Sprintf("%s isn't a %s rule by cohere's metadata, which gives it no class "+
-				"the fence turns off, so the compiler fixtures' %s block can't turn it off", name, class, class))
+			problems = append(problems, fmt.Sprintf("%s isn't %s rule by cohere's metadata, which gives it no class "+
+				"the fence turns off, so the compiler fixtures' %s block can't turn it off", name, classArticle(class),
+				class))
 		default:
-			problems = append(problems, fmt.Sprintf("%s isn't a %s rule by cohere's metadata, which classes it %s, so "+
-				"the compiler fixtures' %s block can't turn it off", name, class, found, class))
+			problems = append(problems, fmt.Sprintf("%s isn't %s rule by cohere's metadata, which classes it %s, so "+
+				"the compiler fixtures' %s block can't turn it off", name, classArticle(class), found, class))
 		}
 	}
 	if len(names) == 0 {
 		problems = append(problems, fmt.Sprintf("the compiler fixtures' %s block names no rule", class))
 	}
 	return problems
+}
+
+// classArticle is a class's name with its article, for a sentence: a style, an adamic.
+func classArticle(class string) string {
+	if strings.HasPrefix(class, "a") {
+		return "an " + class
+	}
+	return "a " + class
 }
 
 // globMatches reports whether a slash-separated path matches pattern as cohere matches one: `**` is any number of
@@ -829,5 +838,76 @@ func TestCohereCompilerFixturesProjectsCheckCanFail(test *testing.T) {
 	}
 	if strings.Contains(nestedProblems, "../load/testdata/** in") || strings.Contains(nestedProblems, "falls under") {
 		test.Errorf("a nested fence written relative to its own directory was reported:\n%s", nestedProblems)
+	}
+}
+
+// TestCohereCompilerFixturesClassBlocksCheckCanFail plants each way a class block breaks: a correctness block and an
+// adamic block each reaching a directory outside the fence, a problem rule whose upstream type isn't recorded, an
+// adamic/* rule in the problem block, a problem rule in the correctness block, a style rule in the adamic block, and a
+// class block without its ruling's sentence, and requires each to be reported, while the sound rules beside them
+// aren't.
+func TestCohereCompilerFixturesClassBlocksCheckCanFail(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	for _, name := range []string{
+		"internal/load/testdata/loaded.a",
+		"internal/oracle/testdata/judged.a",
+		"internal/conformance/testdata/outside.a",
+		"internal/worker/testdata/beyond.a",
+	} {
+		file := filepath.Join(root, filepath.FromSlash(name))
+		if mkdirError := os.MkdirAll(filepath.Dir(file), 0o755); mkdirError != nil {
+			test.Fatal(mkdirError)
+		}
+		if writeError := os.WriteFile(file, []byte("console.log(1);\n"), 0o600); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	quoted := func(text string) string {
+		encoded, marshalError := json.Marshal(text)
+		if marshalError != nil {
+			test.Fatal(marshalError)
+		}
+		return string(encoded)
+	}
+	fence := `["internal/load/testdata/**", "internal/oracle/testdata/**"]`
+	settings := `{
+    "overrides": [
+        {"files": ` + fence + `, "reason": ` + quoted(compilerFixturesReason+" "+compilerFixturesChoice+".") + `,
+         "rules": {"prefer-template": "off"}},
+        {"files": ` + fence + `, "reason": ` + quoted(nodeNamespaceReason+".") + `,
+         "rules": {"` + nodeNamespaceRule + `": "off"}},
+        {"files": ` + fence + `, "reason": ` + quoted(problemBlockMarker+", without the ruling's sentence.") + `,
+         "rules": {"no-self-compare": "off", "no-dupe-keys": "off", "adamic/no-unchecked-cast": "off"}},
+        {"files": ["internal/load/testdata/**", "internal/oracle/testdata/**", "internal/conformance/testdata/**"],
+         "reason": ` + quoted(programIsTheTestReason+". "+correctnessBlockMarker+".") + `,
+         "rules": {"nexus/correctness-no-caller-data-mutation": "off", "no-unreachable-loop": "off"}},
+        {"files": ["internal/load/testdata/**", "internal/oracle/testdata/**", "internal/worker/testdata/**"],
+         "reason": ` + quoted(adamicVerdictReason+". "+adamicBlockMarker+".") + `,
+         "rules": {"adamic/no-type-predicate": "off", "prefer-const": "off"}},
+    ],
+}`
+	rootProject := compilerFixtureProject{settings: "Cohere.jsonc", tsconfig: "tsconfig.json"}
+	problems := strings.Join(checkCompilerFixturesOverride(root, rootProject, []byte(settings)), "\n")
+	for _, want := range []string{
+		"internal/conformance/testdata/** in Cohere.jsonc isn't a directory compilerFixtureDirectories lists",
+		"internal/conformance/testdata/outside.a falls under Cohere.jsonc's compiler fixtures override",
+		"no-dupe-keys isn't a problem rule by cohere's metadata, which gives it no class",
+		"adamic/no-unchecked-cast isn't a problem rule by cohere's metadata, which classes it adamic",
+		"internal/worker/testdata/** in Cohere.jsonc isn't a directory compilerFixtureDirectories lists",
+		"internal/worker/testdata/beyond.a falls under Cohere.jsonc's compiler fixtures override",
+		"prefer-const isn't an adamic rule by cohere's metadata, which classes it style",
+		"no-unreachable-loop isn't a correctness rule by cohere's metadata, which classes it problem",
+		"the problem block's reason doesn't give Kirk's ruling",
+	} {
+		if !strings.Contains(problems, want) {
+			test.Errorf("a broken class block went unreported: want %q in:\n%s", want, problems)
+		}
+	}
+	for _, sound := range []string{"no-self-compare", "nexus/correctness-no-caller-data-mutation", "prefer-template",
+		"adamic/no-type-predicate", "correctness block's reason", "adamic block's reason"} {
+		if strings.Contains(problems, sound) {
+			test.Errorf("a sound part of a class block, %s, was reported:\n%s", sound, problems)
+		}
 	}
 }
