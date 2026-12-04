@@ -117,8 +117,9 @@ func (store *store) products(name, namespace string) (map[string]product, error)
 		var stored struct {
 			Key, Name string
 			Files     []struct {
-				Path, SHA256 string
-				Mode         uint32
+				Path   string
+				Sha256 string `json:"sha256"`
+				Mode   uint32
 			}
 		}
 		if decodeError := json.Unmarshal(encoded, &stored); decodeError != nil {
@@ -127,13 +128,13 @@ func (store *store) products(name, namespace string) (map[string]product, error)
 		found := product{name: stored.Name, content: func(path string) ([]byte, error) {
 			for _, file := range stored.Files {
 				if file.Path == path {
-					return os.ReadFile(filepath.Join(blobs, file.SHA256))
+					return os.ReadFile(filepath.Join(blobs, file.Sha256))
 				}
 			}
 			return nil, fs.ErrNotExist
 		}}
 		for _, file := range stored.Files {
-			found.files = append(found.files, productFile{path: file.Path, sha256: file.SHA256, mode: file.Mode})
+			found.files = append(found.files, productFile{path: file.Path, sha256: file.Sha256, mode: file.Mode})
 		}
 		sort.Slice(found.files, func(left, right int) bool { return found.files[left].path < found.files[right].path })
 		products[reference.Name()] = found
