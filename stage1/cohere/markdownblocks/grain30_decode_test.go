@@ -12,14 +12,123 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 )
 
-func grainDecodeInputs(test *testing.T) (string, []auditInput, int, int, int) {
+// grainDecodeForkAnswers holds what cohere's Prettier fork decoded for the inputs grainDecodeCorpus asks it, a file
+// for each group of them, relative to stage1/cohere/markdownblocks. It sits beside the width oracle's recording in
+// oracles/testdata, out of this package's testdata, whose whole directory keys every grain family's Go oracle: a
+// recording there would rebuild them all whenever it changed. With ADAMIC_RECORD_FORK set to a directory, the union
+// test asks the fork in ADAMIC_FORK_BUNDLES instead and records its answers into the directory's decode, to be
+// committed here.
+const grainDecodeForkAnswers = "oracles/testdata/forkanswers/decode"
+
+// grainDecodeForkOptions is what decode_library.mjs asks the fork about each input, the options part of every answer's
+// key.
+const grainDecodeForkOptions = "decode_library.mjs: the markdown bundle's private decodeString, " +
+	"micromark-util-decode-string, on the input"
+
+// grainDecodeUnescape reads back a line of the decoders' output, which escapes a backslash, a newline, a carriage
+// return and a tab, as the text decoded.
+var grainDecodeUnescape = strings.NewReplacer(`\\`, `\`, `\n`, "\n", `\r`, "\r", `\t`, "\t")
+
+// grainDecodeSampledEntities are the entities whose five other forms the fork is asked, beside every entity's own
+// reference. Those forms test the scan around a reference: an escape before it, no semicolon, an unknown longer name,
+// an ampersand before it, and text on either side. What they test turns on a name's length and case and on what its
+// text holds, never on which entity it is, so a few chosen by those stand for all.
+var grainDecodeSampledEntities = map[string]bool{
+	// The texts that are reference or escape syntax, or that the line protocol escapes.
+	"AMP": true, "amp": true, "num": true, "semi": true, "bsol": true, "NewLine": true, "Tab": true,
+	// Each table's shortest and longest name, the port keeping the upper-case names in a table of their own.
+	// CounterClockwiseContourIntegral is 31 letters, the bound, so its unknown longer form is past it.
+	"DD": true, "CounterClockwiseContourIntegral": true, "ac": true, "leftrightsquigarrow": true,
+	// A text past the Basic Multilingual Plane, a text of two code points, and a name holding digits.
+	"Afr": true, "NotEqualTilde": true, "blk12": true,
+}
+
+// grainDecodeNumericEdges are the code points whose decimal and hexadecimal references the fork is asked. The fork's
+// numeric decoder, micromark-util-decode-numeric-character-reference (Rr in the markdown bundle), decodes the code
+// points in these ranges to U+FFFD and every other one to itself, so a reference decodes alike all through a range or
+// a gap between two: each range's first and last code point, and the one on either side, are kept, and a range moved
+// by one at either end changes a recorded answer. The decoder never reads a reference past seven decimal digits or six
+// hexadecimal ones, which the edge inputs hold.
+func grainDecodeNumericEdges() map[int]bool {
+	ranges := [][2]int{
+		{0x0, 0x8},
+		{0xB, 0xB},
+		{0xE, 0x1F},
+		{0x7F, 0x9F},
+		{0xD800, 0xDFFF},
+		{0xFDD0, 0xFDEF},
+	}
+	// Each plane's last two code points are noncharacters.
+	for plane := 0; plane <= 0x10; plane++ {
+		ranges = append(ranges, [2]int{plane<<16 | 0xFFFE, plane<<16 | 0xFFFF})
+	}
+	edges := map[int]bool{}
+	for _, edge := range ranges {
+		for _, code := range []int{edge[0] - 1, edge[0], edge[1], edge[1] + 1} {
+			if code >= 0 {
+				edges[code] = true
+			}
+		}
+	}
+	// Past the top of Unicode, 0x10FFFF, every reference decodes to U+FFFD: the last plane's edges hold 0x10FFFF and
+	// 0x110000, the first past it.
+	return edges
+}
+
+// grainDecodeCorpus is the decode test's inputs, and the group each input the fork is asked is recorded in.
+type grainDecodeCorpus struct {
+	inputs   []auditInput
+	files    int
+	entities int
+	// compact is how many inputs come before the numeric sweep, the ones the mutant shards decode.
+	compact int
+	// forkGroups is, by name, the group of each input the fork is asked. The other inputs are held to Go alone: the
+	// fork's answers to all of them, 2.24 million, are far past a recording's file, and the inputs the fork is asked
+	// still fail on every edge where its decoding turns (grainDecodeSampledEntities, grainDecodeNumericEdges).
+	forkGroups map[string]string
+}
+
+// grainDecodeForkQuestion is what the fork is asked for input.
+func grainDecodeForkQuestion(input auditInput) forkanswers.Question {
+	return forkanswers.Question{Options: grainDecodeForkOptions, Input: input.Text}
+}
+
+// grainDecodeBatch is inputs as the decoders read them, a line each, escaped.
+func grainDecodeBatch(inputs []auditInput) []byte {
+	escape := strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
+	var batch strings.Builder
+	for _, input := range inputs {
+		batch.WriteString("x" + escape.Replace(input.Text) + "\n")
+	}
+	return []byte(batch.String())
+}
+
+func grainDecodeInputs(test *testing.T) grainDecodeCorpus {
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	inputs, files := auditCorpus(test, root)
+	corpus := grainDecodeCorpus{forkGroups: map[string]string{}}
+	// add appends input, recording it in group when the fork is asked it, and never when group is empty.
+	add := func(group string, input auditInput) {
+		corpus.inputs = append(corpus.inputs, input)
+		if group == "" {
+			return
+		}
+		if earlier, asked := corpus.forkGroups[input.Name]; asked {
+			test.Fatalf("two inputs the fork is asked are named %q, in %s and %s", input.Name, earlier, group)
+		}
+		corpus.forkGroups[input.Name] = group
+	}
+	documents, files := auditCorpus(test, root)
+	corpus.files = files
+	for _, input := range documents {
+		add("corpus", input)
+	}
 	// cohere's entity table is a map literal in each of its parts, joined in entities_table.go.
 	parts, globError := filepath.Glob(
 		filepath.Join(root, "cohere/internal/format/markdown/micromark/entities_table_part_*.go"),
@@ -30,7 +139,6 @@ func grainDecodeInputs(test *testing.T) (string, []auditInput, int, int, int) {
 	if len(parts) == 0 {
 		test.Fatal("cohere's micromark package holds no entities_table_part_*.go, the parts of its entity table")
 	}
-	entities := 0
 	seen := map[string]bool{}
 	for _, part := range parts {
 		tree, parseFileError := parser.ParseFile(token.NewFileSet(), part, nil, 0)
@@ -54,19 +162,28 @@ func grainDecodeInputs(test *testing.T) (string, []auditInput, int, int, int) {
 				test.Fatalf("%s names the entity %s, which another part of the table names too", part, name)
 			}
 			seen[name] = true
+			add("entities", auditInput{Name: "entity/&" + name + ";", Text: "&" + name + ";"})
+			group := ""
+			if grainDecodeSampledEntities[name] {
+				group = "entity_forms"
+			}
 			for _, text := range []string{
-				"&" + name + ";",
 				"\\&" + name + ";",
 				"&" + name,
 				"&" + name + "X;",
 				"&&" + name + ";;",
 				"a&" + name + ";中",
 			} {
-				inputs = append(inputs, auditInput{Name: "entity/" + text, Text: text})
+				add(group, auditInput{Name: "entity/" + text, Text: text})
 			}
-			entities++
+			corpus.entities++
 			return false
 		})
+	}
+	for name := range grainDecodeSampledEntities {
+		if !seen[name] {
+			test.Fatalf("cohere's entity table holds no %s, which the fork is asked in every form", name)
+		}
 	}
 	for _, text := range []string{
 		"",
@@ -88,20 +205,118 @@ func grainDecodeInputs(test *testing.T) (string, []auditInput, int, int, int) {
 		"&#00000000;",
 		"&#9999999;",
 		"&#xFFFFFF;",
+		// The most digits a reference takes, and one more, leading zeros counted, on a code point that decodes.
+		"&#0000065;",
+		"&#00000065;",
+		"&#x000041;",
+		"&#x0000041;",
+		// The hexadecimal form's other cases: an upper-case X, and lower-case digits.
+		"&#X41;",
+		"&#xe9;",
 	} {
-		inputs = append(inputs, auditInput{Name: "edge/" + text, Text: text})
+		add("edges", auditInput{Name: "edge/" + text, Text: text})
 	}
 	for code := 0; code < 256; code++ {
 		text := "a\\" + string(rune(code)) + "&amp;中"
-		inputs = append(inputs, auditInput{Name: fmt.Sprintf("escape/%d", code), Text: text})
+		add("escapes", auditInput{Name: fmt.Sprintf("escape/%d", code), Text: text})
 	}
-	compact := len(inputs)
+	corpus.compact = len(corpus.inputs)
+	edges := grainDecodeNumericEdges()
 	for code := 0; code <= 0x110020; code++ {
+		group := ""
+		if edges[code] {
+			group = "numeric"
+		}
 		for _, text := range []string{fmt.Sprintf("&#%d;", code), fmt.Sprintf("&#x%X;", code)} {
-			inputs = append(inputs, auditInput{Name: fmt.Sprintf("numeric/%d", code), Text: text})
+			add(group, auditInput{Name: "numeric/" + text, Text: text})
 		}
 	}
-	return root, inputs, files, entities, compact
+	return corpus
+}
+
+// grainDecodeForkSide holds Go's decoding of each of inputs the fork is asked, want's line for it, to the fork's
+// recorded answer, naming up to 20 inputs where the two part, and says how many it compared. With ADAMIC_RECORD_FORK
+// set it compares none, since the union test is recording the answers.
+func grainDecodeForkSide(test *testing.T, corpus grainDecodeCorpus, inputs []auditInput, want []byte) int {
+	test.Helper()
+	if os.Getenv("ADAMIC_RECORD_FORK") != "" {
+		test.Log("recording: the union test records the fork's answers, and this shard compares none of them")
+		return 0
+	}
+	lines := strings.Split(string(want), "\n")
+	if len(lines) != len(inputs)+1 || lines[len(inputs)] != "" {
+		test.Fatalf("%d inputs, and Go decoded %d lines", len(inputs), len(lines)-1)
+	}
+	recording := forkanswers.Open(test, grainDecodeForkAnswers)
+	compared, parted := 0, 0
+	for index, input := range inputs {
+		if _, asked := corpus.forkGroups[input.Name]; !asked {
+			continue
+		}
+		answer, recorded := recording.Answer(input.Name, grainDecodeForkQuestion(input))
+		if !recorded {
+			// Answer has failed the test already, naming the input.
+			continue
+		}
+		compared++
+		decoded := grainDecodeUnescape.Replace(lines[index])
+		if answer.Matches(decoded) {
+			continue
+		}
+		parted++
+		if parted <= 20 {
+			test.Errorf("%q: Go's decoding is ours, and %s", input.Name, answer.Against(decoded))
+		}
+	}
+	if parted > 20 {
+		test.Errorf("the fork's recorded decoding and Go's part on %d inputs in all", parted)
+	}
+	if test.Failed() {
+		test.FailNow()
+	}
+	return compared
+}
+
+// grainDecodeRecordFork asks the fork's bundles in ADAMIC_FORK_BUNDLES to decode every input of corpus it is asked,
+// through decode_library.mjs, and records each answer into directory, which must be new.
+func grainDecodeRecordFork(test *testing.T, corpus grainDecodeCorpus, directory string) {
+	test.Helper()
+	bundles := os.Getenv("ADAMIC_FORK_BUNDLES")
+	if bundles == "" {
+		test.Fatal("ADAMIC_RECORD_FORK records the fork's answers, and ADAMIC_FORK_BUNDLES names no bundles to ask")
+	}
+	recorder, recorderError := forkanswers.NewRecorder(directory, bundles)
+	if recorderError != nil {
+		test.Fatal(recorderError)
+	}
+	var asked []auditInput
+	for _, input := range corpus.inputs {
+		if _, isAsked := corpus.forkGroups[input.Name]; isAsked {
+			asked = append(asked, input)
+		}
+	}
+	cases := filepath.Join(test.TempDir(), "cases.txt")
+	write(test, cases, grainDecodeBatch(asked))
+	result := grainExecute(test, nil, "node", "testdata/decode_library.mjs", bundles, cases)
+	clean(test, "the fork's decodeString", result)
+	lines := strings.Split(string(result.stdout), "\n")
+	if len(lines) != len(asked)+1 || lines[len(asked)] != "" {
+		test.Fatalf("decode_library.mjs printed %d lines for %d inputs", len(lines)-1, len(asked))
+	}
+	for index, input := range asked {
+		if recordError := recorder.Record(
+			corpus.forkGroups[input.Name],
+			input.Name,
+			grainDecodeForkQuestion(input),
+			forkanswers.Printed(grainDecodeUnescape.Replace(lines[index])),
+		); recordError != nil {
+			test.Fatal(recordError)
+		}
+	}
+	if writeError := recorder.Write(); writeError != nil {
+		test.Fatal(writeError)
+	}
+	test.Logf("recorded the fork's decoding of %d inputs into %s", len(asked), directory)
 }
 
 func runGrainDecode(test *testing.T, shard int) {
@@ -117,9 +332,10 @@ func runGrainDecode(test *testing.T, shard int) {
 	}
 	stop := grainOwn(test)
 	defer stop()
-	root, inputs, files, entities, compact := grainDecodeInputs(test)
+	corpus := grainDecodeInputs(test)
+	inputs, files := corpus.inputs, corpus.files
 	if shard >= grainCorpusShards {
-		inputs = inputs[:compact]
+		inputs = inputs[:corpus.compact]
 	}
 	if shard < grainCorpusShards {
 		inputs = grainSelect(inputs, shard)
@@ -133,32 +349,14 @@ func runGrainDecode(test *testing.T, shard int) {
 	grainPlanted(test)
 
 	dir := test.TempDir()
-	escape := strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
-	var batch strings.Builder
-	for _, input := range inputs {
-		batch.WriteString("x" + escape.Replace(input.Text) + "\n")
-	}
 	cases := filepath.Join(dir, "cases.txt")
-	write(test, cases, []byte(batch.String()))
-	cohere := filepath.Join(root, "cohere")
+	write(test, cases, grainDecodeBatch(inputs))
 	goBinary := products.goBinary
 
 	want := grainExecute(test, nil, goBinary, cases)
 	clean(test, "Go decoder", want)
-	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if fork == "" {
-		fork = filepath.Join(cohere, "internal/format/prettier/bundles")
-	}
-	original, readError := os.ReadFile(filepath.Join(cohere, "internal/format/prettier/bundles/plugins/markdown.js"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	installed, readError := os.ReadFile(filepath.Join(fork, "plugins/markdown.js"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	equal(test, "pinned original bundle", installed, original)
 	main := products.main
+	forkCompared := 0
 	if shard < grainCorpusShards {
 		answer := grainExecute(test, []string{"ASAN_OPTIONS=detect_leaks=0"}, products.sanitized, cases)
 
@@ -166,7 +364,6 @@ func runGrainDecode(test *testing.T, shard int) {
 			name   string
 			result run
 		}{
-			{"actual original decoder", grainExecute(test, nil, "node", "testdata/decode_library.mjs", fork, cases)},
 			{"native decoder", answer},
 			{"source Node", grainNode(test, main, cases)},
 			{"backend", grainNode(test, products.backend, cases)},
@@ -192,6 +389,9 @@ func runGrainDecode(test *testing.T, shard int) {
 		if report := grainLeaks(test, products, cases); report != "" {
 			test.Fatal(report)
 		}
+		// Last, so a red here says the port agreed with Go and Go parted from the fork: a drift the two share, as a
+		// change to cohere's tables that the port's generated tables follow, shows only here.
+		forkCompared = grainDecodeForkSide(test, corpus, inputs, want.stdout)
 	}
 	mutantCases, mutantWant := cases, want
 
@@ -251,7 +451,6 @@ func runGrainDecode(test *testing.T, shard int) {
 			}{
 				{"Go", goBinary, []string{cases}},
 				{"native", fast, []string{cases}},
-				{"actual original Node", "node", []string{"testdata/decode_library.mjs", fork, cases}},
 			} {
 				started := time.Now()
 				for index := 0; index < 3; index++ {
@@ -271,10 +470,11 @@ func runGrainDecode(test *testing.T, shard int) {
 			equal(test, "release decoder", result.stdout, want.stdout)
 		}
 		test.Logf(
-			"%d source strings: %d repository files, %d named entities in six contexts, 256 escape units, all numeric code points in decimal/hex plus boundaries",
+			"%d source strings: %d repository files, %d named entities in six contexts, 256 escape units, all numeric code points in decimal/hex plus boundaries; %d held to the fork's recorded answers",
 			len(inputs),
 			files,
-			entities,
+			corpus.entities,
+			forkCompared,
 		)
 
 	}
@@ -305,8 +505,22 @@ func TestMarkdownSourceDecoding_010(test *testing.T) { test.Parallel(); runGrain
 
 func TestMarkdownSourceDecoding_011(test *testing.T) { test.Parallel(); runGrainDecode(test, 11) }
 
+// TestMarkdownSourceDecodingUnion holds the shards to every input, each once, and the fork's recording to every input
+// the fork is asked (forkanswers' RequireExactly), so an input dropped or changed leaves no answer behind that compares
+// against nothing. With ADAMIC_RECORD_FORK set it records the fork's answers instead.
 func TestMarkdownSourceDecodingUnion(test *testing.T) {
 	test.Parallel()
-	_, inputs, _, _, _ := grainDecodeInputs(test)
-	grainUnion(test, inputs, 12, "TestMarkdownSourceDecoding", "runGrainDecode")
+	corpus := grainDecodeInputs(test)
+	grainUnion(test, corpus.inputs, 12, "TestMarkdownSourceDecoding", "runGrainDecode")
+	if directory := os.Getenv("ADAMIC_RECORD_FORK"); directory != "" {
+		grainDecodeRecordFork(test, corpus, filepath.Join(directory, "decode"))
+		return
+	}
+	asked := map[string]forkanswers.Question{}
+	for _, input := range corpus.inputs {
+		if _, isAsked := corpus.forkGroups[input.Name]; isAsked {
+			asked[input.Name] = grainDecodeForkQuestion(input)
+		}
+	}
+	forkanswers.Open(test, grainDecodeForkAnswers).RequireExactly(asked)
 }
