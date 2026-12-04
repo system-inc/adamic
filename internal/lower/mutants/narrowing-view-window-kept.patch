@@ -1,0 +1,12 @@
+diff --git a/internal/lower/narrowing_view_origins.go b/internal/lower/narrowing_view_origins.go
+--- a/internal/lower/narrowing_view_origins.go
++++ b/internal/lower/narrowing_view_origins.go
+@@ -90,7 +90,7 @@
+ 	l.result.ViewNarrowings = l.result.ViewNarrowings[:window.narrowings]
+ 	l.contractGetters = l.contractGetters[:window.getters]
+ 	for key, slot := range l.narrowingOrigins.slots {
+-		if slot < window.origins {
++		if true || slot < window.origins {
+ 			continue
+ 		}
+ 		for _, read := range l.narrowingOrigins.sites[key] {
