@@ -344,9 +344,10 @@ upstream differences while retaining Go cohere as the primary contract, as previ
 
 The five fork/npm pairs are pinned in
 [testdata/statement-upstream-differences.json](testdata/statement-upstream-differences.json).
-`TestStatementUpstreamDifferences` verifies Go and embedded-fork bytes against each Go field,
-and independently verifies npm bytes against each Prettier field. It does not grant exceptions
-to the supported expression or statement corpus.
+`TestStatementUpstreamDifferences` verifies Go bytes, and the answers cohere's fork gave, against
+each Go field, and independently verifies npm bytes against each Prettier field. The fork's answers
+are recorded once in [testdata/forkanswers](testdata/forkanswers), since cohere no longer holds the
+fork. It does not grant exceptions to the supported expression or statement corpus.
 
 ## Merge-seat repair against main b6b1538b
 
