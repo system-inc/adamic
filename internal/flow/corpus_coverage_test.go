@@ -61,15 +61,22 @@ func corpusTestName(prefix, path string) string {
 
 // corpusUnitName is the name a unit for path is declared under in file. The generated corpus_units_test.go keeps
 // corpusTestName's underscores; a unit declared by hand in another file spells the same name in MixedCaps, each
-// underscore-separated part capitalized and joined, so its path and digest still pin it.
+// underscore-separated part capitalized and joined, so its path and digest still pin it. The digest, the last part,
+// stays lowercase hex: capitalized, a digest starting with a letter would join the path's one-letter extension
+// part into a run of capitals (AD8cee65434a8), which reads as an initialism.
 func corpusUnitName(prefix, path, file string) string {
 	name := corpusTestName(prefix, path)
 	if file == "corpus_units_test.go" {
 		return name
 	}
+	parts := strings.Split(name, "_")
 	var mixedCaps strings.Builder
-	for _, part := range strings.Split(name, "_") {
-		if part != "" {
+	for index, part := range parts {
+		switch {
+		case part == "":
+		case index == len(parts)-1:
+			mixedCaps.WriteString(part)
+		default:
 			mixedCaps.WriteString(strings.ToUpper(part[:1]) + part[1:])
 		}
 	}

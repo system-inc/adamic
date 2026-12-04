@@ -33,7 +33,7 @@ func init() {
 	for family := range flowCorpusTests {
 		flowCorpusTests[family] = append(
 			flowCorpusTests[family],
-			TestFlowProgramOracleTestdataEnvironmentCallbacksAD8cee65434a8,
+			TestFlowProgramOracleTestdataEnvironmentCallbacksAd8cee65434a8,
 		)
 	}
 	flowCorpusPaths = append(flowCorpusPaths, "../oracle/testdata/environment_capture.a")
@@ -61,7 +61,7 @@ func init() {
 	for family := range flowCorpusTests {
 		flowCorpusTests[family] = append(
 			flowCorpusTests[family],
-			TestFlowProgramOracleTestdataEnvironmentCapturedParametersAB780a7b48fd0,
+			TestFlowProgramOracleTestdataEnvironmentCapturedParametersAb780a7b48fd0,
 		)
 	}
 	flowCorpusPaths = append(flowCorpusPaths, "../oracle/testdata/environment_coverage_alias_join.a")
@@ -75,7 +75,7 @@ func init() {
 	for family := range flowCorpusTests {
 		flowCorpusTests[family] = append(
 			flowCorpusTests[family],
-			TestFlowProgramOracleTestdataEnvironmentCoverageBoundary64AB57831c8375e,
+			TestFlowProgramOracleTestdataEnvironmentCoverageBoundary64Ab57831c8375e,
 		)
 	}
 	flowCorpusPaths = append(flowCorpusPaths, "../oracle/testdata/environment_coverage_bounded_call.a")
@@ -96,7 +96,7 @@ func init() {
 	for family := range flowCorpusTests {
 		flowCorpusTests[family] = append(
 			flowCorpusTests[family],
-			TestFlowProgramOracleTestdataEnvironmentCoverageCallbackResultAE49466ed7914,
+			TestFlowProgramOracleTestdataEnvironmentCoverageCallbackResultAe49466ed7914,
 		)
 	}
 	flowCorpusPaths = append(flowCorpusPaths, "../oracle/testdata/environment_coverage_callbacks_extra.a")
@@ -117,7 +117,7 @@ func init() {
 	for family := range flowCorpusTests {
 		flowCorpusTests[family] = append(
 			flowCorpusTests[family],
-			TestFlowProgramOracleTestdataEnvironmentCoverageClosureSelfAC0d80c8b36ca,
+			TestFlowProgramOracleTestdataEnvironmentCoverageClosureSelfAc0d80c8b36ca,
 		)
 	}
 	flowCorpusPaths = append(flowCorpusPaths, "../oracle/testdata/environment_coverage_collections.a")
@@ -131,14 +131,14 @@ func init() {
 	for family := range flowCorpusTests {
 		flowCorpusTests[family] = append(
 			flowCorpusTests[family],
-			TestFlowProgramOracleTestdataEnvironmentCoverageInitializerThrowABde111a8d20b,
+			TestFlowProgramOracleTestdataEnvironmentCoverageInitializerThrowAbde111a8d20b,
 		)
 	}
 	flowCorpusPaths = append(flowCorpusPaths, "../oracle/testdata/environment_coverage_local_containers.a")
 	for family := range flowCorpusTests {
 		flowCorpusTests[family] = append(
 			flowCorpusTests[family],
-			TestFlowProgramOracleTestdataEnvironmentCoverageLocalContainersADdec1ff9b8e9,
+			TestFlowProgramOracleTestdataEnvironmentCoverageLocalContainersAddec1ff9b8e9,
 		)
 	}
 	flowCorpusPaths = append(flowCorpusPaths, "../oracle/testdata/environment_coverage_primitives.a")
@@ -201,14 +201,14 @@ func init() {
 	for family := range flowCorpusTests {
 		flowCorpusTests[family] = append(
 			flowCorpusTests[family],
-			TestFlowProgramOracleTestdataEnvironmentKeepingCallACd762895c22a,
+			TestFlowProgramOracleTestdataEnvironmentKeepingCallAcd762895c22a,
 		)
 	}
 	flowCorpusPaths = append(flowCorpusPaths, "../oracle/testdata/environment_large.a")
 	for family := range flowCorpusTests {
 		flowCorpusTests[family] = append(
 			flowCorpusTests[family],
-			TestFlowProgramOracleTestdataEnvironmentLargeABa86c267160c,
+			TestFlowProgramOracleTestdataEnvironmentLargeAba86c267160c,
 		)
 	}
 	flowCorpusPaths = append(flowCorpusPaths, "../oracle/testdata/environment_local_call.a")
@@ -222,7 +222,7 @@ func init() {
 	for family := range flowCorpusTests {
 		flowCorpusTests[family] = append(
 			flowCorpusTests[family],
-			TestFlowProgramOracleTestdataEnvironmentLoopAA4dc8d957131,
+			TestFlowProgramOracleTestdataEnvironmentLoopAa4dc8d957131,
 		)
 	}
 	flowCorpusPaths = append(flowCorpusPaths, "../oracle/testdata/environment_map.a")
@@ -264,7 +264,7 @@ func init() {
 	for family := range flowCorpusTests {
 		flowCorpusTests[family] = append(
 			flowCorpusTests[family],
-			TestFlowProgramOracleTestdataEnvironmentUnknownCallbackAD94a97336fb8,
+			TestFlowProgramOracleTestdataEnvironmentUnknownCallbackAd94a97336fb8,
 		)
 	}
 	flowCorpusPaths = append(flowCorpusPaths, "../oracle/testdata/environment_virtual_call.a")
@@ -291,7 +291,7 @@ func TestFlowProgramOracleTestdataEnvironmentCallbackEscapeA07d564404a0d(test *t
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_callback_escape.a")
 }
-func TestFlowProgramOracleTestdataEnvironmentCallbacksAD8cee65434a8(test *testing.T) {
+func TestFlowProgramOracleTestdataEnvironmentCallbacksAd8cee65434a8(test *testing.T) {
 	test.Parallel()
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_callbacks.a")
@@ -311,7 +311,7 @@ func TestFlowProgramOracleTestdataEnvironmentCapturedParameterReassignA666598e24
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_captured_parameter_reassign.a")
 }
-func TestFlowProgramOracleTestdataEnvironmentCapturedParametersAB780a7b48fd0(test *testing.T) {
+func TestFlowProgramOracleTestdataEnvironmentCapturedParametersAb780a7b48fd0(test *testing.T) {
 	test.Parallel()
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_captured_parameters.a")
@@ -321,7 +321,7 @@ func TestFlowProgramOracleTestdataEnvironmentCoverageAliasJoinA2f8a067d4dd0(test
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_coverage_alias_join.a")
 }
-func TestFlowProgramOracleTestdataEnvironmentCoverageBoundary64AB57831c8375e(test *testing.T) {
+func TestFlowProgramOracleTestdataEnvironmentCoverageBoundary64Ab57831c8375e(test *testing.T) {
 	test.Parallel()
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_coverage_boundary64.a")
@@ -336,7 +336,7 @@ func TestFlowProgramOracleTestdataEnvironmentCoverageCallbackExitsA1e64cf73c6f4(
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_coverage_callback_exits.a")
 }
-func TestFlowProgramOracleTestdataEnvironmentCoverageCallbackResultAE49466ed7914(test *testing.T) {
+func TestFlowProgramOracleTestdataEnvironmentCoverageCallbackResultAe49466ed7914(test *testing.T) {
 	test.Parallel()
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_coverage_callback_result.a")
@@ -351,7 +351,7 @@ func TestFlowProgramOracleTestdataEnvironmentCoverageCapturedParameterA49e5705d9
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_coverage_captured_parameter.a")
 }
-func TestFlowProgramOracleTestdataEnvironmentCoverageClosureSelfAC0d80c8b36ca(test *testing.T) {
+func TestFlowProgramOracleTestdataEnvironmentCoverageClosureSelfAc0d80c8b36ca(test *testing.T) {
 	test.Parallel()
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_coverage_closure_self.a")
@@ -361,12 +361,12 @@ func TestFlowProgramOracleTestdataEnvironmentCoverageCollectionsA4bf77ec89e13(te
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_coverage_collections.a")
 }
-func TestFlowProgramOracleTestdataEnvironmentCoverageInitializerThrowABde111a8d20b(test *testing.T) {
+func TestFlowProgramOracleTestdataEnvironmentCoverageInitializerThrowAbde111a8d20b(test *testing.T) {
 	test.Parallel()
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_coverage_initializer_throw.a")
 }
-func TestFlowProgramOracleTestdataEnvironmentCoverageLocalContainersADdec1ff9b8e9(test *testing.T) {
+func TestFlowProgramOracleTestdataEnvironmentCoverageLocalContainersAddec1ff9b8e9(test *testing.T) {
 	test.Parallel()
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_coverage_local_containers.a")
@@ -411,12 +411,12 @@ func TestFlowProgramOracleTestdataEnvironmentGlobalA0d6039193c6e(test *testing.T
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_global.a")
 }
-func TestFlowProgramOracleTestdataEnvironmentKeepingCallACd762895c22a(test *testing.T) {
+func TestFlowProgramOracleTestdataEnvironmentKeepingCallAcd762895c22a(test *testing.T) {
 	test.Parallel()
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_keeping_call.a")
 }
-func TestFlowProgramOracleTestdataEnvironmentLargeABa86c267160c(test *testing.T) {
+func TestFlowProgramOracleTestdataEnvironmentLargeAba86c267160c(test *testing.T) {
 	test.Parallel()
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_large.a")
@@ -426,7 +426,7 @@ func TestFlowProgramOracleTestdataEnvironmentLocalCallA7b240654397f(test *testin
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_local_call.a")
 }
-func TestFlowProgramOracleTestdataEnvironmentLoopAA4dc8d957131(test *testing.T) {
+func TestFlowProgramOracleTestdataEnvironmentLoopAa4dc8d957131(test *testing.T) {
 	test.Parallel()
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_loop.a")
@@ -456,7 +456,7 @@ func TestFlowProgramOracleTestdataEnvironmentUnknownCallA546fa412192e(test *test
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_unknown_call.a")
 }
-func TestFlowProgramOracleTestdataEnvironmentUnknownCallbackAD94a97336fb8(test *testing.T) {
+func TestFlowProgramOracleTestdataEnvironmentUnknownCallbackAd94a97336fb8(test *testing.T) {
 	test.Parallel()
 	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/environment_unknown_callback.a")
