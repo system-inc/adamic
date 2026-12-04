@@ -157,7 +157,7 @@ func TestWASIHostBuildBoundaryNodeMutant(test *testing.T) {
 	}
 	code = "#include \"adamic.h\"\nstatic double fake_pid(void) {return 0;}\n" +
 		strings.Replace(code, "adamic_node_pid()", "fake_pid()", 1)
-	bad := onWASI(test, code)
+	bad := onWasi(test, code)
 	if bad.exitCode != 0 || len(bad.stderr) != 0 || disagreement(truth, bad) != "stdout differs" {
 		test.Fatalf("fake capability must fail only Node comparison: %+v", bad)
 	}
@@ -241,7 +241,7 @@ int main(void) {
 	implementation = implementation[:start] + implementation[end:]
 	symbols := regexp.MustCompile(`\badamic_fs_file_[A-Za-z_]+`)
 	implementation = symbols.ReplaceAllString(implementation, "mutant_$0")
-	bad := onWASI(test, implementation+"\n"+symbols.ReplaceAllString(source, "mutant_$0"))
+	bad := onWasi(test, implementation+"\n"+symbols.ReplaceAllString(source, "mutant_$0"))
 	if bad.exitCode != 0 || len(bad.stderr) != 0 || disagreement(truth, bad) != "stdout differs" {
 		test.Fatalf("silent precision loss must fail only Node comparison: %+v", bad)
 	}

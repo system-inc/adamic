@@ -46,17 +46,17 @@ func TestNodeFSStatsOptionalReceiverRequiresGuard(test *testing.T) {
 					lowering.locals = map[*ast.Symbol]int{
 						lowering.symbol(callee.AsPropertyAccessExpression().Expression): 0,
 					}
-					value, handled, nodeFsFileError := lowering.nodeFSFile(node)
+					value, handled, nodeFileSystemFileError := lowering.nodeFSFile(node)
 					var refused *NotYet
 					if !handled ||
-						!errors.As(nodeFsFileError, &refused) ||
+						!errors.As(nodeFileSystemFileError, &refused) ||
 						refused.What != "node:fs.StatsBase.isFile through an optional call" {
 						test.Fatalf(
 							"%s: handled=%t value=%T err=%v",
 							statsOptionalReceiverCatch,
 							handled,
 							value,
-							nodeFsFileError,
+							nodeFileSystemFileError,
 						)
 					}
 				}

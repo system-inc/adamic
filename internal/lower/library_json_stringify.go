@@ -201,7 +201,7 @@ func (lowering *lowering) jsonInput(node *ast.Node) (ir.Expression, *ir.JSONSche
 		}
 		return literal, schema, nil
 	}
-	if schema, known := lowering.constructionJSON(unwrapped); known {
+	if schema, known := lowering.constructionJson(unwrapped); known {
 		value, expressionError := lowering.expression(node)
 		return value, schema, expressionError
 	}

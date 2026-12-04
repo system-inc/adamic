@@ -93,7 +93,7 @@ int main(int argc, char **argv) {
 		test.Fatal(buildError)
 	}
 	const inspect = `const fs=require('node:fs');console.log(JSON.stringify(WebAssembly.Module.imports(new WebAssembly.Module(fs.readFileSync(process.argv[1]))).map(i=>i.module==='wasi_snapshot_preview1'?i.name:i.module+'.'+i.name).sort()));`
-	got := observeWASI(test, "", "node", "-e", inspect, module)
+	got := observeWasi(test, "", "node", "-e", inspect, module)
 	if got.exit != 0 || len(got.stderr) != 0 {
 		test.Fatalf("import inspection: %+v", got)
 	}
@@ -140,7 +140,7 @@ func nodeWasiCwdAgreement(test *testing.T, variant int) {
 		truthSource += `console.log(fs.readdirSync('.').length);`
 	}
 	truthSource += `console.log(path.resolve('.'));process.chdir(process.argv[1]);console.log(path.resolve('.'));console.log(fs.readdirSync('.').length);`
-	truth := observeWASI(test, first, "node", "-e", truthSource, moved)
+	truth := observeWasi(test, first, "node", "-e", truthSource, moved)
 	if truth.exit != 0 || len(truth.stderr) != 0 {
 		test.Fatalf("Node cwd contract: %+v", truth)
 	}
@@ -235,7 +235,7 @@ int main(int argc, char **argv) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	got := observeWASI(test, first, "node", "--disable-warning=ExperimentalWarning", runner, module)
+	got := observeWasi(test, first, "node", "--disable-warning=ExperimentalWarning", runner, module)
 	if got.exit != 0 || len(got.stderr) != 0 {
 		test.Fatalf("cwd check failed outside Node stdout: %+v", got)
 	}

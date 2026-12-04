@@ -281,7 +281,7 @@ func (lowering *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool,
 	if value, known, nodeGlobalsValueError := lowering.nodeGlobalsValue(node); known {
 		return value, known, nodeGlobalsValueError
 	}
-	if value, known, nodeCommonJsRequireValueError := lowering.nodeCommonJSRequireValue(node); known {
+	if value, known, nodeCommonJsRequireValueError := lowering.nodeCommonJsRequireValue(node); known {
 		return value, known, nodeCommonJsRequireValueError
 	}
 	if value, known, nodeCommonJsModuleValueError := lowering.nodeCommonJsModuleValue(node); known {
@@ -602,7 +602,7 @@ func (lowering *lowering) nodeProcessSignature(node *ast.Node) error {
 // Structural interfaces can hide the overloaded declaration. Once a program
 // holds performance, unresolved calls and writes to its slot names must retain
 // the runtime's string/number `ABI`; otherwise refuse before C emission.
-func (lowering *lowering) nodeProcessStorageABI(modules []*ast.SourceFile) error {
+func (lowering *lowering) nodeProcessStorageAbi(modules []*ast.SourceFile) error {
 	host := false
 	var failure string
 	check := func(statements []ir.Statement) {

@@ -34,7 +34,7 @@ func inspect(paths []string) run {
 	program, stageError := load.Load(paths)
 	if stageError == nil {
 		_, stageError = lower.LowerWithOptions(context.Background(), program, lower.Options{
-			ModuleFormat:   moduleformat.Resolve(lower.ModuleFormatCommonJSBundle, lower.ModuleFormatEcmaScript),
+			ModuleFormat:   moduleformat.Resolve(lower.ModuleFormatCommonJsBundle, lower.ModuleFormatEcmaScript),
 			ProgramRegion:  os.Getenv("ADAMIC_PROGRAM_REGION") == "1",
 			OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1",
 		})

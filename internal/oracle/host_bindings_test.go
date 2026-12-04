@@ -272,7 +272,7 @@ func TestHostBindingProcessWASIAgreesWithNode(test *testing.T) {
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
-	truth, got := onNode(test, path), onWASI(test, native.C(program))
+	truth, got := onNode(test, path), onWasi(test, native.C(program))
 	if difference := disagreement(truth, got); difference != "" {
 		test.Fatalf("%s: Node %+v WASI %+v", difference, truth, got)
 	}

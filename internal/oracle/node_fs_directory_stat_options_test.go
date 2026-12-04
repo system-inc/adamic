@@ -43,7 +43,7 @@ func TestNodeFSDirectoryStatConstOptionsMutant(test *testing.T) {
 	if buildError := native.Build(source, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	got := executeInput(test, how, nodeFSDirectorySanitizerEnvironment(), binary)
+	got := executeInput(test, how, nodeFileSystemDirectorySanitizerEnvironment(), binary)
 	if got.exitCode != 0 || len(got.stderr) != 0 {
 		test.Fatalf("mutant failed outside comparison: exit %d stderr %s", got.exitCode, got.stderr)
 	}
@@ -53,7 +53,7 @@ func TestNodeFSDirectoryStatConstOptionsMutant(test *testing.T) {
 	test.Log("false option forced true; caught only by Node stdout; sanitizers and leaks clean")
 }
 
-func nodeFSDirectorySanitizerEnvironment() []string {
+func nodeFileSystemDirectorySanitizerEnvironment() []string {
 	environment := []string{"UBSAN_OPTIONS=halt_on_error=1"}
 	if runtime.GOOS == "linux" {
 		environment = append(environment, "ASAN_OPTIONS=detect_leaks=1")
@@ -103,7 +103,7 @@ func TestNodeFSRealpathClosureOptionsMutant(test *testing.T) {
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	got := executeWith(test, nodeFSDirectorySanitizerEnvironment(), binary)
+	got := executeWith(test, nodeFileSystemDirectorySanitizerEnvironment(), binary)
 	if truth.exitCode != 0 || len(truth.stderr) != 0 || got.exitCode != 0 || len(got.stderr) != 0 {
 		test.Fatalf("mutant failed outside Node comparison: Node %+v mutant %+v", truth, got)
 	}

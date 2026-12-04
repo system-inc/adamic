@@ -20,9 +20,9 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-func stdoutTTYColumns(test *testing.T, transport string) {
+func stdoutTtyColumns(test *testing.T, transport string) {
 	test.Helper()
-	stdoutIsTTYAgreement(test, transport)
+	stdoutIsTtyAgreement(test, transport)
 	stdoutColumnsAgreement(test, transport)
 }
 
@@ -41,7 +41,7 @@ func stdoutColumnsAgreement(test *testing.T, transport string) {
 	}
 	var truth run
 	for index, variant := range variants {
-		got := stdoutIsTTYRun(test, transport, variant[0], variant[1:]...)
+		got := stdoutIsTtyRun(test, transport, variant[0], variant[1:]...)
 		if index == 0 {
 			truth = got
 			if got.exitCode != 0 {
@@ -352,7 +352,7 @@ func TestStdoutColumnsRefusesWASI(test *testing.T) {
 		refused.Reason != "wasi preview1 reports no terminal size" {
 		test.Fatalf("want typed, named WASI refusal, got %v", buildError)
 	}
-	if reason := buildWASI(
+	if reason := buildWasi(
 		test,
 		native.C(program),
 		filepath.Join(test.TempDir(), "oracle-columns.wasm"),

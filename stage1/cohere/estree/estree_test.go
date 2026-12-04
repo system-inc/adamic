@@ -303,8 +303,8 @@ func checkOriginalManifest(test *testing.T, list string, cases []string, postpro
 		differences := 0
 		for index := range want {
 			left := json.RawMessage(want[index])
-			leftBytes := canonicalJSON(test, left)
-			rightBytes := canonicalJSON(test, json.RawMessage(got[index]))
+			leftBytes := canonicalJson(test, left)
+			rightBytes := canonicalJson(test, json.RawMessage(got[index]))
 			if !bytes.Equal(leftBytes, rightBytes) {
 				source := cases[index]
 				known := mode == "postprocessed" && (source == "x\u00a0;" || source == "x\u2028;" || source == "x\r\n;")
@@ -314,9 +314,9 @@ func checkOriginalManifest(test *testing.T, list string, cases []string, postpro
 				}
 				answer := fmt.Sprintf("%s case %d: Go answer", mode, index)
 				if source == "x\r\n;" {
-					if !bytes.Equal(canonicalJSON(test, jsonAt(test, answer, left, "ast", "range")), []byte("[0,4]")) ||
+					if !bytes.Equal(canonicalJson(test, jsonAt(test, answer, left, "ast", "range")), []byte("[0,4]")) ||
 						!bytes.Equal(
-							canonicalJSON(test, jsonAt(test, answer, left, "ast", "body", "0", "range")),
+							canonicalJson(test, jsonAt(test, answer, left, "ast", "body", "0", "range")),
 							[]byte("[0,4]"),
 						) {
 						test.Fatal("CRLF gap changed")
@@ -325,19 +325,19 @@ func checkOriginalManifest(test *testing.T, list string, cases []string, postpro
 					left = jsonWith(test, answer, left, json.RawMessage("[0,3]"), "ast", "body", "0", "range")
 				} else {
 					if !bytes.Equal(
-						canonicalJSON(test, jsonAt(test, answer, left, "ast", "body", "0", "__contentEnd")),
+						canonicalJson(test, jsonAt(test, answer, left, "ast", "body", "0", "__contentEnd")),
 						[]byte("2"),
 					) {
 						test.Fatal("multibyte whitespace gap changed")
 					}
 					left = jsonWith(test, answer, left, json.RawMessage("1"), "ast", "body", "0", "__contentEnd")
 				}
-				if !bytes.Equal(canonicalJSON(test, left), rightBytes) {
+				if !bytes.Equal(canonicalJson(test, left), rightBytes) {
 					test.Fatalf(
 						"known gap has additional differences: %s case %d: Go after exact known delta %s; library %s",
 						mode,
 						index,
-						canonicalJSON(test, left),
+						canonicalJson(test, left),
 						rightBytes,
 					)
 				}
@@ -356,8 +356,8 @@ func checkOriginalManifest(test *testing.T, list string, cases []string, postpro
 	}
 }
 
-// encodedJSON is value as encoding/json writes it.
-func encodedJSON[Value any](test *testing.T, value Value) json.RawMessage {
+// encodedJson is value as encoding/json writes it.
+func encodedJson[Value any](test *testing.T, value Value) json.RawMessage {
 	test.Helper()
 	data, encodeError := json.Marshal(value)
 	if encodeError != nil {
@@ -366,10 +366,10 @@ func encodedJSON[Value any](test *testing.T, value Value) json.RawMessage {
 	return data
 }
 
-// canonicalJSON is value spelled the one way encoding/json spells what it decodes from it: each object's keys sorted,
+// canonicalJson is value spelled the one way encoding/json spells what it decodes from it: each object's keys sorted,
 // a number as a float64 writes, a string escaped as Marshal escapes it, and no space between. Two answers that hold
 // the same tree spell the same, whichever encoder wrote them.
-func canonicalJSON(test *testing.T, value json.RawMessage) json.RawMessage {
+func canonicalJson(test *testing.T, value json.RawMessage) json.RawMessage {
 	test.Helper()
 	trimmed := bytes.TrimSpace(value)
 	if len(trimmed) == 0 {
@@ -382,25 +382,25 @@ func canonicalJSON(test *testing.T, value json.RawMessage) json.RawMessage {
 			test.Fatalf("canonicalJSON: %s: %v", trimmed, decodeError)
 		}
 		for name, field := range fields {
-			fields[name] = canonicalJSON(test, field)
+			fields[name] = canonicalJson(test, field)
 		}
 		// Marshal writes a map's keys sorted.
-		return encodedJSON(test, fields)
+		return encodedJson(test, fields)
 	case '[':
 		var items []json.RawMessage
 		if decodeError := json.Unmarshal(trimmed, &items); decodeError != nil {
 			test.Fatalf("canonicalJSON: %s: %v", trimmed, decodeError)
 		}
 		for position := range items {
-			items[position] = canonicalJSON(test, items[position])
+			items[position] = canonicalJson(test, items[position])
 		}
-		return encodedJSON(test, items)
+		return encodedJson(test, items)
 	case '"':
 		var text string
 		if decodeError := json.Unmarshal(trimmed, &text); decodeError != nil {
 			test.Fatalf("canonicalJSON: %s: %v", trimmed, decodeError)
 		}
-		return encodedJSON(test, text)
+		return encodedJson(test, text)
 	case 't', 'f', 'n':
 		if !json.Valid(trimmed) {
 			test.Fatalf("canonicalJSON: %s is no JSON", trimmed)
@@ -411,7 +411,7 @@ func canonicalJSON(test *testing.T, value json.RawMessage) json.RawMessage {
 	if decodeError := json.Unmarshal(trimmed, &number); decodeError != nil {
 		test.Fatalf("canonicalJSON: %s: %v", trimmed, decodeError)
 	}
-	return encodedJSON(test, number)
+	return encodedJson(test, number)
 }
 
 // jsonEdited is document rebuilt around what edit makes of the value at path inside it. Each step of path is a field's
@@ -441,7 +441,7 @@ func jsonEdited(
 				test.Fatalf("%s at %v: a list of %d items has none there", what, path[:depth+1], len(items))
 			}
 			items[position] = edited(items[position], depth+1)
-			return encodedJSON(test, items)
+			return encodedJson(test, items)
 		}
 		var fields map[string]json.RawMessage
 		if decodeError := json.Unmarshal(trimmed, &fields); decodeError != nil {
@@ -452,7 +452,7 @@ func jsonEdited(
 			test.Fatalf("%s at %v: the object has no such field", what, path[:depth+1])
 		}
 		fields[path[depth]] = edited(field, depth+1)
-		return encodedJSON(test, fields)
+		return encodedJson(test, fields)
 	}
 	return edited(document, 0)
 }

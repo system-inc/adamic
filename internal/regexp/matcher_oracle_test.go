@@ -109,7 +109,7 @@ func compareExecutionCases(test *testing.T, cases []executionCase, external bool
 		if program == nil {
 			var compileError error
 			if executionCase.PatternUnits != nil {
-				program, compileError = CompileUTF16(executionCase.PatternUnits, executionCase.Flags)
+				program, compileError = CompileUtf16(executionCase.PatternUnits, executionCase.Flags)
 			} else {
 				program, compileError = Compile(executionCase.Pattern, executionCase.Flags)
 			}

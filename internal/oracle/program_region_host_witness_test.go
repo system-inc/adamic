@@ -83,7 +83,7 @@ func programHost14Wasm(test *testing.T, counted bool) string {
 		}
 		reason = refusal.Error()
 	}
-	if assertWASIRefusal(test, programHost14Path, reason, wasiRefusedFixtures) {
+	if assertWasiRefusal(test, programHost14Path, reason, wasiRefusedFixtures) {
 		return ""
 	}
 	return binary

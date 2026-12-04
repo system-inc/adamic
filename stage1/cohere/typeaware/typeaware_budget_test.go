@@ -99,6 +99,6 @@ func typeAwareMutant(harness *harness, archive, entry, name, relative, from, to 
 			}
 			mutantEntry = harness.write(name+"-driver.ts", driver)
 		}
-		return suiteTSMutant(harness, archive, mutantEntry, name, relative, from, to, imports...)
+		return suiteTsMutant(harness, archive, mutantEntry, name, relative, from, to, imports...)
 	})
 }

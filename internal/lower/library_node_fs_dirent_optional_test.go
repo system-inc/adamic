@@ -44,17 +44,17 @@ func TestNodeFSDirentOptionalReceiverRequiresGuard(test *testing.T) {
 					lowering.locals = map[*ast.Symbol]int{
 						lowering.symbol(callee.AsPropertyAccessExpression().Expression): 0,
 					}
-					value, handled, nodeFsDirectoryCallError := lowering.nodeFSDirectoryCall(node)
+					value, handled, nodeFileSystemDirectoryCallError := lowering.nodeFSDirectoryCall(node)
 					var refused *NotYet
 					if !handled ||
-						!errors.As(nodeFsDirectoryCallError, &refused) ||
+						!errors.As(nodeFileSystemDirectoryCallError, &refused) ||
 						refused.What != "node:fs.Dirent.isFile through an optional call" {
 						test.Fatalf(
 							"%s: handled=%t value=%T err=%v",
 							direntOptionalReceiverCatch,
 							handled,
 							value,
-							nodeFsDirectoryCallError,
+							nodeFileSystemDirectoryCallError,
 						)
 					}
 				}

@@ -704,8 +704,8 @@ func (lowering *lowering) nodeHostDeclaredArgument(node *ast.Node) *checker.Type
 }
 
 func (lowering *lowering) nodeLibraryRefusal(node *ast.Node) error {
-	if nodeFsDirectorySignatureError := lowering.nodeFSDirectorySignature(node); nodeFsDirectorySignatureError != nil {
-		return nodeFsDirectorySignatureError
+	if nodeFileSystemDirectorySignatureError := lowering.nodeFileSystemDirectorySignature(node); nodeFileSystemDirectorySignatureError != nil {
+		return nodeFileSystemDirectorySignatureError
 	}
 	// A type query's name (typeof fs.realpathSync written as a type) is an expression to the checker,
 	// but nothing runs it, so no use rule below judges it (#7yz6rtp).

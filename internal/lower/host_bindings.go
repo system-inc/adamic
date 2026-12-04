@@ -444,7 +444,7 @@ func hostBindingRowStop(row load.HostBinding) string {
 		}
 		return "the host binding " + row.Name + ", pending " + said + ","
 	}
-	if row.Native.Answer != row.JavaScript.Answer || row.Native.Answer != row.WASM32.Answer {
+	if row.Native.Answer != row.JavaScript.Answer || row.Native.Answer != row.Wasm32.Answer {
 		return "the host binding " +
 			row.Name +
 			", whose targets answer differently (native " +
@@ -452,7 +452,7 @@ func hostBindingRowStop(row load.HostBinding) string {
 			", javascript " +
 			string(row.JavaScript.Answer) +
 			", wasm32 " +
-			string(row.WASM32.Answer) +
+			string(row.Wasm32.Answer) +
 			") where one IR feeds every target, until an IR presence node is ruled,"
 	}
 	if row.Native.Answer == load.HostBindingProvided && hostBindingRoute(row) == "" {
@@ -471,7 +471,7 @@ func hostBindingRowStop(row load.HostBinding) string {
 // must on #93w9rtz), and so does a row whose columns don't give its CommonJS answer, each at its
 // declaration and at every use, with nothing folded.
 func (lowering *lowering) hostBindingStopIn(row load.HostBinding) string {
-	if lowering.moduleFormat == ModuleFormatCommonJSBundle {
+	if lowering.moduleFormat == ModuleFormatCommonJsBundle {
 		if row.Node.CommonJS == "" {
 			return "the host binding " +
 				row.Name +

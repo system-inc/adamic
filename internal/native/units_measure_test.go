@@ -79,7 +79,7 @@ func TestMeasureClangUnits(test *testing.T) {
 			var library string
 			var libraryError error
 			if program == "cohere-typeaware" {
-				library, libraryError = splitTSGoRuntime(source, options)
+				library, libraryError = splitTsGoRuntime(source, options)
 			} else {
 				library, libraryError = native_runtime.RuntimeLibrary("", options)
 			}
@@ -206,7 +206,7 @@ func TestMeasureClangUnits(test *testing.T) {
 		} {
 			var runtimeError error
 			if program == "cohere-typeaware" {
-				_, runtimeError = splitTSGoRuntime(source, mode.options)
+				_, runtimeError = splitTsGoRuntime(source, mode.options)
 			} else {
 				_, runtimeError = native_runtime.RuntimeLibrary("", mode.options)
 			}

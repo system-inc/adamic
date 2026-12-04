@@ -92,7 +92,7 @@ func TestArithmeticIsNeverFused(test *testing.T) {
 		if buildError := Build(
 			fusedHarness,
 			binary,
-			native_runtime.Options{Sanitize: sanitize, CPU: cpu},
+			native_runtime.Options{Sanitize: sanitize, Cpu: cpu},
 		); buildError != nil {
 			test.Fatal(buildError)
 		}

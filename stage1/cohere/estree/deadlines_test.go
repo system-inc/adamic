@@ -75,7 +75,7 @@ func TestDeadlineChild(test *testing.T) {
 	}
 }
 
-func runWithCPUBudget(
+func runWithCpuBudget(
 	test *testing.T,
 	argv []string,
 	stdout, stderr io.Writer,
@@ -206,7 +206,7 @@ func estreeRefusalBudget(test *testing.T, argv []string) time.Duration {
 		}
 		var stdout bytes.Buffer
 		var stderr bytes.Buffer
-		exceeded, cpu, runWithCpuBudgetError := runWithCPUBudget(
+		exceeded, cpu, runWithCpuBudgetError := runWithCpuBudget(
 			test,
 			append(append([]string(nil), program...), input),
 			&stdout,

@@ -1532,7 +1532,7 @@ func (finder *scanCycleFinder) programRegionSelectionMode(indexed bool) map[cycl
 		edges[node] = links
 		queue = append(queue, links...)
 	}
-	selected := ProgramRegionSCC(edges, owning)
+	selected := ProgramRegionScc(edges, owning)
 	// Compiler's container rule is applied after SCC selection, to concrete
 	// allocation-site types after monomorphization. Views cannot admit a container
 	// whose elements/keys/values are outside the selected component.

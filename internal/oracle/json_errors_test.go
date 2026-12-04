@@ -28,7 +28,7 @@ var jsonErrorAgrees = []string{
 var jsonErrorWrites = []string{"direct", "view", "logical", "message_absent"}
 
 const jsonErrorRoot = "internal/oracle/testdata/json_errors/"
-const jsonErrorWritten = "adamic: panic: " + ir.JSONErrorWriteStop + "\n"
+const jsonErrorWritten = "adamic: panic: " + ir.JsonErrorWriteStop + "\n"
 
 func init() {
 	for _, name := range jsonErrorAgrees {
@@ -68,10 +68,10 @@ func TestJSONErrorsAgreeWithNode(test *testing.T) {
 					if loweredError != nil {
 						test.Fatal(loweredError)
 					}
-					assertWASIRefusal(
+					assertWasiRefusal(
 						test,
 						fixture,
-						buildWASI(test, native.C(program), filepath.Join(test.TempDir(), "program.wasm")),
+						buildWasi(test, native.C(program), filepath.Join(test.TempDir(), "program.wasm")),
 						wasiRefusedFixtures,
 					)
 					return
@@ -136,7 +136,7 @@ func TestJSONErrorsWrittenAfterConstruction(test *testing.T) {
 						if os.Getenv("ADAMIC_TEST_WASI") != "1" || os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 							test.Skip("wasm oracle is not enabled")
 						}
-						got = onWASI(test, native.C(program))
+						got = onWasi(test, native.C(program))
 					}
 					want := run{stderr: []byte(jsonErrorWritten), exitCode: 70}
 					if why := disagreement(want, got); why != "" {

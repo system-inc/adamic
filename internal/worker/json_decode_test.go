@@ -138,8 +138,8 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 			}
 			product := workerJsonProduct(test, "decode/"+filepath.Base(fixture), false)
 			generated = filepath.Join(directory, "generated")
-			if copyFsError := os.CopyFS(generated, os.DirFS(filepath.Join(product, "worker"))); copyFsError != nil {
-				test.Fatal(copyFsError)
+			if copyFileSystemError := os.CopyFS(generated, os.DirFS(filepath.Join(product, "worker"))); copyFileSystemError != nil {
+				test.Fatal(copyFileSystemError)
 			}
 			native := filepath.Join(product, "native")
 			expected := run(native)
@@ -234,8 +234,8 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 		// Not parallel: subtests share the parent's run, which sets jsonTypesPath on first use and fails the parent.
 		test.Run(mutant.name, func(test *testing.T) {
 			generated := filepath.Join(test.TempDir(), "worker")
-			if copyFsError := os.CopyFS(generated, os.DirFS(filepath.Join(product, "worker"))); copyFsError != nil {
-				test.Fatal(copyFsError)
+			if copyFileSystemError := os.CopyFS(generated, os.DirFS(filepath.Join(product, "worker"))); copyFileSystemError != nil {
+				test.Fatal(copyFileSystemError)
 			}
 			runtimePath := filepath.Join(generated, "adamic.mjs")
 			original, readError := os.ReadFile(runtimePath)

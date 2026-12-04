@@ -251,8 +251,8 @@ func runAgreement(agreement agreementRun) error {
 	if decodeError := json.Unmarshal(data, &manifest); decodeError != nil {
 		return decodeError
 	}
-	if manifest.SHA != result.Head {
-		return fmt.Errorf("manifest sha %s differs from head %s", manifest.SHA, result.Head)
+	if manifest.Sha != result.Head {
+		return fmt.Errorf("manifest sha %s differs from head %s", manifest.Sha, result.Head)
 	}
 	result.ManifestBlob, gitError = git(agreement.root, "hash-object", agreement.manifestPath)
 	if gitError != nil {

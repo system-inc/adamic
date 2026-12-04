@@ -46,7 +46,7 @@ func TestWASIRefusesUnsupportedOptions(test *testing.T) {
 		{Options{Target: "unknown"}, `unsupported target "unknown"`},
 		{Options{Target: "wasm32-wasi", Sanitize: true}, "sanitizers are not supported for wasm32-wasi"},
 		{Options{Target: "wasm32-wasi", Debug: true}, "debug builds are not supported for wasm32-wasi"},
-		{Options{Target: "wasm32-wasi", CPU: "native"}, "native CPU selection is not supported for wasm32-wasi"},
+		{Options{Target: "wasm32-wasi", Cpu: "native"}, "native CPU selection is not supported for wasm32-wasi"},
 	} {
 		if validateOptionsError := ValidateOptions(
 			refusal.options,

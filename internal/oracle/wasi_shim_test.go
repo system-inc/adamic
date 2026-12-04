@@ -179,8 +179,8 @@ func runWASIShimShard(test *testing.T, shard int) {
 				program.Strings[0] += "!"
 			}
 			binary := filepath.Join(test.TempDir(), "program.wasm")
-			reason := buildWASI(test, native.C(program), binary)
-			if assertWASIRefusal(test, fixture.path, reason, wasiRefusedFixtures) {
+			reason := buildWasi(test, native.C(program), binary)
+			if assertWasiRefusal(test, fixture.path, reason, wasiRefusedFixtures) {
 				refused.Add(1)
 				return
 			}
@@ -525,7 +525,7 @@ func TestWASIShimClockReadsTheHost(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
-	clang, wasiClangError := native_runtime.WASIClang()
+	clang, wasiClangError := native_runtime.WasiClang()
 	if wasiClangError != nil {
 		test.Fatal(wasiClangError)
 	}

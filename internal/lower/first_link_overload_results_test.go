@@ -10,8 +10,8 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-// lowerFirstLinkTS is lowerFirstLink for a .ts program, as the overload result shapes are written.
-func lowerFirstLinkTS(test *testing.T, source string, traps bool) (*ir.Program, error) {
+// lowerFirstLinkTs is lowerFirstLink for a .ts program, as the overload result shapes are written.
+func lowerFirstLinkTs(test *testing.T, source string, traps bool) (*ir.Program, error) {
 	test.Helper()
 	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
 	if loadError != nil {
@@ -46,7 +46,7 @@ func TestFirstLinkOverloadCallInATrappedUnitIsPassedOver(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			program, lowerFirstLinkTsError := lowerFirstLinkTS(test, row.source, true)
+			program, lowerFirstLinkTsError := lowerFirstLinkTs(test, row.source, true)
 			if lowerFirstLinkTsError != nil {
 				test.Fatal(lowerFirstLinkTsError)
 			}
@@ -56,7 +56,7 @@ func TestFirstLinkOverloadCallInATrappedUnitIsPassedOver(test *testing.T) {
 				program.Traps[0].Unit != row.unit {
 				test.Fatalf("Traps: got %+v, want the one refusal of == in %s", program.Traps, row.unit)
 			}
-			_, off := lowerFirstLinkTS(test, row.source, false)
+			_, off := lowerFirstLinkTs(test, row.source, false)
 			var refused *Refused
 			if !errors.As(off, &refused) {
 				test.Fatalf("without the option: got %v, want the refusal of ==", off)
@@ -71,7 +71,7 @@ func TestFirstLinkOverloadCallInATrappedUnitIsPassedOver(test *testing.T) {
 func TestFirstLinkOverloadCallInALoweredUnitIsStillChecked(test *testing.T) {
 	test.Parallel()
 	shape := strings.Replace(overloadLiteralShape, "BODY", "true", 1)
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(
 		test,
 		shape+
 			"function second(): number {\n\tconst ok = canDecorate(true, declaration);\n\tconsole.log(String(ok));\n\treturn Math.random();\n}\nconsole.log('before');\nconsole.log(`${second()}`);\n",

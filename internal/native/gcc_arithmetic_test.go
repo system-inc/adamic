@@ -22,7 +22,7 @@ func gccArithmeticProduct(test *testing.T) string {
 		test.Skip(why)
 	}
 	// --target= is clang's, and gcc refuses it: a gcc portability build is the host's, so it names no triple.
-	flags := slices.DeleteFunc(native_runtime.Flags(native_runtime.Options{CPU: cpu}), func(flag string) bool {
+	flags := slices.DeleteFunc(native_runtime.Flags(native_runtime.Options{Cpu: cpu}), func(flag string) bool {
 		return flag == "-Wcast-function-type-strict" ||
 			flag == "-Wno-self-assign" ||
 			strings.HasPrefix(flag, "--target=")

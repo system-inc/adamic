@@ -39,7 +39,7 @@ type corpus struct {
 	Programs []program `json:"programs"`
 }
 type manifest struct {
-	SHA       string   `json:"sha"`
+	Sha       string   `json:"sha"`
 	Generator string   `json:"generator"`
 	Corpora   []corpus `json:"corpora"`
 }
@@ -94,7 +94,7 @@ type report struct {
 	Classification              string             `json:"classification"`
 	Diff                        []program          `json:"diff"`
 	DiffCount                   int                `json:"diff_count"`
-	DiffTSUnmatched             []string           `json:"diff_ts_unmatched"`
+	DiffTsUnmatched             []string           `json:"diff_ts_unmatched"`
 	CompileTimeoutSeconds       float64            `json:"compile_timeout_seconds"`
 	RuntimeTimeoutSeconds       float64            `json:"runtime_timeout_seconds"`
 	Base                        string             `json:"base"`
@@ -532,8 +532,8 @@ func run(arguments []string) error {
 		if decodeError := json.Unmarshal(data, &manifest); decodeError != nil {
 			return decodeError
 		}
-		if manifest.SHA != result.Head {
-			return fmt.Errorf("manifest sha %s differs from head %s", manifest.SHA, result.Head)
+		if manifest.Sha != result.Head {
+			return fmt.Errorf("manifest sha %s differs from head %s", manifest.Sha, result.Head)
 		}
 		var manifestBlobError error
 		result.ManifestBlob, manifestBlobError = git(root, "hash-object", *manifestPath)
@@ -604,7 +604,7 @@ func run(arguments []string) error {
 		}
 	}
 	var changedProgramsError error
-	result.Diff, result.DiffTSUnmatched, changedProgramsError = changedPrograms(root, result.Base, result.Head, listed)
+	result.Diff, result.DiffTsUnmatched, changedProgramsError = changedPrograms(root, result.Base, result.Head, listed)
 	if changedProgramsError != nil {
 		return changedProgramsError
 	}

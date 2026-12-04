@@ -45,7 +45,7 @@ func programParseOracle(test *testing.T, enabled bool) {
 		binary,
 		arguments...,
 	)
-	actual.stdout = graphRSS.ReplaceAll(actual.stdout, nil)
+	actual.stdout = graphRss.ReplaceAll(actual.stdout, nil)
 	if difference := disagreement(truth, actual); difference != "" {
 		test.Fatalf("sanitized parse: %s", difference)
 	}

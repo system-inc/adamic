@@ -305,14 +305,14 @@ func (lowering *lowering) findCycles(modules []*ast.SourceFile) error {
 	if resolveCountTypesError := lowering.resolveCountTypes(modules); resolveCountTypesError != nil {
 		return resolveCountTypesError
 	}
-	if nodeProcessStorageAbiError := lowering.nodeProcessStorageABI(
+	if nodeProcessStorageAbiError := lowering.nodeProcessStorageAbi(
 		modules,
 	); nodeProcessStorageAbiError != nil && finder.stop(nodeProcessStorageAbiError, true) {
 		return nodeProcessStorageAbiError
 	}
-	if nodeFsDirectoryClosureAbiError := lowering.nodeFSDirectoryClosureABI(); nodeFsDirectoryClosureAbiError != nil &&
-		finder.stop(nodeFsDirectoryClosureAbiError, true) {
-		return nodeFsDirectoryClosureAbiError
+	if nodeFileSystemDirectoryClosureAbiError := lowering.nodeFileSystemDirectoryClosureAbi(); nodeFileSystemDirectoryClosureAbiError != nil &&
+		finder.stop(nodeFileSystemDirectoryClosureAbiError, true) {
+		return nodeFileSystemDirectoryClosureAbiError
 	}
 	if checkLazyViewReadsError := lowering.checkLazyViewReads(); checkLazyViewReadsError != nil &&
 		finder.stop(checkLazyViewReadsError, true) {

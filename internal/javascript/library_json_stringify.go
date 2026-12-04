@@ -6,7 +6,7 @@ import "github.com/system-inc/adamic/internal/ir"
 // hide mutations made by the space argument. A closure's C-like backend wrapper is represented as
 // an actual function for JSON, which omits it from objects and writes null in arrays.
 const jsonStringifyRuntime = `const adamicJSONValue = (value) => {
- if (value instanceof Error && (Object.prototype.propertyIsEnumerable.call(value, 'name') || Object.prototype.propertyIsEnumerable.call(value, 'message'))) panic("` + ir.JSONErrorWriteStop + `");
+ if (value instanceof Error && (Object.prototype.propertyIsEnumerable.call(value, 'name') || Object.prototype.propertyIsEnumerable.call(value, 'message'))) panic("` + ir.JsonErrorWriteStop + `");
  if (value instanceof AdamicClosure) return () => undefined;
  if (Array.isArray(value)) return value.map(adamicJSONValue);
  if (value !== null && typeof value === 'object' && !(value instanceof Map) && !(value instanceof Set)) {

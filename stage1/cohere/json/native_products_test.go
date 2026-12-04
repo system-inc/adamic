@@ -89,7 +89,7 @@ func mutantPortProduct(test *testing.T, mutation printerMutation, options native
 		}
 		// The build reads the mutation through a pointer to its own copy, so mutation stays what the caller passed.
 		appliedMutation := mutation
-		if buildJsonLoweredPortMutationError := buildJSONLoweredPortMutation(
+		if buildJsonLoweredPortMutationError := buildJsonLoweredPortMutation(
 			source,
 			&appliedMutation,
 		); buildJsonLoweredPortMutationError != nil {

@@ -67,7 +67,7 @@ func TestArrayUnionRead(test *testing.T) {
 	}
 	backends := map[string]run{"node": node, "native": machine, "javascript": onJavaScriptBackend(test, program)}
 	if _, runs := wasitest.Sysroot(test, "ADAMIC_ORACLE_WASI", "array_union.a on wasm32-wasi"); runs {
-		backends["wasi"] = onWASI(test, native.C(program))
+		backends["wasi"] = onWasi(test, native.C(program))
 	}
 	for backend, got := range backends {
 		if got.exitCode != 0 || len(got.stderr) != 0 {

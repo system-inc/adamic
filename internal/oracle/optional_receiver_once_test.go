@@ -50,7 +50,7 @@ func optionalReceiverAgrees(test *testing.T, fixture string) {
 			case "javascript":
 				got = onJavaScriptBackend(test, program)
 			case "wasi":
-				got = onWASI(test, native.C(program))
+				got = onWasi(test, native.C(program))
 			}
 			if diff := disagreement(want, got); diff != "" {
 				test.Fatalf(

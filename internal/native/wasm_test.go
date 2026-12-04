@@ -73,7 +73,7 @@ func runWASIUnit(test *testing.T, unit int) {
 		}
 	}
 	// The toolchain is pinned: a clang other than wasi-sdk 27's fails here, by name, rather than skipping.
-	if _, wasiClangError := native_runtime.WASIClang(); wasiClangError != nil {
+	if _, wasiClangError := native_runtime.WasiClang(); wasiClangError != nil {
 		test.Fatal(wasiClangError)
 	}
 	phase := time.Now()
@@ -84,7 +84,7 @@ func runWASIUnit(test *testing.T, unit int) {
 	}
 	flags := wasiFlags(sysroot)
 	probe := filepath.Join(directory, "probe.c")
-	writeWASIFile(test, probe, "#include <stdlib.h>\nint main(void) { void *p = malloc(16); free(p); return 0; }\n")
+	writeWasiFile(test, probe, "#include <stdlib.h>\nint main(void) { void *p = malloc(16); free(p); return 0; }\n")
 	if output, combinedOutputError := toolchain.Command(
 		wasiCompiler(),
 		append(append([]string{}, flags...), probe, "-o", filepath.Join(directory, "probe.wasm"))...,
@@ -169,7 +169,7 @@ func runWASIUnit(test *testing.T, unit int) {
 		test.Run(fixture, func(test *testing.T) {
 			scratch := test.TempDir()
 			source := filepath.Join(scratch, "main.c")
-			writeWASIFile(test, source, generate(test, fixture))
+			writeWasiFile(test, source, generate(test, fixture))
 			module := filepath.Join(scratch, "main.wasm")
 			link(test, native_runtime.Options{Target: "wasm32-wasi"}, source, module)
 			working := repository
@@ -184,10 +184,10 @@ func runWASIUnit(test *testing.T, unit int) {
 				); createDirectoryError != nil {
 					test.Fatal(createDirectoryError)
 				}
-				writeWASIFile(test, filepath.Join(scratch, "files/input.txt"), "héllo 世界\n")
+				writeWasiFile(test, filepath.Join(scratch, "files/input.txt"), "héllo 世界\n")
 			}
 			started := time.Now()
-			node := observeWASI(
+			node := observeWasi(
 				test,
 				working,
 				"node",
@@ -197,7 +197,7 @@ func runWASIUnit(test *testing.T, unit int) {
 			)
 			test.Logf("WASI source Node phase %.3fs", time.Since(started).Seconds())
 			started = time.Now()
-			wasm := observeWASI(
+			wasm := observeWasi(
 				test,
 				working,
 				"node",
@@ -239,7 +239,7 @@ func runWASIUnit(test *testing.T, unit int) {
 		if len(handler) != 2 {
 			test.Fatal("cannot find the handler in the existing executable C backend")
 		}
-		writeWASIFile(test, filepath.Join(scratch, "program.c"), code)
+		writeWasiFile(test, filepath.Join(scratch, "program.c"), code)
 		module := filepath.Join(scratch, "request.wasm")
 		// A counted reactor's flags: the request exports, malloc, free and adamic_release among them, and the counted
 		// probes.
@@ -274,7 +274,7 @@ func runWASIUnit(test *testing.T, unit int) {
 	})
 }
 
-func writeWASIFile(test *testing.T, path, contents string) {
+func writeWasiFile(test *testing.T, path, contents string) {
 	test.Helper()
 	if writeError := os.WriteFile(path, []byte(contents), 0o644); writeError != nil {
 		test.Fatal(writeError)
@@ -298,7 +298,7 @@ type wasiObservation struct {
 	exit           int
 }
 
-func observeWASI(test *testing.T, directory, name string, arguments ...string) wasiObservation {
+func observeWasi(test *testing.T, directory, name string, arguments ...string) wasiObservation {
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -358,7 +358,7 @@ func strictWasiRuntime(test *testing.T) string {
 		test.Fatal("WASI_SYSROOT missing")
 	}
 	// The runtime compiles only with wasi-sdk 27's clang, refused by name otherwise, and its version keys the product.
-	if _, wasiClangError := native_runtime.WASIClang(); wasiClangError != nil {
+	if _, wasiClangError := native_runtime.WasiClang(); wasiClangError != nil {
 		test.Fatal(wasiClangError)
 	}
 	flags := wasiFlags(sysroot)

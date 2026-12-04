@@ -209,7 +209,7 @@ func (lowering *lowering) jsonDecodeSchema(
 					return 0, refuse(subjectType)
 				}
 				decodeNode.Literal = value
-				decodeNode.LiteralUnits = ir.JSONLiteralUnits(decodeNode.Literal)
+				decodeNode.LiteralUnits = ir.JsonLiteralUnits(decodeNode.Literal)
 			case ir.NumberConstant:
 				decodeNode.Number = typed.Value
 				decodeNode.NumberText = strconv.FormatFloat(typed.Value, 'g', -1, 64)
@@ -283,7 +283,7 @@ func (lowering *lowering) jsonDecodeSchema(
 						}
 						if valid {
 							decodeNode.Discriminant = field.Name
-							decodeNode.DiscriminantUnits = ir.JSONLiteralUnits(field.Name)
+							decodeNode.DiscriminantUnits = ir.JsonLiteralUnits(field.Name)
 							break
 						}
 					}
@@ -357,7 +357,7 @@ func (lowering *lowering) jsonDecodeSchema(
 					}
 					decodeNode.Fields = append(decodeNode.Fields, ir.JSONDecodeField{
 						Name:      field.Name,
-						NameUnits: ir.JSONLiteralUnits(field.Name),
+						NameUnits: ir.JsonLiteralUnits(field.Name),
 						Node:      child,
 						Optional:  optional,
 					})

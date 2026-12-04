@@ -61,14 +61,14 @@ func TestGitmodulesParseReadsGitsGrammar(test *testing.T) {
 		{
 			"adamic's own",
 			adamicGitmodules,
-			[]Submodule{{Name: "cohere", Path: "cohere", URL: "https://github.com/system-inc/cohere.git"}},
+			[]Submodule{{Name: "cohere", Path: "cohere", Url: "https://github.com/system-inc/cohere.git"}},
 		},
 		{"cohere moved", cohereMovedGitmodules, []Submodule{
-			{Name: "TypeScript", Path: "libraries/typescript", URL: "https://github.com/system-inc/TypeScript.git"},
+			{Name: "TypeScript", Path: "libraries/typescript", Url: "https://github.com/system-inc/TypeScript.git"},
 			{
 				Name: "libraries/go/go-types",
 				Path: "libraries/go/go-types",
-				URL:  "https://github.com/system-inc/go-types.git",
+				Url:  "https://github.com/system-inc/go-types.git",
 			},
 		}},
 		{
@@ -79,22 +79,22 @@ func TestGitmodulesParseReadsGitsGrammar(test *testing.T) {
 		{
 			"comments everywhere git allows them",
 			"# a comment\n; another\n[submodule \"a\"] # after the header\n\t# inside the section\n\tpath = a # after a value\n\turl = \"https://example.com/a;b#c\" ; after a quoted value\n",
-			[]Submodule{{Name: "a", Path: "a", URL: "https://example.com/a;b#c"}},
+			[]Submodule{{Name: "a", Path: "a", Url: "https://example.com/a;b#c"}},
 		},
 		{
 			"whitespace",
 			"  [submodule   \"a b\"]  \n path=a\n\t\turl\t =\t  x  y \t\n[submodule \"c\"]\n\tpath = \"  spaced path  \"\n",
-			[]Submodule{{Name: "a b", Path: "a", URL: "x  y"}, {Name: "c", Path: "  spaced path  "}},
+			[]Submodule{{Name: "a b", Path: "a", Url: "x  y"}, {Name: "c", Path: "  spaced path  "}},
 		},
 		{
 			"case as git reads it",
 			"[SubModule \"Mixed\"]\n\tPATH = p\n\tUrl = u\n",
-			[]Submodule{{Name: "Mixed", Path: "p", URL: "u"}},
+			[]Submodule{{Name: "Mixed", Path: "p", Url: "u"}},
 		},
 		{
 			"CRLF and a byte-order mark",
 			"\xef\xbb\xbf[submodule \"a\"]\r\n\tpath = a\r\n\turl = u\r\n",
-			[]Submodule{{Name: "a", Path: "a", URL: "u"}},
+			[]Submodule{{Name: "a", Path: "a", Url: "u"}},
 		},
 		{
 			"other sections and keys skipped",
@@ -104,7 +104,7 @@ func TestGitmodulesParseReadsGitsGrammar(test *testing.T) {
 		{
 			"a later key stands",
 			"[submodule \"a\"]\n\tpath = first\n\turl = first\n\tpath = second\n\turl = second\n",
-			[]Submodule{{Name: "a", Path: "second", URL: "second"}},
+			[]Submodule{{Name: "a", Path: "second", Url: "second"}},
 		},
 		{
 			"a path cleaned",
@@ -114,7 +114,7 @@ func TestGitmodulesParseReadsGitsGrammar(test *testing.T) {
 		{
 			"value escapes",
 			"[submodule \"a\"]\n\tpath = a\\tb\n\turl = \"q\\\"\\\\\"\n",
-			[]Submodule{{Name: "a", Path: "a\tb", URL: "q\"\\"}},
+			[]Submodule{{Name: "a", Path: "a\tb", Url: "q\"\\"}},
 		},
 		{"no submodules", "# nothing\n", nil},
 	} {
@@ -228,28 +228,28 @@ func TestSubmodulePathFindsTypeScriptAfterTheMove(test *testing.T) {
 		{
 			Name:     "cohere",
 			Path:     "cohere",
-			URL:      "https://github.com/system-inc/cohere.git",
+			Url:      "https://github.com/system-inc/cohere.git",
 			Depth:    0,
 			Declared: ".gitmodules",
 		},
 		{
 			Name:     "TypeScript",
 			Path:     "cohere/libraries/typescript",
-			URL:      "https://github.com/system-inc/TypeScript.git",
+			Url:      "https://github.com/system-inc/TypeScript.git",
 			Depth:    1,
 			Declared: "cohere/.gitmodules",
 		},
 		{
 			Name:     "libraries/go/go-types",
 			Path:     "cohere/libraries/go/go-types",
-			URL:      "https://github.com/system-inc/go-types.git",
+			Url:      "https://github.com/system-inc/go-types.git",
 			Depth:    1,
 			Declared: "cohere/.gitmodules",
 		},
 		{
 			Name:     "_submodules/TypeScript",
 			Path:     "cohere/libraries/typescript/_submodules/TypeScript",
-			URL:      "https://github.com/microsoft/TypeScript.git",
+			Url:      "https://github.com/microsoft/TypeScript.git",
 			Depth:    2,
 			Declared: "cohere/libraries/typescript/.gitmodules",
 		},

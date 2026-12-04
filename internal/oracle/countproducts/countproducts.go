@@ -71,10 +71,10 @@ type Row struct {
 	// Directory is an Input row's working directory, from the repository's root, and Arguments its arguments.
 	Directory string
 	Arguments []string
-	// Unreadable, Writes and FSFile are an Input row's other doors: the path of a file it may not read as its last
+	// Unreadable, Writes and FileSystemFile are an Input row's other doors: the path of a file it may not read as its last
 	// argument, a directory of its own to write in as its first, and a node:fs file fixture's prepared directory in
 	// place of both (fsFilePrepare).
-	Unreadable, Writes, FSFile bool
+	Unreadable, Writes, FileSystemFile bool
 	// Inputs is the digest of the trees an Input row reads as it runs, there only so they key its shard.
 	Inputs string
 	// Variables are an Environment row's environment.
@@ -103,19 +103,19 @@ type rowsFile struct {
 // A fileRow is a Row as its rows file holds it. What may hold any bytes is held as bytes, which encoding/json writes in
 // base64: a string it writes coerced to valid UTF-8, and arguments.a's arguments aren't valid UTF-8, on purpose.
 type fileRow struct {
-	Key         string
-	C           []byte
-	Run         Run
-	ParallelMap bool
-	Directory   string
-	Arguments   [][]byte
-	Unreadable  bool
-	Writes      bool
-	FSFile      bool
-	Inputs      string
-	Variables   [][]byte
-	Checked     bool
-	Exit        int
+	Key            string
+	C              []byte
+	Run            Run
+	ParallelMap    bool
+	Directory      string
+	Arguments      [][]byte
+	Unreadable     bool
+	Writes         bool
+	FileSystemFile bool `json:"FSFile"`
+	Inputs         string
+	Variables      [][]byte
+	Checked        bool
+	Exit           int
 }
 
 // Rows is the rows file of a shard holding rows, from the checkout at repository, an absolute path, and the feature
@@ -144,19 +144,19 @@ func Rows(rows []Row, repository string) ([]byte, [][]string, error) {
 			file.Sets = append(file.Sets, features)
 		}
 		file.Rows = append(file.Rows, fileRow{
-			Key:         row.Key,
-			C:           []byte(strings.ReplaceAll(row.C, repository, repositoryMark)),
-			Run:         row.Run,
-			ParallelMap: row.ParallelMap,
-			Directory:   row.Directory,
-			Arguments:   byteStrings(row.Arguments),
-			Unreadable:  row.Unreadable,
-			Writes:      row.Writes,
-			FSFile:      row.FSFile,
-			Inputs:      row.Inputs,
-			Variables:   byteStrings(row.Variables),
-			Checked:     row.Checked,
-			Exit:        row.Exit,
+			Key:            row.Key,
+			C:              []byte(strings.ReplaceAll(row.C, repository, repositoryMark)),
+			Run:            row.Run,
+			ParallelMap:    row.ParallelMap,
+			Directory:      row.Directory,
+			Arguments:      byteStrings(row.Arguments),
+			Unreadable:     row.Unreadable,
+			Writes:         row.Writes,
+			FileSystemFile: row.FileSystemFile,
+			Inputs:         row.Inputs,
+			Variables:      byteStrings(row.Variables),
+			Checked:        row.Checked,
+			Exit:           row.Exit,
 		})
 	}
 	slices.SortFunc(file.Sets, func(first, second []string) int {
@@ -182,19 +182,19 @@ func readRows(contents []byte, repository string) ([]Row, [][]string, error) {
 	rows := make([]Row, len(file.Rows))
 	for index, row := range file.Rows {
 		rows[index] = Row{
-			Key:         row.Key,
-			C:           strings.ReplaceAll(string(row.C), repositoryMark, repository),
-			Run:         row.Run,
-			ParallelMap: row.ParallelMap,
-			Directory:   row.Directory,
-			Arguments:   textStrings(row.Arguments),
-			Unreadable:  row.Unreadable,
-			Writes:      row.Writes,
-			FSFile:      row.FSFile,
-			Inputs:      row.Inputs,
-			Variables:   textStrings(row.Variables),
-			Checked:     row.Checked,
-			Exit:        row.Exit,
+			Key:            row.Key,
+			C:              strings.ReplaceAll(string(row.C), repositoryMark, repository),
+			Run:            row.Run,
+			ParallelMap:    row.ParallelMap,
+			Directory:      row.Directory,
+			Arguments:      textStrings(row.Arguments),
+			Unreadable:     row.Unreadable,
+			Writes:         row.Writes,
+			FileSystemFile: row.FileSystemFile,
+			Inputs:         row.Inputs,
+			Variables:      textStrings(row.Variables),
+			Checked:        row.Checked,
+			Exit:           row.Exit,
 		}
 	}
 	return rows, file.Sets, nil
@@ -566,10 +566,10 @@ func measuredInput(
 		}
 		how.arguments = append([]string{written}, how.arguments...)
 	}
-	if row.FSFile {
+	if row.FileSystemFile {
 		var prepared inputRun
 		var restore func() error
-		prepared, restore, measuredInputError = fsFilePrepare(shared, "counted")
+		prepared, restore, measuredInputError = fileSystemFilePrepare(shared, "counted")
 		if measuredInputError != nil {
 			return run{}, measuredInputError
 		}

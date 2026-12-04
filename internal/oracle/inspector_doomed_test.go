@@ -90,7 +90,7 @@ func TestInspectorDoomedBrokenAxiomStopsLoudly(test *testing.T) {
 		"native":     actual,
 		"release":    releasedUncached(test, program),
 		"javascript": onSliceJavaScript(test, program),
-		"wasi":       onWASI(test, native.C(program)),
+		"wasi":       onWasi(test, native.C(program)),
 	} {
 		if why := disagreement(want, got); why != "" {
 			test.Fatalf("broken axiom %s: %s: %#v", name, why, got)
@@ -149,7 +149,7 @@ func TestInspectorDoomedReadBehavior(test *testing.T) {
 				"javascript": onSliceJavaScript(test, program),
 			}
 			if os.Getenv("ADAMIC_TEST_WASI") == "1" && os.Getenv("ADAMIC_ORACLE_WASI") == "1" {
-				outcomes["wasi"] = onWASI(test, native.C(program))
+				outcomes["wasi"] = onWasi(test, native.C(program))
 			}
 			for backend, got := range outcomes {
 				if why := disagreement(want, got); why != "" {

@@ -32,7 +32,7 @@ func TestRuntimeKeyIncludesEveryInput(test *testing.T) {
 	if readRuntimeError != nil {
 		test.Fatal(readRuntimeError)
 	}
-	flags := Flags(Options{Sanitize: true, Count: true, Slabs: true, CPU: "haswell"})
+	flags := Flags(Options{Sanitize: true, Count: true, Slabs: true, Cpu: "haswell"})
 	key := runtimeKey(files, flags, "clang", "version 1", "")
 	for index, flag := range flags {
 		changed := append([]string{}, flags[:index]...)

@@ -573,9 +573,9 @@ func adamicTypeOf(native ir.NativeType) ir.Type {
 	return ir.Object
 }
 
-// swiftUIShim is swiftui.swift compiled to an object, cached under the user cache directory by the
+// swiftUiShim is swiftui.swift compiled to an object, cached under the user cache directory by the
 // source and swiftc's version, so a build after the first takes no Swift compile.
-func swiftUIShim() (string, error) {
+func swiftUiShim() (string, error) {
 	source, readFileError := apple.ReadFile("apple/swiftui.swift")
 	if readFileError != nil {
 		return "", fmt.Errorf("native: %w", readFileError)
@@ -713,7 +713,7 @@ func BuildApple(source string, output string, options native_runtime.Options) er
 	// SwiftUI is Swift only: a program that names one of swiftui.swift's classes links it, compiled
 	// once for each version of it and of swiftc, and Swift's libraries with it.
 	if strings.Contains(source, "AdamicSwiftUI") {
-		shim, swiftUiShimError := swiftUIShim()
+		shim, swiftUiShimError := swiftUiShim()
 		if swiftUiShimError != nil {
 			return swiftUiShimError
 		}

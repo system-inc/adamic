@@ -17,7 +17,7 @@ func noteSnapshot(commit string, entries ...namedProgram) snapshot {
 		Schema:         schemaVersion,
 		Commit:         commit,
 		MeasuredCommit: commit,
-		Machine:        machine{Name: "Home", CPU: "AMD EPYC 9V45", Cores: 16},
+		Machine:        machine{Name: "Home", Cpu: "AMD EPYC 9V45", Cores: 16},
 		Tools:          tools{Adamic: "go1.27.1", Clang: "Ubuntu clang version 20.1.8", Node: "v24.19.0"},
 		Compile:        compile{Rounds: 5, Programs: programs(entries)},
 	}
@@ -100,7 +100,7 @@ func TestPerformanceNoteRefusesToCompareAcrossMachinesToolsOrRounds(test *testin
 			want:   `not compared: machine.name "Home" to "Lunatic"`,
 		},
 		{
-			change: func(current *snapshot) { current.Machine.CPU = "AMD Ryzen Threadripper 3970X 32-Core Processor" },
+			change: func(current *snapshot) { current.Machine.Cpu = "AMD Ryzen Threadripper 3970X 32-Core Processor" },
 			want:   `not compared: machine.cpu "AMD EPYC 9V45" to "AMD Ryzen Threadripper 3970X 32-Core Processor"`,
 		},
 		{change: func(current *snapshot) { current.Machine.Cores = 64 }, want: "not compared: machine.cores 16 to 64"},

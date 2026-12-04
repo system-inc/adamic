@@ -34,7 +34,7 @@ func castFailedFixture(name string) ([]byte, negativeWitness, negativeWitnessLis
 		DeclaredType:      "Circle",
 		RepairFrom:        from,
 		RepairTo:          to,
-		TypeCorrectSHA256: contentHash([]byte(strings.ReplaceAll(castFailedSource, from, to))),
+		TypeCorrectSha256: contentHash([]byte(strings.ReplaceAll(castFailedSource, from, to))),
 		Exit:              70,
 		Stderr:            castFailedStopMessage,
 	}
@@ -112,7 +112,7 @@ func TestNegativeCastFailedPosition(test *testing.T) {
 	} {
 		bad := witness
 		change(&bad)
-		bad.TypeCorrectSHA256 = contentHash(repairedSource(source, bad))
+		bad.TypeCorrectSha256 = contentHash(repairedSource(source, bad))
 		if validateWitnessSourceError := validateWitnessSource(source, bad); validateWitnessSourceError == nil {
 			test.Errorf("%s accepted", name)
 		}
@@ -162,7 +162,7 @@ func TestNegativeCastFailedOneCast(test *testing.T) {
 	} {
 		source := []byte(castFailedSource + testCase.added)
 		bad := witness
-		bad.TypeCorrectSHA256 = contentHash(repairedSource(source, bad))
+		bad.TypeCorrectSha256 = contentHash(repairedSource(source, bad))
 		validateWitnessSourceError := validateWitnessSource(source, bad)
 		if testCase.refused && (validateWitnessSourceError == nil ||
 			!strings.Contains(validateWitnessSourceError.Error(), "holds another as")) {

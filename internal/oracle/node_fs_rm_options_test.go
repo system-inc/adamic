@@ -192,8 +192,8 @@ func TestNodeFSRmOptionsAgreesWithNode(test *testing.T) {
 	if wasitest.Leg(test, "ADAMIC_ORACLE_WASI", rmOptionsFixture+" on wasm32-wasi") {
 		test.Run("wasm32-wasi", func(test *testing.T) {
 			test.Parallel()
-			actual, reason := observeWASI(test, native.C(program))
-			if assertWASIRefusal(test, rmOptionsFixture, reason, wasiRefusedFixtures) {
+			actual, reason := observeWasi(test, native.C(program))
+			if assertWasiRefusal(test, rmOptionsFixture, reason, wasiRefusedFixtures) {
 				return
 			}
 			if difference := disagreement(truth, actual); difference != "" {

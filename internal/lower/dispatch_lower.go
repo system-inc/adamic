@@ -322,7 +322,7 @@ func (lowering *lowering) dispatchArm(
 		Arguments:       handed,
 		FunctionType:    int(lowering.concrete(lowering.checker.GetTypeOfSymbol(property)).Id()),
 		Returns:         returns,
-		ArgumentTypeIDs: lowering.argumentTypeIDs(call.Arguments.Nodes),
+		ArgumentTypeIDs: lowering.argumentTypeIds(call.Arguments.Nodes),
 	}, of)
 	if called.Type() != of {
 		return nil, lowering.notYet(

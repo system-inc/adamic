@@ -185,8 +185,8 @@ func incomparable(previous, current snapshot) differences {
 		{
 			half:   &found.shared,
 			name:   "machine.cpu",
-			before: strconv.Quote(previous.Machine.CPU),
-			after:  strconv.Quote(current.Machine.CPU),
+			before: strconv.Quote(previous.Machine.Cpu),
+			after:  strconv.Quote(current.Machine.Cpu),
 		},
 		{
 			half:   &found.shared,

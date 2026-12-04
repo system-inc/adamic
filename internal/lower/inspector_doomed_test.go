@@ -259,7 +259,7 @@ func TestInspectorDoomedMemberFormsNeverCall(test *testing.T) {
 func TestInspectorDoomedEnableMeterSites(test *testing.T) {
 	test.Parallel()
 	prefix := "import 'node:process';\nfunction scope():void {\n let activeSession: import('inspector').Session | 'stopping' | undefined;\n let profilePath='';\n"
-	source := prefix + strings.Repeat("\n", 1644-strings.Count(prefix, "\n")) + inspectorEnableCPUProfiler + "}\n"
+	source := prefix + strings.Repeat("\n", 1644-strings.Count(prefix, "\n")) + inspectorEnableCpuProfiler + "}\n"
 	program, loadError := load.Load([]string{writeAgreementSource(test, "sys.ts", source)})
 	if loadError != nil {
 		test.Fatal(loadError)

@@ -79,7 +79,7 @@ func hostBindingTypedProcessAgrees(test *testing.T, of string) {
 		test.Errorf("leaked: %s", report)
 	}
 	if os.Getenv("ADAMIC_ORACLE_WASI") == "1" {
-		if got := onWASI(test, native.C(&program)); disagreement(want, got) != "" {
+		if got := onWasi(test, native.C(&program)); disagreement(want, got) != "" {
 			test.Fatalf("Node %+v WASI %+v", want, got)
 		}
 	}

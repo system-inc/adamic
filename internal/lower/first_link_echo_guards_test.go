@@ -14,7 +14,7 @@ import (
 // code.
 func TestFirstLinkHelperOrphanedByABodyTrapIsStubbed(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(
 		test,
 		rangeTextRange+
 			rangeNodeArray+
@@ -147,7 +147,7 @@ func TestFirstLinkUnlowerableInATrappedUnitIsPassedOver(test *testing.T) {
 // comes back.
 func TestFirstLinkNestedFunctionOfABodyTrapIsStubbed(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, stopWhereStatics(
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(test, stopWhereStatics(
 		"function outer(point: Point): number {\n    function copy(): Point {\n        return { ...point };\n    }\n    return copy().x + Math.random();\n}\nconsole.log(String(outer({ x: 1 }) + Counter.start()));\n",
 	), true)
 	firstLinkEchoRows(test, program, lowerFirstLinkTsError, [][2]string{{"main.ts outer", "Body"}})
@@ -165,7 +165,7 @@ func TestFirstLinkNestedFunctionOfABodyTrapIsStubbed(test *testing.T) {
 // Mutant (first_link_echo_guards.mutants.md): loose_slots.go's pass-over dropped, and the Echo comes back.
 func TestFirstLinkCapturedVariableOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(
 		test,
 		"function trapped(b: unknown): number {\n\tconst read = (): unknown => b;\n\tb = read;\n\treturn Math.random();\n}\nconsole.log(`${trapped(0)}`);\n",
 		true,
@@ -183,7 +183,7 @@ func TestFirstLinkCapturedVariableOfATrappedUnitIsPassedOver(test *testing.T) {
 // pass passes over and counts (a Gap before #wavembw wall 12 A).
 func TestFirstLinkLiveCapturedVariableIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(
 		test,
 		"function live(c: unknown): number {\n\tconst read = (): unknown => c;\n\treturn read() === undefined ? 0 : 1;\n}\nfunction relay(d: unknown): number {\n\treturn live(d);\n}\nfunction trapped(b: unknown): number {\n\treturn relay(b) + Math.random();\n}\nconsole.log(`${relay(0) + trapped(0)}`);\n",
 		true,
@@ -208,7 +208,7 @@ const looseHolder = "interface Holder {\n    readonly x: number;\n    data: unkn
 // Mutant (first_link_echo_guards.mutants.md): the initialization's pass-over dropped, and the Echo comes back.
 func TestFirstLinkLooseInitOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, stopWhereStatics(
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(test, stopWhereStatics(
 		looseHolder+
 			"function copy(holder: Holder): Holder {\n    return { ...holder };\n}\nconsole.log(String(copy({ x: 1, data: 0 }).x + Counter.start()));\n",
 	), true)
@@ -224,7 +224,7 @@ func TestFirstLinkLooseInitOfATrappedUnitIsPassedOver(test *testing.T) {
 // gathered pass passes over and counts (a Gap before #wavembw wall 12 A).
 func TestFirstLinkLiveLooseInitIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(
 		test,
 		looseHolder+
 			"function copy(holder: Holder): Holder {\n    return { ...holder };\n}\nfunction trapped(): number {\n    return copy({ x: 2, data: 0 }).x + Math.random();\n}\nconsole.log(String(copy({ x: 1, data: 0 }).x + trapped()));\n",
@@ -260,7 +260,7 @@ func firstLinkCatchBinding(name, tail string) string {
 // kept, and this pin holds that the loop still judges a live one.
 func TestFirstLinkLiveCatchBindingIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, firstLinkCatchBinding("live", "0")+
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(test, firstLinkCatchBinding("live", "0")+
 		"function trapped(): number {\n\treturn Math.random();\n}\nconsole.log(`${live() + trapped()}`);\n", true)
 	firstLinkEchoRows(
 		test,
@@ -290,7 +290,7 @@ func forwardedCycle(tail string) string {
 // Mutant (first-link-forwarded-frame.mutants.md): the forwarded closure's pass-over dropped, and the Echo comes back.
 func TestFirstLinkForwardedCallbackOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(
 		test,
 		forwardedCycle(" + Math.random()")+"console.log(`${make()}`);\n",
 		true,
@@ -305,7 +305,7 @@ func TestFirstLinkForwardedCallbackOfATrappedUnitIsPassedOver(test *testing.T) {
 // unit-wide stubbing (#wavembw): the trapped callback's frame is the stub, so the rerun has nothing to forward.
 func TestFirstLinkLiveForwardedCallbackIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, forwardedCycle("")+
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(test, forwardedCycle("")+
 		"function trapped(): number {\n\treturn Math.random();\n}\nconsole.log(`${make() + trapped()}`);\n", true)
 	firstLinkEchoRows(
 		test,

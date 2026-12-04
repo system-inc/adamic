@@ -1287,7 +1287,7 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 	case ir.NodeHostCall:
 		return javascriptEmitter.nodeHostCall(expression)
 	case ir.NodeFSFile:
-		return javascriptEmitter.nodeFsFile(expression)
+		return javascriptEmitter.nodeFileSystemFile(expression)
 	case ir.Await:
 		return "(await " + javascriptEmitter.value(expression.Value) + ")"
 	case ir.Yield:

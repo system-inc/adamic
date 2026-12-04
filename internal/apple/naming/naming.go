@@ -80,7 +80,7 @@ type Declaration struct {
 	Parameters      []Parameter
 	Result          Type
 	SwiftName       string       // NS_SWIFT_NAME, exactly as written.
-	APIName         string       // effective SDK API-note/CF-bridge name, if there is no SwiftName.
+	ApiName         string       `json:"APIName"` // effective SDK API-note/CF-bridge name, if there is no SwiftName.
 	RefinedForSwift bool         // NS_REFINED_FOR_SWIFT; retained, never silently hidden.
 	Enumerators     []Enumerator // all siblings, required for inferred case names
 	PropertyNames   []string     // includes inherited properties, for omission protection
@@ -460,7 +460,7 @@ func explicitName(declaration Declaration) string {
 	if declaration.SwiftName != "" {
 		return declaration.SwiftName
 	}
-	return declaration.APIName
+	return declaration.ApiName
 }
 func exportContext(declaration Declaration) string {
 	name := strings.Split(explicitName(declaration), "(")[0]

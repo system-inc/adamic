@@ -69,7 +69,7 @@ func requireComparisonOracle(test *testing.T, binary string) {
 
 func TestProduct_CSSParserGoOracle(test *testing.T) { test.Parallel(); cssParserOracle(test) }
 
-func TestProduct_CSSParserCorpus(test *testing.T) { test.Parallel(); prepareCSSParserTopCorpus(test) }
+func TestProduct_CSSParserCorpus(test *testing.T) { test.Parallel(); prepareCssParserTopCorpus(test) }
 
 func TestProduct_CSSCompositionCorpusOracle(test *testing.T) {
 	test.Parallel()

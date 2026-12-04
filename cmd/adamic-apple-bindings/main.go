@@ -67,7 +67,7 @@ func run(arguments []string) (runError error) {
 		)
 	}
 	if headerRoot == "" {
-		output, fromSdkError := generate.FromSDK(context.Background(), sdk, platform, names)
+		output, fromSdkError := generate.FromSdk(context.Background(), sdk, platform, names)
 		if fromSdkError != nil {
 			return fromSdkError
 		}

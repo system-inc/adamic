@@ -31,7 +31,7 @@ func TestNumberReceivedOnWASI(test *testing.T) {
 		test.Fatal(loweredError)
 	}
 	binary := filepath.Join(test.TempDir(), "program.wasm")
-	if reason := buildWASI(test, native.C(program), binary); reason != "" {
+	if reason := buildWasi(test, native.C(program), binary); reason != "" {
 		test.Fatalf("refused on wasm32-wasi: %s", reason)
 	}
 	expected := onNode(test, path)

@@ -84,7 +84,7 @@ func TestFirstLinkFunctionConstructorInATrappedUnitIsPassedOver(test *testing.T)
 		"    this.end = end;\n" +
 		"    this.kind = kind == 7 ? 7 : kind;\n" +
 		"}\n"
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, functionConstructorProgram(constructor, "", ""), true)
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(test, functionConstructorProgram(constructor, "", ""), true)
 	firstLinkOneTrap(
 		test,
 		program,
@@ -101,7 +101,7 @@ func TestFirstLinkFunctionConstructorInATrappedUnitIsPassedOver(test *testing.T)
 func TestFirstLinkTryInATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
 	source := "function second(count: number): number {\n\ttry {\n\t\tconsole.log('ab'.repeat(count));\n\t} catch (error) {\n\t\tconsole.log('caught');\n\t}\n\treturn Math.random();\n}\nconsole.log(`${second(2)}`);\n"
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, source, true)
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(test, source, true)
 	firstLinkStopsPartway(test, program, lowerFirstLinkTsError, "main.ts second")
 }
 
@@ -126,6 +126,6 @@ func TestFirstLinkSourceSlotWriteInATrappedUnitIsPassedOver(test *testing.T) {
 		"\treturn Math.random();\n" +
 		"}\n" +
 		"console.log(`${second()}`);\n"
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, source, true)
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(test, source, true)
 	firstLinkStopsPartway(test, program, lowerFirstLinkTsError, "main.ts second")
 }

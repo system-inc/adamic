@@ -310,7 +310,7 @@ func (lowering *lowering) inspectorDoomedValue(node *ast.Node) (ir.Expression, b
 		" was reached through " +
 		name.Text() +
 		", whose require(\"" +
-		nodeCommonJSRequireArgument(require).Text() +
+		nodeCommonJsRequireArgument(require).Text() +
 		"\") throws on every host Adamic targets"
 	// A fresh string slot identifies this actual construction, not just its text.
 	index := len(lowering.result.Strings)

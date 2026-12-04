@@ -1652,8 +1652,8 @@ func (lowering *lowering) enumNeverValue(node *ast.Node) (ir.Expression, error) 
 	if value, known, processValueError := lowering.processValue(node); known {
 		return value, processValueError
 	}
-	if value, known, nodeFsDirectoryValueError := lowering.nodeFsDirectoryValue(node); known {
-		return value, nodeFsDirectoryValueError
+	if value, known, nodeFileSystemDirectoryValueError := lowering.nodeFileSystemDirectoryValue(node); known {
+		return value, nodeFileSystemDirectoryValueError
 	}
 	bare := ast.SkipParentheses(node)
 	// An optional chain longer than one step runs its steps under one guard (optional_chain.go), which
@@ -3389,7 +3389,7 @@ func (lowering *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 			lowering.concrete(lowering.optionalChainOperandType(node.AsCallExpression().Expression)).Id(),
 		),
 		Returns:         returns,
-		ArgumentTypeIDs: lowering.argumentTypeIDs(node.AsCallExpression().Arguments.Nodes),
+		ArgumentTypeIDs: lowering.argumentTypeIds(node.AsCallExpression().Arguments.Nodes),
 	}
 	if len(spread) != 0 {
 		// Read last, from the arguments as they're packed (spreadPackFit's conversions among them), and
@@ -3463,7 +3463,7 @@ func (lowering *lowering) valueSlotKeeps(node *ast.Node, slot *checker.Type) err
 		node,
 	); !lowering.nodeBufferSlotView(own, slot) &&
 		!lowering.nodeBufferReadArgument(node) &&
-		!lowering.nodeFsFileBufferArgument(node) {
+		!lowering.nodeFileSystemFileBufferArgument(node) {
 		return lowering.notYet(node, "Buffer or Hash viewed as another object type (native host internal slots)")
 	}
 	// Any other host object may be seen through a type only as far as its registration names
@@ -3496,7 +3496,7 @@ func (lowering *lowering) valueSlotKeeps(node *ast.Node, slot *checker.Type) err
 		lowering.checker.GetTypeAtLocation(node),
 	); !lowering.typedArraySetArgument(node) &&
 		!lowering.nodeBufferReadArgument(node) &&
-		!lowering.nodeFsFileBufferArgument(node) &&
+		!lowering.nodeFileSystemFileBufferArgument(node) &&
 		!keeps(own, slot, map[[2]*checker.Type]bool{}) {
 		if lowering.keptBufferUnionView {
 			return lowering.notYet(node, "Buffer or Hash viewed as another object type (native host internal slots)")

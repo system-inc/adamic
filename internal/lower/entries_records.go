@@ -307,7 +307,7 @@ func init() {
 // closed.
 type recordGuardedRead struct {
 	node           *ast.Node
-	receiverTypeID int
+	receiverTypeId int
 	name           string
 }
 
@@ -642,7 +642,7 @@ func (lowering *lowering) checkRecordGuardedReads() error {
 		if lowering.firstLinkSkips(read.node) {
 			continue
 		}
-		if lowering.recordReachedField(read.receiverTypeID, read.name) {
+		if lowering.recordReachedField(read.receiverTypeId, read.name) {
 			return lowering.notYet(read.node, "a union or optional field read in a program with record storage")
 		}
 	}

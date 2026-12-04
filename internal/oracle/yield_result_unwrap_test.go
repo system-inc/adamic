@@ -53,7 +53,7 @@ func TestYieldResultUnwrapAgrees(test *testing.T) {
 				if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 					test.Skip("set ADAMIC_ORACLE_WASI=1")
 				}
-				got = onWASI(test, native.C(program))
+				got = onWasi(test, native.C(program))
 			}
 			if diff := disagreement(truth, got); diff != "" {
 				test.Fatal(diff)

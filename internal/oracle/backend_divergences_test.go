@@ -137,7 +137,7 @@ func parseRuledBackendDivergences(path string, data []byte) ([]ruledBackendDiver
 		if row.Fixture == "" || strings.TrimSpace(row.Ruling) == "" || row.Reason == "" {
 			return nil, fmt.Errorf("%s: row %d needs its fixture, its ruling and its reason", path, index+1)
 		}
-		if row.Format != lower.ModuleFormatEcmaScript && row.Format != lower.ModuleFormatCommonJSBundle {
+		if row.Format != lower.ModuleFormatEcmaScript && row.Format != lower.ModuleFormatCommonJsBundle {
 			return nil, fmt.Errorf("%s: row %d declares format %q, which no build declares", path, index+1, row.Format)
 		}
 		divergence := ruledBackendDivergence{
@@ -380,8 +380,8 @@ func TestRuledBackendDivergencesRefuseAnUnknownFormat(test *testing.T) {
 		}
 		return readRuledBackendDivergences(path)
 	}
-	rows, readError := read(string(lower.ModuleFormatCommonJSBundle))
-	if readError != nil || len(rows) != 1 || rows[0].format != lower.ModuleFormatCommonJSBundle {
+	rows, readError := read(string(lower.ModuleFormatCommonJsBundle))
+	if readError != nil || len(rows) != 1 || rows[0].format != lower.ModuleFormatCommonJsBundle {
 		test.Fatalf("a bundled row read as %+v, %v", rows, readError)
 	}
 	if _, readError := read("CommonJS"); readError == nil {

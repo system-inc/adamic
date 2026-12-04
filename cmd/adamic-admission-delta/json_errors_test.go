@@ -29,7 +29,7 @@ func TestRuntimeNotYetJSONErrorRows(test *testing.T) {
 			Path:        path,
 			RulingTask:  "#z4a9p9e",
 			LiftingTask: "#ejcaz75",
-			Stderr:      "adamic: panic: " + ir.JSONErrorWriteStop + "\n",
+			Stderr:      "adamic: panic: " + ir.JsonErrorWriteStop + "\n",
 		}
 		if !ok || got != want {
 			test.Errorf("%s: got %+v, listed %v; want %+v", name, got, ok, want)

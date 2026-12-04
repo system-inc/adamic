@@ -29,12 +29,12 @@ func standIns(root string) []Row {
 			Checked:   true,
 		},
 		{
-			Key:       "internal/oracle/testdata/node_fs_file_close.a",
-			C:         "int main(void) { return 1; }\n",
-			Run:       Input,
-			Directory: "internal/oracle/testdata",
-			FSFile:    true,
-			Checked:   true,
+			Key:            "internal/oracle/testdata/node_fs_file_close.a",
+			C:              "int main(void) { return 1; }\n",
+			Run:            Input,
+			Directory:      "internal/oracle/testdata",
+			FileSystemFile: true,
+			Checked:        true,
 		},
 		{
 			Key:       "internal/oracle/testdata/process_env/reads.a",

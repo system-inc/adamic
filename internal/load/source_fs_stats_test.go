@@ -19,11 +19,11 @@ type countingFileSystem struct {
 	counts map[string]int
 }
 
-func (countingFs *countingFileSystem) FileExists(path tspath.RootedFilePath) bool {
-	countingFs.mutex.Lock()
-	countingFs.counts[path.AsString()]++
-	countingFs.mutex.Unlock()
-	return countingFs.FS.FileExists(path)
+func (countingFileSystem *countingFileSystem) FileExists(path tspath.RootedFilePath) bool {
+	countingFileSystem.mutex.Lock()
+	countingFileSystem.counts[path.AsString()]++
+	countingFileSystem.mutex.Unlock()
+	return countingFileSystem.FS.FileExists(path)
 }
 
 // A load stats an .a file and its .a.ts twin once each, however often it names the file: Program.Where asks

@@ -99,7 +99,7 @@ func hostBindingCells(row HostBinding) []string {
 			row.Declaration.Type,
 		),
 		node,
-		column(row.Native), column(row.JavaScript), column(row.WASM32),
+		column(row.Native), column(row.JavaScript), column(row.Wasm32),
 		model, divergence, row.Ruling,
 	}
 }

@@ -222,10 +222,10 @@ func writable(shared string, name string) (string, error) {
 	return directory, nil
 }
 
-// fsFilePrepare makes name, in shared, the directory a node:fs file fixture runs in and is handed as its argument, and
+// fileSystemFilePrepare makes name, in shared, the directory a node:fs file fixture runs in and is handed as its argument, and
 // returns how it runs there and restore, which gives locked and closed their permissions back, so the shared directory
 // can be removed: its caller calls it first.
-func fsFilePrepare(shared string, name string) (inputRun, func() error, error) {
+func fileSystemFilePrepare(shared string, name string) (inputRun, func() error, error) {
 	root := filepath.Join(shared, name)
 	if createDirectoryError := os.Mkdir(root, 0o777); createDirectoryError != nil {
 		return inputRun{}, nil, createDirectoryError

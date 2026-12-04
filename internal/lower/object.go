@@ -676,7 +676,7 @@ func (lowering *lowering) property(node *ast.Node) (ir.Expression, error) {
 			"a method read only to test for it, where that test doesn't lower through methodPresence",
 		)
 	}
-	if value, found, nodeStdoutIsTtyReadError := lowering.nodeStdoutIsTTYRead(node); found {
+	if value, found, nodeStdoutIsTtyReadError := lowering.nodeStdoutIsTtyRead(node); found {
 		return value, nodeStdoutIsTtyReadError
 	}
 	if value, found, nodeRealpathValueError := lowering.nodeRealpathValue(node); found {
@@ -1148,7 +1148,7 @@ func (lowering *lowering) propertyRead(node *ast.Node, lowered ir.Expression, na
 				lowering.recordGuardedReads,
 				recordGuardedRead{
 					node:           node,
-					receiverTypeID: lowering.viewFieldReceiverTypeID(node, receiver),
+					receiverTypeId: lowering.viewFieldReceiverTypeID(node, receiver),
 					name:           name,
 				},
 			)
@@ -1265,7 +1265,7 @@ func (lowering *lowering) viewedField(node *ast.Node, property ir.Property) ir.P
 			// A field read the checker narrowed, as a predicate narrows its argument (view_widened.go).
 			lowering.narrowedFields = append(lowering.narrowedFields, narrowed)
 		}
-		property.ViewTypeID = lowering.viewTypeID(declared)
+		property.ViewTypeID = lowering.viewTypeId(declared)
 		property.ViewContract = lowering.result.ViewContractTypes[property.ViewTypeID]
 		property.ViewType = lowering.checker.TypeToString(declared)
 		property.ViewAllowed = lowering.viewLiterals(declared)
@@ -1399,8 +1399,8 @@ func (lowering *lowering) builtin(node *ast.Node) (ir.Expression, bool, error) {
 	if value, known, intlCollatorCompareError := lowering.intlCollatorCompare(node); known {
 		return value, true, intlCollatorCompareError
 	}
-	if value, known, nodeFsDirectoryCallError := lowering.nodeFSDirectoryCall(node); known {
-		return value, true, nodeFsDirectoryCallError
+	if value, known, nodeFileSystemDirectoryCallError := lowering.nodeFSDirectoryCall(node); known {
+		return value, true, nodeFileSystemDirectoryCallError
 	}
 	if value, known, arrayIsArrayError := lowering.arrayIsArray(node); known {
 		return value, known, arrayIsArrayError
@@ -2595,8 +2595,8 @@ func (lowering *lowering) arrayReduce(
 	}
 	// What the callback is handed, for graphFlows to judge when its targets are Unknown: Initial as the
 	// accumulator, the reduce's own type, and the array (#x490w4a).
-	initialTypeId := lowering.argumentTypeID(arguments[1], lowering.checker.GetTypeAtLocation(node))
-	arrayTypeId := lowering.argumentTypeID(receiver)
+	initialTypeId := lowering.argumentTypeId(arguments[1], lowering.checker.GetTypeAtLocation(node))
+	arrayTypeId := lowering.argumentTypeId(receiver)
 	return ir.ArrayReduce{
 		Array:         array,
 		Callback:      callback,
@@ -2651,8 +2651,8 @@ func (lowering *lowering) mapTypes(node *ast.Node) (ir.Type, ir.Type, error) {
 // is what the array of pairs means.
 func (lowering *lowering) newExpression(node *ast.Node) (ir.Expression, error) {
 	lowering.inspectorRecordBuiltUse(node)
-	if value, found, nodeFsFileDateError := lowering.nodeFSFileDate(node); found {
-		return value, nodeFsFileDateError
+	if value, found, nodeFileSystemFileDateError := lowering.nodeFileSystemFileDate(node); found {
+		return value, nodeFileSystemFileDateError
 	}
 	if value, handled, foreignNewError := lowering.foreignNew(node); handled {
 		return value, foreignNewError
@@ -3194,7 +3194,7 @@ func (lowering *lowering) elementAccess(node *ast.Node) (ir.Expression, error) {
 	if position, parseError := strconv.Atoi(index.Text()); parseError == nil {
 		elements := lowering.typeArguments(receiver)
 		if position >= 0 && position < len(elements) {
-			property.ViewTypeID = lowering.viewTypeID(elements[position])
+			property.ViewTypeID = lowering.viewTypeId(elements[position])
 			property.ViewContract = lowering.result.ViewContractTypes[property.ViewTypeID]
 			property.ViewReceiverTypeID = lowering.viewFieldReceiverTypeID(node, receiver)
 			property.ViewType = lowering.checker.TypeToString(elements[position])

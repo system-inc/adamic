@@ -76,7 +76,7 @@ func freshC(test *testing.T, entry string, options Options) string {
 		test.Fatal(loadError)
 	}
 	if options.TSGo {
-		program.EnableTSGo()
+		program.EnableTsGo()
 	}
 	lowering, lowerWithOptionsError := lower.LowerWithOptions(context.Background(), program, options.Lower)
 	if lowerWithOptionsError != nil {
@@ -165,7 +165,7 @@ func TestTheKeyMovesWithEachInputTheLoweringReads(test *testing.T) {
 		{"Debug", Options{Lower: lower.Options{Debug: true}}, quiet},
 		{"ProgramRegion", Options{Lower: lower.Options{ProgramRegion: true}}, quiet},
 		{"OwnershipQuery", Options{Lower: lower.Options{OwnershipQuery: true}}, quiet},
-		{"ModuleFormat", Options{Lower: lower.Options{ModuleFormat: lower.ModuleFormatCommonJSBundle}}, quiet},
+		{"ModuleFormat", Options{Lower: lower.Options{ModuleFormat: lower.ModuleFormatCommonJsBundle}}, quiet},
 		{"TSGo", Options{TSGo: true}, quiet},
 		{"ADAMIC_PROGRAM_REGION", Options{}, setting("ADAMIC_PROGRAM_REGION")},
 		{"ADAMIC_OWNERSHIP_QUERY", Options{}, setting("ADAMIC_OWNERSHIP_QUERY")},

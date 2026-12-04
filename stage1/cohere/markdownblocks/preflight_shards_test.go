@@ -484,17 +484,17 @@ func newPreflightBudgetOf(test *testing.T, label string, limit time.Duration) *p
 func (budget *preflightBudget) cooked() {
 	budget.cancel()
 	budget.groups.Range(func(key, _ any) bool {
-		processID, isProcessID := key.(int)
-		if !isProcessID {
+		processId, isProcessId := key.(int)
+		if !isProcessId {
 			// Invariant: preflightRun stores each group under its int process ID, the map's only keys.
 			panic(fmt.Sprintf("the preflight budget holds a group under a %T", key))
 		}
-		if processID <= 1 {
+		if processId <= 1 {
 			// Invariant: a stored group is a child this test started, never this process's own group or every process.
-			panic(fmt.Sprintf("the preflight budget holds process ID %d, which names no child group", processID))
+			panic(fmt.Sprintf("the preflight budget holds process ID %d, which names no child group", processId))
 		}
 		// Ignored: the process exits below either way, and a group that already ended answers `ESRCH`.
-		syscall.Kill(-processID, syscall.SIGKILL)
+		syscall.Kill(-processId, syscall.SIGKILL)
 		return true
 	})
 	// Ignored: the process exits on the next line whether or not this reached stderr.

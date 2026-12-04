@@ -120,7 +120,7 @@ func TestFunctionBindWASI(test *testing.T) {
 	test.Parallel()
 	for index, fixture := range fixtures {
 		if fixture.path == "internal/oracle/testdata/function_bind.a" {
-			runWASIFixtures(test, []int{index}, nil)
+			runWasiFixtures(test, []int{index}, nil)
 			return
 		}
 	}
@@ -178,7 +178,7 @@ func TestMethodBindWASI(test *testing.T) {
 			}
 		}
 	}
-	runWASIFixtures(test, rows, nil)
+	runWasiFixtures(test, rows, nil)
 }
 
 func TestMethodBindRefusals(test *testing.T) {

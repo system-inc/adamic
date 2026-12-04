@@ -49,7 +49,7 @@ func TestDestructureUnionAgrees(test *testing.T) {
 					if loweredError != nil {
 						test.Fatal(loweredError)
 					}
-					got := onWASI(test, native.C(program))
+					got := onWasi(test, native.C(program))
 					if diff := disagreement(want, got); diff != "" {
 						test.Errorf("wasi: %s, stderr %q", diff, got.stderr)
 					}

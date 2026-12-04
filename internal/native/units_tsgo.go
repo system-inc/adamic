@@ -13,7 +13,7 @@ func BuildSplitTSGo(source, output, archive string, options native_runtime.Optio
 	if checkerArchivePathError != nil {
 		return checkerArchivePathError
 	}
-	library, splitTsGoRuntimeError := splitTSGoRuntime(source, options)
+	library, splitTsGoRuntimeError := splitTsGoRuntime(source, options)
 	if splitTsGoRuntimeError != nil {
 		return splitTsGoRuntimeError
 	}
@@ -23,7 +23,7 @@ func BuildSplitTSGo(source, output, archive string, options native_runtime.Optio
 // Reuse the existing runtime cache with the checker `ABI` header in its snapshot, and ADAMIC_TSGO
 // plus the program's features in its flags. The ordinary runtime's empty tsgo.c object cannot
 // satisfy these calls, and a runtime built without the features has other layouts than the units.
-func splitTSGoRuntime(source string, options native_runtime.Options) (string, error) {
+func splitTsGoRuntime(source string, options native_runtime.Options) (string, error) {
 	files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
 	if readRuntimeError != nil {
 		return "", readRuntimeError

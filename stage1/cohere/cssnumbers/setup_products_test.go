@@ -341,8 +341,8 @@ func prepareNumbersAnswerInputs(test *testing.T) {
 			test.Name(),
 		)
 		corpus := enumerateNumbers(test)
-		if units := numbersUnits(corpus); len(units) != testCSSNumbersShards {
-			test.Fatalf("enumerated %d shards, declared %d", len(units), testCSSNumbersShards)
+		if units := numbersUnits(corpus); len(units) != testCssNumbersShards {
+			test.Fatalf("enumerated %d shards, declared %d", len(units), testCssNumbersShards)
 		}
 		oracle := numbersPreparedOracle(test)
 		library := os.Getenv("ADAMIC_CSSNUMBERS_LIBRARY")

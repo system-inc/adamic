@@ -241,7 +241,7 @@ func (lowering *lowering) relativePredicateMembership(
 			ViewWhere:          lowering.program.Where(site),
 			ViewAllowed:        lowering.viewLiterals(field.declared),
 			ViewReceiverTypeID: lowering.viewFieldReceiverTypeID(nil, concreteTarget),
-			ViewTypeID:         lowering.viewTypeID(field.declared),
+			ViewTypeID:         lowering.viewTypeId(field.declared),
 		}
 		read.ViewContract = lowering.result.ViewContractTypes[read.ViewTypeID]
 		if !lowering.result.CheckedRead(read) {

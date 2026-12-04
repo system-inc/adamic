@@ -119,7 +119,7 @@ func agreementFixtureWith(
 		}
 		listed.Programs = append(listed.Programs, program{Path: source.path, Blob: blob})
 	}
-	data, encodeError := json.Marshal(manifest{SHA: sha, Corpora: []corpus{listed}})
+	data, encodeError := json.Marshal(manifest{Sha: sha, Corpora: []corpus{listed}})
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}

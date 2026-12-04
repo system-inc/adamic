@@ -45,7 +45,7 @@ type jsonUpstreamReport struct {
 	blocks map[string]string
 }
 
-func readJSONUpstreamReport(path string) (jsonUpstreamReport, error) {
+func readJsonUpstreamReport(path string) (jsonUpstreamReport, error) {
 	text, blocks, readUpstreamReportError := oracles.ReadUpstreamReport(path)
 	return jsonUpstreamReport{text, blocks}, readUpstreamReportError
 }
@@ -82,7 +82,7 @@ func TestProduct_JsonFindsUpstreamParityVerdict(test *testing.T) {
 func TestUpstreamRepositoryCorpusParity(test *testing.T) {
 	test.Parallel()
 	directory := jsonUpstreamParityProduct(test)
-	known, readJsonUpstreamReportError := readJSONUpstreamReport("known-upstream-differences.txt")
+	known, readJsonUpstreamReportError := readJsonUpstreamReport("known-upstream-differences.txt")
 	if readJsonUpstreamReportError != nil {
 		test.Fatal(readJsonUpstreamReportError)
 	}
@@ -231,7 +231,7 @@ func TestJSONUpstreamParityRekeys(test *testing.T) {
 // report's own, read back, beside two cases on which Go and Prettier agree.
 func TestJSONUpstreamVerdictCatchesChangedAnswers(test *testing.T) {
 	test.Parallel()
-	known, err := readJSONUpstreamReport("known-upstream-differences.txt")
+	known, err := readJsonUpstreamReport("known-upstream-differences.txt")
 	if err != nil {
 		test.Fatal(err)
 	}

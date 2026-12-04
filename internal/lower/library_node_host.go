@@ -575,7 +575,7 @@ func (lowering *lowering) nodeStdoutWrite(node *ast.Node) (ir.Expression, bool, 
 }
 
 // Only stdout's library member is bound. Streams remain opaque values.
-func (lowering *lowering) nodeStdoutIsTTYMember(node *ast.Node) bool {
+func (lowering *lowering) nodeStdoutIsTtyMember(node *ast.Node) bool {
 	member := ast.SkipParentheses(node)
 	return member.Kind == ast.KindPropertyAccessExpression &&
 		lowering.nodeLibraryMember(member) == "node:tty.WriteStream.isTTY" &&
@@ -590,7 +590,7 @@ func (lowering *lowering) nodeStdoutColumnsMember(node *ast.Node) bool {
 }
 
 func (lowering *lowering) nodeStdoutTtyMember(node *ast.Node) bool {
-	return lowering.nodeStdoutIsTTYMember(node) || lowering.nodeStdoutColumnsMember(node)
+	return lowering.nodeStdoutIsTtyMember(node) || lowering.nodeStdoutColumnsMember(node)
 }
 
 func (lowering *lowering) nodeStdoutIsTTYRefusal(node *ast.Node) error {
@@ -624,7 +624,7 @@ func (lowering *lowering) nodeStdoutIsTTYRefusal(node *ast.Node) error {
 	return nil
 }
 
-func (lowering *lowering) nodeStdoutIsTTYRead(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) nodeStdoutIsTtyRead(node *ast.Node) (ir.Expression, bool, error) {
 	if !lowering.nodeStdoutTtyMember(node) {
 		return nil, false, nil
 	}
@@ -679,7 +679,7 @@ func (lowering *lowering) nodeStdoutUseRefusal(node *ast.Node) (bool, error) {
 	name := lowering.nodeLibraryMember(access)
 	switch name {
 	case "node:tty.WriteStream.isTTY", "node:tty.ReadStream.isTTY":
-		if lowering.nodeStdoutIsTTYMember(access) {
+		if lowering.nodeStdoutIsTtyMember(access) {
 			return true, lowering.nodeStdoutIsTTYRefusal(access)
 		}
 		receiver := "node:tty stream"

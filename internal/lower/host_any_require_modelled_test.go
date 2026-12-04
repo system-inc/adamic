@@ -82,7 +82,7 @@ func TestHostAnyModelledRequireForms(test *testing.T) {
 				calls[0].Expression().Text() != "require" {
 				test.Fatalf("probe must contain one require call, got %d calls", len(calls))
 			}
-			if got, want := nodeCommonJSRequireThrows(calls[0]), forms[probe.form]; got != want {
+			if got, want := nodeCommonJsRequireThrows(calls[0]), forms[probe.form]; got != want {
 				test.Errorf("nodeCommonJSRequireThrows(%s) = %t; Modelled Forms require %t", probe.source, got, want)
 			}
 		})

@@ -35,7 +35,7 @@ func TestInspectorDoomedLetAgrees(test *testing.T) {
 	}
 	capturedUnionRuns(test, path, program, "disabled\n")
 	if os.Getenv("ADAMIC_ORACLE_WASI") == "1" {
-		if why := disagreement(run{stdout: []byte("disabled\n")}, onWASI(test, native.C(program))); why != "" {
+		if why := disagreement(run{stdout: []byte("disabled\n")}, onWasi(test, native.C(program))); why != "" {
 			test.Fatal(why)
 		}
 	}

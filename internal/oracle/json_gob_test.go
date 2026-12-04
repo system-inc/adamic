@@ -47,7 +47,7 @@ func TestJSONCheckedIRGobRoundTrip(test *testing.T) {
 			}
 			program, lowerError := lower.Lower(context.Background(), source)
 			if jsonDecodeEnumerationRefused(filepath.Base(path)) {
-				assertJSONDecodeEnumerationRefusal(test, lowerError)
+				assertJsonDecodeEnumerationRefusal(test, lowerError)
 				return
 			}
 			if strings.Contains(filepath.ToSlash(path), "/json_encode_refused/") {

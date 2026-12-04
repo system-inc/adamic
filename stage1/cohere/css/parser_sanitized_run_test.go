@@ -18,7 +18,7 @@ import (
 // so it checks the output, ASan/UBSan and LeakSanitizer, where a second run checked leaks before (#testaudit).
 func cssParserSanitizedAgreement(test *testing.T, binary, cases string) run {
 	test.Helper()
-	return cssParserExecute(test, cssParserASAN(true), binary, cases)
+	return cssParserExecute(test, cssParserAsan(true), binary, cases)
 }
 
 // cssParserReleaseMutant is the unmutated parser's emitted C with every release dropped, built sanitized, as a
@@ -76,7 +76,7 @@ func TestCSSParserSanitizedRunCatchesALeak(test *testing.T) {
 	}
 	answers("the unmutated parser", unmutated)
 	mutant := cssParserReleaseMutant(test)
-	unchecked := cssParserExecute(test, cssParserASAN(false), mutant, cases)
+	unchecked := cssParserExecute(test, cssParserAsan(false), mutant, cases)
 	if unchecked.exitCode != 0 || len(unchecked.stderr) != 0 {
 		test.Fatalf(
 			"with leak detection off the release mutant should pass: exit %d, %s",

@@ -408,7 +408,7 @@ func TestHostBindingRowsStopInACommonJSBundle(test *testing.T) {
 			_, lowerWithOptionsError := LowerWithOptions(
 				context.Background(),
 				program,
-				Options{ModuleFormat: ModuleFormatCommonJSBundle},
+				Options{ModuleFormat: ModuleFormatCommonJsBundle},
 			)
 			if probe.want == "" {
 				if lowerWithOptionsError != nil {
@@ -467,7 +467,7 @@ func TestHostBindingStopInJudgesTheCommonJSAnswer(test *testing.T) {
 	otherDefined.Node.CommonJS = "function"
 	// Both answers "undefined", agreeing, and the columns Provided: only the columns test stops it.
 	unclaimed.Node.TypeOf, unclaimed.Node.CommonJS = "undefined", "undefined"
-	bundle, es := &lowering{moduleFormat: ModuleFormatCommonJSBundle}, &lowering{}
+	bundle, es := &lowering{moduleFormat: ModuleFormatCommonJsBundle}, &lowering{}
 	for _, probe := range []struct {
 		name  string
 		judge *lowering

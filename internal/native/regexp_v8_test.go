@@ -33,7 +33,7 @@ func regexCompatibleCases(test *testing.T, cases []regexCase) []regexCase {
 		if !seen {
 			var program *regex.Program
 			if regexCase.PatternUnits != nil {
-				program, compatibilityError = regex.CompileUTF16(regexCase.PatternUnits, flags)
+				program, compatibilityError = regex.CompileUtf16(regexCase.PatternUnits, flags)
 			} else {
 				program, compatibilityError = regex.Compile(regexCase.Pattern, flags)
 			}

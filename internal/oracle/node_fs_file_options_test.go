@@ -15,7 +15,7 @@ import (
 )
 
 func init() {
-	fsFileFixtures = append(fsFileFixtures, "write_positions")
+	fileSystemFileFixtures = append(fileSystemFileFixtures, "write_positions")
 }
 
 func TestNodeFSWritePositionsWASI(test *testing.T) {
@@ -34,7 +34,7 @@ func TestNodeFSWritePositionsWASI(test *testing.T) {
 		test.Fatal(loweredError)
 	}
 	shared := sharedDirectory(test)
-	truthRun := fsFilePrepare(test, shared, "node")
+	truthRun := fileSystemFilePrepare(test, shared, "node")
 	truth := onNodeWith(test, truthRun, path)
 	binary := filepath.Join(shared, "program.wasm")
 	if buildError := native.Build(
@@ -44,7 +44,7 @@ func TestNodeFSWritePositionsWASI(test *testing.T) {
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	how := fsFilePrepare(test, shared, "wasi")
+	how := fileSystemFilePrepare(test, shared, "wasi")
 	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/wasi.mjs"))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -63,8 +63,8 @@ func TestNodeFSWritePositionsWASI(test *testing.T) {
 		test.Fatalf("%s: Node %q, WASI %q, stderr %q", difference, truth.stdout, got.stdout, got.stderr)
 	}
 	if difference := filesDiffer(
-		fsFileSnapshot(test, truthRun.arguments[0]),
-		fsFileSnapshot(test, how.arguments[0]),
+		fileSystemFileSnapshot(test, truthRun.arguments[0]),
+		fileSystemFileSnapshot(test, how.arguments[0]),
 	); difference != "" {
 		test.Fatal(difference)
 	}
@@ -128,7 +128,7 @@ func TestNodeFSConsumedOptionsMutants(test *testing.T) {
 					test.Fatal(difference)
 				}
 				if wasitest.Leg(test, "ADAMIC_ORACLE_WASI", "the unmutated program on wasm32-wasi") {
-					if difference := disagreement(truth, onWASI(test, code)); difference != "" {
+					if difference := disagreement(truth, onWasi(test, code)); difference != "" {
 						test.Fatal(difference)
 					}
 				}
@@ -147,9 +147,9 @@ func TestNodeFSConsumedOptionsMutants(test *testing.T) {
 			var got run
 			var truth run
 			if probe.input {
-				how := fsFilePrepare(test, shared, "mutant-input")
+				how := fileSystemFilePrepare(test, shared, "mutant-input")
 				got = executeInput(test, how, environment, binary, how.arguments...)
-				truth = onNodeWith(test, fsFilePrepare(test, shared, "node"), path)
+				truth = onNodeWith(test, fileSystemFilePrepare(test, shared, "node"), path)
 			} else {
 				got = executeWith(test, environment, binary)
 				truth = onNode(test, path)

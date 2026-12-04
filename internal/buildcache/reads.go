@@ -915,7 +915,7 @@ func gitValue(root, path string, info fs.FileInfo) (string, error) {
 	if readError != nil {
 		return "", readError
 	}
-	return fmt.Sprintf("%t %s", executableAsGit(info), blobID(content, length)), nil
+	return fmt.Sprintf("%t %s", executableAsGit(info), blobId(content, length)), nil
 }
 
 // executableAsGit is whether a file is executable as git records it: by its owner's bit alone. git's index holds
@@ -968,9 +968,9 @@ func cleanObject(root, name string, info fs.FileInfo) (gitObject, int, bool) {
 	return gitObject{}, 40, false
 }
 
-// blobID is git's id of a blob: sha1 (or sha256, for a repository whose ids are 64 long) of "blob <size>\x00" and
+// blobId is git's id of a blob: sha1 (or sha256, for a repository whose ids are 64 long) of "blob <size>\x00" and
 // the content.
-func blobID(content []byte, length int) string {
+func blobId(content []byte, length int) string {
 	header := fmt.Sprintf("blob %d\x00", len(content))
 	if length == 64 {
 		sum := sha256.Sum256(append([]byte(header), content...))

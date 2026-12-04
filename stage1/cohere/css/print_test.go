@@ -151,9 +151,9 @@ func comparePrinterLibrary(test *testing.T, cases, expected, library, mode, vari
 		}
 		var goText string
 		var jsText string
-		goOK := json.Unmarshal([]byte(goAnswer), &goText) == nil
-		jsOK := json.Unmarshal([]byte(jsAnswer), &jsText) == nil
-		if goOK && jsOK && goText == jsText {
+		goOk := json.Unmarshal([]byte(goAnswer), &goText) == nil
+		jsOk := json.Unmarshal([]byte(jsAnswer), &jsText) == nil
+		if goOk && jsOk && goText == jsText {
 			agrees++
 			continue
 		}

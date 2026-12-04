@@ -438,7 +438,7 @@ func compiledThenLinkedCheckerIsTheOneCall(test *testing.T, index int) {
 		built[which] = splitResult(
 			test,
 			output,
-			buildTSGo(source, output, filepath.Join(directory, "checker.a"), build.options, oneCall),
+			buildTsGo(source, output, filepath.Join(directory, "checker.a"), build.options, oneCall),
 		)
 		// The next build is judged by the binary it writes, never by the one before it left behind; a build that
 		// failed left none.

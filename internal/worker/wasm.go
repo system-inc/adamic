@@ -142,7 +142,7 @@ func wasmFiles(
 	if readError != nil {
 		return nil, "", nil, readError
 	}
-	var table native.ABITable
+	var table native.AbiTable
 	if decodeError := json.Unmarshal(abi, &table); decodeError != nil {
 		return nil, "", nil, fmt.Errorf("worker: build emitted an invalid ABI table: %w", decodeError)
 	}

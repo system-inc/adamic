@@ -21,13 +21,13 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-// fsWatchFixtures are held to Node on native under the sanitizers and on the JavaScript backend
+// fileSystemWatchFixtures are held to Node on native under the sanitizers and on the JavaScript backend
 // here, and run in the ordinary native, JavaScript, gob and counted families too; `WASI` refuses their
 // host entry by name (wasi_refusals_test.go). Each does its file system work before the loop runs, so
 // both runtimes read the same inotify queue, and each hears from one watcher, since Node doesn't
 // define the order across watchers in one turn. The rename row of Node's measured table is the C
 // harness's (internal/native/fswatch_test.go): no program can rename yet.
-var fsWatchFixtures = []string{
+var fileSystemWatchFixtures = []string{
 	"tsc_shape",
 	"write",
 	"create",
@@ -44,7 +44,7 @@ var fsWatchFixtures = []string{
 }
 
 func init() {
-	for _, name := range fsWatchFixtures {
+	for _, name := range fileSystemWatchFixtures {
 		fixtures = append(fixtures, struct {
 			path            string
 			lowers, checked bool
@@ -52,7 +52,7 @@ func init() {
 	}
 }
 
-func fsWatchPath(test *testing.T, name string) string {
+func fileSystemWatchPath(test *testing.T, name string) string {
 	test.Helper()
 	path, absolutePathError := filepath.Abs("testdata/host_watch/" + name + ".a")
 	if absolutePathError != nil {
@@ -63,18 +63,18 @@ func fsWatchPath(test *testing.T, name string) string {
 
 // A mutation's catch is its own deadline, a disagreement with Node, or, for a fixture that stops
 // by name where Node would go on, a run that doesn't stop that way.
-type fsWatchMutation struct {
+type fileSystemWatchMutation struct {
 	name, fixture, file, before, after, catcher, stop string
 	deadline                                          bool
 }
 
 const (
-	fsWatchOtherEventStop = "adamic: panic: NotYet: FSWatcher.on with an event other than 'error'\n"
-	fsWatchAfterCloseStop = "adamic: panic: NotYet: FSWatcher.on through a structural view after close\n"
+	fileSystemWatchOtherEventStop = "adamic: panic: NotYet: FSWatcher.on with an event other than 'error'\n"
+	fileSystemWatchAfterCloseStop = "adamic: panic: NotYet: FSWatcher.on through a structural view after close\n"
 )
 
-// fsWatchMutations are real edits to the runtime file each names, each turning its named pin red.
-var fsWatchMutations = []fsWatchMutation{
+// fileSystemWatchMutations are real edits to the runtime file each names, each turning its named pin red.
+var fileSystemWatchMutations = []fileSystemWatchMutation{
 	{
 		"change-rename-swapped",
 		"create",
@@ -112,7 +112,7 @@ var fsWatchMutations = []fsWatchMutation{
 		`    if (event == NULL || event->heap.kind != adamic_kind_string || event->length != 5 || memcmp(event->bytes, "error", 5) != 0) {`,
 		"    if (event == NULL && false) {",
 		"TestFSWatchViewOtherEventStopsByName",
-		fsWatchOtherEventStop,
+		fileSystemWatchOtherEventStop,
 		false,
 	},
 	// Pending closes (#7s8hgd5): close_pending keeps the shared descriptor open,
@@ -149,7 +149,7 @@ var fsWatchMutations = []fsWatchMutation{
 	},
 }
 
-func fsWatchProduct(test *testing.T, fixture, variant string) string {
+func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
 	test.Helper()
 	flags := append(
 		native_runtime.Flags(native_runtime.Options{Sanitize: true}),
@@ -181,7 +181,7 @@ func fsWatchProduct(test *testing.T, fixture, variant string) string {
 			buildcache.Tool("ar", "--version"),
 		}}
 	return buildcache.Product(test, inputs, func(directory string) error {
-		program, loweredError := lowered(test, fsWatchPath(test, fixture))
+		program, loweredError := lowered(test, fileSystemWatchPath(test, fixture))
 		if loweredError != nil {
 			return loweredError
 		}
@@ -204,10 +204,10 @@ func fsWatchProduct(test *testing.T, fixture, variant string) string {
 			}
 			return native.Build(source, filepath.Join(directory, "native"), options)
 		}
-		var mutation *fsWatchMutation
-		for index := range fsWatchMutations {
-			if fsWatchMutations[index].name == variant {
-				mutation = &fsWatchMutations[index]
+		var mutation *fileSystemWatchMutation
+		for index := range fileSystemWatchMutations {
+			if fileSystemWatchMutations[index].name == variant {
+				mutation = &fileSystemWatchMutations[index]
 			}
 		}
 		if mutation == nil {
@@ -260,10 +260,10 @@ func fsWatchProduct(test *testing.T, fixture, variant string) string {
 	})
 }
 
-func fsWatchAgreement(test *testing.T, name string) {
+func fileSystemWatchAgreement(test *testing.T, name string) {
 	test.Helper()
-	product := fsWatchProduct(test, name, "control")
-	truth := watchFileNode(test, fsWatchPath(test, name))
+	product := fileSystemWatchProduct(test, name, "control")
+	truth := watchFileNode(test, fileSystemWatchPath(test, name))
 	if truth.exitCode != 0 {
 		test.Fatalf("Node watch fixture: %+v", truth)
 	}
@@ -296,75 +296,75 @@ func fsWatchAgreement(test *testing.T, name string) {
 
 func TestFSWatchTscShapeMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "tsc_shape")
+	fileSystemWatchAgreement(test, "tsc_shape")
 }
 func TestFSWatchWriteMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "write")
+	fileSystemWatchAgreement(test, "write")
 }
 func TestFSWatchCreateMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "create")
+	fileSystemWatchAgreement(test, "create")
 }
 func TestFSWatchUnlinkMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "unlink")
+	fileSystemWatchAgreement(test, "unlink")
 }
 func TestFSWatchMkdirMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "mkdir")
+	fileSystemWatchAgreement(test, "mkdir")
 }
 func TestFSWatchSelfDeleteMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "self_delete")
+	fileSystemWatchAgreement(test, "self_delete")
 }
 func TestFSWatchSelfCloseExitsMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "self_close")
+	fileSystemWatchAgreement(test, "self_close")
 }
 func TestFSWatchUnrefExitsMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "unref")
+	fileSystemWatchAgreement(test, "unref")
 }
 func TestFSWatchMissingThrowsMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "missing")
+	fileSystemWatchAgreement(test, "missing")
 }
 
 // Also the pending close's no-hang pin: a lone persistent watcher closed with nothing else armed
 // exits within the 5 s deadline, its close's one turn never blocking.
 func TestFSWatchCloseTwiceMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "close_twice")
+	fileSystemWatchAgreement(test, "close_twice")
 }
 func TestFSWatchOnReturnsWatcherMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "on_returns")
+	fileSystemWatchAgreement(test, "on_returns")
 }
 
 // recursive: true stops by name on both backends, where Node would watch: tsc takes that arm only
 // on win32 and darwin.
 func TestFSWatchRecursiveStopsByName(test *testing.T) {
 	test.Parallel()
-	fsWatchStops(test, "recursive", "adamic: panic: NotYet: fs.watch with recursive: true\n")
+	fileSystemWatchStops(test, "recursive", "adamic: panic: NotYet: fs.watch with recursive: true\n")
 }
 
 // tsc's FsWatchWorkerWatcher view reaches on's slot, where lowering's literal "error" can't look: an
 // event other than 'error', and an on after close, stop by name at run time on every leg.
 func TestFSWatchViewOtherEventStopsByName(test *testing.T) {
 	test.Parallel()
-	fsWatchStops(test, "view_other_event", fsWatchOtherEventStop)
+	fileSystemWatchStops(test, "view_other_event", fileSystemWatchOtherEventStop)
 }
 func TestFSWatchViewAfterCloseStopsByName(test *testing.T) {
 	test.Parallel()
-	fsWatchStops(test, "view_after_close", fsWatchAfterCloseStop)
+	fileSystemWatchStops(test, "view_after_close", fileSystemWatchAfterCloseStop)
 }
 
-// fsWatchStops holds a fixture Node would run on to one named stop on native, sanitized and in
+// fileSystemWatchStops holds a fixture Node would run on to one named stop on native, sanitized and in
 // release, and on the JavaScript backend, before it prints anything.
-func fsWatchStops(test *testing.T, fixture, want string) {
+func fileSystemWatchStops(test *testing.T, fixture, want string) {
 	test.Helper()
-	product := fsWatchProduct(test, fixture, "control")
+	product := fileSystemWatchProduct(test, fixture, "control")
 	for _, backend := range []string{"native", "native-release", "javascript"} {
 		var got run
 		var expired bool
@@ -379,18 +379,18 @@ func fsWatchStops(test *testing.T, fixture, want string) {
 	}
 }
 
-func fsWatchMutant(test *testing.T, name string) {
+func fileSystemWatchMutant(test *testing.T, name string) {
 	test.Helper()
-	var mutation *fsWatchMutation
-	for index := range fsWatchMutations {
-		if fsWatchMutations[index].name == name {
-			mutation = &fsWatchMutations[index]
+	var mutation *fileSystemWatchMutation
+	for index := range fileSystemWatchMutations {
+		if fileSystemWatchMutations[index].name == name {
+			mutation = &fileSystemWatchMutations[index]
 		}
 	}
 	if mutation == nil {
 		test.Fatal(name)
 	}
-	got, expired := watchFileRun(test, filepath.Join(fsWatchProduct(test, mutation.fixture, name), "native"))
+	got, expired := watchFileRun(test, filepath.Join(fileSystemWatchProduct(test, mutation.fixture, name), "native"))
 	if mutation.deadline {
 		if bytes.Contains(got.stderr, []byte("Sanitizer")) || bytes.Contains(got.stderr, []byte("runtime error:")) {
 			test.Fatalf("deadline mutant must be sanitizer clean: %s", got.stderr)
@@ -410,7 +410,7 @@ func fsWatchMutant(test *testing.T, name string) {
 				test.Fatalf("%s survived", name)
 			}
 		} else if difference := disagreement(
-			watchFileNode(test, fsWatchPath(test, mutation.fixture)),
+			watchFileNode(test, fileSystemWatchPath(test, mutation.fixture)),
 			got,
 		); difference == "" {
 			test.Fatalf("%s survived", name)
@@ -420,19 +420,19 @@ func fsWatchMutant(test *testing.T, name string) {
 }
 func TestFSWatchMutantSwapsChangeAndRename(test *testing.T) {
 	test.Parallel()
-	fsWatchMutant(test, "change-rename-swapped")
+	fileSystemWatchMutant(test, "change-rename-swapped")
 }
 func TestFSWatchMutantDropsSelfBasename(test *testing.T) {
 	test.Parallel()
-	fsWatchMutant(test, "self-basename-dropped")
+	fileSystemWatchMutant(test, "self-basename-dropped")
 }
 func TestFSWatchMutantCloseKeepsSource(test *testing.T) {
 	test.Parallel()
-	fsWatchMutant(test, "close-keeps-source")
+	fileSystemWatchMutant(test, "close-keeps-source")
 }
 func TestFSWatchMutantViewSkipsTheNameCheck(test *testing.T) {
 	test.Parallel()
-	fsWatchMutant(test, "view-name-check-dropped")
+	fileSystemWatchMutant(test, "view-name-check-dropped")
 }
 
 // two_events.a held each listener's microtask between two events in one read (Runtime's must on #j71fn59)
@@ -442,7 +442,7 @@ func TestFSWatchMutantViewSkipsTheNameCheck(test *testing.T) {
 // since no program that lowers can schedule a microtask from a listener yet.
 func TestFSWatchTwoEventsIsRefused(test *testing.T) {
 	test.Parallel()
-	path := fsWatchPath(test, "two_events")
+	path := fileSystemWatchPath(test, "two_events")
 	if observed := onNode(test, path); observed.exitCode != 0 || string(observed.stdout) != "a\nmicro\nb\nmicro\n" {
 		test.Fatalf("Node witness: %+v", observed)
 	}
@@ -463,118 +463,118 @@ func TestFSWatchTwoEventsIsRefused(test *testing.T) {
 // until `EAGAIN`.
 func TestFSWatchClosePendingMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "close_pending")
+	fileSystemWatchAgreement(test, "close_pending")
 }
 
 // fs.unwatchFile pends its close the same way: its poller lives on the timer provider, not a source.
 func TestFSWatchUnwatchFilePendingMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchAgreement(test, "unwatch_file_pending")
+	fileSystemWatchAgreement(test, "unwatch_file_pending")
 }
 func TestFSWatchMutantCloseDoneAtOnce(test *testing.T) {
 	test.Parallel()
-	fsWatchMutant(test, "close-done-at-once")
+	fileSystemWatchMutant(test, "close-done-at-once")
 }
 func TestFSWatchMutantPendingWaitBlocks(test *testing.T) {
 	test.Parallel()
-	fsWatchMutant(test, "pending-wait-default-timeout")
+	fileSystemWatchMutant(test, "pending-wait-default-timeout")
 }
 func TestFSWatchMutantUnwatchFileDoneAtOnce(test *testing.T) {
 	test.Parallel()
-	fsWatchMutant(test, "unwatch-file-done-at-once")
+	fileSystemWatchMutant(test, "unwatch-file-done-at-once")
 }
 
 func TestProduct_FSWatchTscShape(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "tsc_shape", "control")
+	fileSystemWatchProduct(test, "tsc_shape", "control")
 }
 func TestProduct_FSWatchWrite(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "write", "control")
+	fileSystemWatchProduct(test, "write", "control")
 }
 func TestProduct_FSWatchCreate(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "create", "control")
+	fileSystemWatchProduct(test, "create", "control")
 }
 func TestProduct_FSWatchUnlink(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "unlink", "control")
+	fileSystemWatchProduct(test, "unlink", "control")
 }
 func TestProduct_FSWatchMkdir(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "mkdir", "control")
+	fileSystemWatchProduct(test, "mkdir", "control")
 }
 func TestProduct_FSWatchSelfDelete(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "self_delete", "control")
+	fileSystemWatchProduct(test, "self_delete", "control")
 }
 func TestProduct_FSWatchSelfClose(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "self_close", "control")
+	fileSystemWatchProduct(test, "self_close", "control")
 }
 func TestProduct_FSWatchUnref(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "unref", "control")
+	fileSystemWatchProduct(test, "unref", "control")
 }
 func TestProduct_FSWatchMissing(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "missing", "control")
+	fileSystemWatchProduct(test, "missing", "control")
 }
 func TestProduct_FSWatchCloseTwice(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "close_twice", "control")
+	fileSystemWatchProduct(test, "close_twice", "control")
 }
 func TestProduct_FSWatchOnReturns(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "on_returns", "control")
+	fileSystemWatchProduct(test, "on_returns", "control")
 }
 func TestProduct_FSWatchRecursive(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "recursive", "control")
+	fileSystemWatchProduct(test, "recursive", "control")
 }
 func TestProduct_FSWatchMutantSwapped(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "create", "change-rename-swapped")
+	fileSystemWatchProduct(test, "create", "change-rename-swapped")
 }
 func TestProduct_FSWatchMutantBasename(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "write", "self-basename-dropped")
+	fileSystemWatchProduct(test, "write", "self-basename-dropped")
 }
 func TestProduct_FSWatchMutantCloseKeepsSource(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "self_close", "close-keeps-source")
+	fileSystemWatchProduct(test, "self_close", "close-keeps-source")
 }
 func TestProduct_FSWatchViewOtherEvent(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "view_other_event", "control")
+	fileSystemWatchProduct(test, "view_other_event", "control")
 }
 func TestProduct_FSWatchViewAfterClose(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "view_after_close", "control")
+	fileSystemWatchProduct(test, "view_after_close", "control")
 }
 func TestProduct_FSWatchMutantViewNameCheck(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "view_other_event", "view-name-check-dropped")
+	fileSystemWatchProduct(test, "view_other_event", "view-name-check-dropped")
 }
 func TestProduct_FSWatchClosePending(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "close_pending", "control")
+	fileSystemWatchProduct(test, "close_pending", "control")
 }
 func TestProduct_FSWatchUnwatchFilePending(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "unwatch_file_pending", "control")
+	fileSystemWatchProduct(test, "unwatch_file_pending", "control")
 }
 func TestProduct_FSWatchMutantCloseDoneAtOnce(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "close_pending", "close-done-at-once")
+	fileSystemWatchProduct(test, "close_pending", "close-done-at-once")
 }
 func TestProduct_FSWatchMutantPendingWaitBlocks(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "close_twice", "pending-wait-default-timeout")
+	fileSystemWatchProduct(test, "close_twice", "pending-wait-default-timeout")
 }
 func TestProduct_FSWatchMutantUnwatchFileDoneAtOnce(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "unwatch_file_pending", "unwatch-file-done-at-once")
+	fileSystemWatchProduct(test, "unwatch_file_pending", "unwatch-file-done-at-once")
 }
 
 // The tree builds each product above ahead by its row in cloud/fast-gate/product-order.json, which

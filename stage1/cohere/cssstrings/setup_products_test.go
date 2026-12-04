@@ -343,8 +343,8 @@ func prepareStringsAnswerInputs(test *testing.T) {
 			test.Name(),
 		)
 		corpus := enumerateStrings(test)
-		if units := stringsUnits(corpus); len(units) != testCSSStringsShards {
-			test.Fatalf("enumerated %d shards, declared %d", len(units), testCSSStringsShards)
+		if units := stringsUnits(corpus); len(units) != testCssStringsShards {
+			test.Fatalf("enumerated %d shards, declared %d", len(units), testCssStringsShards)
 		}
 		oracle := stringsPreparedOracle(test)
 		library := os.Getenv("ADAMIC_CSSSTRINGS_LIBRARY")

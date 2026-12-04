@@ -80,7 +80,7 @@ func TestWASIErrnoIsNodesOnLinux(test *testing.T) {
 		filepath.Join(root, "internal/native_runtime/c/node_errno.h"),
 		lines.String(),
 	)
-	wasm := onWASI(test, source)
+	wasm := onWasi(test, source)
 	if difference := disagreement(node, wasm); difference != "" {
 		test.Fatalf("%s: Node %q, wasm32 %q", difference, node.stdout, wasm.stdout)
 	}

@@ -59,7 +59,7 @@ func TestSwiftCompilerFailureIsNotPlatformMissing(test *testing.T) {
 			}
 			test.Setenv("PATH", dir)
 			test.Setenv("XDG_CACHE_HOME", dir)
-			_, swiftUiShimError := swiftUIShim()
+			_, swiftUiShimError := swiftUiShim()
 			var missing *platform.Missing
 			if swiftUiShimError == nil ||
 				errors.As(swiftUiShimError, &missing) ||
@@ -114,7 +114,7 @@ func TestClangFailureIsNotPlatformMissing(test *testing.T) {
 // Not parallel: PATH is process-wide; this also covers direct shim discovery.
 func TestSwiftUIShimMissingXcrun(test *testing.T) {
 	test.Setenv("PATH", test.TempDir())
-	_, swiftUiShimError := swiftUIShim()
+	_, swiftUiShimError := swiftUiShim()
 	var missing *platform.Missing
 	if !errors.As(swiftUiShimError, &missing) {
 		test.Fatalf("shim: expected PlatformMissing, got %v", swiftUiShimError)

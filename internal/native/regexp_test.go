@@ -489,7 +489,7 @@ func runRegexCasesForTarget(test *testing.T, cases []regexCase, wasmOnly bool) {
 			var program *regex.Program
 			var compileError error
 			if regexCase.PatternUnits != nil {
-				program, compileError = regex.CompileUTF16(regexCase.PatternUnits, flags)
+				program, compileError = regex.CompileUtf16(regexCase.PatternUnits, flags)
 			} else {
 				program, compileError = regex.Compile(regexCase.Pattern, flags)
 			}

@@ -18,7 +18,7 @@ func TestNodeFSFileOptionsBorrow(test *testing.T) {
 		if strings.Contains(source, "before remove") {
 			exit = 70
 		}
-		lowersAndAgreesWithNodeExit(test, fsAgreementSource(test, source), exit)
+		lowersAndAgreesWithNodeExit(test, fileSystemAgreementSource(test, source), exit)
 	}
 }
 
@@ -80,7 +80,7 @@ func TestNodeFSFileNamespaceImport(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(
 		test,
-		fsAgreementSource(test, `import * as fs from 'node:fs'; console.log(fs.existsSync('x')?'present':'absent');`),
+		fileSystemAgreementSource(test, `import * as fs from 'node:fs'; console.log(fs.existsSync('x')?'present':'absent');`),
 	)
 }
 
@@ -111,7 +111,7 @@ func TestNodeFSFileKeepsDetachedMethodRefusal(test *testing.T) {
 
 func TestNodeFSFileBufferBorrow(test *testing.T) {
 	test.Parallel()
-	lowersAndAgreesWithNode(test, fsAgreementSource(
+	lowersAndAgreesWithNode(test, fileSystemAgreementSource(
 		test,
 		`import {openSync,closeSync,readSync,readFileSync,writeFileSync,unlinkSync} from 'node:fs'; import {Buffer} from 'node:buffer'; const bytes=Buffer.from('b'); writeFileSync('x',Buffer.from('a')); const fd=openSync('x','r'); const count=readSync(fd,bytes,0,1,null); console.log(count.toString()); closeSync(fd); console.log(bytes.toString()); writeFileSync('x',bytes); console.log(readFileSync('x','utf8')); unlinkSync('x');`,
 	))
@@ -124,7 +124,7 @@ func TestNodeFSFileScratchOptionsBorrow(test *testing.T) {
 		`import {mkdtempSync,existsSync,rmSync} from 'node:fs'; const directory=mkdtempSync('prefix',{encoding:'utf8'}); console.log(existsSync(directory)?'created':'missing'); rmSync(directory,{recursive:true});`,
 	} {
 		source = strings.ReplaceAll(source, "'prefix'", strconv.Quote(filepath.Join(test.TempDir(), "prefix")))
-		lowersAndAgreesWithNode(test, fsAgreementSource(test, source))
+		lowersAndAgreesWithNode(test, fileSystemAgreementSource(test, source))
 	}
 }
 

@@ -93,7 +93,7 @@ int main(void) {
 		}
 		return
 	}
-	mutant := onWASI(test, "#define SYMLINK_MUTANT 1\n"+source)
+	mutant := onWasi(test, "#define SYMLINK_MUTANT 1\n"+source)
 	if mutant.exitCode != 0 || len(mutant.stderr) != 0 {
 		test.Fatalf("mutant must compile and execute cleanly: %+v", mutant)
 	}

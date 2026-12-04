@@ -70,7 +70,7 @@ func TestVoidMemberCountsAsUndefined(test *testing.T) {
 					"ADAMIC_ORACLE_WASI",
 					"void_undefined/"+row.name+extension+" on wasm32-wasi",
 				); runs {
-					legs["wasm32"] = onWASI(test, native.C(program))
+					legs["wasm32"] = onWasi(test, native.C(program))
 				}
 				for leg, got := range legs {
 					if difference := disagreement(truth, got); difference != "" {

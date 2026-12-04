@@ -107,19 +107,19 @@ type Variant struct {
 	Requires string
 }
 
-// OracleWASI is the setting the wasm variants require, read by a constant name so the census of an archive's path can
+// OracleWasi is the setting the wasm variants require, read by a constant name so the census of an archive's path can
 // hold the read to its reason (TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds). A test reading a wasm variant's
 // archive skips on it too, as cmd/adamic-test262's wasm32 RegExp runner tests do, so a reader never runs where its
 // product skipped (#8me201p).
-const OracleWASI = "ADAMIC_ORACLE_WASI"
+const OracleWasi = "ADAMIC_ORACLE_WASI"
 
 var Variants = []Variant{
 	{"sanitized", native_runtime.Options{Sanitize: true}, ""},
 	{"release", native_runtime.Options{}, ""},
 	{"shipped", native_runtime.Options{Release: true}, ""},
 	{"counted", native_runtime.Options{Count: true}, ""},
-	{"wasm", native_runtime.Options{Target: "wasm32-wasi"}, OracleWASI},
-	{"wasm-request", native_runtime.Options{Target: "wasm32-wasi", Request: true, Count: true}, OracleWASI},
+	{"wasm", native_runtime.Options{Target: "wasm32-wasi"}, OracleWasi},
+	{"wasm-request", native_runtime.Options{Target: "wasm32-wasi", Request: true, Count: true}, OracleWasi},
 }
 
 // ProgramVariants are the ways internal/oracle's program region tests build a program, each with its own archive
@@ -133,7 +133,7 @@ var ProgramVariants = []Variant{
 	{"program-sanitized", native_runtime.Options{ProgramRegion: true, Sanitize: true}, ""},
 	{"program-release", native_runtime.Options{ProgramRegion: true}, ""},
 	{"program-counted", native_runtime.Options{ProgramRegion: true, Count: true}, ""},
-	{"wasm-counted", native_runtime.Options{Target: "wasm32-wasi", Count: true}, OracleWASI},
+	{"wasm-counted", native_runtime.Options{Target: "wasm32-wasi", Count: true}, OracleWasi},
 }
 
 // CommandVariants are the ways cmd/adamic builds a program whose archive no other package builds, each with its own
@@ -419,7 +419,7 @@ func variantNamed(test testing.TB, name string) Variant {
 // OracleWASI, and a variant naming another is skipped until it's read here by name.
 func skipUnlessSet(test testing.TB, variant Variant) {
 	test.Helper()
-	if variant.Requires != "" && (variant.Requires != OracleWASI || os.Getenv(OracleWASI) != "1") {
+	if variant.Requires != "" && (variant.Requires != OracleWasi || os.Getenv(OracleWasi) != "1") {
 		test.Skipf("set %s=1", variant.Requires)
 	}
 }

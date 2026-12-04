@@ -34,7 +34,7 @@ func runRegExpFixtureNodeUnit(test *testing.T, fixture string, target string) {
 	}
 	var got run
 	if target == "wasm32-wasi" {
-		got = onWASI(test, native.C(program))
+		got = onWasi(test, native.C(program))
 	} else {
 		binary := filepath.Join(test.TempDir(), "program")
 		if buildError := native.Build(

@@ -25,7 +25,7 @@ func (lowering *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool
 	if parenthesizedOptionalCallee(node) {
 		inner := ast.SkipParentheses(node.AsCallExpression().Expression)
 		if inner.Kind == ast.KindPropertyAccessExpression &&
-			(lowering.libraryMember(inner) || lowering.nodeFSEntryMethod(inner)) {
+			(lowering.libraryMember(inner) || lowering.nodeFileSystemEntryMethod(inner)) {
 			return nil, true, lowering.notYet(
 				node,
 				"a call of a parenthesized optional chain, whose parentheses end the chain",
@@ -57,7 +57,7 @@ func (lowering *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool
 	if value, handled, optionalMapGetError := lowering.optionalMapGet(node); handled {
 		return value, true, optionalMapGetError
 	}
-	if callee == nil || (!lowering.libraryMember(callee) && !lowering.nodeFSEntryMethod(callee)) {
+	if callee == nil || (!lowering.libraryMember(callee) && !lowering.nodeFileSystemEntryMethod(callee)) {
 		return nil, false, nil
 	}
 	access := callee.AsPropertyAccessExpression()

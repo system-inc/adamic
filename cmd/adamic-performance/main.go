@@ -276,7 +276,7 @@ func measureSnapshot(request writeRequest, previous *snapshot) (snapshot, error)
 		MeasuredAt:     started.UTC().Format(time.RFC3339),
 		Machine: machine{
 			Name:       name,
-			CPU:        cpuModel(),
+			Cpu:        cpuModel(),
 			Cores:      runtime.NumCPU(),
 			LoadBefore: loadBefore,
 			LoadAfter:  loadAfter,

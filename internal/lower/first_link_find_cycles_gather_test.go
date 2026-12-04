@@ -141,7 +141,7 @@ func TestFirstLinkFindCyclesRunAgainStartsAfresh(test *testing.T) {
 			rows,
 		)
 	}
-	stubbed, lowerFirstLinkTsError := lowerFirstLinkTS(
+	stubbed, lowerFirstLinkTsError := lowerFirstLinkTs(
 		test,
 		cyclesGatherPartial("Math.random()", " + String(Math.random())"),
 		true,
@@ -244,7 +244,7 @@ const cyclesGatherTrapped = "function trapped(): number {\n    return Math.rando
 // Mutant (first-link-find-cycles-gather.mutants.md, D): the pass-over dropped, and the Echo comes back.
 func TestFirstLinkJSONReadOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, cyclesGatherShow(" + String(Math.random())"), true)
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(test, cyclesGatherShow(" + String(Math.random())"), true)
 	firstLinkEchoRows(test, program, lowerFirstLinkTsError, [][2]string{{"main.ts show", "Body"}})
 }
 
@@ -253,7 +253,7 @@ func TestFirstLinkJSONReadOfATrappedUnitIsPassedOver(test *testing.T) {
 // mutant D reds the pin above (J-hd4epzy).
 func TestFirstLinkLiveJSONReadIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(
 		test,
 		cyclesGatherTrapped+cyclesGatherShow(" + String(trapped())"),
 		true,
@@ -330,7 +330,7 @@ func cyclesGatherUntaggedView(before, tail string) string {
 // live twin's run again meets the view again, a Gap.
 func TestFirstLinkViewOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(
 		test,
 		cyclesGatherUntaggedView(" console.log(String(Math.random()));", ""),
 		true,
@@ -344,7 +344,7 @@ func TestFirstLinkViewOfATrappedUnitIsPassedOver(test *testing.T) {
 // again, a Gap that abandons findCycles' judgment.
 func TestFirstLinkLiveViewIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(
 		test,
 		cyclesGatherTrapped+cyclesGatherUntaggedView("", " + String(trapped())"),
 		true,

@@ -58,7 +58,7 @@ func platformRun(
 		}
 		listed.Programs[index].Blob = blob
 	}
-	data, encodeError := json.Marshal(manifest{SHA: head, Corpora: []corpus{listed}})
+	data, encodeError := json.Marshal(manifest{Sha: head, Corpora: []corpus{listed}})
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}

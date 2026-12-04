@@ -48,7 +48,7 @@ const usage = "usage: adamic-firstlink [--module-format esm|commonjs-bundle] <ro
 // moduleFormats are the words --module-format takes, as adamic's own command reads them.
 var moduleFormats = map[string]lower.ModuleFormat{
 	"esm":             lower.ModuleFormatEcmaScript,
-	"commonjs-bundle": lower.ModuleFormatCommonJSBundle,
+	"commonjs-bundle": lower.ModuleFormatCommonJsBundle,
 }
 
 func main() {

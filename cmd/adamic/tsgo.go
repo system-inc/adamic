@@ -151,7 +151,7 @@ func buildWithNativeExports(
 	var program *ir.Program
 	var code int
 	handler := -1
-	var exports []native.ABIExport
+	var exports []native.AbiExport
 	if options.Target == "wasm32-wasi" {
 		program, exports, code = compileExportsWith(path, names, entryFunctions, format)
 		if program != nil && len(exports) == 0 && !reactor {
@@ -173,13 +173,13 @@ func buildWithNativeExports(
 		}
 	}
 	var buildError error
-	if native.UsesTSGo(program) {
+	if native.UsesTsGo(program) {
 		if archive == "" {
 			// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 			fmt.Fprintln(os.Stderr, "adamic: tsgo requires a linked checker archive; build with --tsgo <archive>")
 			return 1
 		}
-		source, renderError := native.TSGoC(program)
+		source, renderError := native.TsGoC(program)
 		if renderError != nil {
 			buildError = renderError
 		} else {
@@ -208,7 +208,7 @@ func buildWithNativeExports(
 		return compilerErrorExit(buildError)
 	}
 	if abiPath != "" {
-		table, abiTableError := json.MarshalIndent(native.ABITable{Version: 1, Exports: exports}, "", "  ")
+		table, abiTableError := json.MarshalIndent(native.AbiTable{Version: 1, Exports: exports}, "", "  ")
 		if abiTableError == nil {
 			abiTableError = os.WriteFile(abiPath, append(table, '\n'), 0o644)
 		}

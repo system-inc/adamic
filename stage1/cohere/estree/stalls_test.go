@@ -25,7 +25,7 @@ func refusedWithin(test *testing.T, argv []string, diagnostic string, budget tim
 		test.Fatal(temporaryFileError)
 	}
 	var stderr bytes.Buffer
-	timedOut, cpu, runWithCpuBudgetError := runWithCPUBudget(test, argv, output, &stderr, budget)
+	timedOut, cpu, runWithCpuBudgetError := runWithCpuBudget(test, argv, output, &stderr, budget)
 	if closeError := output.Close(); closeError != nil {
 		test.Fatal(closeError)
 	}
@@ -63,7 +63,7 @@ func boundedPortCases(test *testing.T) []boundedPortCase {
 	return cases
 }
 
-func boundedPortIDs(cases []boundedPortCase) []string {
+func boundedPortIds(cases []boundedPortCase) []string {
 	ids := make([]string, len(cases))
 	for index := range cases {
 		ids[index] = cases[index].id
@@ -77,7 +77,7 @@ func boundedPortIDs(cases []boundedPortCase) []string {
 func boundedPortParserShard(test *testing.T, shard int) {
 	finishSetup := miscStart(test)
 	cases := boundedPortCases(test)
-	ids := boundedPortIDs(cases)
+	ids := boundedPortIds(cases)
 	indexes := estreeScopedIndexes(test, testBoundedPortParserShards, ids, shard)
 	if estreeScopedProof(test, "TestBoundedPortParser", ids, indexes) || len(indexes) == 0 {
 		finishSetup()
@@ -91,9 +91,9 @@ func boundedPortParserShard(test *testing.T, shard int) {
 	oracle := miscOracle(test)
 	audited := estreeBoundedAudits(test)
 	answers := miscAnswers(test, oracle, audited)
-	byID := make(map[string]miscAnswer, len(audited))
+	byId := make(map[string]miscAnswer, len(audited))
 	for index, item := range audited {
-		byID[item.id] = answers[index]
+		byId[item.id] = answers[index]
 	}
 	finishSetup()
 	for _, index := range indexes {
@@ -102,9 +102,9 @@ func boundedPortParserShard(test *testing.T, shard int) {
 		if writeError := os.WriteFile(path, []byte(item.text), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
-		accepted := item.audit && byID[item.id].Status == "ok"
+		accepted := item.audit && byId[item.id].Status == "ok"
 		if accepted {
-			want := byID[item.id].Data
+			want := byId[item.id].Data
 			for name, got := range map[string][]byte{
 				"Node":    estreeScopedNode(test, main, path),
 				"native":  estreeScopedExecute(test, binary, path),
@@ -144,7 +144,7 @@ func TestBoundedPortParserPlantedDisagreement(test *testing.T) {
 		test,
 		"TestBoundedPortParser",
 		testBoundedPortParserShards,
-		boundedPortIDs(boundedPortCases(test)),
+		boundedPortIds(boundedPortCases(test)),
 	)
 }
 
@@ -190,7 +190,7 @@ func portStallControlShard(test *testing.T, shard int) {
 			if temporaryFileError != nil {
 				test.Fatal(temporaryFileError)
 			}
-			timedOut, cpu, runWithCpuBudgetError := runWithCPUBudget(test, argv, output, output, budget)
+			timedOut, cpu, runWithCpuBudgetError := runWithCpuBudget(test, argv, output, output, budget)
 			if closeError := output.Close(); closeError != nil {
 				test.Fatal(closeError)
 			}

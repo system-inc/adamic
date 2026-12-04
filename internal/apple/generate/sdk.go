@@ -51,8 +51,8 @@ func Version() string {
 // sdkBuildPattern is how an SDK build reads, letters, digits and dots.
 var sdkBuildPattern = regexp.MustCompile(`^[A-Za-z0-9.]+$`)
 
-// SDKBuild is the build of Apple's SDK selected by sdk (macosx, iphoneos, ...), as Xcode names it.
-func SDKBuild(sdk string) (string, error) {
+// SdkBuild is the build of Apple's SDK selected by sdk (macosx, iphoneos, ...), as Xcode names it.
+func SdkBuild(sdk string) (string, error) {
 	data, outputError := exec.Command("xcrun", "--sdk", sdk, "--show-sdk-build-version").Output()
 	if outputError != nil {
 		return "", missingSdk(sdk, outputError)
@@ -67,9 +67,9 @@ func SDKBuild(sdk string) (string, error) {
 // sdkVersionPattern is how an SDK version reads, numbers joined by dots.
 var sdkVersionPattern = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)*$`)
 
-// FromSDK generates bindings for frameworks from Apple's SDK selected by sdk, through the SDK's own
+// FromSdk generates bindings for frameworks from Apple's SDK selected by sdk, through the SDK's own
 // clang, for platform (macos, ios, ...; empty takes the SDK's).
-func FromSDK(callerContext context.Context, sdk, platform string, frameworks []string) (Output, error) {
+func FromSdk(callerContext context.Context, sdk, platform string, frameworks []string) (Output, error) {
 	targetPlatform := platform
 	if targetPlatform == "" {
 		targetPlatform = map[string]string{
@@ -187,10 +187,10 @@ func FrameworkConfiguration(headerRoot, platform string, frameworks []string) (C
 	return configuration, nil
 }
 
-// CheckSDK compiles the check file written into directory against Apple's SDK selected by sdk,
+// CheckSdk compiles the check file written into directory against Apple's SDK selected by sdk,
 // in the bridge's own mode, so a binding whose tag disagrees with its header never reaches a
 // program.
-func CheckSDK(callerContext context.Context, sdk, directory string) error {
+func CheckSdk(callerContext context.Context, sdk, directory string) error {
 	command := exec.CommandContext(
 		callerContext,
 		"xcrun",

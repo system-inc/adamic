@@ -523,7 +523,7 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 
 // Node declarations are separate from the bundled library used by libraryMember.
 // Only these already-lowered Stats and Dirent methods may use optionalIntrinsic's guard.
-func (lowering *lowering) nodeFSEntryMethod(node *ast.Node) bool {
+func (lowering *lowering) nodeFileSystemEntryMethod(node *ast.Node) bool {
 	name := lowering.nodeLibraryMember(node)
 	// Other guarded hosts use their own lowering; adding one to the table must
 	// not route it through the entry predicates' optionalIntrinsic path.
@@ -551,7 +551,7 @@ func dateNowCall() ir.Expression {
 	return ir.NodeFSFile{Operation: "time_now", Of: ir.Number}
 }
 
-func (lowering *lowering) nodeFSFileDate(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) nodeFileSystemFileDate(node *ast.Node) (ir.Expression, bool, error) {
 	created := node.AsNewExpression()
 	if !lowering.isLibraryGlobal(created.Expression, "Date") {
 		return nil, false, nil

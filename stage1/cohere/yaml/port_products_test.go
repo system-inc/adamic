@@ -183,7 +183,7 @@ var (
 	yamlFormatBuild     = yamlBuild{"format", []string{"main.ts"}, yamlSanitized}
 	yamlComposeBuild    = yamlBuild{"compose", []string{"compose_main.ts"}, yamlSanitized}
 	yamlUnistBuild      = yamlBuild{"unist", []string{"unist_main.ts"}, yamlSanitized}
-	yamlCSTBuild        = yamlBuild{"cst", []string{"cst_main.ts"}, yamlSanitized}
+	yamlCstBuild        = yamlBuild{"cst", []string{"cst_main.ts"}, yamlSanitized}
 	yamlPropsBuild      = yamlBuild{"props", []string{"props_main.ts"}, yamlSanitized}
 	yamlSchemaBuild     = yamlBuild{"schema", []string{"schema_main.ts"}, yamlSanitized}
 	yamlScalarsBuild    = yamlBuild{"scalars", []string{"scalar_main.ts"}, yamlSanitized}
@@ -220,8 +220,8 @@ func TestProduct_YAMLComposeLowered(test *testing.T) { test.Parallel(); yamlComp
 func TestProduct_YAMLComposeNative(test *testing.T)  { test.Parallel(); yamlComposeBuild.native(test) }
 func TestProduct_YAMLUnistLowered(test *testing.T)   { test.Parallel(); yamlUnistBuild.lowered(test) }
 func TestProduct_YAMLUnistNative(test *testing.T)    { test.Parallel(); yamlUnistBuild.native(test) }
-func TestProduct_YAMLCSTLowered(test *testing.T)     { test.Parallel(); yamlCSTBuild.lowered(test) }
-func TestProduct_YAMLCSTNative(test *testing.T)      { test.Parallel(); yamlCSTBuild.native(test) }
+func TestProduct_YAMLCSTLowered(test *testing.T)     { test.Parallel(); yamlCstBuild.lowered(test) }
+func TestProduct_YAMLCSTNative(test *testing.T)      { test.Parallel(); yamlCstBuild.native(test) }
 func TestProduct_YAMLPropsLowered(test *testing.T)   { test.Parallel(); yamlPropsBuild.lowered(test) }
 func TestProduct_YAMLPropsNative(test *testing.T)    { test.Parallel(); yamlPropsBuild.native(test) }
 func TestProduct_YAMLSchemaLowered(test *testing.T)  { test.Parallel(); yamlSchemaBuild.lowered(test) }

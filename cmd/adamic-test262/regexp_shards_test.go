@@ -68,7 +68,7 @@ func TestRegExpRunnerConstructorLegacy(test *testing.T) {
 // archive up and fails "not built ahead".
 func regExpRunnerWasiShard(test *testing.T, name string) {
 	test.Helper()
-	wasitest.Require(test, runtimeproducts.OracleWASI)
+	wasitest.Require(test, runtimeproducts.OracleWasi)
 	engine := regExpCompilerEngine(test, "testdata/regexp")
 	one := regExpFixture(test, engine.test262, name)
 	if writeError := os.WriteFile(

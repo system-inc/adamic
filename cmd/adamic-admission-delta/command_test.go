@@ -121,7 +121,7 @@ func commandFixture(test *testing.T) (string, string, string, string) {
 	if gitError != nil {
 		test.Fatal(gitError)
 	}
-	manifest := manifest{SHA: sha, Generator: "generator.py", Corpora: []corpus{
+	manifest := manifest{Sha: sha, Generator: "generator.py", Corpora: []corpus{
 		{Name: "witnesses", Programs: []program{{Path: "corpus/input.a", Blob: blob}}},
 		{Name: "fuzz", Programs: []program{}},
 	}}
@@ -414,7 +414,7 @@ func TestNewlyRefusedIsInformational(test *testing.T) {
 func TestEmptyCorpus(test *testing.T) {
 	test.Parallel()
 	dir, sha, base, head := commandFixture(test)
-	manifest := manifest{SHA: sha, Generator: "generator.py", Corpora: []corpus{{Name: "fuzz", Programs: []program{}}}}
+	manifest := manifest{Sha: sha, Generator: "generator.py", Corpora: []corpus{{Name: "fuzz", Programs: []program{}}}}
 	data, encodeError := json.Marshal(manifest)
 	if encodeError != nil {
 		test.Fatal(encodeError)

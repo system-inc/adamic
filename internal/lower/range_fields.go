@@ -267,7 +267,7 @@ func (lowering *lowering) rangeDestructure(
 			}
 			read.View = sourceExpression(binding) + " (field " + field + ")"
 			read.ViewReceiverTypeID = lowering.viewFieldReceiverTypeID(nil, destructured)
-			read.ViewTypeID = lowering.viewTypeID(fieldType)
+			read.ViewTypeID = lowering.viewTypeId(fieldType)
 			read.ViewWhere = lowering.program.Where(binding)
 			read.ViewType = lowering.checker.TypeToString(fieldType)
 			read.ViewAllowed = lowering.viewLiterals(fieldType)

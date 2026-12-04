@@ -5728,8 +5728,8 @@ func TestAReaderStillFindsTheUpstreamBuildItRead(test *testing.T) {
 	test.Setenv("ADAMIC_BUILD_TRACE", "")
 	readProducts.Clear()
 	elsewhere := filepath.Join(test.TempDir(), "cache")
-	if copyFsError := os.CopyFS(elsewhere, os.DirFS(rig.cache)); copyFsError != nil {
-		test.Fatal(copyFsError)
+	if copyFileSystemError := os.CopyFS(elsewhere, os.DirFS(rig.cache)); copyFileSystemError != nil {
+		test.Fatal(copyFileSystemError)
 	}
 	for _, cache := range []string{rig.cache, elsewhere} {
 		found, productForError := productFor(rig.root, cache, reader, 0, nil)

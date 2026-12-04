@@ -60,7 +60,7 @@ func TestNonShippingFlagsStayIdentical(test *testing.T) {
 			},
 			{
 				"slab probe",
-				native_runtime.Options{Release: release, Sanitize: true, Count: true, Slabs: true, CPU: "haswell"},
+				native_runtime.Options{Release: release, Sanitize: true, Count: true, Slabs: true, Cpu: "haswell"},
 				" -DADAMIC_COUNT -DADAMIC_SLABS -march=haswell -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fsanitize-undefined-strip-path-components=-1",
 			},
 		} {
@@ -105,7 +105,7 @@ func TestReleaseArithmeticIsNeverFused(test *testing.T) {
 		test.Skip(why)
 	}
 	binary := filepath.Join(test.TempDir(), "release")
-	if buildError := Build(fusedHarness, binary, native_runtime.Options{Release: true, CPU: cpu}); buildError != nil {
+	if buildError := Build(fusedHarness, binary, native_runtime.Options{Release: true, Cpu: cpu}); buildError != nil {
 		test.Fatal(buildError)
 	}
 	if got := runWithInput(test, "", binary); got != "0 0 0\n" {
@@ -117,12 +117,12 @@ func TestReleaseArithmeticIsNeverFused(test *testing.T) {
 	if writeError := os.WriteFile(source, []byte(fusedHarness), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	library, runtimeLibraryError := native_runtime.RuntimeLibrary("", native_runtime.Options{Release: true, CPU: cpu})
+	library, runtimeLibraryError := native_runtime.RuntimeLibrary("", native_runtime.Options{Release: true, Cpu: cpu})
 	if runtimeLibraryError != nil {
 		test.Fatal(runtimeLibraryError)
 	}
 	flags := slices.DeleteFunc(
-		LinkFlags(native_runtime.Options{Release: true, CPU: cpu}),
+		LinkFlags(native_runtime.Options{Release: true, Cpu: cpu}),
 		func(flag string) bool { return flag == "-ffp-contract=off" },
 	)
 	flags = append(flags, "-o", binary, source)

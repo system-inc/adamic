@@ -126,7 +126,7 @@ func run(commandLine []string) (code int) {
 		if lowered == nil {
 			return code
 		}
-		if native.UsesTSGo(lowered) {
+		if native.UsesTsGo(lowered) {
 			// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 			fmt.Fprintln(os.Stderr, "adamic: tsgo requires a native build with --tsgo <archive>")
 			return 1
@@ -149,7 +149,7 @@ func run(commandLine []string) (code int) {
 		if lowered == nil {
 			return code
 		}
-		if native.UsesTSGo(lowered) {
+		if native.UsesTsGo(lowered) {
 			// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 			fmt.Fprintln(os.Stderr, "adamic: tsgo is an external native checker library; JavaScript is not supported")
 			return 1
@@ -365,7 +365,7 @@ func checkWithLoader(paths []string, loader func([]string) (*load.Program, error
 
 // moduleFormats are the words --module-format takes, and the format each declares.
 var moduleFormats = map[string]lower.ModuleFormat{
-	"commonjs-bundle": lower.ModuleFormatCommonJSBundle,
+	"commonjs-bundle": lower.ModuleFormatCommonJsBundle,
 	"esm":             lower.ModuleFormatEcmaScript,
 }
 
@@ -414,7 +414,7 @@ func compileLibrary(path string, tsgo, debug bool, format lower.ModuleFormat) (*
 		return nil, code
 	}
 	if tsgo {
-		program.EnableTSGo()
+		program.EnableTsGo()
 	}
 	lowered, lowerWithOptionsError := lower.LowerWithOptions(
 		context.Background(),

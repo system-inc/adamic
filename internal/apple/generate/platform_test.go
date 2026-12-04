@@ -24,12 +24,12 @@ func TestSDKDiscoveryPlatformMissing(test *testing.T) {
 				test.Fatal(writeError)
 			}
 		}
-		_, sdkBuildError := SDKBuild("macosx")
+		_, sdkBuildError := SdkBuild("macosx")
 		var missing *platform.Missing
 		if !errors.As(sdkBuildError, &missing) {
 			test.Fatalf("SDKBuild installed=%v: expected PlatformMissing, got %v", installed, sdkBuildError)
 		}
-		_, fromSdkError := FromSDK(context.Background(), "macosx", "macos", nil)
+		_, fromSdkError := FromSdk(context.Background(), "macosx", "macos", nil)
 		if !errors.As(fromSdkError, &missing) {
 			test.Fatalf("FromSDK installed=%v: expected PlatformMissing, got %v", installed, fromSdkError)
 		}
@@ -47,7 +47,7 @@ func TestSDKCheckCompilerFailureIsOrdinary(test *testing.T) {
 		test.Fatal(writeError)
 	}
 	test.Setenv("PATH", dir)
-	checkSdkError := CheckSDK(context.Background(), "macosx", dir)
+	checkSdkError := CheckSdk(context.Background(), "macosx", dir)
 	var missing *platform.Missing
 	if checkSdkError == nil ||
 		errors.As(checkSdkError, &missing) ||
@@ -86,7 +86,7 @@ func TestSDKGeneratorFailureIsOrdinary(test *testing.T) {
 		test.Fatal(writeError)
 	}
 	test.Setenv("PATH", dir)
-	_, fromSdkError := FromSDK(context.Background(), "macosx", "macos", []string{"Foundation"})
+	_, fromSdkError := FromSdk(context.Background(), "macosx", "macos", []string{"Foundation"})
 	var missing *platform.Missing
 	if fromSdkError == nil ||
 		errors.As(fromSdkError, &missing) ||

@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-func (javascriptEmitter *emitter) nodeFsFile(call ir.NodeFSFile) string {
+func (javascriptEmitter *emitter) nodeFileSystemFile(call ir.NodeFSFile) string {
 	arguments := make([]string, len(call.Arguments))
 	for index, argument := range call.Arguments {
 		arguments[index] = javascriptEmitter.value(argument)

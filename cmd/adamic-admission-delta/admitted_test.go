@@ -41,7 +41,7 @@ func TestAdmittedProgramsAreNamed(test *testing.T) {
 				test.Fatal(gitError)
 			}
 			data, encodeError := json.Marshal(manifest{
-				SHA:       sha,
+				Sha:       sha,
 				Generator: "generator.py",
 				Corpora:   []corpus{{Name: testCase.corpus, Programs: []program{{Path: "corpus/input.a", Blob: blob}}}},
 			})

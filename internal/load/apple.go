@@ -143,7 +143,7 @@ func cachedAppleBindings() (string, error) {
 			AppleBindingsVariable,
 		)}
 	}
-	build, sdkBuildError := generate.SDKBuild("macosx")
+	build, sdkBuildError := generate.SdkBuild("macosx")
 	if sdkBuildError != nil {
 		return "", sdkBuildError
 	}
@@ -170,14 +170,14 @@ func cachedAppleBindings() (string, error) {
 		frameworks = append(frameworks, name)
 	}
 	sort.Strings(frameworks)
-	output, fromSdkError := generate.FromSDK(context.Background(), "macosx", "macos", frameworks)
+	output, fromSdkError := generate.FromSdk(context.Background(), "macosx", "macos", frameworks)
 	if fromSdkError != nil {
 		return "", fmt.Errorf("generating Apple's bindings: %w", fromSdkError)
 	}
 	if writeError := output.Write(partial); writeError != nil {
 		return "", writeError
 	}
-	if checkSdkError := generate.CheckSDK(context.Background(), "macosx", partial); checkSdkError != nil {
+	if checkSdkError := generate.CheckSdk(context.Background(), "macosx", partial); checkSdkError != nil {
 		return "", checkSdkError
 	}
 	if renameError := os.Rename(partial, directory); renameError != nil {
@@ -311,7 +311,7 @@ func sortedPaths(files map[string]string) []string {
 type appleFileSystem struct{ vfs.FS }
 
 // implementation is the embedded Adamic source behind a path the resolver tries, when there is one.
-func (appleFs *appleFileSystem) implementation(path string) (string, bool) {
+func (appleFileSystem *appleFileSystem) implementation(path string) (string, bool) {
 	at := strings.LastIndex(path, appleImplementations)
 	if at < 0 || !strings.HasSuffix(path, ".ts") {
 		return "", false
@@ -321,35 +321,35 @@ func (appleFs *appleFileSystem) implementation(path string) (string, bool) {
 	return string(source), readFileError == nil
 }
 
-func (appleFs *appleFileSystem) FileExists(path tspath.RootedFilePath) bool {
-	if _, found := appleFs.implementation(path.AsString()); found {
+func (appleFileSystem *appleFileSystem) FileExists(path tspath.RootedFilePath) bool {
+	if _, found := appleFileSystem.implementation(path.AsString()); found {
 		return true
 	}
-	return appleFs.FS.FileExists(path)
+	return appleFileSystem.FS.FileExists(path)
 }
 
-func (appleFs *appleFileSystem) ReadFile(path tspath.RootedFilePath) (string, bool) {
-	if source, found := appleFs.implementation(path.AsString()); found {
+func (appleFileSystem *appleFileSystem) ReadFile(path tspath.RootedFilePath) (string, bool) {
+	if source, found := appleFileSystem.implementation(path.AsString()); found {
 		return source, true
 	}
-	return appleFs.FS.ReadFile(path)
+	return appleFileSystem.FS.ReadFile(path)
 }
 
-func (appleFs *appleFileSystem) DirectoryExists(path tspath.RootedDirectoryPath) bool {
+func (appleFileSystem *appleFileSystem) DirectoryExists(path tspath.RootedDirectoryPath) bool {
 	if at := strings.LastIndex(path.AsString()+"/", appleImplementations); at >= 0 {
 		return true
 	}
 	if strings.HasSuffix(path.AsString(), "/node_modules") {
 		return true
 	}
-	return appleFs.FS.DirectoryExists(path)
+	return appleFileSystem.FS.DirectoryExists(path)
 }
 
-func (appleFs *appleFileSystem) Realpath(path tspath.RootedPath) tspath.RootedPath {
-	if _, found := appleFs.implementation(path.AsString()); found {
+func (appleFileSystem *appleFileSystem) Realpath(path tspath.RootedPath) tspath.RootedPath {
+	if _, found := appleFileSystem.implementation(path.AsString()); found {
 		return tspath.RootedPathFromAbsolute(path.AsString()[strings.LastIndex(path.AsString(), appleImplementations):])
 	}
-	return appleFs.FS.Realpath(path)
+	return appleFileSystem.FS.Realpath(path)
 }
 
 // IsApple reports whether a declaration comes from one of Apple's binding files, so its calls are

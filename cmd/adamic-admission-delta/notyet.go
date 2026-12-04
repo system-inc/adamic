@@ -90,7 +90,7 @@ const (
 // 09:44Z, under #7fg2fp3's form; lifted by #28ryata): ir.DictionaryViewRecordStop and DictionaryViewReferencesStop.
 var runtimeNotYetKeyless = map[string]string{
 	"an Error's own property isn't represented yet":       "#hh1cezv",
-	ir.JSONErrorWriteStop:                                 "#z4a9p9e",
+	ir.JsonErrorWriteStop:                                 "#z4a9p9e",
 	"this runtime value's own keys aren't enumerated yet": "#0sps03r",
 	"Intl.Collator's compare isn't built yet":             "#zjndrx5",
 	"Intl.Collator with a defined locale isn't built yet": "#zjndrx5",

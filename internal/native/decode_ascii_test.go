@@ -22,8 +22,8 @@ func runDecodeASCIIUnit(test *testing.T, target string, index int) {
 		test.Fatal(absolutePathError)
 	}
 	phase := time.Now()
-	corpusDirectory := decodeASCIICorpus(test)
-	binary := decodeASCIIDecoder(test, target)
+	corpusDirectory := decodeAsciiCorpus(test)
+	binary := decodeAsciiDecoder(test, target)
 	test.Logf("product fetch phase %.3fs", time.Since(phase).Seconds())
 	// The unit's clock and deadline start after the fetch, as a product's build is its own unit's.
 	defer checkGrainBudget(test)()

@@ -44,7 +44,7 @@ static bool mutant_static_dirent_is(const adamic_object *value, const char *meth
 	}
 	how := inputRun{directory: filepath.Dir(path)}
 	truth := onNodeWith(test, how, path)
-	actual := executeInput(test, how, nodeFSDirectorySanitizerEnvironment(), binary)
+	actual := executeInput(test, how, nodeFileSystemDirectorySanitizerEnvironment(), binary)
 	if truth.exitCode != 0 || len(truth.stderr) != 0 || actual.exitCode != 0 || len(actual.stderr) != 0 {
 		test.Fatalf("mutant must finish cleanly, Node=%+v mutant=%+v", truth, actual)
 	}

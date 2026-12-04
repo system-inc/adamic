@@ -87,7 +87,7 @@ func TestMovesAgreesWithNode_wasm32(test *testing.T) {
 		test.Fatalf("Node: %+v", source)
 	}
 	started := time.Now()
-	observed := onWASI(test, moveSourceFile(test, "program.c"))
+	observed := onWasi(test, moveSourceFile(test, "program.c"))
 	if difference := disagreement(source, observed); difference != "" {
 		test.Fatalf("%s: exit %d stdout %q stderr %q", difference, observed.exitCode, observed.stdout, observed.stderr)
 	}

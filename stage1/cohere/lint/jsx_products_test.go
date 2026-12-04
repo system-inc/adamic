@@ -25,5 +25,5 @@ func TestProduct_jsx_tree_native(test *testing.T) {
 
 func TestProduct_jsx_tree_setup(test *testing.T) {
 	test.Parallel()
-	requireLintJSXBundle(test, jsxPrepareTrees(test))
+	requireLintJsxBundle(test, jsxPrepareTrees(test))
 }

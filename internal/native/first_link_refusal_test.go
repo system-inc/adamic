@@ -65,7 +65,7 @@ func TestFirstLinkTrapProgramIsRefusedByTheNativeEmitter(test *testing.T) {
 			}
 		}},
 		{"TSGoC", func() {
-			if _, tsGoCError := TSGoC(firstLinkTrapped()); tsGoCError != nil {
+			if _, tsGoCError := TsGoC(firstLinkTrapped()); tsGoCError != nil {
 				panic(tsGoCError)
 			}
 		}},

@@ -13,20 +13,20 @@ import (
 	"github.com/system-inc/adamic/internal/childguard"
 )
 
-const testJSXAgreementShards = 32
+const testJsxAgreementShards = 32
 
-func jsxAgreementIDs() []string { return miscIDs("stage1/cohere/estree/jsx_test.go:jsx", jsxCases()) }
+func jsxAgreementIds() []string { return miscIds("stage1/cohere/estree/jsx_test.go:jsx", jsxCases()) }
 
 // The original selector checks the live union; actual case work is in top-level shards.
 func TestJSXAgreement(test *testing.T) {
 	test.Parallel()
-	estreeTopUnion(test, "TestJSXAgreement", testJSXAgreementShards, jsxAgreementIDs())
+	estreeTopUnion(test, "TestJSXAgreement", testJsxAgreementShards, jsxAgreementIds())
 }
 
 func jsxAgreementShard(test *testing.T, shard int) {
 	test.Helper()
-	cases, ids := jsxCases(), jsxAgreementIDs()
-	indexes := estreeScopedIndexes(test, testJSXAgreementShards, ids, shard)
+	cases, ids := jsxCases(), jsxAgreementIds()
+	indexes := estreeScopedIndexes(test, testJsxAgreementShards, ids, shard)
 	if estreeScopedProof(test, "TestJSXAgreement", ids, indexes) || len(indexes) == 0 {
 		return
 	}
@@ -87,13 +87,13 @@ func TestJSXAgreement_031(test *testing.T) { test.Parallel(); jsxAgreementShard(
 // Drive each actual top-level wrapper alone; exactly one owns the planted case.
 func TestJSXAgreementPlantedDisagreement(test *testing.T) {
 	test.Parallel()
-	ids := jsxAgreementIDs()
-	if _, miscPlanError := miscPlan(ids, testJSXAgreementShards); miscPlanError != nil {
+	ids := jsxAgreementIds()
+	if _, miscPlanError := miscPlan(ids, testJsxAgreementShards); miscPlanError != nil {
 		test.Fatal(miscPlanError)
 	}
-	expected := miscShard(ids[len(ids)-1], testJSXAgreementShards)
+	expected := miscShard(ids[len(ids)-1], testJsxAgreementShards)
 	failures := 0
-	for shard := range testJSXAgreementShards {
+	for shard := range testJsxAgreementShards {
 		name := fmt.Sprintf("TestJSXAgreement_%03d", shard)
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 		command := threePortCommand(timeoutContext, os.Args[0], "-test.run=^"+name+"$", "-test.timeout=90s", "-test.v")

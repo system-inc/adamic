@@ -39,7 +39,7 @@ func checkWorkerBindings(
 	entry := program.Files()[0]
 	lowering := &lowering{program: program, checker: types}
 	rules := workerEnvironmentRules{l: lowering, environment: environment, capabilitySites: capabilitySites}
-	modules, _ := ESMModuleOrder(types, entry)
+	modules, _ := EsmModuleOrder(types, entry)
 	for _, module := range modules {
 		var found error
 		var visit ast.Visitor

@@ -153,7 +153,7 @@ func TestWasmtimeHostBindingProcessAgreesWithNode(test *testing.T) {
 		test.Fatal(loweredError)
 	}
 	binary := filepath.Join(test.TempDir(), "process.wasm")
-	if refusal := buildWASI(test, native.C(program), binary); refusal != "" {
+	if refusal := buildWasi(test, native.C(program), binary); refusal != "" {
 		test.Fatalf("the wasm32 build refuses: %s", refusal)
 	}
 	truth, actual := onNode(test, path), onWasmtime(test, inputRun{}, binary)
@@ -290,13 +290,13 @@ func runWasmtimeAgreesShard(test *testing.T, shard int) {
 			}
 			binary := filepath.Join(test.TempDir(), "program.wasm")
 			// The wasm32 refusals TestWASIAgreesWithNode holds by name (wasiRefusedFixtures), at build or at run.
-			reason := buildWASI(test, native.C(program), binary)
+			reason := buildWasi(test, native.C(program), binary)
 			var actual run
 			if reason == "" {
 				actual = onWasmtime(test, inputRun{}, binary)
 				reason = wasiRefusalReason(actual)
 			}
-			if assertWASIRefusal(test, fixture.path, reason, wasiRefusedFixtures) {
+			if assertWasiRefusal(test, fixture.path, reason, wasiRefusedFixtures) {
 				boundary = true
 				return
 			}
@@ -362,7 +362,7 @@ func runWasmtimeInputShard(test *testing.T, shard int) {
 					test.Log("PASS", fixture.path)
 				}
 			}()
-			limited, wasRefused = runWASIInputFixture(
+			limited, wasRefused = runWasiInputFixture(
 				test,
 				fixture.path,
 				fixture.arguments,
@@ -541,12 +541,12 @@ func TestWasmtimeReactorPerformanceNow(test *testing.T) {
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
-	exports := []native.ABIExport{}
+	exports := []native.AbiExport{}
 	for index, function := range program.Functions {
 		if function.Name == "now" || function.Name == "elapsed" {
 			exports = append(
 				exports,
-				native.ABIExport{Name: function.Name, Function: index, Returns: native.ABIType{Kind: "number"}},
+				native.AbiExport{Name: function.Name, Function: index, Returns: native.ABIType{Kind: "number"}},
 			)
 		}
 	}

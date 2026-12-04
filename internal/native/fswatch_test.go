@@ -22,7 +22,7 @@ import (
 // pins what no program reaches: a rename, against Node running the same operations, and the error
 // path, which Node takes only when libuv fails reading its descriptor and so has no Node answer: a
 // pipe whose writer is gone stands in for the inotify descriptor, and the next wait sees `POLLHUP`.
-func fsWatchHarness(test *testing.T) string {
+func fileSystemWatchHarness(test *testing.T) string {
 	test.Helper()
 	source, readError := os.ReadFile("testdata/fswatch/harness.c")
 	if readError != nil {
@@ -32,33 +32,33 @@ func fsWatchHarness(test *testing.T) string {
 }
 
 const (
-	fsWatchErrorLine    = "Error: watch: the inotify descriptor hung up or became invalid\n"
-	fsWatchUncaught     = "adamic: panic: Error: watch: the inotify descriptor hung up or became invalid\n"
-	fsWatchCustomHooks  = "adamic: panic: NotYet: readiness sources with custom host loop hooks\n"
-	fsWatchHarnessLimit = 3 * time.Second
+	fileSystemWatchErrorLine    = "Error: watch: the inotify descriptor hung up or became invalid\n"
+	fileSystemWatchUncaught     = "adamic: panic: Error: watch: the inotify descriptor hung up or became invalid\n"
+	fileSystemWatchCustomHooks  = "adamic: panic: NotYet: readiness sources with custom host loop hooks\n"
+	fileSystemWatchHarnessLimit = 3 * time.Second
 	// shared.c returns this after verifying `EMFILE` at watch and releasing its values.
-	fsWatchCapFailureStatus     = 17
-	fsWatchRefnessFailureStatus = 18
+	fileSystemWatchCapFailureStatus     = 17
+	fileSystemWatchRefnessFailureStatus = 18
 )
 
-var fsWatchSanitizers = []string{"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"}
+var fileSystemWatchSanitizers = []string{"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"}
 
-// fsWatchVariants are the builds a finishing mode runs in: release, then under the sanitizers with
+// fileSystemWatchVariants are the builds a finishing mode runs in: release, then under the sanitizers with
 // its value counts balanced.
-var fsWatchVariants = []struct {
+var fileSystemWatchVariants = []struct {
 	name    string
 	options native_runtime.Options
 	env     []string
 }{
 	{"release", native_runtime.Options{Release: true}, nil},
-	{"sanitized", native_runtime.Options{Sanitize: true, Count: true}, fsWatchSanitizers},
+	{"sanitized", native_runtime.Options{Sanitize: true, Count: true}, fileSystemWatchSanitizers},
 }
 
-// fsWatchRun runs mode in a fresh `TMPDIR`, the harness's own deadline its failure.
-func fsWatchRun(test *testing.T, environment []string, binary, mode string) (leakcheck.Run, bool) {
+// fileSystemWatchRun runs mode in a fresh `TMPDIR`, the harness's own deadline its failure.
+func fileSystemWatchRun(test *testing.T, environment []string, binary, mode string) (leakcheck.Run, bool) {
 	test.Helper()
 	return timerRunWithin(
-		fsWatchHarnessLimit,
+		fileSystemWatchHarnessLimit,
 		append([]string{"TMPDIR=" + test.TempDir()}, environment...),
 		binary,
 		mode,
@@ -78,7 +78,7 @@ func TestFSWatchRenameMatchesNode(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	truth, expired := timerRunWithin(
-		fsWatchHarnessLimit,
+		fileSystemWatchHarnessLimit,
 		[]string{"TMPDIR=" + test.TempDir()},
 		node,
 		"--input-type=commonjs",
@@ -89,8 +89,8 @@ func TestFSWatchRenameMatchesNode(test *testing.T) {
 	if expired || truth.ExitCode != 0 || string(truth.Stdout) != "rename b.txt\nrename c.txt\nrename end\ndone\n" {
 		test.Fatalf("Node: %+v", truth)
 	}
-	for _, variant := range fsWatchVariants {
-		got, expired := fsWatchRun(test, variant.env, fsWatchProduct(test, variant.name, variant.options), "rename")
+	for _, variant := range fileSystemWatchVariants {
+		got, expired := fileSystemWatchRun(test, variant.env, fileSystemWatchProduct(test, variant.name, variant.options), "rename")
 		if expired || got.ExitCode != 0 || string(got.Stdout) != string(truth.Stdout) {
 			test.Fatalf("%s: %+v", variant.name, got)
 		}
@@ -106,9 +106,9 @@ func TestFSWatchRenameMatchesNode(test *testing.T) {
 // loop ends rather than dispatching a hung-up descriptor every turn (Runtime's should on #j71fn59).
 func TestFSWatchErrorClosesTheWatcher(test *testing.T) {
 	test.Parallel()
-	for _, variant := range fsWatchVariants {
-		got, expired := fsWatchRun(test, variant.env, fsWatchProduct(test, variant.name, variant.options), "error")
-		if expired || got.ExitCode != 0 || string(got.Stdout) != fsWatchErrorLine+"done\n" {
+	for _, variant := range fileSystemWatchVariants {
+		got, expired := fileSystemWatchRun(test, variant.env, fileSystemWatchProduct(test, variant.name, variant.options), "error")
+		if expired || got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchErrorLine+"done\n" {
 			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
 		}
 		if variant.name == "sanitized" {
@@ -126,15 +126,15 @@ func TestFSWatchErrorClosesTheWatcher(test *testing.T) {
 // what they say only if the three events are one read, so the harness first prints the bytes waiting on
 // the descriptor: 96 is all three, and a split names itself.
 const (
-	fsWatchDrainPending = "pending 96\n"
-	fsWatchDrained      = fsWatchDrainPending + "rename a\njob\nrename b\njob\nrename end\ndone\n"
+	fileSystemWatchDrainPending = "pending 96\n"
+	fileSystemWatchDrained      = fileSystemWatchDrainPending + "rename a\njob\nrename b\njob\nrename end\ndone\n"
 )
 
 func TestFSWatchDrainsJobsPerEvent(test *testing.T) {
 	test.Parallel()
-	for _, variant := range fsWatchVariants {
-		got, expired := fsWatchRun(test, variant.env, fsWatchProduct(test, variant.name, variant.options), "drain")
-		if expired || got.ExitCode != 0 || string(got.Stdout) != fsWatchDrained {
+	for _, variant := range fileSystemWatchVariants {
+		got, expired := fileSystemWatchRun(test, variant.env, fileSystemWatchProduct(test, variant.name, variant.options), "drain")
+		if expired || got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchDrained {
 			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
 		}
 		if variant.name == "sanitized" {
@@ -149,15 +149,15 @@ func TestFSWatchDrainsJobsPerEvent(test *testing.T) {
 // before either job.
 func TestFSWatchMutantDrainDropped(test *testing.T) {
 	test.Parallel()
-	got, expired := fsWatchRun(
+	got, expired := fileSystemWatchRun(
 		test,
 		nil,
-		fsWatchProduct(test, "mutant-drain-dropped", native_runtime.Options{Release: true}),
+		fileSystemWatchProduct(test, "mutant-drain-dropped", native_runtime.Options{Release: true}),
 		"drain",
 	)
 	if expired ||
 		got.ExitCode != 0 ||
-		string(got.Stdout) != fsWatchDrainPending+"rename a\nrename b\nrename end\njob\njob\ndone\n" {
+		string(got.Stdout) != fileSystemWatchDrainPending+"rename a\nrename b\nrename end\njob\njob\ndone\n" {
 		test.Fatalf("the mutant must run both jobs after every listener: expired %t, %+v", expired, got)
 	}
 	test.Log("TestFSWatchDrainsJobsPerEvent goes red with the per-event job drain dropped")
@@ -166,13 +166,13 @@ func TestFSWatchMutantDrainDropped(test *testing.T) {
 // An 'error' nobody listens for is thrown, as EventEmitter's emit throws it, and nothing catches it.
 func TestFSWatchErrorWithoutListenerIsUncaught(test *testing.T) {
 	test.Parallel()
-	got, expired := fsWatchRun(
+	got, expired := fileSystemWatchRun(
 		test,
 		nil,
-		fsWatchProduct(test, "release", native_runtime.Options{Release: true}),
+		fileSystemWatchProduct(test, "release", native_runtime.Options{Release: true}),
 		"error-uncaught",
 	)
-	if expired || got.ExitCode != 70 || len(got.Stdout) != 0 || string(got.Stderr) != fsWatchUncaught {
+	if expired || got.ExitCode != 70 || len(got.Stdout) != 0 || string(got.Stderr) != fileSystemWatchUncaught {
 		test.Fatalf("uncaught error: expired %t, %+v", expired, got)
 	}
 }
@@ -180,13 +180,13 @@ func TestFSWatchErrorWithoutListenerIsUncaught(test *testing.T) {
 // Under custom host loop hooks the readiness source's own refusal applies.
 func TestFSWatchCustomHooksRefused(test *testing.T) {
 	test.Parallel()
-	got, _ := fsWatchRun(
+	got, _ := fileSystemWatchRun(
 		test,
 		nil,
-		fsWatchProduct(test, "release", native_runtime.Options{Release: true}),
+		fileSystemWatchProduct(test, "release", native_runtime.Options{Release: true}),
 		"custom-hooks",
 	)
-	if got.ExitCode != 70 || string(got.Stderr) != fsWatchCustomHooks {
+	if got.ExitCode != 70 || string(got.Stderr) != fileSystemWatchCustomHooks {
 		test.Fatalf("custom hooks must refuse in the source's words: %+v", got)
 	}
 }
@@ -195,16 +195,16 @@ func TestFSWatchCustomHooksRefused(test *testing.T) {
 // turn, and the loop spins past the pin's deadline.
 func TestFSWatchMutantErrorKeepsSource(test *testing.T) {
 	test.Parallel()
-	got, expired := fsWatchRun(
+	got, expired := fileSystemWatchRun(
 		test,
 		nil,
-		fsWatchProduct(test, "mutant-error-keeps-source", native_runtime.Options{Release: true}),
+		fileSystemWatchProduct(test, "mutant-error-keeps-source", native_runtime.Options{Release: true}),
 		"error",
 	)
 	if !expired {
 		test.Fatalf("the mutant must spin past the deadline: %+v", got)
 	}
-	if !strings.HasPrefix(string(got.Stdout), fsWatchErrorLine+fsWatchErrorLine) {
+	if !strings.HasPrefix(string(got.Stdout), fileSystemWatchErrorLine+fileSystemWatchErrorLine) {
 		test.Fatalf("the mutant must call the listener every turn: %q", got.Stdout)
 	}
 	test.Log("TestFSWatchErrorClosesTheWatcher goes red with the error path leaving its watcher open")
@@ -214,7 +214,7 @@ func TestFSWatchMutantErrorKeepsSource(test *testing.T) {
 // whose own keys after message are errno, syscall, code, path and filename, in that order, with these
 // values. The first line is the shape's keys in its order, name and message first as every native
 // error's; the rest are each key read by name.
-const fsWatchAddErrorKeys = "keys name message errno syscall code path filename\n" +
+const fileSystemWatchAddErrorKeys = "keys name message errno syscall code path filename\n" +
 	"name Error\n" +
 	"message ENOENT: no such file or directory, watch 'adamic-fswatch-missing'\n" +
 	"errno -2\n" +
@@ -226,9 +226,9 @@ const fsWatchAddErrorKeys = "keys name message errno syscall code path filename\
 // A watch that can't start throws Node's keys in Node's order, each read by its name.
 func TestFSWatchAddErrorCarriesNodeKeys(test *testing.T) {
 	test.Parallel()
-	for _, variant := range fsWatchVariants {
-		got, expired := fsWatchRun(test, variant.env, fsWatchProduct(test, variant.name, variant.options), "add-error")
-		if expired || got.ExitCode != 0 || string(got.Stdout) != fsWatchAddErrorKeys {
+	for _, variant := range fileSystemWatchVariants {
+		got, expired := fileSystemWatchRun(test, variant.env, fileSystemWatchProduct(test, variant.name, variant.options), "add-error")
+		if expired || got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchAddErrorKeys {
 			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
 		}
 		if variant.name == "sanitized" {
@@ -243,10 +243,10 @@ func TestFSWatchAddErrorCarriesNodeKeys(test *testing.T) {
 // field the checker proved is there and isn't.
 func TestFSWatchMutantAddErrorDropsSyscall(test *testing.T) {
 	test.Parallel()
-	got, expired := fsWatchRun(
+	got, expired := fileSystemWatchRun(
 		test,
 		nil,
-		fsWatchProduct(test, "mutant-add-error-drops-syscall", native_runtime.Options{Release: true}),
+		fileSystemWatchProduct(test, "mutant-add-error-drops-syscall", native_runtime.Options{Release: true}),
 		"add-error",
 	)
 	const stdout = "keys name message errno code path filename\n" +
@@ -261,17 +261,17 @@ func TestFSWatchMutantAddErrorDropsSyscall(test *testing.T) {
 }
 
 const (
-	fsWatchDrain       = "                // Node takes a microtask checkpoint after each event's callback.\n                adamic_source_drain_jobs();\n"
-	fsWatchDrainMutant = "                /* mutant: no checkpoint per event, only the loop's after the source phase */\n"
-	fsWatchErrorClose  = "    adamic_object *object = adamic_retain(watcher->object);\n    fs_watcher_close(watcher);\n"
-	fsWatchErrorMutant = "    adamic_object *object = adamic_retain(watcher->object);\n    /* mutant: the watcher stays open */\n"
+	fileSystemWatchDrain       = "                // Node takes a microtask checkpoint after each event's callback.\n                adamic_source_drain_jobs();\n"
+	fileSystemWatchDrainMutant = "                /* mutant: no checkpoint per event, only the loop's after the source phase */\n"
+	fileSystemWatchErrorClose  = "    adamic_object *object = adamic_retain(watcher->object);\n    fs_watcher_close(watcher);\n"
+	fileSystemWatchErrorMutant = "    adamic_object *object = adamic_retain(watcher->object);\n    /* mutant: the watcher stays open */\n"
 	// watch_error_shape's four tables, then the same with syscall's name, reference and kind dropped and
 	// the count one less, so the mutant compiles.
-	fsWatchAddErrorShape = "    static const char *const watch_error_names[] = {\"name\", \"message\", \"errno\", \"syscall\", \"code\", \"path\", \"filename\"};\n" +
+	fileSystemWatchAddErrorShape = "    static const char *const watch_error_names[] = {\"name\", \"message\", \"errno\", \"syscall\", \"code\", \"path\", \"filename\"};\n" +
 		"    static const bool watch_error_references[] = {true, true, false, true, true, true, true};\n" +
 		"    static const adamic_field_kind watch_error_kinds[] = {adamic_field_reference, adamic_field_reference, adamic_field_number, adamic_field_reference, adamic_field_reference, adamic_field_reference, adamic_field_reference};\n" +
 		"    static const adamic_shape watch_error_shape = {7, watch_error_names, watch_error_references, &adamic_error_methods, watch_error_kinds};\n"
-	fsWatchAddErrorMutant = "    static const char *const watch_error_names[] = {\"name\", \"message\", \"errno\", \"code\", \"path\", \"filename\"};\n" +
+	fileSystemWatchAddErrorMutant = "    static const char *const watch_error_names[] = {\"name\", \"message\", \"errno\", \"code\", \"path\", \"filename\"};\n" +
 		"    static const bool watch_error_references[] = {true, true, false, true, true, true};\n" +
 		"    static const adamic_field_kind watch_error_kinds[] = {adamic_field_reference, adamic_field_reference, adamic_field_number, adamic_field_reference, adamic_field_reference, adamic_field_reference};\n" +
 		"    static const adamic_shape watch_error_shape = {6, watch_error_names, watch_error_references, &adamic_error_methods, watch_error_kinds};\n"
@@ -279,7 +279,7 @@ const (
 
 // Products hold compiled probes only; every run and comparison happens in the tests above. A
 // mutant's runtime is a private copy, linked as the timers' mutants are (timerMutant).
-func fsWatchProduct(test *testing.T, variant string, options native_runtime.Options) string {
+func fileSystemWatchProduct(test *testing.T, variant string, options native_runtime.Options) string {
 	test.Helper()
 	flags := append([]string{fmt.Sprintf("options=%+v", options)}, native_runtime.Flags(options)...)
 	for _, variable := range []string{
@@ -310,13 +310,13 @@ func fsWatchProduct(test *testing.T, variant string, options native_runtime.Opti
 			buildcache.Tool("ar", "--version"),
 		}}
 	directory := buildcache.Product(test, inputs, func(directory string) error {
-		code := fsWatchHarness(test)
+		code := fileSystemWatchHarness(test)
 		output := filepath.Join(directory, "probe")
 		switch variant {
 		case "release", "sanitized":
 			return native.Build(code, output, options)
 		case "mutant-error-keeps-source":
-			changed := timerMutant(test, "node_fs_watch_impl.h", fsWatchErrorClose, fsWatchErrorMutant)
+			changed := timerMutant(test, "node_fs_watch_impl.h", fileSystemWatchErrorClose, fileSystemWatchErrorMutant)
 			header := filepath.Join(changed.directory, "node_fs_watch_impl.h")
 			data, readError := os.ReadFile(header)
 			if readError != nil {
@@ -341,7 +341,7 @@ func fsWatchProduct(test *testing.T, variant string, options native_runtime.Opti
 			}
 			return native.BuildWithRuntime(code, output, options, library)
 		case "mutant-drain-dropped":
-			changed := timerMutant(test, "node_fs_watch_impl.h", fsWatchDrain, fsWatchDrainMutant)
+			changed := timerMutant(test, "node_fs_watch_impl.h", fileSystemWatchDrain, fileSystemWatchDrainMutant)
 			library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
 				changed.directory,
 				code,
@@ -352,7 +352,7 @@ func fsWatchProduct(test *testing.T, variant string, options native_runtime.Opti
 			}
 			return native.BuildWithRuntime(code, output, options, library)
 		case "mutant-add-error-drops-syscall":
-			changed := timerMutant(test, "node_fs_watch_impl.h", fsWatchAddErrorShape, fsWatchAddErrorMutant)
+			changed := timerMutant(test, "node_fs_watch_impl.h", fileSystemWatchAddErrorShape, fileSystemWatchAddErrorMutant)
 			library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
 				changed.directory,
 				code,
@@ -454,23 +454,23 @@ func fsWatchProduct(test *testing.T, variant string, options native_runtime.Opti
 
 func TestProduct_FSWatchHarnessRelease(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "release", native_runtime.Options{Release: true})
+	fileSystemWatchProduct(test, "release", native_runtime.Options{Release: true})
 }
 func TestProduct_FSWatchHarnessSanitized(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "sanitized", native_runtime.Options{Sanitize: true, Count: true})
+	fileSystemWatchProduct(test, "sanitized", native_runtime.Options{Sanitize: true, Count: true})
 }
 func TestProduct_FSWatchHarnessMutantErrorKeepsSource(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "mutant-error-keeps-source", native_runtime.Options{Release: true})
+	fileSystemWatchProduct(test, "mutant-error-keeps-source", native_runtime.Options{Release: true})
 }
 func TestProduct_FSWatchHarnessMutantAddErrorDropsSyscall(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "mutant-add-error-drops-syscall", native_runtime.Options{Release: true})
+	fileSystemWatchProduct(test, "mutant-add-error-drops-syscall", native_runtime.Options{Release: true})
 }
 func TestProduct_FSWatchHarnessMutantDrainDropped(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "mutant-drain-dropped", native_runtime.Options{Release: true})
+	fileSystemWatchProduct(test, "mutant-drain-dropped", native_runtime.Options{Release: true})
 }
 
 // The tree builds each product above ahead by its row in cloud/fast-gate/product-order.json, which
@@ -490,7 +490,7 @@ func TestFSWatchHarnessProductOrderIsCurrent(test *testing.T) {
 }
 
 // The child starts below a 64-descriptor limit; no machine-wide inotify settings change.
-func fsWatchSharedNode(test *testing.T, mode string) leakcheck.Run {
+func fileSystemWatchSharedNode(test *testing.T, mode string) leakcheck.Run {
 	test.Helper()
 	script, absolutePathError := filepath.Abs("testdata/fswatch/shared-node.cjs")
 	if absolutePathError != nil {
@@ -505,7 +505,7 @@ func fsWatchSharedNode(test *testing.T, mode string) leakcheck.Run {
 		arguments = append([]string{"prlimit", "--nofile=64:64", "--"}, arguments...)
 	}
 	got, expired := timerRunWithin(
-		fsWatchHarnessLimit,
+		fileSystemWatchHarnessLimit,
 		[]string{"TMPDIR=" + test.TempDir()},
 		arguments[0],
 		arguments[1:]...,
@@ -515,13 +515,13 @@ func fsWatchSharedNode(test *testing.T, mode string) leakcheck.Run {
 	}
 	return got
 }
-func fsWatchSharedAgreement(test *testing.T, mode string) {
+func fileSystemWatchSharedAgreement(test *testing.T, mode string) {
 	test.Helper()
-	truth := fsWatchSharedNode(test, mode)
-	got, expired := fsWatchRun(
+	truth := fileSystemWatchSharedNode(test, mode)
+	got, expired := fileSystemWatchRun(
 		test,
-		fsWatchSanitizers,
-		fsWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true}),
+		fileSystemWatchSanitizers,
+		fileSystemWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true}),
 		mode,
 	)
 	if expired || got.ExitCode != truth.ExitCode || string(got.Stdout) != string(truth.Stdout) {
@@ -533,22 +533,22 @@ func fsWatchSharedAgreement(test *testing.T, mode string) {
 }
 func TestFSWatchSharedDescriptorCapMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchSharedAgreement(test, "cap")
+	fileSystemWatchSharedAgreement(test, "cap")
 }
 func TestFSWatchSamePathSurvivesCloseMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchSharedAgreement(test, "same")
+	fileSystemWatchSharedAgreement(test, "same")
 }
 func TestFSWatchSharedSourceUnrefMatchesNode(test *testing.T) {
 	test.Parallel()
-	fsWatchSharedAgreement(test, "unref")
+	fileSystemWatchSharedAgreement(test, "unref")
 }
 func TestFSWatchFailureListenerReplacesWatcher(test *testing.T) {
 	test.Parallel()
-	got, expired := fsWatchRun(
+	got, expired := fileSystemWatchRun(
 		test,
-		fsWatchSanitizers,
-		fsWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true}),
+		fileSystemWatchSanitizers,
+		fileSystemWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true}),
 		"failure",
 	)
 	if expired || got.ExitCode != 0 || string(got.Stdout) != "first error\nthird change\n" {
@@ -560,19 +560,19 @@ func TestFSWatchFailureListenerReplacesWatcher(test *testing.T) {
 }
 func TestFSWatchMutantPerWatcherDescriptorHitsCap(test *testing.T) {
 	test.Parallel()
-	truth := fsWatchSharedNode(test, "cap-failure")
+	truth := fileSystemWatchSharedNode(test, "cap-failure")
 	if string(
 		truth.Stdout,
 	) != "watch failure code=EMFILE message=EMFILE: too many open files, watch '<fixture-path>'\n" {
 		test.Fatalf("Node watch failure: %+v", truth)
 	}
-	got, expired := fsWatchRun(
+	got, expired := fileSystemWatchRun(
 		test,
-		fsWatchSanitizers,
-		fsWatchProduct(test, "shared-mutant-instances", native_runtime.Options{Sanitize: true, Count: true}),
+		fileSystemWatchSanitizers,
+		fileSystemWatchProduct(test, "shared-mutant-instances", native_runtime.Options{Sanitize: true, Count: true}),
 		"cap",
 	)
-	if expired || got.ExitCode != fsWatchCapFailureStatus || string(got.Stdout) != string(truth.Stdout) {
+	if expired || got.ExitCode != fileSystemWatchCapFailureStatus || string(got.Stdout) != string(truth.Stdout) {
 		test.Fatalf("per-watcher cap mutant: expired=%t %+v", expired, got)
 	}
 	if string(leakcheck.CountsLine.Find(got.Stderr)) != string(got.Stderr) {
@@ -592,10 +592,10 @@ func TestFSWatchMutantPerWatcherDescriptorHitsCap(test *testing.T) {
 }
 func TestFSWatchMutantRemovesSharedWatchTooSoon(test *testing.T) {
 	test.Parallel()
-	got, expired := fsWatchRun(
+	got, expired := fileSystemWatchRun(
 		test,
-		fsWatchSanitizers,
-		fsWatchProduct(test, "shared-mutant-remove", native_runtime.Options{Sanitize: true, Count: true}),
+		fileSystemWatchSanitizers,
+		fileSystemWatchProduct(test, "shared-mutant-remove", native_runtime.Options{Sanitize: true, Count: true}),
 		"same",
 	)
 	if !expired {
@@ -608,10 +608,10 @@ func TestFSWatchMutantRemovesSharedWatchTooSoon(test *testing.T) {
 }
 func TestFSWatchMutantFailureUsesFreedRecord(test *testing.T) {
 	test.Parallel()
-	got, expired := fsWatchRun(
+	got, expired := fileSystemWatchRun(
 		test,
-		fsWatchSanitizers,
-		fsWatchProduct(test, "shared-mutant-identity", native_runtime.Options{Sanitize: true, Count: true}),
+		fileSystemWatchSanitizers,
+		fileSystemWatchProduct(test, "shared-mutant-identity", native_runtime.Options{Sanitize: true, Count: true}),
 		"failure",
 	)
 	if expired || !strings.Contains(string(got.Stderr), "AddressSanitizer: heap-use-after-free") {
@@ -623,28 +623,28 @@ func TestFSWatchMutantFailureUsesFreedRecord(test *testing.T) {
 }
 func TestProduct_FSWatchSharedHarness(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true})
+	fileSystemWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true})
 }
 func TestProduct_FSWatchSharedMutantInstances(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "shared-mutant-instances", native_runtime.Options{Sanitize: true, Count: true})
+	fileSystemWatchProduct(test, "shared-mutant-instances", native_runtime.Options{Sanitize: true, Count: true})
 }
 func TestProduct_FSWatchSharedMutantRemove(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "shared-mutant-remove", native_runtime.Options{Sanitize: true, Count: true})
+	fileSystemWatchProduct(test, "shared-mutant-remove", native_runtime.Options{Sanitize: true, Count: true})
 }
 func TestProduct_FSWatchSharedMutantIdentity(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "shared-mutant-identity", native_runtime.Options{Sanitize: true, Count: true})
+	fileSystemWatchProduct(test, "shared-mutant-identity", native_runtime.Options{Sanitize: true, Count: true})
 }
 
 // This pin observes a refness flip before any logical watcher or source closes.
 func TestFSWatchRefnessFlipKeepsSourceAndNoPendingClose(test *testing.T) {
 	test.Parallel()
-	got, expired := fsWatchRun(
+	got, expired := fileSystemWatchRun(
 		test,
-		fsWatchSanitizers,
-		fsWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true}),
+		fileSystemWatchSanitizers,
+		fileSystemWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true}),
 		"refness",
 	)
 	if expired || got.ExitCode != 0 || string(got.Stdout) != "refness source unchanged pending=0\n" {
@@ -656,14 +656,14 @@ func TestFSWatchRefnessFlipKeepsSourceAndNoPendingClose(test *testing.T) {
 }
 func TestFSWatchMutantRefnessClosesAndReregisters(test *testing.T) {
 	test.Parallel()
-	got, expired := fsWatchRun(
+	got, expired := fileSystemWatchRun(
 		test,
-		fsWatchSanitizers,
-		fsWatchProduct(test, "shared-mutant-refness", native_runtime.Options{Sanitize: true, Count: true}),
+		fileSystemWatchSanitizers,
+		fileSystemWatchProduct(test, "shared-mutant-refness", native_runtime.Options{Sanitize: true, Count: true}),
 		"refness",
 	)
 	if expired ||
-		got.ExitCode != fsWatchRefnessFailureStatus ||
+		got.ExitCode != fileSystemWatchRefnessFailureStatus ||
 		string(got.Stdout) != "refness source changed pending=1\n" {
 		test.Fatalf("refness mutant: expired=%t %+v", expired, got)
 	}
@@ -681,19 +681,19 @@ func TestFSWatchMutantRefnessClosesAndReregisters(test *testing.T) {
 }
 func TestProduct_FSWatchSharedMutantRefness(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "shared-mutant-refness", native_runtime.Options{Sanitize: true, Count: true})
+	fileSystemWatchProduct(test, "shared-mutant-refness", native_runtime.Options{Sanitize: true, Count: true})
 }
 
 func TestFSWatchMutantPersistentCountKeepsSource(test *testing.T) {
 	test.Parallel()
-	truth := fsWatchSharedNode(test, "unref")
+	truth := fileSystemWatchSharedNode(test, "unref")
 	if string(truth.Stdout) != "unref exits\n" {
 		test.Fatalf("Node unref: %+v", truth)
 	}
-	got, expired := fsWatchRun(
+	got, expired := fileSystemWatchRun(
 		test,
-		fsWatchSanitizers,
-		fsWatchProduct(test, "shared-mutant-persistent-count", native_runtime.Options{Sanitize: true, Count: true}),
+		fileSystemWatchSanitizers,
+		fileSystemWatchProduct(test, "shared-mutant-persistent-count", native_runtime.Options{Sanitize: true, Count: true}),
 		"unref",
 	)
 	if !expired || len(got.Stdout) != 0 || len(got.Stderr) != 0 {
@@ -710,5 +710,5 @@ func TestFSWatchMutantPersistentCountKeepsSource(test *testing.T) {
 }
 func TestProduct_FSWatchSharedMutantPersistentCount(test *testing.T) {
 	test.Parallel()
-	fsWatchProduct(test, "shared-mutant-persistent-count", native_runtime.Options{Sanitize: true, Count: true})
+	fileSystemWatchProduct(test, "shared-mutant-persistent-count", native_runtime.Options{Sanitize: true, Count: true})
 }

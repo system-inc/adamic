@@ -404,7 +404,7 @@ func jsonPortAgree(
 		if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		writeJSON(test, filepath.Join(directory, "cases.json"), items)
+		writeJson(test, filepath.Join(directory, "cases.json"), items)
 		for side, runner := range sides {
 			if !runs[side] {
 				continue
@@ -457,7 +457,7 @@ func jsonPortTopShard(test *testing.T, target int) {
 	}
 	setup := time.Now()
 	oracle := jsonTopOracle(test)
-	loweredDir := jsonTopProduct(test, "lowered", jsonLoweredPortInputs(), buildJSONLoweredPort)
+	loweredDir := jsonTopProduct(test, "lowered", jsonLoweredPortInputs(), buildJsonLoweredPort)
 	cBytes, readError := os.ReadFile(filepath.Join(loweredDir, "main.c"))
 	if readError != nil {
 		test.Fatal(readError)
@@ -467,13 +467,13 @@ func jsonPortTopShard(test *testing.T, target int) {
 		test,
 		"release",
 		jsonNativePortInputs(cSource, false, jsonTopState.clangTools),
-		buildJSONReleasePort(cSource),
+		buildJsonReleasePort(cSource),
 	)
 	sanitizedDir := jsonTopProduct(
 		test,
 		"sanitized",
 		jsonNativePortInputs(cSource, true, jsonTopState.clangTools),
-		buildJSONSanitizedPort(cSource),
+		buildJsonSanitizedPort(cSource),
 	)
 	entry, script := filepath.Join(loweredDir, "main.ts"), filepath.Join(loweredDir, "program.mjs")
 	release, sanitized := filepath.Join(releaseDir, "port"), filepath.Join(sanitizedDir, "port")
@@ -558,8 +558,8 @@ func jsonPortTopShard(test *testing.T, target int) {
 				test.Fatal(jsonPortAnswersError)
 			}
 			input, _ := protocol(cases, answers)
-			writeJSON(test, filepath.Join(artifacts, "cases.json"), cases)
-			writeJSON(test, filepath.Join(artifacts, "go.json"), answers)
+			writeJson(test, filepath.Join(artifacts, "cases.json"), cases)
+			writeJson(test, filepath.Join(artifacts, "go.json"), answers)
 			for name, value := range map[string]string{"cases.txt": input, "node.txt": joined} {
 				if writeError := os.WriteFile(filepath.Join(artifacts, name), []byte(value), 0o644); writeError != nil {
 					test.Fatal(writeError)
@@ -721,8 +721,8 @@ func TestAdditionalJSONBoundaries(test *testing.T) {
 	path := filepath.Join(test.TempDir(), "cases.txt")
 	if artifacts := os.Getenv("ADAMIC_JSON_ARTIFACTS"); artifacts != "" {
 		path = filepath.Join(artifacts, "boundary.txt")
-		writeJSON(test, filepath.Join(artifacts, "boundary.json"), cases)
-		writeJSON(test, filepath.Join(artifacts, "boundary-go.json"), answers)
+		writeJson(test, filepath.Join(artifacts, "boundary.json"), cases)
+		writeJson(test, filepath.Join(artifacts, "boundary-go.json"), answers)
 	}
 	if writeError := os.WriteFile(path, []byte(input), 0o644); writeError != nil {
 		test.Fatal(writeError)

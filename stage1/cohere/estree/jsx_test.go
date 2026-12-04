@@ -104,7 +104,7 @@ func TestJSXOriginalLibraries(test *testing.T) {
 					text != before {
 					test.Fatal("entity gap changed")
 				}
-				want = jsonWith(test, answer, want, encodedJSON(test, after), path...)
+				want = jsonWith(test, answer, want, encodedJson(test, after), path...)
 				test.Logf("postprocessed case %d: only ampersand spelling differs", index)
 			}
 			if mode != "raw" && index == 8 {
@@ -112,8 +112,8 @@ func TestJSXOriginalLibraries(test *testing.T) {
 				want = bytes.TrimSpace(execute(test, "", oracle, flag, normalized))
 				test.Log("postprocessed CRLF: library exactly matches Go on LF-normalized input")
 			}
-			wantSpelled := canonicalJSON(test, want)
-			gotSpelled := canonicalJSON(test, got)
+			wantSpelled := canonicalJson(test, want)
+			gotSpelled := canonicalJson(test, got)
 			if !bytes.Equal(wantSpelled, gotSpelled) {
 				test.Fatalf(
 					"%s JSX %d differs beyond documented deltas: Go %s; library %s",
@@ -127,7 +127,7 @@ func TestJSXOriginalLibraries(test *testing.T) {
 	}
 }
 
-const testJSXMutantShards = 32
+const testJsxMutantShards = 32
 
 // Shard counts stay fixed as cases grow; keys are this file, mode and source-case identity.
 // ADAMIC_TEST_SHARD=i/n selects shards; unset runs every JSX mutant case.
@@ -141,13 +141,13 @@ func jsxMutantPath(test *testing.T) string {
 func TestJSXMutant(test *testing.T) {
 	finishSetup := miscStart(test)
 	cases := jsxCases()
-	ids := miscIDs("stage1/cohere/estree/jsx_test.go:jsx-mutant", cases)
+	ids := miscIds("stage1/cohere/estree/jsx_test.go:jsx-mutant", cases)
 	oracle := miscOracle(test)
 	path := jsxMutantPath(test)
 	binary, _ := miscBuild(test, path)
 	answers := miscTextAnswers(test, oracle, cases, ".tsx")
 	finishSetup()
-	miscRunShards(test, testJSXMutantShards, ids, func(test *testing.T, index int) {
+	miscRunShards(test, testJsxMutantShards, ids, func(test *testing.T, index int) {
 		list := jsxManifestCases(test, cases[index:index+1])
 		want := answers[index].Data
 		for name, got := range map[string][]byte{
@@ -163,7 +163,7 @@ func TestJSXMutant(test *testing.T) {
 
 func TestJSXMutantPlantedSurvivor(test *testing.T) {
 	test.Parallel()
-	miscPlantedProof(test, testJSXMutantShards, miscIDs(
+	miscPlantedProof(test, testJsxMutantShards, miscIds(
 		"stage1/cohere/estree/jsx_test.go:jsx-mutant",
 		jsxCases(),
 	), func(planted bool) error {

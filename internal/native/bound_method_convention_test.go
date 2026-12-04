@@ -23,7 +23,7 @@ func TestWASIBoundMethodConvention(test *testing.T) {
 	directory, objects := strictWasiRuntimeVariant(test, strictWasiRuntime(test), "plain")
 	scratch := test.TempDir()
 	source := filepath.Join(scratch, "main.c")
-	writeWASIFile(test, source, `#define ADAMIC_CLOSURE_CONVENTION 1
+	writeWasiFile(test, source, `#define ADAMIC_CLOSURE_CONVENTION 1
 #include "adamic.h"
 static adamic_value method(adamic_object *self, adamic_value *arguments) {
  (void)arguments;
@@ -68,7 +68,7 @@ int main(void) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	actual := observeWASI(
+	actual := observeWasi(
 		test,
 		repository,
 		"node",
@@ -118,7 +118,7 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	truth := observeWASI(
+	truth := observeWasi(
 		test,
 		repository,
 		"node",
@@ -133,7 +133,7 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 	if buildError := Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	actual := observeWASI(test, repository, binary)
+	actual := observeWasi(test, repository, binary)
 	if actual.exit != 0 || string(actual.stdout) != expected || len(actual.stderr) != 0 {
 		test.Fatalf("native bound method: exit=%d stdout=%q stderr=%q", actual.exit, actual.stdout, actual.stderr)
 	}
@@ -174,11 +174,11 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 					test.Fatal(readError)
 				}
 				clean := strings.ReplaceAll(string(contents), "#define ADAMIC_CLOSURE_CONVENTION 1\n", "")
-				writeWASIFile(test, filepath.Join(scratch, filepath.Base(header)), clean)
+				writeWasiFile(test, filepath.Join(scratch, filepath.Base(header)), clean)
 			}
 			plain := filepath.Join(scratch, "closure.c")
 			object := filepath.Join(scratch, "closure.o")
-			writeWASIFile(test, plain, runtimeSource)
+			writeWasiFile(test, plain, runtimeSource)
 			flags := append(wasiFlags(os.Getenv("WASI_SYSROOT")), native_runtime.FeatureFlags(code)...)
 			flags = append(flags, "-UADAMIC_CLOSURE_CONVENTION", "-I", scratch, "-c", plain, "-o", object)
 			if output, combinedOutputError := toolchain.Command(
@@ -188,7 +188,7 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 				test.Fatalf("plain runtime compile: %v\n%s", combinedOutputError, output)
 			}
 			source, module := filepath.Join(scratch, "main.c"), filepath.Join(scratch, "main.wasm")
-			writeWASIFile(test, source, code)
+			writeWasiFile(test, source, code)
 			arguments := append(
 				native_runtime.Flags(options),
 				"-I",
@@ -207,7 +207,7 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 			).CombinedOutput(); combinedOutputError != nil {
 				test.Fatalf("WASI link: %v\n%s", combinedOutputError, output)
 			}
-			actual := observeWASI(
+			actual := observeWasi(
 				test,
 				repository,
 				"node",

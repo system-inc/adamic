@@ -73,7 +73,7 @@ func TestStatsFieldByKeyStopsOnWASI(test *testing.T) {
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
-	got := onWASI(test, native.C(program))
+	got := onWasi(test, native.C(program))
 	want := reflectGetStop(test, "directory true\n", "StatsField", "mode")
 	if difference := disagreement(want, got); difference != "" {
 		test.Fatalf("%s: exit %d, stdout %q, stderr %q", difference, got.exitCode, got.stdout, got.stderr)
@@ -105,7 +105,7 @@ func TestWASIStatsModeWithoutItsRefusalIsTypeOnly(test *testing.T) {
 		1,
 	)
 	code = strings.Replace(code, "adamic_fs_file_stats_mode(", "ADAMIC_STATS_MODE_PASTED(", 1)
-	got := onWASI(test, code)
+	got := onWasi(test, code)
 	truth := onNode(test, path)
 	if got.exitCode != 0 ||
 		len(got.stderr) != 0 ||

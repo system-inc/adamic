@@ -1828,17 +1828,17 @@ func newPreflightProductBudget(test *testing.T, stderr io.Writer) *preflightProd
 func (budget *preflightProductBudget) cooked() {
 	budget.cancel()
 	budget.groups.Range(func(key, _ any) bool {
-		processID, isProcessID := key.(int)
-		if !isProcessID {
+		processId, isProcessId := key.(int)
+		if !isProcessId {
 			// Invariant: preflightGo's Started stores each group under its int process ID, the map's only keys.
 			panic(fmt.Sprintf("the preflight budget holds a group under a %T", key))
 		}
-		if processID <= 1 {
+		if processId <= 1 {
 			// Invariant: a stored group is a child this run started, never this process's own group or every process.
-			panic(fmt.Sprintf("the preflight budget holds process ID %d, which names no child group", processID))
+			panic(fmt.Sprintf("the preflight budget holds process ID %d, which names no child group", processId))
 		}
 		// Ignored: the process exits below either way, and a group that already ended answers `ESRCH`.
-		syscall.Kill(-processID, syscall.SIGKILL)
+		syscall.Kill(-processId, syscall.SIGKILL)
 		return true
 	})
 	// Ignored: the process exits on the next line whether or not this reached stderr.
@@ -1859,11 +1859,11 @@ func preflightGo(budget *preflightProductBudget, directory string, arguments ...
 	// so exec reads the output to its end and a build slow to close its pipes under load isn't red by chance
 	// (#n3gk22h's shape): go waits for the compilers it starts before it exits, so nothing holds a pipe after it, and
 	// the budget's hard deadline ends the wait if something did.
-	var processID int
-	defer func() { budget.groups.Delete(processID) }()
+	var processId int
+	defer func() { budget.groups.Delete(processId) }()
 	return childguard.CombinedOutput(
 		command,
-		childguard.Options{Unbounded: true, Started: func(pid int) { processID = pid; budget.groups.Store(pid, true) }},
+		childguard.Options{Unbounded: true, Started: func(pid int) { processId = pid; budget.groups.Store(pid, true) }},
 	)
 }
 

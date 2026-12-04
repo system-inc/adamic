@@ -31,7 +31,7 @@ func TestFirstLinkAccessorSpreadStopTrapsItsUnit(test *testing.T) {
 	source := stopWhereStatics(
 		"function copy(point: Point): Point {\n    return { ...point };\n}\nconsole.log(String(copy({ x: 1 }).x + Counter.start()));\n",
 	)
-	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, source, true)
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(test, source, true)
 	firstLinkOneTrap(
 		test,
 		program,
@@ -42,7 +42,7 @@ func TestFirstLinkAccessorSpreadStopTrapsItsUnit(test *testing.T) {
 		test.Fatalf("Traps: got %+v, want the one row at the spread, main.ts:10:14", rows)
 	}
 	firstLinkTrapped(test, program, "", "NotYet: "+stop, "main.ts:10:14")
-	_, lowerFirstLinkTsError = lowerFirstLinkTS(test, source, false)
+	_, lowerFirstLinkTsError = lowerFirstLinkTs(test, source, false)
 	var notYet *NotYet
 	if !errors.As(lowerFirstLinkTsError, &notYet) ||
 		firstLinkFromFile(lowerFirstLinkTsError, "main.ts") != "main.ts:10:14: stage 0 can't lower "+stop+" yet" {
@@ -51,7 +51,7 @@ func TestFirstLinkAccessorSpreadStopTrapsItsUnit(test *testing.T) {
 	statement := stopWhereStatics(
 		"const point: Point = { x: 1 };\nconst copied: Point = { ...point };\nconsole.log(String(copied.x + Counter.start()));\n",
 	)
-	program, lowerFirstLinkTsError = lowerFirstLinkTS(test, statement, true)
+	program, lowerFirstLinkTsError = lowerFirstLinkTs(test, statement, true)
 	firstLinkOneTrap(
 		test,
 		program,

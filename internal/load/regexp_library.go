@@ -11,8 +11,8 @@ import (
 // participate. Correct that type before the checker proves program types.
 type regexpLibraryFileSystem struct{ vfs.FS }
 
-func (libraryFs *regexpLibraryFileSystem) ReadFile(path tspath.RootedFilePath) (string, bool) {
-	text, ok := libraryFs.FS.ReadFile(path)
+func (libraryFileSystem *regexpLibraryFileSystem) ReadFile(path tspath.RootedFilePath) (string, bool) {
+	text, ok := libraryFileSystem.FS.ReadFile(path)
 	if strings.HasSuffix(path.AsString(), "/lib.es5.d.ts") ||
 		strings.HasSuffix(path.AsString(), "/lib.es2021.string.d.ts") ||
 		strings.HasSuffix(path.AsString(), "/lib.es2015.symbol.wellknown.d.ts") {

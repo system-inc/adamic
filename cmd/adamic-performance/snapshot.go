@@ -41,7 +41,7 @@ type snapshot struct {
 // A machine is what the numbers were measured on, since numbers without it aren't worth reading.
 type machine struct {
 	Name       string     `json:"name"`
-	CPU        string     `json:"cpu"`
+	Cpu        string     `json:"cpu"`
 	Cores      int        `json:"cores"`
 	LoadBefore [3]float64 `json:"loadBefore"`
 	LoadAfter  [3]float64 `json:"loadAfter"`

@@ -19,9 +19,9 @@ type Submodule struct {
 	// Path is where the submodule is checked out, slash-separated. From Parse it is as its own file writes it; from
 	// Read it runs from the root Read began at, with every enclosing submodule's path joined before it.
 	Path string
-	// URL is the url key as written. A relative url (./x or ../x) stays relative, since resolving it needs the
+	// Url is the url key as written. A relative url (./x or ../x) stays relative, since resolving it needs the
 	// superproject's remote, which a source with no .git doesn't have.
-	URL string
+	Url string
 	// Depth is how many submodules enclose the file that declares this one: 0 for the root's own .gitmodules, 1 for
 	// a submodule's, and so on.
 	Depth int
@@ -95,7 +95,7 @@ func Parse(content []byte) ([]Submodule, error) {
 			return nil, fmt.Errorf("line %d: %s names no value: %s", number, key, line)
 		}
 		if key == "url" {
-			submodules[current].URL = value
+			submodules[current].Url = value
 			continue
 		}
 		cleaned, cleanPathError := cleanPath(value)

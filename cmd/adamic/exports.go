@@ -100,12 +100,12 @@ func crossingType(
 	return result, nil
 }
 
-func exportSignatures(program *load.Program, names []string) ([]native.ABIExport, error) {
+func exportSignatures(program *load.Program, names []string) ([]native.AbiExport, error) {
 	return exportSignaturesWith(program, names, false)
 }
 
 // Workers may select private entry declarations without changing the public build `ABI`.
-func exportSignaturesWith(program *load.Program, names []string, entryFunctions bool) ([]native.ABIExport, error) {
+func exportSignaturesWith(program *load.Program, names []string, entryFunctions bool) ([]native.AbiExport, error) {
 	entry := program.Files()[0]
 	typeChecker, release := program.Checker(context.Background(), entry)
 	defer release()
@@ -113,7 +113,7 @@ func exportSignaturesWith(program *load.Program, names []string, entryFunctions 
 	for _, name := range names {
 		wanted[name] = true
 	}
-	exports := []native.ABIExport{}
+	exports := []native.AbiExport{}
 	module := typeChecker.GetSymbolAtLocation(entry.AsNode())
 	if module == nil {
 		if len(names) > 0 {
@@ -156,7 +156,7 @@ func exportSignaturesWith(program *load.Program, names []string, entryFunctions 
 			}
 			continue
 		}
-		export := native.ABIExport{Name: symbol.Name, Parameters: []native.ABIField{}}
+		export := native.AbiExport{Name: symbol.Name, Parameters: []native.ABIField{}}
 		var invalid error
 		if len(declaration.TypeParameters()) > 0 {
 			invalid = fmt.Errorf("%s: generic signatures are outside ABI version 1", symbol.Name)
@@ -212,7 +212,7 @@ func compileExportsWith(
 	names []string,
 	entryFunctions bool,
 	format lower.ModuleFormat,
-) (*ir.Program, []native.ABIExport, int) {
+) (*ir.Program, []native.AbiExport, int) {
 	checked, code := check([]string{path})
 	if checked == nil {
 		return nil, nil, code

@@ -168,7 +168,7 @@ put(String(1));
 		}
 		lowering.recordGuardedReads = append(
 			lowering.recordGuardedReads,
-			recordGuardedRead{node: file.Statements.Nodes[0], receiverTypeID: int(clause.Id()), name: "phaseModifier"},
+			recordGuardedRead{node: file.Statements.Nodes[0], receiverTypeId: int(clause.Id()), name: "phaseModifier"},
 		)
 		checkRecordGuardedReadsError := lowering.checkRecordGuardedReads()
 		var notYet *NotYet

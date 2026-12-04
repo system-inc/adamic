@@ -39,9 +39,9 @@ type response struct {
 }
 
 type record struct {
-	OutputID []byte `json:"output_id"`
+	OutputId []byte `json:"output_id"`
 	Size     int64  `json:"size"`
-	SHA256   string `json:"sha256"`
+	Sha256   string `json:"sha256"`
 }
 
 type cache struct {
@@ -258,28 +258,28 @@ func (cache *cache) get(incoming request) response {
 			}
 			var record record
 			if json.Unmarshal(rb, &record) != nil ||
-				len(record.OutputID) != sha256.Size ||
+				len(record.OutputId) != sha256.Size ||
 				record.Size < 0 ||
 				record.Size == int64(^uint64(0)>>1) ||
-				!validHash(record.SHA256) ||
-				hex.EncodeToString(record.OutputID) != record.SHA256 {
+				!validHash(record.Sha256) ||
+				hex.EncodeToString(record.OutputId) != record.Sha256 {
 				continue
 			}
 			var body []byte
 			if remote {
 				var poisoned bool
-				body, ok, poisoned = cache.blob(record.SHA256, record.Size)
+				body, ok, poisoned = cache.blob(record.Sha256, record.Size)
 				if poisoned {
 					return out
 				}
 			} else {
 				// A body this can't read is a miss on this reference, as one never written is.
 				var readError error
-				body, readError = os.ReadFile(cache.blobPath(record.SHA256))
+				body, readError = os.ReadFile(cache.blobPath(record.Sha256))
 				if readError != nil {
 					continue
 				}
-				if !cache.check(body, record.SHA256) {
+				if !cache.check(body, record.Sha256) {
 					return out
 				}
 				ok = true
@@ -288,7 +288,7 @@ func (cache *cache) get(incoming request) response {
 				continue
 			}
 			if remote {
-				if atomicFileError := atomicFile(cache.blobPath(record.SHA256), body); atomicFileError != nil {
+				if atomicFileError := atomicFile(cache.blobPath(record.Sha256), body); atomicFileError != nil {
 					continue
 				}
 				if atomicFileError := atomicFile(cache.blobPath(hash), rb); atomicFileError == nil {
@@ -303,9 +303,9 @@ func (cache *cache) get(incoming request) response {
 			}
 			return response{
 				ID:       incoming.ID,
-				OutputID: record.OutputID,
+				OutputID: record.OutputId,
 				Size:     record.Size,
-				DiskPath: cache.blobPath(record.SHA256),
+				DiskPath: cache.blobPath(record.Sha256),
 			}
 		}
 	}
@@ -349,7 +349,7 @@ func (cache *cache) put(incoming request, body []byte) response {
 		out.Err = "invalid put IDs or body size"
 		return out
 	}
-	record := record{OutputID: incoming.OutputID, Size: int64(len(body)), SHA256: hash}
+	record := record{OutputId: incoming.OutputID, Size: int64(len(body)), Sha256: hash}
 	rb, marshalError := json.Marshal(record)
 	if marshalError != nil {
 		// Invariant: a record holds only bytes, an integer and a string, each of which json always encodes.

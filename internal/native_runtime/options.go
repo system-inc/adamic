@@ -44,9 +44,9 @@ type Options struct {
 	// a product, a program or the command asks for leaves them unset. A setter outside a test is a decision about what
 	// the archives are built with, so it's said on its task, never made in passing (Runtime's should on #tb722h2).
 
-	// CPU compiles for a particular processor (-march). Tests set it, so a test on an x86 machine can see what fused
+	// Cpu compiles for a particular processor (-march). Tests set it, so a test on an x86 machine can see what fused
 	// multiply-adds would do, as on arm64.
-	CPU string
+	Cpu string `json:"CPU"`
 
 	// Contract lets clang fuse multiply-adds (-ffp-contract=fast, which disregards ieee754.c's FP_CONTRACT pragma).
 	// Tests set it, for the twin of a program built as Node's arm64 release is, which GCC compiled with contraction on
@@ -145,8 +145,8 @@ func Flags(options Options) []string {
 	if resolved.Slabs {
 		flags = append(flags, "-DADAMIC_SLABS")
 	}
-	if resolved.CPU != "" {
-		flags = append(flags, "-march="+resolved.CPU)
+	if resolved.Cpu != "" {
+		flags = append(flags, "-march="+resolved.Cpu)
 	}
 	if resolved.Sanitize && resolved.ThreadSanitize {
 		// Invariant: ThreadSanitize is set only by internal/native's race-check tests, never beside Sanitize, and no

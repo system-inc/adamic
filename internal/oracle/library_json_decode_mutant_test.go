@@ -385,7 +385,7 @@ func TestJSONDecodeEmptyFieldsMutant(test *testing.T) {
 			}
 			if jsonDecodeEnumerationRefused(name) {
 				_, loweredError := lowered(test, path)
-				assertJSONDecodeEnumerationRefusal(test, loweredError)
+				assertJsonDecodeEnumerationRefusal(test, loweredError)
 				// Retain the empty-object descriptor witness without Object.keys, which main refuses.
 				path = filepath.Join(test.TempDir(), "empty-object.a")
 				source := "import { decodeJson } from 'adamic'; console.log(decodeJson<{}>('{}').kind);"

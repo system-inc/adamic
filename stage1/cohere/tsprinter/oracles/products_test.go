@@ -172,12 +172,12 @@ func TestProduct_TSPrinterStatementsCorpus(test *testing.T) { test.Parallel(); S
 
 func TestProduct_TSPrinterTSCExpressionsCorpus(test *testing.T) {
 	test.Parallel()
-	printerGateTSCCorpus(test, "expressions")
+	printerGateTscCorpus(test, "expressions")
 }
 
 func TestProduct_TSPrinterTSCStatementsCorpus(test *testing.T) {
 	test.Parallel()
-	printerGateTSCCorpus(test, "statements")
+	printerGateTscCorpus(test, "statements")
 }
 
 func TestProduct_TSPrinterTSCManifest(test *testing.T) { test.Parallel(); TSCAgreementPrepare(test) }

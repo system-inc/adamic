@@ -83,13 +83,13 @@ func CompileWithProperties(pattern, flags string, properties PropertyProvider) (
 	return compilePattern(tree, properties)
 }
 
-// CompileUTF16 accepts an exact JavaScript pattern string, including surrogates.
-func CompileUTF16(pattern []uint16, flags string) (*Program, error) {
-	return CompileUTF16WithProperties(pattern, flags, UnicodeProperties{})
+// CompileUtf16 accepts an exact JavaScript pattern string, including surrogates.
+func CompileUtf16(pattern []uint16, flags string) (*Program, error) {
+	return CompileUtf16WithProperties(pattern, flags, UnicodeProperties{})
 }
 
-// CompileUTF16WithProperties combines exact pattern strings and the Unicode data seam.
-func CompileUTF16WithProperties(pattern []uint16, flags string, properties PropertyProvider) (*Program, error) {
+// CompileUtf16WithProperties combines exact pattern strings and the Unicode data seam.
+func CompileUtf16WithProperties(pattern []uint16, flags string, properties PropertyProvider) (*Program, error) {
 	tree, parsePatternError := parsePattern(patternFromUtf16(pattern), flags, true)
 	if parsePatternError != nil {
 		return nil, parsePatternError

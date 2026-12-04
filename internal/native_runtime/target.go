@@ -105,7 +105,7 @@ func ValidateOptions(options Options) error {
 	if resolved.Debug {
 		return fmt.Errorf("native: debug builds are not supported for wasm32-wasi")
 	}
-	if resolved.CPU != "" {
+	if resolved.Cpu != "" {
 		return fmt.Errorf("native: native CPU selection is not supported for wasm32-wasi")
 	}
 	sysroot := os.Getenv("WASI_SYSROOT")
@@ -115,14 +115,14 @@ func ValidateOptions(options Options) error {
 	if info, statError := os.Stat(sysroot); statError != nil || !info.IsDir() {
 		return fmt.Errorf("native: WASI_SYSROOT is not a directory: %s", sysroot)
 	}
-	_, wasiClangError := WASIClang()
+	_, wasiClangError := WasiClang()
 	return wasiClangError
 }
 
-// WASISDKVersion is the one wasi-sdk release every wasm32 build and test uses (bash cloud/setup.sh
+// WasisdkVersion is the one wasi-sdk release every wasm32 build and test uses (bash cloud/setup.sh
 // --wasi-sdk installs it). Another clang can emit different Wasm for the same sha, and then two boxes
 // give two verdicts, so any other clang is refused by name.
-const WASISDKVersion = "27"
+const WasisdkVersion = "27"
 
 // wasiClangVersion is how that release's clang begins its --version output.
 const wasiClangVersion = "clang version 20.1.8-wasi-sdk"
@@ -132,8 +132,8 @@ type wasiClangCheck struct{ checkError error }
 // Each clang path is checked once per process; the oracle builds hundreds of modules.
 var wasiClangChecks sync.Map
 
-// WASIClang is the pinned wasi-sdk clang beside WASI_SYSROOT, or an error naming what it found instead.
-func WASIClang() (string, error) {
+// WasiClang is the pinned wasi-sdk clang beside WASI_SYSROOT, or an error naming what it found instead.
+func WasiClang() (string, error) {
 	candidate := filepath.Join(filepath.Dir(filepath.Dir(os.Getenv("WASI_SYSROOT"))), "bin", "clang")
 	if checked, ok := wasiClangChecks.Load(candidate); ok {
 		check, isCheck := checked.(wasiClangCheck)
@@ -154,7 +154,7 @@ func checkWasiClang(path string) error {
 	if statError != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
 		return fmt.Errorf(
 			"native: wasm32-wasi is pinned to wasi-sdk %s, whose clang belongs at %s beside WASI_SYSROOT, and none is there; run bash cloud/setup.sh --wasi-sdk",
-			WASISDKVersion,
+			WasisdkVersion,
 			path,
 		)
 	}
@@ -163,7 +163,7 @@ func checkWasiClang(path string) error {
 	if outputError != nil {
 		return fmt.Errorf(
 			"native: wasm32-wasi is pinned to wasi-sdk %s (%s); %s --version failed: %w",
-			WASISDKVersion,
+			WasisdkVersion,
 			wasiClangVersion,
 			path,
 			outputError,
@@ -173,7 +173,7 @@ func checkWasiClang(path string) error {
 	if !strings.HasPrefix(first, wasiClangVersion) {
 		return fmt.Errorf(
 			"native: wasm32-wasi is pinned to wasi-sdk %s (%s); %s is %q",
-			WASISDKVersion,
+			WasisdkVersion,
 			wasiClangVersion,
 			path,
 			strings.TrimSpace(first),

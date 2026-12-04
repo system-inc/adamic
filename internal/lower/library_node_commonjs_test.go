@@ -206,7 +206,7 @@ func TestNodeCommonJSModuleValuesBindInATSFileOfABundle(test *testing.T) {
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			program, lowerSourceInError := lowerSourceIn(test, string(source), ".ts", ModuleFormatCommonJSBundle)
+			program, lowerSourceInError := lowerSourceIn(test, string(source), ".ts", ModuleFormatCommonJsBundle)
 			if lowerSourceInError != nil {
 				test.Fatal(lowerSourceInError)
 			}
@@ -218,11 +218,11 @@ func TestNodeCommonJSModuleValuesBindInATSFileOfABundle(test *testing.T) {
 			var notYet *NotYet
 			if !errors.As(lowerSourceInError, &notYet) ||
 				filepath.Base(notYet.Where) != "main.ts:"+one.where ||
-				notYet.What != nodeCommonJSModuleValues {
+				notYet.What != nodeCommonJsModuleValues {
 				test.Fatalf(
 					"declared an ES module: want NotYet at main.ts:%s: %s, got %v",
 					one.where,
-					nodeCommonJSModuleValues,
+					nodeCommonJsModuleValues,
 					lowerSourceInError,
 				)
 			}
@@ -242,15 +242,15 @@ func TestNodeCommonJSModuleValuesStayNotYetInAnAFile(test *testing.T) {
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			_, lowerSourceInError := lowerSourceIn(test, string(source), ".a", ModuleFormatCommonJSBundle)
+			_, lowerSourceInError := lowerSourceIn(test, string(source), ".a", ModuleFormatCommonJsBundle)
 			var notYet *NotYet
 			if !errors.As(lowerSourceInError, &notYet) ||
 				filepath.Base(notYet.Where) != "main.a:"+one.where ||
-				notYet.What != nodeCommonJSModuleValues {
+				notYet.What != nodeCommonJsModuleValues {
 				test.Fatalf(
 					"want NotYet at main.a:%s: %s, got %v",
 					one.where,
-					nodeCommonJSModuleValues,
+					nodeCommonJsModuleValues,
 					lowerSourceInError,
 				)
 			}
@@ -272,7 +272,7 @@ func TestNodeCommonJSModuleValuesBoundOnlyForAReadByName(test *testing.T) {
 				test,
 				source,
 				".ts",
-				ModuleFormatCommonJSBundle,
+				ModuleFormatCommonJsBundle,
 			); lowerSourceInError == nil {
 				test.Fatalf("lowered: %#v", program.Main)
 			}
@@ -308,7 +308,7 @@ func TestNodeCommonJSBundleGivesEveryModuleTheImagesDirectory(test *testing.T) {
 	lowered, lowerWithOptionsError := LowerWithOptions(
 		context.Background(),
 		program,
-		Options{ModuleFormat: ModuleFormatCommonJSBundle},
+		Options{ModuleFormat: ModuleFormatCommonJsBundle},
 	)
 	if lowerWithOptionsError != nil {
 		test.Fatal(lowerWithOptionsError)

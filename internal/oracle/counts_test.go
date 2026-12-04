@@ -253,15 +253,15 @@ func countedRow(
 		test.Fatal(countInputsError)
 	}
 	return countproducts.Row{
-		Key:        path,
-		C:          source,
-		Run:        countproducts.Input,
-		Directory:  filepath.ToSlash(filepath.Dir(path)),
-		Arguments:  arguments,
-		Unreadable: unreadable,
-		Writes:     writes,
-		FSFile:     strings.HasPrefix(path, "internal/oracle/testdata/node_fs_file_"),
-		Inputs:     inputs,
+		Key:            path,
+		C:              source,
+		Run:            countproducts.Input,
+		Directory:      filepath.ToSlash(filepath.Dir(path)),
+		Arguments:      arguments,
+		Unreadable:     unreadable,
+		Writes:         writes,
+		FileSystemFile: strings.HasPrefix(path, "internal/oracle/testdata/node_fs_file_"),
+		Inputs:         inputs,
 		// It must finish, as TestInputAgreesWithNode wants it to on Node.
 		Checked: true,
 	}
@@ -363,7 +363,7 @@ func countCases() []countCase {
 			return counted(test, fixture.path, true, fixture.arguments, fixture.unreadable, fixture.writes)
 		}})
 	}
-	for _, fixture := range fsFileFixtures {
+	for _, fixture := range fileSystemFileFixtures {
 		path := "internal/oracle/testdata/node_fs_file_" + fixture + ".a"
 		cases = append(cases, countCase{
 			path,

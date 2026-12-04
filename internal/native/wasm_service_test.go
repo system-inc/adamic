@@ -665,7 +665,7 @@ func TestWASIServiceMutantShrunkCount(test *testing.T) {
 	shrunk := strings.Replace(string(original), "const requestCount = 100000;", "const requestCount = 1000;", 1)
 	directory := test.TempDir()
 	host := filepath.Join(directory, "host-shrunk.mjs")
-	writeWASIFile(test, host, shrunk)
+	writeWasiFile(test, host, shrunk)
 	output, runServiceHostError := runServiceHost(repository, host, "-", directory, "0", "0", [2]int{0, 1000})
 	if runServiceHostError != nil {
 		test.Fatalf("shrunk host: %v\n%s", runServiceHostError, output)

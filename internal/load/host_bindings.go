@@ -76,7 +76,7 @@ type HostBinding struct {
 	Node        HostBindingNode        `json:"node"`
 	Native      HostBindingColumn      `json:"native"`
 	JavaScript  HostBindingColumn      `json:"javascript"`
-	WASM32      HostBindingColumn      `json:"wasm32"`
+	Wasm32      HostBindingColumn      `json:"wasm32"`
 	Model       HostBindingModel       `json:"model"`
 	// Divergence names a ruled backend divergence (internal/oracle's ruledBackendDivergences) under
 	// which a column may differ from Node; it is empty for every row today.
@@ -95,7 +95,7 @@ func (binding HostBinding) Targets() []HostBindingTarget {
 	return []HostBindingTarget{
 		{"native", binding.Native},
 		{"javascript", binding.JavaScript},
-		{"wasm32", binding.WASM32},
+		{"wasm32", binding.Wasm32},
 	}
 }
 

@@ -92,7 +92,7 @@ func TestWASIStackOverflowTraps(test *testing.T) {
 		}
 	}
 	// The toolchain is pinned: a clang other than wasi-sdk 27's fails here, by name, rather than skipping.
-	if _, wasiClangError := native_runtime.WASIClang(); wasiClangError != nil {
+	if _, wasiClangError := native_runtime.WasiClang(); wasiClangError != nil {
 		test.Fatal(wasiClangError)
 	}
 	repository, absolutePathError := filepath.Abs("../..")
@@ -101,7 +101,7 @@ func TestWASIStackOverflowTraps(test *testing.T) {
 	}
 	scratch := test.TempDir()
 	source := filepath.Join(scratch, "overflow.c")
-	writeWASIFile(test, source, stackOverflowProgram)
+	writeWasiFile(test, source, stackOverflowProgram)
 	module := filepath.Join(scratch, "overflow.wasm")
 	// run.mjs reads __stack_low for its canary; exporting it moves nothing in the layout.
 	arguments := append(
@@ -116,7 +116,7 @@ func TestWASIStackOverflowTraps(test *testing.T) {
 		test.Fatalf("WASI link: %v\n%s", combinedOutputError, output)
 	}
 	runner := filepath.Join(repository, "internal/native/wasm/run.mjs")
-	control := observeWASI(test, scratch, "node", "--disable-warning=ExperimentalWarning", runner, module, "shallow")
+	control := observeWasi(test, scratch, "node", "--disable-warning=ExperimentalWarning", runner, module, "shallow")
 	if want := fmt.Sprintf(
 		"checksum %d\n",
 		uint64(stackOverflowWords)*stackOverflowWord,
@@ -129,7 +129,7 @@ func TestWASIStackOverflowTraps(test *testing.T) {
 			want,
 		)
 	}
-	overflow := observeWASI(test, scratch, "node", "--disable-warning=ExperimentalWarning", runner, module)
+	overflow := observeWasi(test, scratch, "node", "--disable-warning=ExperimentalWarning", runner, module)
 	if overflow.exit == 0 ||
 		strings.Contains(string(overflow.stdout), "checksum") ||
 		!strings.Contains(strings.ToLower(string(overflow.stderr)), "out of bounds") {

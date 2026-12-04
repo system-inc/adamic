@@ -22,7 +22,7 @@ import (
 // ADAMIC_UPDATE_LEAVES=1 writes them from the SDK.
 func TestLeafTableIsTheSDKs(test *testing.T) {
 	test.Parallel()
-	output, fromSdkError := generate.FromSDK(
+	output, fromSdkError := generate.FromSdk(
 		context.Background(),
 		"macosx",
 		"macos",

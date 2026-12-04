@@ -83,7 +83,7 @@ func (lowering *lowering) processValue(node *ast.Node) (ir.Expression, bool, err
 	if value, known, nodeStdoutWriteError := lowering.nodeStdoutWrite(unwrapped); known {
 		return value, known, nodeStdoutWriteError
 	}
-	if value, known, nodeStdoutIsTtyReadError := lowering.nodeStdoutIsTTYRead(unwrapped); known {
+	if value, known, nodeStdoutIsTtyReadError := lowering.nodeStdoutIsTtyRead(unwrapped); known {
 		return value, known, nodeStdoutIsTtyReadError
 	}
 	if value, known, nodePlatformReadError := lowering.nodePlatformRead(unwrapped); known {

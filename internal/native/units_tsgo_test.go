@@ -66,12 +66,12 @@ func splitTsGoSource(test *testing.T) string {
 		if loadError != nil {
 			return loadError
 		}
-		program.EnableTSGo()
+		program.EnableTsGo()
 		lowered, lowerError := lower.Lower(context.Background(), program)
 		if lowerError != nil {
 			return lowerError
 		}
-		source, tsGoCError := TSGoC(lowered)
+		source, tsGoCError := TsGoC(lowered)
 		if tsGoCError != nil {
 			return tsGoCError
 		}

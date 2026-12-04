@@ -250,7 +250,7 @@ func statementDisagreement(name string, result oracles.Run, want string, labels 
 func TestStatementsShardDisagreement(test *testing.T) {
 	test.Parallel()
 	const count = 256
-	const plantedID = 17
+	const plantedId = 17
 	partition, statementPartitionError := oracles.StatementPartition(statementProofKeys(count))
 	if statementPartitionError != nil {
 		test.Fatal(statementPartitionError)
@@ -258,7 +258,7 @@ func TestStatementsShardDisagreement(test *testing.T) {
 	target := -1
 	for number, ids := range partition {
 		for _, id := range ids {
-			if id == plantedID {
+			if id == plantedId {
 				target = number
 			}
 		}
@@ -293,13 +293,13 @@ func TestStatementsShardDisagreement(test *testing.T) {
 			result.Stderr,
 		)
 	}
-	test.Logf("planted case %d caught by exactly %s", plantedID, name)
+	test.Logf("planted case %d caught by exactly %s", plantedId, name)
 }
 
 func statementRunShardProof(test *testing.T, number int) {
 	test.Helper()
 	const count = 256
-	const plantedID = 17
+	const plantedId = 17
 	partition, statementPartitionError := oracles.StatementPartition(statementProofKeys(count))
 	if statementPartitionError != nil {
 		test.Fatal(statementPartitionError)
@@ -318,7 +318,7 @@ func statementRunShardProof(test *testing.T, number int) {
 		fmt.Fprintf(&input, ">const x=%d;\n", id)
 		fmt.Fprintf(&want, "ok\tconst x = %d;\\n\n", id)
 		labels = append(labels, fmt.Sprintf("planted case %d", id))
-		if id == plantedID {
+		if id == plantedId {
 			local = position
 		}
 	}

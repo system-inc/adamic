@@ -226,7 +226,7 @@ func installedLayoutNode(
 	packing installedLayoutPacking,
 ) (run, string) {
 	test.Helper()
-	api := filepath.Join(programNodeAPI(test), "lib/typescript.js")
+	api := filepath.Join(programNodeApi(test), "lib/typescript.js")
 	root, entry, modules := installedLayoutModules(test, fixture)
 	library := layInstalledTypeScript(test, test.TempDir())
 	tsc := filepath.Join(library, "_tsc.js")
@@ -265,7 +265,7 @@ func installedLayoutLowered(test *testing.T, fixture string) *ir.Program {
 	program, lowerWithOptionsError := lower.LowerWithOptions(
 		context.Background(),
 		loaded,
-		lower.Options{ModuleFormat: lower.ModuleFormatCommonJSBundle},
+		lower.Options{ModuleFormat: lower.ModuleFormatCommonJsBundle},
 	)
 	if lowerWithOptionsError != nil {
 		test.Fatal(lowerWithOptionsError)
@@ -540,7 +540,7 @@ func TestInstalledLayoutPathDivergences(test *testing.T) {
 	test.Parallel()
 	ruled := 0
 	for _, entry := range ruledBackendDivergences {
-		if entry.format != lower.ModuleFormatCommonJSBundle {
+		if entry.format != lower.ModuleFormatCommonJsBundle {
 			continue
 		}
 		ruled++

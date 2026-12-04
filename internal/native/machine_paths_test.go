@@ -43,7 +43,7 @@ func TestNativeCachesWriteNothingUnderHome(test *testing.T) {
 		); buildError != nil {
 			test.Fatal(buildError)
 		}
-		if _, splitTsGoRuntimeError := splitTSGoRuntime(
+		if _, splitTsGoRuntimeError := splitTsGoRuntime(
 			splitProbe,
 			native_runtime.Options{},
 		); splitTsGoRuntimeError != nil {

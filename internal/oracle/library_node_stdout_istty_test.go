@@ -18,7 +18,7 @@ import (
 
 // Regular destinations always run. Only the terminal overlay requires a host
 // with script(1) and /dev/ptmx; setup.sh does not promise either to Loom runners.
-func stdoutIsTTYAgreement(test *testing.T, transport string) {
+func stdoutIsTtyAgreement(test *testing.T, transport string) {
 	test.Helper()
 	path, binary, js := sanitized(test, "internal/oracle/testdata/host_stdout/istty.a")
 	loader, loaderPathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
@@ -65,7 +65,7 @@ func stdoutIsTTYAgreement(test *testing.T, transport string) {
 	test.Logf("%s: comparing %d backends (WASI overlay %t)", transport, len(variants), overlay)
 	var truth run
 	for index, variant := range variants {
-		got := stdoutIsTTYRun(test, transport, variant.name, variant.arguments...)
+		got := stdoutIsTtyRun(test, transport, variant.name, variant.arguments...)
 		if index == 0 {
 			truth = got
 			expected := "undefined false true\n"
@@ -82,7 +82,7 @@ func stdoutIsTTYAgreement(test *testing.T, transport string) {
 	}
 }
 
-func stdoutIsTTYRun(test *testing.T, transport, name string, arguments ...string) run {
+func stdoutIsTtyRun(test *testing.T, transport, name string, arguments ...string) run {
 	test.Helper()
 	if transport == "pty" {
 		quote := func(text string) string { return "'" + strings.ReplaceAll(text, "'", "'\"'\"'") + "'" }
@@ -154,15 +154,15 @@ func stdoutIsTTYRun(test *testing.T, transport, name string, arguments ...string
 
 func TestStdoutIsTTYMatchesNodeOnPipe(test *testing.T) {
 	test.Parallel()
-	stdoutTTYColumns(test, "pipe")
+	stdoutTtyColumns(test, "pipe")
 }
 func TestStdoutIsTTYMatchesNodeOnFile(test *testing.T) {
 	test.Parallel()
-	stdoutTTYColumns(test, "file")
+	stdoutTtyColumns(test, "file")
 }
 func TestStdoutIsTTYMatchesNodeOnNull(test *testing.T) {
 	test.Parallel()
-	stdoutTTYColumns(test, "null")
+	stdoutTtyColumns(test, "null")
 }
 func TestStdoutIsTTYMatchesNodeOnPty(test *testing.T) {
 	test.Parallel()
@@ -171,7 +171,7 @@ func TestStdoutIsTTYMatchesNodeOnPty(test *testing.T) {
 			"set ADAMIC_ORACLE_STDOUT_PTY=1 to run the stdout isTTY pty oracle (Platforms runs this lane by hand)",
 		)
 	}
-	stdoutIsTTYAgreement(test, "pty")
+	stdoutIsTtyAgreement(test, "pty")
 	stdoutColumnsAgreement(test, "pty")
 	stdoutColumnsLifecycle(test)
 }

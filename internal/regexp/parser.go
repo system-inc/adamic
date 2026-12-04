@@ -53,8 +53,8 @@ func parsePattern(pattern, flags string, nativeBounds bool) (*Pattern, error) {
 	return &Pattern{Flags: parsedFlags, Body: body}, nil
 }
 
-// ParseUTF16 preserves JavaScript pattern strings, including lone surrogates.
-func ParseUTF16(pattern []uint16, flags string) (*Pattern, error) {
+// ParseUtf16 preserves JavaScript pattern strings, including lone surrogates.
+func ParseUtf16(pattern []uint16, flags string) (*Pattern, error) {
 	return Parse(patternFromUtf16(pattern), flags)
 }
 func patternFromUtf16(pattern []uint16) string {

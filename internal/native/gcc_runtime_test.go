@@ -130,7 +130,7 @@ func gccRuntimeProduct(test *testing.T, name, mutant string) string {
 	})
 }
 
-func checkGCCRuntimeUnit(test *testing.T, name string) {
+func checkGccRuntimeUnit(test *testing.T, name string) {
 	test.Helper()
 	directory := gccRuntimeUnit(test, name)
 	diagnostics, readError := os.ReadFile(filepath.Join(directory, "diagnostics"))

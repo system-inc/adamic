@@ -84,7 +84,7 @@ func selfCompare(test *testing.T, name string) {
 	counted.stderr = countsLine.ReplaceAll(counted.stderr, nil)
 	compare("counted", counted)
 	if wasitest.Leg(test, "ADAMIC_ORACLE_WASI", name+".a on wasm32-wasi") {
-		compare("wasm32-wasi", onWASI(test, native.C(program)))
+		compare("wasm32-wasi", onWasi(test, native.C(program)))
 	}
 }
 

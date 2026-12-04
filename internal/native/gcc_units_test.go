@@ -96,10 +96,10 @@ var gccRuntimeUnits = []string{
 }
 
 func TestProduct_GCCRuntimeAdamic(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "adamic.c") }
-func TestGCCRuntimeAdamic(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "adamic.c") }
+func TestGCCRuntimeAdamic(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "adamic.c") }
 
 func TestProduct_GCCRuntimeArray(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "array.c") }
-func TestGCCRuntimeArray(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "array.c") }
+func TestGCCRuntimeArray(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "array.c") }
 
 func TestProduct_GCCRuntimeArrayFrom(test *testing.T) {
 	test.Parallel()
@@ -107,20 +107,20 @@ func TestProduct_GCCRuntimeArrayFrom(test *testing.T) {
 }
 func TestGCCRuntimeArrayFrom(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "array_from.c")
+	checkGccRuntimeUnit(test, "array_from.c")
 }
 
 func TestProduct_GCCRuntimeAsync(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "async.c") }
-func TestGCCRuntimeAsync(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "async.c") }
+func TestGCCRuntimeAsync(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "async.c") }
 
 func TestProduct_GCCRuntimeBitwise(test *testing.T) {
 	test.Parallel()
 	gccRuntimeUnit(test, "bitwise.c")
 }
-func TestGCCRuntimeBitwise(test *testing.T) { test.Parallel(); checkGCCRuntimeUnit(test, "bitwise.c") }
+func TestGCCRuntimeBitwise(test *testing.T) { test.Parallel(); checkGccRuntimeUnit(test, "bitwise.c") }
 
 func TestProduct_GCCRuntimeCase(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "case.c") }
-func TestGCCRuntimeCase(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "case.c") }
+func TestGCCRuntimeCase(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "case.c") }
 
 func TestProduct_GCCRuntimeCensusSmall(test *testing.T) {
 	test.Parallel()
@@ -128,7 +128,7 @@ func TestProduct_GCCRuntimeCensusSmall(test *testing.T) {
 }
 func TestGCCRuntimeCensusSmall(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "census_small.c")
+	checkGccRuntimeUnit(test, "census_small.c")
 }
 
 func TestProduct_GCCRuntimeClassFeatures(test *testing.T) {
@@ -137,7 +137,7 @@ func TestProduct_GCCRuntimeClassFeatures(test *testing.T) {
 }
 func TestGCCRuntimeClassFeatures(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "class_features.c")
+	checkGccRuntimeUnit(test, "class_features.c")
 }
 
 func TestProduct_GCCRuntimeClassInheritance(test *testing.T) {
@@ -146,7 +146,7 @@ func TestProduct_GCCRuntimeClassInheritance(test *testing.T) {
 }
 func TestGCCRuntimeClassInheritance(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "class_inheritance.c")
+	checkGccRuntimeUnit(test, "class_inheritance.c")
 }
 
 func TestProduct_GCCRuntimeClassStatic(test *testing.T) {
@@ -155,14 +155,14 @@ func TestProduct_GCCRuntimeClassStatic(test *testing.T) {
 }
 func TestGCCRuntimeClassStatic(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "class_static.c")
+	checkGccRuntimeUnit(test, "class_static.c")
 }
 
 func TestProduct_GCCRuntimeClosure(test *testing.T) {
 	test.Parallel()
 	gccRuntimeUnit(test, "closure.c")
 }
-func TestGCCRuntimeClosure(test *testing.T) { test.Parallel(); checkGCCRuntimeUnit(test, "closure.c") }
+func TestGCCRuntimeClosure(test *testing.T) { test.Parallel(); checkGccRuntimeUnit(test, "closure.c") }
 
 func TestProduct_GCCRuntimeConstruction(test *testing.T) {
 	test.Parallel()
@@ -170,11 +170,11 @@ func TestProduct_GCCRuntimeConstruction(test *testing.T) {
 }
 func TestGCCRuntimeConstruction(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "construction.c")
+	checkGccRuntimeUnit(test, "construction.c")
 }
 
 func TestProduct_GCCRuntimeCount(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "count.c") }
-func TestGCCRuntimeCount(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "count.c") }
+func TestGCCRuntimeCount(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "count.c") }
 
 func TestProduct_GCCRuntimeDirectory(test *testing.T) {
 	test.Parallel()
@@ -182,11 +182,11 @@ func TestProduct_GCCRuntimeDirectory(test *testing.T) {
 }
 func TestGCCRuntimeDirectory(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "directory.c")
+	checkGccRuntimeUnit(test, "directory.c")
 }
 
 func TestProduct_GCCRuntimeDtoa(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "dtoa.c") }
-func TestGCCRuntimeDtoa(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "dtoa.c") }
+func TestGCCRuntimeDtoa(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "dtoa.c") }
 
 func TestProduct_GCCRuntimeExceptions(test *testing.T) {
 	test.Parallel()
@@ -194,7 +194,7 @@ func TestProduct_GCCRuntimeExceptions(test *testing.T) {
 }
 func TestGCCRuntimeExceptions(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "exceptions.c")
+	checkGccRuntimeUnit(test, "exceptions.c")
 }
 
 func TestProduct_GCCRuntimeFromCodes(test *testing.T) {
@@ -203,7 +203,7 @@ func TestProduct_GCCRuntimeFromCodes(test *testing.T) {
 }
 func TestGCCRuntimeFromCodes(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "from_codes.c")
+	checkGccRuntimeUnit(test, "from_codes.c")
 }
 
 func TestProduct_GCCRuntimeGenerator(test *testing.T) {
@@ -212,7 +212,7 @@ func TestProduct_GCCRuntimeGenerator(test *testing.T) {
 }
 func TestGCCRuntimeGenerator(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "generator.c")
+	checkGccRuntimeUnit(test, "generator.c")
 }
 
 func TestProduct_GCCRuntimeGraphRegions(test *testing.T) {
@@ -221,11 +221,11 @@ func TestProduct_GCCRuntimeGraphRegions(test *testing.T) {
 }
 func TestGCCRuntimeGraphRegions(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "graph_regions.c")
+	checkGccRuntimeUnit(test, "graph_regions.c")
 }
 
 func TestProduct_GCCRuntimeHeap(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "heap.c") }
-func TestGCCRuntimeHeap(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "heap.c") }
+func TestGCCRuntimeHeap(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "heap.c") }
 
 func TestProduct_GCCRuntimeHostRuntime(test *testing.T) {
 	test.Parallel()
@@ -233,20 +233,20 @@ func TestProduct_GCCRuntimeHostRuntime(test *testing.T) {
 }
 func TestGCCRuntimeHostRuntime(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "host_runtime.c")
+	checkGccRuntimeUnit(test, "host_runtime.c")
 }
 
 func TestProduct_GCCRuntimeHypot(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "hypot.c") }
-func TestGCCRuntimeHypot(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "hypot.c") }
+func TestGCCRuntimeHypot(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "hypot.c") }
 
 func TestProduct_GCCRuntimeIeee754(test *testing.T) {
 	test.Parallel()
 	gccRuntimeUnit(test, "ieee754.c")
 }
-func TestGCCRuntimeIeee754(test *testing.T) { test.Parallel(); checkGCCRuntimeUnit(test, "ieee754.c") }
+func TestGCCRuntimeIeee754(test *testing.T) { test.Parallel(); checkGccRuntimeUnit(test, "ieee754.c") }
 
 func TestProduct_GCCRuntimeInput(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "input.c") }
-func TestGCCRuntimeInput(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "input.c") }
+func TestGCCRuntimeInput(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "input.c") }
 
 func TestProduct_GCCRuntimeJsonDecode(test *testing.T) {
 	test.Parallel()
@@ -254,7 +254,7 @@ func TestProduct_GCCRuntimeJsonDecode(test *testing.T) {
 }
 func TestGCCRuntimeJsonDecode(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "json_decode.c")
+	checkGccRuntimeUnit(test, "json_decode.c")
 }
 
 func TestProduct_GCCRuntimeJsonEncode(test *testing.T) {
@@ -263,7 +263,7 @@ func TestProduct_GCCRuntimeJsonEncode(test *testing.T) {
 }
 func TestGCCRuntimeJsonEncode(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "json_encode.c")
+	checkGccRuntimeUnit(test, "json_encode.c")
 }
 
 func TestProduct_GCCRuntimeJsonObjects(test *testing.T) {
@@ -272,7 +272,7 @@ func TestProduct_GCCRuntimeJsonObjects(test *testing.T) {
 }
 func TestGCCRuntimeJsonObjects(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "json_objects.c")
+	checkGccRuntimeUnit(test, "json_objects.c")
 }
 
 func TestProduct_GCCRuntimeJsonStringify(test *testing.T) {
@@ -281,7 +281,7 @@ func TestProduct_GCCRuntimeJsonStringify(test *testing.T) {
 }
 func TestGCCRuntimeJsonStringify(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "json_stringify.c")
+	checkGccRuntimeUnit(test, "json_stringify.c")
 }
 
 func TestProduct_GCCRuntimeLibraryArray(test *testing.T) {
@@ -290,7 +290,7 @@ func TestProduct_GCCRuntimeLibraryArray(test *testing.T) {
 }
 func TestGCCRuntimeLibraryArray(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "library_array.c")
+	checkGccRuntimeUnit(test, "library_array.c")
 }
 
 func TestProduct_GCCRuntimeLibraryIntl(test *testing.T) {
@@ -299,7 +299,7 @@ func TestProduct_GCCRuntimeLibraryIntl(test *testing.T) {
 }
 func TestGCCRuntimeLibraryIntl(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "library_intl.c")
+	checkGccRuntimeUnit(test, "library_intl.c")
 }
 
 func TestProduct_GCCRuntimeLibraryLanguage(test *testing.T) {
@@ -308,7 +308,7 @@ func TestProduct_GCCRuntimeLibraryLanguage(test *testing.T) {
 }
 func TestGCCRuntimeLibraryLanguage(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "library_language.c")
+	checkGccRuntimeUnit(test, "library_language.c")
 }
 
 func TestProduct_GCCRuntimeLibraryMathNumber(test *testing.T) {
@@ -317,7 +317,7 @@ func TestProduct_GCCRuntimeLibraryMathNumber(test *testing.T) {
 }
 func TestGCCRuntimeLibraryMathNumber(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "library_math_number.c")
+	checkGccRuntimeUnit(test, "library_math_number.c")
 }
 
 func TestProduct_GCCRuntimeLibraryObject(test *testing.T) {
@@ -326,23 +326,23 @@ func TestProduct_GCCRuntimeLibraryObject(test *testing.T) {
 }
 func TestGCCRuntimeLibraryObject(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "library_object.c")
+	checkGccRuntimeUnit(test, "library_object.c")
 }
 
 func TestProduct_GCCRuntimeMap(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "map.c") }
-func TestGCCRuntimeMap(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "map.c") }
+func TestGCCRuntimeMap(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "map.c") }
 
 func TestProduct_GCCRuntimeMapSet(test *testing.T) {
 	test.Parallel()
 	gccRuntimeUnit(test, "map_set.c")
 }
-func TestGCCRuntimeMapSet(test *testing.T) { test.Parallel(); checkGCCRuntimeUnit(test, "map_set.c") }
+func TestGCCRuntimeMapSet(test *testing.T) { test.Parallel(); checkGccRuntimeUnit(test, "map_set.c") }
 
 func TestProduct_GCCRuntimeMath(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "math.c") }
-func TestGCCRuntimeMath(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "math.c") }
+func TestGCCRuntimeMath(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "math.c") }
 
 func TestProduct_GCCRuntimeMaybe(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "maybe.c") }
-func TestGCCRuntimeMaybe(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "maybe.c") }
+func TestGCCRuntimeMaybe(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "maybe.c") }
 
 func TestProduct_GCCRuntimeNodeBuffer(test *testing.T) {
 	test.Parallel()
@@ -350,7 +350,7 @@ func TestProduct_GCCRuntimeNodeBuffer(test *testing.T) {
 }
 func TestGCCRuntimeNodeBuffer(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "node_buffer.c")
+	checkGccRuntimeUnit(test, "node_buffer.c")
 }
 
 func TestProduct_GCCRuntimeNodeCrypto(test *testing.T) {
@@ -359,7 +359,7 @@ func TestProduct_GCCRuntimeNodeCrypto(test *testing.T) {
 }
 func TestGCCRuntimeNodeCrypto(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "node_crypto.c")
+	checkGccRuntimeUnit(test, "node_crypto.c")
 }
 
 func TestProduct_GCCRuntimeNodeFsFile(test *testing.T) {
@@ -368,7 +368,7 @@ func TestProduct_GCCRuntimeNodeFsFile(test *testing.T) {
 }
 func TestGCCRuntimeNodeFsFile(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "node_fs_file.c")
+	checkGccRuntimeUnit(test, "node_fs_file.c")
 }
 
 func TestProduct_GCCRuntimeNodeHost(test *testing.T) {
@@ -377,7 +377,7 @@ func TestProduct_GCCRuntimeNodeHost(test *testing.T) {
 }
 func TestGCCRuntimeNodeHost(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "node_host.c")
+	checkGccRuntimeUnit(test, "node_host.c")
 }
 
 func TestProduct_GCCRuntimeNormalize(test *testing.T) {
@@ -386,14 +386,14 @@ func TestProduct_GCCRuntimeNormalize(test *testing.T) {
 }
 func TestGCCRuntimeNormalize(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "normalize.c")
+	checkGccRuntimeUnit(test, "normalize.c")
 }
 
 func TestProduct_GCCRuntimeNumber(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "number.c") }
-func TestGCCRuntimeNumber(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "number.c") }
+func TestGCCRuntimeNumber(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "number.c") }
 
 func TestProduct_GCCRuntimeObject(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "object.c") }
-func TestGCCRuntimeObject(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "object.c") }
+func TestGCCRuntimeObject(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "object.c") }
 
 func TestProduct_GCCRuntimeObjectSpread(test *testing.T) {
 	test.Parallel()
@@ -401,7 +401,7 @@ func TestProduct_GCCRuntimeObjectSpread(test *testing.T) {
 }
 func TestGCCRuntimeObjectSpread(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "object_spread.c")
+	checkGccRuntimeUnit(test, "object_spread.c")
 }
 
 func TestProduct_GCCRuntimeParallel(test *testing.T) {
@@ -410,11 +410,11 @@ func TestProduct_GCCRuntimeParallel(test *testing.T) {
 }
 func TestGCCRuntimeParallel(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "parallel.c")
+	checkGccRuntimeUnit(test, "parallel.c")
 }
 
 func TestProduct_GCCRuntimeParse(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "parse.c") }
-func TestGCCRuntimeParse(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "parse.c") }
+func TestGCCRuntimeParse(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "parse.c") }
 
 func TestProduct_GCCRuntimeProgramRegion(test *testing.T) {
 	test.Parallel()
@@ -422,17 +422,17 @@ func TestProduct_GCCRuntimeProgramRegion(test *testing.T) {
 }
 func TestGCCRuntimeProgramRegion(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "program_region.c")
+	checkGccRuntimeUnit(test, "program_region.c")
 }
 
 func TestProduct_GCCRuntimeRadix(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "radix.c") }
-func TestGCCRuntimeRadix(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "radix.c") }
+func TestGCCRuntimeRadix(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "radix.c") }
 
 func TestProduct_GCCRuntimeRecord(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "record.c") }
-func TestGCCRuntimeRecord(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "record.c") }
+func TestGCCRuntimeRecord(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "record.c") }
 
 func TestProduct_GCCRuntimeRegexp(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "regexp.c") }
-func TestGCCRuntimeRegexp(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "regexp.c") }
+func TestGCCRuntimeRegexp(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "regexp.c") }
 
 func TestProduct_GCCRuntimeRegexpCompileBytecode(test *testing.T) {
 	test.Parallel()
@@ -440,7 +440,7 @@ func TestProduct_GCCRuntimeRegexpCompileBytecode(test *testing.T) {
 }
 func TestGCCRuntimeRegexpCompileBytecode(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "regexp_compile_bytecode.c")
+	checkGccRuntimeUnit(test, "regexp_compile_bytecode.c")
 }
 
 func TestProduct_GCCRuntimeRegexpCompileOwnership(test *testing.T) {
@@ -449,7 +449,7 @@ func TestProduct_GCCRuntimeRegexpCompileOwnership(test *testing.T) {
 }
 func TestGCCRuntimeRegexpCompileOwnership(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "regexp_compile_ownership.c")
+	checkGccRuntimeUnit(test, "regexp_compile_ownership.c")
 }
 
 func TestProduct_GCCRuntimeRegexpCompileParser(test *testing.T) {
@@ -458,7 +458,7 @@ func TestProduct_GCCRuntimeRegexpCompileParser(test *testing.T) {
 }
 func TestGCCRuntimeRegexpCompileParser(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "regexp_compile_parser.c")
+	checkGccRuntimeUnit(test, "regexp_compile_parser.c")
 }
 
 func TestProduct_GCCRuntimeRegexpCompileProperties(test *testing.T) {
@@ -467,7 +467,7 @@ func TestProduct_GCCRuntimeRegexpCompileProperties(test *testing.T) {
 }
 func TestGCCRuntimeRegexpCompileProperties(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "regexp_compile_properties.c")
+	checkGccRuntimeUnit(test, "regexp_compile_properties.c")
 }
 
 func TestProduct_GCCRuntimeRegexpCompileRuntime(test *testing.T) {
@@ -476,7 +476,7 @@ func TestProduct_GCCRuntimeRegexpCompileRuntime(test *testing.T) {
 }
 func TestGCCRuntimeRegexpCompileRuntime(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "regexp_compile_runtime.c")
+	checkGccRuntimeUnit(test, "regexp_compile_runtime.c")
 }
 
 func TestProduct_GCCRuntimeRegexpCompileSets(test *testing.T) {
@@ -485,7 +485,7 @@ func TestProduct_GCCRuntimeRegexpCompileSets(test *testing.T) {
 }
 func TestGCCRuntimeRegexpCompileSets(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "regexp_compile_sets.c")
+	checkGccRuntimeUnit(test, "regexp_compile_sets.c")
 }
 
 func TestProduct_GCCRuntimeRegexpCompileV8(test *testing.T) {
@@ -494,7 +494,7 @@ func TestProduct_GCCRuntimeRegexpCompileV8(test *testing.T) {
 }
 func TestGCCRuntimeRegexpCompileV8(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "regexp_compile_v8.c")
+	checkGccRuntimeUnit(test, "regexp_compile_v8.c")
 }
 
 func TestProduct_GCCRuntimeRegexpRegular(test *testing.T) {
@@ -503,7 +503,7 @@ func TestProduct_GCCRuntimeRegexpRegular(test *testing.T) {
 }
 func TestGCCRuntimeRegexpRegular(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "regexp_regular.c")
+	checkGccRuntimeUnit(test, "regexp_regular.c")
 }
 
 func TestProduct_GCCRuntimeRegexpReplace(test *testing.T) {
@@ -512,17 +512,17 @@ func TestProduct_GCCRuntimeRegexpReplace(test *testing.T) {
 }
 func TestGCCRuntimeRegexpReplace(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "regexp_replace.c")
+	checkGccRuntimeUnit(test, "regexp_replace.c")
 }
 
 func TestProduct_GCCRuntimeRegion(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "region.c") }
-func TestGCCRuntimeRegion(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "region.c") }
+func TestGCCRuntimeRegion(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "region.c") }
 
 func TestProduct_GCCRuntimeSet(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "set.c") }
-func TestGCCRuntimeSet(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "set.c") }
+func TestGCCRuntimeSet(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "set.c") }
 
 func TestProduct_GCCRuntimeShare(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "share.c") }
-func TestGCCRuntimeShare(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "share.c") }
+func TestGCCRuntimeShare(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "share.c") }
 
 func TestProduct_GCCRuntimeSlabQuarantine(test *testing.T) {
 	test.Parallel()
@@ -530,11 +530,11 @@ func TestProduct_GCCRuntimeSlabQuarantine(test *testing.T) {
 }
 func TestGCCRuntimeSlabQuarantine(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "slab_quarantine.c")
+	checkGccRuntimeUnit(test, "slab_quarantine.c")
 }
 
 func TestProduct_GCCRuntimeSort(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "sort.c") }
-func TestGCCRuntimeSort(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "sort.c") }
+func TestGCCRuntimeSort(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "sort.c") }
 
 func TestProduct_GCCRuntimeSortUndefined(test *testing.T) {
 	test.Parallel()
@@ -542,17 +542,17 @@ func TestProduct_GCCRuntimeSortUndefined(test *testing.T) {
 }
 func TestGCCRuntimeSortUndefined(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "sort_undefined.c")
+	checkGccRuntimeUnit(test, "sort_undefined.c")
 }
 
 func TestProduct_GCCRuntimeSpread(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "spread.c") }
-func TestGCCRuntimeSpread(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "spread.c") }
+func TestGCCRuntimeSpread(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "spread.c") }
 
 func TestProduct_GCCRuntimeStack(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "stack.c") }
-func TestGCCRuntimeStack(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "stack.c") }
+func TestGCCRuntimeStack(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "stack.c") }
 
 func TestProduct_GCCRuntimeString(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "string.c") }
-func TestGCCRuntimeString(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "string.c") }
+func TestGCCRuntimeString(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "string.c") }
 
 func TestProduct_GCCRuntimeStringAppend(test *testing.T) {
 	test.Parallel()
@@ -560,7 +560,7 @@ func TestProduct_GCCRuntimeStringAppend(test *testing.T) {
 }
 func TestGCCRuntimeStringAppend(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "string_append.c")
+	checkGccRuntimeUnit(test, "string_append.c")
 }
 
 func TestProduct_GCCRuntimeStringFrom(test *testing.T) {
@@ -569,7 +569,7 @@ func TestProduct_GCCRuntimeStringFrom(test *testing.T) {
 }
 func TestGCCRuntimeStringFrom(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "string_from.c")
+	checkGccRuntimeUnit(test, "string_from.c")
 }
 
 func TestProduct_GCCRuntimeStringIndex(test *testing.T) {
@@ -578,7 +578,7 @@ func TestProduct_GCCRuntimeStringIndex(test *testing.T) {
 }
 func TestGCCRuntimeStringIndex(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "string_index.c")
+	checkGccRuntimeUnit(test, "string_index.c")
 }
 
 func TestProduct_GCCRuntimeStringShare(test *testing.T) {
@@ -587,11 +587,11 @@ func TestProduct_GCCRuntimeStringShare(test *testing.T) {
 }
 func TestGCCRuntimeStringShare(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "string_share.c")
+	checkGccRuntimeUnit(test, "string_share.c")
 }
 
 func TestProduct_GCCRuntimeTsgo(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "tsgo.c") }
-func TestGCCRuntimeTsgo(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "tsgo.c") }
+func TestGCCRuntimeTsgo(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "tsgo.c") }
 
 func TestProduct_GCCRuntimeTypedArray(test *testing.T) {
 	test.Parallel()
@@ -599,7 +599,7 @@ func TestProduct_GCCRuntimeTypedArray(test *testing.T) {
 }
 func TestGCCRuntimeTypedArray(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "typed_array.c")
+	checkGccRuntimeUnit(test, "typed_array.c")
 }
 
 func TestProduct_GCCRuntimeTypedArraySort(test *testing.T) {
@@ -608,14 +608,14 @@ func TestProduct_GCCRuntimeTypedArraySort(test *testing.T) {
 }
 func TestGCCRuntimeTypedArraySort(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "typed_array_sort.c")
+	checkGccRuntimeUnit(test, "typed_array_sort.c")
 }
 
 func TestProduct_GCCRuntimeUnion(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "union.c") }
-func TestGCCRuntimeUnion(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "union.c") }
+func TestGCCRuntimeUnion(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "union.c") }
 
 func TestProduct_GCCRuntimeUtf8(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "utf8.c") }
-func TestGCCRuntimeUtf8(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "utf8.c") }
+func TestGCCRuntimeUtf8(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "utf8.c") }
 
 func TestProduct_GCCRuntimeViewUnionsMixed(test *testing.T) {
 	test.Parallel()
@@ -623,7 +623,7 @@ func TestProduct_GCCRuntimeViewUnionsMixed(test *testing.T) {
 }
 func TestGCCRuntimeViewUnionsMixed(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "view_unions_mixed.c")
+	checkGccRuntimeUnit(test, "view_unions_mixed.c")
 }
 
 func TestProduct_GCCRuntimeViewUnionsUntagged(test *testing.T) {
@@ -632,11 +632,11 @@ func TestProduct_GCCRuntimeViewUnionsUntagged(test *testing.T) {
 }
 func TestGCCRuntimeViewUnionsUntagged(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "view_unions_untagged.c")
+	checkGccRuntimeUnit(test, "view_unions_untagged.c")
 }
 
 func TestProduct_GCCRuntimeWeak(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "weak.c") }
-func TestGCCRuntimeWeak(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "weak.c") }
+func TestGCCRuntimeWeak(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "weak.c") }
 
 func TestProduct_GCCRuntimeWeakCollection(test *testing.T) {
 	test.Parallel()
@@ -644,7 +644,7 @@ func TestProduct_GCCRuntimeWeakCollection(test *testing.T) {
 }
 func TestGCCRuntimeWeakCollection(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "weak_collection.c")
+	checkGccRuntimeUnit(test, "weak_collection.c")
 }
 
 func TestProduct_GCCRuntimeNodeCwdWasi(test *testing.T) {
@@ -653,7 +653,7 @@ func TestProduct_GCCRuntimeNodeCwdWasi(test *testing.T) {
 }
 func TestGCCRuntimeNodeCwdWasi(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "node_cwd_wasi.c")
+	checkGccRuntimeUnit(test, "node_cwd_wasi.c")
 }
 
 func TestProduct_GCCRuntimeNodeFSDirectory(test *testing.T) {
@@ -662,7 +662,7 @@ func TestProduct_GCCRuntimeNodeFSDirectory(test *testing.T) {
 }
 func TestGCCRuntimeNodeFSDirectory(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "node_fs_directory.c")
+	checkGccRuntimeUnit(test, "node_fs_directory.c")
 }
 
 func TestProduct_GCCRuntimeNodePath(test *testing.T) {
@@ -671,7 +671,7 @@ func TestProduct_GCCRuntimeNodePath(test *testing.T) {
 }
 func TestGCCRuntimeNodePath(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "node_path.c")
+	checkGccRuntimeUnit(test, "node_path.c")
 }
 
 func TestProduct_GCCRuntimeNodeProcess(test *testing.T) {
@@ -680,20 +680,20 @@ func TestProduct_GCCRuntimeNodeProcess(test *testing.T) {
 }
 func TestGCCRuntimeNodeProcess(test *testing.T) {
 	test.Parallel()
-	checkGCCRuntimeUnit(test, "node_process.c")
+	checkGccRuntimeUnit(test, "node_process.c")
 }
 
 func TestProduct_GCCRuntimeProcess(test *testing.T) {
 	test.Parallel()
 	gccRuntimeUnit(test, "process.c")
 }
-func TestGCCRuntimeProcess(test *testing.T) { test.Parallel(); checkGCCRuntimeUnit(test, "process.c") }
+func TestGCCRuntimeProcess(test *testing.T) { test.Parallel(); checkGccRuntimeUnit(test, "process.c") }
 
 func TestProduct_GCCRuntimeDate(test *testing.T) { test.Parallel(); gccRuntimeUnit(test, "date.c") }
-func TestGCCRuntimeDate(test *testing.T)         { test.Parallel(); checkGCCRuntimeUnit(test, "date.c") }
+func TestGCCRuntimeDate(test *testing.T)         { test.Parallel(); checkGccRuntimeUnit(test, "date.c") }
 
 func TestProduct_GCCRuntimeForeign(test *testing.T) {
 	test.Parallel()
 	gccRuntimeUnit(test, "foreign.c")
 }
-func TestGCCRuntimeForeign(test *testing.T) { test.Parallel(); checkGCCRuntimeUnit(test, "foreign.c") }
+func TestGCCRuntimeForeign(test *testing.T) { test.Parallel(); checkGccRuntimeUnit(test, "foreign.c") }

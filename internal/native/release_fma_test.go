@@ -46,7 +46,7 @@ func TestReleaseFixtureKeepsArithmeticUnfused(test *testing.T) {
 	if writeError := os.WriteFile(source, []byte(generated), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	options := native_runtime.Options{Release: true, CPU: cpu}
+	options := native_runtime.Options{Release: true, Cpu: cpu}
 	binary := filepath.Join(directory, "good")
 	if buildError := Build(generated, binary, options); buildError != nil {
 		test.Fatal(buildError)

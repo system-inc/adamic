@@ -675,7 +675,7 @@ func processExitArgument(test *testing.T, shard int) {
 				if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 					test.Skip("set ADAMIC_ORACLE_WASI=1")
 				}
-				got = onWASI(test, native.C(program))
+				got = onWasi(test, native.C(program))
 			}
 			if difference := disagreement(truth, got); difference != "" {
 				test.Fatalf("%s: Node %d got %d", difference, truth.exitCode, got.exitCode)

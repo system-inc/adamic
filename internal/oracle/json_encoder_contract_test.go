@@ -59,7 +59,7 @@ func jsonEncoderContract(test *testing.T, backend int) {
 		if wasitest.Leg(test, "ADAMIC_ORACLE_WASI", "the JSON encoder contract on wasm32-wasi") {
 			test.Run("wasi", func(test *testing.T) {
 				test.Parallel()
-				if difference := disagreement(want, onWASI(test, code)); difference != "" {
+				if difference := disagreement(want, onWasi(test, code)); difference != "" {
 					test.Fatal(difference)
 				}
 			})
