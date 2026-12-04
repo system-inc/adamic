@@ -13,6 +13,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode"
 )
 
 const decodePrefixes = 92014
@@ -67,8 +68,8 @@ func TestSplitUnitCoverage(test *testing.T) {
 		file, prefix, helper, target string
 		units                        int
 	}{
-		{"decode_ascii_test.go", "TestDecodeASCIIUnit", "runDecodeASCIIUnit", "native", 45},
-		{"decode_ascii_test.go", "TestDecodeASCIIWASIUnit", "runDecodeASCIIUnit", "wasi", 45},
+		{"decode_ascii_test.go", "TestDecodeAsciiUnit", "runDecodeASCIIUnit", "native", 45},
+		{"decode_ascii_test.go", "TestDecodeAsciiwasiUnit", "runDecodeASCIIUnit", "wasi", 45},
 		{"normalize_test.go", "TestNormalizeMatchesNodePoints", "runNormalizeUnit", "", 17},
 	} {
 		file, parseFileError := parser.ParseFile(token.NewFileSet(), plan.file, nil, 0)
@@ -290,7 +291,7 @@ func TestRetainedTopLevelCoverage(test *testing.T) {
 	}{
 		{"regexp_test.go", "TestRegExpBytecodeRandomNodeShard", "runRegExpBytecodeRandomNodeShard", 40},
 		{"record_test.go", "TestRecordMutantsUnit", "runRecordMutantUnit", 6},
-		{"wasm_test.go", "TestWASIUnit", "runWASIUnit", 36},
+		{"wasm_test.go", "TestWasiUnit", "runWASIUnit", 36},
 	} {
 		file, parseFileError := parser.ParseFile(token.NewFileSet(), plan.file, nil, 0)
 		if parseFileError != nil {
@@ -367,7 +368,7 @@ func checkRangesTile(test *testing.T, format string, total int, rows map[string]
 }
 
 // checkNamedWrappers holds a table whose rows are each their own top-level test to those tests. The
-// row's name, not its place, picks its test: "BMP low halves" is prefix+"BMPLowHalves", whose body
+// row's name, not its place, picks its test: "BMP low halves" is prefix+"BmpLowHalves", whose body
 // is test.Parallel() and then helper(t, "BMP low halves"). Every function in file whose name starts
 // with prefix must be one of those, so a row without its test, a test for a row that isn't there,
 // or one that runs another row's case fails here, before anything is built.
@@ -382,6 +383,7 @@ func checkNamedWrappers[Row any](test *testing.T, file, prefix, helper string, r
 		for _, word := range strings.Fields(row) {
 			name += strings.ToUpper(word[:1]) + word[1:]
 		}
+		name = wordCasedTestName(name)
 		if earlier, ok := want[name]; ok {
 			test.Fatalf("rows %q and %q both name %s", earlier, row, name)
 		}
@@ -456,4 +458,36 @@ func checkNamedWrappers[Row any](test *testing.T, file, prefix, helper string, r
 			test.Errorf("row %q has no top-level test %s", row, name)
 		}
 	}
+}
+
+// wordCasedTestName is name with each run of capitals spelled as a word, as cohere's
+// consistency-no-uppercase-initialism spells the test it names: the run's first capital kept and the
+// rest lowered, except a last capital that opens the lower-case word after it. A row "BMP low halves"
+// names TestBmpLowHalves and a row "0 to FFFF" names Test0ToFfff, so the name a row derives is the
+// one the house's lint lets its test be declared under.
+func wordCasedTestName(name string) string {
+	runes := []rune(name)
+	start := 0
+	for start < len(runes) {
+		if !unicode.IsUpper(runes[start]) {
+			start++
+			continue
+		}
+		end := start
+		for end < len(runes) && unicode.IsUpper(runes[end]) {
+			end++
+		}
+		lowered := end
+		// A run followed by a lone s ending its word is a plural initialism, IDs, and lowers whole, as
+		// cohere's rule reads it.
+		isPlural := end < len(runes) && runes[end] == 's' && (end+1 == len(runes) || !unicode.IsLower(runes[end+1]))
+		if end < len(runes) && unicode.IsLower(runes[end]) && !isPlural {
+			lowered = end - 1
+		}
+		for index := start + 1; index < lowered; index++ {
+			runes[index] = unicode.ToLower(runes[index])
+		}
+		start = end
+	}
+	return string(runes)
 }
