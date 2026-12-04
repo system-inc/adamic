@@ -179,8 +179,8 @@ func runVolumeConfigGuardShard(test *testing.T, shard int) {
 		}
 	}()
 	harness := &volumeGuardHarness{
-		harness:     &harness{t: test, repository: repository, directory: test.TempDir()},
-		unitContext: unitContext,
+		harness:         &harness{t: test, repository: repository, directory: test.TempDir()},
+		deadlineContext: unitContext,
 	}
 	if shard == 0 {
 		source := harness.write("this.ts", "function f(){const x=this.m;const y:number=this;return x;} export {};\n")

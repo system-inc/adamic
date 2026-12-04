@@ -253,7 +253,7 @@ func PinnedCorpusProduct(test testing.TB) (tracked, provisioned []ComparisonCase
 	pinnedCorpusRead.once.Do(func() {
 		inputs, inputsError := PinnedCorpusInputs()
 		if inputsError != nil {
-			pinnedCorpusRead.inputsError = fmt.Errorf("json pinned corpus inputs: %w", inputsError)
+			pinnedCorpusRead.readError = fmt.Errorf("json pinned corpus inputs: %w", inputsError)
 			return
 		}
 		directory, productError := buildcache.Get(
@@ -267,7 +267,7 @@ func PinnedCorpusProduct(test testing.TB) (tracked, provisioned []ComparisonCase
 			pinnedCorpusRead.provisioned, productError = ReadCorpusRecords(filepath.Join(directory, "provisioned"))
 		}
 		if productError != nil {
-			pinnedCorpusRead.productError = fmt.Errorf("json pinned corpus product: %w", productError)
+			pinnedCorpusRead.readError = fmt.Errorf("json pinned corpus product: %w", productError)
 		}
 	})
 	if pinnedCorpusRead.readError != nil {
