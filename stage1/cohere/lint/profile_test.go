@@ -186,8 +186,8 @@ func TestProfileCompilation_000(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	if !strings.HasPrefix(string(counters), "adamic: counts: allocations ") {
-		test.Fatalf("unexpected counted stderr: %s", counters)
+	if countedError := countedStderrError(counters); countedError != nil {
+		test.Fatal(countedError)
 	}
 	test.Logf("counted instrumentation: %s", counters)
 	if diff := difference(got, want); diff != "" {
