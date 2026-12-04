@@ -132,12 +132,18 @@ func (source inlineSource) buildNode(dir string) error {
 	if absolutePathError != nil {
 		return absolutePathError
 	}
-	command, ctx, cancel := inlineCommand("node", "--disable-warning=ExperimentalWarning", script, string(source), dir)
+	command, commandContext, cancel := inlineCommand(
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		script,
+		string(source),
+		dir,
+	)
 	defer cancel()
 	// Read through childguard.Capture for execute's reason: a WaitDelay could fail a build that had finished. The
 	// build script prints nothing unless it fails, so only childguard's 30-minute first-output window could have
 	// fired, and the 600 s Loom gives a product unit ends a hung build sooner.
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	if captureError != nil {
 		return fmt.Errorf("%w: %s%s", captureError, stdout, stderr)
 	}

@@ -38,9 +38,9 @@ type run struct {
 // context with it, for childguard.Capture to end the reads by.
 func bounded(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
 	test.Helper()
-	command, ctx, cancel := inlineCommand(name, arguments...)
+	command, commandContext, cancel := inlineCommand(name, arguments...)
 	test.Cleanup(cancel)
-	return command, ctx
+	return command, commandContext
 }
 
 // execute reads a run's output through childguard.Capture, to its end with no timer deciding when: exec's own copying
@@ -50,11 +50,11 @@ func bounded(test *testing.T, name string, arguments ...string) (*exec.Cmd, cont
 // silence, thirty before the first byte) are longer than the 90 s Loom gives a test unit, which ends a hung run sooner.
 func execute(test *testing.T, environment []string, name string, arguments ...string) run {
 	test.Helper()
-	command, ctx := bounded(test, name, arguments...)
+	command, commandContext := bounded(test, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)
