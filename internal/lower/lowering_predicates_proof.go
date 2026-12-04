@@ -217,12 +217,15 @@ func predicatePrimitiveTarget(subjectType *checker.Type) bool {
 		return true
 	}
 	// Literal refinements need value partitions, not just typeof partitions.
-	return subjectType.Flags()&(checker.TypeFlagsString|checker.TypeFlagsNumber|checker.TypeFlagsBoolean|checker.TypeFlagsUndefined) != 0 &&
-		subjectType.Flags()&(checker.TypeFlagsLiteral|checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter) == 0
+	return subjectType.Flags()&(checker.TypeFlagsString|checker.TypeFlagsNumber|checker.TypeFlagsBoolean|
+		checker.TypeFlagsUndefined) != 0 &&
+		subjectType.Flags()&(checker.TypeFlagsLiteral|checker.TypeFlagsAny|checker.TypeFlagsUnknown|
+			checker.TypeFlagsTypeParameter) == 0
 }
 
 func predicateLiteral(subjectType *checker.Type) (string, bool) {
-	if subjectType.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) == 0 {
+	if subjectType.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|
+		checker.TypeFlagsBooleanLiteral) == 0 {
 		return "", false
 	}
 	return fmt.Sprintf("%T:%v", subjectType.AsLiteralType().Value(), subjectType.AsLiteralType().Value()), true
@@ -1140,9 +1143,11 @@ func (lowering *lowering) predicateConditionDirection(node, call *ast.Node, trut
 				true,
 				depth+1,
 			) | lowering.predicateConditionDirection(binary.Right, call, false, depth+1)
-		case ast.KindEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken, ast.KindQuestionQuestionEqualsToken, ast.KindCommaToken:
+		case ast.KindEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken,
+			ast.KindQuestionQuestionEqualsToken, ast.KindCommaToken:
 			return lowering.predicateConditionDirection(binary.Right, call, truth, depth+1)
-		case ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken, ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
+		case ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken, ast.KindEqualsEqualsEqualsToken,
+			ast.KindExclamationEqualsEqualsToken:
 			// As the checker's narrowTypeByBooleanComparison: compared with a boolean literal, either
 			// way round, the other operand narrows as itself or its negation.
 			operand, literal := binary.Left, ast.SkipParentheses(binary.Right)

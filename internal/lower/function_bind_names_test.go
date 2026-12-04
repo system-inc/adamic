@@ -387,13 +387,16 @@ const originalRead = host.read;
 	bind := "const bound = host.f.bind(otherReceiver); console.log(String(bound(1)));\n"
 	for _, probe := range []struct{ name, source, words string }{
 		{"class property arrow", boundNamePrelude +
-			"class C { f: Unary = (x: number, y: number = 1): number => x + y; }\nconst c = new C(); console.log(String(c.f(1)));\n" +
+			"class C { f: Unary = (x: number, y: number = 1): number => x + y; }\n" +
+			"const c = new C(); console.log(String(c.f(1)));\n" +
 			bind, boundNameCount},
 		{"defineProperty alias", boundNamePrelude +
-			"const define = Object.defineProperty;\nfunction put(key: string): void { define(host, key, { value: held }); } put('f');\n" +
+			"const define = Object.defineProperty;\nfunction put(key: string): void { define(host, key, { value: " +
+			"held }); } put('f');\n" +
 			bind, "refuses Object.defineProperty"},
 		{"Object alias", boundNamePrelude +
-			"const O = Object;\nfunction put(key: string): void { O.defineProperty(host, key, { value: held }); } put('f');\n" +
+			"const O = Object;\nfunction put(key: string): void { O.defineProperty(host, key, { value: " +
+			"held }); } put('f');\n" +
 			bind, "inherited library member defineProperty"},
 		{"Reflect alias", boundNamePrelude +
 			"const R = Reflect;\nfunction put(key: string): void { R.set(host, key, held); } put('f');\n" +

@@ -408,7 +408,9 @@ func (lowering *lowering) nullableObjectCallbackStorageMatches(from, to *checker
 				for _, part := range concrete.Types() {
 					visit(part)
 				}
-			} else if concrete.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid|checker.TypeFlagsNever) == 0 {
+			} else if concrete.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|
+				checker.TypeFlagsBooleanLike|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid|
+				checker.TypeFlagsNever) == 0 {
 				held = append(held, concrete)
 			}
 		}

@@ -14,8 +14,8 @@ import (
 // A lowering collects every assigned symbol of the program once, and assignedSymbol answers as a fresh lowering does:
 // two files in one program, a name assigned and a name only read in each, every name asked in order and then reversed
 // (#pv935yw). Mutants: the walk reading the first file alone (the second file's assignment is missed), a kept answer
-// read as false, or every name answered alike, each go red here and only here. TestPredicateCallbackContracts/reassigned
-// holds the refusal itself, in one file, so none of the three reaches it.
+// read as false, or every name answered alike, each go red here and only here.
+// TestPredicateCallbackContracts/reassigned holds the refusal itself, in one file, so none of the three reaches it.
 func TestAssignedSymbolAnswersAsAFreshLowering(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()

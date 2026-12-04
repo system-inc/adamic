@@ -158,7 +158,8 @@ func (lowering *lowering) declaredKeyWrite(node *ast.Node) error {
 						Where: lowering.program.Where(
 							node,
 						),
-						What: "a write into a record with declared properties through a key that is not one literal, of a value a declared property it can land under cannot take (" +
+						What: "a write into a record with declared properties through a key that is not one literal, " +
+							"of a value a declared property it can land under cannot take (" +
 							lowering.checker.TypeToString(stored) +
 							" written into " +
 							lowering.checker.TypeToString(member) +
@@ -176,7 +177,8 @@ func (lowering *lowering) declaredKeyWrite(node *ast.Node) error {
 					if property := lowering.writtenWholly(member, stored, names); property != nil {
 						return lowering.notYet(
 							node,
-							"a write into a record with declared properties through a key that is not one literal, of no one expression's value, whose type isn't declared property "+
+							"a write into a record with declared properties through a key that is not one literal, "+
+								"of no one expression's value, whose type isn't declared property "+
 								property.Name+
 								"'s type itself",
 						)
@@ -210,7 +212,8 @@ func (lowering *lowering) writtenNames(key *ast.Node) (map[string]bool, bool) {
 		return nil, true
 	}
 	proven := lowering.checker.GetTypeAtLocation(unwrapped)
-	if proven.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsUniqueESSymbol) != 0 {
+	if proven.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|
+		checker.TypeFlagsUniqueESSymbol) != 0 {
 		return nil, true
 	}
 	if folded, known := constantStringKey(unwrapped); known {
@@ -296,7 +299,8 @@ func (lowering *lowering) writtenValue(target *ast.Node) (*ast.Node, *checker.Ty
 		parent.AsBinaryExpression().Left == outer &&
 		ast.IsAssignmentOperator(parent.AsBinaryExpression().OperatorToken.Kind):
 		switch parent.AsBinaryExpression().OperatorToken.Kind {
-		case ast.KindEqualsToken, ast.KindQuestionQuestionEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken:
+		case ast.KindEqualsToken, ast.KindQuestionQuestionEqualsToken, ast.KindBarBarEqualsToken,
+			ast.KindAmpersandAmpersandEqualsToken:
 			return parent.AsBinaryExpression().Right, lowering.checker.GetTypeAtLocation(
 				parent.AsBinaryExpression().Right,
 			)
@@ -413,7 +417,8 @@ func (lowering *lowering) declaredKeyBinding(binding typeArgumentBinding) error 
 			Where: lowering.program.Where(
 				binding.site,
 			),
-			What: "a dictionary bound as a type argument whose constraint reads it through a declared property narrower than its values (" +
+			What: "a dictionary bound as a type argument whose constraint reads it through a declared property " +
+				"narrower than its values (" +
 				bound +
 				": " +
 				found.declaredKey +
@@ -429,7 +434,8 @@ func (lowering *lowering) declaredKeyBinding(binding typeArgumentBinding) error 
 		Where: lowering.program.Where(
 			binding.site,
 		),
-		What: "a type argument with declared properties bound to a type parameter constrained to a wider index signature, which can write under a declared property what it does not hold (" +
+		What: "a type argument with declared properties bound to a type parameter constrained to a wider index " +
+			"signature, which can write under a declared property what it does not hold (" +
 			bound +
 			": " +
 			found.declaredKey +
@@ -471,7 +477,8 @@ func (lowering *lowering) declaredKeyRefusal(node *ast.Node, own, contextual *ch
 		Where: lowering.program.Where(
 			node,
 		),
-		What: "a value with declared properties seen through a wider index signature, which can write under a declared property what it does not hold (" +
+		What: "a value with declared properties seen through a wider index signature, which can write under a " +
+			"declared property what it does not hold (" +
 			lowering.checker.TypeToString(shown) +
 			" seen as " +
 			lowering.checker.TypeToString(contextual) +

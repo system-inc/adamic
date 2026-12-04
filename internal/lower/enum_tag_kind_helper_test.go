@@ -70,7 +70,8 @@ func TestKindHelperShapesAgreeWithNode(test *testing.T) {
 			if !errors.As(lowerSourceAsError, &refused) {
 				test.Fatalf(".a helper verifier: %v", lowerSourceAsError)
 			}
-			if refused.What != "a type predicate whose return is not proven (return expression is not a trusted check on n)" {
+			if refused.What != "a type predicate whose return is not proven (return expression is not "+
+				"a trusted check on n)" {
 				test.Fatalf(".a verifier changed: %s", refused.What)
 			}
 		})

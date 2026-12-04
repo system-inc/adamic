@@ -428,7 +428,8 @@ func TestAMutableLocationSeenWiderIsRefused(test *testing.T) {
 		{"an array seen as a wider array", `const dogs: Dog[] = [{ name: 'Rex', bark: 'woof' }];
 const animals: Animal[] = dogs;
 animals.push({ name: 'Tom' });
-`, "main.a:12:27: Adamic 0.1 refuses a value of type Dog[] seen as Animal[], which can write Animal where Dog is read; make the wider type readonly"},
+`, "main.a:12:27: Adamic 0.1 refuses a value of type Dog[] seen as Animal[], which can write Animal where Dog is " +
+			"read; make the wider type readonly"},
 		{"a mutable field seen as a wider field", `interface Kennel {
 	pet: Dog;
 }
@@ -500,7 +501,8 @@ function mix<Pack extends Animal[], Narrow extends Pack>(narrow: Narrow): number
 	held.pack.push({ name: 'Tom' });
 	return held.pack.length;
 }
-`, "main.a:15:35: Adamic 0.1 refuses a value of type Narrow seen as Pack, a type parameter whose constraint Animal[] can be written"},
+`, "main.a:15:35: Adamic 0.1 refuses a value of type Narrow seen as Pack, a type parameter whose constraint " +
+			"Animal[] can be written"},
 		{
 			"a type parameter whose constraint is narrower, seen as the wider array",
 			`function widen<Pack extends Dog[]>(pack: Pack): Animal[] {
@@ -513,10 +515,12 @@ function mix<Pack extends Animal[], Narrow extends Pack>(narrow: Narrow): number
 	const animals: Animal[] & Tag = dogs;
 	return animals.push({ name: 'Tom' });
 }
-`, "main.a:12:34: Adamic 0.1 refuses a value of type Dog[] & Tag seen as Animal[] & Tag, which can write Animal where Dog is read"},
+`, "main.a:12:34: Adamic 0.1 refuses a value of type Dog[] & Tag seen as Animal[] & Tag, which can write " +
+			"Animal where Dog is read"},
 		{"an array of targets seen as an array of Weak", `const items: Animal[] = [{ name: 'Rex' }];
 const seen: Weak<Animal>[] = items;
-`, "main.a:12:30: Adamic 0.1 refuses a value of type Animal[] seen as Weak<Animal>[], which can write Weak<Animal> where Animal is read"},
+`, "main.a:12:30: Adamic 0.1 refuses a value of type Animal[] seen as Weak<Animal>[], which can write " +
+			"Weak<Animal> where Animal is read"},
 		{"an object seen with a mutable field weak in one view only", `interface Strong {
 	v: Animal;
 }
@@ -526,7 +530,8 @@ interface Weakly {
 const strong: Strong = { v: { name: 'Rex' } };
 const weakly: Weakly = strong;
 weakly.v = undefined;
-`, "main.a:18:24: Adamic 0.1 refuses a value of type Strong seen as Weakly, which can write Weak<Animal> where Animal is read"},
+`, "main.a:18:24: Adamic 0.1 refuses a value of type Strong seen as Weakly, which can write " +
+			"Weak<Animal> where Animal is read"},
 		{
 			"a readonly field turned back into a writable one",
 			`const kennel: { pet: Dog } = { pet: { name: 'Rex', bark: 'woof' } };
@@ -543,7 +548,8 @@ interface View {
 function open(view: View): Writable<View> {
 	return view;
 }
-`, "main.a:16:9: Adamic 0.1 refuses a value of type View seen as Writable<View>, whose readonly field pet becomes writable"},
+`, "main.a:16:9: Adamic 0.1 refuses a value of type View seen as Writable<View>, whose readonly " +
+			"field pet becomes writable"},
 		{
 			"a readonly array field turned writable",
 			`function open(view: { readonly pets: readonly Animal[] }): { pets: readonly Animal[] } {
@@ -561,7 +567,8 @@ interface Open {
 function open(held: readonly Held[]): readonly Open[] {
 	return held;
 }
-`, "main.a:18:9: Adamic 0.1 refuses a value of type readonly Held[] seen as readonly Open[], whose readonly field pet becomes writable"},
+`, "main.a:18:9: Adamic 0.1 refuses a value of type readonly Held[] seen as readonly Open[], whose readonly " +
+			"field pet becomes writable"},
 		{
 			"a readonly field of a primitive turned writable",
 			`function open(view: { readonly name: string }): { name: string } {
@@ -593,14 +600,16 @@ const animals = dogs as Animal[];
 `, "main.a:12:17: Adamic 0.1 refuses a value of type Dog[] seen as Animal[], which can write Animal where Dog is read"},
 		{"a union target", `const dogs: Dog[] = [{ name: 'Rex', bark: 'woof' }];
 const slot: Animal[] | string = dogs;
-`, "main.a:12:33: Adamic 0.1 refuses a value of type Dog[] seen as string | Animal[], which can write Animal where Dog is read"},
+`, "main.a:12:33: Adamic 0.1 refuses a value of type Dog[] seen as string | Animal[], which can write " +
+			"Animal where Dog is read"},
 		{"a union source", `interface Cat extends Animal {
 	readonly lives: number;
 }
 function pick(either: Dog[] | Cat[]): Animal[] {
 	return either;
 }
-`, "main.a:15:9: Adamic 0.1 refuses a value of type Cat[] | Dog[] seen as Animal[], which can write Animal where Cat is read"},
+`, "main.a:15:9: Adamic 0.1 refuses a value of type Cat[] | Dog[] seen as Animal[], which can write " +
+			"Animal where Cat is read"},
 		{"a conditional tsc reduced to the wider branch", `const dogs: Dog[] = [{ name: 'Rex', bark: 'woof' }];
 const animals: Animal[] = [{ name: 'Tom' }];
 const either = dogs.length > 0 ? dogs : animals;
@@ -627,10 +636,12 @@ const shelter: { list(): Animal[] } = source;
 }
 const dogHandler = { handle: (dog: Dog): void => console.log(dog.bark) };
 const handler: Handler = dogHandler;
-`, "main.a:15:26: Adamic 0.1 refuses a function taking Dog seen as one taking Animal (tsc relates a method's parameters both ways), so it can be handed what it can't take"},
+`, "main.a:15:26: Adamic 0.1 refuses a function taking Dog seen as one taking Animal (tsc relates a method's " +
+			"parameters both ways), so it can be handed what it can't take"},
 		{"a tuple's later element", `const pair: [Animal, Dog] = [{ name: 'Tom' }, { name: 'Rex', bark: 'woof' }];
 const list: Animal[] = pair;
-`, "main.a:12:24: Adamic 0.1 refuses a value of type [Animal, Dog] seen as Animal[], which can write Animal where Dog is read"},
+`, "main.a:12:24: Adamic 0.1 refuses a value of type [Animal, Dog] seen as Animal[], which can write " +
+			"Animal where Dog is read"},
 		{"a class target", `class Box<T> {
 	item: T;
 	constructor(item: T) {
@@ -639,7 +650,8 @@ const list: Animal[] = pair;
 }
 const dogBox = new Box<Dog>({ name: 'Rex', bark: 'woof' });
 const animalBox: Box<Animal> = dogBox;
-`, "main.a:18:32: Adamic 0.1 refuses a value of type Box<Dog> seen as Box<Animal>, which can write Animal where Dog is read"},
+`, "main.a:18:32: Adamic 0.1 refuses a value of type Box<Dog> seen as Box<Animal>, which can write " +
+			"Animal where Dog is read"},
 		{"a plain object seen as a class", `class Pen {
 	pet: Animal = { name: 'Tom' };
 }
@@ -660,7 +672,8 @@ const { pets }: { pets: Animal[] } = kennel;
 	const animals: Animal[] = dogs;
 	return animals.push({ name: 'Tom' });
 }
-`, "main.a:12:28: Adamic 0.1 refuses a value of type Dog[] & Tag seen as Animal[], which can write Animal where Dog is read"},
+`, "main.a:12:28: Adamic 0.1 refuses a value of type Dog[] & Tag seen as Animal[], which can write " +
+			"Animal where Dog is read"},
 		{"a destructuring assignment's element seen wider", `function pack(dogs: Dog[]): readonly [Dog[], number] {
 	return [dogs, dogs.length];
 }
@@ -720,7 +733,8 @@ let rest = { count: 0 };
 		{"a named object destructured whole into wider targets", `const point: { x: number } = { x: 3 };
 const slots: (string | number)[] = [];
 ({ x: slots[0] } = point);
-`, "main.a:13:20: Adamic 0.1 refuses a value of type { x: number; } seen as { x: string | number; }, which can write string | number where number is read"},
+`, "main.a:13:20: Adamic 0.1 refuses a value of type { x: number; } seen as { x: string | number; }, which can write " +
+			"string | number where number is read"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
@@ -787,7 +801,8 @@ class Version {
 }
 const parsed = new Version('1.2.3');
 const given = new Version(4, 5, ['rc']);
-console.log(` + "`${parsed.major}.${parsed.minor}-${parsed.prerelease.join('.')} ${given.major}.${given.minor}-${given.prerelease.join('.')}`" + `);
+console.log(` + "`${parsed.major}.${parsed.minor}-${parsed.prerelease.join('.')} " +
+				"${given.major}.${given.minor}-${given.prerelease.join('.')}`" + `);
 `,
 		},
 		{"an array seen as a readonly wider array", `const dogs: Dog[] = [{ name: 'Rex', bark: 'woof' }];

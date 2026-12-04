@@ -356,7 +356,8 @@ func representationReasonParameter(test *testing.T, source string) (*lowering, *
 	test.Cleanup(release)
 	probe := entry.Statements.Nodes[len(entry.Statements.Nodes)-1]
 	if probe.Kind == ast.KindVariableStatement {
-		probe = probe.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Initializer()
+		probe = probe.AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+			Declarations.Nodes[0].Initializer()
 	}
 	return &lowering{checker: checked, program: program, result: &ir.Program{}}, probe.Parameters()[0].Name()
 }

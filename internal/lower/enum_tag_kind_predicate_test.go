@@ -61,7 +61,8 @@ func TestKindPredicateCallIsItsComparison(test *testing.T) {
 			"console.log(show(a));\nconsole.log(show(b));\n", "a 1\nb x\n"},
 		{
 			"const arrow",
-			"const isA = (n: N): n is A => n.kind === K.A;\nfunction show(n: N): string { return isA(n) ? `a ${n.a}` : 'b'; }\n" +
+			"const isA = (n: N): n is A => n.kind === K.A;\n" +
+				"function show(n: N): string { return isA(n) ? `a ${n.a}` : 'b'; }\n" +
 				values +
 				"console.log(show(a));\nconsole.log(show(b));\n",
 			"a 1\nb\n",
@@ -127,7 +128,10 @@ type N = A | B;
 		{
 			"union-of-literals tag",
 			unionTag +
-				"function isA(n: N): n is A { return n.kind === K.A; }\nfunction viaCall(n: N): string { return isA(n) ? `a ${n.a}` : `other ${n.kind}`; }\nfunction viaComparison(n: N): string { return n.kind === K.A ? `a ${n.a}` : `other ${n.kind}`; }\n" +
+				"function isA(n: N): n is A { return n.kind === K.A; }\n" +
+				"function viaCall(n: N): string { return isA(n) ? `a ${n.a}` : `other ${n.kind}`; " +
+				"}\nfunction viaComparison(n: N): string { return n.kind === K.A ? `a ${n.a}` : " +
+				"`other ${n.kind}`; }\n" +
 				"const values: N[] = [{ kind: K.A, flag: F.X, a: 1 }, { kind: K.B, b: 'x' }, { kind: K.C, c: 'y' }];\nfor (const n of values) { console.log(viaCall(n) + ' ' + viaComparison(n)); }\n",
 			"",
 			"membership over an open tag domain",
@@ -183,7 +187,8 @@ func TestKindPredicateWalkRefusals(test *testing.T) {
 		},
 		// The comparison's own hazard, met by the predicate's call. wide is a B whose kind is chosen at run
 		// time, which keeps B open (closedKinds, enum_tag_closed_kind.go).
-		// wide kind call: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows' "TestKindPredicateWalkRefusals/wide_kind_call".
+		// wide kind call: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows'
+		// "TestKindPredicateWalkRefusals/wide_kind_call".
 		{
 			"shared value call",
 			"enum K { A = 1, Z = 5 }\nenum L { B = 1, W = 6 }\ninterface A { readonly kind: K.A; readonly a: number }\ninterface B { readonly kind: L.B; readonly b: string }\ntype N = A | B;\n",
@@ -434,7 +439,8 @@ func TestEnumTagRuntimeRefinementPosition(test *testing.T) {
 			_, lowerSourceAsError := lowerSourceAs(test, enumTagTypePositionTypes+read+wide, extension)
 			var refused *Refused
 			if !errors.As(lowerSourceAsError, &refused) || refused.What != kindPredicateRefusal ||
-				refused.Fix != "use a member-specific tag from a multi-member enum, a string enum, or a plain literal tag (adamic/enum-tag)" ||
+				refused.Fix != "use a member-specific tag from a multi-member enum, a string enum, or a plain "+
+					"literal tag (adamic/enum-tag)" ||
 				!strings.HasSuffix(refused.Where, "/main"+extension+":4:71") {
 				test.Fatalf("want exact open-enum tag refusal at main%s:4:71, got %v", extension, lowerSourceAsError)
 			}

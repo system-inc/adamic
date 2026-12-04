@@ -24,7 +24,8 @@ func kindAliasRunsFirst(alias, statement *ast.Node) bool {
 			return true
 		}
 		switch node.Kind {
-		case ast.KindBlock, ast.KindIfStatement, ast.KindSwitchStatement, ast.KindCaseBlock, ast.KindCaseClause, ast.KindDefaultClause, ast.KindLabeledStatement, ast.KindTryStatement, ast.KindCatchClause:
+		case ast.KindBlock, ast.KindIfStatement, ast.KindSwitchStatement, ast.KindCaseBlock, ast.KindCaseClause,
+			ast.KindDefaultClause, ast.KindLabeledStatement, ast.KindTryStatement, ast.KindCatchClause:
 		default:
 			return false
 		}

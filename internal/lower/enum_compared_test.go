@@ -47,7 +47,8 @@ func TestEnumComparedMemberStopsAreRefused(test *testing.T) {
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			want += "compare with this literal and return that constant, or widen the slot to the whole numeric enum or number (adamic/enum-literal)"
+			want += "compare with this literal and return that constant, or widen the slot to the whole numeric enum " +
+				"or number (adamic/enum-literal)"
 			if _, lowerSourceAsError := lowerSourceAs(
 				test,
 				string(source),

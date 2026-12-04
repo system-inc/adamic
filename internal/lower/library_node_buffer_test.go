@@ -414,25 +414,29 @@ func TestNodeBufferStaysApartFromUint8Array(test *testing.T) {
 		{
 			"readonly array",
 			"const buffers: readonly Buffer[] = [Buffer.from('a')];\nconst seen: readonly Uint8Array[] = buffers;\nconsole.log(`${seen.length}`);",
-			"3:37: stage 0 can't lower a value of type readonly Buffer<ArrayBufferLike>[] holding a host object seen as readonly Uint8Array<ArrayBufferLike>[], " +
+			"3:37: stage 0 can't lower a value of type readonly Buffer<ArrayBufferLike>[] holding a host object seen " +
+				"as readonly Uint8Array<ArrayBufferLike>[], " +
 				hostView,
 		},
 		{
 			"readonly field",
 			"const held: { readonly b: Buffer } = { b: Buffer.from('a') };\nconst seen: { readonly b: Uint8Array } = held;\nconsole.log(`${seen.b.length}`);",
-			"3:42: stage 0 can't lower a value of type { readonly b: Buffer<ArrayBufferLike>; } holding a host object seen as { readonly b: Uint8Array<ArrayBufferLike>; }, " +
+			"3:42: stage 0 can't lower a value of type { readonly b: Buffer<ArrayBufferLike>; } holding a host " +
+				"object seen as { readonly b: Uint8Array<ArrayBufferLike>; }, " +
 				hostView,
 		},
 		{
 			"callback parameter",
 			"const take = (bytes: Uint8Array): number => bytes.length;\nconst seen: (buffer: Buffer) => number = take;\nconsole.log(`${seen(Buffer.from('a'))}`);",
-			"3:42: stage 0 can't lower a value of type (bytes: Uint8Array<ArrayBufferLike>) => number holding a host object seen as (buffer: Buffer<ArrayBufferLike>) => number, " +
+			"3:42: stage 0 can't lower a value of type (bytes: Uint8Array<ArrayBufferLike>) => number holding a host " +
+				"object seen as (buffer: Buffer<ArrayBufferLike>) => number, " +
 				hostView,
 		},
 		{
 			"callback result",
 			"const make = (): Buffer => Buffer.from('a');\nconst seen: () => Uint8Array = make;\nconsole.log(`${seen().length}`);",
-			"3:32: stage 0 can't lower a value of type () => Buffer<ArrayBufferLike> holding a host object seen as () => Uint8Array<ArrayBufferLike>, " +
+			"3:32: stage 0 can't lower a value of type () => Buffer<ArrayBufferLike> holding a host object seen as " +
+				"() => Uint8Array<ArrayBufferLike>, " +
 				hostView,
 		},
 		{

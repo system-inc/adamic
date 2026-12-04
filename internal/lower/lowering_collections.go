@@ -773,7 +773,8 @@ func (lowering *lowering) destructuredField(
 			What:  "a method in object destructuring",
 			Fix: "call " +
 				field +
-				" on its receiver or wrap that call in an arrow, since destructuring would lose this; if nothing that fills " +
+				" on its receiver or wrap that call in an arrow, since destructuring would lose this; " +
+				"if nothing that fills " +
 				field +
 				" reads this, declare it as a function-typed property (" +
 				field +

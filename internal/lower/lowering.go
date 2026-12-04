@@ -754,7 +754,8 @@ func (lowering *lowering) accessorNamesCompared(answer accessorNamesAnswer) {
 	if !maps.Equal(answer.accessorNames, scratch.accessorNames) {
 		// Invariant: walkAccessorNames reads only the modules' syntax, and the answer holds the modules its walk read.
 		panic(
-			"accessor names comparison (#hjspb3b): the cached answer for this program isn't a fresh walk's; accessorNames: only cached " +
+			"accessor names comparison (#hjspb3b): the cached answer for this program isn't a fresh walk's; " +
+				"accessorNames: only cached " +
 				accessorNamesOnly(answer.accessorNames, scratch.accessorNames) +
 				", only fresh " +
 				accessorNamesOnly(scratch.accessorNames, answer.accessorNames),

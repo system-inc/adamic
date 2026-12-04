@@ -38,7 +38,8 @@ const foreign = overload<number>([3]);
 	lowering := &lowering{checker: types, program: program}
 	statements := entry.Statements.Nodes
 	call := func(index int) *ast.Node {
-		return statements[index].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Initializer()
+		return statements[index].AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+			Declarations.Nodes[0].Initializer()
 	}
 	readCall := call(3)
 	readTarget := types.GetSignatureFromDeclaration(statements[0])
@@ -316,7 +317,8 @@ console.log(result);
 			defer release()
 			statements := entry.Statements.Nodes
 			declaration := statements[7]
-			call := statements[9].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Initializer()
+			call := statements[9].AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+				Declarations.Nodes[0].Initializer()
 			target, resolved := types.GetSignatureFromDeclaration(declaration), types.GetResolvedSignature(call)
 			if resolved == nil || resolved.Target() == nil || resolved.Target().Declaration() != statements[6] {
 				test.Fatal("expected the second overload")

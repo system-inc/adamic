@@ -369,7 +369,8 @@ func (lowering *lowering) judgeBoundObject(literal *ast.Node, target *checker.Ty
 			if name == nil || name.Kind == ast.KindComputedPropertyName {
 				return lowering.notYet(
 					property,
-					"a computed name in an object literal a type argument is inferred from, judged against its constraint "+
+					"a computed name in an object literal a type argument is inferred from, judged "+
+						"against its constraint "+
 						lowering.checker.TypeToString(target),
 				)
 			}

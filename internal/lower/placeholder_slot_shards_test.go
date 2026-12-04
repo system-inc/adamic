@@ -10,16 +10,20 @@ import (
 	"testing"
 )
 
-// Not parallel: runPlaceholderSlotsShard sets placeholderSlotCompare, which changes every lowering with a cache in the package.
+// Not parallel: runPlaceholderSlotsShard sets placeholderSlotCompare, which changes every lowering with a cache in the
+// package.
 func TestPlaceholderSlotsCachedAgreeWithAWalk_0(test *testing.T) { runPlaceholderSlotsShard(test, 0) }
 
-// Not parallel: runPlaceholderSlotsShard sets placeholderSlotCompare, which changes every lowering with a cache in the package.
+// Not parallel: runPlaceholderSlotsShard sets placeholderSlotCompare, which changes every lowering with a cache in the
+// package.
 func TestPlaceholderSlotsCachedAgreeWithAWalk_1(test *testing.T) { runPlaceholderSlotsShard(test, 1) }
 
-// Not parallel: runPlaceholderSlotsShard sets placeholderSlotCompare, which changes every lowering with a cache in the package.
+// Not parallel: runPlaceholderSlotsShard sets placeholderSlotCompare, which changes every lowering with a cache in the
+// package.
 func TestPlaceholderSlotsCachedAgreeWithAWalk_2(test *testing.T) { runPlaceholderSlotsShard(test, 2) }
 
-// Not parallel: runPlaceholderSlotsShard sets placeholderSlotCompare, which changes every lowering with a cache in the package.
+// Not parallel: runPlaceholderSlotsShard sets placeholderSlotCompare, which changes every lowering with a cache in the
+// package.
 func TestPlaceholderSlotsCachedAgreeWithAWalk_3(test *testing.T) { runPlaceholderSlotsShard(test, 3) }
 
 // Every program the cached-answer comparison lowers falls in exactly one shard, and every shard has exactly one

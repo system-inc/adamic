@@ -160,7 +160,8 @@ func (lowering *lowering) realpathConstUse(reference *ast.Node) error {
 		if lowering.realpathIdentity(outer) || truthinessOperand(outer) {
 			return nil
 		}
-	case ast.KindPrefixUnaryExpression, ast.KindIfStatement, ast.KindWhileStatement, ast.KindDoStatement, ast.KindForStatement, ast.KindConditionalExpression:
+	case ast.KindPrefixUnaryExpression, ast.KindIfStatement, ast.KindWhileStatement, ast.KindDoStatement,
+		ast.KindForStatement, ast.KindConditionalExpression:
 		if truthinessOperand(outer) {
 			return nil
 		}

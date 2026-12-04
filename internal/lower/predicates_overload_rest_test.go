@@ -378,7 +378,8 @@ console.log(String(anyOf(root, isA)));
 			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var refused *Refused
 			if !errors.As(lowerSourceAsError, &refused) ||
-				refused.What != "a type predicate whose return is not proven (there is no body proving this parameter)" {
+				refused.What != "a type predicate whose return is not proven (there is no body "+
+					"proving this parameter)" {
 				test.Fatalf("want the overload's claim refused, got %v", lowerSourceAsError)
 			}
 		})
@@ -402,9 +403,11 @@ func TestOverloadRestTuple(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			source := overloadRestNodes +
-				"function both(n: N, first: (x: N) => x is A, second: (x: N) => x is A): boolean;\nfunction both(n: N, ...tests: " +
+				"function both(n: N, first: (x: N) => x is A, second: (x: N) => x is A): boolean;\n" +
+				"function both(n: N, ...tests: " +
 				probe.tuple +
-				"): boolean {\n  const second = tests[1];\n  return tests[0](n) && second !== undefined && second(n);\n}\n" +
+				"): boolean {\n  const second = tests[1];\n" +
+				"  return tests[0](n) && second !== undefined && second(n);\n}\n" +
 				`const root: C = { kind: 3, parent: undefined, c: "root" };
 console.log(String(both(root, isA, isA)));
 `

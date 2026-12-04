@@ -458,7 +458,8 @@ console.log(String(names.length));
 	var names *ast.Node
 	for _, statement := range keyed.entry.Statements.Nodes {
 		if statement.Kind == ast.KindVariableStatement {
-			if declaration := statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0]; declaration.Name().Text() == "names" {
+			if declaration := statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+				Declarations.Nodes[0]; declaration.Name().Text() == "names" {
 				names = declaration
 			}
 		}
@@ -610,7 +611,8 @@ console.log('before');
 				source = unionPrelude
 			case "entries":
 				source = entriesPrelude
-			case "at", "for-of", "map", "forEach", "reduce", "some", "every", "filter", "find", "findIndex", "findLast", "findLastIndex":
+			case "at", "for-of", "map", "forEach", "reduce", "some", "every", "filter", "find", "findIndex", "findLast",
+				"findLastIndex":
 				source = widenedPrelude
 			}
 			_, lowerSourceAsError := lowerSourceAs(test, source+row.line+"console.log('after');\n", ".ts")

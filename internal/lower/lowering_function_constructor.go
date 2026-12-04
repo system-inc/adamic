@@ -417,8 +417,10 @@ func (lowering *lowering) buildFunctionConstructor(constructor *functionConstruc
 		ir.Local{Name: "this", Type: ir.Object, Function: constructor.constructor},
 	)
 	outerLocals, outerInstance, outerSubstitution := lowering.locals, lowering.instance, lowering.substitution
-	outerClassType, outerClassNode, outerMapper, outerUnset := lowering.classType, lowering.classNode, lowering.typeMapper, lowering.unsetUntil
-	lowering.instance, lowering.substitution, lowering.classType, lowering.classNode, lowering.typeMapper, lowering.unsetUntil = nil, nil, nil, nil, nil, 0
+	outerClassType, outerClassNode, outerMapper, outerUnset := lowering.classType, lowering.classNode,
+		lowering.typeMapper, lowering.unsetUntil
+	lowering.instance, lowering.substitution, lowering.classType, lowering.classNode, lowering.typeMapper,
+		lowering.unsetUntil = nil, nil, nil, nil, nil, 0
 	lowering.locals = map[*ast.Symbol]int{}
 	for symbol, local := range outerLocals {
 		if lowering.result.Locals[local].Global {
@@ -428,7 +430,8 @@ func (lowering *lowering) buildFunctionConstructor(constructor *functionConstruc
 	lowering.noteLocal(this, constructor.thisType, declaration.Name())
 	lowerFunctionError := lowering.lowerFunction(constructor.constructor, declaration, this)
 	lowering.locals, lowering.instance, lowering.substitution = outerLocals, outerInstance, outerSubstitution
-	lowering.classType, lowering.classNode, lowering.typeMapper, lowering.unsetUntil = outerClassType, outerClassNode, outerMapper, outerUnset
+	lowering.classType, lowering.classNode, lowering.typeMapper, lowering.unsetUntil = outerClassType, outerClassNode,
+		outerMapper, outerUnset
 	if lowerFunctionError != nil {
 		return lowerFunctionError
 	}

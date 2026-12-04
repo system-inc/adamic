@@ -278,7 +278,8 @@ func (lowering *lowering) closedKindDeclaredTypes() []closedKindSite {
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		switch node.Kind {
-		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindClassDeclaration, ast.KindClassExpression:
+		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindClassDeclaration,
+			ast.KindClassExpression:
 			if symbol := lowering.checker.GetSymbolOfDeclaration(node); symbol != nil && !seen[symbol] {
 				seen[symbol] = true
 				if declared := lowering.checker.GetDeclaredTypeOfSymbol(symbol); declared != nil {
@@ -579,7 +580,8 @@ func (lowering *lowering) closedKindJudgeUse(name *ast.Node) {
 		return
 	}
 	switch parent.Kind {
-	case ast.KindImportSpecifier, ast.KindExportSpecifier, ast.KindImportClause, ast.KindNamespaceImport, ast.KindImportEqualsDeclaration:
+	case ast.KindImportSpecifier, ast.KindExportSpecifier, ast.KindImportClause, ast.KindNamespaceImport,
+		ast.KindImportEqualsDeclaration:
 		return
 	case ast.KindTypeQuery:
 		// `typeof F` reads F's type and hands no value on, though tsc counts its name as an expression rather than
@@ -746,7 +748,8 @@ func (lowering *lowering) closedKindDeclaredEverywhere() []closedKindSite {
 	var visit ast.Visitor
 	visit = func(visited *ast.Node) bool {
 		switch visited.Kind {
-		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindClassDeclaration, ast.KindClassExpression:
+		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindClassDeclaration,
+			ast.KindClassExpression:
 			if symbol := lowering.checker.GetSymbolOfDeclaration(visited); symbol != nil && !seen[symbol] {
 				seen[symbol] = true
 				if declared := lowering.checker.GetDeclaredTypeOfSymbol(symbol); declared != nil {

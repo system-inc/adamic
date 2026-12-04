@@ -63,7 +63,8 @@ like = injectClassNamedEvaluationHelperBlockIfMissing(like, "default");
 const injected = injectClassNamedEvaluationHelperBlockIfMissing(expression, "E");
 console.log(` + "`${declared.kind} ${declared.name} ${declared.members}`" + `);
 console.log(` + "`${like.kind} ${like.members}`" + `);
-console.log(` + "`${injected.kind} ${injected.name === undefined ? \"anonymous\" : injected.name} ${injected.members}`" + `);
+console.log(` + "`${injected.kind} ${injected.name === undefined ? \"anonymous\" : " +
+	"injected.name} ${injected.members}`" + `);
 `
 
 const overloadKindExtractHonest = "node.kind === SyntaxKind.ClassDeclaration ? updateClassDeclaration(node, members) : updateClassExpression(node, members)"

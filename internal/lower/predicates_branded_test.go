@@ -65,11 +65,13 @@ const a = { kind: 171, pos: 1, name: "a", typeText: "t" }; show(a);`,
 	}
 	for _, probe := range []struct{ name, source, stderr string }{
 		{"layout", `function show(n: Node): void { if (isTypeElementLie(n)) { console.log(String(n.name)); } }
-const v = { kind: 80, pos: 2, escapedText: "e", name: 5 }; show(v);`, "adamic: panic: field read failed: n.name matches no member of string | undefined"},
+const v = { kind: 80, pos: 2, escapedText: "e", name: 5 }; show(v);`,
+			"adamic: panic: field read failed: n.name matches no member of string | undefined"},
 		{"stored", `const kept: TypeElement[] = [];
 function show(n: Node): void { if (isTypeElementLie(n)) { kept.push(n); } }
 const v = { kind: 80, pos: 2, escapedText: "e", name: 5 }; show(v);
-for (const t of kept) { console.log(String(t.name)); }`, "adamic: panic: field read failed: t.name matches no member of string | undefined"},
+for (const t of kept) { console.log(String(t.name)); }`, "adamic: panic: field read failed: t.name matches no " +
+			"member of string | undefined"},
 		{
 			"captured",
 			`function show(n: Node): () => string { if (isTypeElementLie(n)) { return () => String(n.name); } return () => "no"; }
@@ -79,7 +81,8 @@ const v = { kind: 80, pos: 2, escapedText: "e", name: 5 }; console.log(show(v)()
 		{"write", `interface Counter extends Declaration { _counterBrand: undefined; count: number; }
 function isCounter(n: Node): n is Counter { return kindOf(n) === 5; }
 function bump(n: Node): void { if (isCounter(n)) { n.count = 7; } }
-const v = { kind: 5, pos: 1, count: "s" }; bump(v); console.log(v.count);`, "adamic: panic: field read failed: <write>.count is not a number"},
+const v = { kind: 5, pos: 1, count: "s" }; bump(v); console.log(v.count);`,
+			"adamic: panic: field read failed: <write>.count is not a number"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
@@ -185,7 +188,8 @@ show(v);`,
 		},
 		{
 			"template",
-			"function show(n: Node): void { if (isTypeElementLie(n)) { const h: HasName = n; console.log(`t=${String(h.name)}`" +
+			"function show(n: Node): void { if (isTypeElementLie(n)) { const h: HasName = n; " +
+				"console.log(`t=${String(h.name)}`" +
 				`); } }
 show(v);`,
 			"h.name",
@@ -280,12 +284,14 @@ func TestBrandedSupertypeStaysNotYet(test *testing.T) {
 		// a restatement is how the false side's guard is reached.
 		{"false branch", `interface Restated extends TypeElement {}
 function show(x: Restated | Node): void { if (isTypeElement(x)) { console.log("element"); } else { console.log(String(x.pos)); } }
-const i: Identifier = { kind: 80, pos: 2, escapedText: "e" }; show(i);`, "checked predicate membership of a branded supertype on its false branch"},
+const i: Identifier = { kind: 80, pos: 2, escapedText: "e" }; show(i);`,
+			"checked predicate membership of a branded supertype on its false branch"},
 		{
 			"spread",
 			`function show(n: Node): void { if (isTypeElementLie(n)) { const c = { ...n }; console.log(String(c.name)); } }
 const v = { kind: 80, pos: 2, escapedText: "e", name: 5 }; show(v);`,
-			"main.ts:10:71: Adamic 0.1 refuses an observation of TypeElement's phantom member _typeElementBrand, _declarationBrand (an object spread); " +
+			"main.ts:10:71: Adamic 0.1 refuses an observation of TypeElement's phantom member _typeElementBrand, " +
+				"_declarationBrand (an object spread); " +
 				phantomObjectPresenceFix,
 		},
 		{
@@ -298,7 +304,8 @@ const v = { kind: 80, pos: 2, escapedText: "e", name: 5 }; show(v);`,
 			"assign",
 			`function show(n: Node): void { if (isTypeElementLie(n)) { const c = Object.assign({}, n); console.log(String(c.name)); } }
 const v = { kind: 80, pos: 2, escapedText: "e", name: 5 }; show(v);`,
-			"main.ts:10:69: Adamic 0.1 refuses an observation of TypeElement's phantom member _typeElementBrand, _declarationBrand (Object.assign); " +
+			"main.ts:10:69: Adamic 0.1 refuses an observation of TypeElement's phantom member _typeElementBrand, " +
+				"_declarationBrand (Object.assign); " +
 				phantomObjectPresenceFix,
 		},
 		{
@@ -323,7 +330,9 @@ interface PropertyDeclaration extends Declaration { readonly kind: 172; readonly
 interface LateBound extends Declaration { readonly name: Computed; }
 function isLateLie(d: Declaration): d is LateBound { return kindOf(d) !== 0; }
 function show(p: PropertyDeclaration): void { if (isLateLie(p)) { console.log(p.name.expressionText); } }
-const p: PropertyDeclaration = { kind: 172, pos: 1, _declarationBrand: undefined, name: { kind: 80, pos: 2, escapedText: "x" } }; show(p);`, "a checked predicate target LateBound that narrows PropertyDeclaration, which isn't its supertype"},
+const p: PropertyDeclaration = { kind: 172, pos: 1, _declarationBrand: undefined, ` +
+			`name: { kind: 80, pos: 2, escapedText: "x" } }; show(p);`,
+			"a checked predicate target LateBound that narrows PropertyDeclaration, which isn't its supertype"},
 		// A member assignable to S beside an unrelated one: the checker keeps the first and drops the second,
 		// so the call is NotYet, never a model of which member it drops (Compiler's must on 8c7afca2). It's
 		// held by both members now, so passing a subtype member alone still leaves Identifier to stop it.
@@ -339,7 +348,9 @@ const i: Identifier = { kind: 80, pos: 2, escapedText: "e" }; show(i);`,
 		{"subtype member", `interface Signature extends TypeElement { readonly kind: 174; readonly arity: string; }
 function assertTypeElement(n: Node): asserts n is TypeElement { if (n.kind !== 174) { throw new Error("no"); } }
 function show(x: Signature | Node): void { assertTypeElement(x); console.log(String(x.pos)); }
-const s: Signature = { kind: 174, pos: 3, arity: "1", _declarationBrand: undefined, _typeElementBrand: undefined }; show(s);`, "a checked predicate target TypeElement that narrows Signature, which isn't its supertype"},
+const s: Signature = { kind: 174, pos: 3, arity: "1", _declarationBrand: undefined, ` +
+			`_typeElementBrand: undefined }; show(s);`,
+			"a checked predicate target TypeElement that narrows Signature, which isn't its supertype"},
 		{
 			"asserts over a union",
 			`function assertTypeElement(n: Node): asserts n is TypeElement { if (kindOf(n) === 0) { throw new Error("no"); } }
@@ -723,7 +734,9 @@ console.log(String(castName(a as Node, isTypeElement).pos));`},
 				brandedPrelude+helpers+probe.source,
 			)
 			var refused *Refused
-			if want := "main.ts:17:29: Adamic 0.1 refuses optional property name in Positioned absent from structural source Node, which can hide fields; declare name on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"; !errors.As(
+			if want := "main.ts:17:29: Adamic 0.1 refuses optional property name in Positioned absent from " +
+				"structural source Node, which can hide fields; declare name on the source type, or build a fresh " +
+				"object with known fields (adamic/no-optional-widening)"; !errors.As(
 				lowerTypeScriptAssertionSourceError,
 				&refused,
 			) || !strings.HasSuffix(refused.Error(), want) {
@@ -813,7 +826,8 @@ function show<T extends Lettered>(x: T): void { if (isTypeElementLie(x)) { conso
 function show<T extends Bag>(n: T): void { if (isTypeElementLie(n)) { console.log(String(n.name)); } }
 const b: Bag = { kind: 80, pos: 2 }; show(b);`, "read on the true side as Bag & TypeElement"},
 		{"g1 at Present", `interface Present extends Node { readonly name: string | undefined; }
-` + g1 + `const q: Present = { kind: 80, pos: 2, name: "q" }; show(q);`, "read on the true side as Present & TypeElement"},
+` + g1 + `const q: Present = { kind: 80, pos: 2, name: "q" }; show(q);`,
+			"read on the true side as Present & TypeElement"},
 		{
 			"Shape at Bag",
 			`type Shape = { readonly kind: number; readonly pos: number; _declarationBrand: undefined; _shapeBrand: undefined; readonly name?: string };

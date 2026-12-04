@@ -43,7 +43,8 @@ func (lowering *lowering) nodeHostConsumesOptionsPosition(node *ast.Node, index 
 	}
 	optionIndex := 1
 	switch lowering.nodeLibraryMember(node) {
-	case "node:fs.watch", "node:fs.watchFile", "node:fs.statSync", "node:fs.mkdirSync", "node:fs.readFileSync", "node:fs.rmSync", "node:fs.mkdtempSync":
+	case "node:fs.watch", "node:fs.watchFile", "node:fs.statSync", "node:fs.mkdirSync", "node:fs.readFileSync",
+		"node:fs.rmSync", "node:fs.mkdtempSync":
 	case "node:fs.writeFileSync":
 		optionIndex = 2
 	default:
@@ -65,7 +66,8 @@ func nodeHostScalarOption(proven *checker.Type) bool {
 		}
 		return true
 	}
-	return proven.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0
+	return proven.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|
+		checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0
 }
 
 // nodeHostExactOptions proves a fresh shape whose every reference is a scalar

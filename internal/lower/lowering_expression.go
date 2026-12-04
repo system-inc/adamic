@@ -2422,7 +2422,8 @@ func (lowering *lowering) addedObjectsConvert(proven *checker.Type, visited map[
 		return true
 	}
 	if concrete.Flags()&checker.TypeFlagsObject == 0 {
-		return concrete.Flags()&(checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive|checker.TypeFlagsUnknown|checker.TypeFlagsAny|checker.TypeFlagsTypeParameter) == 0
+		return concrete.Flags()&(checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive|checker.TypeFlagsUnknown|
+			checker.TypeFlagsAny|checker.TypeFlagsTypeParameter) == 0
 	}
 	if lowering.isArrayType(concrete) {
 		return lowering.concrete(lowering.elementTypeOfArray(concrete)).Flags() == checker.TypeFlagsString

@@ -167,7 +167,8 @@ func (lowering *lowering) promiseWhereObjectGoes(node *ast.Node, target *checker
 		for _, member := range target.Types() {
 			// The object keyword is NonPrimitive, not Object, and boxes a promise all the same (Lower's read). Today
 			// promise_into_void.go stops `number | object` first, as a type that names no promise, so this is defense.
-			if member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive) != 0 &&
+			if member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection|
+				checker.TypeFlagsNonPrimitive) != 0 &&
 				lowering.checker.IsTypeAssignableTo(value, member) {
 				return shapeFitPromiseStop
 			}

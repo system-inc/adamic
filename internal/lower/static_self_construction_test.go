@@ -37,21 +37,26 @@ func TestStaticSelfConstructionStops(test *testing.T) {
 			later,
 		},
 		{"a later static read by an instance getter the constructor reads", header +
-			"\treadonly value: number;\n\tconstructor() {\n\t\tthis.value = 1;\n\t\tconsole.log(String(this.doubled));\n\t}\n\tget doubled(): number {\n\t\treturn Box.later * 2;\n\t}\n" +
+			"\treadonly value: number;\n\tconstructor() {\n\t\tthis.value = 1;\n" +
+			"\t\tconsole.log(String(this.doubled));\n\t}\n\tget doubled(): number {\n" +
+			"\t\treturn Box.later * 2;\n\t}\n" +
 			footer, "10:10", later},
 		{"a later static read by a static method the constructor calls", header +
-			"\treadonly value: number;\n\tconstructor() {\n\t\tthis.value = Box.readLater();\n\t}\n\tstatic readLater(): number {\n\t\treturn Box.later;\n\t}\n" +
+			"\treadonly value: number;\n\tconstructor() {\n\t\tthis.value = Box.readLater();\n\t}\n" +
+			"\tstatic readLater(): number {\n\t\treturn Box.later;\n\t}\n" +
 			footer, "9:10", later},
 		{
 			"a call the walk can't resolve",
-			"const helper: () => number = () => 1;\nclass Box {\n\tstatic readonly first: Box = new Box();\n\treadonly value: number;\n\tconstructor() {\n\t\tthis.value = helper();\n\t}\n" +
+			"const helper: () => number = () => 1;\nclass Box {\n\tstatic readonly first: Box = new Box();\n" +
+				"\treadonly value: number;\n\tconstructor() {\n\t\tthis.value = helper();\n\t}\n" +
 				footer,
 			"6:16",
 			"stage 0 can't lower an indirect call before static fields are initialized; move it after the field initializers yet",
 		},
 		{
 			"a class with a base",
-			"class Base {\n\treadonly tag: string = 'base';\n}\nclass Box extends Base {\n\tstatic readonly first: Box = new Box();\n\treadonly value: number = 1;\n" +
+			"class Base {\n\treadonly tag: string = 'base';\n}\nclass Box extends Base {\n" +
+				"\tstatic readonly first: Box = new Box();\n\treadonly value: number = 1;\n" +
 				footer,
 			"5:35",
 			"Adamic 0.1 refuses a constructor object escaping before static fields are initialized; publish the class value after the last static field initializer",
@@ -74,7 +79,8 @@ const staticAssert = "function fail(message: string): never {\n\tthrow new Error
 
 // staticAssertBox is a class whose static first constructs it, its constructor making call first.
 func staticAssertBox(call string) string {
-	return "class Box {\n\tstatic readonly first: Box = new Box(1);\n\tstatic readonly later: string = 'ready';\n\treadonly value: number;\n\tconstructor(value: number) {\n\t\t" +
+	return "class Box {\n\tstatic readonly first: Box = new Box(1);\n\tstatic readonly later: string = 'ready';\n" +
+		"\treadonly value: number;\n\tconstructor(value: number) {\n\t\t" +
 		call +
 		"\n\t\tthis.value = value;\n\t}\n}\nconsole.log(String(Box.first.value));\n"
 }
@@ -128,7 +134,8 @@ func TestStaticWalkReachAdmissions(test *testing.T) {
 			staticAssertBox("const target = new Error('target');\n\t\tError.captureStackTrace(target);"), "", ""},
 		{
 			"a program object's captureStackTrace",
-			"const tracer = {\n\tcaptureStackTrace(target: object): void {\n\t\tconsole.log(`program code ${typeof target}`);\n\t},\n};\n" +
+			"const tracer = {\n\tcaptureStackTrace(target: object): void {\n" +
+				"\t\tconsole.log(`program code ${typeof target}`);\n\t},\n};\n" +
 				staticAssertBox("tracer.captureStackTrace({});"),
 			"11:3",
 			"stage 0 can't lower an indirect call before static fields are initialized; move it after the field initializers yet",

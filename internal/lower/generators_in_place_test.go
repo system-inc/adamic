@@ -548,7 +548,8 @@ func TestInPlaceGeneratorVoidExemptionIsPlacedByItsBody(test *testing.T) {
 		{"an arrow written in place", into("(() => numbers())()"), voidRule},
 		{
 			"yielding void",
-			"function count(items: Iterable<void>): number { let seen = 0; for (const item of items) { seen += 1; } return seen; }\n" +
+			"function count(items: Iterable<void>): number { let seen = 0; for (const item of items) { seen += " +
+				"1; } return seen; }\n" +
 				host(
 					"console.log(String(count((function* (): Generator<void, void, unknown> { yield undefined; })())));",
 				),
@@ -581,7 +582,8 @@ func TestInPlaceGeneratorVoidExemptionIsPlacedByItsBody(test *testing.T) {
 func TestProgramRegionInPlaceGeneratorCarrierIsNoMember(test *testing.T) {
 	test.Parallel()
 	source := programRegionGeneratorTree +
-		"function names(trees: Iterable<Tree>): string { let out = ''; for (const tree of trees) { out = out + tree.name + ','; } return out; }\n" +
+		"function names(trees: Iterable<Tree>): string { let out = ''; for (const tree of trees) { out = out + " +
+		"tree.name + ','; } return out; }\n" +
 		programRegionGeneratorRun(
 			" for (const tree of (function* (): Generator<Tree, void, undefined> { let at: Tree | undefined = branch; while (at !== undefined) { yield at; at = at.next; } })()) { console.log(tree.name); }\n console.log(names((function* (): Generator<Tree, void, undefined> { yield branch; yield root; })()));",
 		)

@@ -401,10 +401,12 @@ func (lowering *lowering) propertyKeyArgument(argument *ast.Node) bool {
 	argumentType := lowering.checker.GetTypeAtLocation(argument)
 	if argumentType.Flags()&checker.TypeFlagsUnion != 0 {
 		return slices.ContainsFunc(argumentType.Types(), func(part *checker.Type) bool {
-			return part.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsESSymbolLike|checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsInstantiable) != 0
+			return part.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsESSymbolLike|checker.TypeFlagsAny|
+				checker.TypeFlagsUnknown|checker.TypeFlagsInstantiable) != 0
 		})
 	}
-	return argumentType.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsESSymbolLike|checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsInstantiable) != 0
+	return argumentType.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsESSymbolLike|checker.TypeFlagsAny|
+		checker.TypeFlagsUnknown|checker.TypeFlagsInstantiable) != 0
 }
 
 // holdsArrayBrand is whether value's type is, or holds, a phantom array brand.

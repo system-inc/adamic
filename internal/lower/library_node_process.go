@@ -84,7 +84,8 @@ func keyMayNameSetBlocking(checks *checker.Checker, key *checker.Type, depth int
 			}
 		}
 		return false
-	case key.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess|checker.TypeFlagsConditional|checker.TypeFlagsIntersection) != 0:
+	case key.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess|checker.TypeFlagsConditional|
+		checker.TypeFlagsIntersection) != 0:
 		constraint := checks.GetBaseConstraintOfType(key)
 		return constraint != nil && constraint != key && keyMayNameSetBlocking(checks, constraint, depth+1)
 	}

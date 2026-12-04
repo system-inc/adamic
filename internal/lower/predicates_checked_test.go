@@ -140,13 +140,16 @@ func TestCheckedPredicatePendingContracts(test *testing.T) {
 		// #9xam9ds's shape in .ts: B's kind is the whole open Kind, so a B can hold Kind.A's 1 and pass isA's
 		// comparison. .a refuses the body; in .ts the predicate is checked, and the read it would narrow is
 		// refused as an open enum refinement, so the lie never reaches a field read (Node prints text1).
-		// open enum union tag: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows' "TestCheckedPredicatePendingContracts/open_enum_union_tag".
+		// open enum union tag: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows'
+		// "TestCheckedPredicatePendingContracts/open_enum_union_tag".
 		// A false branch over a tag that can lie has no view to read through (#k1t2wp9). Its uses never reach the
 		// call's own false-direction NotYet: a refined use is refused as an open enum refinement, and an open
 		// member's domain stops at the call first. These pin that no false-side use is admitted. wide, an A whose
 		// kind is chosen at run time, keeps A open (closedKinds, enum_tag_closed_kind.go).
-		// open tag false read: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows' "TestCheckedPredicatePendingContracts/open_tag_false_read".
-		// open tag false pass: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows' "TestCheckedPredicatePendingContracts/open_tag_false_pass".
+		// open tag false read: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows'
+		// "TestCheckedPredicatePendingContracts/open_tag_false_read".
+		// open tag false pass: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows'
+		// "TestCheckedPredicatePendingContracts/open_tag_false_pass".
 		{
 			"open tag false domain",
 			`enum Kind { A = 1, B = 2, C = 3 } interface A { readonly kind: Kind.A; readonly a: number } interface B { readonly kind: Kind.B | Kind.C; readonly b: string } type N = A | B; function isA(n: N): n is A { return n.kind === Kind.A; } function f(n: N): void { if (!isA(n)) console.log(n.b); } f({ kind: Kind.B, b: 'text' });`,

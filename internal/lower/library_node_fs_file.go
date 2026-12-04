@@ -56,9 +56,9 @@ func localeDateForm(name string) bool {
 		return true
 	}
 	switch name {
-	case "toString", "toDateString", "toTimeString", "getTimezoneOffset",
-		"getFullYear", "getMonth", "getDate", "getDay", "getHours", "getMinutes", "getSeconds", "getMilliseconds", "getYear",
-		"setFullYear", "setMonth", "setDate", "setHours", "setMinutes", "setSeconds", "setMilliseconds", "setYear":
+	case "toString", "toDateString", "toTimeString", "getTimezoneOffset", "getFullYear", "getMonth", "getDate",
+		"getDay", "getHours", "getMinutes", "getSeconds", "getMilliseconds", "getYear", "setFullYear", "setMonth",
+		"setDate", "setHours", "setMinutes", "setSeconds", "setMilliseconds", "setYear":
 		return true
 	}
 	return false

@@ -94,7 +94,8 @@ func TestPredicateOverloadRuntime(test *testing.T) {
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			lowerInput := lowerTypeScriptAssertionSource // Checked witnesses opt into .ts; .a now requires a body proof.
+			// Checked witnesses opt into .ts; .a now requires a body proof.
+			lowerInput := lowerTypeScriptAssertionSource
 			program, lowerInputError := lowerInput(test, string(source))
 			if lowerInputError != nil {
 				test.Fatal(lowerInputError)

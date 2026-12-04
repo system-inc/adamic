@@ -48,7 +48,8 @@ const hostOriginOwn = "const own: Performance = { timeOrigin: 0, now: (): number
 func hostOriginGetter(value string) string {
 	return "function tryGetPerformance(): " +
 		hostOriginReturnType +
-		" {\n    if (typeof performance === \"object\") {\n        return {\n            shouldWriteNativeEvents: true,\n            performance: " +
+		" {\n    if (typeof performance === \"object\") {\n        return {\n" +
+		"            shouldWriteNativeEvents: true,\n            performance: " +
 		value +
 		",\n        };\n    }\n\n    return undefined;\n}\n"
 }
@@ -212,7 +213,8 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 			tscPerformanceDeclarations(test) +
 			"\nfunction tryGetPerformance(): " +
 			hostOriginReturnType +
-			" {\n    const { performance } = perfHooks;\n    return { shouldWriteNativeEvents: false, performance };\n}\n" +
+			" {\n    const { performance } = perfHooks;\n" +
+			"    return { shouldWriteNativeEvents: false, performance };\n}\n" +
 			hostOriginPresent("tryGetPerformance()", "")
 		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": source,
@@ -232,7 +234,8 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 		// Language's: a default, which hands over own wherever the property is undefined. It reached the
 		// walk once destructuring defaults lowered (#smqr4vn), and hostOriginBinding's default check holds it.
 		{"a destructuring with a default", hostOriginGetter("performance") +
-			"export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance = own } = p;\n" +
+			"export function present(): string {\n    const p = tryGetPerformance();\n" +
+			"    if (!p) return \"absent\";\n    const { performance = own } = p;\n" +
 			hostOriginTested},
 		// Lower's: a parameter, whatever it's handed.
 		{"a parameter", "function tryGetPerformance(given: Performance): " +
@@ -241,7 +244,8 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 			hostOriginPresent("tryGetPerformance(own)", "")},
 		// Lower's: a let, which a write can change.
 		{"a let reassigned", hostOriginGetter("performance") +
-			"export function present(): string {\n    let p = tryGetPerformance();\n    p = { shouldWriteNativeEvents: false, performance: own };\n    const { performance } = p;\n" +
+			"export function present(): string {\n    let p = tryGetPerformance();\n" +
+			"    p = { shouldWriteNativeEvents: false, performance: own };\n    const { performance } = p;\n" +
 			hostOriginTested},
 		// Compiler's must: a write to the literal's property between the call and the destructuring.
 		{
@@ -259,7 +263,13 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 		// writes performance through this. Node prints "no" for it (Language, run on Node v24.14.1).
 		{
 			"a getter on another property",
-			"function tryGetPerformance(): { readonly first: number; performance: Performance; } | undefined {\n    if (typeof performance === \"object\") {\n        return {\n            get first(): number {\n                this.performance = own;\n                return 1;\n            },\n            performance,\n        };\n    }\n\n    return undefined;\n}\nexport function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { first, performance } = p;\n    if (first < 0) return \"negative\";\n" +
+			"function tryGetPerformance(): { readonly first: number; performance: Performance; } | undefined {\n" +
+				"    if (typeof performance === \"object\") {\n        return {\n            get first(): number {\n" +
+				"                this.performance = own;\n                return 1;\n            },\n" +
+				"            performance,\n        };\n    }\n\n    return undefined;\n}\n" +
+				"export function present(): string {\n    const p = tryGetPerformance();\n" +
+				"    if (!p) return \"absent\";\n    const { first, performance } = p;\n" +
+				"    if (first < 0) return \"negative\";\n" +
 				hostOriginTested,
 		},
 		// Language's: a return only inside a nested arrow, which is the arrow's, never the function's.
@@ -267,7 +277,9 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 			hostOriginReturnType +
 			" {\n    const make = (): " +
 			hostOriginReturnType +
-			" => {\n        if (typeof performance === \"object\") {\n            return { shouldWriteNativeEvents: true, performance };\n        }\n        return undefined;\n    };\n    make();\n    return undefined;\n}\n" +
+			" => {\n        if (typeof performance === \"object\") {\n" +
+			"            return { shouldWriteNativeEvents: true, performance };\n        }\n" +
+			"        return undefined;\n    };\n    make();\n    return undefined;\n}\n" +
 			hostOriginPresent("tryGetPerformance()", "")},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
@@ -296,7 +308,9 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 			"a spread after the host field",
 			"const override: { performance?: Performance } = { performance: own };\nfunction tryGetPerformance(): " +
 				hostOriginReturnType +
-				" {\n    if (typeof performance === \"object\") {\n        return { shouldWriteNativeEvents: true, performance, ...override };\n    }\n\n    return undefined;\n}\n" +
+				" {\n    if (typeof performance === \"object\") {\n" +
+				"        return { shouldWriteNativeEvents: true, performance, ...override };\n    }\n\n" +
+				"    return undefined;\n}\n" +
 				hostOriginPresent("tryGetPerformance()", ""),
 			"performanceCore.ts:29:62: Adamic 0.1 refuses a spread after the first field; spread once, first: { ...source, field: value } (adamic/single-spread)",
 		},
@@ -334,7 +348,8 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			source := hostOriginCore(test, hostOriginGetter("performance")+
-				"export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance } = p;\n"+
+				"export function present(): string {\n    const p = tryGetPerformance();\n"+
+				"    if (!p) return \"absent\";\n    const { performance } = p;\n"+
 				probe.write+
 				hostOriginTested)
 			_, lowerModulesError := lowerModules(test, map[string]string{

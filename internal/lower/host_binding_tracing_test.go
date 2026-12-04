@@ -74,7 +74,8 @@ func TestHostBindingTracingProcessIsItsOwnRow(test *testing.T) {
 		modules := tracingModules("tracing.ts")
 		modules["core.ts"] = processDeclaration +
 			"export function nodeLike(): boolean {\n\treturn typeof process !== \"undefined\" && !!process.nextTick;\n}\n"
-		modules["main.ts"] = "import 'node:process';\nimport { nodeLike } from './core.ts';\nimport { traceName } from './tracing.ts';\nconsole.log(String(nodeLike()));\nconsole.log(traceName());\n"
+		modules["main.ts"] = "import 'node:process';\nimport { nodeLike } from './core.ts';\n" +
+			"import { traceName } from './tracing.ts';\nconsole.log(String(nodeLike()));\nconsole.log(traceName());\n"
 		program, lowerModulesError := lowerModules(test, modules)
 		if lowerModulesError != nil {
 			test.Fatalf("want each process to lower by its own file's row, got %v", lowerModulesError)
@@ -124,7 +125,8 @@ func TestHostBindingTracingWritablePidStops(test *testing.T) {
 		checked, release := program.Checker(test.Context(), tracing)
 		defer release()
 		lowering := &lowering{program: program, checker: checked}
-		declaration := tracing.Statements.Nodes[1].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0]
+		declaration := tracing.Statements.Nodes[1].AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+			Declarations.Nodes[0]
 		row := hostBindingNamed("process", "tracing.ts")
 		if row == nil {
 			test.Fatal("no tracing.ts process row")

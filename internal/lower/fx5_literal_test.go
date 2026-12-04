@@ -28,7 +28,8 @@ func TestFx5NumberValueRefused(test *testing.T) {
 	)
 	var refusal *Refused
 	if !errors.As(lowerSourceError, &refusal) ||
-		refusal.What != "a value of type number[] seen as (string | number)[], which can write string | number where number is read" ||
+		refusal.What != "a value of type number[] seen as (string | number)[], which can write string | "+
+			"number where number is read" ||
 		!strings.HasSuffix(refusal.Where, "/main.a:2:36") ||
 		!strings.Contains(refusal.Fix, "adamic/invariant-mutable") {
 		test.Fatalf("want existing invariance refusal at value main.a:2:36, got %v", lowerSourceError)

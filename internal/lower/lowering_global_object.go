@@ -141,9 +141,10 @@ func (lowering *lowering) globalObjectValueUse(node *ast.Node) error {
 		return nil
 	}
 	switch node.Kind {
-	case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindNumericLiteral, ast.KindBigIntLiteral, ast.KindRegularExpressionLiteral,
-		ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword, ast.KindTemplateExpression, ast.KindTypeOfExpression, ast.KindVoidExpression,
-		ast.KindDeleteExpression, ast.KindPrefixUnaryExpression, ast.KindPostfixUnaryExpression, ast.KindObjectLiteralExpression,
+	case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindNumericLiteral, ast.KindBigIntLiteral,
+		ast.KindRegularExpressionLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword,
+		ast.KindTemplateExpression, ast.KindTypeOfExpression, ast.KindVoidExpression, ast.KindDeleteExpression,
+		ast.KindPrefixUnaryExpression, ast.KindPostfixUnaryExpression, ast.KindObjectLiteralExpression,
 		ast.KindArrayLiteralExpression, ast.KindArrowFunction, ast.KindFunctionExpression, ast.KindClassExpression:
 		// Their type is a primitive, or an object or function they make: never the global object.
 		// ThisKeyword is deliberately not among them: a this parameter may be typeof globalThis.

@@ -268,7 +268,9 @@ func (finder *cycleFinder) scalarShapeKey(proven *checker.Type, where *ast.Node)
 		boolean := flags&checker.TypeFlagsBoolean != 0 &&
 			flags & ^(checker.TypeFlagsBoolean|checker.TypeFlagsUnion) == 0
 		if !boolean &&
-			flags & ^(checker.TypeFlagsNumber|checker.TypeFlagsString|checker.TypeFlagsBooleanLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsStringLiteral|checker.TypeFlagsNull|checker.TypeFlagsUndefined) != 0 {
+			flags & ^(checker.TypeFlagsNumber|checker.TypeFlagsString|checker.TypeFlagsBooleanLiteral|
+				checker.TypeFlagsNumberLiteral|checker.TypeFlagsStringLiteral|checker.TypeFlagsNull|
+				checker.TypeFlagsUndefined) != 0 {
 			return "", false
 		}
 		key.WriteString(strconv.Itoa(len(field.Name)))
@@ -474,14 +476,16 @@ func (finder *cycleFinder) slotsOf(holder *checker.Type) error {
 				cycle: true,
 				Where: lowering.program.Where(finder.whereOf(holder)),
 				What: name +
-					", an array whose elements can reach back to an array like it: a cycle reference counting can't free, and " +
+					", an array whose elements can reach back to an array like it: a cycle reference " +
+					"counting can't free, and " +
 					finder.writtenAt(write) +
 					" may close one (" +
 					write.Why +
 					")",
 				Fix: "declare the elements weak, Weak<" +
 					target +
-					">[] (import type { Weak } from 'adamic'), which don't count and read undefined once what they point to is freed; or make it readonly " +
+					">[] (import type { Weak } from 'adamic'), which don't count and read undefined once what they " +
+					"point to is freed; or make it readonly " +
 					target +
 					"[]; or write into such an array only values this function made, or only into one it made (adamic/cycle-capable)",
 			}
@@ -494,7 +498,8 @@ func (finder *cycleFinder) slotsOf(holder *checker.Type) error {
 					cycle: true,
 					Where: lowering.program.Where(finder.whereOf(holder)),
 					What: name +
-						", a record whose values can reach back to its holder: a cycle reference counting cannot free, and " +
+						", a record whose values can reach back to its holder: a cycle reference " +
+						"counting cannot free, and " +
 						finder.writtenAt(write) +
 						" may close one",
 					Fix: "use weak links or write only values proven unable to reach the record (adamic/cycle-capable)",
@@ -511,7 +516,8 @@ func (finder *cycleFinder) slotsOf(holder *checker.Type) error {
 					cycle: true,
 					Where: lowering.program.Where(finder.whereOf(holder)),
 					What: name +
-						", a set whose elements can reach back to a set like it: a cycle reference counting can't free, and " +
+						", a set whose elements can reach back to a set like it: a cycle reference " +
+						"counting can't free, and " +
 						finder.writtenAt(write) +
 						" may close one (" +
 						write.Why +
@@ -529,7 +535,8 @@ func (finder *cycleFinder) slotsOf(holder *checker.Type) error {
 					cycle: true,
 					Where: lowering.program.Where(finder.whereOf(holder)),
 					What: name +
-						", a map whose keys can reach back to a map like it: a cycle reference counting can't free, and " +
+						", a map whose keys can reach back to a map like it: a cycle reference " +
+						"counting can't free, and " +
 						finder.writtenAt(write) +
 						" may close one (" +
 						write.Why +
@@ -547,7 +554,8 @@ func (finder *cycleFinder) slotsOf(holder *checker.Type) error {
 					cycle: true,
 					Where: lowering.program.Where(finder.whereOf(holder)),
 					What: name +
-						", a map whose values can reach back to a map like it: a cycle reference counting can't free, and " +
+						", a map whose values can reach back to a map like it: a cycle reference " +
+						"counting can't free, and " +
 						finder.writtenAt(write) +
 						" may close one (" +
 						write.Why +
@@ -606,7 +614,8 @@ func (finder *cycleFinder) slotsOf(holder *checker.Type) error {
 					lowering.cycleFieldName(field) +
 					": Weak<" +
 					finder.present(proven) +
-					"> (import type { Weak } from 'adamic'), which doesn't count and reads undefined once what it points to is freed" +
+					"> (import type { Weak } from 'adamic'), which doesn't count and reads undefined once what " +
+					"it points to is freed" +
 					orReadonly +
 					"; or write into it only values this function made, or only into what it made (adamic/cycle-capable)",
 			}

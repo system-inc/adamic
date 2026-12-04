@@ -22,7 +22,8 @@ const programRegionGeneratorTree = "interface Tree { name: string; next: Tree | 
 // programRegionGeneratorRun is a run() whose two linked Tree literals are the region's members, with
 // body after them.
 func programRegionGeneratorRun(body string) string {
-	return "function run(): void {\n const root: Tree = { name: `root${1}`, next: undefined };\n const branch: Tree = { name: `branch${2}`, next: root };\n" +
+	return "function run(): void {\n const root: Tree = { name: `root${1}`, next: undefined };\n" +
+		" const branch: Tree = { name: `branch${2}`, next: root };\n" +
 		body +
 		"\n}\nrun();\n"
 }
@@ -60,7 +61,8 @@ func TestProgramRegionGeneratorProgramEngages(test *testing.T) {
 func TestProgramRegionGeneratorCapturedLocalStops(test *testing.T) {
 	test.Parallel()
 	source := "interface Tree { name: string; next: Tree | undefined; }\n" +
-		"function* named(start: Tree): Generator<string, void, undefined> { const label = start.name; const tell = (): string => label; yield tell(); }\n" +
+		"function* named(start: Tree): Generator<string, void, undefined> { const label = start.name; const tell = " +
+		"(): string => label; yield tell(); }\n" +
 		programRegionGeneratorRun(" for (const name of named(branch)) { console.log(name); }")
 	programRegionGeneratorStops(test, source, "whose local 'label' a closure captures")
 }
@@ -68,7 +70,8 @@ func TestProgramRegionGeneratorCapturedLocalStops(test *testing.T) {
 func TestProgramRegionGeneratorNestedFunctionStops(test *testing.T) {
 	test.Parallel()
 	source := "interface Tree { name: string; next: Tree | undefined; }\n" +
-		"function* named(start: Tree): Generator<string, void, undefined> { function suffix(): string { return '!'; } yield start.name + suffix(); }\n" +
+		"function* named(start: Tree): Generator<string, void, undefined> { function suffix(): string { return '!'; " +
+		"} yield start.name + suffix(); }\n" +
 		programRegionGeneratorRun(" for (const name of named(branch)) { console.log(name); }")
 	programRegionGeneratorStops(test, source, "declaring a nested function")
 }
@@ -118,7 +121,8 @@ func TestProgramRegionGeneratorHeldInLocalStops(test *testing.T) {
 func TestProgramRegionGeneratorParameterStoredInFieldStops(test *testing.T) {
 	test.Parallel()
 	source := programRegionGeneratorTree +
-		"function names(trees: Iterable<Tree>): void { const holder = { t: trees }; for (const tree of holder.t) { console.log(tree.name); } }\n" +
+		"function names(trees: Iterable<Tree>): void { const holder = { t: trees }; for (const tree of holder.t) { " +
+		"console.log(tree.name); } }\n" +
 		programRegionGeneratorRun(" names(walk(branch));")
 	programRegionGeneratorStops(test, source, "passed into the parameter trees, whose one use isn't a for-of over it")
 }
@@ -126,7 +130,8 @@ func TestProgramRegionGeneratorParameterStoredInFieldStops(test *testing.T) {
 func TestProgramRegionGeneratorParameterCapturedByClosureStops(test *testing.T) {
 	test.Parallel()
 	source := programRegionGeneratorTree +
-		"function names(trees: Iterable<Tree>): void { const read = (): Iterable<Tree> => trees; for (const tree of read()) { console.log(tree.name); } }\n" +
+		"function names(trees: Iterable<Tree>): void { const read = (): Iterable<Tree> => trees; for (const tree of " +
+		"read()) { console.log(tree.name); } }\n" +
 		programRegionGeneratorRun(" names(walk(branch));")
 	programRegionGeneratorStops(test, source, "passed into the parameter trees, whose one use isn't a for-of over it")
 }

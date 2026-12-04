@@ -26,7 +26,8 @@ const widenedGatherHead = "interface Node { readonly kind: number; readonly pos:
 // say, at main.ts:6, holds it only by that call, as main hands relay a plain Says. Tail ends show's block.
 func widenedGatherRelay(tail string) string {
 	return widenedGatherHead +
-		"function show(n: Node): void { if (n.kind === 9) { const l = n as Lit; const s: Says = l; console.log(s.say()); console.log(relay(l));" +
+		"function show(n: Node): void { if (n.kind === 9) { const l = n as Lit; const s: Says = l; " +
+		"console.log(s.say()); console.log(relay(l));" +
 		tail +
 		" } }\n" +
 		"function relay(s: Says): string { return s.say(); }\n" +

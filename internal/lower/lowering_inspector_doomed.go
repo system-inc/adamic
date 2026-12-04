@@ -163,7 +163,8 @@ func (lowering *lowering) inspectorDoomedUse(node *ast.Node) (root, require *ast
 		return nil, nil
 	}
 	switch contract.Kind {
-	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindCallExpression, ast.KindNewExpression:
+	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindCallExpression,
+		ast.KindNewExpression:
 	default:
 		return nil, nil
 	}
@@ -188,7 +189,8 @@ func (lowering *lowering) inspectorDoomedUse(node *ast.Node) (root, require *ast
 				return nil, nil
 			}
 			switch core.Kind {
-			case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindCallExpression, ast.KindNewExpression:
+			case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindCallExpression,
+				ast.KindNewExpression:
 				receiver = core.Expression()
 			default:
 				// The checker must have narrowed the receiver to its inspector object arm.

@@ -48,7 +48,8 @@ func (lowering *lowering) inheritanceCompared(answer inheritanceAnswer) {
 		// Invariant: an answer is cached under the checker and program it was walked over, and the walk reads
 		// nothing else, so a fresh walk finds the same ancestors; a difference is a cache keyed wrong.
 		panic(
-			"inheritance comparison (#hjspb3b): the cached answer for this checker and program isn't a fresh walk's; derivedAncestors: only cached " +
+			"inheritance comparison (#hjspb3b): the cached answer for this checker and program isn't a fresh walk's; " +
+				"derivedAncestors: only cached " +
 				inheritanceOnly(answer.derivedAncestors, scratch.derivedAncestors) +
 				", only fresh " +
 				inheritanceOnly(scratch.derivedAncestors, answer.derivedAncestors),

@@ -383,7 +383,8 @@ func (proof *parallelProof) call(node, owner *ast.Node, chain []string) error {
 			if proof.l.isArrayType(subjectType) ||
 				proof.l.isLibraryType(subjectType, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
 				switch method {
-				case "set", "add", "delete", "clear", "push", "pop", "shift", "unshift", "splice", "fill", "sort", "reverse", "copyWithin":
+				case "set", "add", "delete", "clear", "push", "pop", "shift", "unshift", "splice", "fill", "sort",
+					"reverse", "copyWithin":
 					if proof.fresh(receiver, owner) {
 						return nil
 					}
@@ -392,7 +393,8 @@ func (proof *parallelProof) call(node, owner *ast.Node, chain []string) error {
 						chain,
 						"calls mutating "+method+" on an object not proven allocated by the task",
 					)
-				case "get", "has", "at", "join", "slice", "concat", "includes", "indexOf", "lastIndexOf", "map", "filter", "find", "findIndex", "every", "some", "forEach", "reduce", "keys", "values", "entries":
+				case "get", "has", "at", "join", "slice", "concat", "includes", "indexOf", "lastIndexOf", "map",
+					"filter", "find", "findIndex", "every", "some", "forEach", "reduce", "keys", "values", "entries":
 					// A callback argument must have a body we can inspect, not merely a Shareable type.
 					for _, argument := range arguments {
 						if len(proof.l.checker.GetSignaturesOfType(

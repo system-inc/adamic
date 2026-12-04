@@ -34,7 +34,8 @@ func TestLibraryUnstoredMemberViewIsNotYet(test *testing.T) {
 		},
 		{
 			"stack through a parameter",
-			"interface Traced { readonly stack?: string }\nfunction show(seen: Traced): string { return seen.stack ?? \"none\"; }\n" +
+			"interface Traced { readonly stack?: string }\nfunction show(seen: Traced): string { return " +
+				"seen.stack ?? \"none\"; }\n" +
 				made +
 				"console.log(show(made));\n",
 			":4:",

@@ -15,7 +15,8 @@ const unbrandTypes = "enum SyntaxKind { Identifier = 80, StringLiteral = 11, Blo
 	"interface UpdateExpression extends Expression { _updateExpressionBrand: undefined } " +
 	"interface LeftHandSideExpression extends UpdateExpression { _leftHandSideExpressionBrand: undefined } " +
 	"interface Declaration extends Node { _declarationBrand: undefined; readonly symbol: number } " +
-	"interface Identifier extends LeftHandSideExpression, Declaration { readonly kind: SyntaxKind.Identifier; readonly text: string } " +
+	"interface Identifier extends LeftHandSideExpression, Declaration { readonly kind: SyntaxKind.Identifier; " +
+	"readonly text: string } " +
 	"interface StringLiteral extends LeftHandSideExpression { readonly kind: SyntaxKind.StringLiteral; readonly text: string } "
 
 // A cast whose source holds a phantom member is judged on that member's base (unbrandedCastSource, #eg3krrp's

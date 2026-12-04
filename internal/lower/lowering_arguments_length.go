@@ -635,7 +635,8 @@ func (lowering *lowering) checkClosureSpreadLayouts() error {
 			if unknown {
 				return lowering.notYet(
 					site.nodes[index],
-					"a call with a spread through a function value whose targets aren't bounded, so its layout may read anything where the call packs a "+
+					"a call with a spread through a function value whose targets aren't bounded, so its layout may "+
+						"read anything where the call packs a "+
 						typeName(held),
 				)
 			}

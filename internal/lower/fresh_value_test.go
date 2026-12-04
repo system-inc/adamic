@@ -21,7 +21,8 @@ func TestFreshValueOptionalCopyLowers(test *testing.T) {
 	test.Parallel()
 	source := "interface Animal { name: string }\n" +
 		"interface Dog extends Animal { bark: string }\n" +
-		"function pick(n: number): Dog[] | undefined { return n > 0 ? [{ name: \"Rex\", bark: \"woof\" }] : undefined; }\n" +
+		"function pick(n: number): Dog[] | undefined { return n > 0 ? [{ name: \"Rex\", bark: " +
+		"\"woof\" }] : undefined; }\n" +
 		"const maybe = pick(1);\n" +
 		"const out: Animal[] = maybe?.map(d => d) ?? [];\n" +
 		"out.push({ name: \"Tom\" });\n" +

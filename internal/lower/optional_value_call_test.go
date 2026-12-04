@@ -15,11 +15,13 @@ const optionalValueFinal = "console.log(`calls ${calls} evaluated ${evaluated}`)
 
 // A function value called through ?. lowers as one optional call (#036ve6w, optionalValueCall), and
 // agrees with Node on the JavaScript backend and natively under ASan and UBSan. The rows:
-//   - tsc's sys.ts pollWatchedFileQueue, first, since it's the 73 roots' path: an optional parameter called with three arguments;
+//   - tsc's sys.ts pollWatchedFileQueue, first, since it's the 73 roots' path: an optional parameter called with three
+//     arguments;
 //   - a parameter absent, whose side-effecting argument must not run, and present;
 //   - a local typed `F | undefined`, void, and one returning a number read as `number | undefined`;
 //   - a captured local, as emitter.ts's createPrinter reads its destructured handlers from nested functions;
-//   - Lower's read-once rows, an argument that writes the binding, directly and through a closure, which still calls what was read.
+//   - Lower's read-once rows, an argument that writes the binding, directly and through a closure, which still calls
+//     what was read.
 //
 // Mutant: optionalValueSignature answering nil for every call, and each row stops as optionalCall's
 // NotYet; and Optional dropped in optionalValueCall, and the absent rows fail natively where Node
@@ -36,23 +38,38 @@ func TestOptionalValueCallsAgree(test *testing.T) {
 			"function run(callback?: (n: number) => void): void {\n\tcallback?.(arg(1));\n}\nrun();\nrun(report);\n" +
 			optionalValueFinal, "report 1\ncalls 1 evaluated 1\n"},
 		{"a local, void", optionalValueCallers +
-			"function pick(present: boolean): ((n: number) => void) | undefined {\n\treturn present ? report : undefined;\n}\nconst absent = pick(false);\nabsent?.(arg(2));\nconst present = pick(true);\npresent?.(arg(3));\n" +
+			"function pick(present: boolean): ((n: number) => void) | undefined {\n" +
+			"\treturn present ? report : undefined;\n}\nconst absent = pick(false);\nabsent?.(arg(2));\n" +
+			"const present = pick(true);\npresent?.(arg(3));\n" +
 			optionalValueFinal, "report 3\ncalls 1 evaluated 1\n"},
 		{"a local returning a number", optionalValueCallers +
-			"function twice(n: number): number {\n\tcalls += 1;\n\treturn n * 2;\n}\nfunction pick(present: boolean): ((n: number) => number) | undefined {\n\treturn present ? twice : undefined;\n}\nconst absent = pick(false);\nconst none: number | undefined = absent?.(arg(4));\nconsole.log(String(none));\nconst present = pick(true);\nconst some: number | undefined = present?.(arg(5));\nconsole.log(String(some));\n" +
+			"function twice(n: number): number {\n\tcalls += 1;\n\treturn n * 2;\n}\n" +
+			"function pick(present: boolean): ((n: number) => number) | undefined {\n" +
+			"\treturn present ? twice : undefined;\n}\nconst absent = pick(false);\n" +
+			"const none: number | undefined = absent?.(arg(4));\nconsole.log(String(none));\n" +
+			"const present = pick(true);\nconst some: number | undefined = present?.(arg(5));\n" +
+			"console.log(String(some));\n" +
 			optionalValueFinal, "undefined\n10\ncalls 1 evaluated 1\n"},
 		{"a captured local, as emitter.ts's handlers", optionalValueCallers +
-			"interface Handlers {\n\treadonly onBefore?: (n: number) => void;\n}\nfunction printer(handlers: Handlers): (n: number) => void {\n\tconst { onBefore } = handlers;\n\treturn (n: number): void => {\n\t\tonBefore?.(arg(n));\n\t};\n}\nprinter({})(6);\nprinter({ onBefore: report })(7);\n" +
+			"interface Handlers {\n\treadonly onBefore?: (n: number) => void;\n}\n" +
+			"function printer(handlers: Handlers): (n: number) => void {\n\tconst { onBefore } = handlers;\n" +
+			"\treturn (n: number): void => {\n\t\tonBefore?.(arg(n));\n\t};\n}\nprinter({})(6);\n" +
+			"printer({ onBefore: report })(7);\n" +
 			optionalValueFinal, "report 7\ncalls 1 evaluated 1\n"},
 		// Lower's read-once rows. An argument that writes the binding still calls the closure read before
 		// it, and the next call sees the write. clear() is a call, so the checker keeps cb's declared type
 		// at both calls; written inline as (cb = undefined, 1), tsc narrows cb to undefined and refuses it
 		// as not callable.
 		{"an argument writes the binding", optionalValueCallers +
-			"let cb: ((n: number) => void) | undefined = report;\nfunction clear(n: number): number {\n\tcb = undefined;\n\treturn n;\n}\nfunction call(n: number): void {\n\tcb?.(clear(n));\n}\ncall(8);\ncall(9);\n" +
+			"let cb: ((n: number) => void) | undefined = report;\nfunction clear(n: number): number {\n" +
+			"\tcb = undefined;\n\treturn n;\n}\nfunction call(n: number): void {\n\tcb?.(clear(n));\n" +
+			"}\ncall(8);\ncall(9);\n" +
 			optionalValueFinal, "report 8\ncalls 1 evaluated 0\n"},
 		{"a captured binding written by an argument", optionalValueCallers +
-			"function make(): (n: number) => void {\n\tlet cb: ((n: number) => void) | undefined = report;\n\tconst clear = (n: number): number => {\n\t\tcb = undefined;\n\t\treturn arg(n);\n\t};\n\treturn (n: number): void => {\n\t\tcb?.(clear(n));\n\t};\n}\nconst run = make();\nrun(10);\nrun(11);\n" +
+			"function make(): (n: number) => void {\n\tlet cb: ((n: number) => void) | undefined = " +
+			"report;\n\tconst clear = (n: number): number => {\n\t\tcb = undefined;\n" +
+			"\t\treturn arg(n);\n\t};\n\treturn (n: number): void => {\n\t\tcb?.(clear(n));\n\t};\n}\n" +
+			"const run = make();\nrun(10);\nrun(11);\n" +
 			optionalValueFinal, "report 10\ncalls 1 evaluated 1\n"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {

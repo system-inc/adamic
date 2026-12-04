@@ -67,7 +67,8 @@ func TestCastUnionMethodWriteStops(test *testing.T) {
 	test.Parallel()
 	const header = "type A = { readonly kind: 'a'; m(): number };\n" +
 		"type B = { readonly kind: 'b'; m(): string };\n" +
-		"function pick(n: number): A | B { return n > 0 ? { kind: 'a', m(): number { return 1; } } : { kind: 'b', m(): string { return 's'; } }; }\n" +
+		"function pick(n: number): A | B { return n > 0 ? { kind: 'a', m(): number { return 1; } } : { kind: 'b', " +
+		"m(): string { return 's'; } }; }\n" +
 		"const u = pick(1);\n"
 	for _, row := range []struct{ name, source, stop string }{
 		{

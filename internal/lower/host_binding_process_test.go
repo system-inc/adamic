@@ -228,7 +228,8 @@ func TestHostBindingProcessModel(test *testing.T) {
 			checked, release := program.Checker(test.Context(), core)
 			defer release()
 			lowering := &lowering{program: program, checker: checked}
-			declaration := core.Statements.Nodes[1].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0]
+			declaration := core.Statements.Nodes[1].AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+				Declarations.Nodes[0]
 			row := hostBindingNamed("process", "core.ts")
 			if row == nil {
 				test.Fatal("no process row")

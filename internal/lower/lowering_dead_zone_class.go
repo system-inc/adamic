@@ -181,7 +181,8 @@ func declaredNames(statement *ast.Node) []string {
 		}
 	case ast.KindVariableStatement:
 		names := []string{}
-		for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+		for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+			Declarations.Nodes {
 			if !ast.IsIdentifier(declaration.Name()) {
 				return nil
 			}
@@ -198,11 +199,13 @@ func declaredNames(statement *ast.Node) []string {
 // other statement runs whole.
 func runningParts(statement *ast.Node) []*ast.Node {
 	switch statement.Kind {
-	case ast.KindFunctionDeclaration, ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindImportDeclaration, ast.KindImportEqualsDeclaration, ast.KindEmptyStatement:
+	case ast.KindFunctionDeclaration, ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration,
+		ast.KindImportDeclaration, ast.KindImportEqualsDeclaration, ast.KindEmptyStatement:
 		return nil
 	case ast.KindVariableStatement:
 		parts := []*ast.Node{}
-		for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+		for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+			Declarations.Nodes {
 			if initializer := declaration.AsVariableDeclaration().Initializer; initializer != nil {
 				parts = append(parts, initializer)
 			}

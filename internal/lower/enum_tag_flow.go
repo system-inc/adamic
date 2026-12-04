@@ -561,7 +561,8 @@ func (walk *enumTagWalk) directField(condition *ast.Node) string {
 	if node.Kind == ast.KindBinaryExpression {
 		binary := node.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
-		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken, ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken:
+		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken, ast.KindEqualsEqualsToken,
+			ast.KindExclamationEqualsToken:
 			if field := walk.fieldRead(binary.Left); field != "" {
 				return field
 			}
@@ -633,7 +634,8 @@ func (lowering *lowering) accessLocalTests(read *ast.Node) ([]*ast.Node, bool) {
 			break
 		}
 		switch parent.Kind {
-		case ast.KindForStatement, ast.KindForInStatement, ast.KindForOfStatement, ast.KindWhileStatement, ast.KindDoStatement, ast.KindLabeledStatement:
+		case ast.KindForStatement, ast.KindForInStatement, ast.KindForOfStatement, ast.KindWhileStatement,
+			ast.KindDoStatement, ast.KindLabeledStatement:
 			return tests, len(tests) != 0
 		case ast.KindConditionalExpression:
 			conditional := parent.AsConditionalExpression()
@@ -748,9 +750,10 @@ func (lowering *lowering) codeBetween(from int, read *ast.Node, exempt map[*ast.
 // with g the same object as h makes no flow node for h.n).
 func (lowering *lowering) mayRunCode(node *ast.Node) bool {
 	switch node.Kind {
-	case ast.KindCallExpression, ast.KindNewExpression, ast.KindTaggedTemplateExpression, ast.KindAwaitExpression, ast.KindYieldExpression,
-		ast.KindDeleteExpression, ast.KindClassExpression, ast.KindSpreadElement, ast.KindSpreadAssignment, ast.KindObjectBindingPattern,
-		ast.KindArrayBindingPattern, ast.KindElementAccessExpression, ast.KindForOfStatement, ast.KindForInStatement:
+	case ast.KindCallExpression, ast.KindNewExpression, ast.KindTaggedTemplateExpression, ast.KindAwaitExpression,
+		ast.KindYieldExpression, ast.KindDeleteExpression, ast.KindClassExpression, ast.KindSpreadElement,
+		ast.KindSpreadAssignment, ast.KindObjectBindingPattern, ast.KindArrayBindingPattern,
+		ast.KindElementAccessExpression, ast.KindForOfStatement, ast.KindForInStatement:
 		return true
 	case ast.KindPropertyAccessExpression:
 		return lowering.accessorName(node.AsPropertyAccessExpression().Name().Text())
@@ -774,9 +777,10 @@ func (lowering *lowering) mayRunCode(node *ast.Node) bool {
 		switch binary.OperatorToken.Kind {
 		case ast.KindInstanceOfKeyword:
 			return true
-		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken, ast.KindAmpersandAmpersandToken, ast.KindBarBarToken,
-			ast.KindQuestionQuestionToken, ast.KindCommaToken, ast.KindInKeyword, ast.KindEqualsToken, ast.KindBarBarEqualsToken,
-			ast.KindAmpersandAmpersandEqualsToken, ast.KindQuestionQuestionEqualsToken:
+		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken, ast.KindAmpersandAmpersandToken,
+			ast.KindBarBarToken, ast.KindQuestionQuestionToken, ast.KindCommaToken, ast.KindInKeyword,
+			ast.KindEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken,
+			ast.KindQuestionQuestionEqualsToken:
 			// A write's target is a property access or element access judged on its own, or a name.
 			return binary.Left.Kind == ast.KindObjectLiteralExpression ||
 				binary.Left.Kind == ast.KindArrayLiteralExpression

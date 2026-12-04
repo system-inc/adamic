@@ -151,8 +151,8 @@ func (lowering *lowering) findCycles(modules []*ast.SourceFile) error {
 	); nodeProcessStorageAbiError != nil && finder.stop(nodeProcessStorageAbiError, true) {
 		return nodeProcessStorageAbiError
 	}
-	if nodeFileSystemDirectoryClosureAbiError := lowering.nodeFileSystemDirectoryClosureAbi(); nodeFileSystemDirectoryClosureAbiError != nil &&
-		finder.stop(nodeFileSystemDirectoryClosureAbiError, true) {
+	nodeFileSystemDirectoryClosureAbiError := lowering.nodeFileSystemDirectoryClosureAbi()
+	if nodeFileSystemDirectoryClosureAbiError != nil && finder.stop(nodeFileSystemDirectoryClosureAbiError, true) {
 		return nodeFileSystemDirectoryClosureAbiError
 	}
 	if checkLazyViewReadsError := lowering.checkLazyViewReads(); checkLazyViewReadsError != nil &&

@@ -38,7 +38,8 @@ func inspectorReceiverRoot(node *ast.Node) *ast.Node {
 	for receiver := node; receiver != nil; {
 		receiver = ast.SkipOuterExpressions(receiver, ast.OEKAll)
 		switch receiver.Kind {
-		case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindCallExpression, ast.KindNewExpression:
+		case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindCallExpression,
+			ast.KindNewExpression:
 			receiver = receiver.Expression()
 		default:
 			if ast.IsIdentifier(receiver) {

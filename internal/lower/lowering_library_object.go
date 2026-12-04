@@ -73,7 +73,8 @@ func (lowering *lowering) objectCallArguments(
 	}
 	if name == "freeze" {
 		proven := lowering.checker.GetTypeAtLocation(written[0])
-		if proven.Flags()&(checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsStringLike|checker.TypeFlagsUndefined) != 0 {
+		if proven.Flags()&(checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsStringLike|
+			checker.TypeFlagsUndefined) != 0 {
 			value, expressionError := lowering.expression(written[0])
 			return value, true, expressionError
 		}

@@ -619,9 +619,11 @@ func (falseFlow *predicateFalseFlow) conditionCall(expression *ast.Node, truth p
 	case ast.KindBinaryExpression:
 		binary := expression.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
-		case ast.KindEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken, ast.KindQuestionQuestionEqualsToken, ast.KindCommaToken:
+		case ast.KindEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken,
+			ast.KindQuestionQuestionEqualsToken, ast.KindCommaToken:
 			return falseFlow.conditionCall(binary.Right, truth, depth)
-		case ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken, ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
+		case ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken, ast.KindEqualsEqualsEqualsToken,
+			ast.KindExclamationEqualsEqualsToken:
 			// A comparison with true or false narrows its other side either way round.
 			if call := falseFlow.conditionCall(binary.Left, predicateEither, depth); call != nil {
 				return call

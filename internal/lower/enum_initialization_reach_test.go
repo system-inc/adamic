@@ -46,7 +46,8 @@ func TestEnumInitializationReach(test *testing.T) {
 			)
 			var gap *NotYet
 			if !errors.As(lowerSourceError, &gap) ||
-				gap.What != "reading an enum before its runtime initialization; move the call after the enum declaration" ||
+				gap.What != "reading an enum before its runtime initialization; move the call "+
+					"after the enum declaration" ||
 				!strings.Contains(gap.Where, ":2:") {
 				test.Fatalf("pending enum read on line 2 must stay refused: %v", lowerSourceError)
 			}

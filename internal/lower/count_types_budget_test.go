@@ -88,8 +88,8 @@ func countTypeBudgetAsksStopped(test *testing.T, tally *countTypeClassesCounts) 
 // stopping within one read of the 2,500th, and no run of the matrix reaching its end to write its rows. Mutant
 // (count-types-budget.mutants.md, A): the read dropped, and the program lowers.
 //
-// Not parallel: countTypeClassesTally and relationOverflowStandIn reach every lowering in the package while they're set,
-// and no parallel test runs beside a sequential one.
+// Not parallel: countTypeClassesTally and relationOverflowStandIn reach every lowering in the package while they're
+// set, and no parallel test runs beside a sequential one.
 func TestCountTypeTargetsStopWhereTheBudgetIsSpent(test *testing.T) {
 	loaded := countTypeBudgetLoaded(test)
 	tally := countTypeBudgetPlanted(test)
@@ -102,7 +102,8 @@ func TestCountTypeTargetsStopWhereTheBudgetIsSpent(test *testing.T) {
 			program != nil,
 		)
 	}
-	want := "resolveCountTypes' count targets, asked until a type relation the checker gave up on as too complex, whose answer lowering read (" +
+	want := "resolveCountTypes' count targets, asked until a type relation the checker gave up on as too complex, " +
+		"whose answer lowering read (" +
 		firstLinkBudgetSpentPlanted +
 		")"
 	if notYet.What != want || notYet.Where != "main.ts" {
@@ -118,8 +119,8 @@ func TestCountTypeTargetsStopWhereTheBudgetIsSpent(test *testing.T) {
 // resolveCountTypes runs (#wavembw). Mutant (count-types-budget.mutants.md, A) turns it red too: the matrix runs to its
 // end and writes every row.
 //
-// Not parallel: countTypeClassesTally and relationOverflowStandIn reach every lowering in the package while they're set,
-// and no parallel test runs beside a sequential one.
+// Not parallel: countTypeClassesTally and relationOverflowStandIn reach every lowering in the package while they're
+// set, and no parallel test runs beside a sequential one.
 func TestCountTypeTargetsFirstLinkStopsAtTheSpentBudget(test *testing.T) {
 	loaded := countTypeBudgetLoaded(test)
 	tally := countTypeBudgetPlanted(test)

@@ -379,7 +379,8 @@ func (lowering *lowering) predicateOverloadBinding(implementation *ast.Node, loc
 func predicateOverloadQuiet(expression *ast.Node) bool {
 	unwrapped := ast.SkipParentheses(expression)
 	switch unwrapped.Kind {
-	case ast.KindIdentifier, ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword, ast.KindNoSubstitutionTemplateLiteral:
+	case ast.KindIdentifier, ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword,
+		ast.KindNullKeyword, ast.KindNoSubstitutionTemplateLiteral:
 		return true
 	case ast.KindPrefixUnaryExpression:
 		unary := unwrapped.AsPrefixUnaryExpression()

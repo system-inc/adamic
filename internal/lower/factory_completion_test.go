@@ -113,7 +113,8 @@ func TestParserFactoryCompletionShortCircuit(test *testing.T) {
 func assertParserFactoryCompletion(test *testing.T, body string, proven, unknown bool) {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "factory.a")
-	source := `interface Target {kind:number;pos:number;end:number;text:string;} function expose(value:Target):void{} function factory(flag:boolean):Target {` +
+	source := `interface Target {kind:number;pos:number;end:number;text:string;} function ` +
+		`expose(value:Target):void{} function factory(flag:boolean):Target {` +
 		body +
 		`}`
 	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {

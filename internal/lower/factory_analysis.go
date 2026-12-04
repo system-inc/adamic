@@ -165,7 +165,8 @@ func (analysis *factoryAnalysis) statement(node *ast.Node, state *factoryState) 
 			analysis.statement(nested, state)
 		}
 	case ast.KindVariableStatement:
-		for _, declaration := range node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+		for _, declaration := range node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+			Declarations.Nodes {
 			variableDeclaration := declaration.AsVariableDeclaration()
 			if !ast.IsIdentifier(variableDeclaration.Name()) || variableDeclaration.Initializer == nil {
 				analysis.result.Unknown = true

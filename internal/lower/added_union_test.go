@@ -145,7 +145,8 @@ func TestAddedUnionStoppingClassesStayNotYet(test *testing.T) {
 		},
 		{
 			"an honest class beside one",
-			"class Late { valueOf(): number { return 5; } }\nclass Other { get toString(): () => string { return (): string => 'o'; } }\nconsole.log(String(new Other() instanceof Other));\n" +
+			"class Late { valueOf(): number { return 5; } }\nclass Other { get toString(): () => string { return (): " +
+				"string => 'o'; } }\nconsole.log(String(new Other() instanceof Other));\n" +
 				tail,
 		},
 	} {
@@ -186,8 +187,10 @@ func TestAddedUnionPlusAssignStaysNotYet(test *testing.T) {
 func TestAddedUnionStringArrayAgrees(test *testing.T) {
 	test.Parallel()
 	const argument = "function argument(list: boolean): string | readonly string[] {\n    if (list) return [\"a\", \"b\"];\n    return \"value\";\n}\n"
-	const holder = "interface Holder { readonly name: string }\ntype Argument = string | number | boolean | readonly string[] | Holder;\n" +
-		"function checkDefined<T>(value: T | undefined): T { if (value === undefined) throw new Error('undefined'); return value; }\n" +
+	const holder = "interface Holder { readonly name: string }\n" +
+		"type Argument = string | number | boolean | readonly string[] | Holder;\n" +
+		"function checkDefined<T>(value: T | undefined): T { if (value === undefined) throw new " +
+		"Error('undefined'); return value; }\n" +
 		"function format(text: string, args: readonly Argument[]): string {\n    return text.replace(/\\{(\\d+)\\}/g, (_match: string, index: string) => \"\" + checkDefined(args[+index]));\n}\n"
 	for _, probe := range []struct{ name, source, stdout string }{
 		{

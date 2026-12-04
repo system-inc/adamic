@@ -37,10 +37,14 @@ func cyclesGatherArms() string {
 // shifts keep's. Tail ends trapped's return, and live ends its print with liveTail.
 func cyclesGatherPartial(tail, liveTail string) string {
 	return cyclesGatherLink +
-		"function trapped(c: unknown, a: Link, b: Link): number {\n    const read = (): unknown => c;\n    const made: Link = { next: b };\n    a.next = b;\n    console.log(String(JSON.stringify(a)) + String(made.next === a));\n    return read() === undefined ? " +
+		"function trapped(c: unknown, a: Link, b: Link): number {\n    const read = (): unknown => c;\n" +
+		"    const made: Link = { next: b };\n    a.next = b;\n" +
+		"    console.log(String(JSON.stringify(a)) + String(made.next === a));\n" +
+		"    return read() === undefined ? " +
 		tail +
 		" : 1;\n}\n" +
-		"function live(a: Link): void {\n    const copy: Link = { next: a };\n    console.log(String(JSON.stringify(copy))" +
+		"function live(a: Link): void {\n    const copy: Link = { next: a };\n" +
+		"    console.log(String(JSON.stringify(copy))" +
 		liveTail +
 		");\n}\n" +
 		"function keep(a: Link): boolean {\n    const held: Link = { next: a };\n    return held.next === a;\n}\n" +

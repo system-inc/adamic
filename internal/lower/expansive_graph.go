@@ -116,7 +116,8 @@ func (graph *expansiveGraph) generic(name *ast.Node) *ast.Node {
 	}
 	for _, declaration := range symbol.Declarations {
 		switch declaration.Kind {
-		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression, ast.KindTypeAliasDeclaration:
+		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression,
+			ast.KindTypeAliasDeclaration:
 			file := ast.GetSourceFileOfNode(declaration)
 			if file == nil ||
 				load.IsLibrary(file) ||
@@ -163,7 +164,8 @@ func (graph *expansiveGraph) parameter(reference *ast.Node) (expansiveParameter,
 		case ast.KindMappedType, ast.KindInferType:
 			// Each declares its one parameter: [K in keyof T], infer U.
 			return expansiveParameter{node: owner, index: 0}, true
-		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression, ast.KindTypeAliasDeclaration:
+		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression,
+			ast.KindTypeAliasDeclaration:
 		default:
 			if owner.FunctionLikeData() == nil {
 				// No other node declares a type parameter in a program's TypeScript.

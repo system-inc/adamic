@@ -96,7 +96,8 @@ func TestDefaultTaggedInterfaceAdmission(test *testing.T) {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			switch testCase.name {
-			case "complete", "alias write", "unused bad factory", "dynamic complete", "spread", "generic", "optional target", "optional target read":
+			case "complete", "alias write", "unused bad factory", "dynamic complete", "spread", "generic",
+				"optional target", "optional target read":
 				lowersAndAgreesWithNodeAs(test, interfaceCastSource+testCase.source, ".ts")
 				return
 			}

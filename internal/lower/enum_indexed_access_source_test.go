@@ -213,7 +213,8 @@ func TestIndexedAccessSourceInUnionMemberIsReadAtItsConstraint(test *testing.T) 
 		if missing == nil || node == nil {
 			test.Fatalf("no missing (%v) or SyntaxNode (%v) in the source", missing, node)
 		}
-		result := missing.Body().AsBlock().Statements.Nodes[0].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Name()
+		result := missing.Body().AsBlock().Statements.Nodes[0].AsVariableStatement().
+			DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Name()
 		union, slot := lowering.checker.GetTypeAtLocation(
 			result,
 		), lowering.checker.GetDeclaredTypeOfSymbol(lowering.checker.GetSymbolOfDeclaration(node))
@@ -293,8 +294,9 @@ function finishUpdate<T extends SyntaxNode>(updated: Mutable<T>, original: T): T
 `
 	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	// Its first stop is the writable view, owed its own ruling on #38kdd4d (stage3/adapt/99-memory-factory-update-view),
-	// never the enum member slot: the mapped template's kind is read, and Mutable<T> seen as T is what stays.
+	// Its first stop is the writable view, owed its own ruling on #38kdd4d
+	// (stage3/adapt/99-memory-factory-update-view), never the enum member slot: the mapped template's kind is read, and
+	// Mutable<T> seen as T is what stays.
 	if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(
 		lowerSourceAsError.Error(),
 		"main.ts:11:16: Adamic 0.1 refuses a value of type Mutable<T> seen as T, a type parameter whose constraint SyntaxNode can be written",

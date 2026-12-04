@@ -246,7 +246,8 @@ func (lowering *lowering) fieldLiteral(member *checker.Type, field string) *chec
 			continue
 		}
 		fieldType := lowering.checker.GetTypeOfSymbol(property)
-		if fieldType.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) != 0 {
+		if fieldType.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|
+			checker.TypeFlagsBooleanLiteral) != 0 {
 			return fieldType
 		}
 	}

@@ -133,7 +133,8 @@ func TestPrimitiveObjectViewGenericPrimitiveCalls(test *testing.T) {
 	for _, call := range []string{"len(\"abc\")", "len<string>(\"abc\")"} {
 		test.Run(call, func(test *testing.T) {
 			test.Parallel()
-			source := "function len<T extends { length?: number }>(x: T): string { return String(x.length); }\nconsole.log(" +
+			source := "function len<T extends { length?: number }>(x: T): string { return " +
+				"String(x.length); }\nconsole.log(" +
 				call +
 				");\n"
 			lowersAndAgreesWithNode(test, source)

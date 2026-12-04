@@ -1368,7 +1368,8 @@ func (lowering *lowering) literalSetterRefusal(member *ast.Node) error {
 	}
 	return lowering.notYet(
 		member,
-		"a setter with no getter in an object literal written where a slot names its property, which reads as undefined where the slot says it holds "+
+		"a setter with no getter in an object literal written where a slot names its property, which reads as "+
+			"undefined where the slot says it holds "+
 			lowering.checker.TypeToString(slots[0]),
 	)
 }
@@ -2799,12 +2800,11 @@ func slotIndependent(parent, node *ast.Node) bool {
 	}
 	switch parent.Kind {
 	case ast.KindCallExpression, ast.KindNewExpression, ast.KindTaggedTemplateExpression,
-		ast.KindPropertyAccessExpression, ast.KindElementAccessExpression,
-		ast.KindBinaryExpression, ast.KindPrefixUnaryExpression, ast.KindPostfixUnaryExpression,
-		ast.KindTypeOfExpression, ast.KindVoidExpression, ast.KindDeleteExpression,
-		ast.KindConditionalExpression, ast.KindAsExpression, ast.KindSatisfiesExpression, ast.KindTypeAssertionExpression,
-		ast.KindTemplateExpression, ast.KindTemplateSpan, ast.KindComputedPropertyName, ast.KindSpreadElement,
-		ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment:
+		ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindBinaryExpression,
+		ast.KindPrefixUnaryExpression, ast.KindPostfixUnaryExpression, ast.KindTypeOfExpression, ast.KindVoidExpression,
+		ast.KindDeleteExpression, ast.KindConditionalExpression, ast.KindAsExpression, ast.KindSatisfiesExpression,
+		ast.KindTypeAssertionExpression, ast.KindTemplateExpression, ast.KindTemplateSpan, ast.KindComputedPropertyName,
+		ast.KindSpreadElement, ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment:
 		return true
 	}
 	return false

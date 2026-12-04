@@ -36,7 +36,8 @@ func TestOperandLandingLowers(test *testing.T) {
 		// alone turns it red. The nested row below is the one that pins the landing.
 		{
 			"declared readonly",
-			"const none: never[] = [];\nfunction names(lists: Map<string, string[]>, k: string): readonly string[] { return lists.get(k) || none; }\n" +
+			"const none: never[] = [];\nfunction names(lists: Map<string, string[]>, k: string): readonly string[] { " +
+				"return lists.get(k) || none; }\n" +
 				operandLandingMap +
 				"console.log(String(names(m, 'a').length + names(m, 'b').length));\n",
 		},
@@ -45,7 +46,8 @@ func TestOperandLandingLowers(test *testing.T) {
 		// not passing the landing up through the parentheses and the ||, which refuses none as before.
 		{
 			"declared readonly nested",
-			"const none: never[] = [];\nfunction names(lists: Map<string, string[]>, k: string, flag: boolean): readonly string[] { return lists.get(k) || (flag ? none : ['z']); }\n" +
+			"const none: never[] = [];\nfunction names(lists: Map<string, string[]>, k: string, flag: boolean): " +
+				"readonly string[] { return lists.get(k) || (flag ? none : ['z']); }\n" +
 				operandLandingMap +
 				"console.log(String(names(m, 'a', true).length + names(m, 'b', true).length + names(m, 'b', false).length));\n",
 		},
@@ -54,7 +56,8 @@ func TestOperandLandingLowers(test *testing.T) {
 		// seen as string[].
 		{
 			"spread",
-			"const none: never[] = [];\nfunction count(lists: Map<string, string[]>, k: string): number {\n\tconst all = [...(lists.get(k) ?? none)];\n\treturn all.length;\n}\n" +
+			"const none: never[] = [];\nfunction count(lists: Map<string, string[]>, k: string): number {\n" +
+				"\tconst all = [...(lists.get(k) ?? none)];\n\treturn all.length;\n}\n" +
 				operandLandingMap +
 				"console.log(String(count(m, 'a') + count(m, 'b')));\n",
 		},
@@ -62,7 +65,8 @@ func TestOperandLandingLowers(test *testing.T) {
 		// answering no landing.
 		{
 			"for of",
-			"const none: never[] = [];\nfunction show(lists: Map<string, string[]>, k: string): void {\n\tfor (const name of lists.get(k) || none) {\n\t\tconsole.log(name);\n\t}\n}\n" +
+			"const none: never[] = [];\nfunction show(lists: Map<string, string[]>, k: string): void {\n" +
+				"\tfor (const name of lists.get(k) || none) {\n\t\tconsole.log(name);\n\t}\n}\n" +
 				operandLandingMap +
 				"show(m, 'a');\nshow(m, 'b');\n",
 		},
@@ -96,7 +100,8 @@ func TestOperandLandingRefused(test *testing.T) {
 		// property access's object taken as a read landing in operandLanding.
 		{
 			"receiver",
-			"const none: never[] = [];\nfunction add(lists: Map<string, string[]>, k: string): void {\n\t(lists.get(k) || none).push('x');\n}\n" +
+			"const none: never[] = [];\nfunction add(lists: Map<string, string[]>, k: string): void {\n" +
+				"\t(lists.get(k) || none).push('x');\n}\n" +
 				operandLandingMap +
 				"add(m, 'b');\nconsole.log(String(none.length));\n",
 			":3:19:",
@@ -132,7 +137,8 @@ func TestOperandLandingRefused(test *testing.T) {
 // its right operand, with operandLanding's declared slot taken as a read, which lowers it.
 func TestOperandLandingDeclaredMutableRefused(test *testing.T) {
 	test.Parallel()
-	source := "const none: never[] = [];\nfunction names(lists: Map<string, string[]>, k: string): string[] { return lists.get(k) || none; }\n" +
+	source := "const none: never[] = [];\nfunction names(lists: Map<string, string[]>, k: string): string[] { return " +
+		"lists.get(k) || none; }\n" +
 		operandLandingMap +
 		"names(m, 'b').push('x');\nconsole.log(String(none.length));\n"
 	for _, extension := range []string{".a", ".ts"} {

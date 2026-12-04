@@ -227,7 +227,8 @@ func parseNativeType(text string) (ir.NativeType, error) {
 				return native, fmt.Errorf("%s: %w", text, parseNativeTypeError)
 			}
 			switch parameter.Kind {
-			case ir.NativeVoid, ir.NativeAction, ir.NativeBlock, ir.NativeRectangle, ir.NativeEnumeration, ir.NativeOptions:
+			case ir.NativeVoid, ir.NativeAction, ir.NativeBlock, ir.NativeRectangle, ir.NativeEnumeration,
+				ir.NativeOptions:
 				return native, fmt.Errorf("%s: a block can't take a %s yet", text, member)
 			}
 			native.Parameters = append(native.Parameters, parameter)

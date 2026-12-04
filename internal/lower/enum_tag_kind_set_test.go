@@ -140,7 +140,8 @@ func TestKindSetNullableGuardsKeepMembershipBoundary(test *testing.T) {
 				"function isAB(n:N|undefined):n is A|B { " +
 				kindSetBody.body +
 				" }\n" +
-				"function show(n:N|undefined):string { if(isAB(n)) { if(n.kind===K.A) return n.a; return String(n.b); } if(!n) return 'missing'; return String(n.c); }\n" +
+				"function show(n:N|undefined):string { if(isAB(n)) { if(n.kind===K.A) return n.a; return " +
+				"String(n.b); } if(!n) return 'missing'; return String(n.c); }\n" +
 				kindSetValues +
 				"console.log(show(undefined));\n"
 			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
@@ -264,7 +265,8 @@ func TestKindSetPredicateFallbacksKeepFamilyOne(test *testing.T) {
 			// "TestKindSetPredicateFallbacksKeepFamilyOne/duplicate_case_true_first". not_equal: .a stops earlier at a
 			// type predicate whose return is not proven (its return is not a trusted check); its .ts side is
 			// enumTagSwingRows' "TestKindSetPredicateFallbacksKeepFamilyOne/not_equal".
-			case "extra_disjunct", "call", "written_alias", "alias_other_read", "nonliteral_case", "true_default", "two_fields", "duplicate_case", "duplicate_case_true_first", "not_equal":
+			case "extra_disjunct", "call", "written_alias", "alias_other_read", "nonliteral_case", "true_default",
+				"two_fields", "duplicate_case", "duplicate_case_true_first", "not_equal":
 				return
 			}
 			if _, lowerSourceAsError := lowerSourceAs(

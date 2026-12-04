@@ -127,7 +127,8 @@ func (lowering *lowering) brandedRefinement(target *checker.Type) (*checker.Type
 			return nil, nil
 		}
 		for _, property := range lowering.checker.GetPropertiesOfType(part) {
-			if property.Flags&(ast.SymbolFlagsOptional|ast.SymbolFlagsMethod|ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor) != 0 ||
+			if property.Flags&(ast.SymbolFlagsOptional|ast.SymbolFlagsMethod|ast.SymbolFlagsGetAccessor|
+				ast.SymbolFlagsSetAccessor) != 0 ||
 				checker.IsKnownSymbol(property) ||
 				phantomField(lowering.checker.GetTypeOfSymbol(property)) {
 				return nil, nil
@@ -945,7 +946,8 @@ func (lowering *lowering) programFiles() []*ast.SourceFile {
 			case ast.KindImportDeclaration, ast.KindExportDeclaration:
 				specifier = statement.ModuleSpecifier()
 			case ast.KindImportEqualsDeclaration:
-				if reference := statement.AsImportEqualsDeclaration().ModuleReference; reference.Kind == ast.KindExternalModuleReference {
+				reference := statement.AsImportEqualsDeclaration().ModuleReference
+				if reference.Kind == ast.KindExternalModuleReference {
 					specifier = reference.AsExternalModuleReference().Expression
 				}
 			}

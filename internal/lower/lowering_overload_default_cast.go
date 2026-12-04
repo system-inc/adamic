@@ -143,7 +143,8 @@ func (lowering *lowering) calledOrBound(identifier *ast.Node) bool {
 	switch parent.Kind {
 	case ast.KindFunctionDeclaration:
 		return parent.Name() == identifier
-	case ast.KindImportSpecifier, ast.KindExportSpecifier, ast.KindImportClause, ast.KindNamespaceImport, ast.KindTypeQuery, ast.KindQualifiedName:
+	case ast.KindImportSpecifier, ast.KindExportSpecifier, ast.KindImportClause, ast.KindNamespaceImport,
+		ast.KindTypeQuery, ast.KindQualifiedName:
 		return true
 	}
 	callee := identifier
@@ -230,7 +231,8 @@ func (lowering *lowering) overloadAdmitsAbsence(overload *ast.Node, absent map[i
 			continue
 		}
 		declared := lowering.checker.GetTypeAtLocation(parameters[index])
-		if declared.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid) != 0 ||
+		if declared.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsUndefined|
+			checker.TypeFlagsNull|checker.TypeFlagsVoid) != 0 ||
 			lowering.censusHasUndefined(declared) ||
 			lowering.checker.GetNonNullableType(declared) != declared {
 			continue

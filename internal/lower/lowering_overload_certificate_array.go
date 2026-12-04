@@ -244,14 +244,16 @@ func (lowering *lowering) overloadLocalConfined(
 		return false
 	})
 	if written {
-		return false // A written parameter isn't what the caller passed, the premise the overload's types are read under.
+		// A written parameter isn't what the caller passed, the premise the overload's types are read under.
+		return false
 	}
 	if leaves {
 		return false // Another return hands back something other than the local.
 	}
 	for _, found := range references {
 		if found.captured {
-			return false // A closure can push, set or write after the loop, or hand the container out (array-capture, map-capture).
+			// A closure can push, set or write after the loop, or hand the container out (array-capture, map-capture).
+			return false
 		}
 		if uses[found.node] || found.node == returned {
 			continue

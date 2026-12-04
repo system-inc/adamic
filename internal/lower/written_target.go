@@ -14,7 +14,8 @@ func writtenTarget(node *ast.Node) bool {
 			return true
 		}
 		switch target.Parent.Kind {
-		case ast.KindParenthesizedExpression, ast.KindNonNullExpression, ast.KindAsExpression, ast.KindSatisfiesExpression, ast.KindTypeAssertionExpression:
+		case ast.KindParenthesizedExpression, ast.KindNonNullExpression, ast.KindAsExpression,
+			ast.KindSatisfiesExpression, ast.KindTypeAssertionExpression:
 			continue
 		}
 		return false

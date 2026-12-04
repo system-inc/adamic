@@ -390,12 +390,16 @@ func TestUntaggedUnionCastWritableKindStops(test *testing.T) {
 	for _, probe := range []struct{ name, source string }{
 		{
 			"a kind written on every side",
-			"enum SyntaxKind { Identifier, CallExpression, Block } interface Node { kind: SyntaxKind } interface Expression extends Node {} interface Statement extends Node {} interface CallExpression extends Expression { kind: SyntaxKind.CallExpression; readonly argumentCount: number } " +
+			"enum SyntaxKind { Identifier, CallExpression, Block } interface Node { kind: SyntaxKind } interface " +
+				"Expression extends Node {} interface Statement extends Node {} interface CallExpression extends " +
+				"Expression { kind: SyntaxKind.CallExpression; readonly argumentCount: number } " +
 				use,
 		},
 		{
 			"a kind the target makes writable",
-			"enum SyntaxKind { Identifier, CallExpression, Block } interface Node { readonly kind: SyntaxKind } interface Expression extends Node {} interface Statement extends Node {} interface CallExpression extends Expression { kind: SyntaxKind.CallExpression; readonly argumentCount: number } " +
+			"enum SyntaxKind { Identifier, CallExpression, Block } interface Node { readonly kind: SyntaxKind } " +
+				"interface Expression extends Node {} interface Statement extends Node {} interface CallExpression " +
+				"extends Expression { kind: SyntaxKind.CallExpression; readonly argumentCount: number } " +
 				use,
 		},
 	} {

@@ -259,7 +259,10 @@ func TestNeverReadTscShapesStopAtTheCondition(test *testing.T) {
 // neverReadOwnShape is a local its own function narrows to never by two checks: writer is the statement
 // after its declaration, and between the one between the two checks.
 func neverReadOwnShape(writer, between string) string {
-	return "type Shape = \"circle\" | \"square\";\nfunction stray(value: unknown): string { return \"stray \" + String(value); }\nconst source: { v: Shape; shape: Shape } = { v: \"circle\", shape: \"circle\" };\nconst pair: [Shape] = [\"circle\"];\nfunction describe(start: Shape): string {\n\tlet shape: Shape = start;\n\t" +
+	return "type Shape = \"circle\" | \"square\";\nfunction stray(value: unknown): string { return \"stray \" + " +
+		"String(value); }\nconst source: { v: Shape; shape: Shape } = { v: \"circle\", shape: \"circle\" };\n" +
+		"const pair: [Shape] = [\"circle\"];\nfunction describe(start: Shape): string {\n" +
+		"\tlet shape: Shape = start;\n\t" +
 		writer +
 		"\n\tif (shape === \"circle\") return \"circle\";\n\t" +
 		between +
@@ -284,7 +287,9 @@ console.log(describe("square"));
 
 // neverReadOwnCount is neverReadOwnShape for ++ and --: a number or string local typeof checks exhaust.
 func neverReadOwnCount(update string) string {
-	return "function stray(value: unknown): string { return \"stray \" + String(value); }\nfunction describe(start: number | string): string {\n\tlet count: number | string = start;\n\tconst bump = (): void => { if (typeof count === \"number\") " +
+	return "function stray(value: unknown): string { return \"stray \" + String(value); }\n" +
+		"function describe(start: number | string): string {\n\tlet count: number | string = start;\n" +
+		"\tconst bump = (): void => { if (typeof count === \"number\") " +
 		update +
 		"; };\n\tif (typeof count === \"string\") return \"string\";\n\tbump();\n\tif (typeof count === \"number\") return \"number\";\n\t{ const seen: unknown = count; return stray(seen); }\n}\nconsole.log(describe(1));\n"
 }

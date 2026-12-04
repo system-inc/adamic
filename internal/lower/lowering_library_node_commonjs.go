@@ -131,7 +131,9 @@ func (lowering *lowering) nodeCommonJSRequireRoot(node *ast.Node) *ast.Node {
 				}
 				return at
 			}
-		case ast.KindParenthesizedExpression, ast.KindAsExpression, ast.KindTypeAssertionExpression, ast.KindSatisfiesExpression, ast.KindNonNullExpression, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
+		case ast.KindParenthesizedExpression, ast.KindAsExpression, ast.KindTypeAssertionExpression,
+			ast.KindSatisfiesExpression, ast.KindNonNullExpression, ast.KindPropertyAccessExpression,
+			ast.KindElementAccessExpression:
 		default:
 			return nil
 		}

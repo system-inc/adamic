@@ -239,7 +239,8 @@ func (lowering *lowering) viewWalkCompared(
 ) ([]*ast.Node, error) {
 	before := lowering.viewWalkState()
 	wholeGetters, wholeRefused := lowering.viewWalkWhole(modules, fields)
-	wholeFields, wholePlain, wholeWrites := lowering.result.CheckedFields, lowering.result.PlainReceivers, lowering.sourceSlotWrites
+	wholeFields, wholePlain, wholeWrites := lowering.result.CheckedFields, lowering.result.PlainReceivers,
+		lowering.sourceSlotWrites
 	lowering.restoreViewWalkState(before)
 	getters, refused := lowering.viewWalkIndexed(modules, fields)
 	var differences []string

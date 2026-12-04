@@ -326,10 +326,12 @@ func (lowering *lowering) checkedPredicateUnclassifiedUse(call *ast.CallExpressi
 		}
 	}
 	switch parent.Kind {
-	case ast.KindBinaryExpression, ast.KindPrefixUnaryExpression, ast.KindConditionalExpression, ast.KindSwitchStatement, ast.KindCaseClause, ast.KindVariableDeclaration,
-		ast.KindTypeOfExpression, ast.KindAwaitExpression, ast.KindAsExpression, ast.KindCallExpression, ast.KindNewExpression, ast.KindTemplateSpan, ast.KindArrayLiteralExpression,
-		ast.KindPropertyAssignment, ast.KindSpreadElement, ast.KindReturnStatement, ast.KindArrowFunction, ast.KindThrowStatement, ast.KindPropertyDeclaration, ast.KindParameter,
-		ast.KindElementAccessExpression, ast.KindForStatement:
+	case ast.KindBinaryExpression, ast.KindPrefixUnaryExpression, ast.KindConditionalExpression,
+		ast.KindSwitchStatement, ast.KindCaseClause, ast.KindVariableDeclaration, ast.KindTypeOfExpression,
+		ast.KindAwaitExpression, ast.KindAsExpression, ast.KindCallExpression, ast.KindNewExpression,
+		ast.KindTemplateSpan, ast.KindArrayLiteralExpression, ast.KindPropertyAssignment, ast.KindSpreadElement,
+		ast.KindReturnStatement, ast.KindArrowFunction, ast.KindThrowStatement, ast.KindPropertyDeclaration,
+		ast.KindParameter, ast.KindElementAccessExpression, ast.KindForStatement:
 		return ""
 	}
 	return "read by " + describe(parent)
@@ -529,9 +531,11 @@ func checkedPredicateTransparent(parent, child *ast.Node) bool {
 		switch binary.OperatorToken.Kind {
 		case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken:
 			return true
-		case ast.KindEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken, ast.KindQuestionQuestionEqualsToken, ast.KindCommaToken:
+		case ast.KindEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken,
+			ast.KindQuestionQuestionEqualsToken, ast.KindCommaToken:
 			return child == binary.Right
-		case ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken, ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
+		case ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken, ast.KindEqualsEqualsEqualsToken,
+			ast.KindExclamationEqualsEqualsToken:
 			other := binary.Left
 			if child == binary.Left {
 				other = binary.Right

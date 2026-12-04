@@ -291,7 +291,8 @@ func (lowering *lowering) armReadDirty(node, read *ast.Node, symbol *ast.Symbol,
 				lowering.armReadDirty(branch.ElseStatement, read, symbol, dirty)
 		}
 	case ast.KindVariableStatement:
-		for _, declaration := range node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+		for _, declaration := range node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+			Declarations.Nodes {
 			if armReadWithin(declaration, read) {
 				return dirty || lowering.armReadCodeIn(declaration, read.Pos())
 			}
@@ -492,7 +493,8 @@ func (lowering *lowering) runsNothing(node *ast.Node) bool {
 		return safe
 	}
 	switch node.Kind {
-	case ast.KindIdentifier, ast.KindThisKeyword, ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword, ast.KindArrowFunction, ast.KindFunctionExpression:
+	case ast.KindIdentifier, ast.KindThisKeyword, ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword,
+		ast.KindArrowFunction, ast.KindFunctionExpression:
 		return true
 	case ast.KindParenthesizedExpression, ast.KindTypeOfExpression, ast.KindVoidExpression, ast.KindTemplateExpression:
 		return every(node)
@@ -502,7 +504,8 @@ func (lowering *lowering) runsNothing(node *ast.Node) bool {
 		return node.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken && every(node)
 	case ast.KindBinaryExpression:
 		switch node.AsBinaryExpression().OperatorToken.Kind {
-		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken, ast.KindAmpersandAmpersandToken, ast.KindBarBarToken, ast.KindQuestionQuestionToken, ast.KindCommaToken:
+		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken, ast.KindAmpersandAmpersandToken,
+			ast.KindBarBarToken, ast.KindQuestionQuestionToken, ast.KindCommaToken:
 			return every(node)
 		}
 		return false
@@ -1146,7 +1149,8 @@ func (lowering *lowering) propertyWritesOf() *propertyWrites {
 				lowering.notePropertyWrite(operand)
 			}
 		case node.Kind == ast.KindSetAccessor:
-			lowering.propertyWrites.everyName = true // o.f = 4 through a setter runs its body, which can write any name.
+			// o.f = 4 through a setter runs its body, which can write any name.
+			lowering.propertyWrites.everyName = true
 		case node.Kind == ast.KindIdentifier &&
 			writingLibraryMembers[node.Text()] != nil &&
 			lowering.isExpression(node) &&

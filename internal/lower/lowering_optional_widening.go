@@ -154,7 +154,8 @@ func (lowering *lowering) optionalWidenedEach(
 		if from.Flags()&checker.TypeFlagsAny != 0 {
 			return false
 		}
-		if from.Flags()&(checker.TypeFlagsNever|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 {
+		if from.Flags()&(checker.TypeFlagsNever|checker.TypeFlagsNull|checker.TypeFlagsUndefined|
+			checker.TypeFlagsVoid) != 0 {
 			return false
 		}
 		if from.Flags()&checker.TypeFlagsPrimitive != 0 {

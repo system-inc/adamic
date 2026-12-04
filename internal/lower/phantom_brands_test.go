@@ -140,7 +140,8 @@ console.log(out(into('made' + 'now')));`
 			// bodies, which are what a cast could change, are compared whole.
 			for index := range got.Functions {
 				got.Functions[index].Position.File = want.Functions[index].Position.File
-				got.Functions[index].Boundary, want.Functions[index].Boundary = ir.FunctionBoundary{}, ir.FunctionBoundary{}
+				got.Functions[index].Boundary, want.Functions[index].Boundary = ir.FunctionBoundary{},
+					ir.FunctionBoundary{}
 			}
 			if !reflect.DeepEqual(got, want) {
 				test.Fatalf("casts must leave identical IR:\ngot %#v\nwant %#v", got.Functions, want.Functions)

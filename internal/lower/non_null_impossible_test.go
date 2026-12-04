@@ -62,7 +62,8 @@ func TestAdamicNullishAssertionsAreRefused(test *testing.T) {
 						test.Fatalf("want exactly-nullish Refused, got %v", lowerError)
 					}
 					if refused.What != "the non-null assertion !" ||
-						refused.Fix != "write ?? panic('why it can't be missing'), or narrow and handle the missing case" {
+						refused.Fix != "write ?? panic('why it can't be missing'), or narrow and "+
+							"handle the missing case" {
 						test.Fatalf("wrong diagnostic: %v", lowerError)
 					}
 				})

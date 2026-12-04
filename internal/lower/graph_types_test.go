@@ -126,7 +126,8 @@ show({visible:1});`, "Object.entries(view)", "a dynamic-shape object in a graph 
 			where := fmt.Sprintf("%s:%d:%d", cause, line, column)
 			if refusal.Where != where ||
 				refusal.What != probe.what ||
-				refusal.Fix != "keep records, checked ObjectCalls and dynamic shapes outside graph adoption (adamic/cycle-capable)" {
+				refusal.Fix != "keep records, checked ObjectCalls and dynamic shapes outside graph adoption "+
+					"(adamic/cycle-capable)" {
 				test.Fatalf("got %#v, want %s with unchanged graph diagnostic", refusal, where)
 			}
 		})

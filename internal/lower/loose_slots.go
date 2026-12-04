@@ -202,7 +202,8 @@ func looseSource(proven *checker.Type) bool {
 	if proven == nil {
 		return false
 	}
-	if proven.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsNonPrimitive|checker.TypeFlagsAny|checker.TypeFlagsInstantiableNonPrimitive) != 0 {
+	if proven.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsNonPrimitive|checker.TypeFlagsAny|
+		checker.TypeFlagsInstantiableNonPrimitive) != 0 {
 		return true
 	}
 	if proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {

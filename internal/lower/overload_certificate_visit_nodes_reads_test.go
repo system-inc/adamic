@@ -416,20 +416,25 @@ func TestVisitNodesReadsWholeContractGetterStops(test *testing.T) {
 		},
 		{
 			"an object literal getter",
-			"interface Plain {\n    readonly label: string;\n}\nconst plain = {\n    get label(): string {\n        return \"g\";\n    },\n};\nconsole.log(plain.label);\nconst shown: readonly (Identifier | Plain)[] = checked;\n" +
+			"interface Plain {\n    readonly label: string;\n}\nconst plain = {\n    get label(): string {\n" +
+				"        return \"g\";\n    },\n};\nconsole.log(plain.label);\n" +
+				"const shown: readonly (Identifier | Plain)[] = checked;\n" +
 				read,
 			overloadGuardedReadWords +
 				"at Identifier | Plain, whose full contract reads label, a name an accessor in the program holds",
 		},
 		{
 			"an object literal getter V3 refuses first",
-			"interface Plain {\n    readonly text: string;\n}\nconst plain = {\n    get text(): string {\n        return \"g\";\n    },\n};\nconsole.log(plain.text);\nconst shown: readonly (Identifier | Plain)[] = checked;\n" +
+			"interface Plain {\n    readonly text: string;\n}\nconst plain = {\n    get text(): string {\n" +
+				"        return \"g\";\n    },\n};\nconsole.log(plain.text);\n" +
+				"const shown: readonly (Identifier | Plain)[] = checked;\n" +
 				read,
 			"a getter in a checked field contract",
 		},
 		{
 			"a class getter",
-			"class Labelled {\n    get text(): string {\n        return \"g\";\n    }\n}\nconsole.log(new Labelled().text);\nconst shown: readonly (Identifier | Labelled)[] = checked;\n" +
+			"class Labelled {\n    get text(): string {\n        return \"g\";\n    }\n}\n" +
+				"console.log(new Labelled().text);\nconst shown: readonly (Identifier | Labelled)[] = checked;\n" +
 				read,
 			"an unavailable checked union member contract for Labelled",
 		},
@@ -489,7 +494,8 @@ interface Boxed {
 const boxed: readonly (Identifier | Boxed)[] = checked;
 const boxedFirst = boxed[0];
 console.log(String(boxedFirst !== undefined));
-`), overloadGuardedReadWords+"at Boxed | Identifier, whose full contract holds Blank, an object with no field, which any object would match")
+`), overloadGuardedReadWords+"at Boxed | Identifier, whose full contract holds Blank, an object with no field, which "+
+		"any object would match")
 }
 
 // A union member that's an intersection tsc doesn't reduce to never, Identifier & Tagged, is inhabited and kept,

@@ -87,7 +87,8 @@ func (lowering *lowering) viewedElementsCompared(answer viewedElementsAnswer) {
 		// Invariant: the guards hold every field walkViewedElements reads at its zero, so a walk of the same modules
 		// over the same checker and program gives the answer the cache holds.
 		panic(
-			"viewed elements comparison (#hjspb3b): the cached answer for this checker and program isn't a fresh walk's; " +
+			"viewed elements comparison (#hjspb3b): the cached answer for this checker and program " +
+				"isn't a fresh walk's; " +
 				strings.Join(differences, "; "),
 		)
 	}

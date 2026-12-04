@@ -161,7 +161,8 @@ func TestPlaceholderSlotsUnderAMapperOrAKeptSlotLeaveTheCacheAlone(test *testing
 	key := placeholderSlotKey{checker: check, program: program}
 	// let first:string=undefined!, whose type maps to itself and whose initializer is kept in a slot of it:
 	// what the mapper or the slot says is no matter here, only that one is in force.
-	declaration := entry.Statements.Nodes[2].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0]
+	declaration := entry.Statements.Nodes[2].AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+		Declarations.Nodes[0]
 	held := check.GetTypeAtLocation(declaration.Name())
 	guards := []struct {
 		name string

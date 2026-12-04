@@ -285,7 +285,8 @@ func (lowering *lowering) censusOverload(implementation, overload *ast.Node, ord
 			promised,
 		)
 		if overloadPhantomResultError != nil {
-			return overloadPhantomResultError // An overload mint in .a, refused at each call that resolves to it (#z1qkw7d).
+			// An overload mint in .a, refused at each call that resolves to it (#z1qkw7d).
+			return overloadPhantomResultError
 		}
 		if served {
 			// Only phantom brands differ: a primitive brand erased, or an extension at the top minted and listed
@@ -449,7 +450,8 @@ func (lowering *lowering) censusInferRemainder(
 	if len(declaredSignatures) == 0 || len(instantiatedSignatures) == 0 {
 		return
 	}
-	declaredParameters, instantiatedParameters := declaredSignatures[0].Parameters(), instantiatedSignatures[0].Parameters()
+	declaredParameters, instantiatedParameters := declaredSignatures[0].Parameters(),
+		instantiatedSignatures[0].Parameters()
 	for index := range declaredParameters {
 		if index < len(instantiatedParameters) {
 			lowering.censusInferRemainder(
@@ -524,7 +526,8 @@ func overloadVoidPromise(promised, produced *checker.Type) bool {
 		return false
 	}
 	owns := func(member *checker.Type) bool {
-		return member.Flags()&^(checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0
+		return member.Flags()&^(checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsUndefined|
+			checker.TypeFlagsVoid) != 0
 	}
 	if produced.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range produced.Types() {

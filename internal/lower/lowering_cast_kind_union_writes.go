@@ -125,7 +125,8 @@ func (lowering *lowering) indexKindTagCarrier(field string, declared *checker.Ty
 	}
 	var carrierKey string
 	for _, member := range castMembers(held) {
-		if member.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) == 0 {
+		if member.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|
+			checker.TypeFlagsBooleanLiteral) == 0 {
 			continue
 		}
 		key, keyed := kindTagKey(lowering.checker, field, member)
@@ -609,7 +610,8 @@ type kindUnionReceiverStep struct {
 func (lowering *lowering) kindUnionLiteral(node *ast.Node) bool {
 	literal := ast.SkipParentheses(node)
 	switch literal.Kind {
-	case ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword:
+	case ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindTrueKeyword,
+		ast.KindFalseKeyword:
 		return true
 	case ast.KindPrefixUnaryExpression:
 		unary := literal.AsPrefixUnaryExpression()

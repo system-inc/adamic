@@ -221,7 +221,8 @@ func (lowering *lowering) genericVoidProvenNonvoid(
 func (lowering *lowering) genericVoidBindingNonvoid(binder, concrete *checker.Type) bool {
 	if concrete == nil ||
 		concrete == binder ||
-		concrete.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsVoid) != 0 {
+		concrete.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|
+			checker.TypeFlagsVoid) != 0 {
 		return false
 	}
 	return !lowering.voidReadBindingOpen(concrete, map[*checker.Type]bool{}, map[*checker.Type]bool{}) &&

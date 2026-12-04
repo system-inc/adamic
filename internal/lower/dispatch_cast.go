@@ -538,7 +538,8 @@ func dispatchUseKind(reference *ast.Node) string {
 		if parent.Expression() == outer {
 			return "read without the assertion"
 		}
-	case ast.KindVariableDeclaration, ast.KindPropertyAssignment, ast.KindPropertyDeclaration, ast.KindArrayLiteralExpression:
+	case ast.KindVariableDeclaration, ast.KindPropertyAssignment, ast.KindPropertyDeclaration,
+		ast.KindArrayLiteralExpression:
 		return "stored"
 	case ast.KindBinaryExpression:
 		if binary := parent.AsBinaryExpression(); binary.OperatorToken.Kind == ast.KindEqualsToken {

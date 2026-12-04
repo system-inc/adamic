@@ -317,10 +317,13 @@ console.log(String(check(new Dog(), (dog: Dog): boolean => dog.bark() === "woof"
 // keep it readonly and write through a cast. before runs ahead of the presence tests, and loop inside them.
 func overloadCallbackAssertEachNode(array, before, loop string) string {
 	return overloadCallbackNodes + `function shouldAssert(): boolean { return true; }
-function assertEachNode<T extends N, U extends T>(nodes: ` + array + `T[], test: (node: T) => node is U, message?: string): asserts nodes is ` + array + `U[];
-function assertEachNode<T extends N, U extends T>(nodes: ` + array + `T[] | undefined, test: (node: T) => node is U, message?: string): asserts nodes is ` + array + `U[] | undefined;
+function assertEachNode<T extends N, U extends T>(nodes: ` + array + `T[], test: (node: T) => node is U, message?: ` +
+		`string): asserts nodes is ` + array + `U[];
+function assertEachNode<T extends N, U extends T>(nodes: ` + array + `T[] | undefined, test: (node: T) => node is U, ` +
+		`message?: string): asserts nodes is ` + array + `U[] | undefined;
 function assertEachNode(nodes: ` + array + `N[], test: ((node: N) => boolean) | undefined, message?: string): void;
-function assertEachNode(nodes: ` + array + `N[] | undefined, test: ((node: N) => boolean) | undefined, message?: string): void {
+function assertEachNode(nodes: ` + array +
+		`N[] | undefined, test: ((node: N) => boolean) | undefined, message?: string): void {
     if (shouldAssert()) {
         let passed = true;
 ` + before + `        if (test !== undefined && nodes !== undefined) {

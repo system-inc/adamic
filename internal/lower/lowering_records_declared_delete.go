@@ -43,7 +43,8 @@ func (lowering *lowering) recordDeclaredDeleteRefusal(node *ast.Node) error {
 			if property.Flags&ast.SymbolFlagsOptional != 0 || names != nil && !names[property.Name] {
 				continue
 			}
-			what := "a delete from a record through a key that is not one literal, which can remove a required declared property (" +
+			what := "a delete from a record through a key that is not one literal, which can remove a " +
+				"required declared property (" +
 				sourceExpression(node) +
 				" on " +
 				lowering.checker.TypeToString(member) +

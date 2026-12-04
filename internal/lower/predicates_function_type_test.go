@@ -253,11 +253,15 @@ func TestOptionalPredicateParameterMatchesItsRequiredTwin(test *testing.T) {
 		{"proven", `const found = getParseTreeNode(synthesized, isModuleDeclaration);
 console.log(found === undefined ? "none" : String(found.kind));`, "admitted", "admitted"},
 		{"lying arrow", `const found = getParseTreeNode(synthesized, (node: Node): node is ModuleDeclaration => true);
-console.log(found === undefined ? "none" : String(found.kind));`, "admitted", `refused: an unproven predicate argument for parameter nodeTest (argument "(node: Node): node is ModuleDeclaration => true")`},
+console.log(found === undefined ? "none" : String(found.kind));`, "admitted",
+			`refused: an unproven predicate argument for parameter nodeTest ` +
+				`(argument "(node: Node): node is ModuleDeclaration => true")`},
 		{"reassigned let", `let test = (node: Node): node is ModuleDeclaration => node.kind === 268;
 test = (node: Node): node is ModuleDeclaration => true;
 const found = getParseTreeNode(synthesized, test);
-console.log(found === undefined ? "none" : String(found.kind));`, `refused: an unproven predicate argument for parameter nodeTest (argument "test")`, `refused: an unproven predicate argument for parameter nodeTest (argument "test")`},
+console.log(found === undefined ? "none" : String(found.kind));`,
+			`refused: an unproven predicate argument for parameter nodeTest (argument "test")`,
+			`refused: an unproven predicate argument for parameter nodeTest (argument "test")`},
 	} {
 		for _, mode := range []struct{ extension, want string }{{".ts", probe.typeScript}, {".a", probe.adamic}} {
 			test.Run(probe.name+mode.extension, func(test *testing.T) {
@@ -375,7 +379,9 @@ func TestOverloadPredicateOverOptionalCallbackMatchesItsPlainTwin(test *testing.
 		},
 		{"reassigned let", `let test = (node: Node): node is Identifier => node.kind === 80;
 test = (node: Node): node is Identifier => true;
-console.log(String(visitArrayWorker(nodes, test, 0, 4).length));`, `refused: an unproven predicate argument for parameter test (argument "test")`, `refused: an unproven predicate argument for parameter test (argument "test")`},
+console.log(String(visitArrayWorker(nodes, test, 0, 4).length));`,
+			`refused: an unproven predicate argument for parameter test (argument "test")`,
+			`refused: an unproven predicate argument for parameter test (argument "test")`},
 	} {
 		for _, mode := range []struct{ extension, want string }{{".ts", probe.typeScript}, {".a", probe.adamic}} {
 			test.Run(probe.name+mode.extension, func(test *testing.T) {
@@ -429,7 +435,8 @@ func TestOverloadPredicateOverNullableCallbackStaysRefused(test *testing.T) {
 				), extension)
 				var refused *Refused
 				if !errors.As(lowerSourceAsError, &refused) ||
-					refused.What != "a type predicate whose return is not proven (there is no body proving this parameter)" {
+					refused.What != "a type predicate whose return is not proven (there is no body "+
+						"proving this parameter)" {
 					test.Fatalf("want the overload's claim refused, got %v", lowerSourceAsError)
 				}
 			})

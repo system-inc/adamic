@@ -55,7 +55,8 @@ func TestEnumTagAccessLocalShapes(test *testing.T) {
 		},
 		{
 			"passed on",
-			"function take(x: A): number { return x.a; }\nfunction show(h: H): string { return isA(h.n) ? `a ${take(h.n)}` : 'b'; }\n" +
+			"function take(x: A): number { return x.a; }\nfunction show(h: H): string { return isA(h.n) ? `a " +
+				"${take(h.n)}` : 'b'; }\n" +
 				twoHolders,
 			"a 1\nb\n",
 		},

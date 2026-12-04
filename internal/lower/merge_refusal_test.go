@@ -32,10 +32,12 @@ console.log(String(m.f));
 		{"required_unused", `class Base { inherited = 2; }
 class Merged extends Base { a = 1; }
 interface Merged { a: number; inherited: number; g: string; later: number; }
-`, "main.a:3:1: Adamic 0.1 refuses an interface declaration merged into class Merged, adding member g; declare g on the class itself"},
+`, "main.a:3:1: Adamic 0.1 refuses an interface declaration merged into class Merged, adding member g; " +
+			"declare g on the class itself"},
 		{"namespace_unused", `class Merged { a = 1; static duplicate = 0; }
 namespace Merged { export type duplicate = number; const local = 0; export const k = 1, later = 2; }
-`, "main.a:2:1: Adamic 0.1 refuses a namespace declaration merged into class Merged, adding member k; declare k as a static member on the class itself or export it separately"},
+`, "main.a:2:1: Adamic 0.1 refuses a namespace declaration merged into class Merged, adding member k; declare k as a " +
+			"static member on the class itself or export it separately"},
 		{
 			"namespace_class_merge_twin",
 			`class N {} namespace N {export const x=1;}`,

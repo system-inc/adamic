@@ -285,7 +285,8 @@ func numericKeyOuter(node *ast.Node) *ast.Node {
 	outer := node
 	for outer.Parent != nil {
 		switch outer.Parent.Kind {
-		case ast.KindParenthesizedExpression, ast.KindAsExpression, ast.KindTypeAssertionExpression, ast.KindNonNullExpression:
+		case ast.KindParenthesizedExpression, ast.KindAsExpression, ast.KindTypeAssertionExpression,
+			ast.KindNonNullExpression:
 			outer = outer.Parent
 		default:
 			return outer

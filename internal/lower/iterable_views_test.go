@@ -65,11 +65,11 @@ func TestIterableViewsOverCollectionIteratorsLower(test *testing.T) {
 // their steps otherwise than the view reads them. Each row's reason is a word of its stop, so a row
 // that stops for another reason goes red too. An array, a Map or a Set reaches the view's proof only
 // through a program function's Iterable<T> parameter, where it is a named origin (lowering_iterable_builtins.go,
-// #8vcnjma), so the array row that stood here lowers now, above. A host callback's parameter, a record's value and a Map's value are origins the walk doesn't follow,
-// and a string handed to an Iterable<string> slot is a second kind, not built until a dispatch is. A
-// program arrow kept in a local and called through it is a function value: the graph marks its
-// parameters unknown (view_flow.go's MakeClosure arm), whatever its one call site hands it, since
-// the closure may be called from anywhere it reaches.
+// #8vcnjma), so the array row that stood here lowers now, above. A host callback's parameter, a record's value and a
+// Map's value are origins the walk doesn't follow, and a string handed to an Iterable<string> slot is a second kind,
+// not built until a dispatch is. A program arrow kept in a local and called through it is a function value: the graph
+// marks its parameters unknown (view_flow.go's MakeClosure arm), whatever its one call site hands it, since the closure
+// may be called from anywhere it reaches.
 // Mutants (testdata/iterable_views/mutants.md in internal/oracle): the unproven test made false turns
 // every unproven row but the array's into a program that compiles; the held test made false does that
 // to the held-differently rows; the pass not run, or the view not recorded, does it to both.

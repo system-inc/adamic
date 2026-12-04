@@ -23,7 +23,8 @@ func TestNodeRegisteredCallbacksJudgeHandedHostObjects(test *testing.T) {
 	var opaque *checker.Type
 	for _, statement := range lowering.program.Files()[0].Statements.Nodes {
 		if statement.Kind == ast.KindVariableStatement {
-			for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+			for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+				Declarations.Nodes {
 				if declaration.Name().Text() == "nodeCallbackOpaque" {
 					opaque = lowering.checker.GetTypeAtLocation(declaration.Name())
 				}

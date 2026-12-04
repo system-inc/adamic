@@ -23,16 +23,19 @@ func TestViewCastMemberSlotsLower(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
 		{"a nested parent", viewCastEnumPrelude +
-			"interface PropertyLikeTag extends Node { readonly kind: Kind.Param | Kind.Prop; readonly parent: Doc; readonly name: string; } " +
+			"interface PropertyLikeTag extends Node { readonly kind: Kind.Param | Kind.Prop; readonly parent: Doc; " +
+			"readonly name: string; } " +
 			"function owner(node: Node): Kind { const tag = node as PropertyLikeTag; return tag.parent.kind; }"},
 		{"an overlap's own kind", viewCastEnumPrelude +
-			"interface Identifier extends Node { readonly kind: Kind.Name; readonly text: string; readonly escaped: string; } " +
+			"interface Identifier extends Node { readonly kind: Kind.Name; readonly text: string; " +
+			"readonly escaped: string; } " +
 			"interface Wide extends Node { readonly flags: number; } " +
 			"interface NameLike extends Node { readonly kind: Kind.Name; readonly text: string; } " +
 			"function text(node: Identifier | Wide): string { const named = node as NameLike; return `${named.kind} ${named.text}`; }"},
 		{"a union nested parent", viewCastEnumPrelude +
 			"interface TypeLiteral extends Node { readonly kind: Kind.Literal; } " +
-			"interface Tag extends Node { readonly kind: Kind.Tag | Kind.Param | Kind.Prop; readonly parent: Doc | TypeLiteral; } " +
+			"interface Tag extends Node { readonly kind: Kind.Tag | Kind.Param | Kind.Prop; readonly parent: " +
+			"Doc | TypeLiteral; } " +
 			"function owner(node: Node): Kind { const tag = node as Tag; return tag.parent.kind; }"},
 		{"two levels down", viewCastEnumPrelude +
 			"interface Name extends Node { readonly expression: Node | undefined; } " +
@@ -70,7 +73,8 @@ func TestViewCastSlotsStayRefused(test *testing.T) {
 			"function f(x: Member | Open | Wider): Kind { return (x as Target).parent.kind; }",
 			"enum member slot Kind.Doc"},
 		{"a whole enum slot", viewCastEnumPrelude + "enum Mode { Fast, Slow } enum Lone { Only } " +
-			"interface Moded { readonly kind: Kind; readonly parent: Moded | undefined; readonly mode: Mode | Lone; } " +
+			"interface Moded { readonly kind: Kind; readonly parent: Moded | undefined; readonly " +
+			"mode: Mode | Lone; } " +
 			"interface LoneDoc extends Moded { readonly kind: Kind.Doc; readonly mode: Lone; } " +
 			"interface LoneTag extends Moded { readonly kind: Kind.Param | Kind.Prop; readonly parent: LoneDoc; } " +
 			"function f(node: Moded): Lone { return (node as LoneTag).parent.mode; }",
@@ -83,13 +87,15 @@ func TestViewCastSlotsStayRefused(test *testing.T) {
 			"typeof Kind"},
 		{"a holder with no contract", viewCastEnumPrelude +
 			"interface CallableDoc extends Node { readonly kind: Kind.Doc; (value: number): number; } " +
-			"interface CallableTag extends Node { readonly kind: Kind.Param | Kind.Prop; readonly parent: CallableDoc; } " +
+			"interface CallableTag extends Node { readonly kind: Kind.Param | Kind.Prop; readonly " +
+			"parent: CallableDoc; } " +
 			"function f(node: Node): Kind { return (node as CallableTag).parent.kind; }",
 			"enum member slot Kind.Doc"},
 		{"a number in a member slot", "enum Kind { Root, Doc, Param, Prop } " +
 			"interface Counted { readonly kind: number; readonly parent: Counted | undefined; } " +
 			"interface CountedDoc extends Counted { readonly kind: Kind.Doc; } " +
-			"interface CountedTag extends Counted { readonly kind: Kind.Param | Kind.Prop; readonly parent: CountedDoc; } " +
+			"interface CountedTag extends Counted { readonly kind: Kind.Param | Kind.Prop; readonly " +
+			"parent: CountedDoc; } " +
 			"function f(node: Counted): Kind { return (node as CountedTag).parent.kind; }",
 			"enum member slot Kind.Param"},
 	} {
@@ -112,7 +118,8 @@ func TestViewCastSlotsStayRefused(test *testing.T) {
 // one: "an unavailable checked union member contract"), as tsc's view reaches HasJSDoc's members only through
 // parent.parent, a union no checked contract places.
 const viewCastUnbuiltPrelude = "enum Kind { Root, Doc, Tag, Param, Prop, Name, Computed, Literal, Other } " +
-	"interface Node { readonly kind: Kind; readonly parent: Node | undefined; readonly extra?: ReadonlyMap<string, Node>; } " +
+	"interface Node { readonly kind: Kind; readonly parent: Node | undefined; readonly extra?: " +
+	"ReadonlyMap<string, Node>; } " +
 	"interface Holder extends Node { readonly kind: Kind.Name; } " +
 	"interface Doc extends Node { readonly kind: Kind.Doc; readonly extra?: ReadonlyMap<string, Holder>; } " +
 	"interface Tag extends Node { readonly kind: Kind.Param | Kind.Prop; readonly parent: Doc; } "
@@ -155,7 +162,8 @@ func TestViewCastSlotsUnderAnotherIdentityStayRefused(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceAsError := lowerSourceAs(test, viewCastEnumPrelude+
 		"interface Callable<K extends Kind> extends Node { readonly kind: K; (value: number): number; } "+
-		"interface GenericTag extends Node { readonly kind: Kind.Param | Kind.Prop; readonly parent: Callable<Kind.Doc>; } "+
+		"interface GenericTag extends Node { readonly kind: Kind.Param | Kind.Prop; readonly parent: "+
+		"Callable<Kind.Doc>; } "+
 		"function f(node: Node): Kind { return (node as GenericTag).parent.kind; }", ".ts")
 	var refused *Refused
 	var notYet *NotYet

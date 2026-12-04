@@ -297,7 +297,8 @@ const nb: NB = { kind: K.B, b: 7 };
 		{
 			"let",
 			types +
-				"function f(start: NA | NB, other: NA | NB): string { let node = start; const reset = () => { node = other; }; " +
+				"function f(start: NA | NB, other: NA | NB): string { let node = start; const reset = () " +
+				"=> { node = other; }; " +
 				body,
 			"undefined\n",
 			"a read of node narrowed to NA where a call may have rewritten it (node is assigned inside a function)",
@@ -315,7 +316,8 @@ const nb: NB = { kind: K.B, b: 7 };
 			"let_open",
 			kindPredicateTypes +
 				kindAliasValues +
-				"function show(start: N, other: N): string { let node = start; const reset = (): void => { node = other; }; " +
+				"function show(start: N, other: N): string { let node = start; const reset = (): void " +
+				"=> { node = other; }; " +
 				openBody,
 			"TypeError",
 			"a read of node narrowed to A where a call may have rewritten it (node is assigned inside a function)",

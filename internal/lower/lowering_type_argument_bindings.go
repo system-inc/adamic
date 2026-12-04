@@ -195,7 +195,8 @@ func (lowering *lowering) signatureTypeArgumentBindings(
 	mapper := (*typeMapper)(field.UnsafePointer())
 	var written []*ast.Node
 	switch node.Kind {
-	case ast.KindCallExpression, ast.KindNewExpression, ast.KindTaggedTemplateExpression, ast.KindExpressionWithTypeArguments:
+	case ast.KindCallExpression, ast.KindNewExpression, ast.KindTaggedTemplateExpression,
+		ast.KindExpressionWithTypeArguments:
 		written = node.TypeArguments()
 	}
 	for index, parameter := range target.TypeParameters() {

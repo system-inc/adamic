@@ -111,7 +111,8 @@ func TestNodeFileSystemRealpathRowlessCallStopsAtTheGuard(test *testing.T) {
 func TestNodeFileSystemRealpathRowedCallReadsItsRow(test *testing.T) {
 	test.Parallel()
 	excluded, _ := nodeFileSystemRowlessLowering(test, map[int][]int{nodeFileSystemRowlessKey: {1}})
-	if nodeFileSystemDirectoryClosureAbiError := excluded.nodeFileSystemDirectoryClosureAbi(); nodeFileSystemDirectoryClosureAbiError != nil {
+	nodeFileSystemDirectoryClosureAbiError := excluded.nodeFileSystemDirectoryClosureAbi()
+	if nodeFileSystemDirectoryClosureAbiError != nil {
 		test.Fatalf("a row without the host stopped the call: %v", nodeFileSystemDirectoryClosureAbiError)
 	}
 	held, _ := nodeFileSystemRowlessLowering(test, map[int][]int{nodeFileSystemRowlessKey: {0}})

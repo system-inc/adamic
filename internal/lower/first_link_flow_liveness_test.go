@@ -46,7 +46,8 @@ func TestFirstLinkFlowLivenessPassesOverAStubNamedLate(test *testing.T) {
 			checkFlowLivenessError := checkFlowLiveness(program, lowering.flowDead)
 			switch {
 			case row.bug && (checkFlowLivenessError == nil ||
-				checkFlowLivenessError.Error() != "lower: compiler bug: function 0 was named after the flow graph was built"):
+				checkFlowLivenessError.Error() != "lower: compiler bug: function 0 was named after "+
+					"the flow graph was built"):
 				test.Errorf(
 					"a real body named after the build: got %v, want the compiler bug naming function 0",
 					checkFlowLivenessError,

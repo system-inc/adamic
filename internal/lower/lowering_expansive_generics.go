@@ -89,7 +89,9 @@ func (lowering *lowering) walkExpansiveGenerics(modules []*ast.SourceFile) error
 func (lowering *lowering) expansiveOwnerName(reference *ast.Node) string {
 	for ancestor := reference.Parent; ancestor != nil; ancestor = ancestor.Parent {
 		switch ancestor.Kind {
-		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression, ast.KindTypeAliasDeclaration, ast.KindFunctionDeclaration, ast.KindMethodDeclaration, ast.KindMethodSignature, ast.KindVariableDeclaration:
+		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression,
+			ast.KindTypeAliasDeclaration, ast.KindFunctionDeclaration, ast.KindMethodDeclaration,
+			ast.KindMethodSignature, ast.KindVariableDeclaration:
 			if name := ancestor.Name(); name != nil && ast.IsIdentifier(name) {
 				return name.Text()
 			}

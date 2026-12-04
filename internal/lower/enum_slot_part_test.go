@@ -95,7 +95,8 @@ func TestNumberIntoObjectOrMemberSlotStaysRefused(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			source := "enum E { A, B, C }\ninterface Options {\n\treadonly name: string;\n}\nfunction slot(value: number): " +
+			source := "enum E { A, B, C }\ninterface Options {\n\treadonly name: string;\n}\n" +
+				"function slot(value: number): " +
 				probe.slot +
 				" {\n\treturn value;\n}\n"
 			_, lowerSourceError := lowerSource(test, source)

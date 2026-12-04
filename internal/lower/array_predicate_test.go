@@ -62,7 +62,8 @@ func TestArrayPredicateIgnoresAProgramsOwnMerge(test *testing.T) {
 		}
 		file := program.Files()[0]
 		checked, release := program.Checker(context.Background(), file)
-		call := file.Statements.Nodes[1].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Initializer()
+		call := file.Statements.Nodes[1].AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+			Declarations.Nodes[0].Initializer()
 		builtin := (&lowering{checker: checked}).arrayPredicateMember(call.AsCallExpression().Expression)
 		release()
 		if builtin != probe.builtin {
@@ -72,7 +73,8 @@ func TestArrayPredicateIgnoresAProgramsOwnMerge(test *testing.T) {
 		var refused *Refused
 		if probe.builtin && lowerError != nil ||
 			!probe.builtin && (!errors.As(lowerError, &refused) || refused.Error() != path+
-				":3:1: Adamic 0.1 refuses a global augmentation; define the values in a module and import them; use Adamic-generated platform bindings for host values") {
+				":3:1: Adamic 0.1 refuses a global augmentation; define the values in a module and import them; use "+
+				"Adamic-generated platform bindings for host values") {
 			test.Errorf("%q: Lower: %v", probe.source, lowerError)
 		}
 	}
@@ -330,12 +332,15 @@ func TestArrayPredicateArmViewRoadsStop(test *testing.T) {
 			[]string{castWords, checkWords},
 		},
 		{"union-member-cast", named +
-			"function hold(): Named | [number, number] { return pair; }\nconst u = hold();\nconst x: Named | string[] = u as Named;\n" +
+			"function hold(): Named | [number, number] { return pair; }\nconst u = hold();\n" +
+			"const x: Named | string[] = u as Named;\n" +
 			print, ":5:29", []string{castWords, checkWords}},
 		{
 			"structural-view",
 			named +
-				"interface Lengthy { readonly length: number; readonly name?: string }\ninterface NamedLength { readonly name: string; readonly length: number }\nconst s: Lengthy = pair;\nconst x: NamedLength | string[] = s as NamedLength;\n" +
+				"interface Lengthy { readonly length: number; readonly name?: string }\n" +
+				"interface NamedLength { readonly name: string; readonly length: number }\n" +
+				"const s: Lengthy = pair;\nconst x: NamedLength | string[] = s as NamedLength;\n" +
 				print,
 			":5:20",
 			[]string{"refuses optional property name in Lengthy absent from structural source [number, number]"},
@@ -347,10 +352,13 @@ func TestArrayPredicateArmViewRoadsStop(test *testing.T) {
 			[]string{castWords, checkWords},
 		},
 		{"function-return", named +
-			"function view(value: unknown): Named { return value as Named; }\nconst x: Named | string[] = view(pair);\n" +
+			"function view(value: unknown): Named { return value as Named; }\n" +
+			"const x: Named | string[] = view(pair);\n" +
 			print, ":3:47", []string{castWords, checkWords}},
 		{"overlap-view", named +
-			"interface Other { readonly name: string; readonly kind: 'o' }\nfunction hold(): [number, number] | Other { return pair; }\nconst u = hold();\nconst x: Named | string[] = u as Named;\n" +
+			"interface Other { readonly name: string; readonly kind: 'o' }\n" +
+			"function hold(): [number, number] | Other { return pair; }\nconst u = hold();\n" +
+			"const x: Named | string[] = u as Named;\n" +
 			print, "", nil},
 	} {
 		test.Run(row.name, func(test *testing.T) {
@@ -398,7 +406,8 @@ func TestArrayPredicateArmViewRoadsStop(test *testing.T) {
 			var notYet *NotYet
 			if !errors.As(lowerError, &notYet) ||
 				notYet.Where != path+":7:27" ||
-				notYet.What != "Array.isArray over Named, which the checked view of Named over Other | [number, number] at "+
+				notYet.What != "Array.isArray over Named, which the checked view of Named over Other "+
+					"| [number, number] at "+
 					path+
 					":6:29 can hold an array behind, unread" {
 				test.Fatalf("want checkArrayArmViews' NotYet at :7:27, got %v", lowerError)

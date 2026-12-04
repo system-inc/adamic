@@ -19,7 +19,8 @@ import (
 // and a node in it belongs to what holds it.
 func firstLinkFunctionUnit(node *ast.Node) bool {
 	switch node.Kind {
-	case ast.KindFunctionDeclaration, ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration, ast.KindConstructor, ast.KindGetAccessor, ast.KindSetAccessor:
+	case ast.KindFunctionDeclaration, ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration,
+		ast.KindConstructor, ast.KindGetAccessor, ast.KindSetAccessor:
 		return node.Body() != nil
 	}
 	return false

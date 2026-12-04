@@ -489,12 +489,15 @@ func TestEnumerationReachViewRefused(test *testing.T) {
 		},
 		{
 			"absent field",
-			"import { shared } from './held';\ntype Other = { b: number; c: number };\nconst other = shared as Other;\n" +
+			"import { shared } from './held';\ntype Other = { b: number; c: number };\n" +
+				"const other = shared as Other;\n" +
 				read,
 		},
 		{
 			"chain",
-			"import { shared } from './held';\ntype Middle = { b: number; m: number };\ntype Other = { b: number; m: number; c: number };\nconst middle = shared as Middle;\nconst other = middle as Other;\n" +
+			"import { shared } from './held';\ntype Middle = { b: number; m: number };\n" +
+				"type Other = { b: number; m: number; c: number };\nconst middle = shared as Middle;\n" +
+				"const other = middle as Other;\n" +
 				read,
 		},
 	} {

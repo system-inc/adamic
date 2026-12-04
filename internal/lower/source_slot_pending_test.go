@@ -131,7 +131,8 @@ func TestSourceSlotPendingOtherWriteFormsStop(test *testing.T) {
 	setter := strings.Replace(
 		sourceSlotPendingPrelude,
 		`const node: Node = { kind: "a", flowNode: { id: 1 } };`,
-		`class Held { readonly kind = "a" as const; #flow: FlowNode | undefined = undefined; get flowNode(): FlowNode | undefined { return this.#flow; } set flowNode(v: FlowNode | undefined) { this.#flow = v; } }`+
+		`class Held { readonly kind = "a" as const; #flow: FlowNode | undefined = undefined; get flowNode(): `+
+			`FlowNode | undefined { return this.#flow; } set flowNode(v: FlowNode | undefined) { this.#flow = v; } }`+
 			"\nconst node: Node = new Held();",
 		1,
 	)

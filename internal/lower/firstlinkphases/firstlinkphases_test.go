@@ -343,7 +343,8 @@ func TestFirstLinkPhasesMatchHarnessReport(test *testing.T) {
 		test,
 		"lowering_first_link_passes.go",
 		passes,
-		"\nfunc (lowering *lowering) firstLinkProbeOnly() error { return lowering.firstLinkPass(\"probeOnly\", false, nil, nil) }\n"+
+		"\nfunc (lowering *lowering) firstLinkProbeOnly() error { return "+
+			"lowering.firstLinkPass(\"probeOnly\", false, nil, nil) }\n"+
 			passes,
 	)
 	probeBody, probeWhole, probeUnread := firstLinkLoweringPhases(test, probe)
@@ -364,7 +365,8 @@ func TestFirstLinkPhasesMatchHarnessReport(test *testing.T) {
 		test,
 		"lowering_first_link_passes.go",
 		passes,
-		"\nfunc (lowering *lowering) firstLinkProbeVariable(name string) error { return lowering.firstLinkPass(name, false, nil, nil) }\n"+
+		"\nfunc (lowering *lowering) firstLinkProbeVariable(name string) error { return "+
+			"lowering.firstLinkPass(name, false, nil, nil) }\n"+
 			passes,
 	)
 	if _, _, variableUnread := firstLinkLoweringPhases(test, variable); len(variableUnread) != 1 ||

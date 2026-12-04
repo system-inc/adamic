@@ -346,7 +346,9 @@ func (lowering *lowering) namespaceValueUse(node *ast.Node) error {
 			return nil
 		}
 		return seen("an operand of " + scanner.TokenToString(parent.AsPrefixUnaryExpression().Operator))
-	case ast.KindTypeOfExpression, ast.KindVoidExpression, ast.KindExpressionStatement, ast.KindIfStatement, ast.KindWhileStatement, ast.KindDoStatement, ast.KindForStatement, ast.KindSatisfiesExpression, ast.KindNonNullExpression:
+	case ast.KindTypeOfExpression, ast.KindVoidExpression, ast.KindExpressionStatement, ast.KindIfStatement,
+		ast.KindWhileStatement, ast.KindDoStatement, ast.KindForStatement, ast.KindSatisfiesExpression,
+		ast.KindNonNullExpression:
 		return nil
 	case ast.KindConditionalExpression:
 		if parent.AsConditionalExpression().Condition == outer {
@@ -368,7 +370,8 @@ func (lowering *lowering) namespaceValueUse(node *ast.Node) error {
 		return seen("a spread source")
 	case ast.KindTemplateSpan:
 		return seen("a string")
-	case ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment, ast.KindArrayLiteralExpression, ast.KindPropertyDeclaration:
+	case ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment, ast.KindArrayLiteralExpression,
+		ast.KindPropertyDeclaration:
 		return seen("a field or an element")
 	}
 	return seen("part of " + describe(parent))

@@ -313,7 +313,8 @@ const node: Node = { kind: "a", flowNode: { id: 1 } };
 const view = node as NodeA;
 view.flowNode = undefined;
 console.log(String(node.flowNode === undefined));
-`, "writing a checked object field that may hold undefined or null, whose checked write can't change the representation its slot holds", ""},
+`, "writing a checked object field that may hold undefined or null, whose checked write can't change the " +
+			"representation its slot holds", ""},
 	})
 }
 

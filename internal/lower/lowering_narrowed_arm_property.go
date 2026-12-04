@@ -124,7 +124,9 @@ func (lowering *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 	if narrowedStorage, narrowedKnown := lowering.representation(
 		narrowed,
 	); narrowedKnown && narrowedStorage != ir.Object {
-		return nil // Only an object arm reads through an object's layout: a scalar, a string, an array, a closure or a record arm doesn't. An arm whose storage isn't known is judged.
+		// Only an object arm reads through an object's layout: a scalar, a string, an array, a closure or a record arm
+		// doesn't. An arm whose storage isn't known is judged.
+		return nil
 	}
 	if property != nil && property.Flags&ast.SymbolFlagsEnumMember != 0 {
 		return nil // An enum's member is a constant no write reaches.

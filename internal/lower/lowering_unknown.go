@@ -93,7 +93,9 @@ func (lowering *lowering) dynamicProperty(node *ast.Node, object ir.Expression, 
 	}
 	// Prototype function values and dynamic array elements need callable and element metadata.
 	switch name {
-	case "constructor", "__proto__", "toString", "valueOf", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString", "__defineGetter__", "__defineSetter__", "__lookupGetter__", "__lookupSetter__", "map", "filter", "push", "pop", "slice", "join", "entries", "values", "keys":
+	case "constructor", "__proto__", "toString", "valueOf", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable",
+		"toLocaleString", "__defineGetter__", "__defineSetter__", "__lookupGetter__", "__lookupSetter__", "map",
+		"filter", "push", "pop", "slice", "join", "entries", "values", "keys":
 		return nil, lowering.notYet(node, "a dynamic prototype property value (intrinsic identity and ToPrimitive)")
 	}
 	value := ir.Expression(ir.DynamicProperty{Object: object, Name: name})

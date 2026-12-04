@@ -462,7 +462,8 @@ func (lowering *lowering) arrayStoredPropertyNames() map[string]bool {
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		switch node.Kind {
-		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression, ast.KindTypeAliasDeclaration:
+		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression,
+			ast.KindTypeAliasDeclaration:
 			declared(node)
 		case ast.KindIntersectionType:
 			collect(lowering.checker.GetTypeFromTypeNode(node))
@@ -658,7 +659,8 @@ func (lowering *lowering) mayHoldArrayStored(source *checker.Type) bool {
 	}
 	for _, member := range castMembers(source) {
 		switch {
-		case member.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsNonPrimitive|checker.TypeFlagsIntersection) != 0:
+		case member.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|
+			checker.TypeFlagsNonPrimitive|checker.TypeFlagsIntersection) != 0:
 			return true
 		case member.Flags()&checker.TypeFlagsObject != 0 && !isClassInstance(member):
 			return true
