@@ -15,7 +15,7 @@ import (
 )
 
 // Not parallel: changes `runtime.GOMAXPROCS` and saturates all CPUs in the saturated subtest.
-func TestProgramCPUDeadline(test *testing.T) {
+func TestProgramCpuDeadline(test *testing.T) {
 	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 		test.Skip("CPU limits require Linux or macOS")
 	}
