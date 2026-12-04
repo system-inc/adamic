@@ -170,10 +170,13 @@ manifestOf() {
 }
 
 # oneCommitForm <script> <directory>: "same" when the script's manifest block with no --also writes the one-commit
-# writer's manifest byte for byte.
+# writer's manifest byte for byte. Each lays into a prefix of its own, which the manifest names, so each one's own
+# prefix path is read as one word before the bytes are compared; every other byte must match.
 oneCommitForm() {
 	manifestOf "$1" "$2/script" && manifestOf "$oneCommitWriter" "$2/one-commit" || return 0
-	if cmp -s "$2/script/prefix/manifest.json" "$2/one-commit/prefix/manifest.json"; then echo same; else echo differs; fi
+	sed "s#$2/script/prefix#<prefix>#g" "$2/script/prefix/manifest.json" > "$2/script.json"
+	sed "s#$2/one-commit/prefix#<prefix>#g" "$2/one-commit/prefix/manifest.json" > "$2/one-commit.json"
+	if cmp -s "$2/script.json" "$2/one-commit.json"; then echo same; else echo differs; fi
 }
 
 # servedCommits <script> <directory>: the commits the manifest's commits list names, in order, with one --also.
