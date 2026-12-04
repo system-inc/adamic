@@ -71,8 +71,10 @@ func TestEmbeddedNodeTypesIntegrity(test *testing.T) {
 	}
 	var manifest struct {
 		Packages []struct {
-			Name, Version, URL, Integrity, Directory string
-			Files                                    map[string]string
+			Name, Version        string
+			Url                  string `json:"url"`
+			Integrity, Directory string
+			Files                map[string]string
 		}
 	}
 	if decodeError := json.Unmarshal(data, &manifest); decodeError != nil {
