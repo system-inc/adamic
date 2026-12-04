@@ -440,7 +440,7 @@ func TestSelectorThroughput(test *testing.T) {
 	for round := 0; round < 3; round++ {
 		sides := []struct {
 			name, command string
-			args          []string
+			arguments     []string
 		}{
 			{"native", binary, []string{casesPath, "count", "repeat"}},
 			{"Node source", "node", []string{
@@ -455,12 +455,12 @@ func TestSelectorThroughput(test *testing.T) {
 		if library != "" {
 			sides = append(sides, struct {
 				name, command string
-				args          []string
+				arguments     []string
 			}{"postcss-selector-parser Node", "node", []string{script, library, "count", casesPath, answersPath}})
 		}
 		for _, side := range sides {
 			start := time.Now()
-			result := execute(test, nil, side.command, side.args...)
+			result := execute(test, nil, side.command, side.arguments...)
 			elapsed := time.Since(start)
 			if result.exitCode != 0 || len(result.stderr) != 0 {
 				test.Fatalf("%s: exit %d, %s", side.name, result.exitCode, result.stderr)

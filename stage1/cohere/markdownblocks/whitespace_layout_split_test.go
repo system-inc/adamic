@@ -340,7 +340,7 @@ func whitespaceLayoutBuildProduct(
 		Flags:     []string{"C and JavaScript"},
 		Toolchain: []string{runtime.Version()},
 	}
-	loweredDir := buildcache.Product(test, inputs, func(dir string) error {
+	loweredDirectory := buildcache.Product(test, inputs, func(dir string) error {
 		program, loweredResultError := loweredResult(main)
 		if loweredResultError != nil {
 			return loweredResultError
@@ -354,11 +354,11 @@ func whitespaceLayoutBuildProduct(
 		}
 		return os.WriteFile(filepath.Join(dir, "program.mjs"), []byte(javascript.JavaScript(program)), 0o644)
 	})
-	source, readError := os.ReadFile(filepath.Join(loweredDir, "program.c"))
+	source, readError := os.ReadFile(filepath.Join(loweredDirectory, "program.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	backend, readError := os.ReadFile(filepath.Join(loweredDir, "program.mjs"))
+	backend, readError := os.ReadFile(filepath.Join(loweredDirectory, "program.mjs"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -685,7 +685,7 @@ func whitespaceLayoutFixture(
 		}
 		for _, side := range []struct {
 			name, command string
-			args          []string
+			arguments     []string
 		}{
 			{"Go document layout", goLayout, []string{canonicalCases}},
 			{"native block/layout component", fast, []string{nativeCases}},
@@ -699,7 +699,7 @@ func whitespaceLayoutFixture(
 			var elapsed time.Duration
 			for round := 0; round < 3; round++ {
 				start := time.Now()
-				result := whitespaceLayoutExecute(test, callerContext, nil, side.command, side.args...)
+				result := whitespaceLayoutExecute(test, callerContext, nil, side.command, side.arguments...)
 				elapsed += time.Since(start)
 				clean(test, side.name, result)
 				equal(test, side.name, result.stdout, want.stdout)
@@ -1291,8 +1291,8 @@ func whitespaceLayoutReadProducts(
 	}, whitespaceLayoutProducts{sanitized: paths["policy"], backend: policy}
 }
 
-func whitespaceLayoutCommand(callerContext context.Context, name string, args ...string) *exec.Cmd {
-	command := exec.CommandContext(callerContext, name, args...)
+func whitespaceLayoutCommand(callerContext context.Context, name string, arguments ...string) *exec.Cmd {
+	command := exec.CommandContext(callerContext, name, arguments...)
 	command.Cancel = func() error {
 		killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 		if errors.Is(killError, syscall.ESRCH) {
@@ -1310,9 +1310,9 @@ func whitespaceLayoutExecuteResult(
 	callerContext context.Context,
 	environment []string,
 	name string,
-	args ...string,
+	arguments ...string,
 ) (run, error) {
-	command := whitespaceLayoutCommand(callerContext, name, args...)
+	command := whitespaceLayoutCommand(callerContext, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
@@ -1328,21 +1328,21 @@ func whitespaceLayoutExecute(
 	callerContext context.Context,
 	environment []string,
 	name string,
-	args ...string,
+	arguments ...string,
 ) run {
 	test.Helper()
 	result, whitespaceLayoutExecuteResultError := whitespaceLayoutExecuteResult(
 		callerContext,
 		environment,
 		name,
-		args...,
+		arguments...,
 	)
 	if whitespaceLayoutExecuteResultError != nil {
 		test.Fatal(whitespaceLayoutExecuteResultError)
 	}
 	return result
 }
-func whitespaceLayoutNodeResult(callerContext context.Context, path string, args ...string) (run, error) {
+func whitespaceLayoutNodeResult(callerContext context.Context, path string, arguments ...string) (run, error) {
 	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
 	if absolutePathError != nil {
 		return run{}, absolutePathError
@@ -1351,12 +1351,12 @@ func whitespaceLayoutNodeResult(callerContext context.Context, path string, args
 		callerContext,
 		nil,
 		"node",
-		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, args...)...,
+		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...,
 	)
 }
-func whitespaceLayoutNode(test *testing.T, callerContext context.Context, path string, args ...string) run {
+func whitespaceLayoutNode(test *testing.T, callerContext context.Context, path string, arguments ...string) run {
 	test.Helper()
-	result, whitespaceLayoutNodeResultError := whitespaceLayoutNodeResult(callerContext, path, args...)
+	result, whitespaceLayoutNodeResultError := whitespaceLayoutNodeResult(callerContext, path, arguments...)
 	if whitespaceLayoutNodeResultError != nil {
 		test.Fatal(whitespaceLayoutNodeResultError)
 	}

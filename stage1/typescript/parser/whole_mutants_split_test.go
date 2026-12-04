@@ -278,12 +278,12 @@ func TestWholeMutantsUnion(test *testing.T) {
 // exec.ErrWaitDelay whenever the reads hadn't reached EOF five seconds after the
 // child exited, so a leaf or survivor proof that had finished could fail under
 // load (#n3gk22h's shape). Each caller's 90 s deadline ends a hung run.
-func wholeMutantCommandContext(callerContext context.Context, name string, args ...string) *exec.Cmd {
-	command := exec.CommandContext(callerContext, name, args...)
+func wholeMutantCommandContext(callerContext context.Context, name string, arguments ...string) *exec.Cmd {
+	command := exec.CommandContext(callerContext, name, arguments...)
 	// A tool named bare (go) is toolchain's program, under toolchain's environment; a binary named by its path runs as
 	// itself.
 	if !strings.ContainsRune(name, filepath.Separator) {
-		tool := toolchain.Command(name, args...)
+		tool := toolchain.Command(name, arguments...)
 		command.Path, command.Err, command.Env = tool.Path, tool.Err, tool.Env
 	}
 	// Cancellation cleans up the whole process group, including descendants.

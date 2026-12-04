@@ -40,17 +40,17 @@ func main() {
 	must(os.WriteFile(overlay, data, 0o644))
 	binary := filepath.Join(scratch, "inventory-engine")
 	run(cohere, filepath.Join(destination, "build.log"), nil, "go", "build", "-overlay="+overlay, "-o", binary, virtual)
-	args := []string{"-root", absolute, "-output", destination, "-compiler", *compiler}
+	arguments := []string{"-root", absolute, "-output", destination, "-compiler", *compiler}
 	if *reuse != "" {
-		args = append(args, "-reuse", *reuse)
+		arguments = append(arguments, "-reuse", *reuse)
 	}
 	if *capture {
-		args = append(args, "-capture-tests")
+		arguments = append(arguments, "-capture-tests")
 	}
 	if *measure {
-		args = append(args, "-measure")
+		arguments = append(arguments, "-measure")
 	}
-	run(cohere, filepath.Join(destination, "generation.log"), nil, binary, args...)
+	run(cohere, filepath.Join(destination, "generation.log"), nil, binary, arguments...)
 	// Ignored: both files are written and checked by now, so a lost line changes neither.
 	fmt.Println("wrote", filepath.Join(destination, "inventory.json"), "and inventory.md")
 }
@@ -61,10 +61,10 @@ func must(sourceError error) {
 		os.Exit(1)
 	}
 }
-func run(directory, log string, environment []string, name string, args ...string) {
+func run(directory, log string, environment []string, name string, arguments ...string) {
 	file, createError := os.Create(log)
 	must(createError)
-	command := exec.Command(name, args...)
+	command := exec.Command(name, arguments...)
 	command.Dir = directory
 	command.Stdout = file
 	command.Stderr = file

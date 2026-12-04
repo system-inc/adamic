@@ -89,7 +89,7 @@ func node(test *testing.T, directory, manifest string, count bool) execution {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	args := []string{
+	arguments := []string{
 		"--disable-warning=ExperimentalWarning",
 		runner,
 		filepath.Join(directory, "main.ts"),
@@ -97,9 +97,9 @@ func node(test *testing.T, directory, manifest string, count bool) execution {
 		manifest,
 	}
 	if count {
-		args = append(args, "--count")
+		arguments = append(arguments, "--count")
 	}
-	return execute(test, "", "node", args...)
+	return execute(test, "", "node", arguments...)
 }
 
 func difference(got, want []byte) string {

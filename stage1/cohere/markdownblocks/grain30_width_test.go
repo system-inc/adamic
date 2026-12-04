@@ -155,7 +155,7 @@ func runGrainWidth(test *testing.T, shard int) {
 
 			for _, side := range []struct {
 				name, command string
-				args          []string
+				arguments     []string
 			}{{"Go", goBinary, []string{cases}}, {"native", fast, []string{cases}}, {
 				"original Node dependencies",
 				"node",
@@ -163,7 +163,7 @@ func runGrainWidth(test *testing.T, shard int) {
 			}} {
 				started := time.Now()
 				for index := 0; index < 3; index++ {
-					run := grainExecute(test, nil, side.command, side.args...)
+					run := grainExecute(test, nil, side.command, side.arguments...)
 					clean(test, side.name, run)
 					equal(test, side.name, run.stdout, want.stdout)
 				}

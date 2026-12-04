@@ -10,11 +10,11 @@ import (
 	"time"
 )
 
-func jsxFailure(test *testing.T, name string, args ...string) (int, string) {
+func jsxFailure(test *testing.T, name string, arguments ...string) (int, string) {
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	command := exec.CommandContext(timeoutContext, name, args...)
+	command := exec.CommandContext(timeoutContext, name, arguments...)
 	stdout, temporaryFileError := os.CreateTemp(test.TempDir(), "stdout-")
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)

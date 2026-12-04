@@ -98,7 +98,7 @@ func grainProduct(test *testing.T, name, target string) grainProducts {
 	}
 	// Keyed by what lowering reads, the package's and markdowninline's TypeScript, the checker and the compiler, as
 	// the pilot families' lowering is; the whole package directory would rebuild every grain port on any test edit.
-	lowerDir := buildcache.Product(test, buildcache.Inputs{
+	lowerDirectory := buildcache.Product(test, buildcache.Inputs{
 		Name:      "markdown-grain-" + name + "-lowered",
 		Files:     whitespaceLayoutBuildFiles(),
 		Toolchain: goTools,
@@ -116,11 +116,11 @@ func grainProduct(test *testing.T, name, target string) grainProducts {
 		}
 		return os.WriteFile(filepath.Join(dir, "program.mjs"), []byte(javascript.JavaScript(program)), 0o644)
 	})
-	products.backend = filepath.Join(lowerDir, "program.mjs")
+	products.backend = filepath.Join(lowerDirectory, "program.mjs")
 	if target == "lowered" {
 		return products
 	}
-	source, readError := os.ReadFile(filepath.Join(lowerDir, "program.c"))
+	source, readError := os.ReadFile(filepath.Join(lowerDirectory, "program.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -169,7 +169,7 @@ func grainOwn(test *testing.T) func() {
 }
 
 // grainCommand returns the command's context with it, for childguard.Capture to end the reads by.
-func grainCommand(test *testing.T, name string, args ...string) (*exec.Cmd, context.Context) {
+func grainCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
 	ctx := test.Context()
 	if value, ok := grainContexts.Load(test); ok {
 		stored, isContext := value.(context.Context)
@@ -178,15 +178,15 @@ func grainCommand(test *testing.T, name string, args ...string) (*exec.Cmd, cont
 		}
 		ctx = stored
 	}
-	return textCommand(test, ctx, name, args...), ctx
+	return textCommand(test, ctx, name, arguments...), ctx
 }
 
 // grainExecute reads a run's output through childguard.Capture for textExecute's reason. Only an exit error is an
 // answer: an error that came with a ProcessState was taken for one, so an exec.ErrWaitDelay passed as exit 0 with its
 // output cut short.
-func grainExecute(test *testing.T, env []string, name string, args ...string) run {
+func grainExecute(test *testing.T, env []string, name string, arguments ...string) run {
 	test.Helper()
-	command, ctx := grainCommand(test, name, args...)
+	command, ctx := grainCommand(test, name, arguments...)
 	if env != nil {
 		command.Env = append(os.Environ(), env...)
 	}
@@ -198,7 +198,7 @@ func grainExecute(test *testing.T, env []string, name string, args ...string) ru
 	}
 	return run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}
 }
-func grainNode(test *testing.T, main string, args ...string) run {
+func grainNode(test *testing.T, main string, arguments ...string) run {
 	test.Helper()
 	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
 	if absolutePathError != nil {
@@ -208,15 +208,15 @@ func grainNode(test *testing.T, main string, args ...string) run {
 		test,
 		nil,
 		"node",
-		append([]string{"--disable-warning=ExperimentalWarning", runner, main}, args...)...,
+		append([]string{"--disable-warning=ExperimentalWarning", runner, main}, arguments...)...,
 	)
 }
-func grainLeaks(test *testing.T, products grainProducts, args ...string) string {
+func grainLeaks(test *testing.T, products grainProducts, arguments ...string) string {
 	var run run
 	if runtime.GOOS == "darwin" {
-		run = grainExecute(test, nil, "leaks", append([]string{"--atExit", "--", products.release}, args...)...)
+		run = grainExecute(test, nil, "leaks", append([]string{"--atExit", "--", products.release}, arguments...)...)
 	} else {
-		run = grainExecute(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, products.sanitized, args...)
+		run = grainExecute(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, products.sanitized, arguments...)
 	}
 	if run.exitCode != 0 {
 		return fmt.Sprintf("exit %d\n%s\n%s", run.exitCode, run.stdout, run.stderr)

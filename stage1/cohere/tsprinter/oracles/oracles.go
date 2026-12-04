@@ -2095,8 +2095,8 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 	if repositoryFiles == 0 {
 		test.Fatal("repository statement corpus is empty")
 	}
-	oracleDir := PrinterGateGoOracle(test)
-	flags := []string{"Go oracle sha256=" + statementFileHash(test, oracleDir+"/oracle"), "width=80"}
+	oracleDirectory := PrinterGateGoOracle(test)
+	flags := []string{"Go oracle sha256=" + statementFileHash(test, oracleDirectory+"/oracle"), "width=80"}
 	// An input under ADAMIC_TYPESCRIPT_SOURCE is named by the tree it is in, not where this machine keeps it
 	// (#t37sw0f).
 	for _, file := range files {
@@ -2126,7 +2126,7 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 		command := toolchain.CommandContextIn(
 			ctx,
 			"",
-			oracleDir+"/oracle",
+			oracleDirectory+"/oracle",
 			"-test.v",
 			"-test.count=1",
 			"-test.run=^TestAdamicStatementCorpus$",

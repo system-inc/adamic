@@ -93,8 +93,8 @@ func runWithCpuBudget(
 	// Ignored: only the ready line is read from this end, and closing it once that is read decides nothing.
 	defer reader.Close()
 	seconds := estreeBudgetSeconds(budget)
-	args := append([]string{"-test.run=^TestDeadlineChild$", "--", strconv.FormatUint(seconds, 10)}, argv...)
-	command := exec.Command(executable, args...)
+	arguments := append([]string{"-test.run=^TestDeadlineChild$", "--", strconv.FormatUint(seconds, 10)}, argv...)
+	command := exec.Command(executable, arguments...)
 	command.Env = append(os.Environ(), "ADAMIC_ESTREE_DEADLINE_CHILD=1")
 	command.ExtraFiles = []*os.File{writer}
 	command.Stdout, command.Stderr = stdout, stderr

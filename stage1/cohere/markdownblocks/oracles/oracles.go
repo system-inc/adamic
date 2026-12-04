@@ -236,7 +236,7 @@ func StructureLayoutGoProducts(test *testing.T, root, target string) LayoutGoPro
 		if item.bridge {
 			goFiles = append(goFiles, "stage1/cohere/markdownblocks/testdata/list_bridge.go")
 		}
-		goDir := oracleProduct(test, buildcache.Inputs{
+		goDirectory := oracleProduct(test, buildcache.Inputs{
 			Name: "markdown-structure-go-" + item.command, Files: goFiles,
 			Flags: []string{
 				"overlay=" + string(overlay),
@@ -268,7 +268,7 @@ func StructureLayoutGoProducts(test *testing.T, root, target string) LayoutGoPro
 			}
 			return nil
 		})
-		binary := filepath.Join(goDir, "oracle")
+		binary := filepath.Join(goDirectory, "oracle")
 		if item.bridge {
 			products.List = binary
 		} else {
@@ -1648,12 +1648,12 @@ func GrainWidthFullAnswers(test *testing.T, goBinary, fork string, batch []byte)
 		}
 		for _, side := range []struct {
 			name, file, command string
-			args                []string
+			arguments           []string
 		}{
 			{"Go StringWidth", "go.txt", goBinary, []string{cases}},
 			{"actual fork group-fit widths", "fork.txt", "node", []string{"testdata/width_fork.mjs", fork, cases}},
 		} {
-			result, executeError := execute(test.Context(), nil, side.command, side.args...)
+			result, executeError := execute(test.Context(), nil, side.command, side.arguments...)
 			if executeError != nil {
 				return executeError
 			}

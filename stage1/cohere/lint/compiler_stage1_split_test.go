@@ -172,9 +172,9 @@ func compilerAgreementOwner(agreementCase compilerAgreementCase) int {
 // no WaitDelay deciding when, where exec's copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever
 // the reads hadn't reached EOF a second after the child exited, so a probe that had finished could fail, or count a
 // part that passed as failed, under load (#n3gk22h's shape). The 90 s deadline ends a hung probe.
-func compilerAgreementCommand(name string, args ...string) (*exec.Cmd, context.Context, context.CancelFunc) {
+func compilerAgreementCommand(name string, arguments ...string) (*exec.Cmd, context.Context, context.CancelFunc) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	command := exec.CommandContext(timeoutContext, name, args...)
+	command := exec.CommandContext(timeoutContext, name, arguments...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
 		if command.Process == nil {
@@ -365,7 +365,7 @@ func TestProduct_CompilerAgreementReleaseNative(test *testing.T) {
 }
 
 type compilerAgreementOracleAnswer struct {
-	mu       sync.Mutex
+	mutex    sync.Mutex
 	output   []byte
 	duration time.Duration
 }
@@ -389,8 +389,8 @@ func compilerAgreementOracle(test *testing.T, owner int, path string) execution 
 		compilerAgreementOracleAnswers[owner] = answer
 	}
 	compilerAgreementOracleMutex.Unlock()
-	answer.mu.Lock()
-	defer answer.mu.Unlock()
+	answer.mutex.Lock()
+	defer answer.mutex.Unlock()
 	if answer.output == nil {
 		run := execute(test, "", lintGoOracleProduct(test), "--manifest", path)
 		answer.output, answer.duration = run.output, run.duration

@@ -38,26 +38,26 @@ func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string)
 func stockOracle(
 	caller *testing.T,
 	output, packagePath string,
-	args []string,
+	arguments []string,
 	mutations []buildcache.Mutation,
 	test bool,
 ) string {
 	caller.Helper()
 	if oracleProducer {
 		if !test {
-			return buildcache.GoBuildIn(caller, "cohere", output, packagePath, args)
+			return buildcache.GoBuildIn(caller, "cohere", output, packagePath, arguments)
 		}
 		if len(mutations) == 0 {
-			return buildcache.GoTest(caller, "cohere", output, packagePath, args)
+			return buildcache.GoTest(caller, "cohere", output, packagePath, arguments)
 		}
-		return buildcache.GoTestMutated(caller, "cohere", output, packagePath, args, mutations)
+		return buildcache.GoTestMutated(caller, "cohere", output, packagePath, arguments, mutations)
 	}
 	var inputs buildcache.Inputs
 	var err error
 	if test {
-		inputs, err = buildcache.GoTestInputs("cohere", output, packagePath, args, mutations)
+		inputs, err = buildcache.GoTestInputs("cohere", output, packagePath, arguments, mutations)
 	} else {
-		inputs, err = buildcache.GoBuildInInputs("cohere", output, packagePath, args, mutations)
+		inputs, err = buildcache.GoBuildInInputs("cohere", output, packagePath, arguments, mutations)
 	}
 	if err != nil {
 		caller.Fatal(err)
@@ -352,8 +352,8 @@ type execution struct {
 	exitCode       int
 }
 
-func executeResult(_ []string, binary string, args ...string) (execution, error) {
-	command := toolchain.CommandIn("", binary, args...)
+func executeResult(_ []string, binary string, arguments ...string) (execution, error) {
+	command := toolchain.CommandIn("", binary, arguments...)
 	command.Env = nil
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer

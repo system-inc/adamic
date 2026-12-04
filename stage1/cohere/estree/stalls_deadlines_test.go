@@ -25,8 +25,8 @@ import (
 // exec.ErrWaitDelay whenever the reads hadn't reached EOF two seconds after the
 // child exited, so a run that had finished could fail its shard under load
 // (#n3gk22h's shape). Each caller's 90 s deadline ends a hung run.
-func estreeScopedCommand(callerContext context.Context, name string, args ...string) *exec.Cmd {
-	command := exec.CommandContext(callerContext, name, args...)
+func estreeScopedCommand(callerContext context.Context, name string, arguments ...string) *exec.Cmd {
+	command := exec.CommandContext(callerContext, name, arguments...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
 		if command.Process == nil {
@@ -41,19 +41,19 @@ func estreeScopedCommand(callerContext context.Context, name string, args ...str
 	return command
 }
 
-func estreeScopedExecute(test *testing.T, name string, args ...string) []byte {
+func estreeScopedExecute(test *testing.T, name string, arguments ...string) []byte {
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	output, stderr, captureError := childguard.Capture(
 		timeoutContext,
-		estreeScopedCommand(timeoutContext, name, args...),
+		estreeScopedCommand(timeoutContext, name, arguments...),
 	)
 	if timeoutContext.Err() != nil {
-		test.Fatalf("cooked: %s %v exceeded its 90s child deadline", name, args)
+		test.Fatalf("cooked: %s %v exceeded its 90s child deadline", name, arguments)
 	}
 	if captureError != nil || len(stderr) != 0 {
-		test.Fatalf("%s %v: %v\n%s", name, args, captureError, stderr)
+		test.Fatalf("%s %v: %v\n%s", name, arguments, captureError, stderr)
 	}
 	return output
 }
@@ -83,13 +83,13 @@ func estreeScopedRefusal(test *testing.T, argv []string, diagnostic string) {
 	}
 	// Ignored: io.ReadAll below reads this end to its close, and closing it after that decides nothing.
 	defer reader.Close()
-	args := append([]string{
+	arguments := append([]string{
 		"-test.run=^TestDeadlineChild$",
 		"-test.timeout=75s",
 		"--",
 		strconv.FormatUint(estreeBudgetSeconds(budget), 10),
 	}, argv...)
-	command := estreeScopedCommand(timeoutContext, os.Args[0], args...)
+	command := estreeScopedCommand(timeoutContext, os.Args[0], arguments...)
 	command.Env = append(os.Environ(), "ADAMIC_ESTREE_DEADLINE_CHILD=1")
 	command.ExtraFiles = []*os.File{writer}
 	// Captured, not exec's copying under a WaitDelay: exec.ErrWaitDelay is an error with a ProcessState, so a child

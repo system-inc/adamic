@@ -461,26 +461,26 @@ func jsonPortTopShard(test *testing.T, target int) {
 	}
 	setup := time.Now()
 	oracle := jsonTopOracle(test)
-	loweredDir := jsonTopProduct(test, "lowered", jsonLoweredPortInputs(), buildJsonLoweredPort)
-	cBytes, readError := os.ReadFile(filepath.Join(loweredDir, "main.c"))
+	loweredDirectory := jsonTopProduct(test, "lowered", jsonLoweredPortInputs(), buildJsonLoweredPort)
+	cBytes, readError := os.ReadFile(filepath.Join(loweredDirectory, "main.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
 	cSource := string(cBytes)
-	releaseDir := jsonTopProduct(
+	releaseDirectory := jsonTopProduct(
 		test,
 		"release",
 		jsonNativePortInputs(cSource, false, jsonTopState.clangTools),
 		buildJsonReleasePort(cSource),
 	)
-	sanitizedDir := jsonTopProduct(
+	sanitizedDirectory := jsonTopProduct(
 		test,
 		"sanitized",
 		jsonNativePortInputs(cSource, true, jsonTopState.clangTools),
 		buildJsonSanitizedPort(cSource),
 	)
-	entry, script := filepath.Join(loweredDir, "main.ts"), filepath.Join(loweredDir, "program.mjs")
-	release, sanitized := filepath.Join(releaseDir, "port"), filepath.Join(sanitizedDir, "port")
+	entry, script := filepath.Join(loweredDirectory, "main.ts"), filepath.Join(loweredDirectory, "program.mjs")
+	release, sanitized := filepath.Join(releaseDirectory, "port"), filepath.Join(sanitizedDirectory, "port")
 	if artifacts := os.Getenv("ADAMIC_JSON_ARTIFACTS"); artifacts != "" {
 		if createDirectoryError := os.MkdirAll(artifacts, 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
@@ -608,7 +608,7 @@ func jsonPortTopShard(test *testing.T, target int) {
 					}
 					for _, side := range []struct {
 						name, binary string
-						args         []string
+						arguments    []string
 					}{
 						{"release", release, []string{"--cases", path}},
 						{
@@ -619,7 +619,7 @@ func jsonPortTopShard(test *testing.T, target int) {
 						{"Go", oracle, []string{"--cases", path}},
 					} {
 						began := time.Now()
-						result := execute(test, nil, side.binary, side.args...)
+						result := execute(test, nil, side.binary, side.arguments...)
 						compare(test, test.Name()+" "+side.name, result, expected, items)
 						test.Logf(
 							"case range [%d:%d]; round %d %s %d cases %.3fs",

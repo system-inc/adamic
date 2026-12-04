@@ -24,15 +24,15 @@ import (
 	"time"
 )
 
-func run(test *testing.T, dir, name string, args ...string) []byte {
+func run(test *testing.T, dir, name string, arguments ...string) []byte {
 	test.Helper()
-	command := exec.Command(name, args...)
+	command := exec.Command(name, arguments...)
 	command.Dir = dir
 	if !strings.ContainsRune(name, filepath.Separator) {
 		// A bare name (node) is a tool: the one internal/toolchain resolves, with a tool's environment, not PATH's, run
 		// in dir with PWD to match. A program a test built (the Go oracle, the native helpers) runs as named, with this
 		// process's environment.
-		command = toolchain.CommandIn(dir, name, args...)
+		command = toolchain.CommandIn(dir, name, arguments...)
 	}
 	file, temporaryFileError := os.CreateTemp(test.TempDir(), "output-")
 	if temporaryFileError != nil {
@@ -46,7 +46,7 @@ func run(test *testing.T, dir, name string, args ...string) []byte {
 		test.Fatal(closeError)
 	}
 	if runError != nil {
-		test.Fatalf("%s %v: %v\n%s", name, args, runError, &stderr)
+		test.Fatalf("%s %v: %v\n%s", name, arguments, runError, &stderr)
 	}
 	if stderr.Len() != 0 {
 		test.Fatalf("%s stderr: %s", name, &stderr)

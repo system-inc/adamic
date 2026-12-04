@@ -945,9 +945,9 @@ func TestPortAnswerShardAssignmentSurvivesCorpusGrowth(test *testing.T) {
 
 // Shared setup children have no test-side deadline. A leaf deadline covers only
 // own work; Go's process timeout covers preparation and execution together.
-func portCommand(test *testing.T, name string, args ...string) *exec.Cmd {
+func portCommand(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	test.Helper()
-	command := exec.CommandContext(test.Context(), name, args...)
+	command := exec.CommandContext(test.Context(), name, arguments...)
 	if !strings.ContainsRune(name, filepath.Separator) {
 		// A bare name (node, leaks) is a tool: the one internal/toolchain resolves, with a tool's environment, not
 		// PATH's, as toolchain.Command runs one under a context it has no form for. A program a test built (the Go
@@ -956,7 +956,7 @@ func portCommand(test *testing.T, name string, args ...string) *exec.Cmd {
 		if path, pathError := toolchain.Path(name); pathError != nil {
 			command.Err = pathError
 		} else {
-			command = exec.CommandContext(test.Context(), path, args...)
+			command = exec.CommandContext(test.Context(), path, arguments...)
 			command.Env = toolchain.Env()
 		}
 	}
@@ -976,9 +976,9 @@ func portCommand(test *testing.T, name string, args ...string) *exec.Cmd {
 // (#n3gk22h's shape). Capture has no stall guard, and the runs lose nothing by it: childguard.Run's windows (two
 // minutes of silence, thirty before the first byte) are longer than the 90 s Loom gives a test unit, which ends a
 // hung run sooner.
-func portExecute(test *testing.T, environment []string, name string, args ...string) run {
+func portExecute(test *testing.T, environment []string, name string, arguments ...string) run {
 	test.Helper()
-	command := portCommand(test, name, args...)
+	command := portCommand(test, name, arguments...)
 	if environment != nil {
 		// On top of the environment the command already runs with: a tool's is toolchain's, not this process's.
 		command.Env = append(command.Environ(), environment...)
@@ -991,7 +991,7 @@ func portExecute(test *testing.T, environment []string, name string, args ...str
 	return run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}
 }
 
-func portNode(test *testing.T, path string, args ...string) run {
+func portNode(test *testing.T, path string, arguments ...string) run {
 	test.Helper()
 	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
 	if absolutePathError != nil {
@@ -1001,7 +1001,7 @@ func portNode(test *testing.T, path string, args ...string) run {
 		test,
 		nil,
 		"node",
-		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, args...)...,
+		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...,
 	)
 }
 

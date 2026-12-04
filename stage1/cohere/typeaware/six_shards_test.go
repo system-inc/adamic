@@ -245,9 +245,9 @@ func sixFindingUnion(stdout []byte, paths []string) error {
 func (typeawareHarness *harness) sixCompare(name, oracle, binary, configuration, roots string, paths []string) result {
 	typeawareHarness.t.Helper()
 	selected := typeawareHarness.write("selected.manifest", strings.Join(paths, "\n")+"\n")
-	args := []string{configuration, roots, "--files", selected}
-	want := typeawareHarness.must(name+"-go", exec.Command(oracle, args...))
-	got := typeawareHarness.must(name+"-native", exec.Command(binary, args...))
+	arguments := []string{configuration, roots, "--files", selected}
+	want := typeawareHarness.must(name+"-go", exec.Command(oracle, arguments...))
+	got := typeawareHarness.must(name+"-native", exec.Command(binary, arguments...))
 	if err := sixOutputError(typeawareHarness.t.Name(), want.stdout, got.stdout, got.stderr); err != nil {
 		typeawareHarness.t.Fatal(err)
 	}

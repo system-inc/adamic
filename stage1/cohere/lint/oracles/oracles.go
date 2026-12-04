@@ -125,9 +125,9 @@ func guardedRun(
 	commandName string,
 	directory string,
 	environment []string,
-	args ...string,
+	arguments ...string,
 ) (captured []byte, runError error) {
-	command := toolchain.CommandContextIn(context.Background(), directory, commandName, args...)
+	command := toolchain.CommandContextIn(context.Background(), directory, commandName, arguments...)
 	if strings.ContainsRune(commandName, filepath.Separator) {
 		command.Env = append(os.Environ(), environment...)
 	} else {
@@ -156,10 +156,10 @@ func guardedRun(
 		childguard.Options{FirstOutput: testguard.Ceiling, Stall: testguard.Ceiling, Ceiling: testguard.Ceiling},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("%s %v: %w\n%s", commandName, args, err, &stderr)
+		return nil, fmt.Errorf("%s %v: %w\n%s", commandName, arguments, err, &stderr)
 	}
 	if len(commandDiagnostics(commandName, stderr.Bytes())) != 0 {
-		return nil, fmt.Errorf("%s %v: diagnostics on stderr\n%s", commandName, args, &stderr)
+		return nil, fmt.Errorf("%s %v: diagnostics on stderr\n%s", commandName, arguments, &stderr)
 	}
 	return os.ReadFile(output.Name())
 }
@@ -184,17 +184,17 @@ func closeAndRemoveCapture(capture *os.File) error {
 	return failure
 }
 
-func rulesAgreeCaptureRun(directory string, environment []string, args ...string) ([]byte, error) {
-	return guardedRun("go", directory, environment, args...)
+func rulesAgreeCaptureRun(directory string, environment []string, arguments ...string) ([]byte, error) {
+	return guardedRun("go", directory, environment, arguments...)
 }
 
 func testShardsAgreeRun(
 	directory string,
 	environment []string,
 	name string,
-	args ...string,
+	arguments ...string,
 ) (captured []byte, runError error) {
-	command := toolchain.CommandContextIn(context.Background(), directory, name, args...)
+	command := toolchain.CommandContextIn(context.Background(), directory, name, arguments...)
 	if strings.ContainsRune(name, filepath.Separator) {
 		command.Env = append(os.Environ(), environment...)
 		if directory != "" {
@@ -217,18 +217,18 @@ func testShardsAgreeRun(
 		command,
 		childguard.Options{Unbounded: true},
 	); err != nil {
-		return nil, fmt.Errorf("%s %v: %w\n%s", name, args, err, &stderr)
+		return nil, fmt.Errorf("%s %v: %w\n%s", name, arguments, err, &stderr)
 	}
 	if len(commandDiagnostics(name, stderr.Bytes())) != 0 {
-		return nil, fmt.Errorf("%s %v: diagnostics on stderr\n%s", name, args, &stderr)
+		return nil, fmt.Errorf("%s %v: diagnostics on stderr\n%s", name, arguments, &stderr)
 	}
 	return os.ReadFile(output.Name())
 }
 
-func execute(test *testing.T, directory, name string, args ...string) execution {
+func execute(test *testing.T, directory, name string, arguments ...string) execution {
 	test.Helper()
 	start := time.Now()
-	output, err := guardedRun(name, directory, nil, args...)
+	output, err := guardedRun(name, directory, nil, arguments...)
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -378,11 +378,11 @@ func compilationOracleOutputs(test *testing.T, oracle, manifestPath string) ([]b
 	inputs := compilationOracleInputs(test, binary, source)
 	product := oracleProduct(test, inputs, func(dir string) error {
 		for _, mode := range []string{"wire", "count"} {
-			args := []string{"--manifest", manifestPath}
+			arguments := []string{"--manifest", manifestPath}
 			if mode == "count" {
-				args = append(args, "--count")
+				arguments = append(arguments, "--count")
 			}
-			data := execute(test, "", oracle, args...).output
+			data := execute(test, "", oracle, arguments...).output
 			data = bytes.ReplaceAll(data, []byte(sourcePath), []byte("@profile-case@"))
 			if err := os.WriteFile(filepath.Join(dir, mode), data, 0o644); err != nil {
 				return err
@@ -557,11 +557,11 @@ func completeSuggestionBuildOracle(callerContext context.Context, sourceRoot, di
 	// won't go fails the build.
 	defer func() { buildError = errors.Join(buildError, removeOverlay(path)) }()
 	binary := filepath.Join(directory, "oracle")
-	args := append(
+	arguments := append(
 		append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+path, "-o", binary),
 		virtualFiles...,
 	)
-	command := toolchain.CommandContextIn(callerContext, root, "go", args...)
+	command := toolchain.CommandContextIn(callerContext, root, "go", arguments...)
 	var output bytes.Buffer
 	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &output, &stderr
@@ -624,13 +624,13 @@ func suggestionAlongsideGoOracle(test *testing.T, sourceRoot, directory string) 
 	// won't go fails the build.
 	defer func() { buildError = errors.Join(buildError, removeOverlay(path)) }()
 	binary := filepath.Join(directory, "oracle")
-	args := append(
+	arguments := append(
 		append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+path, "-o", binary),
 		virtualFiles...,
 	)
 	cancelContext, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	command := toolchain.CommandContextIn(cancelContext, root, "go", args...)
+	command := toolchain.CommandContextIn(cancelContext, root, "go", arguments...)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	if err := childguard.Run(
@@ -966,9 +966,9 @@ func rulesAgreeCaptureUpstream(
 	}
 
 	var files []string
-	err = filepath.WalkDir(capture, func(path string, entry os.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
+	err = filepath.WalkDir(capture, func(path string, entry os.DirEntry, walkError error) error {
+		if walkError != nil {
+			return walkError
 		}
 		if !entry.IsDir() && strings.HasSuffix(path, ".jsonl") {
 			files = append(files, path)

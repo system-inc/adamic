@@ -416,8 +416,8 @@ func dotARenameReady(test *testing.T, renamed bool) dotARenameProducts {
 // copying under a five-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF five seconds
 // after the child exited, which a probe counted as a caught shard with its output cut short (#n3gk22h's shape). Each
 // caller's 10 s deadline ends a hung child.
-func dotARenameChild(callerContext context.Context, args ...string) *exec.Cmd {
-	command := exec.CommandContext(callerContext, os.Args[0], args...)
+func dotARenameChild(callerContext context.Context, arguments ...string) *exec.Cmd {
+	command := exec.CommandContext(callerContext, os.Args[0], arguments...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
 		killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)

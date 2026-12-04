@@ -338,14 +338,14 @@ func inlineDifference(name string, ids []int, got, want []byte) error {
 		len(want),
 	)
 }
-func inlineNativeRun(test *testing.T, sanitized, fast string, args ...string) run {
+func inlineNativeRun(test *testing.T, sanitized, fast string, arguments ...string) run {
 	test.Helper()
 	switch runtime.GOOS {
 	case "linux":
-		return execute(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, sanitized, args...)
+		return execute(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, sanitized, arguments...)
 	case "darwin":
-		run := execute(test, nil, sanitized, args...)
-		check := execute(test, nil, "leaks", append([]string{"--atExit", "--", fast}, args...)...)
+		run := execute(test, nil, sanitized, arguments...)
+		check := execute(test, nil, "leaks", append([]string{"--atExit", "--", fast}, arguments...)...)
 		if check.exitCode != 0 {
 			test.Fatalf("leaks: %s %s", check.stdout, check.stderr)
 		}
@@ -411,12 +411,12 @@ func prepareInlineShards(
 		test.Fatal(inlineBoxError)
 	}
 	goBinary := inlineOverlayBuild(test)
-	nodeDir := inlineNodeProduct(test)
-	lowerDir := inlineLoweredProduct(test, -1)
-	nativeDir := inlineNativeProduct(test, -1, false)
-	sanitizedDir := inlineNativeProduct(test, -1, true)
-	fast, sanitized := filepath.Join(nativeDir, "port"), filepath.Join(sanitizedDir, "port")
-	mutantNativeDir := inlineNativeProduct(test, 0, true)
+	nodeDirectory := inlineNodeProduct(test)
+	lowerDirectory := inlineLoweredProduct(test, -1)
+	nativeDirectory := inlineNativeProduct(test, -1, false)
+	sanitizedDirectory := inlineNativeProduct(test, -1, true)
+	fast, sanitized := filepath.Join(nativeDirectory, "port"), filepath.Join(sanitizedDirectory, "port")
+	mutantNativeDirectory := inlineNativeProduct(test, 0, true)
 	mutantFast := fast
 	if runtime.GOOS == "darwin" {
 		mutantFast = filepath.Join(inlineNativeProduct(test, 0, false), "port")
@@ -506,11 +506,11 @@ func prepareInlineShards(
 		)
 		compare(
 			"Node",
-			timed("Node", func() run { return onNode(test, filepath.Join(nodeDir, "main.mjs"), "--batch", cases) }),
+			timed("Node", func() run { return onNode(test, filepath.Join(nodeDirectory, "main.mjs"), "--batch", cases) }),
 		)
 		compare("JavaScript backend", timed(
 			"backend",
-			func() run { return onNode(test, filepath.Join(lowerDir, "program.mjs"), "--batch", cases) },
+			func() run { return onNode(test, filepath.Join(lowerDirectory, "program.mjs"), "--batch", cases) },
 		))
 		test.Logf("children: %s", strings.Join(times, ", "))
 		if library != "" {
@@ -523,7 +523,7 @@ func prepareInlineShards(
 			}
 		}
 		if owns {
-			run := inlineNativeRun(test, filepath.Join(mutantNativeDir, "port"), mutantFast, "--batch", cases)
+			run := inlineNativeRun(test, filepath.Join(mutantNativeDirectory, "port"), mutantFast, "--batch", cases)
 			clean(test, "planted mutant", run)
 			inlineDifferenceError := inlineDifference(test.Name(), shard.ids, run.stdout, want.stdout)
 			if inlineDifferenceError == nil {

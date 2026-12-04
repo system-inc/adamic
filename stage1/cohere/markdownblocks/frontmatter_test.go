@@ -233,7 +233,7 @@ func TestFrontMatterStage(test *testing.T) {
 	}
 	for _, side := range []struct {
 		name, command string
-		args          []string
+		arguments     []string
 	}{
 		{"Go front-matter stage", goBinary, []string{cases}},
 		{"native front-matter stage", fast, []string{cases}},
@@ -246,7 +246,7 @@ func TestFrontMatterStage(test *testing.T) {
 		var elapsed time.Duration
 		for round := 0; round < 3; round++ {
 			start := time.Now()
-			answer := execute(test, nil, side.command, side.args...)
+			answer := execute(test, nil, side.command, side.arguments...)
 			elapsed += time.Since(start)
 			clean(test, side.name, answer)
 			equal(test, side.name, answer.stdout, want.stdout)

@@ -140,24 +140,24 @@ func TestCSSProfileArtifacts(test *testing.T) {
 			test.Fatal(buildError)
 		}
 	}
-	runtimeDir := filepath.Join(repo, "internal/native_runtime/c")
-	files, globError := filepath.Glob(filepath.Join(runtimeDir, "*.c"))
+	runtimeDirectory := filepath.Join(repo, "internal/native_runtime/c")
+	files, globError := filepath.Glob(filepath.Join(runtimeDirectory, "*.c"))
 	if globError != nil {
 		test.Fatal(globError)
 	}
 	// The runtime's units are compiled with the program's features as flags, as main.c's #defines say.
-	args := append(
+	arguments := append(
 		native_runtime.SourceFlags(code, native_runtime.Options{}),
 		"-g",
 		"-I",
-		runtimeDir,
+		runtimeDirectory,
 		"-o",
 		filepath.Join(directory, "profiled"),
 		source,
 	)
-	args = append(args, files...)
-	args = append(args, "-lm")
-	result := execute(test, nil, "clang", args...)
+	arguments = append(arguments, files...)
+	arguments = append(arguments, "-lm")
+	result := execute(test, nil, "clang", arguments...)
 	if result.exitCode != 0 || len(result.stderr) != 0 {
 		test.Fatalf("profile build %d %s", result.exitCode, result.stderr)
 	}

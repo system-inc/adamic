@@ -23,15 +23,15 @@ import (
 	"testing"
 )
 
-func run(test *testing.T, cwd, command string, args ...string) []byte {
+func run(test *testing.T, cwd, command string, arguments ...string) []byte {
 	test.Helper()
-	process := exec.Command(command, args...)
+	process := exec.Command(command, arguments...)
 	process.Dir = cwd
 	if !strings.ContainsRune(command, filepath.Separator) {
 		// A bare name (node) is a tool: the one internal/toolchain resolves, with a tool's environment, not PATH's, run
 		// in cwd with PWD to match. A program a test built (an oracle, the native runner) runs as named, with this
 		// process's environment.
-		process = toolchain.CommandIn(cwd, command, args...)
+		process = toolchain.CommandIn(cwd, command, arguments...)
 	}
 	var out bytes.Buffer
 	var err bytes.Buffer

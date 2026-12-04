@@ -217,7 +217,7 @@ func tscAgreementRun(test *testing.T, number int) {
 		)
 	}
 	test.Logf("family %s: %d fragments", family.Name, len(shard.Indices))
-	args := []string{"--cases", shard.Text, "80"}
+	arguments := []string{"--cases", shard.Text, "80"}
 	var report []map[string]string
 	check := func(name string, result oracles.Run) {
 		if expressionDisagreementError := expressionDisagreement(
@@ -251,12 +251,12 @@ func tscAgreementRun(test *testing.T, number int) {
 			}
 		}
 	}
-	check("Node", node(products.source, args...))
+	check("Node", node(products.source, arguments...))
 	check(
 		"native",
-		tscAgreementExecute(test, timeoutContext, []string{"ASAN_OPTIONS=detect_leaks=0"}, products.sanitized, args...),
+		tscAgreementExecute(test, timeoutContext, []string{"ASAN_OPTIONS=detect_leaks=0"}, products.sanitized, arguments...),
 	)
-	check("backend", node(products.backend, args...))
+	check("backend", node(products.backend, arguments...))
 	switch runtime.GOOS {
 	case "linux":
 		if expressionDisagreementError := expressionDisagreement(
@@ -268,7 +268,7 @@ func tscAgreementRun(test *testing.T, number int) {
 				timeoutContext,
 				[]string{"ASAN_OPTIONS=detect_leaks=1"},
 				products.sanitized,
-				args...,
+				arguments...,
 			),
 		); expressionDisagreementError != nil {
 			test.Errorf("leaks: %v", expressionDisagreementError)
@@ -279,7 +279,7 @@ func tscAgreementRun(test *testing.T, number int) {
 			timeoutContext,
 			nil,
 			"leaks",
-			append([]string{"--atExit", "--", products.release}, args...)...,
+			append([]string{"--atExit", "--", products.release}, arguments...)...,
 		)
 		if result.ExitCode != 0 {
 			test.Errorf("leaks: exit %d stdout %s stderr %s", result.ExitCode, result.Stdout, result.Stderr)

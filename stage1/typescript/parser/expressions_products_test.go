@@ -122,10 +122,10 @@ func expressionExecute(
 	test *testing.T,
 	callerContext context.Context,
 	directory, name string,
-	args ...string,
+	arguments ...string,
 ) execution {
 	test.Helper()
-	command := exec.CommandContext(callerContext, name, args...)
+	command := exec.CommandContext(callerContext, name, arguments...)
 	command.Dir = directory
 	output, temporaryFileError := os.CreateTemp(test.TempDir(), "stdout-")
 	if temporaryFileError != nil {
@@ -141,7 +141,7 @@ func expressionExecute(
 	runError := command.Run()
 	duration := time.Since(started)
 	if runError != nil || stderr.Len() != 0 {
-		test.Fatalf("%s %v: %v\n%s", name, args, runError, &stderr)
+		test.Fatalf("%s %v: %v\n%s", name, arguments, runError, &stderr)
 	}
 	data, readError := os.ReadFile(output.Name())
 	if readError != nil {
@@ -155,7 +155,7 @@ func expressionNode(test *testing.T, callerContext context.Context, directory, m
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	args := []string{
+	arguments := []string{
 		"--disable-warning=ExperimentalWarning",
 		runner,
 		filepath.Join(directory, "main.ts"),
@@ -163,9 +163,9 @@ func expressionNode(test *testing.T, callerContext context.Context, directory, m
 		manifest,
 	}
 	if count {
-		args = append(args, "--count")
+		arguments = append(arguments, "--count")
 	}
-	return expressionExecute(test, callerContext, "", "node", args...)
+	return expressionExecute(test, callerContext, "", "node", arguments...)
 }
 
 func TestProduct_ExpressionsSource001(test *testing.T) { test.Parallel(); expressionSource(test, 1) }

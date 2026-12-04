@@ -106,7 +106,7 @@ func prepareCssStringsSetup(test *testing.T) {
 			test.Fatalf("enumerated %d shards, declared %d", len(units), testCssStringsShards)
 		}
 		verifyStringsUnion(test, corpus, units)
-		dir := stringsTopTempDir(test)
+		dir := stringsTopTempDirectory(test)
 		cases := filepath.Join(dir, "cases.txt")
 		write(test, cases, stringsInput(corpus.texts))
 		if keep := os.Getenv("ADAMIC_CSSSTRINGS_KEEP"); keep != "" {
@@ -193,10 +193,10 @@ func prepareCssStringsSetup(test *testing.T) {
 				text := corpus.raw[unit.lo]
 				write(test, path, []byte(text))
 				for _, single := range []bool{false, true} {
-					args := []string{path}
+					arguments := []string{path}
 					pref := "d"
 					if single {
-						args = append(args, "--single")
+						arguments = append(arguments, "--single")
 						pref = "s"
 					}
 					singleCase := filepath.Join(test.TempDir(), "single.txt")
@@ -207,8 +207,8 @@ func prepareCssStringsSetup(test *testing.T) {
 						strings.TrimSuffix(string(expected.stdout), "\n"),
 					)
 					for _, run := range []run{
-						stringsExecute(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, sanitized, args...),
-						stringsOnNode(test, main, args...),
+						stringsExecute(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, sanitized, arguments...),
+						stringsOnNode(test, main, arguments...),
 					} {
 						clean(test, "raw", run)
 						equal(test, "raw "+pref, run.stdout, []byte(decoded))
@@ -248,30 +248,30 @@ func prepareCssStringsSetup(test *testing.T) {
 				clean(test, "Go", want)
 				side := unit.side
 				command := goBinary
-				args := []string{cases}
+				arguments := []string{cases}
 				switch side {
 				case "native":
 					command = fast
-					args = []string{"--batch", cases}
+					arguments = []string{"--batch", cases}
 				case "Node":
 					runner, runnerPathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
 					if runnerPathError != nil {
 						test.Fatal(runnerPathError)
 					}
 					command = "node"
-					args = []string{"--disable-warning=ExperimentalWarning", runner, main, "--batch", cases}
+					arguments = []string{"--disable-warning=ExperimentalWarning", runner, main, "--batch", cases}
 				case "Prettier":
 					if library == "" {
 						test.Log("external library not checked: set ADAMIC_CSSSTRINGS_LIBRARY")
 						return
 					}
 					command = "node"
-					args = []string{script, library, cases}
+					arguments = []string{script, library, cases}
 				}
 				var elapsed time.Duration
 				for round := 0; round < 3; round++ {
 					start := time.Now()
-					answer := stringsExecute(test, nil, command, args...)
+					answer := stringsExecute(test, nil, command, arguments...)
 					elapsed += time.Since(start)
 					clean(test, side, answer)
 					equal(test, side, answer.stdout, want.stdout)

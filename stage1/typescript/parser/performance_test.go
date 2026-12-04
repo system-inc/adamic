@@ -72,11 +72,11 @@ func performance(test *testing.T, whole bool) {
 		run  func() execution
 	}{
 		{"Go", func() execution {
-			args := []string{"--manifest", manifest, "--count"}
+			arguments := []string{"--manifest", manifest, "--count"}
 			if whole {
-				args = append(args, "--whole")
+				arguments = append(arguments, "--whole")
 			}
-			return execute(test, "", oracle, args...)
+			return execute(test, "", oracle, arguments...)
 		}},
 		{"Node", func() execution {
 			if whole {
@@ -85,11 +85,11 @@ func performance(test *testing.T, whole bool) {
 			return node(test, directory, manifest, true)
 		}},
 		{"native", func() execution {
-			args := []string{"--manifest", manifest, "--count"}
+			arguments := []string{"--manifest", manifest, "--count"}
 			if whole {
-				args = append(args, "--whole")
+				arguments = append(arguments, "--whole")
 			}
-			return execute(test, "", binary, args...)
+			return execute(test, "", binary, arguments...)
 		}},
 	}
 	var want []byte

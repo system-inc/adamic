@@ -345,7 +345,7 @@ func yepestaFetch(test *testing.T) (yepestaBundle, string) {
 	return bundle, directory
 }
 
-func yepestaExecute(test *testing.T, directory, name string, args ...string) execution {
+func yepestaExecute(test *testing.T, directory, name string, arguments ...string) execution {
 	test.Helper()
 	deadline := time.Now().Add(90 * time.Second)
 	if end, ok := test.Deadline(); ok && end.Before(deadline) {
@@ -353,7 +353,7 @@ func yepestaExecute(test *testing.T, directory, name string, args ...string) exe
 	}
 	timeoutContext, cancel := context.WithDeadline(context.Background(), deadline)
 	defer cancel()
-	command := lintCommand(timeoutContext, directory, name, args...)
+	command := lintCommand(timeoutContext, directory, name, arguments...)
 	out, temporaryFileError := os.CreateTemp(test.TempDir(), "stdout-")
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
@@ -367,7 +367,7 @@ func yepestaExecute(test *testing.T, directory, name string, args ...string) exe
 	started := time.Now()
 	runError := command.Run()
 	if runError != nil || len(commandDiagnostics(name, stderr.Bytes())) != 0 {
-		test.Fatalf("%s %v: %v\n%s", name, args, runError, &stderr)
+		test.Fatalf("%s %v: %v\n%s", name, arguments, runError, &stderr)
 	}
 	data, readError := os.ReadFile(out.Name())
 	if readError != nil {
@@ -381,9 +381,9 @@ func yepestaJavaScript(test *testing.T, module, path string, count bool) executi
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	args := []string{"--disable-warning=ExperimentalWarning", runner, module, "--manifest", path}
+	arguments := []string{"--disable-warning=ExperimentalWarning", runner, module, "--manifest", path}
 	if count {
-		args = append(args, "--count")
+		arguments = append(arguments, "--count")
 	}
-	return yepestaExecute(test, "", "node", args...)
+	return yepestaExecute(test, "", "node", arguments...)
 }

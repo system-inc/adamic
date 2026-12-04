@@ -167,8 +167,8 @@ func TestProduct_AcceptanceClassNative(test *testing.T) {
 // own copying under a five-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF five
 // seconds after the child exited, so an oracle, Node, native or proof run that had finished could fail its shard under
 // load (#n3gk22h's shape). Each caller's 90 s deadline ends a hung run.
-func acceptanceMutantsCommand(callerContext context.Context, executable string, args ...string) *exec.Cmd {
-	command := exec.CommandContext(callerContext, executable, args...)
+func acceptanceMutantsCommand(callerContext context.Context, executable string, arguments ...string) *exec.Cmd {
+	command := exec.CommandContext(callerContext, executable, arguments...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
 		killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
@@ -180,14 +180,14 @@ func acceptanceMutantsCommand(callerContext context.Context, executable string, 
 	return command
 }
 
-func acceptanceMutantsExecute(test *testing.T, callerContext context.Context, name string, args ...string) []byte {
+func acceptanceMutantsExecute(test *testing.T, callerContext context.Context, name string, arguments ...string) []byte {
 	test.Helper()
 	output, stderr, captureError := childguard.Capture(
 		callerContext,
-		acceptanceMutantsCommand(callerContext, name, args...),
+		acceptanceMutantsCommand(callerContext, name, arguments...),
 	)
 	if captureError != nil || len(stderr) != 0 {
-		test.Fatalf("%s %v: %v\n%s", name, args, captureError, stderr)
+		test.Fatalf("%s %v: %v\n%s", name, arguments, captureError, stderr)
 	}
 	return output
 }

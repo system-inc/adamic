@@ -189,7 +189,7 @@ func textSplittingShard(test *testing.T, shard int) {
 		fast := products.release
 		for _, side := range []struct {
 			name, command string
-			args          []string
+			arguments     []string
 		}{
 			{"Go", goBinary, []string{cases}},
 			{"native", fast, []string{cases}},
@@ -197,7 +197,7 @@ func textSplittingShard(test *testing.T, shard int) {
 		} {
 			started := time.Now()
 			for index := 0; index < 3; index++ {
-				run := textExecute(test, nil, side.command, side.args...)
+				run := textExecute(test, nil, side.command, side.arguments...)
 				clean(test, side.name, run)
 				equal(test, side.name, run.stdout, want.stdout)
 			}

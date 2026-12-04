@@ -79,9 +79,9 @@ func TestInspectRequestRefusals(test *testing.T) {
 		{"wrong-kind", "Identifier", "raw-type", "no exact Identifier node"},
 		{"unknown-question", "PrefixUnaryExpression", "unknown", "unsupported checker question"},
 	} {
-		args := []string{configuration, probe, "0", "2", change.kind, change.question, "2"}
+		arguments := []string{configuration, probe, "0", "2", change.kind, change.question, "2"}
 		add(change.name+"/refused", func(harness *harness) {
-			got := harness.run(change.name+"-refused", exec.Command(binary, args...))
+			got := harness.run(change.name+"-refused", exec.Command(binary, arguments...))
 			if code, ok := got.err.(*exec.ExitError); !ok ||
 				code.ExitCode() != 70 ||
 				!bytes.Contains(got.stderr, []byte(change.message)) {
@@ -97,7 +97,7 @@ func TestInspectRequestRefusals(test *testing.T) {
 			false,
 		)
 		add(change.name+"/mutant", func(harness *harness) {
-			harness.must(change.name+"-mutant-run", exec.Command(mutant, args...))
+			harness.must(change.name+"-mutant-run", exec.Command(mutant, arguments...))
 			harness.t.Logf("%s guard mutant exits 0", change.name)
 		})
 	}

@@ -500,8 +500,8 @@ func casesToInputs(cases []ComparisonInput) [][]string {
 	return result
 }
 
-func miscReferenceCommand(test *testing.T, oracle string, args ...string) ([]byte, error) {
-	command := toolchain.CommandContextIn(test.Context(), "", oracle, args...)
+func miscReferenceCommand(test *testing.T, oracle string, arguments ...string) ([]byte, error) {
+	command := toolchain.CommandContextIn(test.Context(), "", oracle, arguments...)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	var stdout bytes.Buffer
@@ -509,10 +509,10 @@ func miscReferenceCommand(test *testing.T, oracle string, args ...string) ([]byt
 	runError := childguard.Run(command, childguard.Options{Unbounded: true})
 	output := stdout.Bytes()
 	if runError != nil {
-		return nil, fmt.Errorf("oracle %v: %w\n%s", args, runError, &stderr)
+		return nil, fmt.Errorf("oracle %v: %w\n%s", arguments, runError, &stderr)
 	}
 	if stderr.Len() != 0 {
-		return nil, fmt.Errorf("oracle %v wrote to stderr:\n%s", args, &stderr)
+		return nil, fmt.Errorf("oracle %v wrote to stderr:\n%s", arguments, &stderr)
 	}
 	return output, nil
 }
@@ -576,11 +576,11 @@ func CachedRecoveryAnswer(test *testing.T, oracle, list, mode string) []byte {
 		); writeError != nil {
 			return writeError
 		}
-		args := []string{mode, "manifest"}
+		arguments := []string{mode, "manifest"}
 		if mode == "--audit" {
-			args = append(args, "answers")
+			arguments = append(arguments, "answers")
 		}
-		command := toolchain.CommandContextIn(test.Context(), "", oracle, args...)
+		command := toolchain.CommandContextIn(test.Context(), "", oracle, arguments...)
 		command.Dir = work
 		var stderr strings.Builder
 		command.Stderr = &stderr

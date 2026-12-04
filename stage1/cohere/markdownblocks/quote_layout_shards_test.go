@@ -228,7 +228,7 @@ func quoteLayoutBuildProduct(test *testing.T, root, target string) quoteLayoutPr
 		Flags:     []string{"C and JavaScript"},
 		Toolchain: []string{runtime.Version()},
 	}
-	loweredDir := buildcache.Product(test, inputs, func(dir string) error {
+	loweredDirectory := buildcache.Product(test, inputs, func(dir string) error {
 		program, loweredResultError := loweredResult(main)
 		if loweredResultError != nil {
 			return loweredResultError
@@ -242,11 +242,11 @@ func quoteLayoutBuildProduct(test *testing.T, root, target string) quoteLayoutPr
 		}
 		return os.WriteFile(filepath.Join(dir, "program.mjs"), []byte(javascript.JavaScript(program)), 0o644)
 	})
-	source, readError := os.ReadFile(filepath.Join(loweredDir, "program.c"))
+	source, readError := os.ReadFile(filepath.Join(loweredDirectory, "program.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	backend, readError := os.ReadFile(filepath.Join(loweredDir, "program.mjs"))
+	backend, readError := os.ReadFile(filepath.Join(loweredDirectory, "program.mjs"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -548,7 +548,7 @@ func quoteLayoutFixture(test *testing.T, inputs []auditInput, products quoteLayo
 		}
 		for _, side := range []struct {
 			name, command string
-			args          []string
+			arguments     []string
 		}{
 			{"Go document layout", goLayout, []string{canonicalCases}},
 			{"native block/layout component", fast, []string{nativeCases}},
@@ -562,7 +562,7 @@ func quoteLayoutFixture(test *testing.T, inputs []auditInput, products quoteLayo
 			var elapsed time.Duration
 			for round := 0; round < 3; round++ {
 				start := time.Now()
-				result := quoteLayoutExecute(test, nil, side.command, side.args...)
+				result := quoteLayoutExecute(test, nil, side.command, side.arguments...)
 				elapsed += time.Since(start)
 				clean(test, side.name, result)
 				equal(test, side.name, result.stdout, want.stdout)

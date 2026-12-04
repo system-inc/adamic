@@ -252,19 +252,19 @@ func recoveryStableNative(repo, directory, source string) (buildError error) {
 			units = append(units, filepath.Join("runtime", name))
 		}
 	}
-	args := native_runtime.Flags(native_runtime.Options{Sanitize: true})
-	args = append(args, features...)
-	args = append(
-		args,
+	arguments := native_runtime.Flags(native_runtime.Options{Sanitize: true})
+	arguments = append(arguments, features...)
+	arguments = append(
+		arguments,
 		"-ffile-prefix-map="+work+"=/adamic-estree",
 		"-fdebug-prefix-map="+work+"=/adamic-estree",
 		"-I",
 		"runtime",
 		"port.c",
 	)
-	args = append(args, units...)
-	args = append(args, "-o", filepath.Join(directory, "port"), "-lm")
-	command := recoveryClang(work, args...)
+	arguments = append(arguments, units...)
+	arguments = append(arguments, "-o", filepath.Join(directory, "port"), "-lm")
+	command := recoveryClang(work, arguments...)
 	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		return fmt.Errorf("sanitized native build: %w: %s", combinedOutputError, output)
 	}
@@ -275,8 +275,8 @@ func recoveryStableNative(repo, directory, source string) (buildError error) {
 // build's own flags map the work directory, and ClangIn's maps take out where clang is installed. A bare
 // toolchain.CommandIn here mapped the work directory alone, so two boxes whose tools sit apart could build two ports
 // for one key (#dc483fc).
-func recoveryClang(work string, args ...string) *exec.Cmd {
-	return native_runtime.ClangIn(work, "clang", args...)
+func recoveryClang(work string, arguments ...string) *exec.Cmd {
+	return native_runtime.ClangIn(work, "clang", arguments...)
 }
 
 // Oracle answers are build products too. Use stable relative input names so an
@@ -361,11 +361,11 @@ func TestRecoveryNativeRecipe(test *testing.T) {
 	shards := partitionRecovery(test, cases, testRecoveryNativeRecipeShards)
 	runRecoveryShards(test, shards, func(test *testing.T, _ int, cases []recoveryCase) {
 		for _, recoveryCase := range cases {
-			var args []string
+			var arguments []string
 			if recoveryCase.source != "normal" {
-				args = []string{recoveryCase.source[:1]}
+				arguments = []string{recoveryCase.source[:1]}
 			}
-			command := exec.Command(filepath.Join(first, "port"), args...)
+			command := exec.Command(filepath.Join(first, "port"), arguments...)
 			command.Env = append(
 				os.Environ(),
 				"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1",
