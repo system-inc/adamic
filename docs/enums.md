@@ -689,8 +689,8 @@ or observed runtime disagreement, and no build failure is counted:
 | Close numeric assignability again           | TestNumericEnumsAreOpen/arithmetic                | Lowering refuses the arithmetic return with the old closed-union message. |
 | Invert optional-object presence             | TestNativeAgreesWithNode/stage3/fixtures/enums/05 | Native and JavaScript stop where source Node exits 0.                     |
 | Permit runtime enum mutation                | TestEnumSlotViews/object_assign                   | Expected refusal disappears.                                              |
-| Repeat switch scrutinee effects             | TestNumericEnumNeverPathsPinnedImplicit          | Lookup is printed three times instead of once.                            |
-| Omit numeric never increment check          | TestNumericEnumNeverPathsPinnedUpdate            | Both backends exit 0 instead of 70.                                       |
+| Repeat switch scrutinee effects             | TestNumericEnumNeverPathsPinnedImplicit           | Lookup is printed three times instead of once.                            |
+| Omit numeric never increment check          | TestNumericEnumNeverPathsPinnedUpdate             | Both backends exit 0 instead of 70.                                       |
 
 The existing six semantic mutants, name-order mutant and cleanup mutant remain
 held by their original checks. The cleanup mutant now disables conservative dead
