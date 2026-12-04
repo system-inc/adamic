@@ -386,10 +386,7 @@ func (l *lowering) checkViewArrays() error {
 		}
 	}
 	graph, viewed, unknown := l.viewedAllocations(program, true)
-	hasArrayView := false
-	for _, contract := range program.ViewContracts {
-		hasArrayView = hasArrayView || contract.Kind == ir.ViewArray && contract.ArrayReadonly
-	}
+	hasArrayView := l.demandingArrayContracts(program)
 
 	demanded := func(array ir.Expression) bool {
 		if len(program.ViewOrigins) == 0 || !hasArrayView {
@@ -764,6 +761,184 @@ func (l *lowering) checkViewArrays() error {
 		}
 	}
 	return refused
+}
+
+// demandingArrayContracts is whether some readonly array contract turns on checkViewArrays' demand, which then
+// stops or checks every array read whose reach may hold a viewed allocation (Adamic's ruling on #ga8cxre). The
+// contracts are shared by type, one for every view and checked read of a type (ViewContractTypes), so it never
+// thins one: it asks which views reach each.
+//
+// A view that isn't a narrowing view reaches the whole contract graph below its target, and so does a record
+// slot's origin (recordReadSlotView), which no view source names. A narrowing view (the narrowed-arm floor, the
+// swing, a predicate) guards a stale arm: a real member of its declared union read through the wrong member's
+// layout. The field's own checked read proves the field is there and is an array, so the stale array is misread
+// only where another member of the union holds that field differently. So a narrowing view whose source is a
+// union reaches nothing below a field every other member that declares it declares alike
+// (narrowingFieldAgreed), and the whole graph below every other field of its target.
+//
+// A readonly array contract demands when a view reaches it through a demanding road, or when no view reaches it
+// at all, as one an element check alone built. A view whose target has no contract, and a narrowing view whose
+// target's contract isn't an object's, are judged as nothing here can, so the answer is true.
+func (l *lowering) demandingArrayContracts(program *ir.Program) bool {
+	readonly := false
+	for _, contract := range program.ViewContracts {
+		readonly = readonly || contract.Kind == ir.ViewArray && contract.ArrayReadonly
+	}
+	if !readonly {
+		return false
+	}
+	demanding, agreed := map[ir.ViewContractID]bool{}, map[ir.ViewContractID]bool{}
+	var reach func(id ir.ViewContractID, reached map[ir.ViewContractID]bool)
+	reach = func(id ir.ViewContractID, reached map[ir.ViewContractID]bool) {
+		if id <= 0 || int(id) > len(program.ViewContracts) || reached[id] {
+			return
+		}
+		reached[id] = true
+		for _, child := range viewContractChildren(program.ViewContracts[id-1], true) {
+			reach(child, reached)
+		}
+	}
+	for _, id := range l.recordSlotArrayContracts {
+		reach(id, demanding)
+	}
+	for _, view := range l.viewSources {
+		id := ir.ViewContractID(0)
+		if view.target != nil {
+			id = program.ViewContractTypes[int(view.target.Id())]
+		}
+		if id <= 0 || int(id) > len(program.ViewContracts) {
+			return true
+		}
+		contract := program.ViewContracts[id-1]
+		if !view.narrows || view.source == nil || view.source.Flags()&checker.TypeFlagsUnion == 0 || contract.Kind != ir.ViewObject {
+			reach(id, demanding)
+			continue
+		}
+		demanding[id] = true
+		for _, child := range viewContractChildren(contract, false) {
+			reach(child, demanding)
+		}
+		for _, field := range contract.Fields {
+			if l.narrowingFieldAgreed(view.source, view.target, field) {
+				reach(field.Contract, agreed)
+			} else {
+				reach(field.Contract, demanding)
+			}
+		}
+	}
+	for index, contract := range program.ViewContracts {
+		id := ir.ViewContractID(index + 1)
+		if contract.Kind == ir.ViewArray && contract.ArrayReadonly && (demanding[id] || !agreed[id]) {
+			return true
+		}
+	}
+	return false
+}
+
+// narrowingFieldAgreed is whether member's field reads alike through every member of declared, the union a
+// narrowing view narrows: every other member that declares a property of the field's name declares it with a
+// type identical to member's, by the checker's identity, and as readonly and as optional. Identity holds the
+// element type and the array's writability both, so readonly number[] beside number[] isn't agreed: native may
+// store a readonly array where it can't be written. A type parameter, any or unknown in the field's type, or a
+// member that is one, leaves it not agreed, since what it holds is decided past what the checker sees here.
+func (l *lowering) narrowingFieldAgreed(declared, member *checker.Type, field ir.ViewFieldContract) bool {
+	property := l.checker.GetPropertyOfType(member, field.Name)
+	if property == nil {
+		return false
+	}
+	held := l.checker.GetTypeOfSymbol(property)
+	if held == nil || l.mentionsErasedType(held, map[*checker.Type]bool{}) {
+		return false
+	}
+	for _, other := range declared.Types() {
+		if other == member {
+			continue
+		}
+		if other.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsInstantiable) != 0 {
+			return false
+		}
+		otherProperty := l.checker.GetPropertyOfType(other, field.Name)
+		if otherProperty == nil {
+			continue
+		}
+		otherHeld := l.checker.GetTypeOfSymbol(otherProperty)
+		if otherHeld == nil || !checker.Checker_isTypeIdenticalTo(l.checker, held, otherHeld) {
+			return false
+		}
+		if l.checker.IsReadonlySymbol(otherProperty) != l.checker.IsReadonlySymbol(property) || otherProperty.Flags&ast.SymbolFlagsOptional != property.Flags&ast.SymbolFlagsOptional {
+			return false
+		}
+	}
+	return true
+}
+
+// mentionsErasedType is whether t is or names any, unknown or an instantiable type, through a union's or
+// intersection's members, an alias's or a reference's type arguments, or an anonymous object type's
+// properties. visited ends a recursive type on its second visit.
+func (l *lowering) mentionsErasedType(t *checker.Type, visited map[*checker.Type]bool) bool {
+	if visited[t] {
+		return false
+	}
+	visited[t] = true
+	if t.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsInstantiable) != 0 {
+		return true
+	}
+	var parts []*checker.Type
+	if t.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
+		parts = append(parts, t.Types()...)
+	}
+	if alias := t.Alias(); alias != nil {
+		parts = append(parts, alias.TypeArguments()...)
+	}
+	if t.Flags()&checker.TypeFlagsObject != 0 && t.ObjectFlags()&checker.ObjectFlagsReference != 0 {
+		parts = append(parts, l.checker.GetTypeArguments(t)...)
+	}
+	if t.Flags()&checker.TypeFlagsObject != 0 && t.ObjectFlags()&checker.ObjectFlagsAnonymous != 0 {
+		for _, property := range l.checker.GetPropertiesOfType(t) {
+			parts = append(parts, l.checker.GetTypeOfSymbol(property))
+		}
+	}
+	for _, part := range parts {
+		if part != nil && l.mentionsErasedType(part, visited) {
+			return true
+		}
+	}
+	return false
+}
+
+// viewContractEdges is the index of every field of ir.ViewContract that names other contracts, found by its
+// type, so a field added later is walked without being listed here.
+var viewContractEdges = func() []int {
+	var edges []int
+	contract := reflect.TypeFor[ir.ViewContract]()
+	for index := range contract.NumField() {
+		switch contract.Field(index).Type {
+		case reflect.TypeFor[ir.ViewContractID](), reflect.TypeFor[[]ir.ViewContractID]():
+			edges = append(edges, index)
+		}
+	}
+	return edges
+}()
+
+// viewContractChildren is every contract contract names: its fields' when fields is true, and every other edge
+// (viewContractEdges) always. Zero ids are left in, for the caller to skip.
+func viewContractChildren(contract ir.ViewContract, fields bool) []ir.ViewContractID {
+	var children []ir.ViewContractID
+	value := reflect.ValueOf(contract)
+	for _, index := range viewContractEdges {
+		switch edge := value.Field(index).Interface().(type) {
+		case ir.ViewContractID:
+			children = append(children, edge)
+		case []ir.ViewContractID:
+			children = append(children, edge...)
+		}
+	}
+	if fields {
+		for _, field := range contract.Fields {
+			children = append(children, field.Contract)
+		}
+	}
+	return children
 }
 
 func (l *lowering) recordViewArrayUse(node *ast.Node, array ir.Expression, member string) {
