@@ -47,7 +47,11 @@ func (graph *graph) add(subjectType *checker.Type) uint64 {
 	}
 	record.errorType = subjectType.Flags()&checker.TypeFlagsIntrinsic != 0 &&
 		subjectType.AsIntrinsicType().IntrinsicName() == "error"
-	if checker.IsNonDeferredTypeReference(subjectType) {
+	// A reference carries the Reference flag, deferred or not: the checker builds a deferred reference for every
+	// type written as an alias's whole body, and its type arguments are as much the type's as a written-out
+	// reference's. cohere's IsUnsafeAssignment reads it this way (type_checking.IsTypeReferenceType), and stage 1's
+	// checker facts must show it the same arguments, or a port held to Go misses an any inside them.
+	if subjectType.Flags()&checker.TypeFlagsObject != 0 && subjectType.ObjectFlags()&checker.ObjectFlagsReference != 0 {
 		record.target = graph.id(subjectType.Target())
 		for _, argument := range checker.CheckerGetTypeArguments(graph.checker, subjectType) {
 			record.arguments = append(record.arguments, graph.add(argument))
