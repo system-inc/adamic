@@ -32,7 +32,7 @@ func TestReadBinaryFileIsAnExactArray(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	script := filepath.Join(directory, "probe.mjs")
-	source := "import { readBinaryFile } from " + "'" + (&url.URL{Scheme: "file", Path: runtime}).String() + "';\n" +
+	source := "import { readBinaryFile } from '" + (&url.URL{Scheme: "file", Path: runtime}).String() + "';\n" +
 		"for (const name of ['small.bin', 'large.bin']) {\n" +
 		"\tconst result = readBinaryFile(name);\n" +
 		"\tconsole.log(name, result.kind, result.bytes.length, result.bytes.byteOffset, " +
