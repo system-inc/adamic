@@ -88,6 +88,32 @@ func adamicCohereTexts(t *testing.T) []string {
 	return texts
 }
 
+// adamicParseFixture is one of cohere's inline parse fixtures, as stage 1 keeps them (testdata/parse_fixtures).
+type adamicParseFixture struct{ Name, Text string }
+
+// adamicParseFixtures reads one of stage 1's parse fixture files, cohere 5360753e's inline PostCSS inputs, which left
+// cohere with its Prettier fork (c075b4a19bd): file is postcss.json or postcss_scss.json, under repository.
+func adamicParseFixtures(t *testing.T, repository, file string) []adamicParseFixture {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(repository, "stage1", "cohere", "css", "testdata", "parse_fixtures", file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixtures struct {
+		About  string
+		Inputs []adamicParseFixture
+	}
+	decoder := json.NewDecoder(strings.NewReader(string(data)))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&fixtures); err != nil {
+		t.Fatalf("%s: %v", file, err)
+	}
+	if len(fixtures.Inputs) == 0 {
+		t.Fatalf("%s holds no inputs", file)
+	}
+	return fixtures.Inputs
+}
+
 // Not parallel: writes the fixed output paths supplied by the environment request.
 func TestAdamicPortCases(t *testing.T) {
 	t.Parallel()
@@ -107,15 +133,18 @@ func TestAdamicPortCases(t *testing.T) {
 		t.Fatal(err)
 	}
 	texts := adamicCohereTexts(t)
-	for _, fixture := range parseFixtures {
-		texts = append(texts, fixture.text)
-	}
-	for _, fixture := range scssParseFixtures {
-		texts = append(texts, fixture.text)
-	}
 	keys := make([]string, len(texts))
 	for i := range keys {
 		keys[i] = fmt.Sprintf("pinned/cohere@7945d102a6c18dd36adf9114a758ce646e8b2359/%d", i)
+	}
+	parseFixtures := adamicParseFixtures(t, request.Repository, "postcss.json")
+	for _, fixture := range parseFixtures {
+		texts = append(texts, fixture.Text)
+		keys = append(keys, "parse_fixtures/postcss/"+fixture.Name)
+	}
+	for _, fixture := range adamicParseFixtures(t, request.Repository, "postcss_scss.json") {
+		texts = append(texts, fixture.Text)
+		keys = append(keys, "parse_fixtures/postcss_scss/"+fixture.Name)
 	}
 	files := map[string]int{}
 	repositoryFiles := 0
@@ -193,16 +222,17 @@ func TestAdamicPortCases(t *testing.T) {
 			texts = append(texts, "a"+comment+"{"+comment+"--x"+comment+":"+comment+value+comment+";"+comment+"}")
 		}
 	}
-	// Every truncation of the fixture strings, at valid Unicode boundaries.
-	for _, fixture := range parseFixtures {
-		for index := range fixture.text {
-			texts = append(texts, fixture.text[:index])
-		}
-	}
-	escape := strings.NewReplacer(`\`, `\\`, "\t", `\t`, "\n", `\n`, "\r", `\r`)
 	for i := generatedStart; i < len(texts); i++ {
 		keys = append(keys, fmt.Sprintf("generated/seed-20261006/%d", i-generatedStart))
 	}
+	// Every truncation of the fixture strings, at valid Unicode boundaries.
+	for _, fixture := range parseFixtures {
+		for index := range fixture.Text {
+			texts = append(texts, fixture.Text[:index])
+			keys = append(keys, fmt.Sprintf("truncations/postcss/%s/%d", fixture.Name, index))
+		}
+	}
+	escape := strings.NewReplacer(`\`, `\\`, "\t", `\t`, "\n", `\n`, "\r", `\r`)
 	var ids []string
 	var cases, answers strings.Builder
 	count, parsed := 0, 0

@@ -470,9 +470,14 @@ func CachedParserOutputs(test *testing.T) (string, string) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
+	// The overlay reads cohere's inline parse fixtures from stage 1's own copy, testdata/parse_fixtures.
 	inputs := ParserProductInputs{
-		Name:      "Go parser oracle answers",
-		Files:     []string{side, filepath.Join(repo, "cohere/internal/format/css")},
+		Name: "Go parser oracle answers",
+		Files: []string{
+			side,
+			filepath.Join(repo, "cohere/internal/format/css"),
+			filepath.Join(repo, "stage1/cohere/css/testdata/parse_fixtures"),
+		},
 		Flags:     []string{ContentIdentity(test, oracle)},
 		Toolchain: buildcache.Tool("go", "version"),
 	}
