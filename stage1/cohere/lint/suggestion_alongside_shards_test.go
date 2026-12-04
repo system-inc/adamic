@@ -90,6 +90,7 @@ func suggestionAlongsidePrepare(test *testing.T) {
 	if removeError := os.Remove(filepath.Join(directory, "rules/no-debugger/rule.ts")); removeError != nil {
 		test.Fatal(removeError)
 	}
+	oracles.InstallSerializationDescriptor(test, directory)
 	prepareRegistry(test, directory)
 	source := filepath.Join(directory, "mixed.ts")
 	if writeError := os.WriteFile(source, []byte("/*😀*/debugger;\n"), 0o644); writeError != nil {
