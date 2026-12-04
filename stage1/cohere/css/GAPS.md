@@ -103,8 +103,9 @@ both answers; all other format or acceptance differences fail.
 
 Go's internal CSS entry takes a leading BOM off and leaves it off, whereas
 Prettier's full format entry puts it back on its output, normalizes carriage
-returns, bypasses parsing for whitespace-only nonbreaking space, and delegates
-nonempty YAML front matter to its YAML printer. Go CSS explicitly refuses that delegation. The Adamic
+returns, and delegates nonempty YAML front matter to its YAML printer. Both
+format text that JavaScript's trim empties, a lone nonbreaking space among it,
+to nothing before any parser sees it. Go CSS explicitly refuses that delegation. The Adamic
 printer follows Go. These are entry-point differences, not newly claimed
 Prettier defects.
 

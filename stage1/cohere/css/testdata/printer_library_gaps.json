@@ -104,22 +104,6 @@
     "class": "CR normalization"
   },
   {
-    "input": ">C ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "default",
-    "variant": "npm",
-    "class": "whitespace fast path"
-  },
-  {
-    "input": ">S ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "default",
-    "variant": "npm",
-    "class": "whitespace fast path"
-  },
-  {
     "input": ">C﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",
     "go": "\"/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
     "prettier": "\"﻿/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
@@ -424,22 +408,6 @@
     "class": "CR normalization"
   },
   {
-    "input": ">C ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "default",
-    "variant": "fork",
-    "class": "whitespace fast path"
-  },
-  {
-    "input": ">S ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "default",
-    "variant": "fork",
-    "class": "whitespace fast path"
-  },
-  {
     "input": ">C﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",
     "go": "\"/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
     "prettier": "\"﻿/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
@@ -744,22 +712,6 @@
     "class": "CR normalization"
   },
   {
-    "input": ">C ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "narrow",
-    "variant": "npm",
-    "class": "whitespace fast path"
-  },
-  {
-    "input": ">S ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "narrow",
-    "variant": "npm",
-    "class": "whitespace fast path"
-  },
-  {
     "input": ">C﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",
     "go": "\"/* Block comment */\\n\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
     "prettier": "\"﻿/* Block comment */\\n\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
@@ -1062,22 +1014,6 @@
     "mode": "narrow",
     "variant": "fork",
     "class": "CR normalization"
-  },
-  {
-    "input": ">C ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "narrow",
-    "variant": "fork",
-    "class": "whitespace fast path"
-  },
-  {
-    "input": ">S ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "narrow",
-    "variant": "fork",
-    "class": "whitespace fast path"
   },
   {
     "input": ">C﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",

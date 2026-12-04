@@ -920,6 +920,9 @@ export function format(text: string, scss = false, options: PrintOptions = defau
     // and the printer see the text, and stays off. postcss drops it too, so a printer handed it would slice comments
     // one character off the offsets postcss gave.
     const unmarked = text[0] === '﻿' ? text.slice(1) : text;
+    // core.js's coreFormat: text that String.prototype.trim empties, a lone U+00A0 among it, formats to nothing before
+    // any parser sees it, where postcss would call U+00A0 an unknown word.
+    if(unmarked.trim() === '') return { kind: 'Formatted', text: '' };
     const parsed = compose(unmarked, scss);
     if(parsed.kind === 'Refused') return parsed;
     const front = new Node(parsed.tree, parsed.tree.root).child('frontMatter');
