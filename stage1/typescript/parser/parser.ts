@@ -1558,6 +1558,11 @@ export class Parser {
             if(rank < minimum || (rank === minimum && operator !== 'AsteriskAsteriskToken')) {
                 break;
             }
+            // An operator keyword spelled with a Unicode escape after a line break is no operator: the expression ends
+            // before it, and it can name the next class member, as Go's parseBinaryExpressionRest decides.
+            if((this.scanner.flags & 1) !== 0 && (this.scanner.flags & 1032) !== 0) {
+                break;
+            }
             if(operator === 'AsKeyword' || operator === 'SatisfiesKeyword') {
                 if((this.scanner.flags & 1) !== 0) {
                     break;

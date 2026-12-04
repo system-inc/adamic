@@ -42,6 +42,8 @@ func wholeCases() []string {
 		"type T = { -readonly [K in keyof T as `get${K & string}`]+?: T[K] }; type T = `a${string}b${number}`;",
 		`type T = "x" | 1 | -1 | true | false | null | 1n | -1n; type T = typeof import("x", {with: {type: "json"}}).N.T<string>; type T = import("x");`,
 		`type T = *; type T = ?T; type T = !T; type T = T!; type T = T?;`,
+		// An escaped keyword on a new line ends the initializer before it and names the next member.
+		"class A {\n\ta = 1\n\t\\u0069n\n\tb = 2\n\t\\u{69}nstanceof\n}\nclass B {\n\ta = 1\n\t\\u{69}n\n\tb = 2\n\t\\u0069nstanceof\n}",
 	}
 	// Shift every position across UTF-8/UTF-16 boundaries and exercise CRLF trivia.
 	original := append([]string(nil), cases...)
