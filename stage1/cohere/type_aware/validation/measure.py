@@ -1,7 +1,7 @@
 import os, re, subprocess, time, statistics, pathlib, sys
 root = pathlib.Path(sys.argv[1]).resolve()
 repo = pathlib.Path(__file__).resolve().parents[4]
-config = repo / 'stage1/cohere/typeaware/testdata/tsconfig.json'
+config = repo / 'stage1/cohere/type_aware/testdata/tsconfig.json'
 env = dict(os.environ, ADAMIC_TSGO_TIMING='1')
 def run(name, args):
     out = root / (name + '.stdout')

@@ -348,7 +348,7 @@ func textBuildProduct(test *testing.T, root, target string) textProducts {
 	// The lowered port is keyed by what lowering reads (whitespaceLayoutBuildFiles, which
 	// TestLoweringInputsCoverCompilerDependencies keeps complete); the native builds by its C.
 	files := whitespaceLayoutBuildFiles()
-	main := filepath.Join(root, "stage1/cohere/markdownblocks/testdata/text_probe.ts")
+	main := filepath.Join(root, "stage1/cohere/markdown_blocks/testdata/text_probe.ts")
 	products := textProducts{main: main}
 	if target == "" || target == "lowered" || target == "sanitized" || target == "release" {
 		lowerDirectory := build_cache.Product(test, build_cache.Inputs{

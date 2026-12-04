@@ -1,6 +1,6 @@
 // CSS numeric adjustment from cohere/internal/format/css/print_misc.go.
 // No parser or regex runtime. Only ASCII digits and letters are special.
-import { adjustStrings } from '../cssstrings/strings.ts';
+import { adjustStrings } from '../css_strings/strings.ts';
 
 // css-units-list 2.1.0; constant cases avoid repeated table-entry lowercase allocations.
 function canonicalUnit(raw: string): string {

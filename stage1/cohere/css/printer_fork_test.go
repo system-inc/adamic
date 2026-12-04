@@ -17,7 +17,7 @@ import (
 )
 
 // cssPrinterForkAnswers holds what cohere's Prettier fork answered for the printer's corpus, a recording for each mode
-// (stage1/cohere/forkanswers). cohere removed the fork (c075b4a19bd), so TestCssPrinterAgreesWithTheFork reads these
+// (stage1/cohere/fork_answers). cohere removed the fork (c075b4a19bd), so TestCssPrinterAgreesWithTheFork reads these
 // answers and never runs it. With ADAMIC_RECORD_FORK set to a directory, the test asks the fork's bundles in
 // ADAMIC_FORK_BUNDLES instead, the ones cohere 5360753e held, and records their answers there, a directory for each
 // mode, to be committed here.
@@ -30,7 +30,7 @@ const cssPrinterForkAnswers = "testdata/forkanswers"
 // to them are live.
 const cssPrinterForkCorpus = "testdata/forkcorpus"
 
-// cssPrinterForkCutGroups are the groups whose whole answers pass forkanswers.FileLimit: thousands of short texts the
+// cssPrinterForkCutGroups are the groups whose whole answers pass fork_answers.FileLimit: thousands of short texts the
 // fork refuses, each refusal kept whole. Their recording keeps only the answers the comparison reads past a shared
 // refusal (cssPrinterForkAsked).
 var cssPrinterForkCutGroups = []string{"generated", "truncations"}

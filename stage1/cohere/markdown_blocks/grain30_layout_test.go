@@ -246,17 +246,17 @@ func grainLayoutMutation(test *testing.T, fixture *layoutFixture, slice string, 
 				test.Fatal(createDirectoryError)
 			}
 			if createDirectoryError := os.Mkdir(
-				filepath.Join(scratch, "markdowninline"),
+				filepath.Join(scratch, "markdown_inline"),
 				0o755,
 			); createDirectoryError != nil {
 				test.Fatal(createDirectoryError)
 			}
 			for _, name := range []string{"inline.ts", "classes.ts"} {
-				content, readError := os.ReadFile(filepath.Join("../markdowninline", name))
+				content, readError := os.ReadFile(filepath.Join("../markdown_inline", name))
 				if readError != nil {
 					test.Fatal(readError)
 				}
-				write(test, filepath.Join(scratch, "markdowninline", name), content)
+				write(test, filepath.Join(scratch, "markdown_inline", name), content)
 			}
 			for _, name := range []string{
 				"document.ts",
@@ -289,8 +289,8 @@ func grainLayoutMutation(test *testing.T, fixture *layoutFixture, slice string, 
 				if name == "leaves.ts" {
 					content = []byte(strings.Replace(
 						string(content),
-						"../markdowninline/inline.ts",
-						"./markdowninline/inline.ts",
+						"../markdown_inline/inline.ts",
+						"./markdown_inline/inline.ts",
 						1,
 					))
 				}
@@ -307,7 +307,7 @@ func grainLayoutMutation(test *testing.T, fixture *layoutFixture, slice string, 
 				test.Fatal(readError)
 			}
 			content = []byte(
-				strings.Replace(string(content), "../../markdowninline/inline.ts", "../markdowninline/inline.ts", 1),
+				strings.Replace(string(content), "../../markdown_inline/inline.ts", "../markdown_inline/inline.ts", 1),
 			)
 			mutantMain := filepath.Join(scratch, "testdata/list_probe.ts")
 			write(test, mutantMain, content)

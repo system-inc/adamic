@@ -515,7 +515,7 @@ func TestTheLoadersMissesAndALookedIntoMachineDirectoryAreKeyedHonestly(test *te
 
 // Tracked looks for each directory's .git as keying, as it lists the repository: a traced build that asks Tracked of a
 // directory (tracked.PathsUnder's walk of the tree) never reads .git, which no key can name (home-5's dry run, Oct 11,
-// where tracked.Git's own look refused cssnumbers and cssstrings). Mutant: the look outside keying.
+// where tracked.Git's own look refused css_numbers and css_strings). Mutant: the look outside keying.
 // Not parallel: newRig, and statGit.
 func TestTrackedLooksForGitAsKeying(test *testing.T) {
 	rig := newRig(test)
@@ -651,8 +651,9 @@ func declaredDriftByScan(declared, reads []string) *drift {
 
 // The declared drift says what it said when it met every entry for every read, on the entries and reads that bend the
 // rule (a directory with and without its slash, a name that only starts like an entry, the root, absolute paths), and
-// does it at tsprinter's size in a moment: 76,958 reads against 75,696 entries settled for over 20 minutes on home-6's
-// dry run (Oct 11). Mutants: an entry with a slash covering itself; an entry covering a name it only starts like.
+// does it at typescript_printer's size in a moment: 76,958 reads against 75,696 entries settled for over 20 minutes on
+// home-6's dry run (Oct 11). Mutants: an entry with a slash covering itself; an entry covering a name it only starts
+// like.
 func TestTheDeclaredDriftIsTheScansAtAnySize(test *testing.T) {
 	test.Parallel()
 	cases := []struct{ declared, reads []string }{
@@ -962,10 +963,10 @@ func TestTheReportNamesWhatTheRunFound(test *testing.T) {
 
 // A run that finds a product whole reports, found, each product the set that found it reads, through theirs in turn: a
 // runner values that set, each upstream's set in turn, and needs each one's read set and product (#mmpt615, 2e95d29e's
-// void: tsprinter's mutant corpora were found whole, their Go oracle was never named, so no tree shipped it). Here port
-// reads header, which reads base. Found in the cache or fetched from the store, the same. Mutants: the upstreams valued
-// and never journaled; only a set's own upstreams named, never theirs; a fetch journaling its key's upstreams as none.
-// Not parallel: newRig.
+// void: typescript_printer's mutant corpora were found whole, their Go oracle was never named, so no tree shipped it).
+// Here port reads header, which reads base. Found in the cache or fetched from the store, the same. Mutants: the
+// upstreams valued and never journaled; only a set's own upstreams named, never theirs; a fetch journaling its key's
+// upstreams as none. Not parallel: newRig.
 func TestARunThatFindsAProductNamesWhatItsSetReads(test *testing.T) {
 	rig := newRig(test)
 	base := Inputs{Name: "base", Files: []string{"source"}}

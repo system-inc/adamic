@@ -588,7 +588,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/unicodeproperties": [
+        "internal/unicode_properties": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -606,7 +606,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage1/cohere/cssnumbers": [
+        "stage1/cohere/css_numbers": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -615,7 +615,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage1/cohere/cssstrings": [
+        "stage1/cohere/css_strings": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -633,7 +633,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage1/cohere/formatfiles": [
+        "stage1/cohere/format_files": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -768,7 +768,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage1/cohere/markdownblocks": [
+        "stage1/cohere/markdown_blocks": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -777,7 +777,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage1/cohere/markdownblocks/tools/generate_classes": [
+        "stage1/cohere/markdown_blocks/tools/generate_classes": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -786,7 +786,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage1/cohere/markdownblocks/tools/generate_entities": [
+        "stage1/cohere/markdown_blocks/tools/generate_entities": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -795,7 +795,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage1/cohere/markdownblocks/tools/generate_width": [
+        "stage1/cohere/markdown_blocks/tools/generate_width": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -804,7 +804,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage1/cohere/markdowninline": [
+        "stage1/cohere/markdown_inline": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -813,7 +813,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage1/cohere/mediaquery": [
+        "stage1/cohere/media_query": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -849,7 +849,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage1/cohere/tsprinter": [
+        "stage1/cohere/typescript_printer": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -858,7 +858,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage1/cohere/typeaware": [
+        "stage1/cohere/type_aware": [
             "internal/load",
             "internal/lower",
             "internal/native",

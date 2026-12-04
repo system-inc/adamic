@@ -17,7 +17,7 @@ import (
 )
 
 // grainDecodeForkAnswers holds what cohere's Prettier fork decoded for the inputs grainDecodeCorpus asks it, a file
-// for each group of them, relative to stage1/cohere/markdownblocks. It sits beside the width oracle's recording in
+// for each group of them, relative to stage1/cohere/markdown_blocks. It sits beside the width oracle's recording in
 // oracles/testdata, out of this package's testdata, whose whole directory keys every grain family's Go oracle: a
 // recording there would rebuild them all whenever it changed. With ADAMIC_RECORD_FORK set to a directory, the union
 // test asks the fork in ADAMIC_FORK_BUNDLES instead and records its answers into the directory's decode, to be
@@ -506,8 +506,8 @@ func TestMarkdownSourceDecoding_010(test *testing.T) { test.Parallel(); runGrain
 func TestMarkdownSourceDecoding_011(test *testing.T) { test.Parallel(); runGrainDecode(test, 11) }
 
 // TestMarkdownSourceDecodingUnion holds the shards to every input, each once, and the fork's recording to every input
-// the fork is asked (forkanswers' RequireExactly), so an input dropped or changed leaves no answer behind that compares
-// against nothing. With ADAMIC_RECORD_FORK set it records the fork's answers instead.
+// the fork is asked (fork_answers' RequireExactly), so an input dropped or changed leaves no answer behind that
+// compares against nothing. With ADAMIC_RECORD_FORK set it records the fork's answers instead.
 func TestMarkdownSourceDecodingUnion(test *testing.T) {
 	test.Parallel()
 	corpus := grainDecodeInputs(test)

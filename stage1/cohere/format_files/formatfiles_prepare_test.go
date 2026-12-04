@@ -301,7 +301,7 @@ func formatfilesBuildNative(test *testing.T, source, output string, sanitize boo
 func formatfilesSetupPort(test *testing.T, applied *mutant) string {
 	test.Helper()
 	directory := formatfilesSetupDirectory(test)
-	port := filepath.Join(directory, "formatfiles")
+	port := filepath.Join(directory, "format_files")
 	gitignore := filepath.Join(directory, "gitignore")
 	for _, made := range []string{port, gitignore} {
 		if createDirectoryError := os.Mkdir(made, 0o755); createDirectoryError != nil {

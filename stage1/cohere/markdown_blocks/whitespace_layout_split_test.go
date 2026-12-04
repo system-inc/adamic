@@ -396,15 +396,15 @@ func whitespaceLayoutMutant(
 	if createDirectoryError := os.Mkdir(filepath.Join(scratch, "testdata"), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	if createDirectoryError := os.Mkdir(filepath.Join(scratch, "markdowninline"), 0o755); createDirectoryError != nil {
+	if createDirectoryError := os.Mkdir(filepath.Join(scratch, "markdown_inline"), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
 	for _, name := range []string{"inline.ts", "classes.ts"} {
-		content, readError := os.ReadFile(filepath.Join("../markdowninline", name))
+		content, readError := os.ReadFile(filepath.Join("../markdown_inline", name))
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		write(test, filepath.Join(scratch, "markdowninline", name), content)
+		write(test, filepath.Join(scratch, "markdown_inline", name), content)
 	}
 	for _, name := range []string{
 		"document.ts",
@@ -436,7 +436,7 @@ func whitespaceLayoutMutant(
 		}
 		if name == "leaves.ts" {
 			content = []byte(
-				strings.Replace(string(content), "../markdowninline/inline.ts", "./markdowninline/inline.ts", 1),
+				strings.Replace(string(content), "../markdown_inline/inline.ts", "./markdown_inline/inline.ts", 1),
 			)
 		}
 		if name == "whitespace.ts" {
@@ -452,7 +452,7 @@ func whitespaceLayoutMutant(
 		test.Fatal(readError)
 	}
 	content = []byte(
-		strings.Replace(string(content), "../../markdowninline/inline.ts", "../markdowninline/inline.ts", 1),
+		strings.Replace(string(content), "../../markdown_inline/inline.ts", "../markdown_inline/inline.ts", 1),
 	)
 	mutantMain := filepath.Join(scratch, "testdata/list_probe.ts")
 	write(test, mutantMain, content)
@@ -815,7 +815,7 @@ var loweringCompilerInputs = compiler_inputs.Markdownblocks()
 
 func whitespaceLayoutBuildFiles() []string {
 	files := append([]string(nil), loweringCompilerInputs...)
-	for _, directory := range []string{".", "../markdowninline", "testdata"} {
+	for _, directory := range []string{".", "../markdown_inline", "testdata"} {
 		entries, readDirectoryError := os.ReadDir(directory)
 		if readDirectoryError != nil {
 			panic(readDirectoryError)
@@ -825,7 +825,7 @@ func whitespaceLayoutBuildFiles() []string {
 				strings.HasSuffix(entry.Name(), ".go") && !strings.HasSuffix(entry.Name(), "_test.go")) {
 				files = append(
 					files,
-					filepath.ToSlash(filepath.Join("stage1/cohere/markdownblocks", directory, entry.Name())),
+					filepath.ToSlash(filepath.Join("stage1/cohere/markdown_blocks", directory, entry.Name())),
 				)
 			}
 		}
@@ -1196,7 +1196,7 @@ func whitespaceLayoutSetupInputs(test *testing.T) build_cache.Inputs {
 		test.Fatal(absolutePathError)
 	}
 	files := whitespaceLayoutBuildFiles()
-	files = append(files, "stage1/cohere/markdownblocks/whitespace_layout_split_test.go", "cohere/internal")
+	files = append(files, "stage1/cohere/markdown_blocks/whitespace_layout_split_test.go", "cohere/internal")
 	return build_cache.Inputs{Name: "markdown-whitespace-layout-setup-v2", Files: files,
 		Flags: []string{
 			root,

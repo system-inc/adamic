@@ -242,14 +242,14 @@ func numbersCompilerFiles() []string {
 type numbersProgram struct{ dir, main, cFile, javascript string }
 
 // numbersProgramInputs keys the port lowered from main: the compiler, and main with the numbers.ts beside it and the
-// cssstrings strings.ts it imports.
+// css_strings strings.ts it imports.
 func numbersProgramInputs(name, main string) numbersInputs {
 	return numbersInputs{
 		Name: name + " lowering and backends", Files: append(
 			numbersCompilerFiles(),
 			main,
 			filepath.Join(filepath.Dir(main), "numbers.ts"),
-			filepath.Join(filepath.Dir(main), "../cssstrings/strings.ts"),
+			filepath.Join(filepath.Dir(main), "../css_strings/strings.ts"),
 		),
 		Toolchain: runtime.Version() + "; checker d92d9bfee114c80be2c375d72edae966176e3a4f",
 	}
@@ -326,18 +326,18 @@ func buildNumbersNative(test *testing.T, name string, program numbersProgram, sa
 func prepareNumbersMutant(test *testing.T, mutation numbersMutation) string {
 	test.Helper()
 	parent := numbersTopTempDirectory(test)
-	scratch := filepath.Join(parent, "cssnumbers")
+	scratch := filepath.Join(parent, "css_numbers")
 	if createDirectoryError := os.Mkdir(scratch, 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	if createDirectoryError := os.Mkdir(filepath.Join(parent, "cssstrings"), 0o755); createDirectoryError != nil {
+	if createDirectoryError := os.Mkdir(filepath.Join(parent, "css_strings"), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	dependency, readError := os.ReadFile("../cssstrings/strings.ts")
+	dependency, readError := os.ReadFile("../css_strings/strings.ts")
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	write(test, filepath.Join(parent, "cssstrings/strings.ts"), dependency)
+	write(test, filepath.Join(parent, "css_strings/strings.ts"), dependency)
 	source, readError := os.ReadFile("numbers.ts")
 	if readError != nil {
 		test.Fatal(readError)

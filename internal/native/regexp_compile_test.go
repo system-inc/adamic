@@ -25,7 +25,7 @@ import (
 func runtimePropertyAliases(test *testing.T) []string {
 	test.Helper()
 	aliases := cohere.Names()
-	file, parseFileError := parser.ParseFile(token.NewFileSet(), "../unicodeproperties/tables.go", nil, 0)
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "../unicode_properties/tables.go", nil, 0)
 	if parseFileError != nil {
 		test.Fatal(parseFileError)
 	}

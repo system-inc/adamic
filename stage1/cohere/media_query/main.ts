@@ -18,7 +18,7 @@
  * With a second argument, `count`, it prints only how many cases parsed and how many top-level nodes
  * their trees have, which is the parse alone, to time against Go cohere's Parse over the same cases.
  *
- * 	node oracle/node.mjs stage1/cohere/mediaquery/main.ts stage1/cohere/mediaquery/sample-cases.txt
+ * 	node oracle/node.mjs stage1/cohere/media_query/main.ts stage1/cohere/media_query/sample-cases.txt
  */
 
 import { panic, programArguments, readTextFile } from 'adamic';

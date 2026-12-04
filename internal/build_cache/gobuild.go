@@ -482,7 +482,7 @@ func GoInputs(output, packagePath string, arguments []string, environment []stri
 
 // GoTestInputs is GoTestMutated's key (GoTest's, with no mutations), computed without building: for a product made by
 // running the test binary, which can be keyed by the binary's key rather than its bytes, so a reader keys it without
-// holding the binary (#4ycgm2n: tsprinter's mutant oracle corpora). The arguments are made reproducible as the
+// holding the binary (#4ycgm2n: typescript_printer's mutant oracle corpora). The arguments are made reproducible as the
 // product's own are, so the key is the product's.
 func GoTestInputs(
 	module, output, packagePath string,

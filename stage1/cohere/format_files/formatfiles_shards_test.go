@@ -230,10 +230,10 @@ func formatfilesNativeInputs(source string, mutant *mutant, sanitize bool) build
 		Name: name,
 		Files: append(
 			compiler_inputs.Lowering(),
-			"stage1/cohere/formatfiles/golang.ts",
-			"stage1/cohere/formatfiles/disk.ts",
-			"stage1/cohere/formatfiles/enumerate.ts",
-			"stage1/cohere/formatfiles/main.ts",
+			"stage1/cohere/format_files/golang.ts",
+			"stage1/cohere/format_files/disk.ts",
+			"stage1/cohere/format_files/enumerate.ts",
+			"stage1/cohere/format_files/main.ts",
 			"stage1/cohere/gitignore/path.ts",
 			"stage1/cohere/gitignore/position_set.ts",
 			"stage1/cohere/gitignore/glob.ts",
@@ -243,7 +243,7 @@ func formatfilesNativeInputs(source string, mutant *mutant, sanitize bool) build
 			"stage1/cohere/gitignore/gitignore.ts",
 			"stage1/cohere/gitignore/matcher.ts",
 			"stage1/cohere/gitignore/patterns.ts",
-			"stage1/cohere/formatfiles/formatfiles_prepare_test.go",
+			"stage1/cohere/format_files/formatfiles_prepare_test.go",
 		),
 		Flags:     flags,
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, build_cache.CompilerReport("clang")},
@@ -586,7 +586,7 @@ func formatfilesCohereSide(test *testing.T, request formatfilesCohereRequest) {
 }
 
 // formatfilesOracle is the test binary go test would build with testdata/cohere_side_test.go laid over cohere's
-// formatfiles package, a product (build_cache.GoTest) both build-phase units and shard preparation share, and the
+// format_files package, a product (build_cache.GoTest) both build-phase units and shard preparation share, and the
 // directory go test would run it in.
 func formatfilesOracle(test *testing.T) (string, string) {
 	test.Helper()

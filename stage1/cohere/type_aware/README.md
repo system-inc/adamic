@@ -17,7 +17,7 @@ After setup and sourcing its printed environment:
 ```sh
 go build -buildmode=c-archive -o /tmp/tsgo.a ./bridge/typescript_go/archive
 go build -o /tmp/adamic ./cmd/adamic
-/tmp/adamic build stage1/cohere/typeaware/main.ts -o /tmp/typeaware --tsgo /tmp/tsgo.a
+/tmp/adamic build stage1/cohere/type_aware/main.ts -o /tmp/typeaware --tsgo /tmp/tsgo.a
 /tmp/typeaware /path/tsconfig.json /path/manifest
 ADAMIC_TSGO_TIMING=1 /tmp/typeaware /path/tsconfig.json /path/manifest --count
 ```
@@ -38,7 +38,7 @@ does not copy the rule predicate. The same root list/config is used on both side
 ADAMIC_TYPESCRIPT_SOURCE=/tmp/tsgo-typescript \
 ADAMIC_TYPEAWARE_ARTIFACTS=/tmp/typeaware-validation \
 ADAMIC_TYPEAWARE_BENCH=1 \
-go test -v -count=1 -timeout 30m ./stage1/cohere/typeaware > /tmp/typeaware.log 2>&1
+go test -v -count=1 -timeout 30m ./stage1/cohere/type_aware > /tmp/typeaware.log 2>&1
 ```
 
 Use TypeScript v6.0.3 at `050880ce59e30b356b686bd3144efe24f875ebc8`.
@@ -88,13 +88,13 @@ Nullable boolean comparisons stay silent under the production defaults.
 The command has no rule-option/configuration surface beyond that fixed suite.
 
 ```sh
-/tmp/adamic build stage1/cohere/typeaware/suite.ts -o /tmp/suite --tsgo /tmp/tsgo.a
+/tmp/adamic build stage1/cohere/type_aware/suite.ts -o /tmp/suite --tsgo /tmp/tsgo.a
 /tmp/suite /path/tsconfig.json /path/manifest
 ADAMIC_TSGO_TIMING=1 /tmp/suite /path/tsconfig.json /path/manifest --count
 ADAMIC_TYPESCRIPT_SOURCE=/tmp/tsgo-typescript \
 ADAMIC_SIX_ARTIFACTS=/tmp/six-validation \
 ADAMIC_TYPEAWARE_BENCH=1 \
-go test -v -count=1 -timeout 30m ./stage1/cohere/typeaware -run TestSix > /tmp/six.log 2>&1
+go test -v -count=1 -timeout 30m ./stage1/cohere/type_aware -run TestSix > /tmp/six.log 2>&1
 ```
 
 The six-rule protocol retains file headers and diagnostic fields, appending each
@@ -154,13 +154,13 @@ findings are preserved; lines sort by their complete canonical representation.
 This compares proposed edits without applying them or running suppressions.
 
 ```sh
-/tmp/adamic build stage1/cohere/typeaware/volume_suite.ts -o /tmp/volume --tsgo /tmp/tsgo.a
+/tmp/adamic build stage1/cohere/type_aware/volume_suite.ts -o /tmp/volume --tsgo /tmp/tsgo.a
 /tmp/volume /path/tsconfig.json /path/manifest
 ADAMIC_TSGO_TIMING=1 /tmp/volume /path/tsconfig.json /path/manifest --count
 ADAMIC_TYPESCRIPT_SOURCE=/tmp/tsgo-typescript \
 ADAMIC_VOLUME_ARTIFACTS=/tmp/volume-validation \
 ADAMIC_VOLUME_REPOSITORY_MANIFEST=/path/pre-port-repository.manifest \
-go test -v -count=1 -timeout 30m ./stage1/cohere/typeaware \
+go test -v -count=1 -timeout 30m ./stage1/cohere/type_aware \
   -run '^TestVolumeAgreementAndMutants$' > /tmp/volume.log 2>&1
 ```
 

@@ -58,7 +58,7 @@ func Parser(test testing.TB) (string, string) {
 			test,
 			output,
 			inputs,
-			"stage1/cohere/mediaquery/oracles TestProduct_MediaQueryGoOracle",
+			"stage1/cohere/media_query/oracles TestProduct_MediaQueryGoOracle",
 			func(string) error { return fmt.Errorf("settle the Go oracle owner first") },
 		)
 		binary = filepath.Join(product, output)

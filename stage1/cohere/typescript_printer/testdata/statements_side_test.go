@@ -171,8 +171,8 @@ func TestAdamicStatementUpstreamDifferences(t *testing.T) {
 	t.Logf("%d exact Go fork differences pinned", len(records))
 }
 
-// Go's answer for each source a tsprinter readings test names: its formatting of the source as a statements file, or
-// the error it refuses it with. The test holds the port's answers to these.
+// Go's answer for each source a typescript_printer readings test names: its formatting of the source as a statements
+// file, or the error it refuses it with. The test holds the port's answers to these.
 func TestAdamicStatementReadings(t *testing.T) {
 	data, err := os.ReadFile(os.Getenv("ADAMIC_TS_STATEMENT_READINGS"))
 	if err != nil {

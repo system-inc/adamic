@@ -80,19 +80,19 @@ func listLayoutSetupInputs(test *testing.T) build_cache.Inputs {
 // listLayoutSourceRoots are the directories whose sources key the list layout's products, each with the repository
 // that tracks it (cohere is a submodule, its own repository) and its root inside that repository.
 var listLayoutSourceRoots = []struct{ repository, root string }{
-	{".", "stage1/cohere/markdownblocks"},
-	{".", "stage1/cohere/markdowninline"},
+	{".", "stage1/cohere/markdown_blocks"},
+	{".", "stage1/cohere/markdown_inline"},
 	{".", "internal/native"},
 	{"cohere", ""},
 }
 
 // listLayoutSources is the compiler and port sources that key the list layout's products, repository-relative: every
-// tracked .go file under listLayoutSourceRoots (tests too when withTests), and the .ts files of markdownblocks and
-// markdowninline. The listing is git's, run as key-time work (build_cache.Keying), never a walk of the checkout: walked
-// under the trace, every directory under cohere and the ports entered the product's read set, untracked ones too, and
-// a listing the tree's checkout and the key check's assembled source valued differently moved the key, so Adam's key
-// check refused markdownblocks and voided its shards (#kfjqsnh, Oct 19; tsprinter's corpus had the same shape,
-// #0rx19ha).
+// tracked .go file under listLayoutSourceRoots (tests too when withTests), and the .ts files of markdown_blocks and
+// markdown_inline. The listing is git's, run as key-time work (build_cache.Keying), never a walk of the checkout:
+// walked under the trace, every directory under cohere and the ports entered the product's read set, untracked ones
+// too, and a listing the tree's checkout and the key check's assembled source valued differently moved the key, so
+// Adam's key check refused markdown_blocks and voided its shards (#kfjqsnh, Oct 19; typescript_printer's corpus had the
+// same shape, #0rx19ha).
 func listLayoutSources(test *testing.T, root string, withTests bool) []string {
 	test.Helper()
 	var sources []string
@@ -105,7 +105,7 @@ func listLayoutSources(test *testing.T, root string, withTests bool) []string {
 		if pathsError != nil {
 			test.Fatal(pathsError)
 		}
-		ports := source.root == "stage1/cohere/markdownblocks" || source.root == "stage1/cohere/markdowninline"
+		ports := source.root == "stage1/cohere/markdown_blocks" || source.root == "stage1/cohere/markdown_inline"
 		for _, path := range paths {
 			goSource := strings.HasSuffix(path, ".go") && (withTests || !strings.HasSuffix(path, "_test.go"))
 			if goSource || (ports && strings.HasSuffix(path, ".ts")) {
@@ -419,7 +419,7 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 	// Every build here runs one after another, never two at once: each product's traced window holds the whole
 	// process's reads, so a build running beside it puts its reads into that product's set.
 	// markdown-list-layout-lowered and -canary-lowered, built at once, each recorded a set reading the other, a cycle a
-	// runner's lookup met and memoized as a miss: Adam's key check refused markdownblocks and voided its shards
+	// runner's lookup met and memoized as a miss: Adam's key check refused markdown_blocks and voided its shards
 	// (#kfjqsnh, Oct 19).
 	products.goList = buildGo("adamic_markdown_lists", "testdata/list_go.go", true)
 	products.goLayout = buildGo("adamic_markdown_doclayout", "testdata/document_go.go", false)
@@ -515,17 +515,17 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 			test.Fatal(createDirectoryError)
 		}
 		if createDirectoryError := os.Mkdir(
-			filepath.Join(scratch, "markdowninline"),
+			filepath.Join(scratch, "markdown_inline"),
 			0o755,
 		); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
 		for _, name := range []string{"inline.ts", "classes.ts"} {
-			content, readError := os.ReadFile(filepath.Join("../markdowninline", name))
+			content, readError := os.ReadFile(filepath.Join("../markdown_inline", name))
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			write(test, filepath.Join(scratch, "markdowninline", name), content)
+			write(test, filepath.Join(scratch, "markdown_inline", name), content)
 		}
 		for _, name := range []string{
 			"document.ts",
@@ -557,7 +557,7 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 			}
 			if name == "leaves.ts" {
 				content = []byte(
-					strings.Replace(string(content), "../markdowninline/inline.ts", "./markdowninline/inline.ts", 1),
+					strings.Replace(string(content), "../markdown_inline/inline.ts", "./markdown_inline/inline.ts", 1),
 				)
 			}
 			if name == "lists.ts" {
@@ -573,7 +573,7 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 			test.Fatal(readError)
 		}
 		content = []byte(
-			strings.Replace(string(content), "../../markdowninline/inline.ts", "../markdowninline/inline.ts", 1),
+			strings.Replace(string(content), "../../markdown_inline/inline.ts", "../markdown_inline/inline.ts", 1),
 		)
 		mutantMain := filepath.Join(scratch, "testdata/list_probe.ts")
 		write(test, mutantMain, content)

@@ -13,7 +13,7 @@ import (
 )
 
 // grainMdastForkAnswers holds what cohere's Prettier fork answered for the documents of blockForkCut and every one of
-// the family's own generated documents, relative to stage1/cohere/markdownblocks, beside the other recordings in
+// the family's own generated documents, relative to stage1/cohere/markdown_blocks, beside the other recordings in
 // oracles/testdata, out of this package's testdata, whose whole directory keys the grain families' Go oracles. With
 // ADAMIC_RECORD_FORK set to a directory, the union test asks the fork in ADAMIC_FORK_BUNDLES instead and records its
 // answers into the directory's mdast, to be committed here. A group for each question: trees, the fork's own parse of

@@ -29,7 +29,7 @@ func TestPrinterGateLoweredKeyCoversWhatItReads(test *testing.T) {
 		}
 	}
 	for _, entry := range []string{"main.ts", "statementsMain.ts"} {
-		program, loadError := load.Load([]string{filepath.Join(root, "stage1/cohere/tsprinter", entry)})
+		program, loadError := load.Load([]string{filepath.Join(root, "stage1/cohere/typescript_printer", entry)})
 		if loadError != nil {
 			test.Fatalf("%s: %v", entry, loadError)
 		}

@@ -1,5 +1,5 @@
 // Pinned cohere prose classes, source SHA256 df97b1b665afb2f5ad0b8238dd46d834172f655c006279920dd4de8ddba1a5ce.
-// Regenerate: go run ./stage1/cohere/markdownblocks/tools/generate_classes
+// Regenerate: go run ./stage1/cohere/markdown_blocks/tools/generate_classes
 export const cjkRanges: readonly number[] = [
     711, 711, 713, 715, 729, 729, 746, 747, 773, 773, 803, 803, 4352, 4607, 11904, 11929, 11931, 12019, 12032, 12245,
     12272, 12351, 12353, 12438, 12441, 12543, 12549, 12591, 12593, 12686, 12688, 19903, 19968, 40959, 42752, 42759,

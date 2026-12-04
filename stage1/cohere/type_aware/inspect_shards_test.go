@@ -40,9 +40,9 @@ func TestInspectRequestRefusals(test *testing.T) {
 	traceGroup(test)
 	stage0 := typeawareHarness.stage0()
 	normal := typeawareHarness.archive(false)
-	entry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/fact_cost.ts")
+	entry := filepath.Join(repository, "stage1/cohere/type_aware/testdata/fact_cost.ts")
 	binary := typeawareHarness.build(stage0, "request", entry, normal, false)
-	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
+	configuration := filepath.Join(repository, "stage1/cohere/type_aware/testdata/tsconfig.json")
 	probe := typeawareHarness.write("probe.ts", "-1;\n")
 	var shards []sixShard
 	expected := []string{
@@ -64,7 +64,7 @@ func TestInspectRequestRefusals(test *testing.T) {
 	})
 	// A testdata program, so its native is keyed and built ahead (TestProduct_ReleasedNameNative), where a scratch
 	// copy was linked inside this check every run (#5gf3w8q).
-	releasedEntry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/released_name.ts")
+	releasedEntry := filepath.Join(repository, "stage1/cohere/type_aware/testdata/released_name.ts")
 	released := typeawareHarness.build(stage0, "released-name", releasedEntry, normal, false)
 	add("released-name", func(harness *harness) {
 		stale := harness.run("released-name-run", exec.Command(released, configuration, probe))

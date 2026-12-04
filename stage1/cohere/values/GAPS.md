@@ -1,6 +1,6 @@
 # What stage 0 couldn't lower in cohere's CSS value parser
 
-The port beside this file is cohere's `internal/format/css/values` (values.go, nodes.go, tokenize.go and parser.go), itself a port of postcss-values-parser 2.0.1, the parser Prettier's language-css hands every declaration value to, written as 0.1 Adamic. It is stage 1's third slice, after `stage1/cohere/gitignore` and `stage1/cohere/mediaquery`, whose GAPS.md files this one follows and refers to.
+The port beside this file is cohere's `internal/format/css/values` (values.go, nodes.go, tokenize.go and parser.go), itself a port of postcss-values-parser 2.0.1, the parser Prettier's language-css hands every declaration value to, written as 0.1 Adamic. It is stage 1's third slice, after `stage1/cohere/gitignore` and `stage1/cohere/media_query`, whose GAPS.md files this one follows and refers to.
 
 Every place stage 0 refused the port is below (gap 5 found at main 4ddd17f, the rest at 2385966), as the smallest program that shows it, stage 0's own message, and the way the port went around it. Each workaround is marked in the port with its gap number (`grep -n "gap N" *.ts`), and a workaround for another slice's gap names that slice's GAPS.md. Each program typechecks under stage 0's options and runs on Node 24.21.0 with the output shown.
 
@@ -116,7 +116,7 @@ stage 0 can't lower an array of never yet        (Node prints 1 0)
 
 ## The cycle rule's cost
 
-Not a NotYet: a rule, the one mediaquery's GAPS.md records as gaps 4 and 5, "a tree with mutable child arrays is refused as cycle-capable", with their smallest programs. Upstream's Container is gap 4's program exactly. Here it reshaped the parser. Upstream's Container has `nodes`, and the parser appends to it long after it made the node: a func gets its arguments, the value gets its words. A mutable `nodes` field, or a mutable field holding a `readonly` list, can be made to hold its own node, and is refused (adamic/cycle-capable). Copying on every append, as the media query port does, would be quadratic in a long value.
+Not a NotYet: a rule, the one media_query's GAPS.md records as gaps 4 and 5, "a tree with mutable child arrays is refused as cycle-capable", with their smallest programs. Upstream's Container is gap 4's program exactly. Here it reshaped the parser. Upstream's Container has `nodes`, and the parser appends to it long after it made the node: a func gets its arguments, the value gets its words. A mutable `nodes` field, or a mutable field holding a `readonly` list, can be made to hold its own node, and is refused (adamic/cycle-capable). Copying on every append, as the media query port does, would be quadratic in a long value.
 
 So a container has an `id`, the parser keeps each container's children in `#children` by it, a `ValueNode[][]` (a ValueNode no longer reaches a list of nodes, so nothing there can close a cycle), and when the parse is done, `tree` builds the `ValueTree` the parse returns, whose lists are `readonly`. That's the arena documentation/memory.md describes for stage 1, kept by hand: one parse's nodes live in one table until the parse ends. The timings didn't move (2.65 s before, 2.60 to 2.65 s after).
 
@@ -125,7 +125,7 @@ So a container has an `id`, the parser keeps each container's children in `#chil
 - **gitignore gap 3, a call to a function or method declared later**: the parser's methods are ordered callee first, so `parseTokens` and `loop` come last. The Go's order is the library's, which is the other way round.
 - **gitignore gap 4, a declared function as a value** (closed since): the Go passes `regexLastIndex` the regex as a function (`wordEnd`, `wordEndNum`, `atEnd`); the port passed its name and switched on it until the gap closed, and passes the function now.
 - **gitignore gap 9, `return panic(...)`**: the driver's `field` (main.ts) ends with `panic(...)` as a statement.
-- **mediaquery gap 2, `return undefined` from a `string | undefined` function is bad C**: the driver's `escapeOf` (main.ts) returns `''` for no escape, as the media query driver does.
+- **media_query gap 2, `return undefined` from a `string | undefined` function is bad C**: the driver's `escapeOf` (main.ts) returns `''` for no escape, as the media query driver does.
 
 Upstream's token is an array, `[type, value, startLine, ...]`, a tuple (gitignore gap 8). The Go made it a struct and the port follows the Go, so that gap isn't what shaped it.
 

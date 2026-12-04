@@ -112,7 +112,7 @@ func updateTargetCases(test *testing.T) ([]string, []string) {
 			refused = append(refused, line)
 		}
 	}
-	// The file's 13 errors, by its own comment and stage1's tsprinter census (TSC_CORPUS.md).
+	// The file's 13 errors, by its own comment and stage1's typescript_printer census (TSC_CORPUS.md).
 	if len(refused) != 14 {
 		test.Fatalf("%s: %d refused statements, want 13", path, len(refused)-1)
 	}

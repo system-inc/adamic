@@ -85,7 +85,7 @@ func typeSymbolNativeSpec(
 		repository,
 		"stage1/typescript",
 		"stage1/cohere/lint",
-		"stage1/cohere/typeaware",
+		"stage1/cohere/type_aware",
 	)
 	if typeAwareTrackedTypeScriptError != nil {
 		return build_cache.Inputs{}, nil, typeAwareTrackedTypeScriptError
@@ -221,7 +221,7 @@ func typeSymbolNativeProduct(harness *harness) string {
 		harness.repository,
 		stage0,
 		"volume-type-symbol-native",
-		filepath.Join(harness.repository, "stage1/cohere/typeaware/volume_suite.ts"),
+		filepath.Join(harness.repository, "stage1/cohere/type_aware/volume_suite.ts"),
 		archive,
 		false,
 	)
@@ -276,7 +276,7 @@ func typeSymbolFixtures(typeawareHarness *harness) ([]string, string) {
 
 func typeSymbolTruth(harness *harness, oracle string, paths []string, manifest string) result {
 	test, repository := harness.test, harness.repository
-	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
+	configuration := filepath.Join(repository, "stage1/cohere/type_aware/testdata/tsconfig.json")
 	// Every root and the config are product inputs; Go-oracle bytes cover its
 	// embedded standard-library declarations and compiled production rules.
 	oracleHash, typeSymbolFileHashError := typeSymbolFileHash(oracle)
@@ -293,7 +293,7 @@ func typeSymbolTruth(harness *harness, oracle string, paths []string, manifest s
 	}
 	outputInputs := build_cache.Inputs{
 		Name:      "volume-type-symbol-oracle-output",
-		Files:     []string{"stage1/cohere/typeaware/testdata/tsconfig.json"},
+		Files:     []string{"stage1/cohere/type_aware/testdata/tsconfig.json"},
 		Flags:     flags,
 		Toolchain: []string{build_cache.Tool("go", "version")},
 	}
@@ -344,7 +344,7 @@ func TestVolumeTypeSymbol_000(test *testing.T) {
 	harness := &harness{test: test, repository: repository, directory: test.TempDir()}
 	oracle := typeSymbolOracle(harness)
 	mutant := typeSymbolNativeProduct(harness)
-	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
+	configuration := filepath.Join(repository, "stage1/cohere/type_aware/testdata/tsconfig.json")
 	paths, manifest := typeSymbolFixtures(harness)
 	truth := typeSymbolTruth(harness, oracle, paths, manifest)
 	observed := typeSymbolMust(harness, "type-symbol-run", mutant, configuration, manifest)

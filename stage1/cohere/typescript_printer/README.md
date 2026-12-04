@@ -27,7 +27,7 @@ and trailing commas. The first differential expression corpus uses width 80.
 
 ```sh
 source /workspace/adamic-tools/env.sh
-go run ./cmd/adamic build stage1/cohere/tsprinter/main.ts -o /tmp/ts-expression-printer
+go run ./cmd/adamic build stage1/cohere/typescript_printer/main.ts -o /tmp/ts-expression-printer
 /tmp/ts-expression-printer /path/to/single-expression.ts
 ```
 
@@ -52,7 +52,7 @@ export ADAMIC_TYPESCRIPT_SOURCE=/path/to/pinned/TypeScript
 # Optional: retain corpus metadata and a release binary outside the repository.
 export ADAMIC_TS_PRINTER_KEEP=/tmp/ts-printer-corpus
 export ADAMIC_TS_PRINTER_ARTIFACTS=/tmp/ts-printer-artifacts
-go test -v -count=1 -timeout 30m ./stage1/cohere/tsprinter > /tmp/ts-printer-test.log 2>&1
+go test -v -count=1 -timeout 30m ./stage1/cohere/typescript_printer > /tmp/ts-printer-test.log 2>&1
 ```
 
 The tests overlay helpers into cohere without changing its checkout. Go selects maximal supported
@@ -213,7 +213,7 @@ untyped function declarations, including async and generators. Files with unsupp
 are refused as a whole. Directives, empty files and program statement separators are preserved.
 
 ```sh
-go run ./cmd/adamic build stage1/cohere/tsprinter/statementsMain.ts -o /tmp/ts-statement-printer
+go run ./cmd/adamic build stage1/cohere/typescript_printer/statementsMain.ts -o /tmp/ts-statement-printer
 /tmp/ts-statement-printer /path/to/supported-file.ts
 ```
 

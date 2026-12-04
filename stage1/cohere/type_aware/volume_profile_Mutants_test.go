@@ -87,7 +87,7 @@ func runVolumeProfileMutantShard(test *testing.T, shardIndex int) {
 	}
 	typeawareHarness := &harness{test: test, repository: repository, directory: test.TempDir()}
 	oracle := volumeProfileMutantOracle(typeawareHarness)
-	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
+	configuration := filepath.Join(repository, "stage1/cohere/type_aware/testdata/tsconfig.json")
 	sources := append(volumeControls(),
 		"function first(){const value=1;}function second(){const value=2;}",
 		"const X=1;const C=class X<X>{m(){const X=2;}};",
@@ -141,7 +141,7 @@ func volumeProfileMutantProduct(typeawareHarness *harness, change volumeProfileM
 		}
 		products = append(products, fmt.Sprintf("%x", sha256.Sum256(data)))
 	}
-	files, globError := filepath.Glob(filepath.Join(repository, "stage1/cohere/typeaware/*.ts"))
+	files, globError := filepath.Glob(filepath.Join(repository, "stage1/cohere/type_aware/*.ts"))
 	if globError != nil {
 		test.Fatal(globError)
 	}
@@ -201,7 +201,7 @@ func volumeProfileSourceMutant(harness *harness, stage0, archive, name, from, to
 	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
 		harness.test.Fatal(createDirectoryError)
 	}
-	sourceDirectory := filepath.Join(harness.repository, "stage1/cohere/typeaware")
+	sourceDirectory := filepath.Join(harness.repository, "stage1/cohere/type_aware")
 	files, globError := filepath.Glob(filepath.Join(sourceDirectory, "*.ts"))
 	if globError != nil {
 		harness.test.Fatal(globError)

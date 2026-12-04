@@ -62,14 +62,14 @@ func requireFailure(test *testing.T, directory, pin, root, pattern string, fragm
 var convertedPackages = []struct{ name, root, extension string }{
 	{"scanner", "stage1", ".ts"},
 	{"scanner/profile-runtime", "internal/native_runtime/c", ".c"},
-	{"typeaware", "src/compiler", ".ts"},
-	{"markdowninline", ".", ".md"},
+	{"type_aware", "src/compiler", ".ts"},
+	{"markdown_inline", ".", ".md"},
 	{"yaml", ".github/workflows", ".yml"},
-	{"cssstrings", "internal/format/css/testdata/prettier", ".css"},
-	{"cssnumbers", "internal/format/css/testdata/prettier", ".scss"},
+	{"css_strings", "internal/format/css/testdata/prettier", ".css"},
+	{"css_numbers", "internal/format/css/testdata/prettier", ".scss"},
 	{"graphql/printer", "internal/format/graphql", "_test.go"},
-	{"markdownblocks/default", "stage1/cohere/markdownblocks", ".md"},
-	{"markdownblocks/census", ".", ".md"},
+	{"markdown_blocks/default", "stage1/cohere/markdown_blocks", ".md"},
+	{"markdown_blocks/census", ".", ".md"},
 	{"selector", "internal/format/css", ".css"},
 }
 

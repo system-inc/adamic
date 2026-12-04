@@ -39,7 +39,7 @@ records source hashes and generates exact Script aliases. The Unicode data
 license is in `testdata/unicode-license.txt`.
 
 `PropertyProvider.Lookup` is the UCD integration seam. The default
-`UnicodeProperties` provider uses `internal/unicodeproperties`, merged from
+`UnicodeProperties` provider uses `internal/unicode_properties`, merged from
 `origin/cloud/grok-regex-canonicalize`, for every ECMAScript property, including
 binary properties, Script_Extensions and v properties of strings. Compiling
 snapshots every range and string. The old `GoProperties` provider remains an

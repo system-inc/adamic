@@ -15,7 +15,7 @@ import (
 )
 
 // frontMatterForkAnswers holds the front matter cohere's Prettier fork's markdown parser found in each of
-// TestFrontMatterStage's inputs, relative to stage1/cohere/markdownblocks, beside the other recordings in
+// TestFrontMatterStage's inputs, relative to stage1/cohere/markdown_blocks, beside the other recordings in
 // oracles/testdata. With ADAMIC_RECORD_FORK set to a directory, TestFrontMatterStage asks the fork in
 // ADAMIC_FORK_BUNDLES instead and records its answers into the directory's frontmatter, to be committed here.
 const frontMatterForkAnswers = "oracles/testdata/forkanswers/frontmatter"

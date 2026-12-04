@@ -202,7 +202,7 @@ func StatementCaseKeys(items []PrinterCase, root, upstream string) ([]string, er
 	keys := make([]string, len(items))
 	counts := map[string]int{}
 	for index, item := range items {
-		base := "stage1/cohere/tsprinter/testdata/statements_side_test.go:" + item.Label
+		base := "stage1/cohere/typescript_printer/testdata/statements_side_test.go:" + item.Label
 		end := strings.LastIndex(item.Label, ":")
 		if end >= 0 {
 			start := strings.LastIndex(item.Label[:end], ":")
@@ -456,9 +456,9 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 	product := statementProduct(test, build_cache.Inputs{
 		Name: "tsprinter-statements-oracle-output-v1",
 		Files: []string{
-			"stage1/cohere/tsprinter/oracles/oracles.go",
-			"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
-			"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+			"stage1/cohere/typescript_printer/oracles/oracles.go",
+			"stage1/cohere/typescript_printer/oracles/expression_gate_units.go",
+			"stage1/cohere/typescript_printer/oracles/statement_gate_shards.go",
 		},
 		Flags: flags, Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 	}, func(dir string) error {
@@ -568,8 +568,8 @@ func libraryOracle(
 	inputs := oracleInputs(build_cache.Inputs{
 		Name: fmt.Sprintf("tsprinter-%s-npm-oracle-shard-%03d-v1", family, number),
 		Files: []string{
-			"stage1/cohere/tsprinter/testdata/expressions.mjs",
-			"stage1/cohere/tsprinter/testdata/prettier-differences.json",
+			"stage1/cohere/typescript_printer/testdata/expressions.mjs",
+			"stage1/cohere/typescript_printer/testdata/prettier-differences.json",
 		},
 		Flags: []string{
 			"npm bytes sha256=" + libraryHash,
@@ -675,9 +675,9 @@ func shardsInputs(family string, count int) build_cache.Inputs {
 	return oracleInputs(build_cache.Inputs{
 		Name: "tsprinter-" + family + "-shards-v1",
 		Files: []string{
-			"stage1/cohere/tsprinter/oracles/oracles.go",
-			"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
-			"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+			"stage1/cohere/typescript_printer/oracles/oracles.go",
+			"stage1/cohere/typescript_printer/oracles/expression_gate_units.go",
+			"stage1/cohere/typescript_printer/oracles/statement_gate_shards.go",
 		},
 		Flags:     []string{fmt.Sprintf("shards=%d", count)},
 		Toolchain: []string{runtime.GOOS, runtime.GOARCH},

@@ -1,7 +1,7 @@
 # The fork's corpus
 
 `TestCssPrinterAgreesWithTheFork` holds Go cohere's printer to cohere's Prettier fork, reading the fork's answers
-from `../forkanswers`. The fork left cohere (cohere c075b4a19bd), and its bundles live only in old objects, so its
+from `../fork_answers`. The fork left cohere (cohere c075b4a19bd), and its bundles live only in old objects, so its
 answers can't be recorded again once those are gone. The comparison therefore reads the inputs it was recorded for
 from these copies, never from the live files, which follow cohere's pin. Go's answers to them stay live.
 

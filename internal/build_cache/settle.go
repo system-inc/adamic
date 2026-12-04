@@ -1053,8 +1053,8 @@ func declaredDrift(declared, reads []string) *drift {
 		return nil
 	}
 	// An entry covers a read that is it, or that is under it (a read under "dir" or "dir/"). Each read climbs its own
-	// directories through these, rather than meeting every entry: home-6's dry run (Oct 11) had tsprinter's mutant
-	// products, 76,958 reads against 75,696 declared entries each, settling for over 20 minutes.
+	// directories through these, rather than meeting every entry: home-6's dry run (Oct 11) had typescript_printer's
+	// mutant products, 76,958 reads against 75,696 declared entries each, settling for over 20 minutes.
 	exactly, under := map[string][]string{}, map[string][]string{}
 	for _, entry := range declared {
 		exactly[entry] = append(exactly[entry], entry)

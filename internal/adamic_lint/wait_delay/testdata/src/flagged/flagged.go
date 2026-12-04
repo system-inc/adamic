@@ -71,7 +71,7 @@ func output() {
 	_, _ = command.Output()
 }
 
-// The markdownblocks shape (#n3gk22h): the helper sets WaitDelay and returns the command, and its caller buffers it.
+// The markdown_blocks shape (#n3gk22h): the helper sets WaitDelay and returns the command, and its caller buffers it.
 func returnedHelper(ctx context.Context, name string) *exec.Cmd {
 	command := exec.CommandContext(ctx, name)
 	command.WaitDelay = time.Second // want `exec\.Cmd\.WaitDelay with buffered output`

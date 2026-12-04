@@ -14,7 +14,7 @@ import (
 // go.
 func censusExports(test testing.TB) string {
 	test.Helper()
-	return build_cache.GoExports(test, "./stage1/cohere/tsprinter/oracles")
+	return build_cache.GoExports(test, "./stage1/cohere/typescript_printer/oracles")
 }
 
 func TestProduct_TsPrinterOraclesCensusExports(test *testing.T) {
@@ -30,7 +30,7 @@ func TestProduct_TsPrinterOraclesCensusExports(test *testing.T) {
 // tsPrinterLabelRoots.
 func TestALibraryOraclesBuildReadsNoStateButItsInitializers(test *testing.T) {
 	test.Parallel()
-	// TestMain runs the package's tests from stage1/cohere/tsprinter, where Repository is the checkout.
+	// TestMain runs the package's tests from stage1/cohere/typescript_printer, where Repository is the checkout.
 	root, absolutePathError := filepath.Abs(Repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -41,13 +41,13 @@ func TestALibraryOraclesBuildReadsNoStateButItsInitializers(test *testing.T) {
 	}
 	census := lean_census.Census{
 		Root:       root,
-		Directory:  filepath.Join(root, "stage1", "cohere", "tsprinter", "oracles"),
-		ImportPath: lean_census.ModulePath + "/stage1/cohere/tsprinter/oracles",
+		Directory:  filepath.Join(root, "stage1", "cohere", "typescript_printer", "oracles"),
+		ImportPath: lean_census.ModulePath + "/stage1/cohere/typescript_printer/oracles",
 		Entries:    []string{"libraryOracleBuild", "statementShardsBuild", "expressionShardsBuild"},
 		Declared: []string{
-			"stage1/cohere/tsprinter/oracles/oracles.go",
-			"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
-			"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+			"stage1/cohere/typescript_printer/oracles/oracles.go",
+			"stage1/cohere/typescript_printer/oracles/expression_gate_units.go",
+			"stage1/cohere/typescript_printer/oracles/statement_gate_shards.go",
 		},
 		Slice:          tree,
 		Exports:        exports,

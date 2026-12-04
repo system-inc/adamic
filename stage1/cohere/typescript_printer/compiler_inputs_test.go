@@ -40,7 +40,7 @@ func mutantNativeBuildFiles(test *testing.T) []string {
 	test.Helper()
 	files := append([]string(nil), tsprinterCompilerInputs...)
 	for _, directory := range []string{
-		"stage1/cohere/tsprinter",
+		"stage1/cohere/typescript_printer",
 		"stage1/typescript/parser",
 		"stage1/typescript/scanner",
 	} {
@@ -66,7 +66,7 @@ func mutantNativeBuildFiles(test *testing.T) []string {
 		}
 	}
 	for _, file := range mutantNativeRecipe {
-		files = append(files, "stage1/cohere/tsprinter/"+file)
+		files = append(files, "stage1/cohere/typescript_printer/"+file)
 	}
 	return files
 }
@@ -125,7 +125,7 @@ func TestMutantNativeInputsCoverWhatItReads(test *testing.T) {
 			continue
 		}
 		read[change.Entry] = true
-		program, loadError := load.Load([]string{filepath.Join(root, "stage1/cohere/tsprinter", change.Entry)})
+		program, loadError := load.Load([]string{filepath.Join(root, "stage1/cohere/typescript_printer", change.Entry)})
 		if loadError != nil {
 			test.Fatalf("%s: %v", change.Entry, loadError)
 		}

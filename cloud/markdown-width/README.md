@@ -1,4 +1,4 @@
-These packages are the independent Node oracle for stage1/cohere/markdownblocks's
+These packages are the independent Node oracle for stage1/cohere/markdown_blocks's
 TestMarkdownUnicodeWidths. The test's width_library.mjs imports their index.js
 files directly from ADAMIC_MARKDOWNWIDTH_DEPS/node_modules. Without that variable,
 it looks in /tmp/adamic-markdown-width; setup deliberately uses its tool directory

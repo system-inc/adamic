@@ -187,7 +187,7 @@ func loweredNativeInputs(name string, options native_runtime.Options, sources ..
 	files := append(compiler_inputs.Lowering(), sources...)
 	return build_cache.Inputs{
 		Name:      name,
-		Files:     append(files, "stage1/cohere/markdownblocks/native_products_test.go"),
+		Files:     append(files, "stage1/cohere/markdown_blocks/native_products_test.go"),
 		Flags:     flags,
 		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}
@@ -199,7 +199,7 @@ func loweredEmittedInputs(name string, sources ...string) build_cache.Inputs {
 	files := append(compiler_inputs.Lowering(), sources...)
 	return build_cache.Inputs{
 		Name:      name,
-		Files:     append(files, "stage1/cohere/markdownblocks/native_products_test.go"),
+		Files:     append(files, "stage1/cohere/markdown_blocks/native_products_test.go"),
 		Flags:     []string{"load.Load", "lower.Lower", "javascript.JavaScript"},
 		Toolchain: []string{runtime.Version()},
 	}

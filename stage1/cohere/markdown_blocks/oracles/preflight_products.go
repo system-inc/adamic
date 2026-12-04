@@ -60,14 +60,14 @@ func PreflightGoProducts(test *testing.T, stderr io.Writer) (string, []string) {
 		"go.mod",
 		"go.work",
 		"cohere",
-		"stage1/cohere/markdownblocks/testdata/go_driver.go",
-		"stage1/cohere/markdownblocks/oracles/corpus.go",
-		"stage1/cohere/markdownblocks/oracles/oracles.go",
-		"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
-		"stage1/cohere/markdownblocks/oracles/preflight_products.go",
-		"stage1/cohere/markdownblocks/oracles/range_edges.go",
-		"stage1/cohere/markdownblocks/oracles/text.go",
-		"stage1/cohere/markdownblocks/oracles/width.go",
+		"stage1/cohere/markdown_blocks/testdata/go_driver.go",
+		"stage1/cohere/markdown_blocks/oracles/corpus.go",
+		"stage1/cohere/markdown_blocks/oracles/oracles.go",
+		"stage1/cohere/markdown_blocks/oracles/preflight_product_budget.go",
+		"stage1/cohere/markdown_blocks/oracles/preflight_products.go",
+		"stage1/cohere/markdown_blocks/oracles/range_edges.go",
+		"stage1/cohere/markdown_blocks/oracles/text.go",
+		"stage1/cohere/markdown_blocks/oracles/width.go",
 	}
 	for _, name := range []string{"go.sum", "go.work.sum"} {
 		if _, statError := os.Stat(filepath.Join(root, name)); statError == nil {

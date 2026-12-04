@@ -1070,10 +1070,10 @@
             "test": "internal/oracle/wasi_wasmtime_test.go: TestWasmtimeCheckedWitness"
         },
         {
-            "path": "stage1/cohere/markdownblocks/gaps/13_array_growth.ts",
+            "path": "stage1/cohere/markdown_blocks/gaps/13_array_growth.ts",
             "stderr": "adamic: panic: index 0 is outside an array of length 0\n",
             "hatch": "language (documentation/rulings.md:320, \"Array writes are allowed only at\"), line 2: values[0] = 1;",
-            "test": "stage1/cohere/markdownblocks/array_growth_gap_test.go: TestArrayGrowthWitness"
+            "test": "stage1/cohere/markdown_blocks/array_growth_gap_test.go: TestArrayGrowthWitness"
         },
         {
             "path": "stage3/fixtures/entries/03_hidden_other_type.a",

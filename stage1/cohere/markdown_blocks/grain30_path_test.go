@@ -15,7 +15,7 @@ import (
 
 // grainPathForkAnswers holds what cohere's Prettier fork answered for the AstPath observations of blockForkCut's
 // documents and of grainPathForkDepths' generated ones, and for the key witness, relative to
-// stage1/cohere/markdownblocks, beside the other recordings in oracles/testdata. With ADAMIC_RECORD_FORK set to a
+// stage1/cohere/markdown_blocks, beside the other recordings in oracles/testdata. With ADAMIC_RECORD_FORK set to a
 // directory, the union test asks the fork in ADAMIC_FORK_BUNDLES instead and records its answers into the directory's
 // path, to be committed here.
 const grainPathForkAnswers = "oracles/testdata/forkanswers/path"

@@ -1,4 +1,4 @@
-// Package oracles owns formatfiles' compiler-free Go oracle product.
+// Package oracles owns format_files' compiler-free Go oracle product.
 package oracles
 
 import (
@@ -55,7 +55,7 @@ func stockOracle(test *testing.T, arguments []string) string {
 		test,
 		"formatfiles Go oracle",
 		inputs,
-		"stage1/cohere/formatfiles/oracles TestProduct_FormatfilesGoOracle",
+		"stage1/cohere/format_files/oracles TestProduct_FormatfilesGoOracle",
 		func(string) error { return fmt.Errorf("settle the formatfiles Go oracle owner first") },
 	)
 	return filepath.Join(directory, output)

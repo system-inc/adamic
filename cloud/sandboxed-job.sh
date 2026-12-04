@@ -22,7 +22,7 @@
 #     programs, CLI's J-0pmqbfg; Adamic's rule on #qee4r6g), and internal/native's debug products refuse the home cache
 #     (Apple's J-7me59b7 and J-8xkd55x);
 #   - Go's work directory goes there too where the runner names a scratch (GOTMPDIR): go makes it under GOTMPDIR, else
-#     TMPDIR, and a house box's TMPDIR is a 16 GB /tmp held in memory, which stage1/cohere/markdownblocks' oracle
+#     TMPDIR, and a house box's TMPDIR is a 16 GB /tmp held in memory, which stage1/cohere/markdown_blocks' oracle
 #     builds filled while the scratch sat empty (J-3y63xbt, J-ramwydp; #7k79mkn). Where the runner names none, GOTMPDIR
 #     stays the caller's;
 #   - npm's logs go under it, since /opt/adamic-block/npmcache/_logs is read-only (WebAssembly);

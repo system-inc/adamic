@@ -17,7 +17,7 @@ parser.add_argument("--runs", type=int, default=3)
 parser.add_argument("--entry", default="main.ts", choices=["main.ts", "statementsMain.ts"])
 arguments = parser.parse_args()
 root = Path(__file__).resolve().parents[4]
-port = root / "stage1/cohere/tsprinter" / arguments.entry
+port = root / "stage1/cohere/typescript_printer" / arguments.entry
 expected = (arguments.corpus / "answers.txt").read_bytes()
 count = len(expected.splitlines())
 commands = {

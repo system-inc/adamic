@@ -59,7 +59,7 @@ func configureMarkdownMemory(test *testing.T) {
 			}
 		}
 		markdownMemory.capacity = units
-		test.Logf("markdownblocks memory capacity: %d units (512 MiB each)", units)
+		test.Logf("markdown_blocks memory capacity: %d units (512 MiB each)", units)
 	})
 	if markdownMemoryConfigurationError != nil {
 		if first {
@@ -123,7 +123,7 @@ func parallelMarkdownMemory(test *testing.T, weight int) {
 	test.Parallel()
 	if weight > markdownMemory.capacity {
 		test.Fatalf(
-			"%s: markdownblocks memory weight %d exceeds capacity %d (512 MiB units)",
+			"%s: markdown_blocks memory weight %d exceeds capacity %d (512 MiB units)",
 			test.Name(),
 			weight,
 			markdownMemory.capacity,

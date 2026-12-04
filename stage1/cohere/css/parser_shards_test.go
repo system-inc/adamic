@@ -196,7 +196,7 @@ func buildCssParserProgram(test *testing.T, name, directory string) cssParserPro
 	test.Helper()
 	main := filepath.Join(directory, "main.ts")
 	var files []string
-	for _, slice := range []string{"css", "selector", "values", "mediaquery", "cssstrings", "cssnumbers"} {
+	for _, slice := range []string{"css", "selector", "values", "media_query", "css_strings", "css_numbers"} {
 		paths, globError := filepath.Glob(filepath.Join(filepath.Dir(directory), slice, "*.ts"))
 		if globError != nil {
 			test.Fatal(globError)

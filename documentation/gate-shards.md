@@ -37,7 +37,7 @@ the following audited parents have independently selectable, enumerable children
   fixture (`TestNativeAgreesWithNode`, `TestWASIAgreesWithNode`, `TestCountsAreRecorded`) and
   `TestReviewProgramsAgreeWithNode`, `TestLoopCountersAgreeWithNode` and `TestLibraryMethodValueMutants` are families of
   top-level tests instead, `<name>_000` and on, each case owned by the hash of its key (internal/oracle/families_test.go).
-- `stage1/cohere/typeaware`: the 15 literal `changes` rows of `TestVolumeAgreementAndMutants`.
+- `stage1/cohere/type_aware`: the 15 literal `changes` rows of `TestVolumeAgreementAndMutants`.
 - `internal/native`: `TestNormalizeMatchesNode` and `TestStringIndexMatchesNode`.
 - `stage1/cohere/lint`: `TestMutants` and `TestVolumeMutants`.
 - `stage1/cohere/css`: the two modes of `TestCssPrinterAgreesWithGo`, including each mode's nested mutants.
@@ -153,7 +153,7 @@ Go subtests. The other type-aware heavy loops, including `TestSixRuleAgreementAn
 `TestInspectRequestRefusals`, do not call `t.Run`; their loop labels cannot be selected by Go.
 `TestBridge` likewise has no subtests. No existing test files were changed.
 
-`internal/unicodeproperties/canonicalize_test.go:205`, `TestCanonicalizeUnicodeNode`, has no
+`internal/unicode_properties/canonicalize_test.go:205`, `TestCanonicalizeUnicodeNode`, has no
 subtests and its checked-in span is 742.71 seconds. It alone exceeds the 720-second target.
 More workers cannot divide it. Meeting twelve minutes needs a separately authorized test-harness
 partition or implementation optimization, then fresh isolated measurements and rebalanced weights.

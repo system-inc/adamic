@@ -105,7 +105,7 @@ func suiteSources(test *testing.T, repository string) []string {
 
 func suiteTsMutant(harness *harness, normal, entry, name, relative, from, to string, imports ...string) string {
 	harness.test.Helper()
-	path := filepath.Join(harness.repository, "stage1/cohere/typeaware", relative)
+	path := filepath.Join(harness.repository, "stage1/cohere/type_aware", relative)
 	text, readError := os.ReadFile(path)
 	if readError != nil {
 		harness.test.Fatal(readError)
@@ -136,7 +136,7 @@ func suiteTsMutant(harness *harness, normal, entry, name, relative, from, to str
 		source = strings.ReplaceAll(
 			source,
 			"./"+file,
-			filepath.Join(harness.repository, "stage1/cohere/typeaware", file),
+			filepath.Join(harness.repository, "stage1/cohere/type_aware", file),
 		)
 	}
 	mutant := harness.write(name+".ts", source)
@@ -157,7 +157,7 @@ func suiteTsMutant(harness *harness, normal, entry, name, relative, from, to str
 		"type_fact.ts",
 		"parameters.ts",
 	} {
-		main = strings.ReplaceAll(main, "./"+file, filepath.Join(harness.repository, "stage1/cohere/typeaware", file))
+		main = strings.ReplaceAll(main, "./"+file, filepath.Join(harness.repository, "stage1/cohere/type_aware", file))
 	}
 	return harness.mutantNativeOf(
 		name,
@@ -211,7 +211,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	stage0 := "" // Native builds use the in-process compiler; only refusal shards need stage zero.
 	normal := func(harness *harness) string { return typeAwareArchive(harness, "checker", false) }
 	sanitized := func(harness *harness) string { return typeAwareArchive(harness, "checker-asan", true) }
-	entry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts")
+	entry := filepath.Join(repository, "stage1/cohere/type_aware/testdata/sharded_suite.ts")
 	binary := func(harness *harness) string {
 		return typeAwareBuild(harness, stage0, "suite-asan", entry, sanitized(harness), true)
 	}
@@ -365,7 +365,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	// A testdata program, so the control's native and the retained-handle mutant's are keyed products built ahead
 	// (TestProduct_ReleasedInspectNative, TestProduct_SixRetainedHandleNative), never linked in a check
 	// (#5gf3w8q).
-	releasedEntry := filepath.Join(typeawareHarness.repository, "stage1/cohere/typeaware/testdata/released_inspect.ts")
+	releasedEntry := filepath.Join(typeawareHarness.repository, "stage1/cohere/type_aware/testdata/released_inspect.ts")
 	add("control/released-handle", []string{"control/released-handle"}, func(harness *harness) {
 		test := harness.test
 		released := typeAwareBuild(harness, stage0, "released-inspect", releasedEntry, normal(harness), false)
@@ -418,7 +418,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			harness,
 			stage0,
 			"facts-cost",
-			filepath.Join(repository, "stage1/cohere/typeaware/testdata/fact_cost.ts"),
+			filepath.Join(repository, "stage1/cohere/type_aware/testdata/fact_cost.ts"),
 			normal(harness),
 			false,
 		)
@@ -621,7 +621,7 @@ func TestFactsDecoderGuards(test *testing.T) {
 	harness.must("decoder-build", exec.Command(
 		stage0,
 		"build",
-		filepath.Join(repository, "stage1/cohere/typeaware/testdata/facts_decode.ts"),
+		filepath.Join(repository, "stage1/cohere/type_aware/testdata/facts_decode.ts"),
 		"-o",
 		binary,
 		"--sanitize",
@@ -762,7 +762,7 @@ func sixCorpusOnce(test *testing.T) *sixCorpus {
 			setupStarted: time.Now(),
 		}
 		oracle := typeAwareOracle(harness, "six")
-		configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
+		configuration := filepath.Join(repository, "stage1/cohere/type_aware/testdata/tsconfig.json")
 		var paths []string
 		for index, source := range suiteSources(test, repository) {
 			paths = append(paths, harness.write(fmt.Sprintf("suite-case-%03d.ts", index), source+"\nexport {};\n"))
@@ -800,7 +800,7 @@ func sixCorpusOnce(test *testing.T) *sixCorpus {
 func sixMutants(typeawareHarness *harness, repository string) map[string]sixMutant {
 	test := typeawareHarness.test
 	normal := func(harness *harness) string { return typeAwareArchive(harness, "checker", false) }
-	entry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts")
+	entry := filepath.Join(repository, "stage1/cohere/type_aware/testdata/sharded_suite.ts")
 	mutants := map[string]sixMutant{}
 	for _, change := range []struct{ name, from, to string }{
 		{"wrong-node", "this.ask(left, 'base-type')", "this.ask(index, 'base-type')"},
@@ -813,7 +813,7 @@ func sixMutants(typeawareHarness *harness, repository string) map[string]sixMuta
 	}
 	// Union test mutates the facts consumer and reroutes the Rules import too.
 	// A separate driver avoids a mutant whose unused module compiles but never runs.
-	factsText, readError := os.ReadFile(filepath.Join(repository, "stage1/cohere/typeaware/types.ts"))
+	factsText, readError := os.ReadFile(filepath.Join(repository, "stage1/cohere/type_aware/types.ts"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -826,14 +826,14 @@ func sixMutants(typeawareHarness *harness, repository string) map[string]sixMuta
 		factsSource = strings.ReplaceAll(
 			factsSource,
 			"./"+file,
-			filepath.Join(repository, "stage1/cohere/typeaware", file),
+			filepath.Join(repository, "stage1/cohere/type_aware", file),
 		)
 	}
 	factsPath := typeawareHarness.write(
 		"union-mutant.ts",
 		strings.Replace(factsSource, from, "return mask === 0 ? type.parts : [type.id];", 1),
 	)
-	decoder, readError := os.ReadFile(filepath.Join(repository, "stage1/cohere/typeaware/facts.ts"))
+	decoder, readError := os.ReadFile(filepath.Join(repository, "stage1/cohere/type_aware/facts.ts"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -842,11 +842,11 @@ func sixMutants(typeawareHarness *harness, repository string) map[string]sixMuta
 		decoderText = strings.ReplaceAll(
 			decoderText,
 			"./"+file,
-			filepath.Join(repository, "stage1/cohere/typeaware", file),
+			filepath.Join(repository, "stage1/cohere/type_aware", file),
 		)
 	}
 	decoderPath := typeawareHarness.write("union-decoder.ts", decoderText)
-	parameters, readError := os.ReadFile(filepath.Join(repository, "stage1/cohere/typeaware/parameters.ts"))
+	parameters, readError := os.ReadFile(filepath.Join(repository, "stage1/cohere/type_aware/parameters.ts"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -941,7 +941,7 @@ func (corpus *sixCorpus) caught(harness *harness, name, mutant, cases string) {
 const sixDyingWitnesses = 8
 
 // witnesses are a planted mutant's witness cases, a product keyed by everything its run reads: the shared
-// typeaware inputs hold the checker bridge its archive is built from, the rules, the mutant's own definition in this
+// type_aware inputs hold the checker bridge its archive is built from, the rules, the mutant's own definition in this
 // package, cohere's oracle and the fixtures the corpus is drawn from, and the toolchains. Building it runs the mutant
 // once. A mutant the oracle must catch by output (dies nil) runs over the whole generated corpus and records every case
 // whose findings differ from the oracle's; a mutant that must die runs case by case in corpus order and records the

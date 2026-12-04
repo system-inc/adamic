@@ -36,10 +36,10 @@ func TestProduct_TsGoArchive(test *testing.T) {
 // splitTsGoOptions are the options both the whole baseline and every split build are built with.
 var splitTsGoOptions = native_runtime.Options{Sanitize: true, Jobs: 5}
 
-// splitTsGoSource is the C both units build: typeaware's main.ts loaded, lowered and emitted with TSGoC, a product
+// splitTsGoSource is the C both units build: type_aware's main.ts loaded, lowered and emitted with TSGoC, a product
 // built ahead by TestProduct_SplitTsGoSource. Every unit used to load and lower it again, a few seconds each. Built
 // in process, so its declared inputs are every file go compiles into the packages that make it (load, lowering and
-// emission), the program's own sources with everything they import (typeaware's unary_minus.ts reaches lint's
+// emission), the program's own sources with everything they import (type_aware's unary_minus.ts reaches lint's
 // finding.ts, its suggestions.a and suggestion_edit.a) and this recipe; under the tree builder's trace its key is
 // what it read.
 func splitTsGoSource(test *testing.T) string {
@@ -57,7 +57,7 @@ func splitTsGoSource(test *testing.T) string {
 		Name: "split-tsgo-source",
 		Files: append(
 			[]string{
-				"stage1/cohere/typeaware",
+				"stage1/cohere/type_aware",
 				"stage1/cohere/lint/finding.ts",
 				"stage1/cohere/lint/suggestion_edit.a",
 				"stage1/cohere/lint/suggestions.a",
@@ -69,7 +69,7 @@ func splitTsGoSource(test *testing.T) string {
 		Flags:     compiler.Flags,
 		Toolchain: compiler.Toolchain,
 	}, func(directory string) error {
-		program, loadError := load.Load([]string{"../../stage1/cohere/typeaware/main.ts"})
+		program, loadError := load.Load([]string{"../../stage1/cohere/type_aware/main.ts"})
 		if loadError != nil {
 			return loadError
 		}

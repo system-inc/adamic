@@ -304,8 +304,8 @@ func literalChildren(file, parent string, table ...string) ([]string, error) {
 	return names, nil
 }
 func children(packagePath, parent string) ([]string, error) {
-	if strings.HasSuffix(packagePath, "/stage1/cohere/typeaware") && parent == "TestVolumeAgreementAndMutants" {
-		return literalChildren("stage1/cohere/typeaware/volume_test.go", parent, "changes")
+	if strings.HasSuffix(packagePath, "/stage1/cohere/type_aware") && parent == "TestVolumeAgreementAndMutants" {
+		return literalChildren("stage1/cohere/type_aware/volume_test.go", parent, "changes")
 	}
 	if strings.HasSuffix(packagePath, "/internal/oracle") {
 		switch parent {

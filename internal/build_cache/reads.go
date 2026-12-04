@@ -411,7 +411,7 @@ func entryValue(root, cache string, entry readEntry, depth int, known productMem
 		}
 		// By the bytes it read, not by the key they're under: another trace settling the same product records the union
 		// of both read sets, which moves its key and not its bytes, and a reader keyed by the key went stale with it
-		// (home-7's dry run, Oct 11: 6 products, typeaware volume and the two that read it among them).
+		// (home-7's dry run, Oct 11: 6 products, type_aware volume and the two that read it among them).
 		digest, productDigestError := productDigest(found.directory)
 		return digest, found.key, productDigestError
 	case productKeyKind:
@@ -1125,7 +1125,7 @@ type found struct {
 
 // An upstream is a product a found product's set reads, by name key and the directory this process found it in. A run
 // that finds a product journals its upstreams as found too, so it names every product its lookup valued: a runner
-// values the same set and needs each one's read set and product (#mmpt615, 2e95d29e's void: tsprinter's mutant
+// values the same set and needs each one's read set and product (#mmpt615, 2e95d29e's void: typescript_printer's mutant
 // corpora were found whole, their Go oracle was never named, and no runner could value them).
 type upstream struct {
 	nameKey, directory string

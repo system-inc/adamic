@@ -91,7 +91,7 @@ func sourceSanitized(test *testing.T, source sanitizedSource) string {
 	test.Helper()
 	inputs := sanitizedInputs(
 		"tsprinter "+source.path+" as "+source.entry+" native sanitized",
-		"stage1/cohere/tsprinter/"+source.path,
+		"stage1/cohere/typescript_printer/"+source.path,
 	)
 	inputs.Flags = append(inputs.Flags, "entry="+source.entry)
 	for _, made := range source.replacements {
@@ -141,7 +141,7 @@ func sanitizedInputs(name string, sources ...string) build_cache.Inputs {
 	files := append(compiler_inputs.Lowering(), sources...)
 	return build_cache.Inputs{
 		Name:      name,
-		Files:     append(files, "stage1/cohere/tsprinter/native_products_test.go"),
+		Files:     append(files, "stage1/cohere/typescript_printer/native_products_test.go"),
 		Flags:     flags,
 		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}

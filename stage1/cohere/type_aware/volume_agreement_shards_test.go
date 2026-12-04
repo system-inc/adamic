@@ -197,11 +197,11 @@ func volumeAgreementOracle(harness *volumeGuardHarness) string {
 		"oracle",
 		"adamic_volume_shard_oracle.go",
 		"oracle_volume.go",
-		build_cache.Mutation{File: "stage1/cohere/typeaware/testdata/oracle_volume.go", Before: from, After: to},
+		build_cache.Mutation{File: "stage1/cohere/type_aware/testdata/oracle_volume.go", Before: from, After: to},
 	)
 }
 func volumeAgreementSource(harness *volumeGuardHarness, name string) string {
-	entry := filepath.Join(harness.repository, "stage1/cohere/typeaware/volume_suite.ts")
+	entry := filepath.Join(harness.repository, "stage1/cohere/type_aware/volume_suite.ts")
 	if name == "volume-source" {
 		data, readError := os.ReadFile(entry)
 		if readError != nil {
@@ -404,7 +404,7 @@ func runVolumeAgreementShard(test *testing.T, shard int) {
 	}()
 	harness := volumeGuardPreparationHarness(test)
 	harness.deadlineContext = timeoutContext
-	configuration := filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
+	configuration := filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/tsconfig.json")
 	manifest := volumeAgreementManifest(harness)
 	sort.Strings(keys)
 	for _, key := range keys {

@@ -140,8 +140,8 @@ const modulePath = "github.com/system-inc/adamic"
 // files; internal/lower's native agreement binaries, each a LeanProductOf build of its C and its archive through
 // native.BuildLean, whose reach runtime_products' census holds (TestTheLeanBuildReachesOnlyItsDeclaredFiles, #egjbcre),
 // and their C, a LeanProductOf build running the stage 0 compiler it's handed over the package's programs
-// (TestTheAgreementCBuildReachesOnlyItsDeclaredFiles); and tsprinter's library oracles and their shards, each a
-// LeanProductOf build of what it's handed (#zb9268t), whose package holds its census
+// (TestTheAgreementCBuildReachesOnlyItsDeclaredFiles); and typescript_printer's library oracles and their shards, each
+// a LeanProductOf build of what it's handed (#zb9268t), whose package holds its census
 // (TestALibraryOraclesBuildReadsNoStateButItsInitializers); and stage3/lane's adapted tree, a LeanProductOf build of
 // the TypeScript source and the two installs it's handed, settled by its own package's binary, never lane's, whose
 // census holds its reach to its one file and build_cache's slice (TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile),
@@ -180,7 +180,7 @@ var leanCallers = []leanCaller{
 			"TestTheCountProductsPathReadsOnlyWhatItsKeyHolds",
 		}},
 	},
-	{packageDirectory: "stage1/cohere/tsprinter/oracles"},
+	{packageDirectory: "stage1/cohere/typescript_printer/oracles"},
 	{packageDirectory: "stage3/lane/adapted_tree"},
 }
 
@@ -297,7 +297,7 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 	}
 	// A declared File the machine's own key can't hash is refused here, before the build takes a path: a traced build
 	// keys by what it reads and never hashes its declared Files, so an absolute one was green in Loom's trees and red
-	// on every untraced build after it landed (lint's jsx owners, #j9st2ff; markdownblocks' answers, #y6ff7ea;
+	// on every untraced build after it landed (lint's jsx owners, #j9st2ff; markdown_blocks' answers, #y6ff7ea;
 	// #r7cb4bd).
 	for _, name := range inputs.Files {
 		if declaredFileError := declaredFile(name); declaredFileError != nil {
@@ -576,7 +576,7 @@ func lockTarget(target string) (func(), error) {
 // it, #tsn1wp8), so its bytes are the same build to build, and differ from every v3 product that named its directory
 // (landable-11: lint-profile-profiled and yaml-scalars-native, against refs landable-10 wrote). v5 is git's: a declared
 // file is valued as a read set values it, by its git blob id and exec bit, a clean tracked file by the id git's index
-// holds without reading it (#r47fdtt: a full hit of cssstrings' Setup spent 15 to 19 s hashing declared trees, all of
+// holds without reading it (#r47fdtt: a full hit of css_strings' Setup spent 15 to 19 s hashing declared trees, all of
 // cohere 5.7 s, in every process that keyed it). A product's bytes are v4's, but every declared key moves, so each
 // misses once, under a version that says why.
 const keyVersion = "v5"
@@ -744,11 +744,11 @@ func toolsPlacesOf(tools, home string) []string {
 // cb285d2e33). places runs for every name, flag and tool of every key a
 // process computes, and a resolution is a stat per path element, each one a stop under a trace and a record in the BPF
 // tracer's ring (home-6's dry run, Oct 11: bridge/typescript_go's BridgeInputProofs spent its whole 10 minutes
-// resolving product directories for the keys it checks; Cloud, Oct 17: one of tsprinter's NPM tests lstat'ed /home and
-// the home directory 32,600 times each, 94% of its 127,613 stats repeats, and Adam's ring overflowed). Each resolves
-// once, keyed by its path as given, so a variable that names another directory resolves that one; sync.Map makes the
-// memo safe for the keys a process computes at once. A symlink retargeted mid-process can't matter: these are the
-// process's own roots, the repository and home before it starts and the cache and output from its environment, set
+// resolving product directories for the keys it checks; Cloud, Oct 17: one of typescript_printer's NPM tests lstat'ed
+// /home and the home directory 32,600 times each, 94% of its 127,613 stats repeats, and Adam's ring overflowed). Each
+// resolves once, keyed by its path as given, so a variable that names another directory resolves that one; sync.Map
+// makes the memo safe for the keys a process computes at once. A symlink retargeted mid-process can't matter: these are
+// the process's own roots, the repository and home before it starts and the cache and output from its environment, set
 // before it keys anything, and a product directory stays where the process located it.
 var rootResolutions, directoryResolutions sync.Map
 
@@ -1268,7 +1268,7 @@ func toolReport(output string) (string, error) {
 // The longer prefix is rewritten first. A runner runs $ADAMIC_TOOLS/bin/clang, a link to adamic-tools/llvm/bin/clang,
 // and its prefix /home/ahra/adamic-tools is the start of the one clang reports, so rewriting it first left
 // <clang>/llvm/bin where Workshop, running ~/.adamic-tools/bin/clang to the same clang, said <clang>/bin, and keyed
-// every product that names clang apart (#94aa17s: typeaware's volume-type-symbol-native, 9c677aae81cf on Home and
+// every product that names clang apart (#94aa17s: type_aware's volume-type-symbol-native, 9c677aae81cf on Home and
 // Cloud, 8b42c20f9b4a on Workshop).
 func installedAs(path, report string) string {
 	absolute, absolutePathError := filepath.Abs(path)

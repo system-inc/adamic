@@ -407,13 +407,13 @@ func TestUnicodeNodeShardCoverage(test *testing.T) {
 var unicodeShardPlants = map[string]build_cache.Mutation{
 	// A wrong expected equivalence class: only the selected first shard fails its Node comparison.
 	"class": {
-		File:   "internal/unicodeproperties/canonicalize_test.go",
+		File:   "internal/unicode_properties/canonicalize_test.go",
 		Before: "body := text.String()",
 		After:  "body := text.String()\n if index == 0 { body = fmt.Sprintf(\"%X %X\", canon, canon) }",
 	},
 	// A non-singleton appended to the first stride: a valid `GROUP` pattern whose Node fold adds U+0061.
 	"stride": {
-		File:   "internal/unicodeproperties/canonicalize_test.go",
+		File:   "internal/unicode_properties/canonicalize_test.go",
 		Before: "for _, group := range strides {",
 		After: `for index, group := range strides {
 		if index == 0 { group = append(append([]uint32{}, group...), 0x41) }`,
@@ -428,7 +428,7 @@ func unicodeShardPlantBinary(test testing.TB, plant string) string {
 		test,
 		"",
 		"unicodeproperties.test",
-		"./internal/unicodeproperties",
+		"./internal/unicode_properties",
 		nil,
 		[]build_cache.Mutation{unicodeShardPlants[plant]},
 	)

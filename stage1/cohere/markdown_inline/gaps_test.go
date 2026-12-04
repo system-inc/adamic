@@ -80,8 +80,8 @@ func delimiterExpressionSanitized(test *testing.T) string {
 		Name: "markdowninline gap 1_delimiter_expression native sanitized",
 		Files: append(
 			compiler_inputs.Lowering(),
-			"stage1/cohere/markdowninline/gaps/1_delimiter_expression.ts",
-			"stage1/cohere/markdowninline/gaps_test.go",
+			"stage1/cohere/markdown_inline/gaps/1_delimiter_expression.ts",
+			"stage1/cohere/markdown_inline/gaps_test.go",
 		),
 		Flags:     flags,
 		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},

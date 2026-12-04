@@ -187,7 +187,7 @@ func TestPackageCheckpointRequiresIntactCompleteEvidence(test *testing.T) {
 
 func TestLiteralChildrenAndParentCost(test *testing.T) {
 	test.Parallel()
-	// A table of the test's own, not another package's: typeaware split TestVolumeAgreementAndMutants into
+	// A table of the test's own, not another package's: type_aware split TestVolumeAgreementAndMutants into
 	// independent units (113707a8, Oct 9), and reading its file made this test red on main for every gate after.
 	file := filepath.Join(test.TempDir(), "volume_test.go")
 	source := `package p

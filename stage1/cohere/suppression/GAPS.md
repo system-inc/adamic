@@ -1,6 +1,6 @@
 # What stage 0 couldn't lower in cohere's suppression index, and where Go cohere and ESLint disagree
 
-The port beside this file is cohere's `internal/lint/suppression` (suppression.go, scan.go, parse.go and directive_subject.go) with the grammar it reads, `internal/lint/ecmascript/directives` (directives.go and subject.go), written as 0.1 Adamic. It is stage 1's fourth slice, after `gitignore`, `mediaquery` and `values`, whose GAPS.md files this one follows and refers to. The gaps were found at main 4ddd17f.
+The port beside this file is cohere's `internal/lint/suppression` (suppression.go, scan.go, parse.go and directive_subject.go) with the grammar it reads, `internal/lint/ecmascript/directives` (directives.go and subject.go), written as 0.1 Adamic. It is stage 1's fourth slice, after `gitignore`, `media_query` and `values`, whose GAPS.md files this one follows and refers to. The gaps were found at main 4ddd17f.
 
 Every place stage 0 refused the port, or took it and made C that clang refused, is below, as the smallest program that shows it, stage 0's own message, and the way the port went around it. Each workaround is marked in the port with its gap number (`grep -n "gap N" *.ts`), and a workaround for another slice's gap names that slice's GAPS.md. The programs are in `gaps/`, and `gaps_test.go` holds them to this file.
 
@@ -38,7 +38,7 @@ stage 0 can't lower a void call used as a value yet        (Node prints true fal
 
 Closed: the program prints natively what it prints on Node. The port's workarounds (directives.ts and main.ts, gap 2) still stand; stream P2 undoes them.
 
-mediaquery's gap 2 is `return undefined` from a function returning `string | undefined`, which lowers to C that clang refuses. It is not only strings: an array does the same.
+media_query's gap 2 is `return undefined` from a function returning `string | undefined`, which lowers to C that clang refuses. It is not only strings: an array does the same.
 
 ```ts
 function names(found: boolean): readonly string[] | undefined {
@@ -59,15 +59,15 @@ main.c: error: incompatible pointer types returning 'adamic_object *' (aka 'stru
 
 An object or undefined (`DisableInterface | undefined`, here) lowers and runs right.
 
-**Around it:** the Go's `ParseEnable` returns `(rules, found)`, and `splitDirective` `(rest, found)`; the natural ports return the list or undefined and the string or undefined, which this gap and mediaquery's refuse. They return an `EnableInterface { rules }` and a `DirectiveRestInterface { rest }` instead (directives.ts), and `Recognize` returns `''` for a comment that is no directive.
+**Around it:** the Go's `ParseEnable` returns `(rules, found)`, and `splitDirective` `(rest, found)`; the natural ports return the list or undefined and the string or undefined, which this gap and media_query's refuse. They return an `EnableInterface { rules }` and a `DirectiveRestInterface { rest }` instead (directives.ts), and `Recognize` returns `''` for a comment that is no directive.
 
 ## The other slices' gaps, met again
 
 - **gitignore gap 8, a tuple as a value**: every Go function here with two or three results (`ParseDisable`, `ParseEnable`, `splitScope`, `splitReason`, `Recognize`, `splitDirective`) returns an object, or an object or undefined.
 - **gitignore gap 9, `return panic(...)`**: the driver's `unescapeOf` ends with `panic(...)` as a statement.
-- **mediaquery gap 2**: above, and the driver's `escapeOf`.
+- **media_query gap 2**: above, and the driver's `escapeOf`.
 
-The cycle finder (mediaquery's GAPS.md, "The cycle rule's cost") had nothing to say here: a Directive holds strings and numbers, the Index holds lists of Directives and a closure over a list of numbers, and nothing reaches back.
+The cycle finder (media_query's GAPS.md, "The cycle rule's cost") had nothing to say here: a Directive holds strings and numbers, the Index holds lists of Directives and a closure over a list of numbers, and nothing reaches back.
 
 ## Go cohere and ESLint disagreed on two whitespace characters (fixed by cohere 8e30b756)
 
@@ -124,7 +124,7 @@ On 20,125 sources (123 read out of cohere's tests, 2 fixed and 20,000 generated,
 
 Native is a little faster than Node here, the first slice where it is. Go cohere's time is the same records answered and formatted into memory, so it does what the port does but read its cases and write its 70 MB: the most favourable to Go. Native was 6.1 s before the driver's `unescape` copied the runs between escapes whole, rather than appending a source a character at a time; under callgrind that loop had been a quarter of the run.
 
-Under callgrind now, on a 3 MB slice of the cases, the index's own work (`scanCode`, the scanner) is a fifth, and the rest is the driver's reading and writing: `adamic_string_slice` 25% with what it calls, `adamic_string_at` 20% (`text[index]` makes a one-unit string every read, mediaquery's first shape), `adamic_string_concat` 19%, `adamic_string_split` 15%, and turning offsets into text 8% (`adamic_string_from_number`). mediaquery's GAPS.md has the shapes and their fixes.
+Under callgrind now, on a 3 MB slice of the cases, the index's own work (`scanCode`, the scanner) is a fifth, and the rest is the driver's reading and writing: `adamic_string_slice` 25% with what it calls, `adamic_string_at` 20% (`text[index]` makes a one-unit string every read, media_query's first shape), `adamic_string_concat` 19%, `adamic_string_split` 15%, and turning offsets into text 8% (`adamic_string_from_number`). media_query's GAPS.md has the shapes and their fixes.
 
 ## What the cases reach
 

@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// Not parallel: establishes the shared helpers' tsprinter-relative working directory and grants this compiler-free
-// binary ownership of the oracle products.
+// Not parallel: establishes the shared helpers' typescript_printer-relative working directory and grants this
+// compiler-free binary ownership of the oracle products.
 func TestMain(suite *testing.M) {
 	if chdirError := os.Chdir(".."); chdirError != nil {
 		panic(chdirError)

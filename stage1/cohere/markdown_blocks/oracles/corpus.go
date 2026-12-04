@@ -418,11 +418,11 @@ func root(test testing.TB) string {
 }
 
 // auditCorpusDocuments are this package's own Markdown files, the audit corpus's repository part, as they're named
-// under stage1/cohere/markdownblocks. Each is read from its copy in oracles/testdata/auditcorpus, frozen at its bytes
+// under stage1/cohere/markdown_blocks. Each is read from its copy in oracles/testdata/auditcorpus, frozen at its bytes
 // in adamic f46a5cb7d3 with .txt after its name. Answers of cohere's Prettier fork are recorded once for these texts,
 // and the fork can't answer again, so the corpus doesn't follow an edit, and GAPS.md is edited whenever a gap moves:
 // its witnesses are read from the live file by the tests that hold them, never from here. The .txt keeps the copies out
-// of every Markdown walk, the census's below and markdowninline's among them.
+// of every Markdown walk, the census's below and markdown_inline's among them.
 var auditCorpusDocuments = []string{
 	"GAPS.md",
 	"gaps/7_postfix_property.mutant.md",
@@ -436,7 +436,7 @@ type auditCorpusFile struct{ name, path string }
 
 // auditCorpusCopy is the path of the frozen copy of document, one of auditCorpusDocuments.
 func auditCorpusCopy(root, document string) string {
-	return filepath.Join(root, "stage1/cohere/markdownblocks/oracles/testdata/auditcorpus", document+".txt")
+	return filepath.Join(root, "stage1/cohere/markdown_blocks/oracles/testdata/auditcorpus", document+".txt")
 }
 
 // auditCorpusFiles is the audit corpus's files in name order: auditCorpusDocuments, and under the census every other
@@ -446,7 +446,7 @@ func auditCorpusFiles(test *testing.T, root string) []auditCorpusFile {
 	var files []auditCorpusFile
 	frozen := map[string]bool{}
 	for _, document := range auditCorpusDocuments {
-		name := "stage1/cohere/markdownblocks/" + document
+		name := "stage1/cohere/markdown_blocks/" + document
 		files = append(files, auditCorpusFile{name: name, path: auditCorpusCopy(root, document)})
 		frozen[name] = true
 	}

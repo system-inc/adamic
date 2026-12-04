@@ -52,7 +52,7 @@ const filesFile = "files"
 // Git reports whether git answers for directory: it holds .git, a repository's directory or a submodule's file. The
 // look runs as key-time work (build_cache.Keying): whether a directory is a repository is the tree's structure, which
 // PathsUnder's Tracked filter and a run's tree state already hold, and never a byte a build makes, so a traced build
-// asking it reads no .git (#1p6sent: the second dry run refused cssnumbers' and cssstrings' Go answers for one Lstat
+// asking it reads no .git (#1p6sent: the second dry run refused css_numbers' and css_strings' Go answers for one Lstat
 // of <dir>/.git per directory the walk entered).
 func Git(directory string) bool {
 	var lstatError error

@@ -28,7 +28,7 @@ type textSplittingGroup struct {
 // one. The document itself is recorded whole, and it holds every word its lines hold and the newlines between them;
 // its lines, about 470 KB of answers more, would take the recording past the 1 MB it stays under. Go and the port are
 // still held to each other on its lines in every shard.
-const textForkLinesLeftOut = "stage1/cohere/markdownblocks/GAPS.md"
+const textForkLinesLeftOut = "stage1/cohere/markdown_blocks/GAPS.md"
 
 // textSplittingGroups is every input the text shards split, in their order and in groups (every), and the part of
 // them the fork's recording answers (recorded), from the same enumeration: the audit corpus's texts, the lines of each
@@ -176,7 +176,7 @@ func TestMarkdownTextSplittingForkAnswers(test *testing.T) {
 		{"Go splitText", textExecute(test, nil, oracles.TextGoBuild(test, "go"), cases)},
 		{
 			"the port's splitText on Node",
-			textOnNode(test, filepath.Join(root, "stage1/cohere/markdownblocks/testdata/text_probe.ts"), cases),
+			textOnNode(test, filepath.Join(root, "stage1/cohere/markdown_blocks/testdata/text_probe.ts"), cases),
 		},
 	} {
 		clean(test, side.name, side.result)

@@ -60,7 +60,7 @@ def main():
             overlay = scratch / "overlay.json"
             overlay.write_text(json.dumps({"Replace": {str(port / "tsc_corpus_test.go"): str(side)}}))
             command = ["go", "test", "-v", "-count=1", "-timeout", "0", "-overlay=" + str(overlay),
-                       "./stage1/cohere/tsprinter", "-run", "^TestTscCorpusAgreement/" + family + "$"]
+                       "./stage1/cohere/typescript_printer", "-run", "^TestTscCorpusAgreement/" + family + "$"]
             log = options.logs / (name + ".log")
             with log.open("w") as output:
                 result = subprocess.run(command, cwd=repository, stdout=output, stderr=subprocess.STDOUT, preexec_fn=limit_cpu)
@@ -89,7 +89,7 @@ def main():
             log = options.logs / (name + ".log")
             with log.open("w") as output:
                 result = subprocess.run(["go", "test", "-v", "-count=1", "-timeout", "0", "-overlay=" + str(overlay),
-                                         "./stage1/cohere/tsprinter", "-run", "^TestTrackedCorpusRoots$"],
+                                         "./stage1/cohere/typescript_printer", "-run", "^TestTrackedCorpusRoots$"],
                                         cwd=repository, stdout=output, stderr=subprocess.STDOUT, preexec_fn=limit_cpu)
             if result.returncode != 1 or witness not in log.read_text():
                 raise RuntimeError(f"{name}: root control escaped; see {log}")

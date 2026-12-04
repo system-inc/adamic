@@ -26,7 +26,7 @@ type productCensusDeclaration struct {
 
 func TestEveryDuplicatedProductDeclarationAgrees(test *testing.T) {
 	test.Parallel()
-	// Reads: stage1/cohere/typeaware/volume_test.go
+	// Reads: stage1/cohere/type_aware/volume_test.go
 	// Reads: internal/native/normalize_test.go
 	// Reads: internal/native/string_index_test.go
 	// Reads: internal/oracle/input_test.go

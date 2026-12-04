@@ -134,7 +134,7 @@ func GrainWidthBatch(inputs []AuditInput) []byte {
 }
 
 // grainWidthForkAnswers holds what cohere's Prettier fork answered for the width of every one of GrainWidthInputs'
-// inputs, in one file, a case for each of grainWidthGroups' groups, relative to stage1/cohere/markdownblocks, where
+// inputs, in one file, a case for each of grainWidthGroups' groups, relative to stage1/cohere/markdown_blocks, where
 // both test binaries run. With ADAMIC_RECORD_FORK set to a directory, the owner's product test asks the fork in
 // ADAMIC_FORK_BUNDLES instead and records its answers into the directory's width, to be committed here.
 const grainWidthForkAnswers = "oracles/testdata/forkanswers/width"
@@ -218,13 +218,13 @@ func grainWidthGoAnswers(test *testing.T, goBinary string, batch []byte) []byte 
 	inputs := build_cache.Inputs{
 		Name: "markdown-grain-width-go-answers",
 		Files: []string{
-			"stage1/cohere/markdownblocks/oracles/corpus.go",
-			"stage1/cohere/markdownblocks/oracles/oracles.go",
-			"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
-			"stage1/cohere/markdownblocks/oracles/preflight_products.go",
-			"stage1/cohere/markdownblocks/oracles/range_edges.go",
-			"stage1/cohere/markdownblocks/oracles/text.go",
-			"stage1/cohere/markdownblocks/oracles/width.go",
+			"stage1/cohere/markdown_blocks/oracles/corpus.go",
+			"stage1/cohere/markdown_blocks/oracles/oracles.go",
+			"stage1/cohere/markdown_blocks/oracles/preflight_product_budget.go",
+			"stage1/cohere/markdown_blocks/oracles/preflight_products.go",
+			"stage1/cohere/markdown_blocks/oracles/range_edges.go",
+			"stage1/cohere/markdown_blocks/oracles/text.go",
+			"stage1/cohere/markdown_blocks/oracles/width.go",
 		},
 		Flags: []string{
 			fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary)),

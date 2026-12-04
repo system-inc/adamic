@@ -1,6 +1,6 @@
 package typescript_printer
 
-// Task #c7j744j: stage1/cohere/tsprinter grain30 evidence.
+// Task #c7j744j: stage1/cohere/typescript_printer grain30 evidence.
 // All 32 extant listed units and all 65 expression replacements passed twice under 30s.
 // Action: keep all existing units. No new splits or budget exemptions.
 // Measured on one instance: cpu.max=400000 100000 (4 CPU quota), Go 1.27.1, clang 20.1.8, Node 24.19.0.
@@ -9,10 +9,10 @@ package typescript_printer
 // internal/native, internal/lower and internal sources unchanged. R2 restored cohere
 // 7945d102a6c18dd36adf9114a758ce646e8b2359 before submodule commands. TypeScript source
 // 050880ce59e30b356b686bd3144efe24f875ebc8; npm Prettier 3.9.6. One-time setup: 232.035s; go test -c -o /dev/null
-// ./stage1/cohere/tsprinter: 203.993s.
-// Products: each alone, go test ./stage1/cohere/tsprinter -run ^<product>$ -count=1 -v -timeout 10m.
-// Units: each fresh process, go test ./stage1/cohere/tsprinter -run ^<unit>$ -count=1 -v -timeout 90s -test.skip
-// ^TestProduct_.
+// ./stage1/cohere/typescript_printer: 203.993s.
+// Products: each alone, go test ./stage1/cohere/typescript_printer -run ^<product>$ -count=1 -v -timeout 10m.
+// Units: each fresh process, go test ./stage1/cohere/typescript_printer -run ^<unit>$ -count=1 -v -timeout 90s
+// -test.skip ^TestProduct_.
 // Go cache warm; product cache prepared by declared products; no whole test run.
 // Checkpoint validation overlapped a few runs; isolated repeats replace those values below.
 // Checkpoint comments changed directory product keys: initial TSC_007 wall 23.649s, expression_000 wall 25.787s,

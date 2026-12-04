@@ -56,9 +56,9 @@ export class Parser {
         this.next();
     }
     // With recording on, a syntax error typescript-go reports is recorded here instead of panicking, as parser.go
-    // records its diagnostics: tsprinter reads a file as a module first and as a script only when the module reading
-    // fails (cohere's estree.ParseTypeScriptFrom), so it must see that failure. Off, the default, each such error panics
-    // with the message and at the site it always did, so no other reader of this parser sees a change.
+    // records its diagnostics: typescript_printer reads a file as a module first and as a script only when the module
+    // reading fails (cohere's estree.ParseTypeScriptFrom), so it must see that failure. Off, the default, each such
+    // error panics with the message and at the site it always did, so no other reader of this parser sees a change.
     recording = false;
     // The first syntax error the reading met, worded and placed as cohere words a parse refusal: "parse error at <byte
     // offset>: <typescript-go's message>". Only the first is read, so the reading stops there (abandoned).

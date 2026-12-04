@@ -236,7 +236,7 @@ func (typeawareHarness *harness) loweredMutant(entry, name, key string) string {
 // typeAwareBadKindSource is testdata/query_cost.ts asking for an Identifier where it asks for a PrefixUnaryExpression,
 // so the exact-kind lookup refuses.
 func typeAwareBadKindSource(repository string) (string, error) {
-	text, readError := os.ReadFile(filepath.Join(repository, "stage1/cohere/typeaware/testdata/query_cost.ts"))
+	text, readError := os.ReadFile(filepath.Join(repository, "stage1/cohere/type_aware/testdata/query_cost.ts"))
 	if readError != nil {
 		return "", readError
 	}
@@ -260,7 +260,7 @@ func typeAwareBadKindNative(harness *harness, name, archive string) string {
 			if typeAwareBadKindSourceError != nil {
 				return "", typeAwareBadKindSourceError
 			}
-			entry := filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/query_cost.ts")
+			entry := filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/query_cost.ts")
 			source, lowerOverlayToCError := harness.lowerOverlayToC(entry, map[string]string{entry: mutant}, "bad-kind")
 			if lowerOverlayToCError != nil {
 				return "", lowerOverlayToCError
@@ -428,7 +428,7 @@ func TestTypeAwareKeysCarryNoMachinePath(test *testing.T) {
 		checkout := filepath.Join(machine, "checkout")
 		loweredKey, typeAwareLoweredKeyError := typeAwareLoweredKey(
 			checkout,
-			filepath.Join(checkout, "stage1/cohere/typeaware/main.ts"),
+			filepath.Join(checkout, "stage1/cohere/type_aware/main.ts"),
 		)
 		if typeAwareLoweredKeyError != nil {
 			test.Fatal(typeAwareLoweredKeyError)
@@ -479,9 +479,9 @@ func typeAwareWrongNodeNative(harness *harness, archive string, sanitize bool) s
 		if typeAwareWrongNodeSourceError != nil {
 			return "", typeAwareWrongNodeSourceError
 		}
-		unary := filepath.Join(harness.repository, "stage1/cohere/typeaware/unary_minus.ts")
+		unary := filepath.Join(harness.repository, "stage1/cohere/type_aware/unary_minus.ts")
 		source, lowerOverlayToCError := harness.lowerOverlayToC(
-			filepath.Join(harness.repository, "stage1/cohere/typeaware/main.ts"),
+			filepath.Join(harness.repository, "stage1/cohere/type_aware/main.ts"),
 			map[string]string{unary: mutant},
 			"wrong-node",
 		)
@@ -498,7 +498,7 @@ func typeAwareWrongNodeNative(harness *harness, archive string, sanitize bool) s
 
 // typeAwareWrongNodeSource is unary_minus.ts with the wrong-node mutation: the type asked of the whole expression.
 func typeAwareWrongNodeSource(repository string) (string, error) {
-	text, readError := os.ReadFile(filepath.Join(repository, "stage1/cohere/typeaware/unary_minus.ts"))
+	text, readError := os.ReadFile(filepath.Join(repository, "stage1/cohere/type_aware/unary_minus.ts"))
 	if readError != nil {
 		return "", readError
 	}
@@ -602,7 +602,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	stage0 := "" // Native builds use the in-process compiler; only refusal shards need stage zero.
 	normal := func(harness *harness) string { return typeAwareArchive(harness, "checker", false) }
 	sanitized := func(harness *harness) string { return typeAwareArchive(harness, "checker-asan", true) }
-	entry := filepath.Join(repository, "stage1/cohere/typeaware/main.ts")
+	entry := filepath.Join(repository, "stage1/cohere/type_aware/main.ts")
 	binary := func(harness *harness) string {
 		return typeAwareBuild(harness, stage0, "native-asan", entry, sanitized(harness), true)
 	}
@@ -618,7 +618,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	normal = func(*harness) string { return readyNormal }
 	sanitized = func(*harness) string { return readySanitized }
 	oracle := typeAwareOracle(typeawareHarness, "typeaware")
-	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
+	configuration := filepath.Join(repository, "stage1/cohere/type_aware/testdata/tsconfig.json")
 	var generatedPathsForUnion []string
 	var shards []sixShard
 	var expected []string
@@ -770,7 +770,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	})
 
 	probe := typeawareHarness.write("cost-probe.ts", "-1;\n")
-	releasedEntry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/released.ts")
+	releasedEntry := filepath.Join(repository, "stage1/cohere/type_aware/testdata/released.ts")
 	expected = append(expected, []string{"refusal/released"}...)
 	add("refusal/released", []string{"refusal/released"}, func(harness *harness) {
 		test := harness.test
@@ -829,7 +829,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	}
 
 	// A kind/span mismatch cannot silently select a neighboring or enclosing node.
-	costEntry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/query_cost.ts")
+	costEntry := filepath.Join(repository, "stage1/cohere/type_aware/testdata/query_cost.ts")
 	cost := func(harness *harness) string {
 		return typeAwareBuild(harness, stage0, "query-cost", costEntry, normal(harness), false)
 	}

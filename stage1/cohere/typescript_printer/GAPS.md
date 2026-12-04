@@ -391,7 +391,7 @@ replace the helper with local ASan option switching. Named oracle skips now cite
 
 ## Optional boolean closure validation
 
-On compiler/area-gaps, `go test -v ./stage1/cohere/tsprinter -run
+On compiler/area-gaps, `go test -v ./stage1/cohere/typescript_printer -run
 '^(TestClosedOptionalBooleanFunctionGap|TestClassInterfaceMethodGap)$' -count=1
 -timeout 30m` passed (2.291s). The closed fixture agrees with Node in both backends
 and is leak-free. No implementation callback workaround remains in the final

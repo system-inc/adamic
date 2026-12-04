@@ -133,7 +133,7 @@ func typeAwareCompilerKey(harness *harness, inputs build_cache.Inputs, sanitize 
 	keyed.Files = append(slices.Clone(inputs.Files), typeAwareCompilerFiles...)
 	files, typeAwareTrackedTypeScriptError := typeAwareTrackedTypeScript(
 		harness.repository,
-		"stage1/cohere/typeaware",
+		"stage1/cohere/type_aware",
 		"stage1/cohere/lint",
 		"stage1/typescript",
 	)
@@ -175,7 +175,7 @@ func volumeProfileNativeInputs(
 		Name: name,
 		Flags: []string{
 			"build",
-			"stage1/cohere/typeaware/volume_suite.ts",
+			"stage1/cohere/type_aware/volume_suite.ts",
 			"--tsgo",
 			"go build " + reproducible + " ./cmd/adamic",
 			"archive=" + archiveName,
@@ -214,7 +214,7 @@ func volumeProfileControlsLowered(harness *harness, stage0 string) string {
 	inputs := volumeProfileNativeInputs(harness, stage0, "", false, "typeaware volume lowered")
 	directory := build_cache.Product(harness.test, inputs, func(directory string) error {
 		program, loadError := load.Load(
-			[]string{filepath.Join(harness.repository, "stage1/cohere/typeaware/volume_suite.ts")},
+			[]string{filepath.Join(harness.repository, "stage1/cohere/type_aware/volume_suite.ts")},
 		)
 		if loadError != nil {
 			return loadError
@@ -332,7 +332,7 @@ func runVolumeProfileControls(test *testing.T, index int) {
 		controlCase.name,
 		oracle,
 		binary,
-		filepath.Join(typeawareHarness.repository, "stage1/cohere/typeaware/testdata/tsconfig.json"),
+		filepath.Join(typeawareHarness.repository, "stage1/cohere/type_aware/testdata/tsconfig.json"),
 		volumeProfileControlsManifest(typeawareHarness),
 	)
 	test.Logf("check after product fetch: %.3fs; cooked=false", time.Since(checkStarted).Seconds())

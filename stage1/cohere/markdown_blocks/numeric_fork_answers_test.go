@@ -12,8 +12,8 @@ import (
 )
 
 // chunksForkAnswers holds what cohere's Prettier fork's micromark preprocessing answered for the cases of the numeric
-// enumeration numericForkRows asks it, relative to stage1/cohere/markdownblocks. It sits beside the other recordings in
-// oracles/testdata, out of this package's testdata, whose whole directory keys the grain families' Go oracles. With
+// enumeration numericForkRows asks it, relative to stage1/cohere/markdown_blocks. It sits beside the other recordings
+// in oracles/testdata, out of this package's testdata, whose whole directory keys the grain families' Go oracles. With
 // ADAMIC_RECORD_FORK set to a directory, TestMicromarkInputChunks asks the fork in ADAMIC_FORK_BUNDLES instead and
 // records its answers into the directory's chunks, to be committed here.
 const chunksForkAnswers = "oracles/testdata/forkanswers/chunks"
@@ -69,7 +69,7 @@ const numericForkSequenceLength = 3
 // never on the Markdown they spell, so one document stands for its family. The frozen document is the small prose
 // one: GAPS.md's events alone would be 754 KB. A document's family is the longest of these its name starts with.
 var numericForkCorpusFamilies = []string{
-	"stage1/cohere/markdownblocks/gaps/7_postfix_property.mutant.md",
+	"stage1/cohere/markdown_blocks/gaps/7_postfix_property.mutant.md",
 	"generated/list/",
 	"generated/heading/",
 	"generated/block/",

@@ -18,7 +18,7 @@ func profileSourceMutant(harness *harness, stage0, archive, name, from, to strin
 	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
 		harness.test.Fatal(createDirectoryError)
 	}
-	sourceDirectory := filepath.Join(harness.repository, "stage1/cohere/typeaware")
+	sourceDirectory := filepath.Join(harness.repository, "stage1/cohere/type_aware")
 	files, globError := filepath.Glob(filepath.Join(sourceDirectory, "*.ts"))
 	if globError != nil {
 		harness.test.Fatal(globError)
@@ -93,7 +93,7 @@ func TestShadowIndexMissingBinding_000(test *testing.T) {
 		"missing-binding-run",
 		exec.Command(
 			mutant,
-			filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/tsconfig.json"),
+			filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/tsconfig.json"),
 			manifest,
 		),
 	)

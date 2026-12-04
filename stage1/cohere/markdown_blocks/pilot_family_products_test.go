@@ -42,7 +42,7 @@ func TestProduct_MarkdownMalformedEventsLowered(test *testing.T) {
 	malformedEventsBuildProduct(
 		test,
 		setupContext,
-		filepath.Join(markdownLayoutProductRoot(test), "stage1/cohere/markdownblocks/testdata/mdast_probe.ts"),
+		filepath.Join(markdownLayoutProductRoot(test), "stage1/cohere/markdown_blocks/testdata/mdast_probe.ts"),
 		true,
 	)
 }
@@ -53,7 +53,7 @@ func TestProduct_MarkdownMalformedEventsNative(test *testing.T) {
 	malformedEventsBuildProduct(
 		test,
 		setupContext,
-		filepath.Join(markdownLayoutProductRoot(test), "stage1/cohere/markdownblocks/testdata/mdast_probe.ts"),
+		filepath.Join(markdownLayoutProductRoot(test), "stage1/cohere/markdown_blocks/testdata/mdast_probe.ts"),
 		false,
 	)
 }
@@ -84,7 +84,7 @@ func pilotLoweredProduct(test *testing.T, family string) string {
 		Toolchain: []string{build_cache.Tool("go", "version")},
 	}, func(dir string) error {
 		program, loweredResultError := loweredResult(
-			filepath.Join(root, "stage1/cohere/markdownblocks/testdata", family+"_probe.ts"),
+			filepath.Join(root, "stage1/cohere/markdown_blocks/testdata", family+"_probe.ts"),
 		)
 		if loweredResultError != nil {
 			return loweredResultError
@@ -136,7 +136,7 @@ func pilotProductsReady(test *testing.T, family string) pilotProducts {
 	return pilotProducts{
 		main: filepath.Join(
 			markdownLayoutProductRoot(test),
-			"stage1/cohere/markdownblocks/testdata",
+			"stage1/cohere/markdown_blocks/testdata",
 			family+"_probe.ts",
 		),
 		goBinary:  pilotGoProduct(test, family),

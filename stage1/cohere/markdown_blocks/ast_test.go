@@ -17,7 +17,7 @@ import (
 )
 
 // markdownAstForkAnswers holds what cohere's Prettier fork answered for the contexts of blockForkCut's documents and
-// every one of the test's own generated contexts, relative to stage1/cohere/markdownblocks, beside the other
+// every one of the test's own generated contexts, relative to stage1/cohere/markdown_blocks, beside the other
 // recordings in oracles/testdata. With ADAMIC_RECORD_FORK set to a directory, TestMarkdownAstPreprocessing asks the
 // fork in ADAMIC_FORK_BUNDLES instead and records its answers into the directory's ast, to be committed here.
 const markdownAstForkAnswers = "oracles/testdata/forkanswers/ast"

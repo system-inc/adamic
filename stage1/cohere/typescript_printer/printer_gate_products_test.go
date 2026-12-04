@@ -32,7 +32,7 @@ func printerGateEntry(family string) string {
 // for every lookup (#4ycgm2n); then the port and the TypeScript it imports. TestPrinterGateLoweredKeyCoversWhatItReads
 // holds it to what the loader reads.
 func printerGateLoweredFiles() []string {
-	return append(compiler_inputs.Lowering(), "stage1/cohere/tsprinter", "stage1/typescript")
+	return append(compiler_inputs.Lowering(), "stage1/cohere/typescript_printer", "stage1/typescript")
 }
 
 func printerGateLowered(test *testing.T, family string) string {
@@ -86,7 +86,7 @@ func printerGateNative(test *testing.T, family string, sanitize bool) string {
 			Name: "tsprinter-" + name + "-v2", Files: []string{
 				"internal/native",
 				"internal/native_runtime",
-				"stage1/cohere/tsprinter/printer_gate_products_test.go",
+				"stage1/cohere/typescript_printer/printer_gate_products_test.go",
 			}, Flags: flags,
 			Toolchain: []string{
 				build_cache.CompilerReport("clang"),

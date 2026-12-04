@@ -31,7 +31,7 @@ The preflight holds every case to cohere's Prettier 3.9.6 fork through the fork'
 answers, recorded once under `testdata/forkanswers/<mode>/`, a readable file for
 each kind of case (`width.json`, `arguments.json`, `format_cases.json`,
 `generated_tame.json`, `generated_wild.json`, `deep.json`), each entry naming its
-case, read through `stage1/cohere/forkanswers`; the fork's bundles are gone from
+case, read through `stage1/cohere/fork_answers`; the fork's bundles are gone from
 cohere, so no test runs them. A mismatch shows the line that moved, the fork's
 beside Go's. The parser's 12 hundreds-deep texts (kind `recursion`) hold the
 port's recursion to Go's alone: the fork's comparison reads the same 12 shapes at

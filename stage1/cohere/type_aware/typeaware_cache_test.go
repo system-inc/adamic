@@ -58,7 +58,7 @@ func typeAwareSharedInputs(key string) build_cache.Inputs {
 			"internal",
 			"cmd/adamic",
 			"bridge/typescript_go",
-			"stage1/cohere/typeaware",
+			"stage1/cohere/type_aware",
 			"stage1/typescript",
 			"cohere/go.mod",
 			"cohere/go.sum",

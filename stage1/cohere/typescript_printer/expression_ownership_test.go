@@ -48,7 +48,7 @@ func expressionGateProofEnabled() bool { return os.Getenv("ADAMIC_EXPRESSIONS_SH
 func expressionGateProofKeys() []string {
 	keys := make([]string, 256)
 	for index := range keys {
-		keys[index] = fmt.Sprintf("stage1/cohere/tsprinter/testdata/expressions_side_test.go:proof:%d", index)
+		keys[index] = fmt.Sprintf("stage1/cohere/typescript_printer/testdata/expressions_side_test.go:proof:%d", index)
 	}
 	return keys
 }

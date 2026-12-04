@@ -118,7 +118,7 @@ func Build(source string, output string, options native_runtime.Options) error {
 }
 
 // BuildFlags is Build with the compiler flags the caller gives in place of Flags(options), in one translation unit
-// (markdownblocks' mutant canary, at -O0): the binary names no build directory, as Build's doesn't.
+// (markdown_blocks' mutant canary, at -O0): the binary names no build directory, as Build's doesn't.
 func BuildFlags(source string, output string, options native_runtime.Options, flags []string) error {
 	options.ProgramRegion = options.ProgramRegion || os.Getenv("ADAMIC_PROGRAM_REGION") == "1"
 	compilerFlags := flags

@@ -3,7 +3,7 @@
 // (build), keyed by its own window, its declared Inputs and the recipe of the binary that settles it, this package's
 // own (TestProduct_Stage3AdaptedTree), never lane's: settled from lane's test binary, every edit to a lane file rebuilt
 // it, 220 s on every lane change's tree. Relative paths resolve from stage3/lane: lane's tests run there, and this
-// package's TestMain changes its working directory to that parent directory, as tsprinter's oracles do.
+// package's TestMain changes its working directory to that parent directory, as typescript_printer's oracles do.
 package adapted_tree
 
 import (

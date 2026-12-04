@@ -4,7 +4,7 @@ import type { DocumentArena } from './document.ts';
 import type { ListBlockInterface } from './lists.ts';
 import { printPreservedLabel } from './preservedLabel.ts';
 import { printBlockChildren } from './children.ts';
-import { printInlineCode, printWikiLink, printURL, printTitle, printReference } from '../markdowninline/inline.ts';
+import { printInlineCode, printWikiLink, printURL, printTitle, printReference } from '../markdown_inline/inline.ts';
 export interface LeafFrameInterface {
     readonly kind: string;
     readonly value: string;

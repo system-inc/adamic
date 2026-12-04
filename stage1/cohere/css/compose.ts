@@ -3,7 +3,7 @@
 import { panic, utf8Length } from 'adamic';
 import { parse as rawParse } from './parse.ts';
 import { Refused } from './refused.ts';
-import { parse as parseMedia } from '../mediaquery/index.ts';
+import { parse as parseMedia } from '../media_query/index.ts';
 import { quote } from '../selector/nodes.ts';
 import { Input } from './input.ts';
 import { Tree } from './tree.ts';

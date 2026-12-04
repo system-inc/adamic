@@ -117,7 +117,7 @@ var generatedInputs = []inputSet{
 		"internal/platform",
 		"internal/regexp",
 		"internal/toolchain",
-		"internal/unicodeproperties",
+		"internal/unicode_properties",
 	}},
 	{roots: []string{
 		"./internal/load",
@@ -232,7 +232,7 @@ var generatedInputs = []inputSet{
 		"internal/platform",
 		"internal/regexp",
 		"internal/toolchain",
-		"internal/unicodeproperties",
+		"internal/unicode_properties",
 	}},
 	{roots: []string{
 		"./internal/load",
@@ -341,7 +341,7 @@ var generatedInputs = []inputSet{
 		"internal/lower",
 		"internal/platform",
 		"internal/regexp",
-		"internal/unicodeproperties",
+		"internal/unicode_properties",
 	}},
 }
 var lowering = []string{
@@ -472,5 +472,5 @@ var admission = []string{
 	"internal/lower",
 	"internal/platform",
 	"internal/regexp",
-	"internal/unicodeproperties",
+	"internal/unicode_properties",
 }

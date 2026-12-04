@@ -12,7 +12,7 @@ import { printHTMLBlock } from '../htmlblocks.ts';
 import { printCodeBlock } from '../codeblocks.ts';
 import { printTable, type TableCellInterface } from '../tables.ts';
 import { printQuote } from '../quotes.ts';
-import { printWord } from '../../markdowninline/inline.ts';
+import { printWord } from '../../markdown_inline/inline.ts';
 function integer(text: string): number {
     if(text === '' || text === '-') panic('missing fixture integer');
     let value = 0;

@@ -57,7 +57,7 @@ func Printer(test *testing.T) string {
 		test,
 		output,
 		inputs,
-		"stage1/cohere/markdowninline/oracles TestProduct_MarkdownInlineGoOverlay",
+		"stage1/cohere/markdown_inline/oracles TestProduct_MarkdownInlineGoOverlay",
 		func(string) error { return fmt.Errorf("settle the Go overlay owner first") },
 	)
 	return filepath.Join(product, output)

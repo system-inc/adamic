@@ -287,7 +287,7 @@ Stage 1 ports cohere to Adamic (`stage1/cohere/`). cohere's own code is under th
 - Source: https://github.com/dryoma/postcss-media-query-parser
 - Version: 0.2.3
 - License: `MIT`
-- In Adamic: `stage1/cohere/mediaquery/`, a port of cohere's port of it (internal/format/css/mediaquery), keeping its doc comments.
+- In Adamic: `stage1/cohere/media_query/`, a port of cohere's port of it (internal/format/css/mediaquery), keeping its doc comments.
 
 No license text is published with this package or in its repository. Its package.json declares MIT, and names dryoma as its author.
 

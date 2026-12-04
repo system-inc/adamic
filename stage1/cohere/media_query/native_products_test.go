@@ -51,7 +51,7 @@ func requirePort(test *testing.T, directory string) {
 // the sanitizers, keyed by the compiler's paths, the gap's source and the native build.
 func gapSanitized(test *testing.T, path string) string {
 	test.Helper()
-	inputs := sanitizedInputs("mediaquery gap "+path+" native sanitized", "stage1/cohere/mediaquery/"+path)
+	inputs := sanitizedInputs("mediaquery gap "+path+" native sanitized", "stage1/cohere/media_query/"+path)
 	return build_cache.Product(test, inputs, func(directory string) error {
 		entry, absolutePathError := filepath.Abs(path)
 		if absolutePathError != nil {
@@ -72,7 +72,7 @@ func portSanitized(test *testing.T, applied *mutant) string {
 	}
 	var sources []string
 	for _, file := range portFiles {
-		sources = append(sources, "stage1/cohere/mediaquery/"+file)
+		sources = append(sources, "stage1/cohere/media_query/"+file)
 	}
 	inputs := sanitizedInputs(name, sources...)
 	if applied != nil {
@@ -126,7 +126,7 @@ func sanitizedInputs(name string, sources ...string) build_cache.Inputs {
 	files := append(compiler_inputs.Lowering(), sources...)
 	return build_cache.Inputs{
 		Name:      name,
-		Files:     append(files, "stage1/cohere/mediaquery/native_products_test.go"),
+		Files:     append(files, "stage1/cohere/media_query/native_products_test.go"),
 		Flags:     flags,
 		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}

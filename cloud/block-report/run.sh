@@ -102,8 +102,8 @@ sandboxed_typescript_source || { echo "block-report: sandboxed_typescript_source
 
 # node_modules for each npm project the image cached, installed offline from its cache by the preamble's sandboxed_npm, but
 # only where the project's own .gitignore keeps node_modules out of the tree. Any other project's dependencies
-# environment.sh lays outside the tree, and an install in cloud/markdown-width left a node_modules that markdowninline's
-# corpus walk read as untracked files (#3jge4gw).
+# environment.sh lays outside the tree, and an install in cloud/markdown-width left a node_modules that
+# markdown_inline's corpus walk read as untracked files (#3jge4gw).
 npmProjects=""
 for project in ${BLOCK_REPORT_NPM_PROJECTS:-}; do
 	if ! grep -qxE 'node_modules/?' "$project/.gitignore" 2> /dev/null; then
@@ -364,7 +364,7 @@ def first_failures(stream, name):
             lines = stream['buildOutput'].get(stream['failedBuild'].get(package, ''), []) + stream['packageOutput'][package]
         shown = [line.rstrip()[:240] for line in lines if line.strip() and not line.startswith(('=== RUN', '=== PAUSE', '=== CONT'))]
         # Its first four lines and its last ten: a test's own log lines come first and its failure last, so a cut at the
-        # front alone showed markdowninline's corpus log and never its cause (J-es4wbkq).
+        # front alone showed markdown_inline's corpus log and never its cause (J-es4wbkq).
         kept = shown if len(shown) <= 14 else shown[:4] + ['... %d lines ...' % (len(shown) - 14)] + shown[-10:]
         print(json.dumps({'package': package, 'stream': name, 'firstFailure': first, 'lines': kept}))
 

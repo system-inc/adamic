@@ -142,7 +142,7 @@ printf 'cache=%s\ncopy=%s\n' "$ADAMIC_BUILD_CACHE_DIR" "$ADAMIC_TYPESCRIPT_SOURC
 
 // sandboxed-job.sh puts Go's work directory (`$WORK`, where every action of a build writes its scratch files) under
 // LOOM_JOB_SCRATCH where the runner names one. go makes it under `GOTMPDIR`, else `TMPDIR`, and a house box's `TMPDIR`
-// is a 16 GB /tmp held in memory, which stage1/cohere/markdownblocks' oracle builds filled while the job's scratch on
+// is a 16 GB /tmp held in memory, which stage1/cohere/markdown_blocks' oracle builds filled while the job's scratch on
 // the data disk sat empty (J-3y63xbt, J-ramwydp; #7k79mkn). Where the runner names none, `GOTMPDIR` stays the caller's
 // (unset here) and go works under `TMPDIR` as before. The test sources the script in a temporary tree holding a module
 // of one empty main, runs a real `go build -work` there with `GOTOOLCHAIN=local` and nothing to fetch, and reads the

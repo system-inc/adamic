@@ -49,7 +49,10 @@ func TestTscAgreementKeyIsItsCorpusAndRecipe(test *testing.T) {
 		}
 	}
 	corpus := "stage3/drivers/tsc/corpus/case.ts"
-	files := append([]string{corpus, "stage1/cohere/tsprinter/testdata/notyet.json"}, oracles.TscAgreementRecipe...)
+	files := append(
+		[]string{corpus, "stage1/cohere/typescript_printer/testdata/notyet.json"},
+		oracles.TscAgreementRecipe...,
+	)
 	for _, name := range files {
 		write(name, name)
 	}

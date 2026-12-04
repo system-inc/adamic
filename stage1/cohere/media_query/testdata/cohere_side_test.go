@@ -116,7 +116,7 @@ var adamicPieces = append(append([]string{
 func TestAdamicPortCases(t *testing.T) {
 	path := os.Getenv("ADAMIC_PORT_REQUEST")
 	if path == "" {
-		t.Skip("run by stage1/cohere/mediaquery/mediaquery_test.go in the adamic repository")
+		t.Skip("run by stage1/cohere/media_query/mediaquery_test.go in the adamic repository")
 	}
 	contents, err := os.ReadFile(path)
 	if err != nil {

@@ -1,7 +1,7 @@
-// Package oracles owns tsprinter's compiler-free oracle products and the helpers both test binaries share: the
+// Package oracles owns typescript_printer's compiler-free oracle products and the helpers both test binaries share: the
 // Go oracle builds, the pinned corpus, the Go-oracle output corpora, the npm Prettier shards, the TSC
-// manifest and the mutant Go-oracle corpora (#2ba0c20). Relative paths resolve from stage1/cohere/tsprinter: the parent
-// tests run there, and this package's TestMain changes its working directory to that parent directory.
+// manifest and the mutant Go-oracle corpora (#2ba0c20). Relative paths resolve from stage1/cohere/typescript_printer:
+// the parent tests run there, and this package's TestMain changes its working directory to that parent directory.
 package oracles
 
 import (
@@ -34,15 +34,17 @@ var repositoryCorpusRoots = []string{
 // repositoryCorpusCommit pins the repository's half of the printer corpus: every .ts file under repositoryCorpusRoots
 // as it was at this commit on main, read from the checkout's objects, never from the working tree. The printers'
 // agreement needs a large TypeScript corpus, not a current one, so a .ts edit anywhere in the repository moves no
-// tsprinter product; walked live, one edit to lint's main.ts moved all 162 (#wy8gcke, Planner on #rybwgtz). The corpus
-// moves only when this pin does. The checkout that builds the corpus product must hold the commit, as json's does.
+// typescript_printer product; walked live, one edit to lint's main.ts moved all 162 (#wy8gcke, Planner on #rybwgtz).
+// The corpus moves only when this pin does. The checkout that builds the corpus product must hold the commit, as json's
+// does.
 const RepositoryCorpusCommit = "6f7d5d0ba4a7ccafb6ed69fd531d169f9effe443"
 
 const Repository = "../../.."
 
 // oracleProducer is whether this process may settle the oracle products: only this package's test binary, which links
 // no compiler, calls EnableProductProduction. An untraced run (a developer's) still builds them where it is; a traced
-// tsprinter process finds the oracles binary's settlement instead of settling one under its own compiler-linked recipe.
+// typescript_printer process finds the oracles binary's settlement instead of settling one under its own
+// compiler-linked recipe.
 var oracleProducer bool
 
 // EnableProductProduction grants this process ownership of the oracle products. Only the oracles test binary calls
@@ -57,9 +59,9 @@ func TsPrinterPinnedCorpusInputs(pin string) build_cache.Inputs {
 	return build_cache.Inputs{
 		Name: "tsprinter pinned corpus",
 		Files: []string{
-			"stage1/cohere/tsprinter/oracles/oracles.go",
-			"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
-			"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+			"stage1/cohere/typescript_printer/oracles/oracles.go",
+			"stage1/cohere/typescript_printer/oracles/expression_gate_units.go",
+			"stage1/cohere/typescript_printer/oracles/statement_gate_shards.go",
 		},
 		Flags: []string{"repository TypeScript at " + pin, "roots " + strings.Join(repositoryCorpusRoots, " ")},
 	}
@@ -178,7 +180,7 @@ func TrackedRootFiles(test *testing.T, checkout, root string) ([]string, error) 
 	// (statementCorpusBuild by an input= flag with its sha256, tsPrinterOracleProduct as Files, tscAgreementPrepare by
 	// its declared corpus directory), so a .ts added or changed moves those keys. Walked under the trace, the listing
 	// put every directory under bench, bridge, cmd, internal and stage1 into their read sets, and any file added there,
-	// a css gap's or a Go file's, moved tsprinter's keys and every product downstream of them (#0rx19ha).
+	// a css gap's or a Go file's, moved typescript_printer's keys and every product downstream of them (#0rx19ha).
 	var paths []string
 	var pathsError error
 	build_cache.Keying(func() { paths, pathsError = tracked.PathsUnder(checkout, root) })
@@ -241,9 +243,9 @@ func DocumentCorpus(test *testing.T) (string, string, string) {
 		return oracleProduct(test, build_cache.Inputs{
 			Name: "tsprinter-documents-oracle-output-v1",
 			Files: []string{
-				"stage1/cohere/tsprinter/oracles/oracles.go",
-				"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
-				"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+				"stage1/cohere/typescript_printer/oracles/oracles.go",
+				"stage1/cohere/typescript_printer/oracles/expression_gate_units.go",
+				"stage1/cohere/typescript_printer/oracles/statement_gate_shards.go",
 			},
 			Flags:     []string{"Go oracle sha256=" + statementFileHash(test, oracle)},
 			Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
@@ -428,9 +430,9 @@ func tsPrinterOracleProduct(caller *testing.T, root string, files []string, gaps
 	inputs := append([]string{
 		oracle,
 		gaps,
-		root + "/stage1/cohere/tsprinter/oracles/oracles.go",
-		root + "/stage1/cohere/tsprinter/oracles/expression_gate_units.go",
-		root + "/stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+		root + "/stage1/cohere/typescript_printer/oracles/oracles.go",
+		root + "/stage1/cohere/typescript_printer/oracles/expression_gate_units.go",
+		root + "/stage1/cohere/typescript_printer/oracles/statement_gate_shards.go",
 	}, files...)
 	product := oracleExpressionBuild(caller, PrinterBuildInputs{
 		Name:      "TS " + family + " oracle outputs",
@@ -1268,7 +1270,7 @@ func mutantOracleRequest(test *testing.T, change Mutation) ([]string, []build_ca
 		if name == "statements" && change.Entry != "statementsMain.ts" {
 			continue
 		}
-		side := "stage1/cohere/tsprinter/testdata/" + name + "_side_test.go"
+		side := "stage1/cohere/typescript_printer/testdata/" + name + "_side_test.go"
 		replace[root+"/cohere/internal/format/javascript/adamic_"+name+"_test.go"] = filepath.Join(root, side)
 		filters = append(filters, build_cache.Mutation{File: side, Before: mutantOracleAnchor, After: "allowed := " +
 			allowed +
@@ -1365,7 +1367,7 @@ func MutantOracleCorpusInputs(root string, index int, oracle string) PrinterBuil
 		"oracles/statement_gate_shards.go",
 		"testdata/notyet.json",
 	} {
-		inputs = append(inputs, root+"/stage1/cohere/tsprinter/"+file)
+		inputs = append(inputs, root+"/stage1/cohere/typescript_printer/"+file)
 	}
 	return PrinterBuildInputs{
 		Name:  fmt.Sprintf("TS printer mutant %03d Go oracle corpus", index),
@@ -1476,7 +1478,7 @@ func PrinterGateGoOracle(test *testing.T) string {
 			replace[root+
 				"/cohere/internal/format/javascript/adamic_"+
 				family+
-				"_test.go"] = root + "/stage1/cohere/tsprinter/testdata/" + family + "_side_test.go"
+				"_test.go"] = root + "/stage1/cohere/typescript_printer/testdata/" + family + "_side_test.go"
 		}
 		overlay, encodeError := json.Marshal(map[string]any{"Replace": replace})
 		if encodeError != nil {
@@ -1690,9 +1692,9 @@ type TscAgreementData struct{ Families []tscAgreementFamily }
 // its output is captured, all in this package since #2ba0c20. printerGateOnce is only a per-process memo, and the
 // oracle it builds is keyed by its bytes.
 var TscAgreementRecipe = []string{
-	"stage1/cohere/tsprinter/oracles/oracles.go",
-	"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
-	"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+	"stage1/cohere/typescript_printer/oracles/oracles.go",
+	"stage1/cohere/typescript_printer/oracles/expression_gate_units.go",
+	"stage1/cohere/typescript_printer/oracles/statement_gate_shards.go",
 }
 
 // tscAgreementInputs are what the corpus product's build reads: the TSC corpus, the gaps file, the Go oracle that
@@ -1716,7 +1718,7 @@ func TscAgreementKeyInputs(oracle string) build_cache.Inputs {
 	return build_cache.Inputs{
 		Name: "TSC agreement corpus v3",
 		Files: append(
-			[]string{"stage3/drivers/tsc/corpus", "stage1/cohere/tsprinter/testdata/notyet.json"},
+			[]string{"stage3/drivers/tsc/corpus", "stage1/cohere/typescript_printer/testdata/notyet.json"},
 			TscAgreementRecipe...,
 		),
 		Flags:     []string{fmt.Sprint(TscCorpusAgreementShards), "oracle " + oracle},
@@ -1834,7 +1836,7 @@ func tscOracle(test *testing.T, root string) string {
 }
 
 // oracleInputs is an oracle product's key: its name with ' oracle-owner-v1', as css's are (#dkzphq7), so recordUnion
-// never keeps a read set a compiler-linked tsprinter recipe settled under the old name.
+// never keeps a read set a compiler-linked typescript_printer recipe settled under the old name.
 func oracleInputs(inputs build_cache.Inputs) build_cache.Inputs {
 	inputs.Name += " oracle-owner-v1"
 	return inputs
@@ -1845,7 +1847,7 @@ func oracleBuild(name string, build func(directory string) error) func(directory
 	return func(directory string) error {
 		if build_cache.Tracing() && !oracleProducer {
 			return fmt.Errorf(
-				"oracle %s is missing: stage1/cohere/tsprinter/oracles' TestProduct_ units build it first",
+				"oracle %s is missing: stage1/cohere/typescript_printer/oracles' TestProduct_ units build it first",
 				name,
 			)
 		}
@@ -1854,7 +1856,7 @@ func oracleBuild(name string, build func(directory string) error) func(directory
 }
 
 // errorOracleElsewhere is the build a process that may not build an oracle product hands build_cache.Get.
-var errorOracleElsewhere = errors.New("built by stage1/cohere/tsprinter/oracles")
+var errorOracleElsewhere = errors.New("built by stage1/cohere/typescript_printer/oracles")
 
 // oracleFound is the oracle product inputs keys, found, when this process may not build it: under a trace, in a process
 // that isn't the oracles binary (producer), it's looked for and never built, so a missing one fails at once, naming its
@@ -1867,7 +1869,7 @@ func oracleFound(inputs build_cache.Inputs, producer, tracing bool) (string, boo
 	directory, getError := build_cache.Get(inputs, func(string) error { return errorOracleElsewhere })
 	if getError != nil {
 		return "", false, fmt.Errorf(
-			"oracle %s is stage1/cohere/tsprinter/oracles' to build, and it isn't here: its TestProduct_ units build it first. %w",
+			"oracle %s is stage1/cohere/typescript_printer/oracles' to build, and it isn't here: its TestProduct_ units build it first. %w",
 			inputs.Name,
 			getError,
 		)
@@ -1883,8 +1885,8 @@ func oracleProduct(test *testing.T, inputs build_cache.Inputs, build func(direct
 }
 
 // goTestOracle is cohere's go test -c of pkg, mutated when mutations are given: built by owner, an oracles
-// TestProduct_, and found by its key in a traced tsprinter process through build_cache.BuiltElsewhere, which never
-// builds. Its name is build_cache's own, so it carries no oracle-owner-v1.
+// TestProduct_, and found by its key in a traced typescript_printer process through build_cache.BuiltElsewhere, which
+// never builds. Its name is build_cache's own, so it carries no oracle-owner-v1.
 func goTestOracle(
 	test *testing.T,
 	owner, output, packagePath string,
@@ -1898,8 +1900,8 @@ func goTestOracle(
 			test.Fatal(goTestInputsError)
 		}
 		return filepath.Join(build_cache.BuiltElsewhere(test, "the Go oracle "+
-			packagePath, inputs, "stage1/cohere/tsprinter/oracles "+owner, func(string) error {
-			return errors.New("built by stage1/cohere/tsprinter/oracles")
+			packagePath, inputs, "stage1/cohere/typescript_printer/oracles "+owner, func(string) error {
+			return errors.New("built by stage1/cohere/typescript_printer/oracles")
 		}), output)
 	}
 	if len(mutations) > 0 {

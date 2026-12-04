@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// RangeTable is a generated TypeScript table under stage1/cohere/markdownblocks that RangeEdges reads ranges from:
+// RangeTable is a generated TypeScript table under stage1/cohere/markdown_blocks that RangeEdges reads ranges from:
 // File, and Array, the one array of it read, or every array of it when Array is empty.
 type RangeTable struct{ File, Array string }
 
@@ -26,7 +26,7 @@ func RangeEdges(test *testing.T, root string, ranges [][2]rune, tables []RangeTa
 	test.Helper()
 	ranges = append([][2]rune{}, ranges...)
 	for _, table := range tables {
-		source, readError := os.ReadFile(filepath.Join(root, "stage1/cohere/markdownblocks", table.File))
+		source, readError := os.ReadFile(filepath.Join(root, "stage1/cohere/markdown_blocks", table.File))
 		if readError != nil {
 			test.Fatal(readError)
 		}

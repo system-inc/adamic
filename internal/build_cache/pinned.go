@@ -88,10 +88,11 @@ type PinnedFile struct {
 }
 
 // PinnedFiles reads every blob of pin's tree whose path keep accepts, sorted by path, from root's own objects through
-// PinnedGit: a corpus that moves only when its pin does, never with the working tree (json's, #jwn3n9q; tsprinter's,
-// #wy8gcke). inputs must name pin in a flag, so the product built from these bytes keys by it. The corpus never
-// fetches: a commit the checkout lacks, or a blob a blobless clone never wrote, is the checkout's to carry, and the
-// error names it. corpus names the files in errors ("JSON" says "repository JSON pin ... its 10 JSON files").
+// PinnedGit: a corpus that moves only when its pin does, never with the working tree (json's, #jwn3n9q;
+// typescript_printer's, #wy8gcke). inputs must name pin in a flag, so the product built from these bytes keys by it.
+// The corpus never fetches: a commit the checkout lacks, or a blob a blobless clone never wrote, is the checkout's to
+// carry, and the error names it. corpus names the files in errors ("JSON" says "repository JSON pin ... its 10 JSON
+// files").
 func PinnedFiles(root string, inputs Inputs, pin, corpus string, keep func(path string) bool) ([]PinnedFile, error) {
 	if !commitPattern.MatchString(pin) {
 		return nil, fmt.Errorf("repository %s: invalid commit pin %q", corpus, pin)

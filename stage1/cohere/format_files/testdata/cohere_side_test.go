@@ -319,7 +319,7 @@ func adamicGenerated(t *testing.T, random *rand.Rand, root string) []string {
 func TestAdamicPortCases(t *testing.T) {
 	requestPath := os.Getenv("ADAMIC_PORT_REQUEST")
 	if requestPath == "" {
-		t.Skip("run by stage1/cohere/formatfiles/formatfiles_test.go in the adamic repository")
+		t.Skip("run by stage1/cohere/format_files/formatfiles_test.go in the adamic repository")
 	}
 	contents, err := os.ReadFile(requestPath)
 	if err != nil {

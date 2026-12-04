@@ -12,7 +12,7 @@ var slices = []slice{
 		Note:     "Matcher and glob implementation; recorded native/Node/Go corpus, UTF-8 scope.",
 	},
 	{
-		Directory: "mediaquery", Required: []string{"main.ts", "mediaquery_test.go"},
+		Directory: "media_query", Required: []string{"main.ts", "mediaquery_test.go"},
 		Coverage: files("internal/format/css/mediaquery", "index.go", "nodes.go", "parsers.go", "whitespace.go"),
 		Note:     "Media-query parser; recorded canonical tree parity, not full CSS formatting.",
 	},
@@ -57,7 +57,7 @@ var slices = []slice{
 		Note: "Default lossless selector parsing; parser/options and rendering boundary not credited as complete files.",
 	},
 	{
-		Directory: "formatfiles", Required: []string{"main.ts", "formatfiles_test.go"},
+		Directory: "format_files", Required: []string{"main.ts", "formatfiles_test.go"},
 		Coverage: []coverage{{"internal/format/formatfiles/enumerate.go", []string{
 			"repositoryBoundaryBetween",
 			"NestedRepositoriesBelow",
@@ -69,7 +69,7 @@ var slices = []slice{
 		Note: "Repository-boundary helpers credited; Enumerate requires supplied settings and excludes configured glob cases.",
 	},
 	{
-		Directory: "cssstrings",
+		Directory: "css_strings",
 		Required:  []string{"strings.ts", "port_test.go"},
 		Coverage: []coverage{{
 			"internal/format/css/print_misc.go",
@@ -79,7 +79,7 @@ var slices = []slice{
 		Note:    "CSS quote sub-printer only; shared source lines are unioned with the numeric slice.",
 	},
 	{
-		Directory: "cssnumbers",
+		Directory: "css_numbers",
 		Required:  []string{"numbers.ts", "port_test.go"},
 		Coverage: append(
 			files("internal/format/css", "css_units.go"),
@@ -125,7 +125,7 @@ var slices = []slice{
 		Note:    "Thirty implemented syntax rules, including one with partial recovery coverage; whole-file credit remains the five reviewed baseline rules. General configuration/fix integration excluded.",
 	},
 	{
-		Directory: "typeaware", Required: []string{
+		Directory: "type_aware", Required: []string{
 			"main.ts",
 			"suite.ts",
 			"volume_suite.ts",
@@ -187,7 +187,7 @@ var slices = []slice{
 		Note:     "CSS/SCSS printer native parity with documented entry-point boundaries; remaining utilities/wrappers conservatively excluded.",
 	},
 	{
-		Directory: "markdowninline", Required: []string{"inline.ts", "port_test.go"},
+		Directory: "markdown_inline", Required: []string{"inline.ts", "port_test.go"},
 		Coverage: []coverage{{
 			"internal/format/markdown/word.go",
 			[]string{
@@ -205,14 +205,14 @@ var slices = []slice{
 		Note: "Inline leaf primitives; AstPath/context supplied by fixtures, no Markdown-file formatter.",
 	},
 	{
-		Directory: "markdownblocks",
+		Directory: "markdown_blocks",
 		Required:  []string{"preprocess.ts"},
 		Coverage:  []coverage{{"internal/format/markdown/micromark/parse.go", []string{"preprocess"}}},
 		Partial:   []string{"internal/format/markdown/micromark"},
 		Note:      "Source preprocessing only; complete tokenizer/parser remains unfinished.",
 	},
 	{
-		Directory: "markdownblocks",
+		Directory: "markdown_blocks",
 		Required:  []string{"frontmatter.ts"},
 		Coverage: []coverage{
 			{"internal/format/markdown/mdast/parse_markdown.go", []string{"ParseFrontMatter", "getFrontMatter"}},
@@ -221,7 +221,7 @@ var slices = []slice{
 		Note:    "Front-matter parser stage; no native complete mdast construction.",
 	},
 	{
-		Directory: "markdownblocks",
+		Directory: "markdown_blocks",
 		Required:  []string{"lists.ts", "quotes.ts", "tables.ts", "codeblocks.ts", "htmlblocks.ts"},
 		Coverage:  files("internal/format/markdown", "list.go"),
 		Packages:  []string{"internal/format/markdown", "internal/format/doc"},

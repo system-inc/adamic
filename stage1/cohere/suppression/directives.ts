@@ -11,7 +11,7 @@
  *     ScopeReadInterface or undefined, and splitReason's two a DirectiveReasonInterface.
  *   - Recognize's (scopeWord, honored) is the scope word, or '' where the comment isn't one. It would
  *     be undefined, but stage 0 writes `return undefined` from a function returning string | undefined
- *     as C that clang refuses (mediaquery's `GAPS.md`, gap 2). For the same reason, and gap 2 here for an
+ *     as C that clang refuses (media_query's `GAPS.md`, gap 2). For the same reason, and gap 2 here for an
  *     array, splitDirective returns a DirectiveRestInterface and ParseEnable an EnableInterface,
  *     objects, which may be undefined, where the natural results are a string and a list.
  *   - Go's Scope is an int enum; here it is the union of its names.

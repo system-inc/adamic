@@ -195,7 +195,7 @@ var mutants = []mutant{
 func portDirectory(test *testing.T, applied *mutant) string {
 	test.Helper()
 	directory := test.TempDir()
-	port := filepath.Join(directory, "formatfiles")
+	port := filepath.Join(directory, "format_files")
 	gitignore := filepath.Join(directory, "gitignore")
 	for _, made := range []string{port, gitignore} {
 		if createDirectoryError := os.Mkdir(made, 0o755); createDirectoryError != nil {

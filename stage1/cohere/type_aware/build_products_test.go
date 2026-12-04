@@ -34,7 +34,7 @@ func typeAwareOverlayOracle(
 	virtual := filepath.Join(harness.repository, "cohere", virtualName)
 	data, encodeError := json.Marshal(map[string]any{
 		"Replace": map[string]string{
-			virtual: filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata", source),
+			virtual: filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata", source),
 		},
 	})
 	if encodeError != nil {
@@ -73,7 +73,7 @@ func typeAwareNativeProduct(harness *harness, name, entry string, sanitize bool)
 	return harness.build(
 		"",
 		name,
-		filepath.Join(harness.repository, "stage1/cohere/typeaware", entry),
+		filepath.Join(harness.repository, "stage1/cohere/type_aware", entry),
 		harness.archive(sanitize),
 		sanitize,
 	)
@@ -103,7 +103,7 @@ func TestProduct_CheckerAsan(test *testing.T) {
 func TestProduct_SixLowered(test *testing.T) {
 	test.Parallel()
 	harness := typeAwareProductHarness(test)
-	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts"), "suite")
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/sharded_suite.ts"), "suite")
 }
 func TestProduct_Suite(test *testing.T) {
 	test.Parallel()
@@ -121,7 +121,7 @@ func TestProduct_SixFactsLengthNative(test *testing.T) {
 	harness := typeAwareProductHarness(test)
 	harness.mutantNative(
 		"facts-length",
-		filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts"),
+		filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/sharded_suite.ts"),
 		checkerMutantArchive(test, "facts-length"),
 		true,
 	)
@@ -134,7 +134,7 @@ func TestProduct_SixDeclarationSourceNative(test *testing.T) {
 	harness := typeAwareProductHarness(test)
 	harness.mutantNative(
 		"declaration-source-suite",
-		filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts"),
+		filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/sharded_suite.ts"),
 		checkerMutantArchive(test, "declaration-source"),
 		false,
 	)
@@ -151,7 +151,7 @@ func TestProduct_TypeawareStaleNative(test *testing.T) {
 	harness := typeAwareProductHarness(test)
 	harness.mutantNative(
 		"stale-native",
-		filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/released.ts"),
+		filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/released.ts"),
 		checkerMutantArchive(test, "retained-handle"),
 		false,
 	)
@@ -173,7 +173,7 @@ func typeAwareFrameMutantProduct(test *testing.T, name string) {
 	harness := typeAwareProductHarness(test)
 	harness.mutantNative(
 		name+"-native",
-		filepath.Join(harness.repository, "stage1/cohere/typeaware/main.ts"),
+		filepath.Join(harness.repository, "stage1/cohere/type_aware/main.ts"),
 		checkerMutantArchive(test, name),
 		false,
 	)
@@ -195,7 +195,7 @@ func TestProduct_SixOracle(test *testing.T) {
 func TestProduct_TypeawareLowered(test *testing.T) {
 	test.Parallel()
 	harness := typeAwareProductHarness(test)
-	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/main.ts"), "native")
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/type_aware/main.ts"), "native")
 }
 func TestProduct_TypeawareNative(test *testing.T) {
 	test.Parallel()
@@ -212,7 +212,7 @@ func TestProduct_TypeawareOracle(test *testing.T) {
 func TestProduct_FactsCostLowered(test *testing.T) {
 	test.Parallel()
 	harness := typeAwareProductHarness(test)
-	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/fact_cost.ts"), "facts-cost")
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/fact_cost.ts"), "facts-cost")
 }
 func TestProduct_FactsCostNative(test *testing.T) {
 	test.Parallel()
@@ -225,7 +225,7 @@ func TestProduct_FactsCostGo(test *testing.T) {
 func TestProduct_QueryCostLowered(test *testing.T) {
 	test.Parallel()
 	harness := typeAwareProductHarness(test)
-	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/query_cost.ts"), "query-cost")
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/query_cost.ts"), "query-cost")
 }
 func TestProduct_QueryCostNative(test *testing.T) {
 	test.Parallel()
@@ -237,7 +237,7 @@ func TestProduct_QueryCostNative(test *testing.T) {
 func TestProduct_ReleasedLowered(test *testing.T) {
 	test.Parallel()
 	harness := typeAwareProductHarness(test)
-	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/released.ts"), "released")
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/released.ts"), "released")
 }
 func TestProduct_ReleasedNative(test *testing.T) {
 	test.Parallel()
@@ -246,7 +246,7 @@ func TestProduct_ReleasedNative(test *testing.T) {
 func TestProduct_VolumeLowered(test *testing.T) {
 	test.Parallel()
 	harness := typeAwareProductHarness(test)
-	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/volume_suite.ts"), "volume")
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/type_aware/volume_suite.ts"), "volume")
 }
 func TestProduct_VolumeNative(test *testing.T) {
 	test.Parallel()
@@ -332,7 +332,7 @@ func typeAwareInspectMutantProduct(test *testing.T, name string) {
 	harness := typeAwareProductHarness(test)
 	harness.mutantNative(
 		"inspect-"+name,
-		filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/fact_cost.ts"),
+		filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/fact_cost.ts"),
 		checkerMutantArchive(test, name),
 		false,
 	)
@@ -342,7 +342,7 @@ func TestProduct_SixRetainedHandleNative(test *testing.T) {
 	harness := typeAwareProductHarness(test)
 	harness.mutantNative(
 		"retained-handle",
-		filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/released_inspect.ts"),
+		filepath.Join(harness.repository, "stage1/cohere/type_aware/testdata/released_inspect.ts"),
 		checkerMutantArchive(test, "retained-handle"),
 		false,
 	)

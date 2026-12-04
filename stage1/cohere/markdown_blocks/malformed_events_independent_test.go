@@ -27,7 +27,7 @@ import (
 const testMdastMalformedEventsShards = 3
 
 // malformedEventsForkAnswers holds the messages cohere's Prettier fork's mdast compiler refused each malformed event
-// list with, relative to stage1/cohere/markdownblocks, beside the other recordings in oracles/testdata. With
+// list with, relative to stage1/cohere/markdown_blocks, beside the other recordings in oracles/testdata. With
 // ADAMIC_RECORD_FORK set to a directory, TestMdastMalformedEventsUnion asks the fork in ADAMIC_FORK_BUNDLES instead and
 // records its answers into the directory's malformed_events, to be committed here.
 const malformedEventsForkAnswers = "oracles/testdata/forkanswers/malformed_events"

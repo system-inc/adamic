@@ -44,7 +44,7 @@ func statementLeaks(test *testing.T, sanitized, release string, arguments ...str
 func statementProofKeys(count int) []string {
 	keys := make([]string, count)
 	for index := range keys {
-		keys[index] = fmt.Sprintf("stage1/cohere/tsprinter/statements_shards_test.go:proof:%d", index)
+		keys[index] = fmt.Sprintf("stage1/cohere/typescript_printer/statements_shards_test.go:proof:%d", index)
 	}
 	return keys
 }

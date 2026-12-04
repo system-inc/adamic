@@ -170,7 +170,7 @@ func inlineLoweredInputs(index int) build_cache.Inputs {
 		"inline_products_shards_test.go",
 		"inline_build_products_test.go",
 	} {
-		in.Files = append(in.Files, "stage1/cohere/markdowninline/"+file)
+		in.Files = append(in.Files, "stage1/cohere/markdown_inline/"+file)
 	}
 	in.Flags = append(in.Flags, build_cache.Tool(
 		"go",
@@ -211,8 +211,8 @@ func inlineNativeInputs(test *testing.T, name, source string, sanitize bool) bui
 		Name: name,
 		Files: append(
 			compiler_inputs.Lowering(),
-			"stage1/cohere/markdowninline/inline_products_shards_test.go",
-			"stage1/cohere/markdowninline/inline_mutation_test.go",
+			"stage1/cohere/markdown_inline/inline_products_shards_test.go",
+			"stage1/cohere/markdown_inline/inline_mutation_test.go",
 		),
 		Flags:     native_runtime.Flags(native_runtime.Options{Sanitize: sanitize}),
 		Toolchain: []string{build_cache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
@@ -234,9 +234,9 @@ func inlineNodeInputs(test *testing.T, name, source string) build_cache.Inputs {
 	in := build_cache.Inputs{
 		Name: name,
 		Files: []string{
-			"stage1/cohere/markdowninline/testdata/build_node.mjs",
-			"stage1/cohere/markdowninline/inline_products_shards_test.go",
-			"stage1/cohere/markdowninline/inline_mutation_test.go",
+			"stage1/cohere/markdown_inline/testdata/build_node.mjs",
+			"stage1/cohere/markdown_inline/inline_products_shards_test.go",
+			"stage1/cohere/markdown_inline/inline_mutation_test.go",
 		},
 		Flags:     []string{"--disable-warning=ExperimentalWarning", "stripTypeScriptTypes mode=transform"},
 		Toolchain: []string{build_cache.Tool("node", "--version")},

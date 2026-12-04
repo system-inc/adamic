@@ -523,17 +523,17 @@ func tableLayoutChecks(
 			test.Fatal(createDirectoryError)
 		}
 		if createDirectoryError := os.Mkdir(
-			filepath.Join(scratch, "markdowninline"),
+			filepath.Join(scratch, "markdown_inline"),
 			0o755,
 		); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
 		for _, name := range []string{"inline.ts", "classes.ts"} {
-			content, readError := os.ReadFile(filepath.Join("../markdowninline", name))
+			content, readError := os.ReadFile(filepath.Join("../markdown_inline", name))
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			write(test, filepath.Join(scratch, "markdowninline", name), content)
+			write(test, filepath.Join(scratch, "markdown_inline", name), content)
 		}
 		for _, name := range []string{
 			"document.ts",
@@ -565,7 +565,7 @@ func tableLayoutChecks(
 			}
 			if name == "leaves.ts" {
 				content = []byte(
-					strings.Replace(string(content), "../markdowninline/inline.ts", "./markdowninline/inline.ts", 1),
+					strings.Replace(string(content), "../markdown_inline/inline.ts", "./markdown_inline/inline.ts", 1),
 				)
 			}
 			if name == mutantFile {
@@ -581,7 +581,7 @@ func tableLayoutChecks(
 			test.Fatal(readError)
 		}
 		content = []byte(
-			strings.Replace(string(content), "../../markdowninline/inline.ts", "../markdowninline/inline.ts", 1),
+			strings.Replace(string(content), "../../markdown_inline/inline.ts", "../markdown_inline/inline.ts", 1),
 		)
 		mutantMain := filepath.Join(scratch, "testdata/list_probe.ts")
 		write(test, mutantMain, content)
@@ -663,13 +663,16 @@ func tableLayoutChecks(
 func tableLayoutBuildFiles(test *testing.T) []string {
 	test.Helper()
 	files := []string{"internal", "cohere", "go.mod", "go.work"}
-	for _, pattern := range []string{"*.ts", "testdata/*.ts", "../markdowninline/*.ts"} {
+	for _, pattern := range []string{"*.ts", "testdata/*.ts", "../markdown_inline/*.ts"} {
 		matches, globError := filepath.Glob(pattern)
 		if globError != nil {
 			test.Fatal(globError)
 		}
 		for _, path := range matches {
-			files = append(files, filepath.ToSlash(filepath.Clean(filepath.Join("stage1/cohere/markdownblocks", path))))
+			files = append(
+				files,
+				filepath.ToSlash(filepath.Clean(filepath.Join("stage1/cohere/markdown_blocks", path))),
+			)
 		}
 	}
 	return files

@@ -34,7 +34,7 @@ func prepareWholeDocumentPreflight(test *testing.T, budget *preflightBudget) *pr
 }
 
 // preflightForkAnswers holds what cohere's Prettier fork answered, through testdata/library.mjs, for every document of
-// the audit corpus in both embedding modes, a group for each mode, relative to stage1/cohere/markdownblocks, where the
+// the audit corpus in both embedding modes, a group for each mode, relative to stage1/cohere/markdown_blocks, where the
 // test binary runs. With ADAMIC_RECORD_FORK set to a directory, TestWholeDocumentOraclePreflightUnion asks the fork in
 // ADAMIC_FORK_BUNDLES instead and records its answers into the directory's preflight, to be committed here. The census
 // reads documents the fork never answered, so under it every live document fails as unrecorded.
@@ -333,8 +333,8 @@ func preflightRequiredGaps() map[string]bool {
 			"error.todo-round2_severity_diff.expect.md": false,
 		"cohere/internal/typescript_language/rules/react/conformance/testdata/fixtures/" +
 			"error.todo-update-expression-context-variable-via-type-annotation.expect.md": false,
-		"stage1/cohere/markdownblocks/gaps/embedded_flow.md": false,
-		"generated/embedded_flow.md":                         false,
+		"stage1/cohere/markdown_blocks/gaps/embedded_flow.md": false,
+		"generated/embedded_flow.md":                          false,
 	}
 
 	if !census() {

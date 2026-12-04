@@ -90,7 +90,7 @@ func TestCssProfileArtifacts(test *testing.T) {
 		test.Fatal(createDirectoryError)
 	}
 	parent := filepath.Dir(copied)
-	for _, slice := range []string{"css", "selector", "values", "mediaquery", "cssstrings", "cssnumbers"} {
+	for _, slice := range []string{"css", "selector", "values", "media_query", "css_strings", "css_numbers"} {
 		entries, readDirectoryError := os.ReadDir(filepath.Join(parent, slice))
 		if readDirectoryError != nil {
 			test.Fatal(readDirectoryError)

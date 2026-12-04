@@ -48,7 +48,7 @@ For the first type-aware rule, `tsgoTypeParts(program, file, byteStart,
 byteEnd, nodeKind)` selects an exact node by its trivia-inclusive byte span and
 kind name, including identifier tokens. It returns the constrained type's union
 parts as flags and TypeToString frames, documented in `tsgo.h`. Adamic decides
-the rule predicate. See [the type-aware lint driver](../../stage1/cohere/typeaware/README.md).
+the rule predicate. See [the type-aware lint driver](../../stage1/cohere/type_aware/README.md).
 
 ## C contract
 
@@ -145,7 +145,7 @@ cohere's complete lint engine are not covered by this unit.
 
 The additive `tsgo_inspect` API exposes only the checker questions needed by the
 next five native rules. See [facts.md](facts.md) for framing, identities and
-ownership, and [the six-rule report](../../stage1/cohere/typeaware/SIX_RULE_REPORT.md)
+ownership, and [the six-rule report](../../stage1/cohere/type_aware/SIX_RULE_REPORT.md)
 for complete finding agreement and separate load/query/run measurements.
 `run_ns` now measures wall time between successful create and the start of release;
 existing `query_ns` continues to measure accumulated native adapter intervals.

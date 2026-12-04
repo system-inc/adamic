@@ -1,5 +1,5 @@
-// Package oracles owns markdownblocks' compiler-free Go reference products.
-// Paths resolve from stage1/cohere/markdownblocks in both test binaries.
+// Package oracles owns markdown_blocks' compiler-free Go reference products.
+// Paths resolve from stage1/cohere/markdown_blocks in both test binaries.
 package oracles
 
 import (
@@ -33,18 +33,19 @@ func EnableProductProduction() { oracleProducer = true }
 // oracleProduct builds an oracle in the owner test binary and finds it everywhere else, naming the owner package as
 // build_cache.BuiltElsewhere does in every other oracles package, so ahra loom check's products step, which settles the
 // owner packages a "<directory> owners" literal names, settles these too. With the gate inside the recipe instead, the
-// check settled no markdownblocks/oracles owner and every check reaching markdownblocks went red (Operations, Oct 28).
+// check settled no markdown_blocks/oracles owner and every check reaching markdown_blocks went red (Operations, Oct
+// 28).
 func oracleProduct(test *testing.T, inputs build_cache.Inputs, build func(string) error) string {
 	test.Helper()
 	inputs.Name += " oracle-owner-v1"
 	if oracleProducer {
 		return build_cache.Product(test, inputs, build)
 	}
-	return build_cache.BuiltElsewhere(test, inputs.Name, inputs, "stage1/cohere/markdownblocks/oracles owners", func(
+	return build_cache.BuiltElsewhere(test, inputs.Name, inputs, "stage1/cohere/markdown_blocks/oracles owners", func(
 		string,
 	) error {
 		return fmt.Errorf(
-			"oracle %s is missing: settle the stage1/cohere/markdownblocks/oracles owners first",
+			"oracle %s is missing: settle the stage1/cohere/markdown_blocks/oracles owners first",
 			inputs.Name,
 		)
 	})
@@ -64,8 +65,8 @@ func LeafCompositionGoProduct(test *testing.T, root, name, driverName string) st
 	}
 	main := filepath.Join(cohere, "cmd", name, "main.go")
 	inputs := build_cache.Inputs{Name: "markdown-leaf-go-" + name, Files: []string{
-		"stage1/cohere/markdownblocks/testdata/" + driverName,
-		"stage1/cohere/markdownblocks/testdata/list_bridge.go",
+		"stage1/cohere/markdown_blocks/testdata/" + driverName,
+		"stage1/cohere/markdown_blocks/testdata/list_bridge.go",
 		"cohere/internal", "cohere/libraries/typescript_go/tsc", "cohere/libraries/typescript_shim",
 		"cohere/go.mod", "cohere/go.sum", "cohere/go.work", "cohere/go.work.sum", "go.mod", "go.work",
 	}, Flags: []string{
@@ -141,9 +142,9 @@ func QuoteLayoutGoProducts(test *testing.T, root, target string) LayoutGoProduct
 				"cohere",
 				"go.mod",
 				"go.work",
-				"stage1/cohere/markdownblocks/testdata/list_go.go",
-				"stage1/cohere/markdownblocks/testdata/list_bridge.go",
-				"stage1/cohere/markdownblocks/testdata/document_go.go",
+				"stage1/cohere/markdown_blocks/testdata/list_go.go",
+				"stage1/cohere/markdown_blocks/testdata/list_bridge.go",
+				"stage1/cohere/markdown_blocks/testdata/document_go.go",
 			},
 			Flags: []string{
 				"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
@@ -228,10 +229,10 @@ func StructureLayoutGoProducts(test *testing.T, root, target string) LayoutGoPro
 			"cohere/modules/static_single_assignment",
 			"go.mod",
 			"go.work",
-			"stage1/cohere/markdownblocks/testdata/" + item.driver,
+			"stage1/cohere/markdown_blocks/testdata/" + item.driver,
 		}
 		if item.bridge {
-			goFiles = append(goFiles, "stage1/cohere/markdownblocks/testdata/list_bridge.go")
+			goFiles = append(goFiles, "stage1/cohere/markdown_blocks/testdata/list_bridge.go")
 		}
 		goDirectory := oracleProduct(test, build_cache.Inputs{
 			Name: "markdown-structure-go-" + item.command, Files: goFiles,
@@ -311,12 +312,12 @@ func TableLayoutGoProducts(test *testing.T, root, target string) LayoutGoProduct
 
 		goInputs := build_cache.Inputs{
 			Name:      "markdown table Go " + mode,
-			Files:     []string{"cohere", "stage1/cohere/markdownblocks/testdata/" + driver},
+			Files:     []string{"cohere", "stage1/cohere/markdown_blocks/testdata/" + driver},
 			Flags:     []string{string(overlay), "go build " + strings.Join(build_cache.ReproducibleGoFlags(), " ")},
 			Toolchain: []string{build_cache.Tool("go", "version")},
 		}
 		if mode == "list" {
-			goInputs.Files = append(goInputs.Files, "stage1/cohere/markdownblocks/testdata/list_bridge.go")
+			goInputs.Files = append(goInputs.Files, "stage1/cohere/markdown_blocks/testdata/list_bridge.go")
 		}
 		product := oracleProduct(test, goInputs, func(product string) (productError error) {
 			overlayPath := filepath.Join(product, mode+".json")
@@ -420,9 +421,9 @@ func whitespaceGoInputs(test *testing.T, root string) build_cache.Inputs {
 		"cohere",
 		"go.mod",
 		"go.work",
-		"stage1/cohere/markdownblocks/testdata/list_go.go",
-		"stage1/cohere/markdownblocks/testdata/list_bridge.go",
-		"stage1/cohere/markdownblocks/testdata/document_go.go",
+		"stage1/cohere/markdown_blocks/testdata/list_go.go",
+		"stage1/cohere/markdown_blocks/testdata/list_bridge.go",
+		"stage1/cohere/markdown_blocks/testdata/document_go.go",
 	},
 		Flags: []string{
 			root,
@@ -512,7 +513,7 @@ func TokenizerEventLiveEnumeration(test *testing.T) (string, [][]uint16, []strin
 	return root, inputs, names, files
 }
 
-const ownerDirectory = "stage1/cohere/markdownblocks/oracles"
+const ownerDirectory = "stage1/cohere/markdown_blocks/oracles"
 
 var errorOwnedHere = errors.New("built by " + ownerDirectory + "'s product tests")
 
@@ -694,13 +695,13 @@ func PilotGoProduct(test *testing.T, family string) string {
 	files := []string{"cohere"}
 	replace := make(map[string]string)
 	for target, source := range targets {
-		files = append(files, "stage1/cohere/markdownblocks/testdata/"+source)
+		files = append(files, "stage1/cohere/markdown_blocks/testdata/"+source)
 		if target == "" {
 			target = filepath.Join(cohere, "cmd", command, "main.go")
 		} else {
 			target = filepath.Join(cohere, target)
 		}
-		replace[target] = filepath.Join(root, "stage1/cohere/markdownblocks/testdata", source)
+		replace[target] = filepath.Join(root, "stage1/cohere/markdown_blocks/testdata", source)
 	}
 	// Sort map-derived inputs to keep the recipe key deterministic.
 	sort.Strings(files)
@@ -743,13 +744,13 @@ func TokenizerEventAnswers(test *testing.T, goBinary string, batch []byte) []byt
 	inputs := build_cache.Inputs{
 		Name: "markdownblocks-tokenizer-events-answers",
 		Files: []string{
-			"stage1/cohere/markdownblocks/oracles/corpus.go",
-			"stage1/cohere/markdownblocks/oracles/oracles.go",
-			"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
-			"stage1/cohere/markdownblocks/oracles/preflight_products.go",
-			"stage1/cohere/markdownblocks/oracles/range_edges.go",
-			"stage1/cohere/markdownblocks/oracles/text.go",
-			"stage1/cohere/markdownblocks/oracles/width.go",
+			"stage1/cohere/markdown_blocks/oracles/corpus.go",
+			"stage1/cohere/markdown_blocks/oracles/oracles.go",
+			"stage1/cohere/markdown_blocks/oracles/preflight_product_budget.go",
+			"stage1/cohere/markdown_blocks/oracles/preflight_products.go",
+			"stage1/cohere/markdown_blocks/oracles/range_edges.go",
+			"stage1/cohere/markdown_blocks/oracles/text.go",
+			"stage1/cohere/markdown_blocks/oracles/width.go",
 		},
 		Flags: []string{
 			fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary)),
@@ -809,9 +810,9 @@ func MalformedEventsGoOracle(test *testing.T) string {
 		Name: "markdownblocks-malformed-events-go-errors",
 		Files: []string{
 			"cohere",
-			"stage1/cohere/markdownblocks/testdata/mdast_go.go",
-			"stage1/cohere/markdownblocks/testdata/mdast_bridge.go",
-			"stage1/cohere/markdownblocks/testdata/events_transport.go",
+			"stage1/cohere/markdown_blocks/testdata/mdast_go.go",
+			"stage1/cohere/markdown_blocks/testdata/mdast_bridge.go",
+			"stage1/cohere/markdown_blocks/testdata/events_transport.go",
 		},
 		Flags: []string{
 			"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
@@ -888,14 +889,14 @@ func grainGoInputs(name string, compilers compilerIdentity) build_cache.Inputs {
 			"go.mod",
 			"go.work",
 			"cohere",
-			"stage1/cohere/markdownblocks/testdata",
-			"stage1/cohere/markdownblocks/oracles/corpus.go",
-			"stage1/cohere/markdownblocks/oracles/oracles.go",
-			"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
-			"stage1/cohere/markdownblocks/oracles/preflight_products.go",
-			"stage1/cohere/markdownblocks/oracles/range_edges.go",
-			"stage1/cohere/markdownblocks/oracles/text.go",
-			"stage1/cohere/markdownblocks/oracles/width.go",
+			"stage1/cohere/markdown_blocks/testdata",
+			"stage1/cohere/markdown_blocks/oracles/corpus.go",
+			"stage1/cohere/markdown_blocks/oracles/oracles.go",
+			"stage1/cohere/markdown_blocks/oracles/preflight_product_budget.go",
+			"stage1/cohere/markdown_blocks/oracles/preflight_products.go",
+			"stage1/cohere/markdown_blocks/oracles/range_edges.go",
+			"stage1/cohere/markdown_blocks/oracles/text.go",
+			"stage1/cohere/markdown_blocks/oracles/width.go",
 		},
 		Toolchain: []string{build_cache.Tool("go", "version"), compilers.Report},
 		Flags:     []string{"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " ")},
@@ -936,7 +937,7 @@ func GrainGoOracle(test *testing.T, name string) string {
 			if to != "" {
 				target = filepath.Join(cohere, to)
 			}
-			replace[target] = filepath.Join(root, "stage1/cohere/markdownblocks/testdata", from)
+			replace[target] = filepath.Join(root, "stage1/cohere/markdown_blocks/testdata", from)
 		}
 		overlayPath, writeOverlayError := writeOverlay(dir, "overlay.json", replace)
 		if writeOverlayError != nil {
@@ -973,7 +974,7 @@ func GrainTool(test *testing.T, name string) string {
 		test.Fatalf("grainToolPreparations holds %T for %s, not a *grainToolPreparation", state, name)
 	}
 	prepared.once.Do(func() {
-		packagePath := "./stage1/cohere/markdownblocks/tools/generate_" + name
+		packagePath := "./stage1/cohere/markdown_blocks/tools/generate_" + name
 		owner := "TestProduct_GrainMarkdownEntitiesGenerator"
 		switch name {
 		case "formatter":

@@ -5,7 +5,7 @@ package native_runtime
 // them. Portable are the same parts as every machine spells them, for a key that travels: Compiler and Archiver are
 // left for the caller to key by what they report, and every path inside the compiler's installation is named from
 // it, so a runner reaching clang through $ADAMIC_TOOLS/bin keys as Workshop does through ~/.adamic-tools/bin
-// (#94aa17s's class: typeaware's native keyed apart on the two). Features and Options are what asked for it, Options
+// (#94aa17s's class: type_aware's native keyed apart on the two). Features and Options are what asked for it, Options
 // with its target resolved (ResolveTarget), so a request never reads "" for the triple its flags name, and with no
 // Notes, which is nothing of the archive. Files and Flags are what Build compiles, the runtime's files and every flag,
 // which Parts and Portable hold.

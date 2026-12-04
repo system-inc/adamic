@@ -361,9 +361,9 @@ func TestCssStringsCompilerProductsKeyWhatTheCompilerLinks(test *testing.T) {
 
 func prepareStringsMutant(test *testing.T, mutation stringsMutation) string {
 	test.Helper()
-	// stringsCacheInputs keys a generated .ts by its directory's name and its own, so the mutant sits in cssstrings/, a
-	// name every checkout gives it, never in the temporary directory's random one (#sgemgmn).
-	scratch := filepath.Join(stringsTopTempDirectory(test), "cssstrings")
+	// stringsCacheInputs keys a generated .ts by its directory's name and its own, so the mutant sits in css_strings/,
+	// a name every checkout gives it, never in the temporary directory's random one (#sgemgmn).
+	scratch := filepath.Join(stringsTopTempDirectory(test), "css_strings")
 	if createDirectoryError := os.Mkdir(scratch, 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}

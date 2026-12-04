@@ -324,7 +324,7 @@ func volumeGuardProduct(harness *volumeGuardHarness, name string) string {
 			archiveName = "archive-strict-this-checker"
 		}
 		archive := volumeGuardProduct(harness, archiveName)
-		entry := filepath.Join(harness.repository, "stage1/cohere/typeaware/volume_suite.ts")
+		entry := filepath.Join(harness.repository, "stage1/cohere/type_aware/volume_suite.ts")
 		return volumeGuardNative(harness, stage0, name, entry, archive, name == "volume-asan")
 	default:
 		harness.test.Fatalf("unknown volume guard product %q", name)

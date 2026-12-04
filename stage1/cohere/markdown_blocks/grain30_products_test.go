@@ -82,7 +82,7 @@ func grainProduct(test *testing.T, name, target string) grainProducts {
 	test.Helper()
 	recipe := grainRecipes[name]
 	root := markdownLayoutProductRoot(test)
-	main := filepath.Join(root, "stage1/cohere/markdownblocks/testdata", recipe.probe)
+	main := filepath.Join(root, "stage1/cohere/markdown_blocks/testdata", recipe.probe)
 	products := grainProducts{main: main}
 	goTools := []string{build_cache.Tool("go", "version")}
 	nativeTools := []string{runtime.GOOS, runtime.GOARCH, build_cache.CompilerReport("clang")}
@@ -96,7 +96,7 @@ func grainProduct(test *testing.T, name, target string) grainProducts {
 	if target == "go" {
 		return products
 	}
-	// Keyed by what lowering reads, the package's and markdowninline's TypeScript, the checker and the compiler, as
+	// Keyed by what lowering reads, the package's and markdown_inline's TypeScript, the checker and the compiler, as
 	// the pilot families' lowering is; the whole package directory would rebuild every grain port on any test edit.
 	lowerDirectory := build_cache.Product(test, build_cache.Inputs{
 		Name:      "markdown-grain-" + name + "-lowered",

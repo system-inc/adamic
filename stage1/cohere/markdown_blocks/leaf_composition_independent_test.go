@@ -294,17 +294,17 @@ func testLeafCompositionMutation(test *testing.T, fixture *layoutFixture, shard 
 				test.Fatal(createDirectoryError)
 			}
 			if createDirectoryError := os.Mkdir(
-				filepath.Join(scratch, "markdowninline"),
+				filepath.Join(scratch, "markdown_inline"),
 				0o755,
 			); createDirectoryError != nil {
 				test.Fatal(createDirectoryError)
 			}
 			for _, name := range []string{"inline.ts", "classes.ts"} {
-				content, readError := os.ReadFile(filepath.Join("../markdowninline", name))
+				content, readError := os.ReadFile(filepath.Join("../markdown_inline", name))
 				if readError != nil {
 					test.Fatal(readError)
 				}
-				write(test, filepath.Join(scratch, "markdowninline", name), content)
+				write(test, filepath.Join(scratch, "markdown_inline", name), content)
 			}
 			for _, name := range []string{
 				"document.ts",
@@ -337,8 +337,8 @@ func testLeafCompositionMutation(test *testing.T, fixture *layoutFixture, shard 
 				if name == "leaves.ts" {
 					content = []byte(strings.Replace(
 						string(content),
-						"../markdowninline/inline.ts",
-						"./markdowninline/inline.ts",
+						"../markdown_inline/inline.ts",
+						"./markdown_inline/inline.ts",
 						1,
 					))
 				}
@@ -355,7 +355,7 @@ func testLeafCompositionMutation(test *testing.T, fixture *layoutFixture, shard 
 				test.Fatal(readError)
 			}
 			content = []byte(
-				strings.Replace(string(content), "../../markdowninline/inline.ts", "../markdowninline/inline.ts", 1),
+				strings.Replace(string(content), "../../markdown_inline/inline.ts", "../markdown_inline/inline.ts", 1),
 			)
 			mutantMain := filepath.Join(scratch, "testdata/list_probe.ts")
 			write(test, mutantMain, content)
@@ -711,7 +711,7 @@ func leafCompositionNode(test *testing.T, path string, arguments ...string) run 
 func leafCompositionLoweredFiles(test *testing.T, root string) []string {
 	test.Helper()
 	files := []string{
-		"stage1/cohere/markdownblocks/testdata/list_probe.ts",
+		"stage1/cohere/markdown_blocks/testdata/list_probe.ts",
 		"internal",
 		"cohere/libraries/typescript_go/tsc",
 		"cohere/libraries/typescript_shim",
@@ -720,7 +720,7 @@ func leafCompositionLoweredFiles(test *testing.T, root string) []string {
 		"go.mod",
 		"go.work",
 	}
-	for _, directory := range []string{"stage1/cohere/markdownblocks", "stage1/cohere/markdowninline"} {
+	for _, directory := range []string{"stage1/cohere/markdown_blocks", "stage1/cohere/markdown_inline"} {
 		matches, globError := filepath.Glob(filepath.Join(root, directory, "*.ts"))
 		if globError != nil {
 			test.Fatal(globError)

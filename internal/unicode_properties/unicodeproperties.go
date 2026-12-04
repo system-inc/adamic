@@ -11,7 +11,7 @@
 // matched exactly, the way the spec's UnicodeMatchProperty does: case, spaces,
 // hyphens and underscores all count, and an alias the spec does not list does
 // not match. Node is the oracle for membership, not the source of the tables;
-// internal/unicodeproperties/node_test.go is that check, of the sets this
+// internal/unicode_properties/node_test.go is that check, of the sets this
 // package answers.
 //
 // \P is the complement of what Lookup returns, over every code point from 0 to
@@ -111,7 +111,7 @@ func Lookup(expression string, unicodeSets bool) (Property, bool) {
 		if set == nil {
 			// Invariant: cohere's Lookup and Names read one table, and TestEveryNameHasASet holds every spelling
 			// Lookup takes to a Set.
-			panic("unicodeproperties: cohere's Lookup takes " + expression + ", which its Names doesn't list")
+			panic("unicode_properties: cohere's Lookup takes " + expression + ", which its Names doesn't list")
 		}
 		return Property{Kind: KindCodePoints, Set: set}, true
 	}

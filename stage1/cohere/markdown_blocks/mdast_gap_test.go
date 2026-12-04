@@ -12,7 +12,7 @@ import (
 )
 
 // identifierForkAnswers holds the trees cohere's Prettier fork parsed for the identifier witnesses,
-// gaps/identifier_case.jsonl, relative to stage1/cohere/markdownblocks. It sits beside the other recordings in
+// gaps/identifier_case.jsonl, relative to stage1/cohere/markdown_blocks. It sits beside the other recordings in
 // oracles/testdata, out of this package's testdata, whose whole directory keys the grain families' Go oracles. With
 // ADAMIC_RECORD_FORK set to a directory, TestMdastIdentifierWitnesses asks the fork in ADAMIC_FORK_BUNDLES instead and
 // records its answers into the directory's identifier, to be committed here.

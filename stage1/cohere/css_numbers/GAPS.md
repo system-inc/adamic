@@ -42,8 +42,8 @@ source /workspace/adamic-tools/env.sh
 npm install --prefix /tmp/adamic-cssstrings-prettier --save-exact prettier@3.9.6
 ADAMIC_CSSNUMBERS_LIBRARY=/tmp/adamic-cssstrings-prettier \
   ADAMIC_CSSNUMBERS_KEEP=/tmp/cssnumbers-cases.txt \
-  go test -count=1 -v -timeout=30m ./stage1/cohere/cssnumbers > /tmp/cssnumbers-test.log 2>&1
-go run ./cmd/adamic build stage1/cohere/cssnumbers/main.ts -o /tmp/cssnumbers
+  go test -count=1 -v -timeout=30m ./stage1/cohere/css_numbers > /tmp/cssnumbers-test.log 2>&1
+go run ./cmd/adamic build stage1/cohere/css_numbers/main.ts -o /tmp/cssnumbers
 /tmp/cssnumbers value.css
 /tmp/cssnumbers value.css --single
 ```
@@ -51,7 +51,7 @@ go run ./cmd/adamic build stage1/cohere/cssnumbers/main.ts -o /tmp/cssnumbers
 ## Gaps and boundaries
 
 No new stage 0 lowering or output gap was observed. The inherited multi-value
-Array.push gap remains recorded and executable in `../cssstrings/gaps/` and its
+Array.push gap remains recorded and executable in `../css_strings/gaps/` and its
 gap test; new code uses one-value pushes. This is an observation on the corpus,
 not a universal proof. No upstream output discrepancy was found.
 

@@ -1,4 +1,4 @@
-// Package oracles owns cssnumbers Go reference products without linking the compiler.
+// Package oracles owns css_numbers Go reference products without linking the compiler.
 // Both test binaries resolve paths from the parent package directory.
 package oracles
 
@@ -300,7 +300,7 @@ func Printer(test *testing.T) string {
 		test,
 		output,
 		inputs,
-		"stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoOracle",
+		"stage1/cohere/css_numbers/oracles TestProduct_CssNumbersGoOracle",
 		func(string) error { return fmt.Errorf("settle the printer owner first") },
 	)
 	return filepath.Join(directory, output)
@@ -329,8 +329,8 @@ func CacheInputs(test *testing.T, inputs Inputs) build_cache.Inputs {
 	}
 	keyed.Files = append(
 		keyed.Files,
-		"stage1/cohere/cssnumbers/shards_test.go",
-		"stage1/cohere/cssnumbers/port_test.go",
+		"stage1/cohere/css_numbers/shards_test.go",
+		"stage1/cohere/css_numbers/port_test.go",
 	)
 	keyed.Flags = append(keyed.Flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
 

@@ -37,7 +37,7 @@ func TextGeneratorProduct(test *testing.T, root string) string {
 			append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 			"-o",
 			filepath.Join(dir, "generate"),
-			"./stage1/cohere/markdownblocks/tools/generate_classes",
+			"./stage1/cohere/markdown_blocks/tools/generate_classes",
 		)...)
 		if toolchainGoError != nil {
 			return fmt.Errorf("generator: %w\n%s", toolchainGoError, output)
@@ -66,8 +66,8 @@ func textGoInputs(target string, compilers compilerIdentity) build_cache.Inputs 
 	case "go":
 		return build_cache.Inputs{Name: "markdownblocks-text-go", Files: []string{
 			"cohere",
-			"stage1/cohere/markdownblocks/testdata/text_go.go",
-			"stage1/cohere/markdownblocks/testdata/text_bridge.go",
+			"stage1/cohere/markdown_blocks/testdata/text_go.go",
+			"stage1/cohere/markdown_blocks/testdata/text_bridge.go",
 		}, Flags: append(flags, "overlay text_go.go,text_bridge.go"), Toolchain: tools}
 	case "formatter":
 		return build_cache.Inputs{
@@ -79,7 +79,7 @@ func textGoInputs(target string, compilers compilerIdentity) build_cache.Inputs 
 	case "generator":
 		return build_cache.Inputs{
 			Name:      "markdownblocks-text-generator",
-			Files:     []string{"go.mod", "stage1/cohere/markdownblocks/tools/generate_classes"},
+			Files:     []string{"go.mod", "stage1/cohere/markdown_blocks/tools/generate_classes"},
 			Flags:     flags,
 			Toolchain: tools,
 		}
@@ -104,17 +104,17 @@ func TextGoBuild(test *testing.T, target string) string {
 	case "formatter":
 		binary, packagePath = "cohere", "./command/cohere"
 	case "generator":
-		binary, directory, packagePath = "generate", root, "./stage1/cohere/markdownblocks/tools/generate_classes"
+		binary, directory, packagePath = "generate", root, "./stage1/cohere/markdown_blocks/tools/generate_classes"
 	}
 	dir := oracleProduct(test, textGoInputs(target, goCompilerIdentity()), func(dir string) (productError error) {
 		arguments := append([]string{"build"}, build_cache.ReproducibleGoFlags()...)
 		if target == "go" {
 			overlayPath, writeOverlayError := writeOverlay(dir, "overlay.json", map[string]string{
-				packagePath: filepath.Join(root, "stage1/cohere/markdownblocks/testdata/text_go.go"),
+				packagePath: filepath.Join(root, "stage1/cohere/markdown_blocks/testdata/text_go.go"),
 				filepath.Join(
 					cohere,
 					"internal/format/markdown/adamic_text.go",
-				): filepath.Join(root, "stage1/cohere/markdownblocks/testdata/text_bridge.go"),
+				): filepath.Join(root, "stage1/cohere/markdown_blocks/testdata/text_bridge.go"),
 			})
 			if writeOverlayError != nil {
 				return writeOverlayError

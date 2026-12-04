@@ -13,7 +13,7 @@ import (
 )
 
 // layoutForkAnswers holds what cohere's Prettier fork answered for the documents of the six layout families (list,
-// quote, structure, table, whitespace and leaf composition), relative to stage1/cohere/markdownblocks, where the test
+// quote, structure, table, whitespace and leaf composition), relative to stage1/cohere/markdown_blocks, where the test
 // binary runs. The families ask the fork the same questions of the same documents, each cutting them into shards its
 // own way, so they share one recording, which TestMarkdownLayoutForkAnswers holds to the union of their questions; with
 // ADAMIC_RECORD_FORK set to a directory, that test asks the fork in ADAMIC_FORK_BUNDLES instead and records its answers

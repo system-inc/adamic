@@ -58,16 +58,16 @@ type run struct {
 func portDirectory(test *testing.T, applied *mutant) string {
 	test.Helper()
 	directory := test.TempDir()
-	for _, slice := range []string{"css", "selector", "values", "mediaquery", "cssstrings", "cssnumbers"} {
-		// Reads: stage1/cohere/cssnumbers/*.ts
-		// Reads: stage1/cohere/cssnumbers/numbers.ts
-		// Reads: stage1/cohere/cssstrings/*.ts
-		// Reads: stage1/cohere/cssstrings/strings.ts
-		// Reads: stage1/cohere/mediaquery/*.ts
-		// Reads: stage1/cohere/mediaquery/index.ts
-		// Reads: stage1/cohere/mediaquery/nodes.ts
-		// Reads: stage1/cohere/mediaquery/parsers.ts
-		// Reads: stage1/cohere/mediaquery/whitespace.ts
+	for _, slice := range []string{"css", "selector", "values", "media_query", "css_strings", "css_numbers"} {
+		// Reads: stage1/cohere/css_numbers/*.ts
+		// Reads: stage1/cohere/css_numbers/numbers.ts
+		// Reads: stage1/cohere/css_strings/*.ts
+		// Reads: stage1/cohere/css_strings/strings.ts
+		// Reads: stage1/cohere/media_query/*.ts
+		// Reads: stage1/cohere/media_query/index.ts
+		// Reads: stage1/cohere/media_query/nodes.ts
+		// Reads: stage1/cohere/media_query/parsers.ts
+		// Reads: stage1/cohere/media_query/whitespace.ts
 		// Reads: stage1/cohere/selector/*.ts
 		// Reads: stage1/cohere/selector/nodes.ts
 		// Reads: stage1/cohere/selector/parser.ts

@@ -18,5 +18,5 @@ def tree(path):
     return {str(file.relative_to(path)):hashlib.sha256(file.read_bytes()).hexdigest() for file in path.rglob('*') if file.is_file() and file.name!='.adamic-stamp'}
 assert tree(previous)==tree(root/'tools/markdown-width'),'installed bytes changed'
 (root/'final-proof.json').write_text(json.dumps(dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=repository).decode().strip(),final_dependency_install_initially_absent=True,old_and_final_installed_bytes_identical=True,command=['bash','cloud/setup.sh']),indent=2)+'\n')
-command='source "'+str(root/'tools/env.sh')+'"\nADAMIC_GATE_UNCACHED=1 go test ./stage1/cohere/markdownblocks -run "^TestMarkdownUnicodeWidths$" -count=1 -timeout 30m -v'
+command='source "'+str(root/'tools/env.sh')+'"\nADAMIC_GATE_UNCACHED=1 go test ./stage1/cohere/markdown_blocks -run "^TestMarkdownUnicodeWidths$" -count=1 -timeout 30m -v'
 run('width-final',['bash','-c',command])
