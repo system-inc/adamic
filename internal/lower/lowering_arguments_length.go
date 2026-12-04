@@ -282,7 +282,8 @@ func (lowering *lowering) resolveCountTypes(modules []*ast.SourceFile) error {
 		}
 	}
 	lowering.resolveStructuralMethodThunks(modules)
-	// Once per pair of identity classes of targets and records, not per pair of types (lowering_count_types_classes.go).
+	// Once per pair of identity classes of targets and records, not per pair of types
+	// (lowering_count_types_classes.go).
 	if countTypeTargetsError := lowering.countTypeTargets(types); countTypeTargetsError != nil {
 		return countTypeTargetsError
 	}
