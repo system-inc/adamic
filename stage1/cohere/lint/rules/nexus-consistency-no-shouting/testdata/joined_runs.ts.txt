@@ -2,4 +2,5 @@
 // AT&T and X-RAY hold a one-letter part, so neither gives up a word.
 // NEVER-13a ends its run before the part with a lowercase letter.
 // WILL-NOT and ROCK&ROLL still shout, and so does AT &T, split by a space.
+// A--BIG, -QUIET and LOUD& end their runs before the empty part, so each word still shouts.
 export const Value = 1;
