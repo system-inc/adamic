@@ -292,7 +292,7 @@ func measureSnapshot(request writeRequest, previous *snapshot) (snapshot, error)
 }
 
 // readTools reads the versions the numbers depend on. clang's is the one native_runtime keys the runtime archive by,
-// read through it, so this command names no C compiler of its own (internal/compilercensus); the adamic binary's Go is
+// read through it, so this command names no C compiler of its own (internal/compiler_census); the adamic binary's Go is
 // from its build information; Node's is left out where there is none on PATH.
 func readTools(adamic string) (tools, error) {
 	information, readFileError := buildinfo.ReadFile(adamic)

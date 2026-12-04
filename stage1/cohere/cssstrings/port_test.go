@@ -346,6 +346,6 @@ func equal(test *testing.T, name string, left, right []byte) {
 }
 
 // stringsPreparedOracle is the Go side, cohere with testdata/bridge.go and the driver testdata/go_driver.go its overlay
-// lays over it, a product (buildcache.GoBuildIn) built ahead. The overlay names this checkout's paths, so it sits in a
+// lays over it, a product (build_cache.GoBuildIn) built ahead. The overlay names this checkout's paths, so it sits in a
 // temporary directory and is never part of the product (#tqrqx60).
 func stringsPreparedOracle(test *testing.T) string { return oracles.Printer(test) }

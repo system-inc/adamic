@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// runtimeFiles is what every runtime archive is keyed by, and buildcache values a directory by every name and file
+// runtimeFiles is what every runtime archive is keyed by, and build_cache values a directory by every name and file
 // under it, so a test that sat under one of them would rebuild all of the archives each time it changed, the waste
 // #tb722h2 ends. This holds every runtimeFiles entry to holding no Go test, and to being there. Its mutant:
 // runtimeFiles naming internal/native_runtime whole again, where the source paths guard's test sits (Performance's

@@ -56,7 +56,7 @@ func TestSettleParsesOnlyAskedCalls(test *testing.T) {
 		}
 		asked[item] = true
 	}
-	// Settle's pinned calls, which its own test holds its code to (internal/buildcache's
+	// Settle's pinned calls, which its own test holds its code to (internal/build_cache's
 	// TestSettleParsesExactlyThePinnedCalls).
 	pinned, readError := os.ReadFile("../../testdata/settle-calls.txt")
 	if readError != nil {

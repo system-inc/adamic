@@ -98,7 +98,7 @@ func TestDependenciesFollowTheMarkers(test *testing.T) {
 
 // Every package the hand-kept map declares is one the census derives, so the readers can take the census in its place
 // and select nothing less (#ng0ksed). Mutant: drop the launch evidence (cmd/adamic-gocacheprog, internal/tracked and
-// internal/buildcache/cmd/traced, each declared, are missed).
+// internal/build_cache/cmd/traced, each declared, are missed).
 func TestDependenciesCoverTheDeclaredMap(test *testing.T) {
 	test.Parallel()
 	root, absolutePathError := filepath.Abs(filepath.Join("..", ".."))

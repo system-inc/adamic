@@ -1,9 +1,9 @@
 // Package count_products measures internal/oracle's counts table: each row's emitted C built counted and run as its row
-// runs, a shard of the table at a time, in a buildcache product internal/oracle's TestProduct_CountMeasurements tests
+// runs, a shard of the table at a time, in a build_cache product internal/oracle's TestProduct_CountMeasurements tests
 // settle and every row of TestCountsAreRecorded reads.
 //
 // Measured in oracle's own product, a shard was keyed by its window and oracle.test's whole recipe, the lowering with
-// it (buildcache's leanCallers, settle.go's recipeFor), so every compiler landing rebuilt and ran again all 16 shards,
+// it (build_cache's leanCallers, settle.go's recipeFor), so every compiler landing rebuilt and ran again all 16 shards,
 // about 1,700 core-seconds a tree, where 8 of 9 landings move no row's C (#a4frknq). So oracle keys and lowers each row
 // as it did, and writes a shard's rows, each row's C and how it runs, as a product of its own (Rows); the measuring is
 // here, a LeanProductOf build of that rows file, clang, the checkout and the counted runtime archives
@@ -231,7 +231,7 @@ func textStrings(held [][]byte) []string {
 // fills one.
 //
 // clang is found here, outside the build's window, as a counted native.Build finds it, keyed by its report under the
-// counted build's triple (buildcache.Tool, which names what it is and never where) and handed by its absolute path, as
+// counted build's triple (build_cache.Tool, which names what it is and never where) and handed by its absolute path, as
 // agreement_products hands it: a handed path never keys, so the key is the same on every machine running the same
 // clang. The rows file, the checkout and the archives are handed alike: the window values what it reads there by
 // content, a product by its bytes.
@@ -333,7 +333,7 @@ const countWorkers = 4
 
 // BuildCountMeasurements measures every row of the rows file it's handed into directory's rows.tsv (Product). It's
 // handed the rows file, clang, the checkout and the counted archives, in that order, and is a top-level function of
-// what it's handed alone (buildcache.LeanProductOf), but for one ambient handle: the process's compile jobserver
+// what it's handed alone (build_cache.LeanProductOf), but for one ambient handle: the process's compile jobserver
 // (compiler_job_server.Process), as agreement_products' BuildAgreementNative takes it, which decides when clang runs
 // and never what it writes. Rows run countWorkers at a time, and every worker is done before it returns, so nothing it
 // starts reads past its window.

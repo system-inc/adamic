@@ -14,7 +14,7 @@
 // While the path is known it is read against the package's own directory, so "../../internal/oracle/testdata" walked
 // from internal/oracle stays in the package; joined with something the rule can't read, the path is judged by what
 // is known of it so far. A root the rule can't trace, such as t.TempDir() or a product directory from
-// internal/buildcache, isn't flagged: the rule never guesses. A root that leaves the package only to open one fixed
+// internal/build_cache, isn't flagged: the rule never guesses. A root that leaves the package only to open one fixed
 // file is no walk, so it isn't flagged.
 //
 // The finding sits on the source, where the reach outward happens, since the walk itself may be in a helper many

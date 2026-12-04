@@ -4,7 +4,7 @@ The flow walk reads the complete predicate body as a finite set, never a partial
 answer. Its hazard, checker-identity, accessor and predicateProves checks remain.
 The .a predicate verifier is unchanged (rulings.md:141); .ts keeps checked views.
 
-`TestKindSetBodyMutantsAreCaught` uses buildcache.GoTestMutated. Fifteen independent,
+`TestKindSetBodyMutantsAreCaught` uses build_cache.GoTestMutated. Fifteen independent,
 parallel top-level product tests build one binary apiece; their children run the
 named direct grammar control, so another lowering stop cannot mask a mutation.
 Unmutated controls also run in the focused suite and whole internal/lower.

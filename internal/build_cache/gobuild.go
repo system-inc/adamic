@@ -277,7 +277,7 @@ func goProduct(test testing.TB, request goRequest) string {
 	return filepath.Join(directory, request.output)
 }
 
-// planParts are what goplan.New takes, as planned makes them.
+// planParts are what go_plan.New takes, as planned makes them.
 type planParts struct {
 	command go_plan.Command
 	replace map[string]string
@@ -331,7 +331,7 @@ func outsideHeaderPlan(root string, inputs Inputs) ([]go_plan.Header, error) {
 		}
 		headers = append(headers, go_plan.Header{
 			Target:  filepath.Join(root, filepath.FromSlash(listed.Package), outsideHeaderName),
-			Content: []byte("/* buildcache: the headers outside this package are " + digest + " */\n"),
+			Content: []byte("/* build_cache: the headers outside this package are " + digest + " */\n"),
 		})
 	}
 	return headers, nil
@@ -533,7 +533,7 @@ func precomputed() map[string]Inputs {
 		index, isIndex := stored.(map[string]Inputs)
 		if !isIndex {
 			// Invariant: indexes holds only the map[string]Inputs this function stores.
-			panic(fmt.Sprintf("buildcache: indexes holds %T for %s", stored, path))
+			panic(fmt.Sprintf("build_cache: indexes holds %T for %s", stored, path))
 		}
 		return index
 	}

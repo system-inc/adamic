@@ -131,7 +131,7 @@ var wholeNativeWithoutTheRuntime = map[string]string{
 // A key that names internal/native whole names internal/native_runtime beside it: until the runtime's C moved out,
 // "internal/native" in a product's Files covered it, and a key that still names only internal/native would stop
 // changing when the C does, and hand back a product built from the old runtime. It's held on every []string literal of
-// the tree's Go that holds "internal/native", the Files of a buildcache.Inputs or a list handed to one, since a key's
+// the tree's Go that holds "internal/native", the Files of a build_cache.Inputs or a list handed to one, since a key's
 // list is as often a variable as the field. A list that compiles nothing and reads no C is named in
 // wholeNativeWithoutTheRuntime with why. Mutant: internal/native/case_test.go's case-mapping-probe put back to
 // Files: []string{"internal/native"}, and this names its line and caseMappingHarness.

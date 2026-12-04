@@ -136,7 +136,7 @@ func (typeawareHarness *harness) write(name, text string) string {
 	return path
 }
 
-// archive is the unchanged checker archive, plain (checker.a) or sanitized (checker-asan.a), a buildcache.GoBuildIn
+// archive is the unchanged checker archive, plain (checker.a) or sanitized (checker-asan.a), a build_cache.GoBuildIn
 // product as checkerMutantArchive's mutants are. Its key is the archive's own graph, which reaches no compiler code, so
 // a compiler edit that leaves that graph alone finds it built; as an ordinary product of this package it was keyed by
 // the test binary's whole recipe, which links the compiler, and rebuilt on every compiler edit (#gr5y0yf). Every reader
@@ -396,7 +396,7 @@ func typeAwareArchiveDigest(archive string) (string, error) {
 // entry's absolute path back in the C's.
 //
 // A declared key is the name key's inputs plus the declared files' contents, so equal name keys over equal Files, in
-// one repository, are equal declared keys. The test compares those, never buildcache.Key itself: Key hashed every file
+// one repository, are equal declared keys. The test compares those, never build_cache.Key itself: Key hashed every file
 // under typeAwareSharedInputs' Files (internal, stage1/typescript, cohere/libraries/typescript/tsc) four times: 69.5 s
 // on typeaware#2/7 for chg_rcdxaf56 against a two-day p90 of 43.8 s (Oct 19), a red on a change that never touched it.
 func TestTypeAwareKeysCarryNoMachinePath(test *testing.T) {

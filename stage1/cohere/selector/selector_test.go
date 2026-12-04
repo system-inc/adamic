@@ -661,7 +661,7 @@ func TestTheLibraryDoesNotReturnOnUnconsumedNamespaceBars(test *testing.T) {
 }
 
 // cohereSideOracle is the test binary go test would build with testdata/cohere_side_test.go laid over cohere's code, a
-// product (buildcache.GoTest) built ahead, and the directory go test would run it in.
+// product (build_cache.GoTest) built ahead, and the directory go test would run it in.
 func cohereSideOracle(test testing.TB) (string, string) { return oracles.Parser(test) }
 
 func TestProduct_SelectorFindsGoOracle(test *testing.T) {

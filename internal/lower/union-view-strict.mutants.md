@@ -50,7 +50,7 @@ user-defined type predicate narrowing BundleInfo | ProjectInfo to ProjectInfo
 is NotYet at its call ("checked predicate overload target ProjectInfo").
 
 Each producer is a top-level TestProduct_UnionViewStrict<Name>Mutant:
-t.Parallel(), one buildcache.GoTestMutated build of
+t.Parallel(), one build_cache.GoTestMutated build of
 internal/lower/interface_cast.go, no subtests and no other assertions.
 TestUnionViewStrictMutantsAreCaught runs each pin in its mutant binary, one at
 a time, requires exit 1, and requires each listed row's witness line, so a pin

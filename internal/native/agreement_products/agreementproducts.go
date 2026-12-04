@@ -1,4 +1,4 @@
-// Package agreement_products is internal/lower's native agreement binaries as lean buildcache products: each row that
+// Package agreement_products is internal/lower's native agreement binaries as lean build_cache products: each row that
 // runs a program natively fetches the binary its C builds, and TestProduct_LowerAgreementNative builds every one ahead.
 //
 // Built as plain products, each traced window held the whole process's reads, so the 14 builds read each other's, a
@@ -6,7 +6,7 @@
 // its own window and what it's handed: the C, a file of the lower agreement C (C, a product of its own, built ahead by
 // TestProduct_LowerAgreementC), and the runtime archive its features need, found first as runtime_products' own
 // product. It builds through native.BuildLean, which reads nothing of the process, and the code that build reaches is
-// the files it's keyed by (NativeFiles). The recipe is here, not in lower's tests, since buildcache builds lean only
+// the files it's keyed by (NativeFiles). The recipe is here, not in lower's tests, since build_cache builds lean only
 // for a package it has reviewed (its leanCallers), and the C's build is here too, since it runs stage 0 rather than
 // lowering in process: a package that imported internal/lower couldn't be imported by lower's own tests.
 package agreement_products
@@ -48,7 +48,7 @@ var NativeFiles = []string{
 // reads the unit cache, so split on is refused.
 //
 // clang is found here, outside the build's window, as Build finds it (toolchain.Path), keyed by its report under the
-// binary's triple (buildcache.Tool, which names what it is and never where), and handed to the build by its absolute
+// binary's triple (build_cache.Tool, which names what it is and never where), and handed to the build by its absolute
 // path, the third of handed.Paths: a handed path never keys, so the key is the same on every machine running the same
 // clang, and the window values what it reads there by content. A Flags entry would key the path's spelling, per box.
 func Product(test testing.TB, source string, archive string, split string) string {
@@ -104,7 +104,7 @@ func Product(test testing.TB, source string, archive string, split string) strin
 }
 
 // BuildAgreementNative builds what it's handed, the C, the archive's directory and clang, into directory as native.
-// It's a top-level function of what it's handed alone (buildcache.LeanProductOf), but for one ambient handle: the
+// It's a top-level function of what it's handed alone (build_cache.LeanProductOf), but for one ambient handle: the
 // process's compile jobserver (compiler_job_server.Process), the only thing it takes that it isn't handed, since a
 // named build can't close over its caller's. The jobserver decides when clang runs, never what it writes: BuildLean's
 // binary is the same bytes under none, one token and eight (internal/lower's

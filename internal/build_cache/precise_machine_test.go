@@ -587,7 +587,7 @@ func TestAFamilySettlesReadingTheTreeOnce(test *testing.T) {
 	}
 }
 
-// The census log (ADAMIC_BUILD_LOG) is buildcache's own bookkeeping, as the trace's journal is: a build that reads or
+// The census log (ADAMIC_BUILD_LOG) is build_cache's own bookkeeping, as the trace's journal is: a build that reads or
 // writes it is keyed without it, wherever it lives (Planner's shape B proof on Cloud, Oct 11: a build tree's log under
 // the home directory refused two estree products). Mutant: the log classed by where it is (here, a temporary file the
 // run didn't make).

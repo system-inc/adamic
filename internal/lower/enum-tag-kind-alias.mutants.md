@@ -13,7 +13,7 @@ end to the switch's start. A reference that isn't a plain name gets "". If
 conditions over the alias are unchanged, and rule 3350 judges every read.
 
 Each producer is a top-level TestProduct_KindAlias<Name>Mutant: t.Parallel(),
-one buildcache.GoTestMutated build, no subtests and no other assertions.
+one build_cache.GoTestMutated build, no subtests and no other assertions.
 TestKindAliasMutantsAreCaught runs the named rows in the mutant binary and
 requires each row's direct recognizer witness, so a later lowering stop cannot
 hide a fail-open recognizer. The rows also run unmutated in the focused suite

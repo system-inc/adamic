@@ -257,7 +257,7 @@ func portBuildProduct(test *testing.T, applied *mutant) string {
 }
 
 // portBuildOracleProduct is the test binary go test would build with testdata/cohere_side_test.go laid over cohere's
-// internal/gitignore: a buildcache.GoTest product, so go runs as toolchain resolves it in cohere, under its
+// internal/gitignore: a build_cache.GoTest product, so go runs as toolchain resolves it in cohere, under its
 // environment, and the key is go's own answer there (cohere's go.mod, go.sum and go.work, the overlay's content, go's
 // settings and release), not the caller's `GOFLAGS` and a go version asked elsewhere.
 func portBuildOracleProduct(test *testing.T) string { return oracles.Binary(test) }

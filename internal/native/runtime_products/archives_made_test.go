@@ -53,12 +53,12 @@ func (recorder *stoppingRecorder) recover() {
 
 // internal/oracle makes no runtime archive of its own: none of its files, its test files with them, builds a
 // native_runtime.RuntimeRequest, so every archive its tests link is built here, lean, keyed by runtime_products' import
-// closure (buildcache's leanRecipeOf), which holds no file of internal/oracle (buildcache's
+// closure (build_cache's leanRecipeOf), which holds no file of internal/oracle (build_cache's
 // TestALeanRecipeIsTheCodeThatMakesTheBuild), and an edit of an oracle test leaves every archive's key alone. Its
-// program region's archives were built there with buildcache.Product, keyed by oracle's whole test binary, so an edit
+// program region's archives were built there with build_cache.Product, keyed by oracle's whole test binary, so an edit
 // of any oracle test rebuilt all 54; they're asked of ProgramArchive now, by the product shards and the builds that
 // link them alike. The scan itself is held on a file of its own holding that old build. Mutant: oracle's program region
-// archives built with buildcache.Product again.
+// archives built with build_cache.Product again.
 func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
 	test.Parallel()
 	findings, asked, archivesMadeInError := archivesMadeIn(
@@ -80,14 +80,14 @@ func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
 		)
 	}
 	fixture := test.TempDir()
-	old := "package oracle\n\nimport (\n\t\"testing\"\n\n\t\"github.com/system-inc/adamic/internal/buildcache\"\n" +
+	old := "package oracle\n\nimport (\n\t\"testing\"\n\n\t\"github.com/system-inc/adamic/internal/build_cache\"\n" +
 		"\t\"github.com/system-inc/adamic/internal/compiler_job_server\"\n" +
 		"\t\"github.com/system-inc/adamic/internal/native/runtime_products\"\n" +
 		"\t\"github.com/system-inc/adamic/internal/native_runtime\"\n)\n\n" +
 		"func programRegionRuntime(t *testing.T, options native_runtime.Options, features []string) string {\n" +
 		"\trequest, err := native_runtime.RuntimeRequestFor(options, features...)\n\tif err != nil {\n" +
 		"\t\tt.Fatal(err)\n\t}\n\tjobserver, err := compiler_job_server.Process()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
-		"\treturn buildcache.Product(t, runtime_products.Inputs(request), func(directory string) error { return request.Build(directory, 1, jobserver) })\n}\n"
+		"\treturn build_cache.Product(t, runtime_products.Inputs(request), func(directory string) error { return request.Build(directory, 1, jobserver) })\n}\n"
 	if writeError := os.WriteFile(
 		filepath.Join(fixture, "program_region_products_test.go"),
 		[]byte(old),
@@ -109,9 +109,9 @@ func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
 
 // cmd/adamic makes no runtime archive of its own, as internal/oracle makes none (TestOracleMakesNoArchiveOfItsOwn): the
 // one only it reads, its debug build's, is asked of CommandArchive and built here, lean, and each it shares is found by
-// buildcache.BuiltElsewhere, built by its owner. Its debug archive was built there with buildcache.Product, keyed by
+// build_cache.BuiltElsewhere, built by its owner. Its debug archive was built there with build_cache.Product, keyed by
 // cmd/adamic's whole test binary, the compiler with it, so nearly every compiler change rebuilt it. The scan itself is
-// held on a file of its own holding that old build. Mutant: cmd/adamic's debug archive built with buildcache.Product
+// held on a file of its own holding that old build. Mutant: cmd/adamic's debug archive built with build_cache.Product
 // again.
 func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
 	test.Parallel()
@@ -134,7 +134,7 @@ func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
 		)
 	}
 	fixture := test.TempDir()
-	old := "package main\n\nimport (\n\t\"testing\"\n\n\t\"github.com/system-inc/adamic/internal/buildcache\"\n" +
+	old := "package main\n\nimport (\n\t\"testing\"\n\n\t\"github.com/system-inc/adamic/internal/build_cache\"\n" +
 		"\t\"github.com/system-inc/adamic/internal/compiler_job_server\"\n" +
 		"\t\"github.com/system-inc/adamic/internal/native/runtime_products\"\n" +
 		"\t\"github.com/system-inc/adamic/internal/native_runtime\"\n)\n\n" +
@@ -161,7 +161,7 @@ func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
 // request a function there holds, a value of native_runtime.RuntimeRequestFor or a parameter or variable of
 // native_runtime.RuntimeRequest's type, and how many calls there ask runtime_products' function named asking
 // (ProgramArchive or CommandArchive) for one. A Build in a function literal handed straight to
-// buildcache.BuiltElsewhere finds an archive and makes none: under the trace that build never runs, and the archive is
+// build_cache.BuiltElsewhere finds an archive and makes none: under the trace that build never runs, and the archive is
 // its owner's, as runtime_products' Find finds it.
 func archivesMadeIn(directory, asking string) (findings []string, asked int, archivesMadeInError error) {
 	entries, readDirectoryError := os.ReadDir(directory)
@@ -197,8 +197,8 @@ func archivesMadeIn(directory, asking string) (findings []string, asked int, arc
 				nativeName = cmp.Or(name, "native_runtime")
 			case modulePath + "/internal/native/runtime_products":
 				productsName = cmp.Or(name, "runtime_products")
-			case modulePath + "/internal/buildcache":
-				buildcacheName = cmp.Or(name, "buildcache")
+			case modulePath + "/internal/build_cache":
+				buildcacheName = cmp.Or(name, "build_cache")
 			}
 		}
 		qualified := func(expression ast.Expr, packagePath, name string) bool {

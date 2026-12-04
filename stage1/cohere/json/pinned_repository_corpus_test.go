@@ -32,7 +32,7 @@ const repositoryCorpusIdentity = "66cb1846add346a00d20248856ae86bad5e63137673184
 // names the repository bytes; the lockfile names the provisioned ones, and corpus.pin checks both byte for byte.
 //
 // The repository's tracked JSON is declared too. The corpus carries the pin's JSON text, whose reports name the
-// machines they ran on (/tmp/adamic-gate/..., /private/tmp/...), and buildcache's relocation check passes such a path
+// machines they ran on (/tmp/adamic-gate/..., /private/tmp/...), and build_cache's relocation check passes such a path
 // only when a tracked file the product declares holds it (#arw7837). Those reports are tracked and unchanged since the
 // pin, so the product's key also moves when one of them does.
 func jsonPinnedCorpusInputs() (build_cache.Inputs, error) { return oracles.PinnedCorpusInputs() }
@@ -124,11 +124,11 @@ func readCorpusRecords(path string) ([]textCase, error) {
 
 // provisionedCorpusFiles reads the node_modules files corpus.pin names from the product builder's disk, where npm ci
 // --prefix stage3/api put them. They're untracked, so a traced build could never key them; the reads run as key-time
-// work instead (buildcache.Keying), and that is sound only because each file must match the SHA256 corpus.pin gives it,
-// byte for byte: corpus.pin is a declared input, so any bytes accepted here are exactly what the key already names.
+// work instead (build_cache.Keying), and that is sound only because each file must match the SHA256 corpus.pin gives
+// it, byte for byte: corpus.pin is a declared input, so any bytes accepted here are exactly what the key already names.
 
 // repositoryCasesAtPin reads the pin's JSON from the checkout's own objects, on the corpus product's builder, through
-// buildcache.PinnedFiles: as key-time work, since inputs names the pin, so a traced build never reads .git (#jwn3n9q).
+// build_cache.PinnedFiles: as key-time work, since inputs names the pin, so a traced build never reads .git (#jwn3n9q).
 // It runs git with no transport and no lazy fetch, so the corpus never fetches. The TypeScript corpus_files selector
 // returns live paths, not pinned bytes.
 func repositoryCasesAtPin(root string, inputs build_cache.Inputs, pin string) ([]textCase, error) {

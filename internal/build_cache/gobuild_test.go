@@ -32,20 +32,20 @@ func forgetInputs() {
 // through test.Setenv.
 func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
 	_, log := cached(test)
-	inputs, goInputsError := GoInputs("withc", "./internal/buildcache/testdata/withc", nil, nil)
+	inputs, goInputsError := GoInputs("withc", "./internal/build_cache/testdata/withc", nil, nil)
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
 	for _, want := range []string{
-		"internal/buildcache/testdata/withc/main.go",
-		"internal/buildcache/testdata/include",
+		"internal/build_cache/testdata/withc/main.go",
+		"internal/build_cache/testdata/include",
 		"go.mod",
 	} {
 		if !slices.Contains(inputs.Files, want) {
 			test.Fatalf("%s isn't in the key's files: %v", want, inputs.Files)
 		}
 	}
-	if slices.Contains(inputs.Files, "internal/buildcache/testdata/hello/main.go") {
+	if slices.Contains(inputs.Files, "internal/build_cache/testdata/hello/main.go") {
 		test.Fatalf("a package the build doesn't compile is in its key: %v", inputs.Files)
 	}
 	// A module the main module replaces with a directory of the tree is keyed by its go.mod, though the build compiles
@@ -66,11 +66,11 @@ func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
 	// withc reaches testdata/include, outside its own directory, so the key names the package and that directory, and
 	// the build lays a header into withc that moves with it (outsideHeaderPlan).
 	want := outsideHeaders +
-		`{"package":"internal/buildcache/testdata/withc","includes":["internal/buildcache/testdata/include"]}`
+		`{"package":"internal/build_cache/testdata/withc","includes":["internal/build_cache/testdata/include"]}`
 	if !slices.Contains(inputs.Flags, want) {
 		test.Fatalf("the key doesn't name withc's header outside it, %s: %v", want, inputs.Flags)
 	}
-	binary := GoBuild(test, "withc", "./internal/buildcache/testdata/withc", nil)
+	binary := GoBuild(test, "withc", "./internal/build_cache/testdata/withc", nil)
 	// GoBuild built it with the reproducible flags, as its recorded inputs say.
 	if described, readError := os.ReadFile(
 		filepath.Dir(binary) + ".inputs",
@@ -82,7 +82,7 @@ func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
 		test.Fatalf("the product printed %q, %v", output, outputError)
 	}
 	// Built once: the second call is a hit.
-	GoBuild(test, "withc", "./internal/buildcache/testdata/withc", nil)
+	GoBuild(test, "withc", "./internal/build_cache/testdata/withc", nil)
 	if lines, readError := os.ReadFile(
 		log,
 	); readError != nil || strings.Count(string(lines), " miss ") != 1 || strings.Count(string(lines), " hit ") != 1 {
@@ -101,7 +101,7 @@ func TestGoBuildKeysArgumentsAndEnvironment(test *testing.T) {
 	}
 	keyOf := func(arguments []string, environment ...string) string {
 		test.Helper()
-		inputs, goInputsError := GoInputs("hello", "./internal/buildcache/testdata/hello", arguments, environment)
+		inputs, goInputsError := GoInputs("hello", "./internal/build_cache/testdata/hello", arguments, environment)
 		if goInputsError != nil {
 			test.Fatal(goInputsError)
 		}
@@ -123,7 +123,7 @@ func TestGoBuildKeysArgumentsAndEnvironment(test *testing.T) {
 		test.Helper()
 		path := filepath.Join(test.TempDir(), "overlay.json")
 		declared, marshalError := json.Marshal(map[string]map[string]string{"Replace": {
-			filepath.Join(root, "internal/buildcache/testdata/hello/main.go"): replacement}})
+			filepath.Join(root, "internal/build_cache/testdata/hello/main.go"): replacement}})
 		if marshalError != nil {
 			test.Fatal(marshalError)
 		}
@@ -132,8 +132,8 @@ func TestGoBuildKeysArgumentsAndEnvironment(test *testing.T) {
 		}
 		return path
 	}
-	one := filepath.Join(root, "internal/buildcache/testdata/overlay/one.go.txt")
-	two := filepath.Join(root, "internal/buildcache/testdata/overlay/two.go.txt")
+	one := filepath.Join(root, "internal/build_cache/testdata/overlay/one.go.txt")
+	two := filepath.Join(root, "internal/build_cache/testdata/overlay/two.go.txt")
 	first, again, other := keyOf(
 		[]string{"-overlay=" + overlay(one)},
 	), keyOf([]string{"-overlay", overlay(one)}), keyOf([]string{"-overlay=" + overlay(two)})
@@ -146,11 +146,11 @@ func TestGoBuildKeysArgumentsAndEnvironment(test *testing.T) {
 	// The replacement is an input file, hashed by content like any other, not just a name in the map.
 	inputs, goInputsError := GoInputs(
 		"hello",
-		"./internal/buildcache/testdata/hello",
+		"./internal/build_cache/testdata/hello",
 		[]string{"-overlay=" + overlay(one)},
 		nil,
 	)
-	if goInputsError != nil || !slices.Contains(inputs.Files, "internal/buildcache/testdata/overlay/one.go.txt") {
+	if goInputsError != nil || !slices.Contains(inputs.Files, "internal/build_cache/testdata/overlay/one.go.txt") {
 		test.Fatalf("the overlay's replacement isn't among the key's files: %v %v", inputs.Files, goInputsError)
 	}
 	outside := filepath.Join(test.TempDir(), "main.go")
@@ -159,7 +159,7 @@ func TestGoBuildKeysArgumentsAndEnvironment(test *testing.T) {
 	}
 	if _, goInputsError := GoInputs(
 		"hello",
-		"./internal/buildcache/testdata/hello",
+		"./internal/build_cache/testdata/hello",
 		[]string{"-overlay=" + overlay(outside)},
 		nil,
 	); goInputsError == nil ||
@@ -297,7 +297,7 @@ func TestGoBuildIsReproducibleAcrossCheckoutPathsAndCommits(test *testing.T) {
 	for _, name := range []string{"one", "elsewhere/two"} {
 		module := filepath.Join(test.TempDir(), name)
 		for _, file := range []string{"withc/main.go", "include/greeting.h"} {
-			content, readError := os.ReadFile(filepath.Join(root, "internal/buildcache/testdata", file))
+			content, readError := os.ReadFile(filepath.Join(root, "internal/build_cache/testdata", file))
 			if readError != nil {
 				test.Fatal(readError)
 			}
@@ -390,7 +390,7 @@ func TestAHandBuiltOracleIsTheSameFromAnyCheckoutPathOnlyWithTheReproducibleFlag
 				"module/greet/greet_test.go",
 				"module-side/side_test.go.txt",
 			} {
-				content, readError := os.ReadFile(filepath.Join(root, "internal/buildcache/testdata", file))
+				content, readError := os.ReadFile(filepath.Join(root, "internal/build_cache/testdata", file))
 				if readError != nil {
 					test.Fatal(readError)
 				}
@@ -463,9 +463,9 @@ func TestGoTestKeysAModulesTestBinary(test *testing.T) {
 	if repositoryRootError != nil {
 		test.Fatal(repositoryRootError)
 	}
-	module := "internal/buildcache/testdata/module"
+	module := "internal/build_cache/testdata/module"
 	virtual := filepath.Join(root, module, "greet/adamic_side_test.go")
-	side := filepath.Join(root, "internal/buildcache/testdata/module-side/side_test.go.txt")
+	side := filepath.Join(root, "internal/build_cache/testdata/module-side/side_test.go.txt")
 	overlay := filepath.Join(test.TempDir(), "overlay.json")
 	declared, marshalError := json.Marshal(map[string]map[string]string{"Replace": {virtual: side}})
 	if marshalError != nil {
@@ -490,7 +490,7 @@ func TestGoTestKeysAModulesTestBinary(test *testing.T) {
 		module + "/greet/greet.go",
 		module + "/greet/greet_test.go",
 		module + "/go.mod",
-		"internal/buildcache/testdata/module-side/side_test.go.txt",
+		"internal/build_cache/testdata/module-side/side_test.go.txt",
 	} {
 		if !slices.Contains(inputs.Files, want) {
 			test.Fatalf("%s isn't in the key's files: %v", want, inputs.Files)
@@ -536,7 +536,7 @@ func TestAGoRequestsOverlayIsItsPlansMap(test *testing.T) {
 	test.Parallel()
 	root := repositoryRootForTest(test)
 	overlay := filepath.Join(test.TempDir(), "overlay.json")
-	replacement := filepath.Join(root, "internal/buildcache/testdata/module/greet/greet.go")
+	replacement := filepath.Join(root, "internal/build_cache/testdata/module/greet/greet.go")
 	if writeError := os.WriteFile(
 		overlay,
 		[]byte(`{"Replace":{"greet/extra.go":"`+replacement+`"}}`),
@@ -546,7 +546,7 @@ func TestAGoRequestsOverlayIsItsPlansMap(test *testing.T) {
 	}
 	request := goRequest{
 		verb:        "test -c",
-		module:      "internal/buildcache/testdata/module",
+		module:      "internal/build_cache/testdata/module",
 		output:      "greet.test",
 		packagePath: "./greet",
 	}
@@ -592,13 +592,13 @@ func TestARequestIsKeyedOnceAndCanBeKeyedAhead(test *testing.T) {
 	forgetInputs()
 	record := filepath.Join(test.TempDir(), "inputs.jsonl")
 	test.Setenv("ADAMIC_BUILD_INPUTS_RECORD", record)
-	first, goInputsError := GoInputs("hello", "./internal/buildcache/testdata/hello", nil, nil)
+	first, goInputsError := GoInputs("hello", "./internal/build_cache/testdata/hello", nil, nil)
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
 	if again, goInputsError := GoInputs(
 		"hello",
-		"./internal/buildcache/testdata/hello",
+		"./internal/build_cache/testdata/hello",
 		nil,
 		nil,
 	); goInputsError != nil || !slices.Equal(again.Files, first.Files) {
@@ -616,11 +616,11 @@ func TestARequestIsKeyedOnceAndCanBeKeyedAhead(test *testing.T) {
 	// No go anywhere toolchain.Path looks: no tools directory, and nothing on PATH.
 	test.Setenv("ADAMIC_TOOLS", "")
 	test.Setenv("PATH", test.TempDir())
-	if _, goInputsError := GoInputs("hello", "./internal/buildcache/testdata/hello", nil, nil); goInputsError == nil {
+	if _, goInputsError := GoInputs("hello", "./internal/build_cache/testdata/hello", nil, nil); goInputsError == nil {
 		test.Fatal("keyed with no go and no index")
 	}
 	test.Setenv("ADAMIC_BUILD_INPUTS", record)
-	ahead, goInputsError := GoInputs("hello", "./internal/buildcache/testdata/hello", nil, nil)
+	ahead, goInputsError := GoInputs("hello", "./internal/build_cache/testdata/hello", nil, nil)
 	if goInputsError != nil {
 		test.Fatalf("the index didn't key the request: %v", goInputsError)
 	}
@@ -695,11 +695,11 @@ func TestGoBuildInBuildsASynthesizedMainInAModule(test *testing.T) {
 	if repositoryRootError != nil {
 		test.Fatal(repositoryRootError)
 	}
-	module := "internal/buildcache/testdata/module"
+	module := "internal/build_cache/testdata/module"
 	virtual := filepath.Join(root, module, "cmd/greeter/main.go")
 	overlay := filepath.Join(test.TempDir(), "overlay.json")
 	declared, marshalError := json.Marshal(map[string]map[string]string{
-		"Replace": {virtual: filepath.Join(root, "internal/buildcache/testdata/module-side/main.go.txt")},
+		"Replace": {virtual: filepath.Join(root, "internal/build_cache/testdata/module-side/main.go.txt")},
 	})
 	if marshalError != nil {
 		test.Fatal(marshalError)
@@ -743,13 +743,13 @@ func TestGoTestMutatedPlantsAndKeysEachMutation(test *testing.T) {
 	if repositoryRootError != nil {
 		test.Fatal(repositoryRootError)
 	}
-	module := "internal/buildcache/testdata/module"
+	module := "internal/build_cache/testdata/module"
 	source := module + "/greet/greet.go"
 	before, readError := os.ReadFile(filepath.Join(root, source))
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	sideFile := "internal/buildcache/testdata/module-side/side_test.go.txt"
+	sideFile := "internal/build_cache/testdata/module-side/side_test.go.txt"
 	overlay := filepath.Join(test.TempDir(), "overlay.json")
 	declared, marshalError := json.Marshal(map[string]map[string]string{
 		"Replace": {filepath.Join(root, module, "greet/adamic_side_test.go"): filepath.Join(root, sideFile)},
@@ -832,7 +832,7 @@ func TestGoTestMutatedPlantsAndKeysEachMutation(test *testing.T) {
 	for _, refused := range [][]Mutation{
 		{{File: source, Before: `return "goodbye"`, After: `return "x"`}},
 		{{File: source, Before: "", After: "x"}},
-		{{File: "internal/buildcache/testdata/hello/main.go", Before: "hello", After: "x"}},
+		{{File: "internal/build_cache/testdata/hello/main.go", Before: "hello", After: "x"}},
 	} {
 		if _, keyedError := keyed(refused); keyedError == nil {
 			test.Errorf("%+v was keyed, want it refused", refused)
@@ -1035,7 +1035,7 @@ func TestABusyToolIsAskedAgain(test *testing.T) {
 func TestEveryVerbButBuildKeysItsTests(test *testing.T) {
 	test.Parallel()
 	root := repositoryRootForTest(test)
-	module := "internal/buildcache/testdata/module"
+	module := "internal/build_cache/testdata/module"
 	for _, verb := range []string{
 		"build",
 		"test -c",

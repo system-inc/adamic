@@ -309,7 +309,7 @@ type cohereSideRequest struct {
 }
 
 // cohereSide runs testdata/cohere_side_test.go inside cohere's suppression package, by overlay, with a
-// request. The package's test binary with the harness laid over it is a product (buildcache.GoTest), built ahead, and
+// request. The package's test binary with the harness laid over it is a product (build_cache.GoTest), built ahead, and
 // run here in the package's directory, where go test would run it.
 func cohereSide(test *testing.T, request cohereSideRequest) {
 	test.Helper()
@@ -470,7 +470,7 @@ func leaks(test *testing.T, program *ir.Program, sanitized string, arguments ...
 }
 
 // cohereSideOracle is the test binary go test would build with testdata/cohere_side_test.go laid over cohere's code, a
-// product (buildcache.GoTest) built ahead, and the directory go test would run it in.
+// product (build_cache.GoTest) built ahead, and the directory go test would run it in.
 func cohereSideOracle(test testing.TB) (string, string) {
 	test.Helper()
 	return oracles.Suppression(test)

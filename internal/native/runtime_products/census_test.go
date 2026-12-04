@@ -32,15 +32,15 @@ import (
 // modulePath is the repository's module, the prefix of every package of it.
 const modulePath = "github.com/system-inc/adamic"
 
-// leanSlice are the packages of the tree a lean build's recipe keys whole, buildcache's own and what it links
-// (buildcache's leanRecipeOf): a build may reach them as it likes. internal/native_runtime holds the C the archives
+// leanSlice are the packages of the tree a lean build's recipe keys whole, build_cache's own and what it links
+// (build_cache's leanRecipeOf): a build may reach them as it likes. internal/native_runtime holds the C the archives
 // are built from, embedded (native_runtime.Sources), and the archive's build, and runtimeFiles names its C and its Go
 // files, so every embedded file and all the build's code is in the archive's key (#tb722h2 H1 and H2). Its own census
 // holds the build to those files (TestTheRuntimeBuildReachesOnlyItsDeclaredFiles), and an archive's path follows it
 // from runtime_products (buildPath).
 var leanSlice = []string{
-	modulePath + "/internal/buildcache",
-	modulePath + "/internal/buildcache/location",
+	modulePath + "/internal/build_cache",
+	modulePath + "/internal/build_cache/location",
 	modulePath + "/internal/native_runtime",
 	modulePath + "/internal/toolchain",
 }
@@ -54,7 +54,7 @@ var pureConstructors = []string{"regexp.MustCompile", "regexp.MustCompilePOSIX",
 // writes, each with its reason (Node's and Tests' ruling on b899f0c51c). The census lets code the reach doesn't take
 // write one in a declared file, and call a reached function that writes one; a write from an undeclared file is still a
 // finding. Each is proven, not argued (TestTheJobserverNeverReachesAnArchivesBytes), and a name is added only on
-// buildcache's owner's review.
+// build_cache's owner's review.
 var schedulingState = map[string]string{
 	"jobserver": "the process's compile token pool (#cyew6p3): it bounds how many clang run at once, or fails a compile loudly, never what one writes",
 }
@@ -1039,10 +1039,10 @@ func repositoryRoot(test *testing.T) string {
 }
 
 // An archive's build reaches nothing of internal/native_runtime but the files its key declares (runtimeFiles), and no
-// package of the tree but buildcache's slice, so its lean recipe keys all the code that makes it and no compiler file
+// package of the tree but build_cache's slice, so its lean recipe keys all the code that makes it and no compiler file
 // (Node's rails on #earlycut): what native_runtime.RuntimeRequest.Build reaches, every init and initializer that writes
 // what it reads or calls anything, no environment but runtimeEnvironment's, and nothing the census can't follow. It's
-// one of the two tests buildcache's leanCallers names as this package's census, the gate that opens the lean recipe,
+// one of the two tests build_cache's leanCallers names as this package's census, the gate that opens the lean recipe,
 // runtime_products' import closure, to an archive (#gr5y0yf item 1), with
 // TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds, the other, holding the path to it. Mutants: jobserver.go left out
 // of runtimeFiles; an environment read planted in CompileRuntime.
@@ -1149,14 +1149,14 @@ var productsState = map[string]string{
 // from runtime_products' product tests and its supplier, through native_runtime's request and the jobserver to the
 // build its window runs, no environment but what each package's list names with its reason, no package variable of
 // another package, no package variable written outside its initializer or exported but what each package's state names
-// with its reason, and nothing the census can't follow. clang's environment is toolchain.Environment's, buildcache's
+// with its reason, and nothing the census can't follow. clang's environment is toolchain.Environment's, build_cache's
 // slice. Each package of the path is held by a census of its own from the entries buildPath names, and a reach into
-// another package must be one of that package's entries. Its recipe is the import closure (buildcache's leanRecipeOf),
+// another package must be one of that package's entries. Its recipe is the import closure (build_cache's leanRecipeOf),
 // so declared is each package whole. A program region's archive (ProgramArchive) is one of its entries, so its path is
 // held as the rest are: ADAMIC_PROGRAM_REGION is read on it only as the refusal requestEnvironment names, and its
 // options reach the archive as a flag (TestAProgramRegionKeysItsArchiveApart). cmd/adamic's archive (CommandArchive) is
 // another, its options its key's flags as every variant's are. Every exported function of runtime_products is an entry,
-// since each is a way into an archive's build from another package. It's the other test buildcache's leanCallers names
+// since each is a way into an archive's build from another package. It's the other test build_cache's leanCallers names
 // as this package's census, beside TestTheRuntimeBuildReachesOnlyItsDeclaredFiles. Mutants that each fail it: an
 // os.Getenv planted in Build; Build reading another package's variable; native_runtime's entries left without
 // UseJobserver; ProgramArchive or CommandArchive left out of buildPath.
@@ -1397,7 +1397,7 @@ func TestALeanArchiveRefusesWhatItDoesntDeclare(test *testing.T) {
 // leanRuntimeEntries are internal/native_runtime's functions native.BuildLean calls, each held by a census of the
 // runtime's own package from it, to the same files and environment as BuildLean's
 // (TestTheLeanBuildReachesOnlyItsDeclaredFiles): its reach into the package is followed entry by entry, never taken
-// whole as buildcache's slice is, so a call of any other function there is a finding.
+// whole as build_cache's slice is, so a call of any other function there is a finding.
 var leanRuntimeEntries = []string{
 	"BuildLog",
 	"ClangIn",
@@ -1416,8 +1416,8 @@ var leanRuntimeEntries = []string{
 
 // An agreement native's build, native.BuildLean, reaches nothing of internal/native or internal/native_runtime but the
 // files its key declares (agreement_products.NativeFiles), its reach into internal/native_runtime followed from each of
-// leanRuntimeEntries, no package of the tree but buildcache's slice, and nothing of the process: no runtime supplier or
-// cache, no process jobserver, no environment but leanEnvironment's, and no program but by the path it's handed
+// leanRuntimeEntries, no package of the tree but build_cache's slice, and nothing of the process: no runtime supplier
+// or cache, no process jobserver, no environment but leanEnvironment's, and no program but by the path it's handed
 // (programsByPath, #egjbcre). So agreement_products' lean recipe keys all the code that makes the binary. Mutants, each
 // a finding: BuildLean taking the process's jobserver (native_runtime.DefaultJobserver, which UseJobserver writes and
 // no entry is); reading ADAMIC_NATIVE_SPLIT; taking its archive from the runtime supplier
@@ -1475,7 +1475,7 @@ func TestTheLeanBuildReachesOnlyItsDeclaredFiles(test *testing.T) {
 }
 
 // The lower agreement C's build, agreement_products.BuildAgreementC, reaches nothing but its own package, the files its
-// key declares, and buildcache's slice, and nothing of the process: no environment at all, no package variable but the
+// key declares, and build_cache's slice, and nothing of the process: no environment at all, no package variable but the
 // programs' table, written only by its initializer, and no program but the stage 0 compiler it's handed by its path
 // (programsByPath, #egjbcre). So what it lowers is the programs and their plants, keyed as this package's code, and the
 // compiler, keyed as the product it's handed. Mutants, each a finding: the build reading ADAMIC_NATIVE_SPLIT; the
@@ -1517,7 +1517,7 @@ func TestTheAgreementCBuildReachesOnlyItsDeclaredFiles(test *testing.T) {
 // from code the reach doesn't take; a scheduling variable written from an undeclared file; an exported variable the
 // build reads; a test file's write when the package's tests build lean; a call through a function value held in a
 // package variable, called or handed on; an interface call, reaching a type of an undeclared file that implements it,
-// or one a package of the tree implements; reflection; a package of the tree outside buildcache's slice; a reached
+// or one a package of the tree implements; reflection; a package of the tree outside build_cache's slice; a reached
 // type's other methods, and the methods of a type reached only as a field's or a variable's; and a type error. A call
 // through a parameter given a literal names none, nor does a reached function's write in a declared file, a reached
 // setter the reach alone calls, a scheduling variable's setters called from outside, a test file's write when the tests
@@ -1835,8 +1835,8 @@ func TestTheJobserverNeverReachesAnArchivesBytes(test *testing.T) {
 }
 
 // An archive's lean build names runtime_products as its caller in the trace's journal, so Settle keys it by this
-// package's code and buildcache's (leanRecipeOf), never by the binary that settled it. Mutant: the caller read a frame
-// too near, buildcache's own.
+// package's code and build_cache's (leanRecipeOf), never by the binary that settled it. Mutant: the caller read a frame
+// too near, build_cache's own.
 // Not parallel: it sets ADAMIC_BUILD_CACHE and ADAMIC_BUILD_TRACE, which are process-wide.
 func TestAnArchivesBuildIsJournaledAsRuntimeproducts(test *testing.T) {
 	trace := test.TempDir()

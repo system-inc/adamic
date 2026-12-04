@@ -88,7 +88,7 @@ var listLayoutSourceRoots = []struct{ repository, root string }{
 
 // listLayoutSources is the compiler and port sources that key the list layout's products, repository-relative: every
 // tracked .go file under listLayoutSourceRoots (tests too when withTests), and the .ts files of markdownblocks and
-// markdowninline. The listing is git's, run as key-time work (buildcache.Keying), never a walk of the checkout: walked
+// markdowninline. The listing is git's, run as key-time work (build_cache.Keying), never a walk of the checkout: walked
 // under the trace, every directory under cohere and the ports entered the product's read set, untracked ones too, and
 // a listing the tree's checkout and the key check's assembled source valued differently moved the key, so Adam's key
 // check refused markdownblocks and voided its shards (#kfjqsnh, Oct 19; tsprinter's corpus had the same shape,

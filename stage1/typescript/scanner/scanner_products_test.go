@@ -38,7 +38,7 @@ var scannerMutants = []struct{ name, file, from, to string }{
 	{"regex rescan skipped", "main.ts", "scanner.rescanSlash();", "scanner.code();"},
 }
 
-// Identity is content-addressed by buildcache; sync.Once only prevents repeat fetches in a process.
+// Identity is content-addressed by build_cache; sync.Once only prevents repeat fetches in a process.
 type scannerPrepared struct {
 	once      sync.Once
 	directory string

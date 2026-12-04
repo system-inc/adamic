@@ -387,7 +387,7 @@ func cached(test *testing.T) (string, string) {
 	return cache, log
 }
 
-var thisPackage = Inputs{Name: "buildcache test", Files: []string{"internal/buildcache/buildcache.go"}}
+var thisPackage = Inputs{Name: "buildcache test", Files: []string{"internal/build_cache/buildcache.go"}}
 
 // Not parallel: cached calls test.Setenv for ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG and ADAMIC_BUILD_CACHE.
 func TestABuildRunsOncePerKey(test *testing.T) {

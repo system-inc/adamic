@@ -1,6 +1,6 @@
 // Package location is where the build cache lives on this machine. It is a package of its own so internal/native,
-// which every Adamic compiler links, keeps its caches under the same directory buildcache keeps products in without
-// linking buildcache itself (testing, net/http and the tracer come with it).
+// which every Adamic compiler links, keeps its caches under the same directory build_cache keeps products in without
+// linking build_cache itself (testing, net/http and the tracer come with it).
 //
 // A process may write somewhere else than it reads (OutputDirectoryVariable): Loom's tree builder runs a candidate's
 // product tests as a user that can't write the build cache, and copies what they wrote into it afterwards. Then every

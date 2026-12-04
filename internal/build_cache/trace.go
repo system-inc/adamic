@@ -37,7 +37,7 @@ func mark(event, id string) {
 	}
 }
 
-// Keying runs compute as key-time work, as buildcache's own key computation runs: under Workshop's trace nothing it
+// Keying runs compute as key-time work, as build_cache's own key computation runs: under Workshop's trace nothing it
 // reads enters a product's read set. It is for answers that can't change a product's bytes (a commit check, a clean
 // status), never for what a build reads, such as a listing of the files it compiles (#1p6sent).
 func Keying(compute func()) {
@@ -106,8 +106,8 @@ type journalEntry struct {
 	// Lean is a built product whose build takes nothing from its caller but its Inputs (LeanProduct): Settle keys it by
 	// its window and its declared files, never by what its process read before it.
 	Lean bool `json:"lean,omitempty"`
-	// LeanCaller is a lean build's caller outside buildcache (leanBuild), by import path: its package's code is the
-	// build's, keyed in its recipe (leanRecipeOf). Empty for buildcache's own lean builds.
+	// LeanCaller is a lean build's caller outside build_cache (leanBuild), by import path: its package's code is the
+	// build's, keyed in its recipe (leanRecipeOf). Empty for build_cache's own lean builds.
 	LeanCaller string `json:"leanCaller,omitempty"`
 	// Handed and Temporary are a LeanProductOf build's handed paths, as absolute roots, and its process's temporary
 	// directory: the places a read of its may not be keyed under by its spelling (refusedHandedRead). Temporary is

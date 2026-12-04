@@ -153,16 +153,16 @@ func TestARunStraceFailedUnderIsLostToTheTracer(test *testing.T) {
 	}
 }
 
-// traced -machinery prints, of the paths it reads, exactly those buildcache.IsMachinery names, in order. Mutants: every
-// path printed; none.
+// traced -machinery prints, of the paths it reads, exactly those build_cache.IsMachinery names, in order. Mutants:
+// every path printed; none.
 func TestMachineryPrintsOnlyTheMachinerysPaths(test *testing.T) {
 	test.Parallel()
 	var out strings.Builder
-	paths := "go.mod\ninternal/buildcache/settle.go\ninternal/buildcache/make_go.go\ninternal/buildcache/cmd/traced/main.go\nstage1/x.go\n"
+	paths := "go.mod\ninternal/build_cache/settle.go\ninternal/build_cache/make_go.go\ninternal/build_cache/cmd/traced/main.go\nstage1/x.go\n"
 	if printMachineryError := printMachinery(strings.NewReader(paths), &out); printMachineryError != nil {
 		test.Fatal(printMachineryError)
 	}
-	if want := "internal/buildcache/settle.go\ninternal/buildcache/cmd/traced/main.go\n"; out.String() != want {
+	if want := "internal/build_cache/settle.go\ninternal/build_cache/cmd/traced/main.go\n"; out.String() != want {
 		test.Fatalf("printed %q, want %q", out.String(), want)
 	}
 }

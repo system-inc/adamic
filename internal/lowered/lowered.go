@@ -2,8 +2,8 @@
 // or the runtime reuses the load and the lowering and only emits C again (the IR cache's stage 1; stage 2, the C,
 // is a product keyed on this one's key and emit's closure).
 //
-// It lives apart from both halves it joins. internal/lower can't hold it: the key would then name buildcache's
-// closure, and lower is in its own key. buildcache can't hold it: every product's package would link the compiler.
+// It lives apart from both halves it joins. internal/lower can't hold it: the key would then name build_cache's
+// closure, and lower is in its own key. build_cache can't hold it: every product's package would link the compiler.
 // The products that keep a program.gob today (estree's, lint's, flow's) each wrote their own in a test file, which no
 // other package can call; this one is a package, so each of them, and stage 2, can.
 //
@@ -200,7 +200,7 @@ func inputsOf(test testing.TB, read sources, options Options, under environment)
 		}
 	}
 	// `GOFLAGS`' tags choose the closure's files (a noembed build reads the checker's libraries from disk), and
-	// buildcache drops its -p share.
+	// build_cache drops its -p share.
 	inputs.Flags = append(inputs.Flags, "GOFLAGS="+under.getenv("GOFLAGS"), "working-directory="+under.workingDirectory)
 	inputs.Flags = append(inputs.Flags, lowering.external...)
 	return inputs

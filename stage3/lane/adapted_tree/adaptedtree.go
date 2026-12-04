@@ -32,7 +32,7 @@ const pinFlag = "typescript "
 // The adapted tree is the pinned TypeScript checkout with stage3's adaptations applied: 92,000 files, 970 MB, and
 // about 158 s of every phase:stage3 run, which built it from nothing each time (#4gp2ytz). It moves only when the pin
 // or an adaptation does, so it is a product of its own, built ahead and fetched. Its build never reads the gate input's
-// files: buildcache.PinnedGit asks the input's git for the pinned commit's objects as a pack, as key-time work, and
+// files: build_cache.PinnedGit asks the input's git for the pinned commit's objects as a pack, as key-time work, and
 // the key names the commit in a flag, so the key moves with the pin and the read set holds the commit, the adaptation
 // scripts, stage3/api's packages and the tools, never 81,500 walked files. The pack is indexed into a repository of
 // the product's own, which checks the pin out detached, so the tree's `HEAD` is the pinned commit itself, as
@@ -45,7 +45,7 @@ const pinFlag = "typescript "
 // module there and the trace values them as the install; the link goes before the product settles.
 //
 // build is handed, by machine path, what it reads outside the tree's files: the TypeScript source checkout
-// (ADAMIC_TYPESCRIPT_SOURCE, read only through buildcache.PinnedGit), stage3/typescript's install (hereby runs from
+// (ADAMIC_TYPESCRIPT_SOURCE, read only through build_cache.PinnedGit), stage3/typescript's install (hereby runs from
 // it, linked into the tree, then removed) and stage3/api's install (apply.py's pinned_packages reads its
 // .package-lock.json and every byte, against node_modules.sha256).
 func Product(test testing.TB) string {
@@ -83,7 +83,7 @@ func Product(test testing.TB) string {
 
 // build makes the adapted tree in directory from what it's handed: the TypeScript source checkout, stage3/typescript's
 // install and stage3/api's install, in that order (Product). It's a top-level function of what it's handed alone
-// (buildcache.LeanProductOf): no test, no package state (TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile). It checks
+// (build_cache.LeanProductOf): no test, no package state (TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile). It checks
 // out the commit handed.Inputs' flag names, so the tree is always the one its key names, and finds the repository as
 // every caller's working directory names it (repositoryFromLane), where apply.py and the adaptations are read as files
 // of the tree.

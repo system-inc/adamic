@@ -1,7 +1,7 @@
 // traced runs a command whose tests build products, under strace, and keys each product by what its build read
 // (#vt46geg): only Workshop builds products, and only a traced build is placed under its key.
 //
-//	go run ./internal/buildcache/cmd/traced -- go test -count=1 -run '^TestProduct_' ./stage1/cohere/...
+//	go run ./internal/build_cache/cmd/traced -- go test -count=1 -run '^TestProduct_' ./stage1/cohere/...
 //
 // Run it inside the adamic tree, with the environment the command builds in (ADAMIC_BUILD_CACHE_DIR,
 // ADAMIC_BUILD_OUTPUT_DIR, `GOFLAGS`). Workshop's tree builder sets ADAMIC_BUILD_STORE=traced, which refuses any
@@ -9,7 +9,7 @@
 // written to the store. With ADAMIC_BUILD_OUTPUT_DIR set, the run reads the cache and writes everything there instead,
 // the trace too, for Loom to copy into the cache. The command runs under strace -f with ADAMIC_BUILD_TRACE naming a
 // trace directory under the build cache (or the output directory), so every process that builds a product marks it in
-// the trace and journals it; the trace streams through a pipe into buildcache.Settle, never to disk.
+// the trace and journals it; the trace streams through a pipe into build_cache.Settle, never to disk.
 // `GOENV` is off unless set, so go never reads a configuration file in the home directory, which no key can name.
 //
 // The tree is taken as git sees it (`HEAD`, status, each submodule) before the run and after: a read set is valued when
@@ -19,7 +19,7 @@
 // start together, so a wave's start never forks git in the hundreds, #2q48btg).
 //
 // traced -machinery reads paths on stdin, one a line, slash-separated from the tree's root, and prints those that are
-// the build machinery (buildcache.IsMachinery), nothing more, on any system: Loom seeds a tree from another only when
+// the build machinery (build_cache.IsMachinery), nothing more, on any system: Loom seeds a tree from another only when
 // the diff between them names none (#kjgmzt8), asking this tree's traced and main's, so the machinery is defined once,
 // here, and grows with the split's exclusions. A traced without the flag exits 2, and Loom then seeds strictly.
 //
@@ -28,7 +28,7 @@
 // placed. It exits with the command's status, or 3 when the command passed and a product was refused. Linux only:
 // strace 6 with --seccomp-bpf and --decode-fds=path.
 //
-// 4: the source is unpacked and not proven closed to this process (buildcache.ErrSourceNotClosed), so it can't be run
+// 4: the source is unpacked and not proven closed to this process (build_cache.ErrSourceNotClosed), so it can't be run
 // traced; Loom reads it as a void, sourceUnrunnable, never retried. Exit 4 means that only together with the report's
 // one line saying the command never started (outcome neverStarted, the refusal's words its reason), since the command
 // can exit 4 itself. traced writes that line before starting anything, from -tree-state or from a run's tree state
@@ -37,7 +37,7 @@
 // command writes the report whole after the command and every process it started has ended, over anything written to it
 // meanwhile, and exits 2 when it can't, so a command never leaves that line beside traced's exit 4.
 //
-// With ADAMIC_TRACE_REPORT naming a file, it also writes there one JSON line per product (buildcache.Report: name,
+// With ADAMIC_TRACE_REPORT naming a file, it also writes there one JSON line per product (build_cache.Report: name,
 // nameKey, key and reads when settled, reason when refused), for Loom's tree builder. A run that can't be keyed at all
 // writes one line more, outcome lost, first; one that can't trace or settle (exit 2) writes only that line; one strace
 // failed under before the command exited (exit 2) writes it first, then whatever settled before. The file is
@@ -87,7 +87,7 @@ func main() {
 	machinery := flag.Bool(
 		"machinery",
 		false,
-		"read paths on stdin, one a line, and print those that are the build machinery (buildcache.IsMachinery), for Loom's seed rule",
+		"read paths on stdin, one a line, and print those that are the build machinery (build_cache.IsMachinery), for Loom's seed rule",
 	)
 	flag.Parse()
 	if *machinery {
@@ -351,7 +351,7 @@ func traceReport() (string, error) {
 }
 
 // exitNeverStarted ends traced before it started any command, the source being unpacked and not proven closed
-// (buildcache.ErrSourceNotClosed), with neverStarted's status.
+// (build_cache.ErrSourceNotClosed), with neverStarted's status.
 func exitNeverStarted(report string, sourceError error) {
 	os.Exit(neverStarted(report, sourceError))
 }

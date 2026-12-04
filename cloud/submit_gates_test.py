@@ -92,7 +92,7 @@ baseTree = {
     "internal/ir/ir.go": irSource,
     "internal/native/emit.go": "package native\n",
     "internal/native_runtime/runtime.go": "package native_runtime\n",
-    "internal/buildcache/cache.go": "package buildcache\n",
+    "internal/build_cache/cache.go": "package build_cache\n",
     "internal/oracle/oracle_test.go": "package oracle\n",
     "stage3/census/latent/pass_ledger.go.txt": 'var latentPostLoweringSteps = []latent.PassStep{\n\t{Name: "finishClassCalls"},\n\t{Name: "certifySourceSlots"},\n}\n',
     "stage3/census/latent/state_copy/ir_fields.go": 'package main\n\nvar irSpecFields = map[string]irFieldPolicy{\n\t"Program.Main": {},\n}\n',
@@ -614,7 +614,7 @@ class SubmitGatesTests(unittest.TestCase):
                          report["choices"])
 
     def test_buildcache_routes_alone(self):
-        report = self.assertFires({"internal/buildcache/cache.go": "package buildcache\n\nvar x = 1\n"}, "buildcache")
+        report = self.assertFires({"internal/build_cache/cache.go": "package build_cache\n\nvar x = 1\n"}, "buildcache")
         self.assertTrue(any("alone" in note for note in report["notes"]))
 
     # Freshness, hashes and the refusal.
@@ -751,7 +751,7 @@ class SubmitGatesTests(unittest.TestCase):
     def test_a_recipe_whose_hash_differs_is_missing(self):
         head = self.commit({"README.md": "adamic, hashed\n"})
         rows = self.every_green(head, self.judge(head))
-        rows[0] = dict(rows[0], commandSha256=hashlib.sha256(b"go test ./internal/compilercensus/").hexdigest())
+        rows[0] = dict(rows[0], commandSha256=hashlib.sha256(b"go test ./internal/compiler_census/").hexdigest())
         report = self.judge(head, rows)
         self.assertEqual(report["missing"], [rows[0]["title"].split()[0]])
         entry = next(e for e in report["gates"] if e["name"] == report["missing"][0])

@@ -82,7 +82,7 @@ func inRepositoryCorpus(name string) bool {
 const corpusListName = "corpus.list"
 
 // buildTsPrinterPinnedCorpus writes each corpus file at the pin under the product, at its repository path, and the list
-// of them. Every byte comes through buildcache.PinnedFiles as key-time work, so the build's read set holds no file of
+// of them. Every byte comes through build_cache.PinnedFiles as key-time work, so the build's read set holds no file of
 // the working tree.
 func buildTsPrinterPinnedCorpus(inputs build_cache.Inputs, pin string) func(directory string) error {
 	return func(directory string) error {
@@ -174,7 +174,7 @@ func TrackedRootFiles(test *testing.T, checkout, root string) ([]string, error) 
 		return nil, fmt.Errorf("corpus root %s: missing directory (not a directory)", root)
 	}
 	// git ls-files where the checkout has .git, else the manifest a Loom runner's unpacked source carries. The listing
-	// is key-time work (buildcache.Keying): every product that reads the corpus keys each listed .ts file itself
+	// is key-time work (build_cache.Keying): every product that reads the corpus keys each listed .ts file itself
 	// (statementCorpusBuild by an input= flag with its sha256, tsPrinterOracleProduct as Files, tscAgreementPrepare by
 	// its declared corpus directory), so a .ts added or changed moves those keys. Walked under the trace, the listing
 	// put every directory under bench, bridge, cmd, internal and stage1 into their read sets, and any file added there,
@@ -1213,8 +1213,8 @@ const mutantOracleAnchor = "add := func(label, source string) { cases = append(c
 
 // mutantOracleBinary is change's Go oracle: cohere's internal/format/javascript test binary with the expression side
 // file laid over it (and the statement one, for a statement mutation), each add hook filtered to change's witness
-// families. It is a buildcache.GoTestMutated product, keyed by the files of the packages go compiles, the overlay's map
-// and each planted filter, so it never walks cohere, whose TypeScript submodule a populated tree hashed for every
+// families. It is a build_cache.GoTestMutated product, keyed by the files of the packages go compiles, the overlay's
+// map and each planted filter, so it never walks cohere, whose TypeScript submodule a populated tree hashed for every
 // lookup (#4ycgm2n). The filter was a scratch copy of the side file, which no product can key.
 func mutantOracleBinary(test *testing.T, change Mutation) string {
 	test.Helper()
@@ -1445,7 +1445,7 @@ type printerGateProductState struct {
 var printerGateProducts sync.Map
 
 // Only process-local initialization is held here. Every persistent product is
-// owned, keyed and published by internal/buildcache.
+// owned, keyed and published by internal/build_cache.
 func PrinterGateOnce(test *testing.T, name string, build func() string) string {
 	test.Helper()
 	value, _ := printerGateProducts.LoadOrStore(name, &printerGateProductState{})
@@ -1461,7 +1461,7 @@ func PrinterGateOnce(test *testing.T, name string, build func() string) string {
 }
 
 // printerGateGoOracle is the directory holding the Go printer oracle, cohere's internal/format/javascript test binary
-// with the two side files laid over it: a buildcache.GoTest product, keyed by the files of the packages go compiles,
+// with the two side files laid over it: a build_cache.GoTest product, keyed by the files of the packages go compiles,
 // the overlay's map and the side files' content, and go's settings. Its key declared all of cohere, the TypeScript
 // submodule's 41,000 files included, which cost a populated tree's first lookup 15 to 60 s (#4ycgm2n).
 func PrinterGateGoOracle(test *testing.T) string {
@@ -1853,12 +1853,12 @@ func oracleBuild(name string, build func(directory string) error) func(directory
 	}
 }
 
-// errorOracleElsewhere is the build a process that may not build an oracle product hands buildcache.Get.
+// errorOracleElsewhere is the build a process that may not build an oracle product hands build_cache.Get.
 var errorOracleElsewhere = errors.New("built by stage1/cohere/tsprinter/oracles")
 
 // oracleFound is the oracle product inputs keys, found, when this process may not build it: under a trace, in a process
 // that isn't the oracles binary (producer), it's looked for and never built, so a missing one fails at once, naming its
-// owner, as buildcache.BuiltElsewhere says why. Otherwise it isn't found here (false), and the caller builds it. The
+// owner, as build_cache.BuiltElsewhere says why. Otherwise it isn't found here (false), and the caller builds it. The
 // guard is read here, outside the build, so the build reads no package state (#zb9268t, Tests' ruling).
 func oracleFound(inputs build_cache.Inputs, producer, tracing bool) (string, bool, error) {
 	if producer || !tracing {
@@ -1875,7 +1875,7 @@ func oracleFound(inputs build_cache.Inputs, producer, tracing bool) (string, boo
 	return directory, true, nil
 }
 
-// oracleProduct is buildcache.Product for an oracle product, keyed and gated as oracleInputs and oracleBuild say.
+// oracleProduct is build_cache.Product for an oracle product, keyed and gated as oracleInputs and oracleBuild say.
 func oracleProduct(test *testing.T, inputs build_cache.Inputs, build func(directory string) error) string {
 	test.Helper()
 	key := oracleInputs(inputs)
@@ -1883,8 +1883,8 @@ func oracleProduct(test *testing.T, inputs build_cache.Inputs, build func(direct
 }
 
 // goTestOracle is cohere's go test -c of pkg, mutated when mutations are given: built by owner, an oracles
-// TestProduct_, and found by its key in a traced tsprinter process through buildcache.BuiltElsewhere, which never
-// builds. Its name is buildcache's own, so it carries no oracle-owner-v1.
+// TestProduct_, and found by its key in a traced tsprinter process through build_cache.BuiltElsewhere, which never
+// builds. Its name is build_cache's own, so it carries no oracle-owner-v1.
 func goTestOracle(
 	test *testing.T,
 	owner, output, packagePath string,

@@ -15,7 +15,7 @@ import (
 // archive Build would link, it writes Build's bytes (internal/lower's TestNativeAgreementLeanBuildIsBuildsBytes),
 // wherever output is and whatever jobserver it's handed.
 //
-// It's Build for a lean product (buildcache.LeanProductOf), whose build is a function of what it's handed alone. Build
+// It's Build for a lean product (build_cache.LeanProductOf), whose build is a function of what it's handed alone. Build
 // reads the process's runtime supplier or the runtime cache for its archive, the process's jobserver,
 // ADAMIC_NATIVE_SPLIT, the temporary directory `TMPDIR` names for its build directory, and the clang `PATH` finds;
 // BuildLean reads none of them, so it refuses what would: a wasm32-wasi target (WASI_SYSROOT), a split build (the unit

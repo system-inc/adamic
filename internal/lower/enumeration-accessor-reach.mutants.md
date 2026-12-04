@@ -27,7 +27,7 @@ string index is taken by recordObjectCallArguments as a record call without
 asking the guard, as at main.
 
 Each producer is a top-level TestProduct_EnumerationReach<Name>Mutant:
-t.Parallel(), one buildcache.GoTestMutated build of
+t.Parallel(), one build_cache.GoTestMutated build of
 internal/lower/enumeration_accessor_reach.go, no subtests and no other
 assertions. TestEnumerationReachMutantsAreCaught runs each pin in its mutant
 binary, requires exit 1, and requires each listed row's witness line, so a pin

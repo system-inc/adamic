@@ -100,7 +100,7 @@ The one-case memory and multiple-function families retain their complete workloa
 `TestProduct_Worker*` builds input-keyed CLI/test executables, including each mutant,
 and ordinary/counted Wasm Workers once per input hash. Behavior units only find
 products and run fresh witnesses: verdicts, response corpora, and memory observations
-are never cached. Compiler products use buildcache's Go dependency/overlay keys;
+are never cached. Compiler products use build_cache's Go dependency/overlay keys;
 Wasm products also key the fixture, selected names, count mode, build recipe,
 WASI runtime/header identity, pinned clang/archiver, and Node version.
 Use the same CC/CXX configuration for building and reading products; Go test

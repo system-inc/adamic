@@ -253,7 +253,7 @@ func relocatable(inputs Inputs, directory string) error {
 				return fmt.Errorf(
 					"product %s holds a path of the machine that built it: %s names %s (%s). A runner fetches this "+
 						"product and reads it elsewhere, so a product names the tree as <repository> and a product "+
-						"as <build cache>/<name key> (buildcache.Relative, read back with buildcache.Absolute), or "+
+						"as <build cache>/<name key> (build_cache.Relative, read back with build_cache.Absolute), or "+
 						"keeps the path out of its bytes (#tqrqx60)",
 					inputs.Name,
 					filepath.ToSlash(relative),

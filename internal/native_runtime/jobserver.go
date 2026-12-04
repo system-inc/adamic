@@ -17,8 +17,8 @@ import (
 // and every other compile takes the process's (UseJobserver), which internal/compiler_job_server sets from
 // ADAMIC_CC_JOBSERVER. It moves no key: no key, Parts or Portable reads it, since how many compile at once changes no
 // byte (TestTheJobserverNeverReachesTheBytes). Under a trace it moves none either, as long as the FIFO sits under /run
-// or /dev (Loom puts it in /run/user/<uid> or /dev/shm): those are kernel places buildcache keys nothing in. A launcher
-// wrapped around clang would instead be a program the trace keys or refuses (Loom's ruling, Oct 13).
+// or /dev (Loom puts it in /run/user/<uid> or /dev/shm): those are kernel places build_cache keys nothing in. A
+// launcher wrapped around clang would instead be a program the trace keys or refuses (Loom's ruling, Oct 13).
 type Jobserver struct {
 	path string
 	fifo *os.File

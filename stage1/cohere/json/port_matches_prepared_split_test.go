@@ -190,7 +190,7 @@ func portMatchesJsonNativePortInputs(source string, sanitize bool, toolchain []s
 	}
 }
 
-// Each factory returns the exact func(dir string) error accepted by buildcache.
+// Each factory returns the exact func(dir string) error accepted by build_cache.
 // Native.Build retains its existing compiler scratch/runtime action caches.
 func portMatchesBuildJsonReleasePort(source string) func(string) error {
 	return func(dir string) error {

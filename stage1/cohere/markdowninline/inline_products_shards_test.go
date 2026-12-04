@@ -88,7 +88,7 @@ func inlineBuild(test *testing.T, in build_cache.Inputs, build func(string) erro
 }
 
 // inlineOverlayBuild is the Go side, cohere with testdata/bridge.go and the driver testdata/go_driver.go its overlay
-// lays over it, a product (buildcache.GoBuildIn) built ahead. It returns the go-printer binary. The overlay names this
+// lays over it, a product (build_cache.GoBuildIn) built ahead. It returns the go-printer binary. The overlay names this
 // checkout's paths, so it sits in a temporary directory and is never part of the product (#tqrqx60).
 func inlineOverlayBuild(test *testing.T) string { return oracles.Printer(test) }
 func inlineWrite(dir, name string, data []byte) error {
@@ -152,7 +152,7 @@ func (source inlineSource) buildNode(dir string) error {
 
 // Lowering runs in-process, so a lowered product's key names the compiler linked into this test binary by its sources
 // (compiler_inputs.Lowering), with the port's three .ts files, the lowering recipe here, and the mutations
-// inline_build_products_test.go plants. The overlay Go oracle is a buildcache.GoBuildIn product of its own.
+// inline_build_products_test.go plants. The overlay Go oracle is a build_cache.GoBuildIn product of its own.
 func inlineLoweredInputs(index int) build_cache.Inputs {
 	name := inlineProductName(index) + " lowered"
 	if index < 0 {

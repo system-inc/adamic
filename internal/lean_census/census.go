@@ -50,7 +50,7 @@ type Census struct {
 	TestsBuildLean              bool
 }
 
-// A listedPackage is the part of a GoExports listing a census reads (buildcache.ListedPackage).
+// A listedPackage is the part of a GoExports listing a census reads (build_cache.ListedPackage).
 type listedPackage struct {
 	ImportPath, Export string
 }
@@ -854,7 +854,7 @@ func writeRoot(expression ast.Expr, info *types.Info) types.Object {
 
 // linknames is a finding for each //go:linkname in a Go file of the tree under root naming a symbol of one of packages,
 // which reaches its variables past every rule (Mentat's N5: another package's linkname wrote a's unexported variable on
-// go1.27.1). As compilercensus walks it: never cohere, another module, nor a testdata, node_modules or hidden
+// go1.27.1). As compiler_census walks it: never cohere, another module, nor a testdata, node_modules or hidden
 // directory. A file gone between the walk's listing and its read holds no linkname; any other file or directory it
 // can't read might, so the walk fails, and the census with it.
 func linknames(root string, packages []string) ([]string, error) {

@@ -19,8 +19,8 @@ var compilerNames = []string{"clang", "clang++", "cc", "gcc"}
 // why it may: every product a test builds by compiling C goes through Build, BuildFlags or BuildTsGo, which give clang
 // no absolute path to read. A product site that ran clang itself kept its build directory in a sanitized binary's
 // globals, random per build, twice (landable-15's markdown list layout, landable-18's malformed events). A version
-// query, buildcache.Tool(name, "--version" or "-v"), with or without a --target= before it, or
-// buildcache.CompilerReport(name), passes without a reason (versionQuery).
+// query, build_cache.Tool(name, "--version" or "-v"), with or without a --target= before it, or
+// build_cache.CompilerReport(name), passes without a reason (versionQuery).
 var compilerSites = map[string]string{
 	"bench/apple/run.go:main":                                                    "compiles the Objective-C benchmark witness into a scratch directory; Adamic products use native.BuildApple",
 	"cmd/adamic-apple-bindings/main.go:run":                                      "selects clang for SDK header inspection and binding generation; builds no executable product",
@@ -53,8 +53,8 @@ var compilerSites = map[string]string{
 	"cmd/adamic-test262/corpus_test.go:TestMiniRunner":                                                        "skips when clang is missing; compiles nothing",
 	"cmd/adamic-test262/engine.go:attempt":                                                                    "test262's runner links each case into its own run directory, never a product",
 	"cmd/adamic-test262/run_test.go:TestProgramCpuDeadline":                                                   "compiles a fixture into a t.TempDir(), never a product",
-	"internal/buildcache/precise_machine_test.go:TestWhatABuildReadsOfTheMachineIsKeyed":                      "a fake system directory's cc link, a path in a trace; nothing runs",
-	"internal/buildcache/precise_test.go:TestWhatABuildOnlyLooksForOrRunsThroughALinkIsKeyed":                 "a fake tools directory's clang script, run through a link in a trace; nothing compiles",
+	"internal/build_cache/precise_machine_test.go:TestWhatABuildReadsOfTheMachineIsKeyed":                     "a fake system directory's cc link, a path in a trace; nothing runs",
+	"internal/build_cache/precise_test.go:TestWhatABuildOnlyLooksForOrRunsThroughALinkIsKeyed":                "a fake tools directory's clang script, run through a link in a trace; nothing compiles",
 	"internal/toolchain/toolchain_test.go:TestAToolsCompilersAreClangUnlessTheCallerNamesOne":                 "checks Env names clang and clang++ as CC and CXX; compiles nothing",
 	"internal/lower/agree_test.go:TestNativeAgreementLeanBuildIsBuildsBytes":                                  "finds the clang native.Build runs, to hand native.BuildLean that one by its path and prove the lean binary is Build's bytes; compiles through native alone",
 	"internal/fuzz/checkout.go:tryFile":                                                                       "the fuzzer compiles each case into its own scratch directory, never a product",
@@ -81,9 +81,9 @@ var compilerSites = map[string]string{
 	"stage1/cohere/typeaware/volume_profile_Controls_test.go:typeAwareCompilerKey":                            "names cgo's compiler in a key; compiles nothing",
 	"stage1/typescript/scanner/profile_test.go:TestProfileArtifacts":                                          "a profiling build into a scratch directory, never a product",
 
-	// buildcache's compiler report tests read a real clang's version under a cross triple (#5xsd2ha).
-	"internal/buildcache/compiler_report_test.go:compilerReportBuild":                                       "finds the real clang whose version report a test reads under a cross triple, with that triple's config beside it or named; compiles nothing",
-	"internal/buildcache/compiler_report_test.go:TestACompilerReportReadsTheBuildsTriplesConfigBesideClang": "hard links or copies clang beside a config to read its version report there; compiles nothing",
+	// build_cache's compiler report tests read a real clang's version under a cross triple (#5xsd2ha).
+	"internal/build_cache/compiler_report_test.go:compilerReportBuild":                                       "finds the real clang whose version report a test reads under a cross triple, with that triple's config beside it or named; compiles nothing",
+	"internal/build_cache/compiler_report_test.go:TestACompilerReportReadsTheBuildsTriplesConfigBesideClang": "hard links or copies clang beside a config to read its version report there; compiles nothing",
 }
 
 // Every Go file outside internal/native and internal/native_runtime, which compile through their own functions, that
@@ -113,7 +113,7 @@ func TestEveryCCompilerRunsThroughNative(test *testing.T) {
 			if relative == "cohere" ||
 				relative == "internal/native" ||
 				relative == "internal/native_runtime" ||
-				relative == "internal/compilercensus" ||
+				relative == "internal/compiler_census" ||
 				entry.Name() == "testdata" ||
 				entry.Name() == "node_modules" ||
 				strings.HasPrefix(entry.Name(), ".") && relative != "." {
@@ -274,15 +274,15 @@ func TestEveryRunnerTimeCompileNamesItsTarget(test *testing.T) {
 	}
 }
 
-// versionQuery is a tool's report for a key, never a compile: buildcache.Tool(name, "--version"), (name, "-v") or
+// versionQuery is a tool's report for a key, never a compile: build_cache.Tool(name, "--version"), (name, "-v") or
 // (name, "-print-..."), the same with a --target= argument before the flag, since a C compiler's report is read under
-// the triple its build compiles for (#5xsd2ha), or buildcache.CompilerReport(name), which reads it so.
+// the triple its build compiles for (#5xsd2ha), or build_cache.CompilerReport(name), which reads it so.
 func versionQuery(call *ast.CallExpr) bool {
 	selector, ok := call.Fun.(*ast.SelectorExpr)
 	if !ok {
 		return false
 	}
-	if ident, ok := selector.X.(*ast.Ident); !ok || ident.Name != "buildcache" {
+	if ident, ok := selector.X.(*ast.Ident); !ok || ident.Name != "build_cache" {
 		return false
 	}
 	switch {
@@ -322,24 +322,24 @@ func targetArgument(argument ast.Expr) bool {
 }
 
 // A compiler's report under its build's triple is still a version query (#5xsd2ha): a --target= before the flag, as a
-// literal or "--target=" joined to the triple, or buildcache.CompilerReport. Anything else the call runs is not: a
+// literal or "--target=" joined to the triple, or build_cache.CompilerReport. Anything else the call runs is not: a
 // compile flag in the target's place, a flag after the target that isn't a report's, a target spelled after another
 // word, another package's call. Mutants: targetArgument always false, and the queries naming a target red here; a
 // third argument taken without its check, and the compile flag in the target's place reads as a query.
 func TestAVersionQueryMayNameItsTarget(test *testing.T) {
 	test.Parallel()
 	for source, want := range map[string]bool{
-		`buildcache.Tool("clang", "--version")`:                                              true,
-		`buildcache.Tool("clang", "--target=x86_64-linux-gnu", "--version")`:                 true,
-		`buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version")`: true,
-		`buildcache.Tool(compilerName(resolved), "--target="+resolved.Target, "--version")`:  true,
-		`buildcache.CompilerReport("clang")`:                                                 true,
-		`buildcache.Tool("clang", "-c", "--version")`:                                        false,
-		`buildcache.Tool("clang", "--target="+triple, "-c")`:                                 false,
-		`buildcache.Tool("clang", "-o"+"--target=x86_64-linux-gnu", "--version")`:            false,
-		`buildcache.Tool("clang", "--target=x86_64-linux-gnu", "--version", "-c")`:           false,
-		`exec.Command("clang", "--target=x86_64-linux-gnu", "--version")`:                    false,
-		`buildcache.CompilerReport("clang", "-c")`:                                           false,
+		`build_cache.Tool("clang", "--version")`:                                              true,
+		`build_cache.Tool("clang", "--target=x86_64-linux-gnu", "--version")`:                 true,
+		`build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version")`: true,
+		`build_cache.Tool(compilerName(resolved), "--target="+resolved.Target, "--version")`:  true,
+		`build_cache.CompilerReport("clang")`:                                                 true,
+		`build_cache.Tool("clang", "-c", "--version")`:                                        false,
+		`build_cache.Tool("clang", "--target="+triple, "-c")`:                                 false,
+		`build_cache.Tool("clang", "-o"+"--target=x86_64-linux-gnu", "--version")`:            false,
+		`build_cache.Tool("clang", "--target=x86_64-linux-gnu", "--version", "-c")`:           false,
+		`exec.Command("clang", "--target=x86_64-linux-gnu", "--version")`:                     false,
+		`build_cache.CompilerReport("clang", "-c")`:                                           false,
 	} {
 		expression, parseExpressionError := parser.ParseExpr(source)
 		if parseExpressionError != nil {

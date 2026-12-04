@@ -45,7 +45,7 @@ facts into another lowering (statecopy's `speculativeState` row and
 | Remove the value() trap hook                                    | `TestInspectorDoomedValueHookRequired`                                                 | `skipped inspector contract without its doomed-use Panic`                                                    |
 | Remove the require's host_inspector_unavailable Evaluate        | `TestInspectorDoomedRequiresThrowBeforeTrap`                                           | `inspector require must throw before a doomed use`                                                           |
 
-Each lower mutant is a private `buildcache.GoTestMutated` binary. The IsCaught
+Each lower mutant is a private `build_cache.GoTestMutated` binary. The IsCaught
 pin runs only its named control and requires exit 1 and its catch line. The
 read-dropping oracle binary additionally runs d1 and the two-const hoisted
 witness on release and sanitized native, JavaScript and WASI: each reaches the exact

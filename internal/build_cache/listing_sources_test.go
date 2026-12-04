@@ -30,7 +30,7 @@ var includingExtensions = []string{".c", ".h", ".hh", ".hpp", ".hxx", ".cc", ".c
 // right before its import "C", as cmd/cgo takes it: Go files hold C sources for other programs in strings
 // (internal/native's probes), which no package's cgo compiles. The files are the ones Tracked names, each checked-out
 // submodule's included (cohere's), so a runner's source, which has no .git, lists them from its manifest. Mutants, each
-// caught: ".h" dropped from packageSourceExtensions, which internal/buildcache/testdata/withc/main.go's #include
+// caught: ".h" dropped from packageSourceExtensions, which internal/build_cache/testdata/withc/main.go's #include
 // "greeting.h" then names; a tracked .c file that includes "x.inc".
 func TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut(test *testing.T) {
 	test.Parallel()

@@ -131,7 +131,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/compilercensus": ["cmd/adamic"],
+        "internal/compiler_census": ["cmd/adamic"],
         "stage3/census/scan-all": [
             "internal/load",
             "internal/lower",
@@ -215,7 +215,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/buildcache/cmd/productidentity": [
+        "internal/build_cache/cmd/product_identity": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -224,7 +224,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/buildcache/cmd/traced": [
+        "internal/build_cache/cmd/traced": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -233,7 +233,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/buildcache/goplan": [
+        "internal/build_cache/go_plan": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -471,7 +471,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/buildcache": [
+        "internal/build_cache": [
             "internal/load",
             "internal/lower",
             "internal/native",

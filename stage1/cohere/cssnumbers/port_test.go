@@ -288,6 +288,6 @@ func equal(test *testing.T, name string, left, right []byte) {
 }
 
 // numbersPreparedOracle is cohere's printer with testdata's bridge and driver laid over it, a product
-// (buildcache.GoBuildIn) built ahead. Its key is go's package list, the overlay's map and each replacement's content,
+// (build_cache.GoBuildIn) built ahead. Its key is go's package list, the overlay's map and each replacement's content,
 // and the build environment and toolchains go resolves.
 func numbersPreparedOracle(test *testing.T) string { return oracles.Printer(test) }

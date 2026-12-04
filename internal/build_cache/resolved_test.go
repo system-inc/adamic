@@ -31,7 +31,7 @@ func resolvedMapAt(test *testing.T, content string) {
 	test.Setenv(resolvedVariable, path)
 }
 
-// resolvedNaming is a version 1 map naming each name key's product key, its sum a stand-in buildcache never reads.
+// resolvedNaming is a version 1 map naming each name key's product key, its sum a stand-in build_cache never reads.
 func resolvedNaming(products map[string]string) string {
 	var entries []string
 	for nameKey, key := range products {

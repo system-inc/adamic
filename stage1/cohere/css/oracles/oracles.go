@@ -276,7 +276,7 @@ func WriteParserSlice(test *testing.T, corpus ParserCorpus, indices []int) (stri
 }
 
 // Every non-Go product uses the shared cache, including temporary mutants.
-// Go overlay recipes also use buildcache.Product; products are immutable.
+// Go overlay recipes also use build_cache.Product; products are immutable.
 // ParserProductInputs describes the existing inputs of a CSS compiler-side product.
 type ParserProductInputs struct {
 	Name         string

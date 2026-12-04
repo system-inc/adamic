@@ -414,7 +414,7 @@ func (facts *traceFacts) goCacheJoined(relative string) bool {
 // input, but a sealed job's scratch is under /run (/run/loom-scratch holds its `TMPDIR`, Go's work directory and the
 // user cache, #7k79mkn), so a read there is the temporary place's or the home's, classed below as strictly as on a
 // house box. Taken first, every such read was nothing: a content read of a temporary file no process of the run made
-// settled unkeyed, where /tmp refuses it (#y70zzzw, J-8q1tavm on Pupa: eight buildcache tests whose fixtures sat under
+// settled unkeyed, where /tmp refuses it (#y70zzzw, J-8q1tavm on Pupa: eight build_cache tests whose fixtures sat under
 // /run/loom-scratch/go-tmp), and content beside the runtime cache in a user cache under /run settled where ~/.cache
 // refuses it. Only deeper places count, so /run itself, /run/user and the rest stay the kernel's.
 func (facts *traceFacts) deeperPlaceHolds(name, kernel string) bool {

@@ -120,7 +120,7 @@ func Plant(name, code string) (string, error) {
 // key (Node's ruling, the rule of #zb9268t's shards): so the C is this product, and each native is handed its
 // <name>/main.c, a product read its window values by this product's key.
 //
-// It's a LeanProductOf build of what it's handed, the stage 0 compiler (buildcache.AdamicBuiltElsewhere, found first),
+// It's a LeanProductOf build of what it's handed, the stage 0 compiler (build_cache.AdamicBuiltElsewhere, found first),
 // whose window values that binary by its product's key: every file of the tree it compiles (lower, load and
 // prelude.d.ts, ir, native's C emitter and the rest, cmd/adamic's GoInputs). The programs and their plants are this
 // package's code, keyed by its recipe and its Files. Outside a trace it's keyed by Inputs alone, which declare the
@@ -163,7 +163,7 @@ func cInputs(test testing.TB) build_cache.Inputs {
 
 // BuildAgreementC writes every program's source into directory, <name>/main.a, and runs the compiler it's handed, stage
 // 0 by its absolute path, as `adamic c main.a` in <name>, keeping the C it prints, planted (Plant), as <name>/main.c.
-// It's a top-level function of what it's handed alone (buildcache.LeanProductOf): no test, no package state but the
+// It's a top-level function of what it's handed alone (build_cache.LeanProductOf): no test, no package state but the
 // programs' table, no environment (runtime_products' TestTheAgreementCBuildReachesOnlyItsDeclaredFiles). The source
 // sits in the product's own directory, which reads the same every run, never in `TMPDIR`; the C is the same bytes
 // wherever the source is, and the same as internal/lower's tests lower it in process

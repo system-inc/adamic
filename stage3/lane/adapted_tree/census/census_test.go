@@ -15,13 +15,13 @@ import (
 	"github.com/system-inc/adamic/internal/lean_census"
 )
 
-// buildcacheSlice are the packages of the tree buildcache links, which the build may reach as it likes, and nothing
+// buildcacheSlice are the packages of the tree build_cache links, which the build may reach as it likes, and nothing
 // else of the tree. A reviewed lean caller's build is keyed by the recipe of the binary that settles it (settle.go's
-// recipeFor, since only buildcache's own builds take leanRecipeOf), and buildcache's part of that recipe is counted by
-// its make files: a buildcache file outside them, as pinned.go is, moves no key (#yzwm4rj).
+// recipeFor, since only build_cache's own builds take leanRecipeOf), and build_cache's part of that recipe is counted
+// by its make files: a build_cache file outside them, as pinned.go is, moves no key (#yzwm4rj).
 var buildcacheSlice = []string{
-	lean_census.ModulePath + "/internal/buildcache", lean_census.ModulePath + "/internal/buildcache/goplan",
-	lean_census.ModulePath + "/internal/buildcache/location", lean_census.ModulePath + "/internal/child_guard",
+	lean_census.ModulePath + "/internal/build_cache", lean_census.ModulePath + "/internal/build_cache/go_plan",
+	lean_census.ModulePath + "/internal/build_cache/location", lean_census.ModulePath + "/internal/child_guard",
 	lean_census.ModulePath + "/internal/toolchain",
 }
 
@@ -38,9 +38,9 @@ func TestProduct_AdaptedTreeCensusExports(test *testing.T) {
 }
 
 // The adapted tree's build, a LeanProductOf build of what it's handed, reaches nothing but adaptedtree.go, which its
-// recipe keys, and buildcache's slice, and reads no package variable written outside its initializer: what its key
+// recipe keys, and build_cache's slice, and reads no package variable written outside its initializer: what its key
 // doesn't hold can't change what it builds. The census sees Go alone; what apply.py and node read as it runs is the
-// window's, keyed under the trace (buildcache's TestAHandedBuildsUndeclaredReadIsKeyedByItsWindow). It lives here, in
+// window's, keyed under the trace (build_cache's TestAHandedBuildsUndeclaredReadIsKeyedByItsWindow). It lives here, in
 // a package of its own, so adapted_tree's key holds neither the compiler's closures it builds export data for nor every
 // Go file its walk reads (#4ps0v4x). Mutant that fails it: a package variable the build reads, written by Product.
 func TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile(test *testing.T) {
@@ -54,10 +54,14 @@ func TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile(test *testing.T) {
 	if importsError != nil {
 		test.Fatal(importsError)
 	}
-	// A slice package that isn't listed is one buildcache no longer links, or renamed: the slice is out of date.
+	// A slice package that isn't listed is one build_cache no longer links, or renamed: the slice is out of date.
 	for _, packagePath := range buildcacheSlice {
 		if !slices.Contains(tree, packagePath) {
-			test.Fatalf("buildcache's slice names %s, which adapted_tree's listing doesn't hold: %v", packagePath, tree)
+			test.Fatalf(
+				"build_cache's slice names %s, which adapted_tree's listing doesn't hold: %v",
+				packagePath,
+				tree,
+			)
 		}
 	}
 	census := lean_census.Census{

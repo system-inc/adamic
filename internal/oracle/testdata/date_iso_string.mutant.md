@@ -33,7 +33,7 @@ receivers are exercised by both `toISOString` and `getTime`: lines 16-17 print
 `optionalIntrinsic` receiver binding and nullish guard carry these library calls;
 the Date host arm does not add another optional-chain implementation.
 
-`TestDateIsoStringMethodMutantIsCaught` uses `buildcache.GoTestMutated` to remove
+`TestDateIsoStringMethodMutantIsCaught` uses `build_cache.GoTestMutated` to remove
 the Date-arm allowlist. Its child must fail
 `TestDateIsoStringOtherMethodStopsByName` at `date_iso_string_test.go:19`, with
 `Date method boundary must retain named NotYet`. The child has no oracle/toolchain

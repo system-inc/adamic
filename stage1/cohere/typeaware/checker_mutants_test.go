@@ -8,9 +8,9 @@ import (
 )
 
 // A checkerMutant is the checker archive (./bridge/typescript_go/archive as a c-archive) with one change planted, which
-// a mutant check links its native binary against. Each is a buildcache.GoBuildInMutated product keyed by its change and
-// built ahead by its TestProduct_CheckerMutant declaration below, so a check runs no go. Until landable-16 each check
-// ran its own go build -overlay, which a runner refuses (landable-15: seventeen of them, all in this table).
+// a mutant check links its native binary against. Each is a build_cache.GoBuildInMutated product keyed by its change
+// and built ahead by its TestProduct_CheckerMutant declaration below, so a check runs no go. Until landable-16 each
+// check ran its own go build -overlay, which a runner refuses (landable-15: seventeen of them, all in this table).
 type checkerMutant struct {
 	name     string
 	sanitize bool

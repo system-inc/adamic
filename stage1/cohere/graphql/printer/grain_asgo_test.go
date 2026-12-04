@@ -29,7 +29,7 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// Only buildcache products survive a test's cleanup. Every selected shard
+// Only build_cache products survive a test's cleanup. Every selected shard
 // fetches its own prerequisites, once per process, before its work deadline.
 type printerAsGoOnce struct {
 	once sync.Once

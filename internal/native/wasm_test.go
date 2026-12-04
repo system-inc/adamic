@@ -319,7 +319,7 @@ func observeWasi(test *testing.T, directory, name string, arguments ...string) w
 }
 
 // TestProduct_WasiCompiler builds the stage 0 compiler the `WASI` units run, so the tree build builds it ahead. It is
-// the one product test that builds it (buildcache.AdamicOwner): every other package's finds it, so it has one key.
+// the one product test that builds it (build_cache.AdamicOwner): every other package's finds it, so it has one key.
 func TestProduct_WasiCompiler(test *testing.T) {
 	test.Parallel()
 	build_cache.Adamic(test)

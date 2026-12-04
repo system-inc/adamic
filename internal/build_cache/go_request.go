@@ -53,7 +53,7 @@ func (request goRequest) mutated(root string) (map[string]string, error) {
 	return texts, nil
 }
 
-// plan is the request's build as a goplan.Plan, decided before its window opens, so the window holds only go and what
+// plan is the request's build as a go_plan.Plan, decided before its window opens, so the window holds only go and what
 // the plan writes. Each read here is one the build's name key holds, so none is lost to the window: the overlay's map
 // and its replacements' content (identity), the mutations' before and after strings and the files they mutate, which
 // are the packages' own (Declared) or the overlay's replacements, and the outside headers' key over their include
@@ -157,7 +157,7 @@ func (request goRequest) inputs() (Inputs, error) {
 	keyed, isKeyedRequest := entry.(*keyedRequest)
 	if !isKeyedRequest {
 		// Invariant: computedInputs holds only the *keyedRequest this function stores.
-		panic(fmt.Sprintf("buildcache: computedInputs holds %T", entry))
+		panic(fmt.Sprintf("build_cache: computedInputs holds %T", entry))
 	}
 	keyed.once.Do(func() {
 		keying(func() { keyed.inputs, keyed.keyError = request.keyInputs(root, overlay) })

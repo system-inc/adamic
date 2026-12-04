@@ -69,7 +69,7 @@ func checked(test testing.TB, checkout, pin string, roots, patterns, skip []stri
 	return files
 }
 
-// git runs its checks as key-time work (buildcache.Keying): a commit and a clean status gate the corpus, never change
+// git runs its checks as key-time work (build_cache.Keying): a commit and a clean status gate the corpus, never change
 // a product's bytes, and a read of .git is never a build's (#1p6sent). The listing is tracked.PathsUnder's.
 func git(checkout string, arguments ...string) ([]byte, error) {
 	command := toolchain.GitCommand(append([]string{"-C", checkout}, arguments...)...)

@@ -121,7 +121,7 @@ func relativePlaces() []place {
 			nameKey, isNameKey := key.(string)
 			if !isPath || !isNameKey {
 				// Invariant: located stores a directory's path under its name key, both strings.
-				panic(fmt.Sprintf("buildcache: productDirectories holds %T under %T", key, directory))
+				panic(fmt.Sprintf("build_cache: productDirectories holds %T under %T", key, directory))
 			}
 			add(path, "<build cache>/"+nameKey)
 			return true
@@ -328,7 +328,7 @@ func Resolved(directory string) (string, error) {
 		place, isPlace := found.(string)
 		if !isPlace {
 			// Invariant: resolvedDirectories holds only the paths Resolved stores.
-			panic(fmt.Sprintf("buildcache: resolvedDirectories holds %T for %s", found, directory))
+			panic(fmt.Sprintf("build_cache: resolvedDirectories holds %T for %s", found, directory))
 		}
 		return place, nil
 	}
@@ -406,7 +406,7 @@ func Resolved(directory string) (string, error) {
 		heldNameKey, isNameKey := held.(string)
 		if !isNameKey {
 			// Invariant: located stores a directory's name key, a string.
-			panic(fmt.Sprintf("buildcache: productDirectories holds %T for %s", held, directory))
+			panic(fmt.Sprintf("build_cache: productDirectories holds %T for %s", held, directory))
 		}
 		nameKey = heldNameKey
 		foundProduct(nameKey, place)
@@ -556,7 +556,7 @@ func repositoryRoot() (string, error) {
 			}
 			parent := filepath.Dir(directory)
 			if parent == directory {
-				root.findError = errors.New("buildcache: no adamic go.mod above the working directory")
+				root.findError = errors.New("build_cache: no adamic go.mod above the working directory")
 				return
 			}
 			directory = parent

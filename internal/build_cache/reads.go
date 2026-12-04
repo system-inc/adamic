@@ -921,7 +921,7 @@ func gitValue(root, path string, info fs.FileInfo) (string, error) {
 // executableAsGit is whether a file is executable as git records it: by its owner's bit alone. git's index holds
 // 100755 when the owner may execute a file, whatever its group and others may (cohere's git_tree holds the same
 // rule, and internal/tracked's checkout check), so a clean file valued by its index entry and the same file hashed,
-// in gitValue, agree, as every other value buildcache gives a file's executable bit does (#kp7mx3z).
+// in gitValue, agree, as every other value build_cache gives a file's executable bit does (#kp7mx3z).
 func executableAsGit(info fs.FileInfo) bool {
 	return info.Mode().Perm()&0o100 != 0
 }

@@ -69,7 +69,7 @@ func TestJsonValues52PinnedAnySampleReadsRemain(test *testing.T) {
 }
 
 // pinnedSample is path's bytes at pin in source, read by git as PinnedGit reads a pinned commit
-// (internal/buildcache/pinned.go:33): replace objects and grafts off and no transport, so the answer is the pin's own.
+// (internal/build_cache/pinned.go:33): replace objects and grafts off and no transport, so the answer is the pin's own.
 // toolchain's GitEnvironment already keeps git's configuration out of reach. A replace ref or a graft in the source
 // could otherwise answer with another commit's bytes under the pin's id, and the exemption would be judged on them. It
 // is written here, not shared with PinnedGit, which takes a product's Inputs: a test that keys no product has none.

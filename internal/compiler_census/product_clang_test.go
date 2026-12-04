@@ -40,7 +40,7 @@ var productCommandCalls = map[string]int{
 	"toolchain.CommandContextIn": 2,
 }
 
-// In a Go file that builds a product (it names buildcache.Product or buildcache.Inputs), no function runs clang or
+// In a Go file that builds a product (it names build_cache.Product or build_cache.Inputs), no function runs clang or
 // clang++ by name itself unless bareProductClang gives it a reason: a product's clang runs through native's clangIn,
 // which maps the tools root out of the bytes as every native product's compile does.
 // TestEveryCCompilerRunsThroughNative reads every name of a compiler but skips internal/native, and lists product
@@ -139,13 +139,13 @@ func TestProductClangRunsThroughClangIn(test *testing.T) {
 	}
 }
 
-// buildsProduct reports whether a file names buildcache.Product or buildcache.Inputs: a file that writes a product's
+// buildsProduct reports whether a file names build_cache.Product or build_cache.Inputs: a file that writes a product's
 // inputs and hands them to a wrapper elsewhere in its package (estree's recoveryProduct) builds a product as surely as
 // one that calls Product itself.
 func buildsProduct(file *ast.File) bool {
 	builds := false
 	ast.Inspect(file, func(node ast.Node) bool {
-		if name := selectorName(node); name == "buildcache.Product" || name == "buildcache.Inputs" {
+		if name := selectorName(node); name == "build_cache.Product" || name == "build_cache.Inputs" {
 			builds = true
 		}
 		return !builds

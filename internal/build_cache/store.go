@@ -39,7 +39,7 @@ import (
 // stays off until those are fixed, and gocacheprog is untouched). Workshop's tree builder opts in with
 // ADAMIC_BUILD_STORE=traced (traced=<address> for another store) and runs under cmd/traced.
 //
-// buildcache only reads the store, and only products: it never writes one, and never asks it for a read set. A product
+// build_cache only reads the store, and only products: it never writes one, and never asks it for a read set. A product
 // reaches a runner through Loom, whose tree index carries each tree's read sets into the unit's cache and whose held
 // products answer refs/build and blobs/. The read sets the tree builder once published as refs/reads went with the
 // publishing (Oct 14: Workshop's tree builder was stood down, so nothing wrote them, yet every lookup the cache's own
@@ -120,7 +120,7 @@ func storeTransport() http.RoundTripper {
 	defaultTransport, isTransport := http.DefaultTransport.(*http.Transport)
 	if !isTransport {
 		// Invariant: nothing in adamic replaces net/http's DefaultTransport, which is an *http.Transport.
-		panic(fmt.Sprintf("buildcache: http.DefaultTransport is %T", http.DefaultTransport))
+		panic(fmt.Sprintf("build_cache: http.DefaultTransport is %T", http.DefaultTransport))
 	}
 	transport := defaultTransport.Clone()
 	var roots *x509.CertPool
@@ -360,7 +360,7 @@ func auditListed(nameKey string) (bool, error) {
 	readList, isRead := read.(func() ([]string, error))
 	if !isRead {
 		// Invariant: auditLists holds only the read this function stores.
-		panic(fmt.Sprintf("buildcache: auditLists holds %T for %s", read, path))
+		panic(fmt.Sprintf("build_cache: auditLists holds %T for %s", read, path))
 	}
 	listed, readError := readList()
 	return slices.Contains(listed, nameKey), readError

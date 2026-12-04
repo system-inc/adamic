@@ -149,13 +149,13 @@ func TestAGoProductIsTheSameWhateverElseTheEnvironmentHolds(test *testing.T) {
 		inputs, inputsError := goRequest{
 			verb:        "build",
 			output:      "hello",
-			packagePath: "./internal/buildcache/testdata/hello",
+			packagePath: "./internal/build_cache/testdata/hello",
 			arguments:   reproducible(nil),
 		}.inputs()
 		if inputsError != nil {
 			test.Fatal(inputsError)
 		}
-		content, readError := os.ReadFile(GoBuild(test, "hello", "./internal/buildcache/testdata/hello", nil))
+		content, readError := os.ReadFile(GoBuild(test, "hello", "./internal/build_cache/testdata/hello", nil))
 		if readError != nil {
 			test.Fatal(readError)
 		}

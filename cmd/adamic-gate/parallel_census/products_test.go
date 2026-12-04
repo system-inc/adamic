@@ -103,12 +103,12 @@ func TestProductDeclarationCensusRefusesWhatItShould(test *testing.T) {
 		}, []string{"c/c_test.go"}},
 		{
 			"Parallel in one and not the other",
-			map[string]string{"a/a_test.go": adamic, "b/b_test.go": "{ buildcache.Adamic(t) }"},
+			map[string]string{"a/a_test.go": adamic, "b/b_test.go": "{ build_cache.Adamic(t) }"},
 			nil,
 		},
 		{
 			"declared in one package only",
-			map[string]string{"a/a_test.go": "{ buildcache.GoBuild(t, \"adamic\", \"./cmd/adamic\", nil) }"},
+			map[string]string{"a/a_test.go": "{ build_cache.GoBuild(t, \"adamic\", \"./cmd/adamic\", nil) }"},
 			nil,
 		},
 	}

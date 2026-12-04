@@ -23,13 +23,13 @@
 //
 // Environment, for go (and any other tool a build runs), passes these from the caller when they are set:
 //
-//   - GoSettings, every variable buildcache's key reads through go env (`GOOS`, `GOARCH`, GOAMD64, GOARM64,
+//   - GoSettings, every variable build_cache's key reads through go env (`GOOS`, `GOARCH`, GOAMD64, GOARM64,
 //     `GOEXPERIMENT`, `GOFLAGS`, `GOWORK`, CGO_ENABLED, CC, CXX, CGO_CFLAGS, CGO_CPPFLAGS, CGO_CXXFLAGS, CGO_LDFLAGS,
 //     `GOTOOLCHAIN`): passed because the key asks go itself, under this same environment, what each resolves to.
 //     `GOTOOLCHAIN` passes as it is set (auto on the cloud boxes, so a box whose go is older than go.mod's fetches the
 //     release go.mod names, and local on Workshop's gate): the key names the release it selects, never the policy, so
 //     forcing local would fail an auto box's build without making any key truer.
-//   - Where go keeps and fetches things, which buildcache's goSetting names as locations and never values (`GOCACHE`,
+//   - Where go keeps and fetches things, which build_cache's goSetting names as locations and never values (`GOCACHE`,
 //     `GOMODCACHE`, `GOPATH`, `GOTMPDIR`, `GOCACHEPROG`, `GOPROXY`, `GOSUMDB`, `GONOSUMDB`, `GONOSUMCHECK`,
 //     `GONOPROXY`, `GOPRIVATE`, `GOINSECURE`, `GOVCS`, `GOAUTH`): a cached action is go's own content-addressed answer
 //     and a module is checked against go.sum, which the key hashes, so neither can change bytes. `GOCACHEPROG`'s own
@@ -37,7 +37,7 @@
 //     for byte go's own.
 //   - `HOME`, XDG_CACHE_HOME and XDG_CONFIG_HOME: go finds its build cache and `GOPATH` under them when `GOCACHE` and
 //     `GOPATH` are unset (it refuses to build with neither `GOCACHE` nor a home), and its telemetry under the
-//     configuration directory, which a trace classes as go's bookkeeping (buildcache's settleFacts) only where go put
+//     configuration directory, which a trace classes as go's bookkeeping (build_cache's settleFacts) only where go put
 //     it. Its configuration file under them is never read (`GOENV=off` below), so a home holds nothing a build reads.
 //   - `TMPDIR`: where go and the C compiler write scratch files, removed when they finish. -trimpath and cgo's own
 //     prefix maps keep the name out of the bytes.
@@ -74,7 +74,7 @@
 //     resolver's clang, by its name, which go finds on Environment's PATH (the tools directory first, as Path finds
 //     it). Unset, go's default on Linux is gcc from PATH, and the naughty list's run (#eehjrv6) found cgo running the
 //     machine's gcc, as and ld in 66 units and products: a compiler no key named. By its name, a key reads CC the same
-//     on every machine building for one platform, and buildcache keys the compiler itself by its report, its install
+//     on every machine building for one platform, and build_cache keys the compiler itself by its report, its install
 //     place dropped (Tool). A machine without clang fails a cgo build naming clang, and never falls back to gcc. (Loom,
 //     Oct 12: one re-key of every cgo product, the run after the gate being uncached anyway.) The triple is the one
 //     native's builds pass (#5xsd2ha), so a `GOARCH=arm64` build's cgo compiles for aarch64-linux-gnu, never for the
@@ -111,7 +111,7 @@ import (
 	"strings"
 )
 
-// GoSettings are the go env variables a product's key reads (buildcache's goSettings, each as goSetting keys it), and
+// GoSettings are the go env variables a product's key reads (build_cache's goSettings, each as goSetting keys it), and
 // Environment passes each from the caller: the key asks go, under Environment, what each one resolves to.
 var GoSettings = []string{
 	"GOOS",

@@ -95,12 +95,12 @@ func TestALeanBuildIsKeyedByItsWindowAndItsDeclaredFilesAlone(test *testing.T) {
 	}
 }
 
-// Only the packages buildcache reviewed build lean (leanCallers): a lean build is keyed without what its caller read
+// Only the packages build_cache reviewed build lean (leanCallers): a lean build is keyed without what its caller read
 // before it, so a caller that handed it bytes of its own would key it without them. A caller is any file that imports
-// buildcache, under any name, a dot import too, and calls LeanProduct or LeanGet, buildcache's own subpackages included
-// (Mentat's S3: a text match let an aliased import through). buildcache's own files are the reviewer, never a caller,
-// and cohere is a module of its own, which can't import adamic's internal packages. Mutants: a caller added to the tree
-// and not to leanCallers; one importing buildcache under another name.
+// build_cache, under any name, a dot import too, and calls LeanProduct or LeanGet, build_cache's own subpackages
+// included (Mentat's S3: a text match let an aliased import through). build_cache's own files are the reviewer, never a
+// caller, and cohere is a module of its own, which can't import adamic's internal packages. Mutants: a caller added to
+// the tree and not to leanCallers; one importing build_cache under another name.
 func TestOnlyReviewedPackagesBuildLean(test *testing.T) {
 	test.Parallel()
 	root := repositoryRootForTest(test)
@@ -110,7 +110,7 @@ func TestOnlyReviewedPackagesBuildLean(test *testing.T) {
 			leanCallers,
 			func(reviewed leanCaller) bool { return reviewed.packageDirectory == caller },
 		) {
-			test.Errorf("%s builds lean, and isn't one of buildcache's reviewed lean callers %v", caller, leanCallers)
+			test.Errorf("%s builds lean, and isn't one of build_cache's reviewed lean callers %v", caller, leanCallers)
 		}
 	}
 	if !slices.Contains(callers, "internal/native/runtime_products") {
@@ -121,19 +121,19 @@ func TestOnlyReviewedPackagesBuildLean(test *testing.T) {
 		test,
 		aliased,
 		"caller/aliased.go",
-		"package caller\n\nimport cache \"github.com/system-inc/adamic/internal/buildcache\"\n\nvar _, _ = cache.LeanGet(cache.Inputs{}, nil)\n",
+		"package caller\n\nimport cache \"github.com/system-inc/adamic/internal/build_cache\"\n\nvar _, _ = cache.LeanGet(cache.Inputs{}, nil)\n",
 	)
 	write(
 		test,
 		aliased,
 		"dotted/dotted.go",
-		"package dotted\n\nimport . \"github.com/system-inc/adamic/internal/buildcache\"\n\nvar _, _ = LeanGet(Inputs{}, nil)\n",
+		"package dotted\n\nimport . \"github.com/system-inc/adamic/internal/build_cache\"\n\nvar _, _ = LeanGet(Inputs{}, nil)\n",
 	)
 	write(
 		test,
 		aliased,
 		"plain/plain.go",
-		"package plain\n\nimport \"github.com/system-inc/adamic/internal/buildcache\"\n\nvar _, _ = buildcache.Get(buildcache.Inputs{}, nil)\n",
+		"package plain\n\nimport \"github.com/system-inc/adamic/internal/build_cache\"\n\nvar _, _ = build_cache.Get(build_cache.Inputs{}, nil)\n",
 	)
 	if found := leanCallersIn(test, aliased); !slices.Equal(found, []string{"caller", "dotted"}) {
 		test.Errorf("lean callers by an alias and a dot import: %v; want caller and dotted", found)
@@ -150,12 +150,12 @@ func TestOnlyReviewedPackagesBuildLean(test *testing.T) {
 func TestALeanProductOfBuildIsATopLevelFunctionByName(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
-	const header = "package %s\n\nimport \"github.com/system-inc/adamic/internal/buildcache\"\n\n"
+	const header = "package %s\n\nimport \"github.com/system-inc/adamic/internal/build_cache\"\n\n"
 	for name, body := range map[string]string{
-		"named":    "func build(buildcache.Handed, string) error { return nil }\n\nvar _ = buildcache.LeanProductOf(nil, buildcache.Handed{}, build)\n",
-		"literal":  "var _ = buildcache.LeanProductOf(nil, buildcache.Handed{}, func(buildcache.Handed, string) error { return nil })\n",
-		"variable": "var build = func(buildcache.Handed, string) error { return nil }\n\nvar _ = buildcache.LeanProductOf(nil, buildcache.Handed{}, build)\n",
-		"method":   "type maker struct{}\n\nfunc (maker) build(buildcache.Handed, string) error { return nil }\n\nvar _ = buildcache.LeanProductOf(nil, buildcache.Handed{}, maker{}.build)\n",
+		"named":    "func build(build_cache.Handed, string) error { return nil }\n\nvar _ = build_cache.LeanProductOf(nil, build_cache.Handed{}, build)\n",
+		"literal":  "var _ = build_cache.LeanProductOf(nil, build_cache.Handed{}, func(build_cache.Handed, string) error { return nil })\n",
+		"variable": "var build = func(build_cache.Handed, string) error { return nil }\n\nvar _ = build_cache.LeanProductOf(nil, build_cache.Handed{}, build)\n",
+		"method":   "type maker struct{}\n\nfunc (maker) build(build_cache.Handed, string) error { return nil }\n\nvar _ = build_cache.LeanProductOf(nil, build_cache.Handed{}, maker{}.build)\n",
 	} {
 		write(test, root, name+"/"+name+".go", fmt.Sprintf(header, name)+body)
 	}
@@ -170,11 +170,11 @@ func TestALeanProductOfBuildIsATopLevelFunctionByName(test *testing.T) {
 	}
 }
 
-// handedBuildsIn is each call of buildcache's LeanProductOf under root whose build argument isn't an identifier naming
+// handedBuildsIn is each call of build_cache's LeanProductOf under root whose build argument isn't an identifier naming
 // a top-level function, with no receiver, declared in the same package, as "<file>:<line>: <why>".
 func handedBuildsIn(test *testing.T, root string) []string {
 	test.Helper()
-	const importPath = "github.com/system-inc/adamic/internal/buildcache"
+	const importPath = "github.com/system-inc/adamic/internal/build_cache"
 	type parsed struct {
 		name string
 		file *ast.File
@@ -254,11 +254,11 @@ func handedBuildsIn(test *testing.T, root string) []string {
 	return findings
 }
 
-// leanCallersIn is every package under root, by its directory relative to root, a file of which calls buildcache's
+// leanCallersIn is every package under root, by its directory relative to root, a file of which calls build_cache's
 // LeanProduct or LeanGet.
 func leanCallersIn(test *testing.T, root string) []string {
 	test.Helper()
-	const importPath = "github.com/system-inc/adamic/internal/buildcache"
+	const importPath = "github.com/system-inc/adamic/internal/build_cache"
 	found := map[string]bool{}
 	walkError := filepath.WalkDir(root, func(name string, entry os.DirEntry, pathError error) error {
 		if pathError != nil {
@@ -270,7 +270,7 @@ func leanCallersIn(test *testing.T, root string) []string {
 		}
 		if entry.IsDir() ||
 			!strings.HasSuffix(name, ".go") ||
-			filepath.Dir(name) == filepath.Join(root, "internal", "buildcache") {
+			filepath.Dir(name) == filepath.Join(root, "internal", "build_cache") {
 			return nil
 		}
 		content, readError := os.ReadFile(name)
@@ -287,7 +287,7 @@ func leanCallersIn(test *testing.T, root string) []string {
 			if strings.Trim(imported.Path.Value, "`\"") != importPath {
 				continue
 			}
-			local = "buildcache"
+			local = "build_cache"
 			if imported.Name != nil {
 				local = imported.Name.Name
 			}
@@ -565,11 +565,11 @@ func TestALeanBuildsDeclaredPathItCantReadWholeRefusesIt(test *testing.T) {
 	}
 }
 
-// A windowed lean build of buildcache's own, or of a lean caller naming its census (runtime_products, #gr5y0yf item 1),
-// is keyed by the code that makes it (leanRecipeFor, #earlycut, Node's approved design), never by the recipe of the
-// binary that settled it. A build that isn't lean, a lean build whose window opened late, and the windowed build of a
+// A windowed lean build of build_cache's own, or of a lean caller naming its census (runtime_products, #gr5y0yf
+// item 1), is keyed by the code that makes it (leanRecipeFor, #earlycut, Node's approved design), never by the recipe
+// of the binary that settled it. A build that isn't lean, a lean build whose window opened late, and the windowed build of a
 // lean caller naming no census (agreement_products) keep the binary's whole recipe: a caller's code is keyed lean only
-// once its census holds, failing closed (Node's reading 1). Two lean builds one process settles, buildcache's own and
+// once its census holds, failing closed (Node's reading 1). Two lean builds one process settles, build_cache's own and
 // runtime_products', are each keyed by its own caller's recipe. Mutants that each fail it: a windowed lean build given
 // the whole recipe; a late window given the lean recipe; a caller naming no census given the lean recipe; a caller
 // naming one given the whole recipe; the lean recipes held by the binary alone, not the caller; Report.Lean set for the
@@ -578,7 +578,8 @@ func TestALeanBuildsDeclaredPathItCantReadWholeRefusesIt(test *testing.T) {
 func TestALeanBuildIsKeyedByTheCodeThatMakesIt(test *testing.T) {
 	runtimeCaller, agreementCaller := modulePath+
 		"/internal/native/runtime_products", modulePath+"/internal/native/agreement_products"
-	// Each recipe by a file of its own: the whole recipe go.mod, buildcache's lean recipe notes.txt, a caller's go.sum.
+	// Each recipe by a file of its own: the whole recipe go.mod, build_cache's lean recipe notes.txt, a caller's
+	// go.sum.
 	stub := func(asked *[]string) {
 		recipeFor = func(string, journalEntry) recipe {
 			*asked = append(*asked, "whole")
@@ -625,7 +626,7 @@ func TestALeanBuildIsKeyedByTheCodeThatMakesIt(test *testing.T) {
 		slices.Contains(entries, "content go.mod") ||
 		!slices.Equal(asked, []string{"lean "}) {
 		test.Errorf(
-			"a windowed lean build of buildcache's own: taken as %q, entries %q, recipes asked %q; want the lean recipe alone",
+			"a windowed lean build of build_cache's own: taken as %q, entries %q, recipes asked %q; want the lean recipe alone",
 			report.Window,
 			entries,
 			asked,
@@ -668,7 +669,8 @@ func TestALeanBuildIsKeyedByTheCodeThatMakesIt(test *testing.T) {
 			test.Errorf("%s: entries %q, recipes asked %q; want the binary's whole recipe", name, entries, asked)
 		}
 	}
-	// One process settling buildcache's own lean build and runtime_products': each its own caller's recipe, asked once.
+	// One process settling build_cache's own lean build and runtime_products': each its own caller's recipe, asked
+	// once.
 	rig := newRig(test)
 	var askedTogether []string
 	stub(&askedTogether)
@@ -691,7 +693,7 @@ func TestALeanBuildIsKeyedByTheCodeThatMakesIt(test *testing.T) {
 		!slices.Contains(askedTogether, "lean ") ||
 		!slices.Contains(askedTogether, "lean "+runtimeCaller) {
 		test.Errorf(
-			"one process's two lean builds: buildcache's own %q, runtime_products' %q, recipes asked %q; want each its own caller's",
+			"one process's two lean builds: build_cache's own %q, runtime_products' %q, recipes asked %q; want each its own caller's",
 			own,
 			archive,
 			askedTogether,
@@ -706,13 +708,13 @@ func TestALeanBuildIsKeyedByTheCodeThatMakesIt(test *testing.T) {
 // build tag leaves out: an edit of native or of ir, or a file added to ir, moves the key, and an edit of lower leaves
 // it. The closure is listed under the settling binary's own build settings, by the function that lists its whole recipe
 // (recipeListed): under -tags=fancy, which compiles the tagged file in, the same edit of lower moves the key. Mutants
-// that each fail it: the caller listed without what it links; the caller's lean recipe swapped for buildcache's own;
+// that each fail it: the caller listed without what it links; the caller's lean recipe swapped for build_cache's own;
 // the lean listing run without the binary's settings.
 // Not parallel: newRig, and it replaces leanRecipeFor.
 func TestARuntimeArchivesKeyMovesWithItsImportClosureAlone(test *testing.T) {
 	caller := modulePath + "/internal/native/runtime_products"
 	tree := map[string]string{
-		"internal/buildcache/buildcache.go":                   "package buildcache\n",
+		"internal/build_cache/buildcache.go":                  "package build_cache\n",
 		"internal/native/runtime_products/runtimeproducts.go": "package runtime_products\n\nimport _ \"github.com/system-inc/adamic/internal/native\"\n",
 		"internal/native/native.go":                           "package native\n\nimport _ \"github.com/system-inc/adamic/internal/ir\"\n",
 		"internal/ir/ir.go":                                   "package ir\n",
@@ -846,7 +848,7 @@ func TestEveryLeanCallersCensusIsATestOfItsPackage(test *testing.T) {
 		}
 	}
 	if !leanRecipeTaken("") || leanRecipeTaken(modulePath+"/stage1/cohere/lint") {
-		test.Error("buildcache's own build must take the lean recipe, and a package that isn't a lean caller never")
+		test.Error("build_cache's own build must take the lean recipe, and a package that isn't a lean caller never")
 	}
 	// The check itself, on a package of its own.
 	fixture := test.TempDir()
@@ -929,16 +931,16 @@ func censusMissing(root, packagePath, test string) string {
 	return "isn't a test of a _test.go file go builds for linux/amd64 there"
 }
 
-// A lean build's recipe is the code that makes it, from the tree (leanRecipeOf): buildcache and every package of the
+// A lean build's recipe is the code that makes it, from the tree (leanRecipeOf): build_cache and every package of the
 // tree it links, each by every non-test file, and a lean caller's package with its whole import closure (Node's must 1
 // on
-// #gr5y0yf item 1). So a runtime archive keys runtime_products, internal/toolchain, buildcache's gobuild.go
+// #gr5y0yf item 1). So a runtime archive keys runtime_products, internal/toolchain, build_cache's gobuild.go
 // (goProduct's closure and withOutsideHeaders, which run a go build) and every package runtime_products links,
 // internal/native_runtime and compiler_job_server among them, and never the compiler, which runtime_products no longer
 // links (internal/native, ir and flow, #tb722h2 H2), nor the settling binary's own: internal/oracle's and
-// internal/lower's files, or a dependency's test files. buildcache's own lean build keys no caller and buildcache whole
-// too, and a process naming no package is refused, as recipeOf refuses it. Mutants that each fail it: the caller listed
-// without what it links; buildcache keyed by its make files alone; the caller left out; the refusal dropped.
+// internal/lower's files, or a dependency's test files. build_cache's own lean build keys no caller and build_cache
+// whole too, and a process naming no package is refused, as recipeOf refuses it. Mutants that each fail it: the caller
+// listed without what it links; build_cache keyed by its make files alone; the caller left out; the refusal dropped.
 func TestALeanRecipeIsTheCodeThatMakesTheBuild(test *testing.T) {
 	test.Parallel()
 	root := repositoryRootForTest(test)
@@ -971,9 +973,9 @@ func TestALeanRecipeIsTheCodeThatMakesTheBuild(test *testing.T) {
 		return slices.ContainsFunc(listed, func(entry string) bool { return strings.HasPrefix(entry, prefix) })
 	}
 	for _, want := range []string{
-		"content internal/buildcache/make_go.go",
-		"content internal/buildcache/gobuild.go",
-		"content internal/buildcache/settle.go",
+		"content internal/build_cache/make_go.go",
+		"content internal/build_cache/gobuild.go",
+		"content internal/build_cache/settle.go",
 		"content internal/toolchain/",
 		"content internal/native/runtime_products/runtimeproducts.go",
 		"package listing internal/native/runtime_products",
@@ -990,7 +992,7 @@ func TestALeanRecipeIsTheCodeThatMakesTheBuild(test *testing.T) {
 		"content internal/lower/",
 		"content internal/native/runtime_products/census_test.go",
 		"content internal/native_runtime/library_test.go",
-		"content internal/buildcache/precise_test.go",
+		"content internal/build_cache/precise_test.go",
 		"content internal/native/emit_expressions.go",
 		"content internal/ir/",
 		"content internal/flow/",
@@ -1000,15 +1002,15 @@ func TestALeanRecipeIsTheCodeThatMakesTheBuild(test *testing.T) {
 			test.Errorf("a runtime archive's lean recipe holds %q", unwanted)
 		}
 	}
-	if has(own, "content internal/native/runtime_products/") || !has(own, "content internal/buildcache/gobuild.go") {
-		test.Errorf("buildcache's own lean recipe: %q", own)
+	if has(own, "content internal/native/runtime_products/") || !has(own, "content internal/build_cache/gobuild.go") {
+		test.Errorf("build_cache's own lean recipe: %q", own)
 	}
 	if !has(whole, "content internal/native/emit_expressions.go") {
 		test.Errorf("the settling binary's whole recipe lacks the compiler: %q", whole)
 	}
 }
 
-// A lean build is buildcache's own when buildcache asks for it, a reviewed caller's when one of leanCallers does, and
+// A lean build is build_cache's own when build_cache asks for it, a reviewed caller's when one of leanCallers does, and
 // no lean build when any other package does: its code is unreviewed, so it keeps the whole recipe. The caller is read
 // from the runtime's spelling of a function. Mutant: an unreviewed caller's build made lean.
 func TestALeanBuildIsBuildcachesOrAReviewedCallers(test *testing.T) {
@@ -1016,8 +1018,8 @@ func TestALeanBuildIsBuildcachesOrAReviewedCallers(test *testing.T) {
 	for symbol, want := range map[string]string{
 		"github.com/system-inc/adamic/internal/native/runtime_products.Build.func1": modulePath +
 			"/internal/native/runtime_products",
-		"github.com/system-inc/adamic/internal/buildcache.goProduct":          buildcachePackage,
-		"github.com/system-inc/adamic/internal/buildcache.(*goRequest).build": buildcachePackage,
+		"github.com/system-inc/adamic/internal/build_cache.goProduct":          buildcachePackage,
+		"github.com/system-inc/adamic/internal/build_cache.(*goRequest).build": buildcachePackage,
 		"main.main": "main",
 	} {
 		if got := functionPackage(symbol); got != want {
@@ -1025,7 +1027,7 @@ func TestALeanBuildIsBuildcachesOrAReviewedCallers(test *testing.T) {
 		}
 	}
 	if lean := leanBuildOf(buildcachePackage); lean == nil || lean.caller != "" {
-		test.Errorf("buildcache's own build: %+v", lean)
+		test.Errorf("build_cache's own build: %+v", lean)
 	}
 	if lean := leanBuildOf(
 		modulePath + "/internal/native/runtime_products",
@@ -1115,7 +1117,7 @@ func TestAListedProductIsRebuiltAndComparedOnItsLocalHit(test *testing.T) {
 	}
 }
 
-// Under ADAMIC_BUILD_LEAN=off, Loom's switch while a lean mismatch is open, no build is lean: buildcache's own and a
+// Under ADAMIC_BUILD_LEAN=off, Loom's switch while a lean mismatch is open, no build is lean: build_cache's own and a
 // reviewed caller's alike take the whole recipe. Mutant: the switch unread.
 // Not parallel: test.Setenv.
 func TestNoBuildIsLeanWhileLoomTurnsLeanOff(test *testing.T) {

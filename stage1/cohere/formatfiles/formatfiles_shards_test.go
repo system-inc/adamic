@@ -586,7 +586,7 @@ func formatfilesCohereSide(test *testing.T, request formatfilesCohereRequest) {
 }
 
 // formatfilesOracle is the test binary go test would build with testdata/cohere_side_test.go laid over cohere's
-// formatfiles package, a product (buildcache.GoTest) both build-phase units and shard preparation share, and the
+// formatfiles package, a product (build_cache.GoTest) both build-phase units and shard preparation share, and the
 // directory go test would run it in.
 func formatfilesOracle(test *testing.T) (string, string) {
 	test.Helper()

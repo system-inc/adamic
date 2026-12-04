@@ -10,7 +10,7 @@ import (
 )
 
 // TestProduct_Adamic declares the stage 0 compiler interfaceCastCountCases runs, so this package's units are handed it;
-// internal/native's TestProduct_WasiCompiler builds it (buildcache.AdamicOwner), and this one finds it.
+// internal/native's TestProduct_WasiCompiler builds it (build_cache.AdamicOwner), and this one finds it.
 func TestProduct_Adamic(test *testing.T) {
 	test.Parallel()
 	build_cache.AdamicBuiltElsewhere(test)
@@ -75,7 +75,7 @@ func interfaceCastCountCases() []countCase {
 func interfaceCastCounted(test *testing.T, path string) (string, func() string) {
 	test.Helper()
 	// The stage 0 compiler is a product built ahead, run here as go run ran it (#5qykzj5): its owner builds it
-	// (buildcache.AdamicOwner), so a count product measuring this row finds it rather than building it again.
+	// (build_cache.AdamicOwner), so a count product measuring this row finds it rather than building it again.
 	command := exec.Command(build_cache.AdamicBuiltElsewhere(test), "c", path)
 	command.Dir = repository
 

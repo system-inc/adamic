@@ -243,7 +243,7 @@ func fileRunnable(path string) bool {
 	return statError == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
 }
 
-// randomDirectory is a random name a build gives its own directories (os.MkdirTemp's, buildcache's .building- ones),
+// randomDirectory is a random name a build gives its own directories (os.MkdirTemp's, build_cache's .building- ones),
 // which differ run to run.
 var randomDirectory = regexp.MustCompile(`(adamic-[a-z-]+-|\.build-|\.unit-|\.publish-|\.building-[0-9a-f]+-)[0-9]+`)
 

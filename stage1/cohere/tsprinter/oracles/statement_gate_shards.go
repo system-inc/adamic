@@ -617,7 +617,7 @@ func libraryOracle(
 }
 
 // libraryOracleBuild runs node over what it's handed, the script, the library and the shard's cases, and keeps the
-// answers it prints. It's a top-level function of what it's handed alone (buildcache.LeanProductOf): no test, no
+// answers it prints. It's a top-level function of what it's handed alone (build_cache.LeanProductOf): no test, no
 // package state (TestALibraryOraclesBuildReadsNoStateButItsInitializers). node runs in its own process group, read
 // through child_guard.Capture for StatementExecute's reason: under a five-second WaitDelay an exec.ErrWaitDelay passed
 // the exit check as code 0, and the product stored the answers cut where the reads were closed. Capture kills the group

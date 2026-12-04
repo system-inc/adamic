@@ -3,7 +3,7 @@ package printer
 import "testing"
 
 // Fixed top-level names are gate units. ADAMIC_TEST_SHARD=i/n remains a local
-// selector. Each setup test prepares read-only buildcache products and validates
+// selector. Each setup test prepares read-only build_cache products and validates
 // the live union. Units prepare products before starting their case timer; every
 // caller runs the same recipe, so no unit depends on another having run first.
 func TestPrinterUpstreamPreflight_Setup(test *testing.T) {

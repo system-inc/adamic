@@ -2,7 +2,7 @@
 // cloud/fast-gate/compiler-dependencies.json: {"version": 1, "packages": {directory: [the compiler's packages]}}. The
 // gate's readers run it on a tree in place of that hand-kept list (#ng0ksed):
 //
-//	go run ./internal/compilercensus/cmd/dependencies
+//	go run ./internal/compiler_census/cmd/dependencies
 package main
 
 import (

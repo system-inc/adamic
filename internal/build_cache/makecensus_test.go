@@ -58,7 +58,7 @@ func makeCensus(directory string) ([]string, error) {
 	// Ignored: the first error Check returns is one leftUnsaid already heard, a selector into an empty import, and a
 	// package that didn't type-check at all is the nil checked below.
 	checked, _ := (&types.Config{Importer: emptyImports{}, Error: leftUnsaid}).Check(
-		"github.com/system-inc/adamic/internal/buildcache",
+		"github.com/system-inc/adamic/internal/build_cache",
 		fileSet,
 		files,
 		info,
@@ -123,7 +123,7 @@ func buildsHere(name string) bool {
 
 func hostOs() string { return runtime.GOOS }
 
-// TestTheMakeFilesUseNothingFromTheMachinery is guard 1 of the buildcache split (#a328f0h, Loom's ruling 45922): the
+// TestTheMakeFilesUseNothingFromTheMachinery is guard 1 of the build_cache split (#a328f0h, Loom's ruling 45922): the
 // files that decide a product's bytes (make_*.go), the only files of this package a product's key reads, use nothing
 // defined in the rest of it, the machinery that keys, traces, settles and stores. So a machinery change can't change a
 // product's bytes, and leaving it out of every key is sound. Mutant: a make file calling a machinery helper.
@@ -148,10 +148,10 @@ func TestTheMakeCensusHoldsWithNoGoRootAndStillSeesAMachineryUse(test *testing.T
 	test.Setenv("GOROOT", "")
 	directory := test.TempDir()
 	for name, content := range map[string]string{
-		"helper.go":  "package buildcache\n\nfunc helper() int { return 1 }\n",
-		"make_x.go":  "package buildcache\n\nimport \"bytes\"\n\nfunc made() int { var buffer bytes.Buffer; buffer.WriteString(\"x\"); return helper() + buffer.Len() }\n",
-		"make_y.go":  "package buildcache\n\nfunc alsoMade() int { return made() }\n",
-		"other_x.go": "package buildcache\n\nfunc unused() {}\n",
+		"helper.go":  "package build_cache\n\nfunc helper() int { return 1 }\n",
+		"make_x.go":  "package build_cache\n\nimport \"bytes\"\n\nfunc made() int { var buffer bytes.Buffer; buffer.WriteString(\"x\"); return helper() + buffer.Len() }\n",
+		"make_y.go":  "package build_cache\n\nfunc alsoMade() int { return made() }\n",
+		"other_x.go": "package build_cache\n\nfunc unused() {}\n",
 	} {
 		if writeError := os.WriteFile(filepath.Join(directory, name), []byte(content), 0o644); writeError != nil {
 			test.Fatal(writeError)
@@ -175,10 +175,10 @@ func TestABinaryLinkingBuildcacheKeysItsMakeFilesAlone(test *testing.T) {
 		test.Fatal(linking.reason)
 	}
 	for _, want := range []readEntry{
-		{Kind: "content", Path: "internal/buildcache/make_go.go"},
-		{Kind: "content", Path: "internal/buildcache/make_relative.go"},
-		{Kind: packageListingKind, Path: "internal/buildcache"},
-		{Kind: "content", Path: "internal/buildcache/cmd/find/main.go"},
+		{Kind: "content", Path: "internal/build_cache/make_go.go"},
+		{Kind: "content", Path: "internal/build_cache/make_relative.go"},
+		{Kind: packageListingKind, Path: "internal/build_cache"},
+		{Kind: "content", Path: "internal/build_cache/cmd/find/main.go"},
 	} {
 		if !slices.Contains(linking.entries, want) {
 			test.Errorf("cmd/find's recipe lacks %+v", want)
@@ -187,14 +187,14 @@ func TestABinaryLinkingBuildcacheKeysItsMakeFilesAlone(test *testing.T) {
 	for _, machinery := range []string{"settle.go", "reads.go", "store.go", "buildcache.go"} {
 		if entry := (readEntry{
 			Kind: "content",
-			Path: "internal/buildcache/" + machinery,
+			Path: "internal/build_cache/" + machinery,
 		}); slices.Contains(linking.entries, entry) {
 			test.Errorf("cmd/find's recipe keys the machinery: %s", entry.Path)
 		}
 	}
 	own := recipeOf(root, journalEntry{Package: buildcachePackage + ".test"})
 	if own.reason != "" ||
-		!slices.Contains(own.entries, readEntry{Kind: "content", Path: "internal/buildcache/settle.go"}) {
+		!slices.Contains(own.entries, readEntry{Kind: "content", Path: "internal/build_cache/settle.go"}) {
 		test.Errorf("this package's own tests' recipe doesn't key settle.go (%s)", own.reason)
 	}
 }
@@ -203,7 +203,7 @@ func TestABinaryLinkingBuildcacheKeysItsMakeFilesAlone(test *testing.T) {
 // (TestProduct_GoProductCensusExports), so goProduct's lean census type-checks with real types and runs no go.
 func goProductCensusExports(test testing.TB) string {
 	test.Helper()
-	return GoExports(test, "./internal/buildcache")
+	return GoExports(test, "./internal/build_cache")
 }
 
 func TestProduct_GoProductCensusExports(test *testing.T) {
@@ -211,9 +211,9 @@ func TestProduct_GoProductCensusExports(test *testing.T) {
 	goProductCensusExports(test)
 }
 
-// A go product's build, goplan's Plan.Run, which goProduct hands a plan made before the build's window, reaches nothing
-// its recipe doesn't key, and every package variable it reads is written by its own initializer alone. goplan holds no
-// init and no package variable, so rail 1(c) and the invariant hold over its whole package, with no exemption
+// A go product's build, go_plan's Plan.Run, which goProduct hands a plan made before the build's window, reaches
+// nothing its recipe doesn't key, and every package variable it reads is written by its own initializer alone. go_plan
+// holds no init and no package variable, so rail 1(c) and the invariant hold over its whole package, with no exemption
 // (lean_census, Node's and Tests' ruling on adcc8fd771, Node's ruling (B) on b20037f75b).
 func TestAGoProductsBuildReadsNoStateButItsInitializers(test *testing.T) {
 	test.Parallel()
@@ -224,11 +224,11 @@ func TestAGoProductsBuildReadsNoStateButItsInitializers(test *testing.T) {
 	}
 	census := lean_census.Census{
 		Root:           root,
-		Directory:      filepath.Join(root, "internal", "buildcache", "goplan"),
-		ImportPath:     buildcachePackage + "/goplan",
+		Directory:      filepath.Join(root, "internal", "build_cache", "go_plan"),
+		ImportPath:     buildcachePackage + "/go_plan",
 		Entries:        []string{"Plan.Run"},
-		Declared:       []string{"internal/buildcache/goplan"},
-		Slice:          []string{buildcachePackage + "/goplan"},
+		Declared:       []string{"internal/build_cache/go_plan"},
+		Slice:          []string{buildcachePackage + "/go_plan"},
 		Exports:        exports,
 		Tree:           tree,
 		TestsBuildLean: true,
@@ -254,7 +254,7 @@ func TestMachineryIsWhatAProductsKeyLeavesOut(test *testing.T) {
 	if linking.reason != "" {
 		test.Fatal(linking.reason)
 	}
-	entries, readDirectoryError := os.ReadDir(filepath.Join(root, "internal", "buildcache"))
+	entries, readDirectoryError := os.ReadDir(filepath.Join(root, "internal", "build_cache"))
 	if readDirectoryError != nil {
 		test.Fatal(readDirectoryError)
 	}
@@ -263,7 +263,7 @@ func TestMachineryIsWhatAProductsKeyLeavesOut(test *testing.T) {
 		if entry.IsDir() {
 			continue
 		}
-		file := "internal/buildcache/" + entry.Name()
+		file := "internal/build_cache/" + entry.Name()
 		keyed := slices.Contains(linking.entries, readEntry{Kind: "content", Path: file})
 		if IsMachinery(file) == keyed {
 			test.Errorf("%s: keyed %v, machinery %v", file, keyed, IsMachinery(file))
@@ -278,7 +278,7 @@ func TestMachineryIsWhatAProductsKeyLeavesOut(test *testing.T) {
 	walkError := filepath.WalkDir(filepath.Join(
 		root,
 		"internal",
-		"buildcache",
+		"build_cache",
 		"cmd",
 	), func(file string, entry os.DirEntry, pathError error) error {
 		if pathError != nil || entry.IsDir() {
@@ -298,9 +298,9 @@ func TestMachineryIsWhatAProductsKeyLeavesOut(test *testing.T) {
 		"go.sum",
 		"go.work",
 		"internal/toolchain/toolchain.go",
-		"internal/buildcache/make_go.go",
-		"internal/buildcachex/settle.go",
-		"internal/buildcache/testdata/settle.go",
+		"internal/build_cache/make_go.go",
+		"internal/build_cachex/settle.go",
+		"internal/build_cache/testdata/settle.go",
 		"cmd/traced/main.go",
 	} {
 		if IsMachinery(outside) {

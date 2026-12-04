@@ -14,7 +14,7 @@
     "gates": {
         "format": "gofmt -l on the head's changed .go files prints nothing; go vet of every touched package",
         "touched-packages-whole": "go test of every package holding a changed file, whole",
-        "compilercensus": "go test ./internal/compilercensus/ whole",
+        "compilercensus": "go test ./internal/compiler_census/ whole",
         "parallelcensus": "go test ./cmd/adamic-gate/parallel_census/ whole",
         "lower-whole": "go test ./internal/lower/ whole, products settled",
         "lower-subpackages-whole": "go test of every package under internal/lower but internal/lower itself, whole, products settled: lower-whole runs ./internal/lower/ alone, and first_link_phases went red in line after every gate passed (#ezmc8kq)",
@@ -299,7 +299,7 @@
             "source": "Loom's heavy-wave rule: a buildcache change lands alone, in a buildcache hour",
             "triggers": [
                 {
-                    "paths": "internal/buildcache/**"
+                    "paths": "internal/build_cache/**"
                 }
             ],
             "requires": ["touched-packages-whole"],

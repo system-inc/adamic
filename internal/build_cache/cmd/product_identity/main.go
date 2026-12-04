@@ -1,5 +1,5 @@
-// productidentity is the check that gates the shared tier of internal/buildcache: every product the gate builds
-// through buildcache.Product must come out of the new path byte-identical to the fresh build main's code makes.
+// product_identity is the check that gates the shared tier of internal/build_cache: every product the gate builds
+// through build_cache.Product must come out of the new path byte-identical to the fresh build main's code makes.
 //
 // It runs TestProduct_ units (by default stage 0, the checker and the oracle; see -packages and -run) four ways, each
 // in its own empty local cache, against stores this command serves itself on 127.0.0.1 from a scratch directory (never
@@ -609,7 +609,7 @@ func readDirectory(directory string) (product, error) {
 			return statError
 		}
 		// The kind and, for a file, whether it's executable: what the store keeps (store.go writes 0755 or 0644, by the
-		// owner's bit alone, as git records it: buildcache's executableAsGit). The rest of a mode is the building
+		// owner's bit alone, as git records it: build_cache's executableAsGit). The rest of a mode is the building
 		// user's umask (a gate box's 002 made 0775 where a fetch makes 0755, Oct 9 17:35Z).
 		kind := info.Mode().Type().String()
 		if info.Mode().IsRegular() {
@@ -915,7 +915,7 @@ func packageElapsed(output []byte) float64 {
 // conflict, which this command fails on (a build that isn't reproducible, or a key that isn't honest).
 var storeName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
-// repositoryRoot is the nearest directory above the working directory holding adamic's go.mod, as buildcache finds it.
+// repositoryRoot is the nearest directory above the working directory holding adamic's go.mod, as build_cache finds it.
 func repositoryRoot() (string, error) {
 	directory, workingDirectoryError := os.Getwd()
 	if workingDirectoryError != nil {
@@ -951,7 +951,7 @@ func check(sourceError error) {
 
 func fail(format string, arguments ...any) {
 	// Ignored: exit 2 already reports the failure, and stderr is the only place left to say why.
-	fmt.Fprintf(os.Stderr, "productidentity: "+format+"\n", arguments...)
+	fmt.Fprintf(os.Stderr, "product_identity: "+format+"\n", arguments...)
 	os.Exit(2)
 }
 

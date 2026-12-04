@@ -48,7 +48,7 @@ func fromHere(paths []string) []string {
 	return here
 }
 
-// privateCache gives the test a build cache of its own, as buildcache's tests take one: nothing built here reaches the
+// privateCache gives the test a build cache of its own, as build_cache's tests take one: nothing built here reaches the
 // machine's cache, a runner's read-only one never refuses it, and no store or trace sees it.
 func privateCache(test *testing.T) {
 	test.Helper()

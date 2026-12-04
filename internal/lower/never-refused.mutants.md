@@ -4,7 +4,7 @@ Four independent top-level products build one private binary apiece before unit 
 `TestProduct_NeverRefusalAnyMutant`, `TestProduct_NeverRefusalEvalMutant`,
 `TestProduct_NeverRefusalFunctionMutant` and `TestProduct_NeverRefusalArrayMutant`.
 Each calls `t.Parallel()` and its build recipe, with no subtests or other assertions.
-`TestNeverRefusalMutantsAreCaught` uses `buildcache.GoTestMutated` to replace one
+`TestNeverRefusalMutantsAreCaught` uses `build_cache.GoTestMutated` to replace one
 Refused return in `never_refused.go` with NotYet, leaving its recognition guard
 unchanged. Each child runs only its corresponding rows of
 `TestNeverConstructsAreRefused`, in both `.a` and `.ts`.

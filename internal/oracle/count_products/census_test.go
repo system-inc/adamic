@@ -42,7 +42,7 @@ func repositoryRoot(test *testing.T) string {
 }
 
 // dependencies are the packages this package's own files link, its tests apart, itself among them, as go list names
-// them: what a count's lean recipe keys (buildcache's leanRecipeOf, the caller's import closure), and what
+// them: what a count's lean recipe keys (build_cache's leanRecipeOf, the caller's import closure), and what
 // TestTheMeasuringImportsNothingThatLowers holds. go list, as internal/native_runtime/compiler_free's guard reads it.
 func dependencies(test *testing.T) []string {
 	test.Helper()
@@ -111,7 +111,7 @@ func censusOf(test *testing.T, entries []string) []string {
 // A count's build, BuildCountMeasurements, a LeanProductOf build of what it's handed, reaches nothing of this package
 // but the files its key declares (declaredFiles), and reads no package variable anything but its initializer writes:
 // what its key doesn't hold can't change a count. What clang and the counted programs read as they run is its window's.
-// It's one of the two tests buildcache's leanCallers names as this package's census, the gate that opens the lean
+// It's one of the two tests build_cache's leanCallers names as this package's census, the gate that opens the lean
 // recipe, this package's import closure, to a count, with TestTheCountProductsPathReadsOnlyWhatItsKeyHolds, the other.
 // Mutants that each fail it: run.go left out of declaredFiles; a package variable the build reads, written by Product.
 func TestTheCountBuildReachesOnlyItsDeclaredFiles(test *testing.T) {
@@ -129,7 +129,7 @@ var pathEntries = []string{"Rows", "Product", "Measure", "BuildCountMeasurements
 // A count's path to its build, from every exported function of this package, reads nothing in process its key doesn't
 // hold: no package variable anything but its initializer writes, nothing past declaredFiles and its recipe's slice, and
 // nothing the census can't follow, so what Product keys (keyingOf, the rows file's bytes among them) is all a count
-// stands on. It's the other test buildcache's leanCallers names as this package's census, beside
+// stands on. It's the other test build_cache's leanCallers names as this package's census, beside
 // TestTheCountBuildReachesOnlyItsDeclaredFiles. Mutants that each fail it: an exported function left out of
 // pathEntries; Product reading a package variable another function writes.
 func TestTheCountProductsPathReadsOnlyWhatItsKeyHolds(test *testing.T) {

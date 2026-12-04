@@ -26,14 +26,14 @@ import (
 
 // Product identity is the check the shared tier lands on (Kirk's ruling, Oct 9): a product built or fetched through
 // the cache must be byte-identical to a fresh build. This file holds it for GoBuild, whose products are the only ones
-// this package builds itself; cmd/productidentity holds it for every TestProduct_ in the repository. A flipped byte in
+// this package builds itself; cmd/product_identity holds it for every TestProduct_ in the repository. A flipped byte in
 // a stored blob is TestAStoredProductThatDoesntCheckIsPoisoning's "a blob that isn't its hash".
 
 // The flags GoBuild builds with, spelled out here rather than read from reproducible, so a fresh build is main's
 // recipe as written and a change to GoBuild's flags shows up as a difference.
 var freshFlags = []string{"-trimpath", "-ldflags=-buildid=", "-buildvcs=false"}
 
-// freshGoBuild is 'go build' run directly at root with GoBuild's flags and nothing from buildcache, through goCache:
+// freshGoBuild is 'go build' run directly at root with GoBuild's flags and nothing from build_cache, through goCache:
 // an empty Go build cache, or a copy of a template built from one (freshGoCache), so nothing cached anywhere can stand
 // in for the build. It runs toolchain's go under toolchain's environment, as GoBuild's own build does, so the two
 // builds it compares differ only in the cache.
@@ -169,7 +169,7 @@ func TestProductIdentityOfGoBuildProducts(test *testing.T) {
 		test.Fatal(repositoryRootError)
 	}
 	for _, built := range []struct{ output, packagePath string }{
-		{"hello", "./internal/buildcache/testdata/hello"},
+		{"hello", "./internal/build_cache/testdata/hello"},
 		// withc (cgo) comes back with #c91x2tn: on Linux its fresh and cold links differed in the `ELF` build id and
 		// about 442 bytes of the external link's debug info (Oct 9 16:34Z). GoBuild has no callers yet, so no gate
 		// product is affected.
@@ -278,7 +278,7 @@ func TestMain(suite *testing.M) {
 	if freshTemplate.directory != "" {
 		// A template that won't go changes no test's verdict, so it is named rather than failing the run.
 		if removeError := removeFreshTemplate(); removeError != nil {
-			log.Printf("buildcache: the fresh Go build cache template stays behind: %v", removeError)
+			log.Printf("build_cache: the fresh Go build cache template stays behind: %v", removeError)
 		}
 	}
 	os.Exit(code)

@@ -12,10 +12,10 @@ import (
 	"testing"
 )
 
-// No lookup whose only build is a "not built ahead" refusal goes through buildcache.Get in any _test.go: Get audits a
+// No lookup whose only build is a "not built ahead" refusal goes through build_cache.Get in any _test.go: Get audits a
 // listed hit and a sampled fetch with the lookup's own build, so a find's refusal read as a failed rebuild of a
 // product that was there under its key (#v08876, internal/worker's wasm mutants under Loom 0.8.876's rekey).
-// buildcache.BuiltAhead is the lookup that never audits. Mutant: one site moved back onto Get, red here.
+// build_cache.BuiltAhead is the lookup that never audits. Mutant: one site moved back onto Get, red here.
 func TestNoLookupThatOnlyRefusesGoesThroughGet(test *testing.T) {
 	test.Parallel()
 	// Reads: *_test.go
@@ -63,7 +63,7 @@ func TestNoLookupThatOnlyRefusesGoesThroughGet(test *testing.T) {
 						text.Value,
 					); unquoteError == nil && strings.Contains(value, "not built ahead") {
 						test.Errorf(
-							"%s: a lookup whose only build refuses (%q) goes through buildcache.Get; use buildcache.BuiltAhead",
+							"%s: a lookup whose only build refuses (%q) goes through build_cache.Get; use build_cache.BuiltAhead",
 							positions.Position(call.Pos()),
 							value,
 						)
@@ -80,12 +80,12 @@ func TestNoLookupThatOnlyRefusesGoesThroughGet(test *testing.T) {
 	}
 }
 
-// namesBuildcacheGet is whether fun is buildcache.Get, called from another package or as Get within buildcache.
+// namesBuildcacheGet is whether fun is build_cache.Get, called from another package or as Get within build_cache.
 func namesBuildcacheGet(fun ast.Expr) bool {
 	switch fun := fun.(type) {
 	case *ast.SelectorExpr:
 		if packageName, isIdent := fun.X.(*ast.Ident); isIdent {
-			return packageName.Name == "buildcache" && fun.Sel.Name == "Get"
+			return packageName.Name == "build_cache" && fun.Sel.Name == "Get"
 		}
 	case *ast.Ident:
 		return fun.Name == "Get"

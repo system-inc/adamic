@@ -53,7 +53,7 @@ func Product(test testing.TB, inputs Inputs, build func(directory string) error)
 // LeanProduct is Product for a build that takes nothing from its caller but inputs: everything it uses is a file
 // inputs.Files names or what it reads while it builds. Under the trace its read set is its own (#mmpt615): what its
 // process and the processes it starts read while it builds, and every file inputs.Files names, never what the test
-// read before it, which a test's shards differ by. Only callers buildcache reviews make that promise
+// read before it, which a test's shards differ by. Only callers build_cache reviews make that promise
 // (leanCallers, held by a test): a closure over a test's own bytes would be keyed without them.
 func LeanProduct(test testing.TB, inputs Inputs, build func(directory string) error) string {
 	test.Helper()
@@ -105,7 +105,7 @@ func LeanGet(inputs Inputs, build func(directory string) error) (string, error) 
 // wrote before the window as an input, never as the build's own output.
 //
 // caller is the lean caller whose package holds the build's code, as an import path (leanCalled), or "" when it is
-// buildcache's own: Settle keys a lean build by the recipe of the code that makes it (leanRecipeOf, #earlycut), never
+// build_cache's own: Settle keys a lean build by the recipe of the code that makes it (leanRecipeOf, #earlycut), never
 // by the recipe of the test binary that settled it.
 type leanBuild struct {
 	caller string
@@ -114,7 +114,7 @@ type leanBuild struct {
 	handed []string
 }
 
-// leanCalled is the lean build its caller asks for, skip frames above leanCalled's own: built from buildcache's code,
+// leanCalled is the lean build its caller asks for, skip frames above leanCalled's own: built from build_cache's code,
 // or from the package that called, when it's one of leanCallers. Any other package's build isn't lean (nil): its code
 // is unreviewed, so it keeps the settling binary's whole recipe.
 func leanCalled(skip int) *leanBuild {
@@ -135,7 +135,7 @@ func leanKeysOff() bool {
 // modulePath is the repository's module, the prefix of every package of it as go names one.
 const modulePath = "github.com/system-inc/adamic"
 
-// leanCallers are the packages outside buildcache that may build lean (LeanProduct, LeanGet, LeanProductOf), each
+// leanCallers are the packages outside build_cache that may build lean (LeanProduct, LeanGet, LeanProductOf), each
 // reviewed to take nothing from its caller but its Inputs: native's runtime archives, whose sources are the runtime's
 // files; internal/lower's native agreement binaries, each a LeanProductOf build of its C and its archive through
 // native.BuildLean, whose reach runtime_products' census holds (TestTheLeanBuildReachesOnlyItsDeclaredFiles, #egjbcre),
@@ -144,7 +144,7 @@ const modulePath = "github.com/system-inc/adamic"
 // LeanProductOf build of what it's handed (#zb9268t), whose package holds its census
 // (TestALibraryOraclesBuildReadsNoStateButItsInitializers); and stage3/lane's adapted tree, a LeanProductOf build of
 // the TypeScript source and the two installs it's handed, settled by its own package's binary, never lane's, whose
-// census holds its reach to its one file and buildcache's slice (TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile),
+// census holds its reach to its one file and build_cache's slice (TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile),
 // and whose runtime reads, apply.py's and node's, are its window's (TestAHandedBuildsUndeclaredReadIsKeyedByItsWindow);
 // and internal/oracle's counts table, a shard at a time, each a LeanProductOf build of the rows file internal/oracle
 // writes, clang, the checkout and the counted archives it's handed, through native.BuildLean, settled by oracle's
@@ -184,7 +184,7 @@ var leanCallers = []leanCaller{
 	{packageDirectory: "stage3/lane/adapted_tree"},
 }
 
-// leanBuildOf is the lean build caller, a package's import path, asks for: buildcache's own, a reviewed lean caller's
+// leanBuildOf is the lean build caller, a package's import path, asks for: build_cache's own, a reviewed lean caller's
 // (leanCallers), or none.
 func leanBuildOf(caller string) *leanBuild {
 	switch {
@@ -229,8 +229,8 @@ type leanCensus struct {
 	tests            []string
 }
 
-// leanRecipeTaken says whether a windowed lean build of caller's, an import path, "" for buildcache's own, is keyed by
-// the lean recipe (leanRecipeOf): buildcache's own always, a lean caller's only when its census names a test
+// leanRecipeTaken says whether a windowed lean build of caller's, an import path, "" for build_cache's own, is keyed by
+// the lean recipe (leanRecipeOf): build_cache's own always, a lean caller's only when its census names a test
 // (leanCallers), and anything else never.
 func leanRecipeTaken(caller string) bool {
 	if caller == "" {
@@ -565,8 +565,8 @@ func lockTarget(target string) (func(), error) {
 	}, nil
 }
 
-// keyVersion is how buildcache builds and holds what Key addresses, the one input no product declares: a change to what
-// a product's bytes hold for the same inputs moves it, so no key names two products. v2 is relocating's: a product
+// keyVersion is how build_cache builds and holds what Key addresses, the one input no product declares: a change to
+// what a product's bytes hold for the same inputs moves it, so no key names two products. v2 is relocating's: a product
 // names itself and every other product by name key (relative.go), so the same inputs made other bytes than v1's
 // (Workshop, 02:50Z Oct 11: seven products a v1 tree published under one key, landable-6 built again, different). v3 is
 // unstamped: Loom's unit environment builds with -buildvcs=false since 05:01Z Oct 11, and a hand-rolled product (a go
@@ -938,8 +938,8 @@ func Tracked(root, name string, directory bool) bool {
 			return true
 		}
 		relative = filepath.ToSlash(relative)
-		// Inside a submodule whose files are there without its git directory (productidentity -elsewhere links cohere's
-		// in), the repository above knows the submodule only as a gitlink, so everything under it counts.
+		// Inside a submodule whose files are there without its git directory (product_identity -elsewhere links
+		// cohere's in), the repository above knows the submodule only as a gitlink, so everything under it counts.
 		for parent := path.Dir(relative); parent != "."; parent = path.Dir(parent) {
 			if files.paths[parent] {
 				return true

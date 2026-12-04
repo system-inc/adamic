@@ -49,7 +49,7 @@ const sumsLimit = 1 << 20
 // A binary written a moment ago can be busy for a moment more (`ETXTBSY`): a process forked meanwhile holds the
 // download's write descriptor until it execs, and exec refuses a file open for writing (go.dev/issue/22315). That
 // says nothing of the binary, so its --version is asked again, up to versionBusyAttempts times versionBusyWait apart,
-// as internal/buildcache's toolValue asks a tool again.
+// as internal/build_cache's toolValue asks a tool again.
 const (
 	versionBusyAttempts = 50
 	versionBusyWait     = 20 * time.Millisecond

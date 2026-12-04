@@ -214,7 +214,7 @@ func selectedNumbersUnits(test *testing.T, units []numbersUnit) []numbersUnit {
 }
 
 // Every non-Go product uses the shared cache, including temporary mutants.
-// The Go oracle is buildcache.GoBuildIn's product (numbersPreparedOracle); products are immutable.
+// The Go oracle is build_cache.GoBuildIn's product (numbersPreparedOracle); products are immutable.
 type numbersInputs = oracles.Inputs
 
 func numbersProduct(test *testing.T, inputs numbersInputs, build func(dir string) error) string {

@@ -660,7 +660,7 @@ func (state *traceState) settle(entries []journalEntry) Settlement {
 		if reason == "" {
 			reason = refusedHandedRead(entry, set, facts.home)
 		}
-		// The code a build ran: a windowed lean build's own when it's buildcache's or a lean caller's that names its
+		// The code a build ran: a windowed lean build's own when it's build_cache's or a lean caller's that names its
 		// census (leanRecipeOf, leanRecipeTaken: #earlycut, #gr5y0yf item 1), every other build's process's binary
 		// whole (decision 1). A lean caller naming no census keeps its window and the whole recipe (Node's reading 1).
 		// A lean recipe is the caller's own, so recipes holds it by the caller as well as the binary: one process

@@ -21,7 +21,7 @@ import (
 )
 
 // An adamicBuilder puts the stage 0 compiler at output: go build of ./cmd/adamic for the command, the shared keyed
-// product for a test (buildcache.Adamic), so no test unit runs go build. A nil one has no compiler to give, for an
+// product for a test (build_cache.Adamic), so no test unit runs go build. A nil one has no compiler to give, for an
 // in-process engine that never falls back.
 type adamicBuilder func(output string) error
 

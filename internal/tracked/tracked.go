@@ -50,7 +50,7 @@ const commitFile = "commit"
 const filesFile = "files"
 
 // Git reports whether git answers for directory: it holds .git, a repository's directory or a submodule's file. The
-// look runs as key-time work (buildcache.Keying): whether a directory is a repository is the tree's structure, which
+// look runs as key-time work (build_cache.Keying): whether a directory is a repository is the tree's structure, which
 // PathsUnder's Tracked filter and a run's tree state already hold, and never a byte a build makes, so a traced build
 // asking it reads no .git (#1p6sent: the second dry run refused cssnumbers' and cssstrings' Go answers for one Lstat
 // of <dir>/.git per directory the walk entered).
@@ -316,8 +316,8 @@ func ignoredPaths(directory string, asked []string) (map[string]bool, error) {
 }
 
 // PathsUnder is every tracked file at or under root (repository-relative) in directory's repository, sorted and
-// repository-relative, never a submodule's gitlink. Under Workshop's trace (buildcache.Tracing) a checkout is walked
-// from root, keeping what buildcache.Tracked says the tree carries and leaving a nested repository and an untracked
+// repository-relative, never a submodule's gitlink. Under Workshop's trace (build_cache.Tracing) a checkout is walked
+// from root, keeping what build_cache.Tracked says the tree carries and leaving a nested repository and an untracked
 // directory unentered, so the trace records one listing per directory walked and the build's read set keys the
 // listing itself; git ls-files there would be a read of .git, which no key can name (#1p6sent). Elsewhere it is git's
 // answer, or the manifest's.
@@ -577,11 +577,11 @@ func manifestOf(directory string) (*manifest, error) {
 	return found, nil
 }
 
-// asKeying is buildcache.Keying, the way readManifest reads the manifest: a test watches it.
+// asKeying is build_cache.Keying, the way readManifest reads the manifest: a test watches it.
 var asKeying = build_cache.Keying
 
 // readManifest reads directory's record and checks it against its parent's. The manifest stands where .git would, so
-// reading it is key-time work (buildcache.Keying), as git's own answers are: under Workshop's trace a product test in
+// reading it is key-time work (build_cache.Keying), as git's own answers are: under Workshop's trace a product test in
 // an unpacked source never records .tracked in its read set, which refuses it as untracked (#asrz3cy). A parent's
 // record is read by its own manifestOf, keyed on its own, so no keying runs inside another.
 func readManifest(directory string) (*manifest, error) {
@@ -759,7 +759,7 @@ func names(data []byte) []string {
 	return strings.Split(string(listed), "\x00")
 }
 
-// git runs as key-time work (buildcache.Keying): a read of .git is never a read of the build that asked, since no
+// git runs as key-time work (build_cache.Keying): a read of .git is never a read of the build that asked, since no
 // product's key can name one (#1p6sent). A build's own listing walks the tree instead (PathsUnder). It runs with
 // toolchain's git environment: git's global and system configuration, and the excludes and attributes files that
 // default under the home, out of reach, so its answer depends on the repository alone (#1p6sent: a product build read

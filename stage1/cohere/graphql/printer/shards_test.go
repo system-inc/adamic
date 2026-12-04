@@ -28,7 +28,7 @@ func printerBuild(test *testing.T, inputs printerBuildInputs, build func(dir str
 	return build_cache.Product(test, printerKey(test, inputs), build)
 }
 
-// printerKey is the buildcache inputs printerBuild keys a product by.
+// printerKey is the build_cache inputs printerBuild keys a product by.
 func printerKey(test *testing.T, inputs printerBuildInputs) build_cache.Inputs {
 	return oracles.Key(test, inputs)
 }
@@ -204,7 +204,7 @@ func TestPrinterPortFilesAreMainsImports(test *testing.T) {
 }
 
 // printerWalk is every regular file under absolute that the tree carries. A product reached through a link, as a
-// runner links each one it fetched, is walked where it points (buildcache.ProductRoot), and each file is named under
+// runner links each one it fetched, is walked where it points (build_cache.ProductRoot), and each file is named under
 // absolute as given: walked as the link itself it lists nothing, and mega's run 2 keyed all three mutants' lowered
 // products by the repository alone, so they ran one sanitized binary and escaped the oracle.
 func printerWalk(tree, absolute string) ([]string, error) {

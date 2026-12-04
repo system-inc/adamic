@@ -20,7 +20,7 @@ func typeAwareProductHarness(test *testing.T) *harness {
 }
 
 // typeAwareOverlayOracle is a Go oracle built in cohere from a main its overlay synthesizes: virtualName, read from
-// testdata/<source> with mutations planted. It is a buildcache.GoBuildIn product named binaryName, keyed by the
+// testdata/<source> with mutations planted. It is a build_cache.GoBuildIn product named binaryName, keyed by the
 // oracle's own graph (cohere's lint rules and the TypeScript port, no compiler code) and the overlay's replacement,
 // where as an ordinary product of this package it was keyed by the test binary, which links the compiler, and rebuilt
 // on every compiler edit (#gr5y0yf). The virtual file's name is in the binary's line table, so two oracles over one
@@ -63,8 +63,8 @@ func typeAwareOracle(harness *harness, kind string) string {
 	return typeAwareOverlayOracle(harness, "oracle", virtual, source)
 }
 
-// sixFactsCostGo is ./bridge/typescript_go/cost, the facts' cost measured straight on the checker, a buildcache.GoBuild
-// product.
+// sixFactsCostGo is ./bridge/typescript_go/cost, the facts' cost measured straight on the checker, a
+// build_cache.GoBuild product.
 func sixFactsCostGo(harness *harness) string {
 	return build_cache.GoBuild(harness.test, "direct-cost", "./bridge/typescript_go/cost", nil)
 }

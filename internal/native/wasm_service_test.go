@@ -138,7 +138,7 @@ func runServiceHost(repository, host, module, directory, counted, regions string
 
 // serviceCompiledInputs keys a product the stage 0 compiler makes from the service's files, named name and built for
 // options, by the C compiler it builds them with, its report read under their triple (#5xsd2ha): the stage 0 compiler
-// by its name key (its key computed without building it, as buildcache.Adamic asks for it), and the service's files.
+// by its name key (its key computed without building it, as build_cache.Adamic asks for it), and the service's files.
 // The compiler's own files are declared too, as a lowered product's are: a traced key reads the compiler as the product
 // its build ran, but this machine's untraced key reads only declared files, and without them it would keep a product a
 // changed compiler made.

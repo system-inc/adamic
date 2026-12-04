@@ -15,7 +15,7 @@ import (
 	"testing"
 )
 
-// A store as Loom's serves it: blobs by sha256 and refs/build/<key>, read with no credential. buildcache never writes
+// A store as Loom's serves it: blobs by sha256 and refs/build/<key>, read with no credential. build_cache never writes
 // to a store, so any other method is refused and kept in writes for a test to see.
 type fakeStore struct {
 	mutex   sync.Mutex
@@ -99,7 +99,7 @@ func recorded(test *testing.T) string {
 		test.Fatal(cacheDirectoryError)
 	}
 	nameKey := NameKey(root, thisPackage)
-	set := readSet{Entries: []readEntry{{Kind: "content", Path: "internal/buildcache/buildcache.go"}}}
+	set := readSet{Entries: []readEntry{{Kind: "content", Path: "internal/build_cache/buildcache.go"}}}
 	evaluated, evaluateError := evaluate(root, cache, nameKey, set, 0, nil)
 	if evaluateError != nil {
 		test.Fatal(evaluateError)
@@ -400,7 +400,7 @@ func staleFinder(test *testing.T) (string, string, string) {
 	nameKey := NameKey(root, thisPackage)
 	finder := readSet{
 		Key:     strings.Repeat("0", 64),
-		Entries: []readEntry{{Kind: "content", Path: "internal/buildcache/buildcache.go"}},
+		Entries: []readEntry{{Kind: "content", Path: "internal/build_cache/buildcache.go"}},
 	}
 	evaluated, evaluateError := evaluate(root, cache, nameKey, finder, 0, nil)
 	if evaluateError != nil {
@@ -408,9 +408,9 @@ func staleFinder(test *testing.T) (string, string, string) {
 	}
 	for _, set := range []readSet{
 		finder,
-		readOnly(test, root, cache, nameKey, "internal/buildcache/store.go"),
-		readOnly(test, root, cache, nameKey, "internal/buildcache/find.go"),
-		readOnly(test, root, cache, nameKey, "internal/buildcache/reads.go"),
+		readOnly(test, root, cache, nameKey, "internal/build_cache/store.go"),
+		readOnly(test, root, cache, nameKey, "internal/build_cache/find.go"),
+		readOnly(test, root, cache, nameKey, "internal/build_cache/reads.go"),
 	} {
 		if recordReadsError := recordReads(cache, nameKey, thisPackage.Name, set); recordReadsError != nil {
 			test.Fatal(recordReadsError)
@@ -459,7 +459,7 @@ func pushOut(test *testing.T, cache, nameKey string) {
 		cache,
 		nameKey,
 		thisPackage.Name,
-		readOnly(test, repositoryRootForTest(test), cache, nameKey, "internal/buildcache/settle.go"),
+		readOnly(test, repositoryRootForTest(test), cache, nameKey, "internal/build_cache/settle.go"),
 	); recordReadsError != nil {
 		test.Fatal(recordReadsError)
 	}
@@ -499,7 +499,7 @@ func TestTheSetThatFoundAProductUnderAnotherKeyIsRecordedAgainFirst(test *testin
 			if loadReadsError != nil ||
 				len(file.Sets) != keptSets ||
 				file.Sets[0].Key != key ||
-				file.Sets[0].Entries[0].Path != "internal/buildcache/buildcache.go" {
+				file.Sets[0].Entries[0].Path != "internal/build_cache/buildcache.go" {
 				test.Fatalf(
 					"the file's sets after the lookup: %+v, %v; want the finding set first under %s",
 					file.Sets,

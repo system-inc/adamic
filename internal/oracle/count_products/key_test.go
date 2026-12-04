@@ -26,7 +26,7 @@ func planted() keying {
 	}
 }
 
-// keyOf is the key of the shard keyed, as an untraced build keys it (buildcache.Key of its inputs), never built.
+// keyOf is the key of the shard keyed, as an untraced build keys it (build_cache.Key of its inputs), never built.
 func keyOf(test *testing.T, keyed keying) string {
 	test.Helper()
 	key, keyError := build_cache.Key(repositoryRoot(test), keyed.inputs())

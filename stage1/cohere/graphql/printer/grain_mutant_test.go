@@ -14,7 +14,7 @@ import (
 )
 
 // Every entry point prepares its own prerequisites before its work timer. The
-// once values hold buildcache products, never paths owned by another test's cleanup.
+// once values hold build_cache products, never paths owned by another test's cleanup.
 type printerMutantProductOnce struct {
 	once sync.Once
 	path string

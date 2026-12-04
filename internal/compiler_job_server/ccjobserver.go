@@ -1,7 +1,7 @@
 // Package compiler_job_server hands native's C compiles the jobserver Loom names in ADAMIC_CC_JOBSERVER (#cyew6p3, #yzwm4rj).
 // native reads no environment for it, so the archive's build can take it as a value and key on nothing else, and a
 // process whose native builds Loom bounds imports this package once, for its effect: it opens the FIFO the variable
-// names and sets it as the process's (native_runtime.UseJobserver). compilercensus holds every package that builds
+// names and sets it as the process's (native_runtime.UseJobserver). compiler_census holds every package that builds
 // through native to importing it, so no build goes unbounded for want of the import.
 package compiler_job_server
 

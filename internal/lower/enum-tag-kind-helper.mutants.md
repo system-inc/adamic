@@ -8,7 +8,7 @@ true/false set filtering, per-kind source fit, signature claim and checker
 identity checks are unchanged. There is no new lowering or IR field.
 
 Each producer is a top-level TestProduct_KindHelper<Name>Mutant: t.Parallel(),
-one buildcache.GoTestMutated build, no subtests and no additional assertions.
+one build_cache.GoTestMutated build, no subtests and no additional assertions.
 TestKindHelperMutantsAreCaught requires the intended direct recognizer witness,
 so a later lowering refusal cannot conceal a fail-open body parser. The normal
 rows also run in TestKindHelperShapesAgreeWithNode and the whole lower suite.

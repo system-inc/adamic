@@ -81,7 +81,7 @@ var typeAwareCompilerFiles = []string{
 }
 
 // typeAwareTrackedTypeScript lists the .ts files the tree carries under each root, relative to repository, in roots'
-// order. The listing is key-time work (buildcache.Keying): every file it lists goes into a key's Files, so a .ts added
+// order. The listing is key-time work (build_cache.Keying): every file it lists goes into a key's Files, so a .ts added
 // or changed under a root moves that key by its bytes. Walked under Workshop's trace, it put every directory under
 // stage1/cohere/lint into the read sets of the volume products and the type-symbol native, so deleting a doc file under
 // a rule's evidence/ moved all five keys (#xfvshc6).

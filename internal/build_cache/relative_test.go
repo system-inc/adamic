@@ -146,11 +146,11 @@ func TestAProductNamingItsMachineFailsItsBuild(test *testing.T) {
 	// A directory that isn't a product is read as it is, even when its text says <repository> (a package whose comments
 	// name it), and nothing is written beside it.
 	if directory, resolvedError := Resolved(
-		filepath.Join(root, "internal/buildcache"),
-	); resolvedError != nil || directory != filepath.Join(root, "internal/buildcache") {
+		filepath.Join(root, "internal/build_cache"),
+	); resolvedError != nil || directory != filepath.Join(root, "internal/build_cache") {
 		test.Fatalf("this package resolved to %s, %v", directory, resolvedError)
 	}
-	copies, globError := filepath.Glob(filepath.Join(root, "internal", ".buildcache.resolved-*"))
+	copies, globError := filepath.Glob(filepath.Join(root, "internal", ".build_cache.resolved-*"))
 	if globError != nil {
 		test.Fatal(globError)
 	}

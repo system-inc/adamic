@@ -33,7 +33,7 @@ compiler builds. A supplied compiler gets a cached lowering companion
 from its revision, or use `--base-lower-binary` / `--head-lower-binary` for
 companions that implement `admission-lower <path>`. Otherwise each compiler
 builds in its own detached checkout with its pinned submodules.
-Compiler products use `internal/buildcache`, keyed by SHA, lowering adapter,
+Compiler products use `internal/build_cache`, keyed by SHA, lowering adapter,
 build settings and toolchain. `ADAMIC_BUILD_LOG` records hits and misses.
 A program whose text holds `decodeJson` or `encodeJson` runs on Node with
 `ADAMIC_JSON_TYPES` naming head's `oracle/json_types.go` built, as the oracle's

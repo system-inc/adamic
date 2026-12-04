@@ -24,7 +24,7 @@ var compilerPackages = []string{
 
 // internal/native_runtime, its own files without its tests, imports no package of the compiler, directly or through
 // another: go list's dependencies of it name none of compilerPackages, nor any package under one. The archive's build
-// moved here from internal/native so its key would hold toolchain, buildcache/location and the runtime alone, and one
+// moved here from internal/native so its key would hold toolchain, build_cache/location and the runtime alone, and one
 // import of the compiler would put every compiler edit back in the key of every archive. Mutant
 // (compiler_free.mutant.md): a blank import of internal/ir in options.go, which this names.
 func TestTheRuntimeImportsNoCompilerPackage(test *testing.T) {

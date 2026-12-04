@@ -65,7 +65,7 @@ type suppliedRuntime struct {
 // cache: it returns the directory holding the request's archive, which it may fill with the request's Build, or the
 // error a build linking it fails with. It is asked once per key in a process. Another checkout's runtime
 // (RuntimeLibrary's directory) and split tsgo's still come from the cache. internal/oracle's tests supply each from a
-// buildcache product, which a runner reads and never builds (#sqmn7jk: lap 3's red was these archives compiled inside
+// build_cache product, which a runner reads and never builds (#sqmn7jk: lap 3's red was these archives compiled inside
 // the first test to need one, 27 s alone where the program takes 5).
 func SupplyRuntimes(supplier func(RuntimeRequest) (string, error)) {
 	stored := supplier
@@ -918,8 +918,8 @@ func slicesContain(values []string, wanted string) bool {
 	return false
 }
 
-// BuildLog appends one line about a clang step to $ADAMIC_BUILD_LOG when it is set, beside buildcache's census lines
-// (internal/buildcache's record): '<kind> <name> <key12> hit|miss|off <seconds>'. kind is cCompile for a translation
+// BuildLog appends one line about a clang step to $ADAMIC_BUILD_LOG when it is set, beside build_cache's census lines
+// (internal/build_cache's record): '<kind> <name> <key12> hit|miss|off <seconds>'. kind is cCompile for a translation
 // unit, cArchive for the runtime's archive, cLink for a link, and cBuild for one clang call that compiles a program's
 // one unit and links it (a `WASI` module's build, or a lean build's off macOS), so neither half is taken for the other.
 // Where main.c's compile is keyed (objectTrustVariable), cPreprocess is the preprocessing its key reads, and cRecheck

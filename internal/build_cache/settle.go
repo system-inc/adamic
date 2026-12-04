@@ -323,7 +323,7 @@ func settleFacts(root, cache, trace, report string) (*traceFacts, error) {
 		facts.toolsSpellings,
 		func(left, right int) bool { return len(facts.toolsSpellings[left]) > len(facts.toolsSpellings[right]) },
 	)
-	// The census log buildcache appends a line to for every product it builds or finds (ADAMIC_BUILD_LOG): its own
+	// The census log build_cache appends a line to for every product it builds or finds (ADAMIC_BUILD_LOG): its own
 	// bookkeeping, as the trace's journal is, never a product's input (Planner's shape B proof on Cloud, Oct 11: a
 	// build tree's log under the home directory refused two estree products).
 	// The trace's report (ADAMIC_TRACE_REPORT) is the same kind of bookkeeping, and a path every run names afresh: a
@@ -806,7 +806,7 @@ func readJournal(directory string) ([]journalEntry, error) {
 }
 
 // buildcachePackage is this package's import path, as go list names it.
-const buildcachePackage = "github.com/system-inc/adamic/internal/buildcache"
+const buildcachePackage = "github.com/system-inc/adamic/internal/build_cache"
 
 // recipeFor is recipeOf; a test in a tree of its own, which go list can't load as adamic, names its recipe itself.
 var recipeFor = recipeOf
@@ -1121,7 +1121,7 @@ type recipe struct {
 }
 
 // makeFilesOnly keys this package, in every recipe but its own tests', by its make files alone (make_*.go, isMakeFile)
-// and its listing (#a328f0h, Loom's ruling 45922): every product's process links buildcache, so keying all of it moved
+// and its listing (#a328f0h, Loom's ruling 45922): every product's process links build_cache, so keying all of it moved
 // every product's key at every change to how products are keyed, traced, settled or stored, which never changes a
 // product's bytes (54% of the rekeys over main's 200 landings of Oct 11 to 13, Adam's seed 48a9e045). The make files
 // are what decides a product's bytes, and TestTheMakeFilesUseNothingFromTheMachinery holds them to using nothing the
@@ -1164,13 +1164,13 @@ func recipeOf(root string, process journalEntry) recipe {
 
 // leanRecipeOf is a lean build's recipe (#earlycut, Node's approved design): the code that makes it, never the code of
 // the test binary that settled it, which keyed every native runtime archive and every go oracle built in a test linking
-// the compiler on the whole compiler. It's buildcache and each package of the tree buildcache links, all their non-test
-// files (buildcache whole, Tests' ruling of Oct 16: goProduct's plan runs a go build, and they're no make file), and a
-// lean caller's package with its whole import closure, every package of the tree it links by its non-test files, as go
-// list derives it when the build settles (Node's must 1 on #gr5y0yf item 1): never two packages named, so a package the
-// caller comes to import is keyed the moment it does. What the build reaches there is held by the caller's census too
-// (leanCallers), and its declared Files are keyed again as read (leanReads). Under process's build settings, as the
-// binary was built, and refused as recipeOf refuses when process names no package.
+// the compiler on the whole compiler. It's build_cache and each package of the tree build_cache links, all their
+// non-test files (build_cache whole, Tests' ruling of Oct 16: goProduct's plan runs a go build, and they're no make
+// file), and a lean caller's package with its whole import closure, every package of the tree it links by its non-test
+// files, as go list derives it when the build settles (Node's must 1 on #gr5y0yf item 1): never two packages named, so
+// a package the caller comes to import is keyed the moment it does. What the build reaches there is held by the
+// caller's census too (leanCallers), and its declared Files are keyed again as read (leanReads). Under process's build
+// settings, as the binary was built, and refused as recipeOf refuses when process names no package.
 func leanRecipeOf(root, caller string, process journalEntry) recipe {
 	if packagePath := strings.TrimSuffix(
 		process.Package,
@@ -1273,7 +1273,7 @@ func recipeListed(root string, process journalEntry, listings []recipeListing) r
 }
 
 // recipeEntries adds to a recipe, through add, what output, go list's JSON of pkg (a test binary's when test), names of
-// the tree: each package's directory, its files, and its module's go.mod and go.sum, buildcache's every non-test file
+// the tree: each package's directory, its files, and its module's go.mod and go.sum, build_cache's every non-test file
 // when whole. It's the reason the listing can't be read, or "".
 func recipeEntries(root, packagePath string, test, whole bool, output []byte, add func(kind, name string)) string {
 	decoder := json.NewDecoder(strings.NewReader(string(output)))
@@ -1301,7 +1301,7 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 		}
 		// Only the package under test's test files are compiled into its binary (its own and its external test
 		// package's): a dependency's _test.go never is, and keying it moved every product whose binary linked that
-		// package at every test edit there (#c2chyab: internal/buildcache/precise_test.go was in all 808 product
+		// package at every test edit there (#c2chyab: internal/build_cache/precise_test.go was in all 808 product
 		// tests' read sets). A dependency's ignored files stay, since a build-constraint edit can compile one in, but
 		// never its ignored test files, another platform's, which no edit compiles into a binary that isn't its own.
 		name, _, _ := strings.Cut(listed.ImportPath, " ")

@@ -14,7 +14,7 @@ import (
 // ADAMIC_MEASURE_CLOSURE_WALK names the tree to walk: from the repository's root,
 //
 //	ADAMIC_MEASURE_CLOSURE_WALK=$PWD go test -tags closurewalk \
-//		-run '^TestMeasureTheClosureWalk$' -v ./internal/buildcache
+//		-run '^TestMeasureTheClosureWalk$' -v ./internal/build_cache
 //
 // The tree comes from the variable, not from walking up to go.mod, so the test reaches outside its package only when
 // asked to (repowalk). It builds only under the closurewalk tag, as a measurement, never a pin, so the lane's skip

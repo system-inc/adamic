@@ -124,8 +124,8 @@ func member(test *testing.T, data []byte, key string) []byte {
 }
 
 // fileKeyOrder is the file's keys in the schema's order, each object's by the keys that reach it from the top. It's at
-// package scope because it names clang as a key: internal/compilercensus reads function bodies for a C compiler's name,
-// and this one runs nothing.
+// package scope because it names clang as a key: internal/compiler_census reads function bodies for a C compiler's
+// name, and this one runs nothing.
 var fileKeyOrder = []struct {
 	where []string
 	want  []string

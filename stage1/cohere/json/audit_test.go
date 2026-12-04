@@ -223,7 +223,7 @@ var jsonPrinterMutations = func() []printerMutation {
 }()
 
 // printerMutantOracle is cohere's javascript package's test binary with the audit harness laid over it and mutations
-// planted, a product built ahead (buildcache.GoTestMutated): the mutated sources live in the product, never in a
+// planted, a product built ahead (build_cache.GoTestMutated): the mutated sources live in the product, never in a
 // directory of this unit's.
 func printerMutantOracle(test *testing.T, mutations ...printerMutation) string {
 	var planted []build_cache.Mutation

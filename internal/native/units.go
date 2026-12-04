@@ -433,7 +433,7 @@ func unitMismatchLine(mismatch unitMismatch) string {
 }
 
 // unitBuildLog is the file a build's census lines go to, where Loom's builder reads each product's (adamic's
-// internal/buildcache note and record). A passing product test's own output is thrown away, so a mismatch's line goes
+// internal/build_cache note and record). A passing product test's own output is thrown away, so a mismatch's line goes
 // here too, or no builder hears of it (Node's M1).
 const unitBuildLog = "ADAMIC_BUILD_LOG"
 

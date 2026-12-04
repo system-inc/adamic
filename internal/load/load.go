@@ -61,7 +61,7 @@ func Load(paths []string) (*Program, error) {
 }
 
 // LoadDisplayed checks paths as Load does, naming each file by display(its name) wherever the program names it: in
-// positions, diagnostics and declarations. A product that keeps a lowered program passes buildcache.Relative, so the
+// positions, diagnostics and declarations. A product that keeps a lowered program passes build_cache.Relative, so the
 // program names its own build directory as <build cache>/<name key> and the tree as <repository>, never the machine or
 // the directory that built it (#tqrqx60: landable-13b's estree products named a random build directory, so no two
 // builds of one program were the same bytes). display must keep two names apart when it takes them in apart.

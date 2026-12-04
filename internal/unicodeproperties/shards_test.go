@@ -421,7 +421,7 @@ var unicodeShardPlants = map[string]build_cache.Mutation{
 }
 
 // unicodeShardPlantBinary is this package's test binary with a plant from unicodeShardPlants, a product built ahead
-// (buildcache.GoTestMutated): the mutated source lives in the product, and the unit only runs it (#5qykzj5).
+// (build_cache.GoTestMutated): the mutated source lives in the product, and the unit only runs it (#5qykzj5).
 func unicodeShardPlantBinary(test testing.TB, plant string) string {
 	test.Helper()
 	return build_cache.GoTestMutated(

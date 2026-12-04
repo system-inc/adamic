@@ -5,7 +5,7 @@ are NotYet until a bridge can pass Workers' own env. The interface is identified
 by its checker symbol across all entry dependencies, not by a parameter's name.
 No KV type or call is admitted by this head.
 
-`TestWorkerEnvironmentShapeMutantsAreCaught` uses buildcache.GoTestMutated through
+`TestWorkerEnvironmentShapeMutantsAreCaught` uses build_cache.GoTestMutated through
 workerTestProduct. Each child must fail its named pin; an unmutated child must
 pass first. Top-level product tests only build their respective mutated binaries.
 

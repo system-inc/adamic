@@ -7,7 +7,7 @@ import (
 )
 
 // A keying is what a shard's key names besides the code that measures it, each apart, so a test can move one alone and
-// key the shard without building it (buildcache.Key).
+// key the shard without building it (build_cache.Key).
 type keying struct {
 	// rows is the sha256 of the shard's rows file: every row's key and C, and how it runs.
 	rows string

@@ -513,7 +513,7 @@ func TestACallersGitVariablesNeverRedirectAnAnswer(test *testing.T) {
 
 // A directory skip names is left unentered below root, and nothing under it is listed, in git's answer and in the
 // walk Workshop's trace takes alike; a file or directory that only shares the name, and root itself, stay (#hp8gq3e).
-// Not parallel: it sets ADAMIC_BUILD_TRACE, which buildcache.Tracing reads for the whole process.
+// Not parallel: it sets ADAMIC_BUILD_TRACE, which build_cache.Tracing reads for the whole process.
 func TestPathsUnderLeavesSkippedDirectoriesUnentered(test *testing.T) {
 	directory := repository(test, map[string]string{
 		"stage1/a.ts": "a;\n", "stage1/evidence.ts": "named like the folder;\n", "stage1/evidence-based/b.ts": "b;\n",
@@ -547,7 +547,7 @@ func TestPathsUnderLeavesSkippedDirectoriesUnentered(test *testing.T) {
 	}
 }
 
-// An unpacked source's manifest is read as key-time work (asKeying, buildcache.Keying), as git's answers are, so a
+// An unpacked source's manifest is read as key-time work (asKeying, build_cache.Keying), as git's answers are, so a
 // traced product test from a source with no .git never records .tracked in its read set (#asrz3cy). The counting
 // wrapper puts the manifest in place only while it runs, so a read outside it, of a record or of a parent's `HEAD`,
 // finds no manifest and fails. Mutant: readManifest's reads not wrapped.

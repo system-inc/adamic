@@ -30,8 +30,8 @@ var inventoryUnknownFrequencyMutant = build_cache.Mutation{
 }
 
 // inventoryEngineBuild is the engine's test binary, built ahead from the same two complete files as the unsplit suite
-// laid over cohere (buildcache.GoTest), and the directory it runs in. With mutant, the unknown-frequency mutant is
-// planted into testdata/engine.go inside the product (buildcache.GoTestMutated). Neither changes the checkout, and
+// laid over cohere (build_cache.GoTest), and the directory it runs in. With mutant, the unknown-frequency mutant is
+// planted into testdata/engine.go inside the product (build_cache.GoTestMutated). Neither changes the checkout, and
 // both are Go builds keyed by go list, never by hand-listed inputs.
 func inventoryEngineBuild(test *testing.T, mutant bool) (string, string) {
 	test.Helper()

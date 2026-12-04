@@ -10,13 +10,13 @@ import (
 )
 
 // The resolved view (#7vd4sw3, under Loom's #v08721): a unit Loom keys resolved is handed its tree's products already
-// answered, a map from each product's name key to the buildcache key the tree built it under, laid read-only where
+// answered, a map from each product's name key to the build_cache key the tree built it under, laid read-only where
 // ADAMIC_BUILD_RESOLVED names, its presence the mode. Its lookups read that map and never a product's read sets, so a
 // run reads no `.reads` file, and Loom values each product the run reached by its bytes (the map's sum), never by the
 // keys its inputs spell. A product the map names is taken only when it's laid (existingPlace, whose stat of
 // `<cache>/<key>` is the reach Loom's trace records, in the process that answers it). One it doesn't name, or a map
 // that doesn't read, is a miss with its reason: the product is built as it would be today, and Loom refuses that
-// run's record. buildcache never reads a sum; it's Loom's.
+// run's record. build_cache never reads a sum; it's Loom's.
 
 // resolvedVariable names the map a resolved unit's lookups read.
 const resolvedVariable = "ADAMIC_BUILD_RESOLVED"
@@ -24,7 +24,7 @@ const resolvedVariable = "ADAMIC_BUILD_RESOLVED"
 // resolvedVersion is the map's format, which Loom's runner writes (Reads, #v08721).
 const resolvedVersion = 1
 
-// A resolvedEntry is one product of the map: the buildcache key its tree built it under, and its archive's sum.
+// A resolvedEntry is one product of the map: the build_cache key its tree built it under, and its archive's sum.
 type resolvedEntry struct {
 	Key string `json:"key"`
 	Sum string `json:"sum"`

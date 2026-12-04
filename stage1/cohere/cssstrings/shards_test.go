@@ -214,7 +214,7 @@ func selectedStringsUnits(test *testing.T, units []stringsUnit) []stringsUnit {
 }
 
 // Every non-Go product uses the shared cache, including temporary mutants.
-// The Go oracle is a buildcache.GoBuildIn product; products are immutable.
+// The Go oracle is a build_cache.GoBuildIn product; products are immutable.
 type stringsInputs = oracles.Inputs
 
 func stringsProduct(test *testing.T, inputs stringsInputs, build func(dir string) error) string {

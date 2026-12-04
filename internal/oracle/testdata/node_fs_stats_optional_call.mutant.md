@@ -30,7 +30,7 @@ Counts were generated with `TestCountsAreRecorded` and `-update-counts`.
 `TestNodeFsStatsOptionalReceiverRequiresGuard` calls `nodeFsFile` directly,
 without `optionalIntrinsic`, and requires the exact StatsBase optional-call stop.
 The catch line is `unguarded nodeFsFile must refuse node:fs.StatsBase.isFile through an optional call`.
-`TestNodeFileSystemStatsOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
+`TestNodeFileSystemStatsOptionalReceiverMarkMutantIsCaught` uses `build_cache.GoTestMutated`
 to remove only the mark check. It requires that direct test to fail at the catch
 line. The ordinary full-Lower pins run in the lower unit; the native, JavaScript
 and WASI fixture controls run in the oracle unit. The catcher builds and runs only
@@ -41,7 +41,7 @@ the mutated lower binary. The shared receiver nullish guard is retained in this 
 `TestNodeFsDirentOptionalReceiverRequiresGuard` calls `nodeFsDirectoryCall`
 directly and requires `node:fs.Dirent.isFile through an optional call`.
 Its catch line is `unguarded nodeFsDirectoryCall must refuse node:fs.Dirent.isFile through an optional call`.
-`TestNodeFileSystemDirentOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
+`TestNodeFileSystemDirentOptionalReceiverMarkMutantIsCaught` uses `build_cache.GoTestMutated`
 to remove only the Dirent mark check. Both mark mutants retain the shared
 nullish guard. Each catcher requires only its direct-call pin to fail; the full-Lower
 pins and the complete entry fixture run in their own units. Optional function calls

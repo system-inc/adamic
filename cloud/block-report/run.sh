@@ -95,7 +95,7 @@ else
 	echo "block-report: $cohereTypeScript laid by the job at $typescriptCommit from $mirror"
 fi
 
-# The image's TypeScript source is root's, and internal/buildcache.PinnedGit reads it with no configuration that could
+# The image's TypeScript source is root's, and internal/build_cache.PinnedGit reads it with no configuration that could
 # name it safe, so the job reads a copy of its own (J-r6ctetr, Nov 12). The preamble's sandboxed_typescript_source makes
 # it, and the products below read it (#3jge4gw).
 sandboxed_typescript_source || { echo "block-report: sandboxed_typescript_source failed, in its words above, so nothing ran"; exit 64; }
@@ -126,7 +126,7 @@ fi
 export ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1
 echo "block-report: products and tests run under the gate's ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1"
 
-# The flags the house builds every product with (internal/buildcache.ReproducibleGoFlags), so a binary's bytes are a
+# The flags the house builds every product with (internal/build_cache.ReproducibleGoFlags), so a binary's bytes are a
 # function of its sources and not of this checkout's path or commit.
 reproducible="-trimpath -ldflags=-buildid= -buildvcs=false"
 started=$(date -u +%FT%TZ)

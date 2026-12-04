@@ -132,7 +132,7 @@ func TestTypeAwareKeysNameTheBuildsCompiler(test *testing.T) {
 
 // Stage 0, native binaries and emitted C are immutable build products.
 // Keep the process-local publication guard, backed by content-addressed products
-// across gate processes. The checker archives and Go oracles are buildcache.GoBuild* products.
+// across gate processes. The checker archives and Go oracles are build_cache.GoBuild* products.
 func cachedTypeAwareProduct(key string, build func(string) (string, error)) (string, error) {
 	return sharedProduct("cached "+key, func(_ string) (string, error) {
 		inputs := typeAwareSharedInputs(key)

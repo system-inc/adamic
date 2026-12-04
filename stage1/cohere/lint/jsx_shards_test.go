@@ -33,7 +33,7 @@ import (
 	"time"
 )
 
-// Each build has its inputs beside its closure and uses internal/buildcache.
+// Each build has its inputs beside its closure and uses internal/build_cache.
 type jsxProductInputs struct {
 	Name      string
 	Files     []string

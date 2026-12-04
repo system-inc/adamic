@@ -37,7 +37,7 @@ func Prepare(root string, directory string) (*Checkout, error) {
 }
 
 // PrepareBuilt is Prepare for a checkout whose adamic command is already built, at adamic: how a test
-// drives this tree through the shared compiler product (buildcache.Adamic) rather than a go build of
+// drives this tree through the shared compiler product (build_cache.Adamic) rather than a go build of
 // its own.
 func PrepareBuilt(root string, adamic string, directory string) (*Checkout, error) {
 	absoluteRoot, absolutePathError := filepath.Abs(root)

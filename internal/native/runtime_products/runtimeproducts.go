@@ -1,11 +1,11 @@
-// Package runtime_products is the native runtime's archives as buildcache products, for the tests that build programs
+// Package runtime_products is the native runtime's archives as build_cache products, for the tests that build programs
 // natively: internal/oracle's, stage3/fixtures' oracle hook, which is internal/oracle's test binary, and
 // internal/lower's agreement natives, each handed its archive (Archive).
 //
 // Every program the oracle builds natively links an archive of the runtime compiled for its features (the leading
 // #defines its C turns on) and its options, and an archive is about 56 C files. Compiled where a test first needed it,
 // that was 22 s of a 27 s test alone on one core, and 62 to 74 s at a 62-CPU share, where the program's own work is 5
-// (#sqmn7jk, lap 3's red): every unit compiled them all, since none was a product. So each archive is a buildcache
+// (#sqmn7jk, lap 3's red): every unit compiled them all, since none was a product. So each archive is a build_cache
 // product the tree build builds ahead (Build, from a package's TestProduct_ tests), and native_runtime asks a
 // process's supplier for it (Supply), which a runner reads and never builds: one it lacks fails the build as not built.
 //
@@ -14,7 +14,7 @@
 // region tests' archives, TestProduct_ProgramRuntimes*, ProgramArchive), under oracle.test, the binary its unit and
 // stage3/fixtures' hook read them as; stage3/fixtures finds the sanitized ones its hook links
 // (TestProduct_FixtureRuntimesSanitized*, Find), after oracle's in the tree's product order, and never builds them,
-// since one name key two packages build settles twice (buildcache.BuiltElsewhere). cmd/adamic builds the one archive
+// since one name key two packages build settles twice (build_cache.BuiltElsewhere). cmd/adamic builds the one archive
 // only it reads, its debug build's (TestProduct_CommandRuntimeDebug, CommandArchive). The recipe is here, not in
 // oracle's tests, so stage3/fixtures can key what it finds (#43k99f8).
 package runtime_products
@@ -189,12 +189,12 @@ func Declared(request native_runtime.RuntimeRequest) error {
 	)
 }
 
-// runtimeFiles are what an archive's build reads and runs, which its lean set keys as files (buildcache.LeanProduct,
+// runtimeFiles are what an archive's build reads and runs, which its lean set keys as files (build_cache.LeanProduct,
 // #earlycut): internal/native_runtime's C and its Go files, each named apart so no test beside them reaches an
 // archive's key (TestRuntimeFilesHoldNoTest). The Go files define all the build reaches from
 // native_runtime.RuntimeRequest.Build, which TestTheRuntimeBuildReachesOnlyItsDeclaredFiles holds to them, and the
 // request's making and the runtime cache beside it. Its lean recipe keys the rest of runtime_products' import closure,
-// as it keys every package runtime_products imports (buildcache's leanRecipeOf, Node's must 1 on #gr5y0yf item 1), and
+// as it keys every package runtime_products imports (build_cache's leanRecipeOf, Node's must 1 on #gr5y0yf item 1), and
 // that closure holds no package of the compiler (#tb722h2 H2), so a change to internal/native, ir or flow leaves an
 // archive's key alone.
 var runtimeFiles = []string{
@@ -212,7 +212,7 @@ var runtimeFiles = []string{
 // Inputs key an archive's product by everything its runtime cache key reads, as every machine spells it: the
 // platform, the system headers its compile reads, every flag (which holds the features and the options) and every
 // file of the runtime by what it holds (native_runtime.RuntimeRequest's Portable), and the compiler and archiver by
-// what they report (buildcache.Tool), never by where this machine reached them. Workshop's tree build reaches clang
+// what they report (build_cache.Tool), never by where this machine reached them. Workshop's tree build reaches clang
 // through ~/.adamic-tools/bin and a runner through $ADAMIC_TOOLS/bin, and a key that named either would never be found
 // by the other (#94aa17s's class).
 func Inputs(request native_runtime.RuntimeRequest) build_cache.Inputs {
@@ -354,7 +354,7 @@ func CommandArchive(test testing.TB, options native_runtime.Options, features []
 
 // leanArchive builds or finds the archive for options, one of variants, the list its caller declares them in, named
 // list, and a program turning on features, one of Sets, compiling workers units at once. It's built here as Build
-// builds, so its key is runtime_products' import closure (buildcache's leanCalled reads the package calling
+// builds, so its key is runtime_products' import closure (build_cache's leanCalled reads the package calling
 // LeanProduct), never the test binary of the package asking for it. Options or a feature set it doesn't declare fail
 // the test, by kind, naming the list to add them to, before any request is made, and a variant whose setting isn't set
 // skips it.

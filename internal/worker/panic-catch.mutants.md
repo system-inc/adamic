@@ -8,7 +8,7 @@ the value's identity, never module state, since a Worker's async handler
 interleaves requests at every await. Node's runtime answers false for every
 value, because there a panic exits the process.
 
-`TestWorkerPanicCatchMutantsAreCaught` uses the existing Worker buildcache
+`TestWorkerPanicCatchMutantsAreCaught` uses the existing Worker build_cache
 mutation products and runs each unmutated control before its mutated child.
 Each top-level product test builds only its own mutated worker.test.
 

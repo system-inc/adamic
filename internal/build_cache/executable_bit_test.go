@@ -10,7 +10,7 @@ import (
 )
 
 // A file only its group and others may execute (0654) is not executable as git records it: git's index takes the
-// owner's bit alone, so every value buildcache gives the file's executable bit says false, as its index entry does
+// owner's bit alone, so every value build_cache gives the file's executable bit says false, as its index entry does
 // (#kp7mx3z). Checked against git itself, as cohere's git_tree checks its rule. The hashed side of gitValue is the one
 // that read any bit before, so a clean file and the same file edited valued its mode two ways.
 // Mutant: executableAsGit reading info.Mode()&0o111, so gitValue says true where git says 100644.

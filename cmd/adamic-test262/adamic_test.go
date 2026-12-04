@@ -14,7 +14,7 @@ func prepare(test testing.TB, test262 string, work string) (*engine, error) {
 	return prepareMode("../..", test262, work, productAdamic(test), nil, false)
 }
 
-// productAdamic links the shared stage 0 compiler (buildcache.Adamic) where an engine wants it, so no test's engine
+// productAdamic links the shared stage 0 compiler (build_cache.Adamic) where an engine wants it, so no test's engine
 // runs go build.
 func productAdamic(test testing.TB) adamicBuilder {
 	test.Helper()

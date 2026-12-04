@@ -92,7 +92,7 @@ func TestVolumeProfileOverlays_002(test *testing.T) {
 }
 
 // volumeProfileOverlayBinary is bridge/typescript_go/checker's test binary with change planted in facts.go, a product
-// (buildcache.GoTestMutated) built ahead by TestProduct_ProfileOverlay*, and the directory go test would run it in.
+// (build_cache.GoTestMutated) built ahead by TestProduct_ProfileOverlay*, and the directory go test would run it in.
 func volumeProfileOverlayBinary(test *testing.T, change volumeProfileOverlayChange) (binary, directory string) {
 	test.Helper()
 	repository, absolutePathError := filepath.Abs("../../..")

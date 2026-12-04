@@ -205,7 +205,7 @@ func TestALookupBelowTheCachesChainUnderTheHomeIsKeyedBesideTheCache(test *testi
 	}
 	// A path that's there keeps its own class: a test's temporary directory beside its cache under the home holds
 	// machine files, and on Adam's runner the rule took a stat of one ahead of its class (chg_gp66hxpv's red). The leaf
-	// isn't a compiler's name, since this test compiles nothing (internal/compilercensus).
+	// isn't a compiler's name, since this test compiles nothing (internal/compiler_census).
 	if first[3].kind == "above cache" {
 		test.Errorf("an existing path below the cache's chain classed %q, want its own class", first[3])
 	}

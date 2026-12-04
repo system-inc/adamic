@@ -177,7 +177,7 @@ esac
 # sandboxed_typescript_source: the image's TypeScript source becomes the job's own copy, in the job's scratch, and
 # ADAMIC_TYPESCRIPT_SOURCE names it. The image's copy is root's and the job runs as its own user, so git calls it dubious
 # and the corpus can't read its pin (J-hstk35n, J-6nnj4ys: internal/lower's census products). No config can name it
-# safe for that reader: internal/buildcache's PinnedGit runs git with GIT_CONFIG_GLOBAL=/dev/null and no system config,
+# safe for that reader: internal/build_cache's PinnedGit runs git with GIT_CONFIG_GLOBAL=/dev/null and no system config,
 # and git ignores safe.directory given by -c or the environment. A copy the job owns is block-report's road
 # (cloud/block-report/run.sh). sandboxed_products calls it; a command that reads the source some other way can too.
 sandboxed_typescript_source() {

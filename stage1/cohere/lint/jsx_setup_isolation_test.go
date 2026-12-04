@@ -48,7 +48,7 @@ func TestJsxLintTreesSetupIsolation(test *testing.T) {
 	}
 }
 
-// productLookedUp is whether output holds buildcache's census line for a product whose whole name matches name, a
+// productLookedUp is whether output holds build_cache's census line for a product whose whole name matches name, a
 // regular expression: the process found it (hit, fetched, audited) or built it (miss) itself.
 func productLookedUp(output []byte, name string) bool {
 	return regexp.MustCompile(`(?m)build (` + name + `) [0-9a-f]{12} (hit|miss|fetched|audited) `).Match(output)

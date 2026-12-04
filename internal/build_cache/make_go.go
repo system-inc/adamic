@@ -43,7 +43,7 @@ func reproducible(arguments []string) []string {
 			// Invariant: arguments are written in a test's source, never read from input, so a caller passing these
 			// flags is a mistake in that source, and its first run stops on it here.
 			panic(
-				"buildcache.GoBuild and GoTest set -trimpath, -ldflags and -buildvcs themselves, for a product that's the same from any checkout path and commit",
+				"build_cache.GoBuild and GoTest set -trimpath, -ldflags and -buildvcs themselves, for a product that's the same from any checkout path and commit",
 			)
 		}
 	}

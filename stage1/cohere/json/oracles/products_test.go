@@ -20,7 +20,7 @@ func TestMain(suite *testing.M) {
 func TestProduct_JsonGoOracle(test *testing.T) { test.Parallel(); FormatterOracle(test) }
 
 // TestProduct_JsonAuditOracle is shared with the parent json tests. AuditOracle returns the oracle binary's path, as
-// buildcache.GoTest does: its product directory holds it.
+// build_cache.GoTest does: its product directory holds it.
 func TestProduct_JsonAuditOracle(test *testing.T) {
 	test.Parallel()
 	binary := AuditOracle(test)

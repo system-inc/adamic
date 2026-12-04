@@ -50,8 +50,8 @@ waits['internal/worker/wasm TestProduct_WorkersWasmInputs'] = [compiler]
 waits['internal/worker/wasm TestProduct_GeneratedCrossingInputs'] = [compiler, 'internal/worker/wasm TestProduct_WorkersWasmInputs']
 waits['internal/split TestProduct_SplitOracleFixtures'] = ['internal/oracle TestProduct_OracleCompilingFixtures']
 # A Wasm mutant shard builds its own mutated compiler, worker.test and, for two checks, its own mutated transform
-# and counted Workers, each keyed by its mutation and laid in an overlay and a build directory of its own (goplan's
-# Run, buildcache's place). It reads the unmutated compiler, the checks' worker.test and the runtime the seed builds,
+# and counted Workers, each keyed by its mutation and laid in an overlay and a build directory of its own (go_plan's
+# Run, build_cache's place). It reads the unmutated compiler, the checks' worker.test and the runtime the seed builds,
 # and no other shard's product, so it waits on those three and runs beside the other shards (#a87r8sj).
 for index in range(products['TestProduct_WorkerWasmMutants']):
     waits[prefix + f'TestProduct_WorkerWasmMutants_{index:03}'] = [compiler, checks, seed]
