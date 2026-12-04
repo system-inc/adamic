@@ -391,12 +391,19 @@ func (l *lowering) checkViewArrays() error {
 		hasArrayView = hasArrayView || contract.Kind == ir.ViewArray && contract.ArrayReadonly
 	}
 
+	// Where the viewed set is Unknown, an array is still demanded unless every site it reaches is an object that
+	// never leaves the function that made it, which no view of a value from outside can hold (view_confined.go).
+	// Confinement reads the locals each view holds from the view's value, and a narrowing view with a read that never
+	// lowered has none: its nil is what makes the viewed set Unknown, and the locals it holds are unseen. So while
+	// any narrowing view is unresolved, confinement excuses nothing (Language's must on #ga8cxre).
+	confined := newConfinedSites(program)
+	confinementSees := l.narrowingOrigins.allResolved()
 	demanded := func(array ir.Expression) bool {
 		if len(program.ViewOrigins) == 0 || !hasArrayView {
 			return false
 		}
 		reaches := graph.ReachingAllocations(array)
-		if unknown || reaches.Unknown {
+		if reaches.Unknown || unknown && !(confinementSees && confined.every(reaches.Sites)) {
 			return true
 		}
 		for _, site := range reaches.Sites {
