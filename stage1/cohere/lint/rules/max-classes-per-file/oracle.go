@@ -21,12 +21,7 @@ func oracleMaxClassesPerFileOptions(fields []string) any {
 	// decode only our fields, retaining typed defaults rather than rejecting theirs.
 	var object map[string]json.RawMessage
 	if json.Unmarshal([]byte(fields[5]), &object) == nil {
-		if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
-			// Invariant: the cell is an object, and each key MaxClassesPerFileOptions declares holds its type there:
-			// a captured row is json.Marshal of this type, no witness sidecar names this rule, and the all rows'
-			// shared bag names neither maximum nor ignoreExpressions.
-			panic(decodeError)
-		}
+		decodeOptionsCell(rules.MaxClassesPerFile.Name, fields, &decoded)
 		// Raw configuration calls this max; captured upstream settings call it Maximum.
 		if raw, exists := object["max"]; exists {
 			if decodeError := json.Unmarshal(raw, &decoded.Maximum); decodeError != nil {

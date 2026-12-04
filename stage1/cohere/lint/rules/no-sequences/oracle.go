@@ -4,7 +4,6 @@
 package main
 
 import (
-	"encoding/json"
 	"github.com/system-inc/cohere/internal/typescript_language/rule"
 	rules "github.com/system-inc/cohere/internal/typescript_language/rules/core"
 )
@@ -16,12 +15,7 @@ func oracleNoSequences(options any) rule.Bound { return bindOracle(rules.NoSeque
 func oracleNoSequencesOptions(fields []string) any {
 	var decoded rules.NoSequencesOptions
 	if fields[5] != "" {
-		if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
-			// Invariant: field 5 is JSON this package's tests wrote, and each key NoSequencesOptions declares holds its
-			// type there: a captured row is json.Marshal of this type, no witness sidecar names this rule, and the all
-			// rows' shared bag gives allowInParentheses a boolean.
-			panic(decodeError)
-		}
+		decodeOptionsCell(rules.NoSequences.Name, fields, &decoded)
 	}
 	return decoded
 }

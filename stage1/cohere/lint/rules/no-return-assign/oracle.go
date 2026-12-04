@@ -4,7 +4,6 @@
 package main
 
 import (
-	"encoding/json"
 	"github.com/system-inc/cohere/internal/typescript_language/rule"
 	rules "github.com/system-inc/cohere/internal/typescript_language/rules/core"
 )
@@ -19,11 +18,6 @@ func oracleNoReturnAssignOptions(fields []string) any {
 		return nil
 	}
 	var decoded rules.NoReturnAssignOptions
-	if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
-		// Invariant: the cell starts with a quote, so it is a JSON string, a captured row's json.Marshal of this mode,
-		// and NoReturnAssignOptions is a string type with no decoder of its own, so any JSON string decodes into it; no
-		// witness sidecar names this rule.
-		panic(decodeError)
-	}
+	decodeOptionsCell(rules.NoReturnAssign.Name, fields, &decoded)
 	return decoded
 }

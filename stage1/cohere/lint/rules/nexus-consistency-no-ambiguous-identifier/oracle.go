@@ -13,21 +13,12 @@ func oracleNexusConsistencyNoAmbiguousIdentifier(options any) rule.Bound {
 }
 
 func oracleNexusConsistencyNoAmbiguousIdentifierOptions(fields []string) any {
-	if len(fields) < 6 || fields[5] == "" {
+	if len(fields) < 6 || fields[5] == "" || fields[5] == "null" {
 		return nil
 	}
 	// Upstream defines no options type and ignores options. Preserve the decoded
 	// payload, including unknown fields, rather than silently discarding it.
 	var options json.RawMessage
-	if decodeError := json.Unmarshal([]byte(fields[5]), &options); decodeError != nil {
-		// Invariant: field 5 is JSON this package's tests wrote, a literal, a capture's json.Marshal of the options
-		// a rule ran with, or a sidecar decoded before its row was built, and a json.RawMessage takes any JSON, so
-		// this decode only proves the cell parses; this rule's one witness sidecar is {}.
-		panic(decodeError)
-	}
-	// A null cell carries no options, so the rule runs unconfigured.
-	if string(options) == "null" {
-		return nil
-	}
+	decodeOptionsCell(nexus.ConsistencyNoAmbiguousIdentifier.Name, fields, &options)
 	return options
 }

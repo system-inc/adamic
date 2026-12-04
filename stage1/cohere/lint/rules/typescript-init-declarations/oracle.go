@@ -3,8 +3,6 @@
 package main
 
 import (
-	"encoding/json"
-
 	"github.com/system-inc/cohere/internal/typescript_language/rule"
 	"github.com/system-inc/cohere/internal/typescript_language/rules/typescript"
 )
@@ -19,11 +17,6 @@ func oracleInitDeclarationsOptions(fields []string) any {
 		return nil
 	}
 	decoded := typescript.DefaultInitDeclarationsSettings()
-	if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
-		// Invariant: field 5 is JSON this package's tests wrote, and each key InitDeclarationsOptions declares holds
-		// its type there: a captured row is json.Marshal of this type, the three witness sidecars give Mode a string
-		// and IgnoreForLoopInit a boolean, and the all rows' shared bag names neither.
-		panic(decodeError)
-	}
+	decodeOptionsCell(typescript.InitDeclarations.Name, fields, &decoded)
 	return decoded
 }

@@ -18,14 +18,6 @@ func oracleNoScriptUrlOptions(fields []string) any {
 		return struct{}{}
 	}
 	var decoded json.RawMessage
-	if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
-		// Invariant: field 5 is JSON this package's tests wrote, a literal, a capture's json.Marshal of the options
-		// a rule ran with, or a sidecar decoded before its row was built, and a json.RawMessage takes any JSON, so
-		// this decode only proves the cell parses; this rule's one witness sidecar is {}.
-		panic(decodeError)
-	}
-	if string(decoded) == "null" {
-		return struct{}{}
-	}
+	decodeOptionsCell(rules.NoScriptUrl.Name, fields, &decoded)
 	return decoded
 }

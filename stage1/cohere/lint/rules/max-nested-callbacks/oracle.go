@@ -22,11 +22,7 @@ func oracleMaxNestedCallbacksOptions(fields []string) any {
 	// Keep this rule's fields before invoking its strict production decoder.
 	if len(fields) > 1 && fields[1] == "all" && strings.HasPrefix(fields[5], "{") {
 		var union map[string]json.RawMessage
-		if decodeError := json.Unmarshal(raw, &union); decodeError != nil {
-			// Invariant: an all row's cell is the shared bag this package's tests write as an object literal, and
-			// this branch is taken only when the cell starts with a brace.
-			panic(decodeError)
-		}
+		decodeOptionsCell(rules.MaxNestedCallbacks.Name, fields, &union)
 		own := map[string]json.RawMessage{}
 		for key, value := range union {
 			switch strings.ToLower(key) {

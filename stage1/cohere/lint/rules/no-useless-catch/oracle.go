@@ -4,7 +4,6 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"strings"
 
 	"github.com/system-inc/cohere/internal/typescript_language/rule"
@@ -19,15 +18,10 @@ func oracleNoUselessCatchOptions(fields []string) any {
 	if len(fields) <= 5 || strings.TrimSpace(fields[5]) == "" {
 		return nil
 	}
-	var options json.RawMessage
-	if decodeError := json.Unmarshal([]byte(fields[5]), &options); decodeError != nil {
-		// Invariant: field 5 is JSON this package's tests wrote, a literal, a capture's json.Marshal of the options
-		// a rule ran with, or a sidecar decoded before its row was built, and a json.RawMessage takes any JSON, so
-		// this decode only proves the cell parses; no witness sidecar names this rule.
-		panic(fmt.Sprintf("no-useless-catch: options: %v", decodeError))
-	}
-	if string(options) == "null" {
+	if fields[5] == "null" {
 		return struct{}{}
 	}
+	var options json.RawMessage
+	decodeOptionsCell(rules.NoUselessCatch.Name, fields, &options)
 	return options
 }
