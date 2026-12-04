@@ -70,41 +70,6 @@ type predicateFalseStep struct {
 	unknown *ast.FlowNode
 }
 
-// predicateFalseReads stops at the first read in module that the checker narrowed on the false side
-// of a call through a predicate value.
-func (lowering *lowering) predicateFalseReads(module *ast.SourceFile) error {
-	if lowering.predicateFalse == nil {
-		lowering.predicateFalse = &predicateFalseFlow{
-			lowering: lowering,
-			steps:    map[predicateFalseKey]*predicateFalseStep{},
-			calls:    map[*ast.FlowNode]*ast.Node{},
-			checked:  map[*ast.Node]bool{},
-		}
-		lowering.predicateFalse.live = lowering.predicateFalse.escapes()
-	}
-	if !lowering.predicateFalse.live {
-		return nil
-	}
-	var found error
-	var visit ast.Visitor
-	visit = func(node *ast.Node) bool {
-		if found != nil {
-			return true
-		}
-		if lowering.firstLinkTrapped[node] {
-			// A first-link lowering's trapped unit is past judging (first_link_refusals.go).
-			return false
-		}
-		found = lowering.predicateFalse.read(node)
-		if found == nil {
-			node.ForEachChild(visit)
-		}
-		return found != nil
-	}
-	module.AsNode().ForEachChild(visit)
-	return found
-}
-
 // escapes is the switch (#vdt9f1q, Adamic's correction): some checked predicate is used as a value
 // anywhere in the program. That's a reference to a predicate declaration R-T80 checks that isn't
 // the callee of a direct call, wherever it goes (an alias, a field, an argument, a return, an
@@ -404,142 +369,6 @@ func (falseFlow *predicateFalseFlow) search(
 	return walk.visit(flow)
 }
 
-type predicateFalseSearch struct {
-	flow      *predicateFalseFlow
-	reference *ast.Node
-	declared  *checker.Type
-	key       string
-	index     map[*ast.FlowNode]int
-	low       map[*ast.FlowNode]int
-	partial   map[*ast.FlowNode]*predicateFalseStep
-	stack     []*ast.FlowNode
-	stacked   map[*ast.FlowNode]bool
-}
-
-func (search *predicateFalseSearch) memo(flow *ast.FlowNode) predicateFalseKey {
-	return predicateFalseKey{flow: flow, reference: search.key, declared: search.declared}
-}
-
-func (search *predicateFalseSearch) visit(flow *ast.FlowNode) *predicateFalseStep {
-	search.index[flow] = len(search.index)
-	search.low[flow] = search.index[flow]
-	search.stack = append(search.stack, flow)
-	search.stacked[flow] = true
-	step, next := search.step(flow)
-	for _, antecedent := range next {
-		if antecedent == nil {
-			continue
-		}
-		if done, finished := search.flow.steps[search.memo(antecedent)]; finished {
-			step = predicateFalseFirst(step, done)
-			continue
-		}
-		if _, visited := search.index[antecedent]; !visited {
-			step = predicateFalseFirst(step, search.visit(antecedent))
-			search.low[flow] = min(search.low[flow], search.low[antecedent])
-		} else if search.stacked[antecedent] {
-			search.low[flow] = min(search.low[flow], search.index[antecedent])
-		}
-	}
-	search.partial[flow] = step
-	if search.low[flow] != search.index[flow] {
-		return step
-	}
-	// flow roots a cycle, or stands alone: each member's answer is all of theirs together.
-	start := len(search.stack) - 1
-	for search.stack[start] != flow {
-		start--
-	}
-	members := search.stack[start:]
-	for _, member := range members {
-		step = predicateFalseFirst(step, search.partial[member])
-	}
-	for _, member := range members {
-		search.flow.steps[search.memo(member)] = step
-		search.stacked[member] = false
-	}
-	search.stack = search.stack[:start]
-	return step
-}
-
-// step is what flow itself says, and the antecedents a path back goes on to.
-func (search *predicateFalseSearch) step(flow *ast.FlowNode) (*predicateFalseStep, []*ast.FlowNode) {
-	switch {
-	case flow.Flags&ast.FlowFlagsUnreachable != 0:
-		return nil, nil
-	case flow.Flags&ast.FlowFlagsStart != 0:
-		// As the checker does, a name, or this inside an arrow, carries narrowing in from the
-		// function around it, so a closure made after `if (!test(n)) return` reads the outer step.
-		// A hoisted declaration's start has no node, and nothing reaches it from outside.
-		reference := search.reference
-		if flow.Node != nil && (reference == nil ||
-			reference.Kind == ast.KindIdentifier ||
-			(reference.Kind == ast.KindThisKeyword && ast.IsArrowFunction(flow.Node))) {
-			if outer := flow.Node.FlowNodeData(); outer != nil {
-				return nil, []*ast.FlowNode{outer.FlowNode}
-			}
-		}
-		return nil, nil
-	case flow.Flags&ast.FlowFlagsAssignment != 0:
-		// An assignment to the reference, or to what it's read off, ends what narrowed it before.
-		// A compound one reads what came before it.
-		if search.reference != nil &&
-			(predicateMatchingReference(search.flow.lowering.checker, search.reference, flow.Node) &&
-				!predicateCompoundAssignment(flow.Node) ||
-				enumTagContainsReference(search.flow.lowering.checker, search.reference, flow.Node)) {
-			return nil, nil
-		}
-		return nil, []*ast.FlowNode{flow.Antecedent}
-	case flow.Flags&(ast.FlowFlagsCondition|ast.FlowFlagsSwitchClause) != 0:
-		call := search.flow.condition(flow)
-		if call != nil && search.narrows(flow, call) {
-			return &predicateFalseStep{call: call}, []*ast.FlowNode{flow.Antecedent}
-		}
-		return nil, []*ast.FlowNode{flow.Antecedent}
-	case flow.Flags&(ast.FlowFlagsCall|ast.FlowFlagsArrayMutation|ast.FlowFlagsReduceLabel) != 0:
-		// A call narrows only by an assertion, its true direction; a reduce label's target is
-		// walked whole where the label is reached.
-		return nil, []*ast.FlowNode{flow.Antecedent}
-	case flow.Flags&ast.FlowFlagsLabel != 0:
-		next := []*ast.FlowNode{}
-		for list := flow.Antecedents; list != nil; list = list.Next {
-			next = append(next, list.Flow)
-		}
-		return nil, next
-	}
-	return &predicateFalseStep{unknown: flow}, nil
-}
-
-// narrows is whether the step at flow changes the reference's type, judged against the type
-// flowing into it: a false side equal to what came in believes nothing (Compiler's refinement). The
-// reading about any reference counts every step. this has no declared type to read here, so it
-// counts a step whose call reads this.
-func (search *predicateFalseSearch) narrows(flow *ast.FlowNode, call *ast.Node) bool {
-	switch {
-	case search.reference == nil:
-		return true
-	case search.declared == nil:
-		return predicateFalseReadsThis(call)
-	}
-	before := predicateFlowType(
-		search.flow.lowering.checker,
-		search.reference,
-		search.declared,
-		search.declared,
-		nil,
-		flow.Antecedent,
-	)
-	after := predicateFlowType(
-		search.flow.lowering.checker,
-		search.reference,
-		search.declared,
-		search.declared,
-		nil,
-		flow,
-	)
-	return !checker.Checker_isTypeIdenticalTo(search.flow.lowering.checker, before, after)
-}
-
 // condition is the call through a predicate value that flow's false side narrows by, or nil. A
 // switch (true) passes by each clause before the ones reached on its false side, and each after
 // them too when a default is among them, as the checker's narrowTypeBySwitchOnTrue does; the
@@ -704,24 +533,6 @@ func (falseFlow *predicateFalseFlow) libraryCall(call *ast.Node, callee *ast.Nod
 		}
 	}
 	return true
-}
-
-// predicateValued is whether a value of type `subjectType` can be called as a type predicate: some call
-// signature of it, or of a union or intersection member, carries one.
-func (lowering *lowering) predicateValued(subjectType *checker.Type) bool {
-	if subjectType.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
-		for _, member := range subjectType.Types() {
-			if lowering.predicateValued(member) {
-				return true
-			}
-		}
-	}
-	for _, signature := range lowering.checker.GetSignaturesOfType(subjectType, checker.SignatureKindCall) {
-		if predicateOfSignature(lowering.checker, signature) != nil {
-			return true
-		}
-	}
-	return false
 }
 
 // predicateFalseFirst is the earlier of two steps in the source, so a read's answer doesn't depend
