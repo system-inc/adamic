@@ -432,7 +432,6 @@ func whitespaceGoInputs(test *testing.T, root string) buildcache.Inputs {
 	},
 		Flags: []string{
 			root,
-			os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK"),
 			os.Getenv("ADAMIC_NATIVE_SPLIT"),
 			os.Getenv("GOFLAGS"),
 			os.Getenv("CGO_ENABLED"),
