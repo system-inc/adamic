@@ -145,10 +145,10 @@ func identifierScalarsShard(test *testing.T, index int) {
 	configureMarkdownMemory(test)
 	markdownMemory.acquire(4)
 	defer markdownMemory.release(4)
-	ctx, finish := malformedEventsDeadline(test, test.Name())
+	deadlineContext, finish := malformedEventsDeadline(test, test.Name())
 	defer finish()
-	truth := identifierScalarsGo(test, ctx, products)
-	identifierScalarsSides[index].check(test, ctx, products, truth)
+	truth := identifierScalarsGo(test, deadlineContext, products)
+	identifierScalarsSides[index].check(test, deadlineContext, products, truth)
 	test.Logf(
 		"%s: all1112064 Unicode scalars against actual Go normalization; Go Unicode%s",
 		identifierScalarsSides[index].name,

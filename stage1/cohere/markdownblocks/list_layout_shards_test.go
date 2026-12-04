@@ -98,12 +98,12 @@ func listLayoutSources(test *testing.T, root string, withTests bool) []string {
 	var sources []string
 	for _, source := range listLayoutSourceRoots {
 		var paths []string
-		var err error
+		var pathsError error
 		buildcache.Keying(
-			func() { paths, err = tracked.PathsUnder(filepath.Join(root, source.repository), source.root) },
+			func() { paths, pathsError = tracked.PathsUnder(filepath.Join(root, source.repository), source.root) },
 		)
-		if err != nil {
-			test.Fatal(err)
+		if pathsError != nil {
+			test.Fatal(pathsError)
 		}
 		ports := source.root == "stage1/cohere/markdownblocks" || source.root == "stage1/cohere/markdowninline"
 		for _, path := range paths {
@@ -400,7 +400,7 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 			}
 		}()
 		binary := filepath.Join(dir, name)
-		command, ctx := listLayoutCommand(test, "go", append(
+		command, commandContext := listLayoutCommand(test, "go", append(
 			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
 			"-overlay="+overlayPath,
 			"-o",
@@ -411,7 +411,7 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 		// Read through childguard.Capture for listLayoutExecuteResult's reason. go build writes nothing until it
 		// fails, so of childguard.Run's windows only the 30-minute first-output one could have fired, and the unit's
 		// own ceiling ends a hung build sooner.
-		if stdout, stderr, captureError := childguard.Capture(ctx, command); captureError != nil {
+		if stdout, stderr, captureError := childguard.Capture(commandContext, command); captureError != nil {
 			test.Fatalf("Go bridge: %v\n%s%s", captureError, stdout, stderr)
 		}
 		return binary
@@ -910,17 +910,17 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 // childguard.Capture to end the reads by.
 func listLayoutCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
 	test.Helper()
-	ctx := test.Context()
+	commandContext := test.Context()
 	if deadline, ok := listLayoutContexts.Load(test); ok {
 		var cancel context.CancelFunc
 		shardContext, isContext := deadline.(context.Context)
 		if !isContext {
 			test.Fatalf("listLayoutContexts holds %T for %s, not a context", deadline, test.Name())
 		}
-		ctx, cancel = context.WithTimeout(shardContext, 90*time.Second)
+		commandContext, cancel = context.WithTimeout(shardContext, 90*time.Second)
 		test.Cleanup(cancel)
 	}
-	command := exec.CommandContext(ctx, name, arguments...)
+	command := exec.CommandContext(commandContext, name, arguments...)
 	command.Cancel = func() error {
 		if command.Process == nil {
 			return os.ErrProcessDone
@@ -931,7 +931,7 @@ func listLayoutCommand(test *testing.T, name string, arguments ...string) (*exec
 		}
 		return killError
 	}
-	return command, ctx
+	return command, commandContext
 }
 
 // listLayoutExecuteResult reads a run's output through childguard.Capture, to its end with no timer deciding when:
@@ -939,11 +939,11 @@ func listLayoutCommand(test *testing.T, name string, arguments ...string) (*exec
 // second after the child exited, so a run that had finished could fail its shard under load (#n3gk22h's shape).
 func listLayoutExecuteResult(test *testing.T, environment []string, name string, arguments ...string) (run, error) {
 	test.Helper()
-	command, ctx := listLayoutCommand(test, name, arguments...)
+	command, commandContext := listLayoutCommand(test, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		return run{}, fmt.Errorf("running %s: %w", name, captureError)

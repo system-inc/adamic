@@ -614,11 +614,11 @@ func quoteLayoutContextCommand(callerContext context.Context, name string, argum
 // second after the child exited, so a run that had finished could fail its shard under load (#n3gk22h's shape).
 func quoteLayoutExecuteResult(test *testing.T, environment []string, name string, arguments ...string) (run, error) {
 	test.Helper()
-	command, ctx := quoteLayoutCommand(test, name, arguments...)
+	command, commandContext := quoteLayoutCommand(test, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		return run{}, fmt.Errorf("running %s: %w", name, captureError)

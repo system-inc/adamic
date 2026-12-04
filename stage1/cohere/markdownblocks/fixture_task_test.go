@@ -6,14 +6,14 @@ import "testing"
 // joins every task before returning, then reports errors and comparisons on the test
 // goroutine, keeping each failure's message intact.
 type fixtureTask[T any] struct {
-	done  chan struct{}
-	value T
-	err   error
+	done      chan struct{}
+	value     T
+	workError error
 }
 
 func (task *fixtureTask[T]) result() (T, error) {
 	<-task.done
-	return task.value, task.err
+	return task.value, task.workError
 }
 
 func (task *fixtureTask[T]) await(test *testing.T) T {

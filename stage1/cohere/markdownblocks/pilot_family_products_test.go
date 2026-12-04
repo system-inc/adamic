@@ -37,22 +37,22 @@ func TestProduct_MarkdownTextNativeRelease(test *testing.T) {
 
 func TestProduct_MarkdownMalformedEventsLowered(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := markdownLayoutSetupContext(test.Context())
+	setupContext, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
 	malformedEventsBuildProduct(
 		test,
-		ctx,
+		setupContext,
 		filepath.Join(markdownLayoutProductRoot(test), "stage1/cohere/markdownblocks/testdata/mdast_probe.ts"),
 		true,
 	)
 }
 func TestProduct_MarkdownMalformedEventsNative(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := markdownLayoutSetupContext(test.Context())
+	setupContext, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
 	malformedEventsBuildProduct(
 		test,
-		ctx,
+		setupContext,
 		filepath.Join(markdownLayoutProductRoot(test), "stage1/cohere/markdownblocks/testdata/mdast_probe.ts"),
 		false,
 	)
@@ -122,9 +122,9 @@ func pilotNativeProductFromLowered(test *testing.T, family, lowered string, sani
 		Flags:     flags,
 		Toolchain: []string{buildcache.Tool("go", "version"), buildcache.CompilerReport("clang")},
 	}, func(dir string) error {
-		ctx, cancel := markdownLayoutSetupContext(test.Context())
+		setupContext, cancel := markdownLayoutSetupContext(test.Context())
 		defer cancel()
-		return whitespaceLayoutNativeBuild(ctx, string(source), filepath.Join(dir, "port"), options)
+		return whitespaceLayoutNativeBuild(setupContext, string(source), filepath.Join(dir, "port"), options)
 	})
 	return filepath.Join(dir, "port")
 }

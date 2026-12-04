@@ -27,13 +27,13 @@ func markdownLayoutProductRoot(test *testing.T) string {
 
 func TestMarkdownLayoutSetupHasNoDeadline(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := markdownLayoutSetupContext(context.Background())
+	setupContext, cancel := markdownLayoutSetupContext(context.Background())
 	defer cancel()
-	if deadline, ok := ctx.Deadline(); ok {
+	if deadline, ok := setupContext.Deadline(); ok {
 		test.Fatalf("setup has deadline %v", deadline)
 	}
 	// The same process-group command path used by shards honors its work context.
-	work, stop := context.WithTimeout(ctx, 25*time.Millisecond)
+	work, stop := context.WithTimeout(setupContext, 25*time.Millisecond)
 	defer stop()
 	binary, executableError := os.Executable()
 	if executableError != nil {
@@ -47,8 +47,8 @@ func TestMarkdownLayoutSetupHasNoDeadline(test *testing.T) {
 	if !errors.Is(work.Err(), context.DeadlineExceeded) {
 		test.Fatalf("work ended with %v", work.Err())
 	}
-	if ctx.Err() != nil {
-		test.Fatalf("work deadline canceled setup: %v", ctx.Err())
+	if setupContext.Err() != nil {
+		test.Fatalf("work deadline canceled setup: %v", setupContext.Err())
 	}
 }
 
@@ -104,38 +104,50 @@ func TestProduct_MarkdownTableNativeFalse(test *testing.T) {
 
 func TestProduct_MarkdownWhitespaceLowered(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := markdownLayoutSetupContext(test.Context())
+	setupContext, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
-	whitespaceLayoutBuildProduct(test, ctx, markdownLayoutProductRoot(test), "list_probe.ts", "lowered")
+	whitespaceLayoutBuildProduct(test, setupContext, markdownLayoutProductRoot(test), "list_probe.ts", "lowered")
 }
 
 func TestProduct_MarkdownWhitespaceNativeTrue(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := markdownLayoutSetupContext(test.Context())
+	setupContext, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
-	products := whitespaceLayoutBuildProduct(test, ctx, markdownLayoutProductRoot(test), "list_probe.ts", "lowered")
-	whitespaceLayoutNativeProduct(test, ctx, products, true)
+	products := whitespaceLayoutBuildProduct(
+		test,
+		setupContext,
+		markdownLayoutProductRoot(test),
+		"list_probe.ts",
+		"lowered",
+	)
+	whitespaceLayoutNativeProduct(test, setupContext, products, true)
 }
 
 func TestProduct_MarkdownWhitespaceNativeFalse(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := markdownLayoutSetupContext(test.Context())
+	setupContext, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
-	products := whitespaceLayoutBuildProduct(test, ctx, markdownLayoutProductRoot(test), "list_probe.ts", "lowered")
-	whitespaceLayoutNativeProduct(test, ctx, products, false)
+	products := whitespaceLayoutBuildProduct(
+		test,
+		setupContext,
+		markdownLayoutProductRoot(test),
+		"list_probe.ts",
+		"lowered",
+	)
+	whitespaceLayoutNativeProduct(test, setupContext, products, false)
 }
 
 func TestProduct_MarkdownWhitespacePolicyLowered(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := markdownLayoutSetupContext(test.Context())
+	setupContext, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
-	whitespaceLayoutBuildProduct(test, ctx, markdownLayoutProductRoot(test), "whitespace_probe.ts", "lowered")
+	whitespaceLayoutBuildProduct(test, setupContext, markdownLayoutProductRoot(test), "whitespace_probe.ts", "lowered")
 }
 func TestProduct_MarkdownWhitespacePolicyNative(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := markdownLayoutSetupContext(test.Context())
+	setupContext, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
-	whitespaceLayoutPolicySetup(test, ctx)
+	whitespaceLayoutPolicySetup(test, setupContext)
 }
 func TestProduct_MarkdownWhitespaceManifest(test *testing.T) {
 	test.Parallel()

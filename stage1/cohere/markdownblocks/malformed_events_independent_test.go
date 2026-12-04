@@ -192,14 +192,23 @@ func malformedEventsRun(test *testing.T) {
 	configureMarkdownMemory(test)
 	markdownMemory.acquire(1)
 	test.Cleanup(func() { markdownMemory.release(1) })
-	ctx, finish := malformedEventsDeadline(test, test.Name())
+	deadlineContext, finish := malformedEventsDeadline(test, test.Name())
 	defer finish()
 	goBinary, main, fork := products.goBinary, products.main, products.fork
 	nativeBinary, javascriptPath := products.nativeBinary, products.javascriptPath
 	for _, name := range malformedEventsSelectedCases(test) {
-		truth := malformedEventsExecute(test, ctx, nil, goBinary, "--error", name)
+		truth := malformedEventsExecute(test, deadlineContext, nil, goBinary, "--error", name)
 		clean(test, "Go error as value", truth)
-		original := malformedEventsExecute(test, ctx, nil, "node", "testdata/mdast_library.mjs", fork, "--error", name)
+		original := malformedEventsExecute(
+			test,
+			deadlineContext,
+			nil,
+			"node",
+			"testdata/mdast_library.mjs",
+			fork,
+			"--error",
+			name,
+		)
 		clean(test, "fork error as value", original)
 		forkMessages := map[string]string{
 			"unclosed": "Cannot close document, a token (`paragraph`, 1:1-1:1) is still open\n",
@@ -210,11 +219,17 @@ func malformedEventsRun(test *testing.T) {
 
 		cases := "gaps/event_" + name + ".txt"
 
-		answer := malformedEventsExecute(test, ctx, []string{"ASAN_OPTIONS=detect_leaks=0"}, nativeBinary, cases)
+		answer := malformedEventsExecute(
+			test,
+			deadlineContext,
+			[]string{"ASAN_OPTIONS=detect_leaks=0"},
+			nativeBinary,
+			cases,
+		)
 		for _, side := range []run{
 			answer,
-			malformedEventsNode(test, ctx, main, cases),
-			malformedEventsNode(test, ctx, javascriptPath, cases),
+			malformedEventsNode(test, deadlineContext, main, cases),
+			malformedEventsNode(test, deadlineContext, javascriptPath, cases),
 		} {
 			if side.exitCode != 70 {
 				test.Fatalf("%s expected error exit70 got%d", name, side.exitCode)
@@ -265,7 +280,7 @@ func malformedEventsRun(test *testing.T) {
 			}
 			write(test, filepath.Join(scratch, file), data)
 		}
-		mutant := malformedEventsNode(test, ctx, filepath.Join(scratch, "testdata/mdast_probe.ts"), cases)
+		mutant := malformedEventsNode(test, deadlineContext, filepath.Join(scratch, "testdata/mdast_probe.ts"), cases)
 		if mutant.exitCode != 70 {
 			test.Fatalf("error mutant did not reach expected error: %d", mutant.exitCode)
 		}
@@ -284,7 +299,7 @@ func malformedEventsRun(test *testing.T) {
 func malformedEventsSharedSetup(test *testing.T) malformedEventsProductSet {
 	test.Helper()
 	malformedEventsOnce.Do(func() {
-		ctx, finish := markdownLayoutSetupContext(test.Context())
+		setupContext, finish := markdownLayoutSetupContext(test.Context())
 		defer finish()
 		defer malformedEventsSetupTimer(test)()
 		configureMarkdownMemory(test)
@@ -295,7 +310,7 @@ func malformedEventsSharedSetup(test *testing.T) malformedEventsProductSet {
 			test.Fatal(absolutePathError)
 		}
 		cohere := filepath.Join(root, "cohere")
-		goDirectory := malformedEventsGoProduct(test, ctx, root)
+		goDirectory := malformedEventsGoProduct(test, setupContext, root)
 		goBinary := filepath.Join(goDirectory, "go-errors")
 		fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
 		if fork == "" {
@@ -305,7 +320,7 @@ func malformedEventsSharedSetup(test *testing.T) malformedEventsProductSet {
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
-		nativeBinary, javascriptPath := malformedEventsProducts(test, ctx, main)
+		nativeBinary, javascriptPath := malformedEventsProducts(test, setupContext, main)
 		malformedEventsShared = malformedEventsProductSet{goBinary, main, fork, nativeBinary, javascriptPath}
 	})
 
@@ -389,8 +404,8 @@ func malformedEventsNativeBuild(
 	source, output string,
 	options native_runtime.Options,
 ) error {
-	if err := callerContext.Err(); err != nil {
-		return err
+	if contextError := callerContext.Err(); contextError != nil {
+		return contextError
 	}
 	if writeError := os.WriteFile(
 		filepath.Join(filepath.Dir(output), "main.c"),

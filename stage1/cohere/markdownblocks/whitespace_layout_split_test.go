@@ -126,16 +126,16 @@ var whitespaceLayoutPolicyPrepared whitespaceLayoutProducts
 
 // Preparation has no deadline; Loom bounds the complete unit.
 func whitespaceLayoutPrepare(test *testing.T) {
-	ctx, cancel := markdownLayoutSetupContext(test.Context())
+	setupContext, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
 	directory := buildcache.Product(test, whitespaceLayoutSetupInputs(test), func(directory string) error {
 		var workers sync.WaitGroup
 		defer workers.Wait()
 		policyTask := startFixtureTask(
 			&workers,
-			func() (whitespaceLayoutProducts, error) { return whitespaceLayoutPolicySetup(test, ctx), nil },
+			func() (whitespaceLayoutProducts, error) { return whitespaceLayoutPolicySetup(test, setupContext), nil },
 		)
-		products := whitespaceLayoutNativeSetup(test, ctx, whitespaceLayoutSetup(test, ctx))
+		products := whitespaceLayoutNativeSetup(test, setupContext, whitespaceLayoutSetup(test, setupContext))
 		policy := policyTask.await(test)
 		if policy.sanitized == "" {
 			return fmt.Errorf("whitespace policy setup failed")

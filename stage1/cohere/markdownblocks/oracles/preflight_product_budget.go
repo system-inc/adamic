@@ -11,12 +11,12 @@ import (
 )
 
 type preflightProductBudget struct {
-	label  string
-	limit  time.Duration
-	ctx    context.Context
-	cancel context.CancelFunc
-	timer  *time.Timer
-	groups sync.Map
+	label           string
+	limit           time.Duration
+	deadlineContext context.Context
+	cancel          context.CancelFunc
+	timer           *time.Timer
+	groups          sync.Map
 	// stderr is where cooked says why it ends the process.
 	stderr io.Writer
 }

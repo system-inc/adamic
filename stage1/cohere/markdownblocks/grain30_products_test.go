@@ -170,15 +170,15 @@ func grainOwn(test *testing.T) func() {
 
 // grainCommand returns the command's context with it, for childguard.Capture to end the reads by.
 func grainCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
-	ctx := test.Context()
+	commandContext := test.Context()
 	if value, ok := grainContexts.Load(test); ok {
 		stored, isContext := value.(context.Context)
 		if !isContext {
 			test.Fatalf("grainContexts holds %T for %s, not a context", value, test.Name())
 		}
-		ctx = stored
+		commandContext = stored
 	}
-	return textCommand(test, ctx, name, arguments...), ctx
+	return textCommand(test, commandContext, name, arguments...), commandContext
 }
 
 // grainExecute reads a run's output through childguard.Capture for textExecute's reason. Only an exit error is an
@@ -186,12 +186,12 @@ func grainCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd,
 // output cut short.
 func grainExecute(test *testing.T, env []string, name string, arguments ...string) run {
 	test.Helper()
-	command, ctx := grainCommand(test, name, arguments...)
+	command, commandContext := grainCommand(test, name, arguments...)
 	if env != nil {
 		command.Env = append(os.Environ(), env...)
 	}
 	defer textActiveCommands.Delete(command)
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatal(captureError)
@@ -386,9 +386,9 @@ func grainGenerator(test *testing.T, name string) string {
 	return grainTool(test, tool)
 }
 func grainRegenerate(test *testing.T, name, generator, formatter string) {
-	command, ctx := grainCommand(test, generator, "-check", "-formatter", formatter)
+	command, commandContext := grainCommand(test, generator, "-check", "-formatter", formatter)
 	command.Dir = markdownLayoutProductRoot(test)
-	if output, textCombinedOutputError := textCombinedOutput(ctx, command); textCombinedOutputError != nil {
+	if output, textCombinedOutputError := textCombinedOutput(commandContext, command); textCombinedOutputError != nil {
 		test.Fatalf("%s regeneration: %v\n%s", name, textCombinedOutputError, output)
 	}
 }

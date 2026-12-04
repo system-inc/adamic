@@ -70,9 +70,9 @@ func textBounded(test *testing.T, name string, arguments ...string) (*exec.Cmd, 
 }
 
 func textSetupCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
-	ctx, cancel := markdownLayoutSetupContext(test.Context())
+	setupContext, cancel := markdownLayoutSetupContext(test.Context())
 	test.Cleanup(cancel)
-	return textCommand(test, ctx, name, arguments...), ctx
+	return textCommand(test, setupContext, name, arguments...), setupContext
 }
 
 // markdownCompilers are the C and C++ compilers go builds a Go product with, and the C compiler's report.
@@ -133,12 +133,12 @@ func textCombinedOutput(callerContext context.Context, command *exec.Cmd) ([]byt
 // byte) are longer than the command's 90 s deadline, which ends a hung run sooner.
 func textExecute(test *testing.T, environment []string, name string, arguments ...string) run {
 	test.Helper()
-	command, ctx := textBounded(test, name, arguments...)
+	command, commandContext := textBounded(test, name, arguments...)
 	defer textActiveCommands.Delete(command)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)
@@ -426,7 +426,7 @@ func textBuildProduct(test *testing.T, root, target string) textProducts {
 		generatorDirectory = oracles.TextGeneratorProduct(test, root)
 	}
 	if target == "" {
-		command, ctx := textSetupCommand(
+		command, commandContext := textSetupCommand(
 			test,
 			filepath.Join(generatorDirectory, "generate"),
 			"-check",
@@ -434,7 +434,8 @@ func textBuildProduct(test *testing.T, root, target string) textProducts {
 			filepath.Join(formatterDirectory, "cohere"),
 		)
 		command.Dir = root
-		if output, textCombinedOutputError := textCombinedOutput(ctx, command); textCombinedOutputError != nil {
+		output, textCombinedOutputError := textCombinedOutput(commandContext, command)
+		if textCombinedOutputError != nil {
 			test.Fatalf("regeneration: %v\n%s", textCombinedOutputError, output)
 		}
 	}

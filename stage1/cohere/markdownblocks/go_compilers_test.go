@@ -60,7 +60,7 @@ func TestMarkdownGoBuildsRekeyCompiler(test *testing.T) {
 // caller's: with CC and CXX unset that is clang and clang++, which a reader of os.Getenv would key as empty while go
 // ran clang, and a CC the caller sets moves the key.
 // Not parallel: it sets the process's CC and CXX.
-func TestMarkdownGoBuildsKeyTheCompilersEnvGivesGo(test *testing.T) {
+func TestMarkdownGoBuildsKeyTheCompilersEnvironmentGivesGo(test *testing.T) {
 	root := markdownLayoutProductRoot(test)
 	test.Setenv("CC", "")
 	test.Setenv("CXX", "")

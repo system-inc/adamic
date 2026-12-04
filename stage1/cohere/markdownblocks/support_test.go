@@ -139,9 +139,9 @@ type artifactKey struct {
 }
 
 type artifactBuild struct {
-	done   chan struct{}
-	binary string
-	err    error
+	done       chan struct{}
+	binary     string
+	buildError error
 }
 
 func TestMain(suite *testing.M) {
@@ -180,11 +180,11 @@ func nativeBinaryResult(source string, options native_runtime.Options) (string, 
 	}
 	if !loaded {
 		build.binary = filepath.Join(artifactDirectory, fmt.Sprintf("%x-%t", key.source, key.sanitize))
-		build.err = native.Build(source, build.binary, options)
+		build.buildError = native.Build(source, build.binary, options)
 		close(build.done)
 	}
 	<-build.done
-	return build.binary, build.err
+	return build.binary, build.buildError
 }
 
 // Not parallel: shared markdownMemory configuration and artifacts build cache; existing helper controls parallel
@@ -397,7 +397,7 @@ func startFixtureTask[T any](workers *sync.WaitGroup, work func() (T, error)) *f
 	go func() {
 		defer workers.Done()
 		defer close(task.done)
-		task.value, task.err = work()
+		task.value, task.workError = work()
 	}()
 	return task
 }

@@ -1818,17 +1818,23 @@ func newPreflightProductBudget(test *testing.T, stderr io.Writer) *preflightProd
 	test.Helper()
 	label, limit := test.Name(), 590*time.Second
 	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
-	budget := &preflightProductBudget{ctx: timeoutContext, cancel: cancel, label: label, limit: limit, stderr: stderr}
+	budget := &preflightProductBudget{
+		deadlineContext: timeoutContext,
+		cancel:          cancel,
+		label:           label,
+		limit:           limit,
+		stderr:          stderr,
+	}
 	budget.timer = time.AfterFunc(limit, budget.cooked)
 	return budget
 }
 func preflightGo(budget *preflightProductBudget, directory string, arguments ...string) ([]byte, error) {
 	defer func() {
-		if errors.Is(budget.ctx.Err(), context.DeadlineExceeded) {
+		if errors.Is(budget.deadlineContext.Err(), context.DeadlineExceeded) {
 			budget.cooked()
 		}
 	}()
-	command := toolchain.CommandContextIn(budget.ctx, directory, "go", arguments...)
+	command := toolchain.CommandContextIn(budget.deadlineContext, directory, "go", arguments...)
 	command.Env = nil
 	// Still CombinedOutput, not toolchainGo's Capture: cooked kills the groups Started registers before it exits the
 	// process, and Capture has no Started to register this one by, so its group would outlive the exit. No WaitDelay,

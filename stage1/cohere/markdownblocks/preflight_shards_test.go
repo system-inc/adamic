@@ -466,12 +466,12 @@ func TestWholeDocumentOraclePreflightMutants(test *testing.T) {
 // Setup owns an independent 90-second budget. Each case leaf starts a fresh
 // budget only after wholeDocumentPreflight returns, including standalone runs.
 type preflightBudget struct {
-	label  string
-	limit  time.Duration
-	ctx    context.Context
-	cancel context.CancelFunc
-	timer  *time.Timer
-	groups sync.Map
+	label           string
+	limit           time.Duration
+	deadlineContext context.Context
+	cancel          context.CancelFunc
+	timer           *time.Timer
+	groups          sync.Map
 }
 
 func newPreflightBudget(test *testing.T, label string) *preflightBudget {
@@ -483,7 +483,7 @@ func newPreflightBudget(test *testing.T, label string) *preflightBudget {
 func newPreflightBudgetOf(test *testing.T, label string, limit time.Duration) *preflightBudget {
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
-	budget := &preflightBudget{ctx: timeoutContext, cancel: cancel, label: label, limit: limit}
+	budget := &preflightBudget{deadlineContext: timeoutContext, cancel: cancel, label: label, limit: limit}
 	budget.timer = time.AfterFunc(limit, budget.cooked)
 	return budget
 }
@@ -510,7 +510,7 @@ func (budget *preflightBudget) cooked() {
 func (budget *preflightBudget) close() { budget.timer.Stop(); budget.cancel() }
 func preflightCommand(test *testing.T, budget *preflightBudget, name string, arguments ...string) *exec.Cmd {
 	test.Helper()
-	command := exec.CommandContext(budget.ctx, name, arguments...)
+	command := exec.CommandContext(budget.deadlineContext, name, arguments...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
 		killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
@@ -530,7 +530,7 @@ func preflightRun(budget *preflightBudget, command *exec.Cmd) error {
 	// CommandContext can return just before the hard timer fires. Preserve the
 	// cooked classification in that race rather than reporting an oracle failure.
 	defer func() {
-		if errors.Is(budget.ctx.Err(), context.DeadlineExceeded) {
+		if errors.Is(budget.deadlineContext.Err(), context.DeadlineExceeded) {
 			budget.cooked()
 		}
 	}()

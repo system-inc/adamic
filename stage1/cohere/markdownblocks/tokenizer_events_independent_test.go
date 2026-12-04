@@ -24,7 +24,7 @@ func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 	configureMarkdownMemory(test)
 	markdownMemory.acquire(4)
 	defer markdownMemory.release(4)
-	ctx, finish := malformedEventsDeadline(test, test.Name())
+	deadlineContext, finish := malformedEventsDeadline(test, test.Name())
 	defer finish()
 	inputs, names, files := setup.inputs, setup.names, setup.files
 	mutants := []struct{ name, from, to string }{
@@ -81,7 +81,7 @@ func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 		}
 		slots <- struct{}{}
 		defer func() { <-slots }()
-		result := malformedEventsNode(test, ctx, filepath.Join(scratch, "testdata/events_probe.ts"), cases)
+		result := malformedEventsNode(test, deadlineContext, filepath.Join(scratch, "testdata/events_probe.ts"), cases)
 		clean(test, mutation.name, result)
 		if bytes.Equal(result.stdout, want.stdout) {
 			test.Fatal("survived")
@@ -157,7 +157,7 @@ func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 					check{"leaks", binary, []string{cases}, []string{"ASAN_OPTIONS=detect_leaks=1"}, 1},
 				)
 			} else {
-				report := malformedEventsExecute(test, ctx, nil, "leaks", "--atExit", "--", fast, cases)
+				report := malformedEventsExecute(test, deadlineContext, nil, "leaks", "--atExit", "--", fast, cases)
 				if report.exitCode != 0 {
 					test.Fatalf("leaks: exit %d\n%s", report.exitCode, report.stdout)
 				}
@@ -179,7 +179,7 @@ func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 					var results []run
 					for repeat := 0; repeat < side.repeats; repeat++ {
 						result, pilotExecuteResultError := pilotExecuteResult(
-							ctx,
+							deadlineContext,
 							side.environment,
 							side.command,
 							side.arguments...,
