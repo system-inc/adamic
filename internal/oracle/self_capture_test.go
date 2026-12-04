@@ -83,7 +83,7 @@ console.log(early());
 
 // A self-capturing var stops at its declaration, with the words it had before #dv99xzy, where Node prints NaN.
 // Mutant D (self-capture.mutants.md): the block-scoped test dropped, and it lowers, printing caught and 5.
-func TestSelfCaptureVarStops(test *testing.T) {
+func TestSelfCaptureVarDeclarationStops(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "var.ts")
 	if writeError := os.WriteFile(path, []byte(selfCaptureFunctionScoped), 0o644); writeError != nil {
