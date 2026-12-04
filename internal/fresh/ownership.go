@@ -21,7 +21,7 @@ type OwnershipEdge struct {
 	Weak     bool
 }
 type OwnershipObject struct {
-	ID, Region            int
+	Id, Region            int
 	AllocationInstruction flow.InstructionId
 	Allocation            *ir.Statement
 	Unknown               bool
@@ -76,12 +76,12 @@ func QueryOwnership(snapshot OwnershipSnapshot, owner string) OwnershipAnswer {
 	regions := map[int][]int{}
 	forward := map[int][]OwnershipEdge{}
 	for _, object := range snapshot.Objects {
-		if _, ok := objects[object.ID]; ok {
+		if _, ok := objects[object.Id]; ok {
 			unknown("duplicate object identity")
 		}
-		objects[object.ID] = object
+		objects[object.Id] = object
 		if object.Region != 0 {
-			regions[object.Region] = append(regions[object.Region], object.ID)
+			regions[object.Region] = append(regions[object.Region], object.Id)
 		}
 	}
 	for _, edge := range snapshot.Edges {
@@ -198,7 +198,7 @@ func QueryOwnership(snapshot OwnershipSnapshot, owner string) OwnershipAnswer {
 		}
 	}
 	for _, object := range snapshot.Objects {
-		seedUnknown(object.ID)
+		seedUnknown(object.Id)
 	}
 	for _, edge := range snapshot.Edges {
 		seedUnknown(edge.From)

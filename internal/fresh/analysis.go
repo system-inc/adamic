@@ -1399,7 +1399,7 @@ func (analysis *analysis) transferAnswer(move ir.ParallelMap, items value) Trans
 			allocation = analysis.graph.Instructions[instruction].At
 		}
 		snapshot.Objects = append(snapshot.Objects, OwnershipObject{
-			ID:                    int(key),
+			Id:                    int(key),
 			AllocationInstruction: instruction,
 			Allocation:            allocation,
 			Unknown:               key <= 0 || key%2 == 0 || analysis.state.exposed(key),
@@ -1444,7 +1444,7 @@ func (analysis *analysis) transferAnswer(move ir.ParallelMap, items value) Trans
 	}
 	sort.Slice(
 		snapshot.Objects,
-		func(left, right int) bool { return snapshot.Objects[left].ID < snapshot.Objects[right].ID },
+		func(left, right int) bool { return snapshot.Objects[left].Id < snapshot.Objects[right].Id },
 	)
 	sort.Slice(snapshot.Edges, func(left, right int) bool {
 		x, y := snapshot.Edges[left], snapshot.Edges[right]

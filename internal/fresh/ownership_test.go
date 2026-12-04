@@ -16,10 +16,10 @@ func ownershipQueryShapes(test *testing.T, name string) {
 		want    Verdict
 		members []int
 	}{
-		{"flat literal", []OwnershipObject{{ID: 1}}, nil, []OwnershipRoot{{Name: "item", Object: 1}}, Proven, []int{1}},
+		{"flat literal", []OwnershipObject{{Id: 1}}, nil, []OwnershipRoot{{Name: "item", Object: 1}}, Proven, []int{1}},
 		{
 			"nested object",
-			[]OwnershipObject{{ID: 1}, {ID: 2}},
+			[]OwnershipObject{{Id: 1}, {Id: 2}},
 			[]OwnershipEdge{{1, 2, ".child", false}},
 			[]OwnershipRoot{{Name: "item", Object: 1}},
 			Proven,
@@ -27,7 +27,7 @@ func ownershipQueryShapes(test *testing.T, name string) {
 		},
 		{
 			"array of objects",
-			[]OwnershipObject{{ID: 1}, {ID: 2}, {ID: 3}},
+			[]OwnershipObject{{Id: 1}, {Id: 2}, {Id: 3}},
 			[]OwnershipEdge{{1, 2, "[0]", false}, {1, 3, "[1]", false}},
 			[]OwnershipRoot{{Name: "item", Object: 1}},
 			Proven,
@@ -35,7 +35,7 @@ func ownershipQueryShapes(test *testing.T, name string) {
 		},
 		{
 			"local ring",
-			[]OwnershipObject{{ID: 1, Region: 1}, {ID: 2, Region: 1}, {ID: 3, Region: 1}},
+			[]OwnershipObject{{Id: 1, Region: 1}, {Id: 2, Region: 1}, {Id: 3, Region: 1}},
 			[]OwnershipEdge{{1, 2, ".next", false}, {2, 3, ".next", false}, {3, 1, ".next", false}},
 			[]OwnershipRoot{{Name: "item", Object: 1}},
 			Proven,
@@ -43,7 +43,7 @@ func ownershipQueryShapes(test *testing.T, name string) {
 		},
 		{
 			"ring with second outside reference",
-			[]OwnershipObject{{ID: 1, Region: 1}, {ID: 2, Region: 1}, {ID: 3}},
+			[]OwnershipObject{{Id: 1, Region: 1}, {Id: 2, Region: 1}, {Id: 3}},
 			[]OwnershipEdge{{1, 2, ".next", false}, {2, 1, ".next", false}, {3, 2, ".saved", false}},
 			[]OwnershipRoot{{Name: "item", Object: 1}, {Name: "other", Object: 3}},
 			Refused,
@@ -89,7 +89,7 @@ func TestOwnershipQuerySecondOwner(test *testing.T) {
 	test.Parallel()
 	for _, after := range []bool{false, true} {
 		snapshot := OwnershipSnapshot{
-			Objects:  []OwnershipObject{{ID: 1}},
+			Objects:  []OwnershipObject{{Id: 1}},
 			Roots:    []OwnershipRoot{{Name: "item", Object: 1}, {Name: "alias", Object: 1, UsedAfter: after}},
 			Complete: true,
 		}
@@ -115,7 +115,7 @@ func ownershipQueryUnknownandweak(test *testing.T, name string) {
 			continue
 		}
 		snapshot := OwnershipSnapshot{
-			Objects:  []OwnershipObject{{ID: 1}},
+			Objects:  []OwnershipObject{{Id: 1}},
 			Roots:    []OwnershipRoot{{Name: "item", Object: 1}},
 			Complete: true,
 		}
@@ -125,7 +125,7 @@ func ownershipQueryUnknownandweak(test *testing.T, name string) {
 			snapshot.Objects = nil
 			want = Unknown
 		case "opaque":
-			snapshot.Objects = append(snapshot.Objects, OwnershipObject{ID: 2, Unknown: true})
+			snapshot.Objects = append(snapshot.Objects, OwnershipObject{Id: 2, Unknown: true})
 			snapshot.Roots = append(snapshot.Roots, OwnershipRoot{Name: "opaque", Object: 2})
 			want = Unknown
 		case "incomplete":
@@ -134,7 +134,7 @@ func ownershipQueryUnknownandweak(test *testing.T, name string) {
 		case "weak root":
 			snapshot.Roots = append(snapshot.Roots, OwnershipRoot{Name: "observer", Object: 1, Weak: true})
 		case "weak edge":
-			snapshot.Objects = append(snapshot.Objects, OwnershipObject{ID: 2})
+			snapshot.Objects = append(snapshot.Objects, OwnershipObject{Id: 2})
 			snapshot.Roots = append(snapshot.Roots, OwnershipRoot{Name: "observer", Object: 2})
 			snapshot.Edges = append(snapshot.Edges, OwnershipEdge{2, 1, ".weak", true})
 		case "borrowed":
@@ -143,7 +143,7 @@ func ownershipQueryUnknownandweak(test *testing.T, name string) {
 			snapshot.Roots[0].UsedAfter = true
 		case "disconnected region":
 			snapshot.Objects[0].Region = 7
-			snapshot.Objects = append(snapshot.Objects, OwnershipObject{ID: 2, Region: 7})
+			snapshot.Objects = append(snapshot.Objects, OwnershipObject{Id: 2, Region: 7})
 			snapshot.Roots = append(snapshot.Roots, OwnershipRoot{Name: "alias", Object: 2})
 		}
 		got := QueryOwnership(snapshot, "item")
@@ -276,12 +276,12 @@ func TestOwnershipQueryWholeRegionDescendants(test *testing.T) {
 	snapshot := OwnershipSnapshot{
 		Complete: true,
 		Objects: []OwnershipObject{
-			{ID: 1, Region: 1},
-			{ID: 2, Region: 1},
-			{ID: 3},
-			{ID: 4, Region: 2},
-			{ID: 5, Region: 2},
-			{ID: 6},
+			{Id: 1, Region: 1},
+			{Id: 2, Region: 1},
+			{Id: 3},
+			{Id: 4, Region: 2},
+			{Id: 5, Region: 2},
+			{Id: 6},
 		},
 		Edges: []OwnershipEdge{{2, 3, ".child", false}, {3, 4, ".region", false}, {5, 6, ".counted", false}},
 		Roots: []OwnershipRoot{{Name: "item", Object: 1}, {Name: "alias", Object: 6}},
