@@ -1,0 +1,1 @@
+NotYet internal/oracle/testdata/narrowing_tag_check/cast_view.ts: a checked view's array read through slice (not checked yet)
