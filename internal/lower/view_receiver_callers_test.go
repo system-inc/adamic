@@ -37,7 +37,11 @@ var viewReceiverCallers = []struct {
 		1,
 		"read: a tuple element's emitted read, raw when it's an assignment target's read half",
 	},
-	{"lowering_collections.go destructureFrom viewFieldReceiverTypeID", 1, "read: a destructured binding's emitted field read"},
+	{
+		"lowering_collections.go destructureFrom viewFieldReceiverTypeID",
+		1,
+		"read: a destructured binding's emitted field read",
+	},
 	{
 		"lowering_range_fields.go rangeDestructure viewFieldReceiverTypeID",
 		1,
