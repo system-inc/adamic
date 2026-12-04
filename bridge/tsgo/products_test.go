@@ -463,7 +463,8 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 		path, before, after := "internal/native_runtime/c/tsgo.c",
 			"adamic_object_new_in(region, &shape)", "adamic_object_new(&shape)"
 		if name == "linkage.test" {
-			path, before, after = "internal/lower/lowering_tsgo.go", "if !lowering.program.TsGoEnabled() {", "if false {"
+			path, before, after = "internal/lower/lowering_tsgo.go",
+				"if !lowering.program.TsGoEnabled() {", "if false {"
 		}
 		replacement, overlayError := overlay(path, before, after)
 		if overlayError != nil {
