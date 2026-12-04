@@ -32,10 +32,10 @@ import (
 // ADAMIC_TEST_SHARD=i/n runs shard numbers congruent to i modulo n; unset runs all.
 // Sixteen comparison buckets leave headroom as the live repository grows. Real-tree
 // queries use repository-relative paths and directory mode, never walk positions.
-// The remaining fifteen units are the fixed port mutants, each checked on its part of
+// The remaining sixteen units are the fixed port mutants, each checked on its part of
 // the live corpus (portMutantCases), preserving their native and Node witnesses and
 // Git comparisons.
-const testThePortAnswersAsGoCohereAndGitDoShards = 31
+const testThePortAnswersAsGoCohereAndGitDoShards = 32
 const portComparisonShards = 16
 
 // portLargestTree is the oracle's name for the tree holding an ignore file of exactly 100 MiB, asked about
@@ -57,7 +57,7 @@ func portMutantCases(asked cases, needsLargest bool) cases {
 		}
 	}
 	if needsLargest {
-		part.Patterns, part.Globs = nil, nil
+		part.Patterns, part.Globs, part.Digests = nil, nil, nil
 	}
 	return part
 }
@@ -76,7 +76,7 @@ func portBucket(key string) int {
 func portCaseShards(test *testing.T, asked cases) []portShard {
 	test.Helper()
 	shards := make([]portShard, portComparisonShards)
-	expected := len(asked.Globs)
+	expected := len(asked.Globs) + len(asked.Digests)
 	for _, tr := range asked.Trees {
 		expected += len(tr.Queries)
 		if !strings.HasPrefix(tr.Name, "real ") {
@@ -149,6 +149,12 @@ func portCaseShards(test *testing.T, asked cases) []portShard {
 		bucket := portBucket(key)
 		add(key, bucket)
 		shards[bucket].asked.Globs = append(shards[bucket].asked.Globs, glob)
+	}
+	for index, digest := range asked.Digests {
+		key := fmt.Sprintf("digest/%s/%q/%d", digest.Format, digest.Text, index)
+		bucket := portBucket(key)
+		add(key, bucket)
+		shards[bucket].asked.Digests = append(shards[bucket].asked.Digests, digest)
 	}
 	seen := map[string]bool{}
 	total := 0
@@ -473,7 +479,8 @@ func checkPortMutantParts(test *testing.T, asked cases, withLargest bool) {
 	}
 	if len(rest.Trees)+len(alone.Trees) != len(asked.Trees) ||
 		len(rest.Patterns) != len(asked.Patterns) ||
-		len(rest.Globs) != len(asked.Globs) {
+		len(rest.Globs) != len(asked.Globs) ||
+		len(rest.Digests) != len(asked.Digests) {
 		test.Fatalf(
 			"mutant parts: %d and %d trees of %d, %d pattern lists of %d, %d globs of %d",
 			len(rest.Trees),
@@ -489,7 +496,7 @@ func checkPortMutantParts(test *testing.T, asked cases, withLargest bool) {
 	if withLargest {
 		want = 1
 	}
-	if len(alone.Trees) != want || len(alone.Patterns) != 0 || len(alone.Globs) != 0 {
+	if len(alone.Trees) != want || len(alone.Patterns) != 0 || len(alone.Globs) != 0 || len(alone.Digests) != 0 {
 		test.Fatalf(
 			"the 100 MiB part holds %d trees, %d pattern lists and %d globs, want %d tree alone",
 			len(alone.Trees),
@@ -921,6 +928,11 @@ func TestThePortAnswersAsGoCohereAndGitDo_029(test *testing.T) {
 func TestThePortAnswersAsGoCohereAndGitDo_030(test *testing.T) {
 	test.Parallel()
 	runPortAnswerShard(test, 30)
+}
+
+func TestThePortAnswersAsGoCohereAndGitDo_031(test *testing.T) {
+	test.Parallel()
+	runPortAnswerShard(test, 31)
 }
 
 // The mutant parts split a corpus with the 100 MiB ignore file's tree and one without it, every case in exactly

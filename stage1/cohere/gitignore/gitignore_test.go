@@ -55,6 +55,14 @@ type cases struct {
 	Trees    []tree     `json:"trees"`
 	Patterns []patterns `json:"patterns"`
 	Globs    []glob     `json:"globs"`
+	Digests  []digest   `json:"digests"`
+}
+
+// digest is one message for sha.ts to sum, as the index reader sums an index's body: Format is "sha1" or
+// "sha256".
+type digest struct {
+	Format string `json:"format"`
+	Text   string `json:"text"`
 }
 
 type patterns struct {
@@ -315,6 +323,16 @@ var mutants = []mutant{
 
 		seenByGit: true,
 	},
+	// A SHA-256 round constant one bit off: the short messages' sums differ from Go's crypto/sha256 at once,
+	// and every SHA-256 index fails its checksum and falls back, so what it tracks reads ignored.
+	{
+		name: "a SHA-256 round constant one bit off",
+		file: "sha.ts",
+		from: "0x428a2f98, 0x71374491,",
+		to:   "0x428a2f99, 0x71374491,",
+
+		seenByGit: true,
+	},
 	// An index read whatever its checksum says, so one cut short is taken for what it tracks.
 	{
 		name: "the checksum unchecked",
@@ -391,6 +409,9 @@ func casesFile(test *testing.T, directory string, asked cases) string {
 	for _, glob := range asked.Globs {
 		record("glob", glob.Pattern, glob.Text, bit(glob.Path))
 	}
+	for _, digest := range asked.Digests {
+		record("digest", digest.Format, digest.Text)
+	}
 	path := filepath.Join(directory, "cases.txt")
 	if writeError := os.WriteFile(path, []byte(text.String()), 0o644); writeError != nil {
 		test.Fatal(writeError)
@@ -418,6 +439,8 @@ func answersByTree(output string) map[string][]string {
 			answers["globs"] = append(answers["globs"], line)
 		case strings.HasPrefix(line, "index\t"):
 			continue
+		case strings.HasPrefix(line, "digest "):
+			answers["digests"] = append(answers["digests"], line)
 		default:
 			answers[current] = append(answers[current], line)
 		}

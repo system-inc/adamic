@@ -14,6 +14,7 @@
  * 	line     <text>                    one of its lines
  * 	query    <path> <0 or 1>           a path to decide in the tree or list above, 1 for a directory
  * 	glob     <pattern> <text> <0 or 1> a glob to match against text, 1 to match it as a path
+ * 	digest   <sha1 or sha256> <text>   the sum of text's UTF-8, as the index reader checks a checksum
  *
  * A field writes a backslash, a tab, a newline and a carriage return as \\, \t, \n and \r.
  */
@@ -52,11 +53,19 @@ export interface GlobCaseInterface {
     readonly path: boolean;
 }
 
+// One message summed as the index reader sums an index's body: by SHA-1, or by SHA-256 for a repository
+// whose object format is sha256.
+export interface DigestCaseInterface {
+    readonly sha256: boolean;
+    readonly text: string;
+}
+
 // Everything one cases file asks.
 export interface CasesInterface {
     readonly trees: readonly TreeCaseInterface[];
     readonly patterns: readonly PatternsCaseInterface[];
     readonly globs: readonly GlobCaseInterface[];
+    readonly digests: readonly DigestCaseInterface[];
 }
 
 // unescape reads a field's escapes.
@@ -131,6 +140,7 @@ export function parseCases(text: string): CasesInterface {
     const trees: TreeCaseInterface[] = [];
     const patterns: PatternsCaseInterface[] = [];
     const globs: GlobCaseInterface[] = [];
+    const digests: DigestCaseInterface[] = [];
 
     // What the records after a tree or a pattern list fill in: its entries, its lines and its queries.
     // section says which of the two is open, so a stray record is caught.
@@ -198,9 +208,17 @@ export function parseCases(text: string): CasesInterface {
                 });
                 break;
             }
+            case 'digest': {
+                const format = fieldAt(fields, 1, lineNumber);
+                if(format !== 'sha1' && format !== 'sha256') {
+                    panic(`cases: line ${lineNumber} sums by ${format}, where sha1 or sha256 goes`);
+                }
+                digests.push({ sha256: format === 'sha256', text: fieldAt(fields, 2, lineNumber) });
+                break;
+            }
             default:
                 panic(`cases: line ${lineNumber} is a record of kind ${kind}`);
         }
     }
-    return { trees, patterns, globs };
+    return { trees, patterns, globs, digests };
 }

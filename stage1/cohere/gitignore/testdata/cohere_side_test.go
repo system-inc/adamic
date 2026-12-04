@@ -17,6 +17,7 @@ package gitignore
 
 import (
 	"crypto/sha1"
+	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
@@ -52,11 +53,19 @@ type adamicRequest struct {
 	GitEnvironment []string `json:"gitEnvironment"`
 }
 
-// adamicCases is every tree and glob the port is asked about.
+// adamicCases is every tree and glob the port is asked about, and every message it sums.
 type adamicCases struct {
 	Trees    []adamicTree     `json:"trees"`
 	Patterns []adamicPatterns `json:"patterns"`
 	Globs    []adamicGlob     `json:"globs"`
+	Digests  []adamicDigest   `json:"digests"`
+}
+
+// adamicDigest is one message the port sums as its index reader sums an index's body, by Format, "sha1" or
+// "sha256", held to crypto/sha1 and crypto/sha256.
+type adamicDigest struct {
+	Format string `json:"format"`
+	Text   string `json:"text"`
 }
 
 // adamicPatterns is a list of lines for CompilePatterns, and the paths to decide by it. git has no word
@@ -226,6 +235,13 @@ func adamicAnswer(cases adamicCases) string {
 	for index, glob := range cases.Globs {
 		compiled := compileGlob(glob.Pattern, glob.Path)
 		fmt.Fprintf(&output, "glob %d %s\n", index, adamicBit(compiled.matches(glob.Text, glob.Path)))
+	}
+	for index, digest := range cases.Digests {
+		if digest.Format == "sha256" {
+			fmt.Fprintf(&output, "digest %d %x\n", index, sha256.Sum256([]byte(digest.Text)))
+		} else {
+			fmt.Fprintf(&output, "digest %d %x\n", index, sha1.Sum([]byte(digest.Text)))
+		}
 	}
 	return output.String()
 }
@@ -571,6 +587,17 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 		for _, text := range []string{"a", "m", "z", "\\", "]", "^", "-", ".", "/", "{"} {
 			cases.Globs = append(cases.Globs, adamicGlob{Pattern: pattern, Text: text, Path: false})
 		}
+	}
+
+	// The sums the index reader checks a checksum with, on short messages first: the standard's own test
+	// messages, "" and "abc" and the 448-bit one, messages either side of the lengths where the padding takes a
+	// second block (55, 56 and 64 bytes) and of a whole block, one outside ASCII, and one of several blocks.
+	for _, text := range []string{
+		"", "abc", "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", strings.Repeat("a", 55),
+		strings.Repeat("a", 56), strings.Repeat("a", 63), strings.Repeat("a", 64), strings.Repeat("a", 65),
+		"\u540d\u524d \U0001f600", strings.Repeat("0123456789abcdef", 41),
+	} {
+		cases.Digests = append(cases.Digests, adamicDigest{Format: "sha1", Text: text}, adamicDigest{Format: "sha256", Text: text})
 	}
 
 	// cohere's TestGitWildmatchCorpus: t3070's case-sensitive columns, with and without WM_PATHNAME.
