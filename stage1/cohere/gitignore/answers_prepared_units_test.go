@@ -661,20 +661,28 @@ func runPortAnswerShard(test *testing.T, index int) {
 		}
 	}
 	dir := product
+	// Each side's wall time is logged, so a run shows what the index reader's digest costs on each: the shards
+	// that ask a real tree sum its whole index, sanitized natively.
+	nodeStart := time.Now()
 	node := portNode(test, filepath.Join(dir, "main.ts"), path)
+	test.Logf("Node: %.3fs", time.Since(nodeStart).Seconds())
 	// On Linux a comparison shard's one sanitized run is also its leak check: LeakSanitizer acts only at
 	// exit, so the run answers as it does with detection off, and a leak is a report on stderr and a
 	// nonzero exit, which the native side refuses. The 100 MiB ignore file made running twice cost
 	// seconds. A mutant runs with detection off, so it is caught by its answers alone.
 	leakChecked := index < portComparisonShards && runtime.GOOS == "linux"
+	nativeStart := time.Now()
 	var nat run
 	if leakChecked {
 		nat = portExecute(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, filepath.Join(dir, "port"), path)
 	} else {
 		nat = portNative(test, dir, path)
 	}
+	test.Logf("native, sanitized: %.3fs", time.Since(nativeStart).Seconds())
 	if index < portComparisonShards {
+		backendStart := time.Now()
 		backend := portNode(test, filepath.Join(dir, "program.mjs"), path)
+		test.Logf("JavaScript backend: %.3fs", time.Since(backendStart).Seconds())
 		for _, side := range []struct {
 			name   string
 			result run
