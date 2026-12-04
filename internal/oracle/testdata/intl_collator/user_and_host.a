@@ -1,34 +1,21 @@
-/*
- * A program's collator and the host's in one array, typed Intl.Collator[], mapped through one call
- * site, c.compare('a10', 'a2') (Runtime's seam on #zjndrx5 head 1). The callee is found by the object at
- * run time: the class's own compare for the first, which answers 5, and the host collator's #compare
- * slot for the second, known by its shape's address, which stops in the ruled words where Node answers
- * 1 under numeric collation. Sending the host to a field named compare would find none.
- */
+// A program's collator and the host's in one array, typed Intl.Collator[], mapped through one call
+// site, c.compare('a10', 'a2') (Runtime's seam on #zjndrx5 head 1). The callee is found by the object at
+// run time: the class's own compare for the first, which answers 5, and the host collator's #compare
+// slot for the second, known by its shape's address, which stops in the ruled words where Node answers
+// 1 under numeric collation. Sending the host to a field named compare would find none.
 class Lengths implements Intl.Collator {
-    compare(x: string, y: string): number {
-        return x.length + y.length;
-    }
-    resolvedOptions(): Intl.ResolvedCollatorOptions {
-        return {
-            locale: 'lengths',
-            usage: 'sort',
-            sensitivity: 'variant',
-            ignorePunctuation: false,
-            collation: 'default',
-            caseFirst: 'false',
-            numeric: true,
-        };
-    }
+	compare(x: string, y: string): number {
+		return x.length + y.length;
+	}
+	resolvedOptions(): Intl.ResolvedCollatorOptions {
+		return { locale: 'lengths', usage: 'sort', sensitivity: 'variant', ignorePunctuation: false, collation: 'default', caseFirst: 'false', numeric: true };
+	}
 }
 
-const collators: Intl.Collator[] = [
-    new Lengths(),
-    new Intl.Collator(undefined, { usage: 'sort', sensitivity: 'variant', numeric: true }),
-];
-const answers = collators.map(function(collator) {
-    const answer = collator.compare('a10', 'a2');
-    console.log(String(answer));
-    return answer;
+const collators: Intl.Collator[] = [new Lengths(), new Intl.Collator(undefined, { usage: 'sort', sensitivity: 'variant', numeric: true })];
+const answers = collators.map((collator) => {
+	const answer = collator.compare('a10', 'a2');
+	console.log(String(answer));
+	return answer;
 });
 console.log(String(answers.length));

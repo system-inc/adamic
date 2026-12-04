@@ -4,9 +4,7 @@ async function keep(seed: string): Promise<string> {
     await Promise.resolve();
     console.log(alias);
     await Promise.resolve();
-    return `${alias}:${held}`;
+    return alias + ':' + held;
 }
-function start(): Promise<string> {
-    return keep(['dynamic', 'input'].join('-'));
-}
+function start(): Promise<string> { return keep(['dynamic', 'input'].join('-')); }
 console.log(await start());

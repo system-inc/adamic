@@ -1,22 +1,25 @@
 // Language's g5 p01 on #6c4swvt (08:38Z): a string written under paths, a dictionary field, through OptionsBase. Since
 // #6c4swvt's dictionary head the view drops paths, and the named read's narrow to a dictionary stops on the lie on both
 // backends.
-type MapLike<T> = Record<string, T>;
-type CompilerOptionsValue =
-    string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
+interface MapLike<T> {
+    [index: string]: T;
+}
+type CompilerOptionsValue = string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
 interface CompilerOptions {
     paths?: MapLike<string[]>;
     outDir?: string;
     [option: string]: CompilerOptionsValue | undefined;
 }
-type OptionsBase = Record<string, CompilerOptionsValue | undefined>;
+interface OptionsBase {
+    [option: string]: CompilerOptionsValue | undefined;
+}
 function substitute(options: OptionsBase, name: string, value: CompilerOptionsValue): void {
     options[name] = value;
 }
-const options: CompilerOptions = { outDir: 'out' };
-substitute(options, ['pa', 'ths'].join(''), ['x', 'y'].join(''));
+const options: CompilerOptions = { outDir: "out" };
+substitute(options, ["pa", "ths"].join(""), ["x", "y"].join(""));
 const p = options.paths;
-if(p) {
-    const v = p.k;
+if (p) {
+    const v = p["k"];
     console.log(typeof v);
 }

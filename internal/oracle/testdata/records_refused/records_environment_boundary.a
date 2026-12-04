@@ -4,6 +4,6 @@ function environmentVariable(environment: Record<string, string>, name: string):
     return environment[name] ?? '';
 }
 const environment: Record<string, string> = {};
-const name = 'toString';
+const name: string = 'toString';
 console.log('before environment read');
 console.log(environmentVariable(environment, name));

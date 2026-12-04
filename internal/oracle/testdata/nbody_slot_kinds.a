@@ -9,18 +9,18 @@ function show(slots: Slots): string {
 }
 function update(slots: Slots): void {
     slots.flag = false;
-    slots.mixed = `number42`;
+    slots.mixed = `number${42}`;
     slots.run = (value) => `changed${value}`;
     console.log(show(slots));
     slots.flag = true;
-    slots.mixed = `text4`;
+    slots.mixed = `text${4}`;
     slots.run = slots.run;
     console.log(show(slots));
 }
 class Storage implements Slots {
-    flag = true;
-    mixed = `start1`;
+    flag: boolean = true;
+    mixed: string = `start${1}`;
     run = (value: number): string => `class${value}`;
 }
 update(new Storage());
-update({ run: (value) => `literal${value}`, mixed: `zero0`, flag: false });
+update({ run: (value) => `literal${value}`, mixed: `zero${0}`, flag: false });

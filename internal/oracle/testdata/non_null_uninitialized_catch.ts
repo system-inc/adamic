@@ -1,13 +1,11 @@
 function run(): void {
-    const value: number = undefined!;
+    let value: number = undefined!;
     try {
         console.log('before');
         console.log(`${value}`);
-    }
-    catch {
+    } catch {
         console.log('caught');
-    }
-    finally {
+    } finally {
         console.log('finally');
     }
 }

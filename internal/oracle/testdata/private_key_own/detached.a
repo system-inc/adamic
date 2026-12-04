@@ -1,13 +1,11 @@
 class Base {
-    #secret = 1;
-    read(): number {
-        return this.#secret;
-    }
+	#secret: number = 1;
+	read(): number { return this.#secret; }
 }
 class Derived extends Base {
-    value = 2;
+	value: number = 2;
 }
 const derived = new Derived();
 const suffix = `${derived.read()}`;
 const own = Object.prototype.hasOwnProperty;
-console.log(`${own.call(derived, `#secret@${suffix}`)}`);
+console.log(`${own.call(derived, '#secret@' + suffix)}`);

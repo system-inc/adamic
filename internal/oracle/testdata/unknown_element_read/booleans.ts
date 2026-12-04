@@ -1,7 +1,7 @@
 function show(values: readonly unknown[]): void {
-    for(let i = 0; i < values.length; i++) {
+    for (let i = 0; i < values.length; i++) {
         const value = values[i];
-        console.log(`${typeof value} ${String(value)}`);
+        console.log(typeof value + " " + String(value));
     }
 }
 const values: boolean[] = [true, false];

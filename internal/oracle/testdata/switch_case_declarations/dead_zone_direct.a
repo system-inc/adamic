@@ -1,13 +1,13 @@
 function show(input: number): void {
-    switch(input) {
-        case 0:
-            const value: string | undefined = `value${input}`;
-            console.log(value ?? 'missing');
-            break;
-        case 1:
-            console.log(value ?? 'missing');
-            break;
-    }
+	switch (input) {
+		case 0:
+			let value: string | undefined = `value${input}`;
+			console.log(`${value ?? 'missing'}`);
+			break;
+		case 1:
+			console.log(`${value ?? 'missing'}`);
+			break;
+	}
 }
 show(0);
 console.log('before');

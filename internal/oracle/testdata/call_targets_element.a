@@ -13,18 +13,18 @@ class Writer extends Reader {
     }
 }
 function virtualRead(reader: Reader): void {
-    const items: Item[] = [{ label: `original1` }];
+    const items: Item[] = [{ label: `original${1}` }];
     const first = items[0] ?? { label: `fallback${items.length}` };
     reader.read(items);
     console.log(first.label);
     console.log(`${items[0]?.label}`);
 }
 function closureRead(change: boolean): void {
-    const items: Item[] = [{ label: `closure2` }];
+    const items: Item[] = [{ label: `closure${2}` }];
     const first = items[0] ?? { label: `fallback${items.length}` };
     let action = (values: Item[]): number => values.length;
-    if(change) {
-        action = function(values: Item[]): number {
+    if (change) {
+        action = (values: Item[]): number => {
             values[0] = { label: `written${values.length}` };
             return values.length;
         };
@@ -38,16 +38,16 @@ virtualRead(new Writer());
 closureRead(false);
 closureRead(true);
 function boundRead(): void {
-    const items: Item[] = [{ label: `bound4` }];
+    const items: Item[] = [{ label: `bound${4}` }];
     const first = items[0] ?? { label: `fallback${items.length}` };
     const action = (values: Item[]): number => values.length;
     action(items);
     console.log(first.label);
 }
 function boundWrite(): void {
-    const items: Item[] = [{ label: `bound5` }];
+    const items: Item[] = [{ label: `bound${5}` }];
     const first = items[0] ?? { label: `fallback${items.length}` };
-    const action = function(values: Item[]): number {
+    const action = (values: Item[]): number => {
         values[0] = { label: `written${values.length}` };
         return values.length;
     };

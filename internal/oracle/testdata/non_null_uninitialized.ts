@@ -1,5 +1,5 @@
 function run(): void {
-    const value: number = undefined!;
+    let value: number = undefined!;
     console.log('before');
     console.log(`${value}`);
 }

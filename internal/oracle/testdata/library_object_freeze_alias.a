@@ -4,4 +4,4 @@ const alias: { name: string; n: number } = object;
 Object.freeze(object);
 console.log(`${Object.isFrozen(object)} ${Object.isFrozen(alias)} ${object.name}`);
 alias.name = 'new' + '-n';
-console.log(object.name);
+console.log(`${object.name}`);

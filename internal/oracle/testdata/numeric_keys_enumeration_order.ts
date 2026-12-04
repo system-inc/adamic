@@ -19,6 +19,4 @@ function createPollingIntervalBasedLevels(levels: Levels) {
 }
 
 const table = createPollingIntervalBasedLevels({ Low: 32, Medium: 64, High: 256 });
-console.log(
-    `${Object.keys(table).join(',')} ${table[PollingInterval.Low]} ${table[PollingInterval.Medium]} ${table[PollingInterval.High]}`,
-);
+console.log(Object.keys(table).join(",") + ` ${table[PollingInterval.Low]} ${table[PollingInterval.Medium]} ${table[PollingInterval.High]}`);

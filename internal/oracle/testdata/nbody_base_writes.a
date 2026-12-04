@@ -1,7 +1,7 @@
 // The base constructor's slot guard must fall back for a subclass shape.
 class Base {
     number = 1;
-    text = `base1`;
+    text = `base${1}`;
     write(value: number): string {
         this.number += value;
         this.text = `${this.text}:${this.number}`;
@@ -12,11 +12,11 @@ class Child extends Base {
     extra = 10;
     override write(value: number): string {
         this.extra += value;
-        return `${super.write(this.extra)}/${this.extra}`;
+        return super.write(this.extra) + `/${this.extra}`;
     }
 }
 function update(base: Base): string {
-    base.number += 2;
+    base.number = base.number + 2;
     base.text = `${base.text}!`;
     return base.write(3);
 }
