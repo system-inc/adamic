@@ -7,259 +7,259 @@ import "testing"
 
 func TestWorkerDecodeJSON_000(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 0)
+	runWorkerDecodeJsonShard(t, 0)
 }
 func TestWorkerDecodeJSON_001(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 1)
+	runWorkerDecodeJsonShard(t, 1)
 }
 func TestWorkerDecodeJSON_002(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 2)
+	runWorkerDecodeJsonShard(t, 2)
 }
 func TestWorkerDecodeJSON_003(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 3)
+	runWorkerDecodeJsonShard(t, 3)
 }
 func TestWorkerDecodeJSON_004(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 4)
+	runWorkerDecodeJsonShard(t, 4)
 }
 func TestWorkerDecodeJSON_005(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 5)
+	runWorkerDecodeJsonShard(t, 5)
 }
 func TestWorkerDecodeJSON_006(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 6)
+	runWorkerDecodeJsonShard(t, 6)
 }
 func TestWorkerDecodeJSON_007(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 7)
+	runWorkerDecodeJsonShard(t, 7)
 }
 func TestWorkerDecodeJSON_008(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 8)
+	runWorkerDecodeJsonShard(t, 8)
 }
 func TestWorkerDecodeJSON_009(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 9)
+	runWorkerDecodeJsonShard(t, 9)
 }
 func TestWorkerDecodeJSON_010(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 10)
+	runWorkerDecodeJsonShard(t, 10)
 }
 func TestWorkerDecodeJSON_011(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 11)
+	runWorkerDecodeJsonShard(t, 11)
 }
 func TestWorkerDecodeJSON_012(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 12)
+	runWorkerDecodeJsonShard(t, 12)
 }
 func TestWorkerDecodeJSON_013(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 13)
+	runWorkerDecodeJsonShard(t, 13)
 }
 func TestWorkerDecodeJSON_014(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 14)
+	runWorkerDecodeJsonShard(t, 14)
 }
 func TestWorkerDecodeJSON_015(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 15)
+	runWorkerDecodeJsonShard(t, 15)
 }
 func TestWorkerDecodeJSON_016(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 16)
+	runWorkerDecodeJsonShard(t, 16)
 }
 func TestWorkerDecodeJSON_017(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 17)
+	runWorkerDecodeJsonShard(t, 17)
 }
 func TestWorkerDecodeJSON_018(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 18)
+	runWorkerDecodeJsonShard(t, 18)
 }
 func TestWorkerDecodeJSON_019(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 19)
+	runWorkerDecodeJsonShard(t, 19)
 }
 func TestWorkerDecodeJSON_020(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 20)
+	runWorkerDecodeJsonShard(t, 20)
 }
 func TestWorkerDecodeJSON_021(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 21)
+	runWorkerDecodeJsonShard(t, 21)
 }
 func TestWorkerDecodeJSON_022(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 22)
+	runWorkerDecodeJsonShard(t, 22)
 }
 func TestWorkerDecodeJSON_023(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 23)
+	runWorkerDecodeJsonShard(t, 23)
 }
 func TestWorkerDecodeJSON_024(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 24)
+	runWorkerDecodeJsonShard(t, 24)
 }
 func TestWorkerDecodeJSON_025(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 25)
+	runWorkerDecodeJsonShard(t, 25)
 }
 func TestWorkerDecodeJSON_026(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 26)
+	runWorkerDecodeJsonShard(t, 26)
 }
 func TestWorkerDecodeJSON_027(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 27)
+	runWorkerDecodeJsonShard(t, 27)
 }
 func TestWorkerDecodeJSON_028(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 28)
+	runWorkerDecodeJsonShard(t, 28)
 }
 func TestWorkerDecodeJSON_029(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 29)
+	runWorkerDecodeJsonShard(t, 29)
 }
 func TestWorkerDecodeJSON_030(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 30)
+	runWorkerDecodeJsonShard(t, 30)
 }
 func TestWorkerDecodeJSON_031(t *testing.T) {
 	t.Parallel()
-	runWorkerDecodeJSONShard(t, 31)
+	runWorkerDecodeJsonShard(t, 31)
 }
 func TestWorkerEncodeJSON_000(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 0)
+	runWorkerEncodeJsonShard(t, 0)
 }
 func TestWorkerEncodeJSON_001(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 1)
+	runWorkerEncodeJsonShard(t, 1)
 }
 func TestWorkerEncodeJSON_002(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 2)
+	runWorkerEncodeJsonShard(t, 2)
 }
 func TestWorkerEncodeJSON_003(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 3)
+	runWorkerEncodeJsonShard(t, 3)
 }
 func TestWorkerEncodeJSON_004(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 4)
+	runWorkerEncodeJsonShard(t, 4)
 }
 func TestWorkerEncodeJSON_005(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 5)
+	runWorkerEncodeJsonShard(t, 5)
 }
 func TestWorkerEncodeJSON_006(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 6)
+	runWorkerEncodeJsonShard(t, 6)
 }
 func TestWorkerEncodeJSON_007(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 7)
+	runWorkerEncodeJsonShard(t, 7)
 }
 func TestWorkerEncodeJSON_008(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 8)
+	runWorkerEncodeJsonShard(t, 8)
 }
 func TestWorkerEncodeJSON_009(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 9)
+	runWorkerEncodeJsonShard(t, 9)
 }
 func TestWorkerEncodeJSON_010(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 10)
+	runWorkerEncodeJsonShard(t, 10)
 }
 func TestWorkerEncodeJSON_011(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 11)
+	runWorkerEncodeJsonShard(t, 11)
 }
 func TestWorkerEncodeJSON_012(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 12)
+	runWorkerEncodeJsonShard(t, 12)
 }
 func TestWorkerEncodeJSON_013(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 13)
+	runWorkerEncodeJsonShard(t, 13)
 }
 func TestWorkerEncodeJSON_014(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 14)
+	runWorkerEncodeJsonShard(t, 14)
 }
 func TestWorkerEncodeJSON_015(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 15)
+	runWorkerEncodeJsonShard(t, 15)
 }
 func TestWorkerEncodeJSON_016(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 16)
+	runWorkerEncodeJsonShard(t, 16)
 }
 func TestWorkerEncodeJSON_017(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 17)
+	runWorkerEncodeJsonShard(t, 17)
 }
 func TestWorkerEncodeJSON_018(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 18)
+	runWorkerEncodeJsonShard(t, 18)
 }
 func TestWorkerEncodeJSON_019(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 19)
+	runWorkerEncodeJsonShard(t, 19)
 }
 func TestWorkerEncodeJSON_020(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 20)
+	runWorkerEncodeJsonShard(t, 20)
 }
 func TestWorkerEncodeJSON_021(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 21)
+	runWorkerEncodeJsonShard(t, 21)
 }
 func TestWorkerEncodeJSON_022(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 22)
+	runWorkerEncodeJsonShard(t, 22)
 }
 func TestWorkerEncodeJSON_023(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 23)
+	runWorkerEncodeJsonShard(t, 23)
 }
 func TestWorkerEncodeJSON_024(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 24)
+	runWorkerEncodeJsonShard(t, 24)
 }
 func TestWorkerEncodeJSON_025(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 25)
+	runWorkerEncodeJsonShard(t, 25)
 }
 func TestWorkerEncodeJSON_026(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 26)
+	runWorkerEncodeJsonShard(t, 26)
 }
 func TestWorkerEncodeJSON_027(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 27)
+	runWorkerEncodeJsonShard(t, 27)
 }
 func TestWorkerEncodeJSON_028(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 28)
+	runWorkerEncodeJsonShard(t, 28)
 }
 func TestWorkerEncodeJSON_029(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 29)
+	runWorkerEncodeJsonShard(t, 29)
 }
 func TestWorkerEncodeJSON_030(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 30)
+	runWorkerEncodeJsonShard(t, 30)
 }
 func TestWorkerEncodeJSON_031(t *testing.T) {
 	t.Parallel()
-	runWorkerEncodeJSONShard(t, 31)
+	runWorkerEncodeJsonShard(t, 31)
 }
 func TestWorkerdJavaScriptCorpus_000(t *testing.T) {
 	t.Parallel()

@@ -332,7 +332,7 @@ func TestRefusalPreservesOutput(test *testing.T) {
 	}
 }
 
-func TestWorkerRuntimePreservesUTF8AndRefusesIO(test *testing.T) {
+func TestWorkerRuntimePreservesUtf8AndRefusesIo(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
 	if buildError := Build("testdata/panic.a", directory); buildError != nil {

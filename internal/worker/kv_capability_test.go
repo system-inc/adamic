@@ -51,7 +51,7 @@ func kvCapabilityCheck(test *testing.T, name string) error {
 	}
 	return checkWorkerEnvironmentError
 }
-func TestWorkerKVCapabilityStops(test *testing.T) {
+func TestWorkerKvCapabilityStops(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{
 		"object_literal",
@@ -121,7 +121,7 @@ func TestWorkerKvBindingReadsLower(test *testing.T) {
 		})
 	}
 }
-func TestWorkerKVFieldIdentityIsPreludeSymbol(test *testing.T) {
+func TestWorkerKvFieldIdentityIsPreludeSymbol(test *testing.T) {
 	test.Parallel()
 	program, loadError := load.Load([]string{"testdata/kv_capability/fake_name.a"})
 	if loadError != nil {
@@ -152,7 +152,7 @@ func TestWorkerKvImportIsWorkerOnly(test *testing.T) {
 		}
 	}
 }
-func TestWorkerKVPurityRefusesOpaqueBindings(test *testing.T) {
+func TestWorkerKvPurityRefusesOpaqueBindings(test *testing.T) {
 	test.Parallel()
 	program, loadError := load.Load([]string{"testdata/kv_capability/pure.a"})
 	if loadError != nil {
@@ -195,7 +195,7 @@ func TestWorkerKVPurityRefusesOpaqueBindings(test *testing.T) {
 	}
 }
 
-func TestWorkerKVIngressWaitsForBridge(test *testing.T) {
+func TestWorkerKvIngressWaitsForBridge(test *testing.T) {
 	test.Parallel()
 	out := filepath.Join(test.TempDir(), "worker")
 	buildError := Build("testdata/kv_capability/const_destructure.a", out)
@@ -267,7 +267,7 @@ func TestWorkerKvNeighborStops(test *testing.T) {
 // which this test reads alone: an async IIFE or a conditional callee would otherwise stop later
 // at a neighbor rule, and a mutant that let them past the check would go unseen.
 // held_awaited and held_iterated, its await and for-of, lower (TestWorkerKvBindingReadsLower).
-func TestWorkerKVSuspendedResultsWait(test *testing.T) {
+func TestWorkerKvSuspendedResultsWait(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"held_generator", "held_promise", "held_void", "held_iife", "held_conditional"} {
 		test.Run(name, func(test *testing.T) {

@@ -8,7 +8,7 @@ var kvCapabilityMutants = []workerMutation{
 		"internal/lower/worker_environment_rules.go",
 		`(!kvOnly && rules.exact(subjectType)) || rules.kv(subjectType)`,
 		`(!kvOnly && rules.exact(subjectType))`,
-		"TestWorkerKVCapabilityStops/let",
+		"TestWorkerKvCapabilityStops/let",
 		"KV capability boundary let",
 	},
 	{
@@ -16,7 +16,7 @@ var kvCapabilityMutants = []workerMutation{
 		"internal/lower/worker_environment_rules.go",
 		`if rules.kvFunction(symbol) {`,
 		`if false && rules.kvFunction(symbol) {`,
-		"TestWorkerKVCapabilityStops/callback",
+		"TestWorkerKvCapabilityStops/callback",
 		"KV capability boundary callback",
 	},
 	{
@@ -24,7 +24,7 @@ var kvCapabilityMutants = []workerMutation{
 		"internal/lower/lowering_library_node.go",
 		`if load.WorkerKv(lowering.checker, proven) {`,
 		`if false && load.WorkerKv(lowering.checker, proven) {`,
-		"TestWorkerKVCapabilityStops/object_literal",
+		"TestWorkerKvCapabilityStops/object_literal",
 		"KV capability boundary object_literal",
 	},
 	{
@@ -34,7 +34,7 @@ var kvCapabilityMutants = []workerMutation{
 			"\t\t\t\tstrconv.Quote(field.Name) +\n" +
 			"\t\t\t\t\": a Workers binding in the environment waits on the bridge's KV check\"}",
 		`_ = (*lower.NotYet)(nil); fields = append(fields, field.Name); continue`,
-		"TestWorkerKVIngressWaitsForBridge",
+		"TestWorkerKvIngressWaitsForBridge",
 		"KV ingress contract",
 	},
 	{
@@ -42,7 +42,7 @@ var kvCapabilityMutants = []workerMutation{
 		"internal/worker/environment.go",
 		`load.WorkerKv(types, types.GetTypeOfSymbol(field))`,
 		`types.GetTypeOfSymbol(field).Symbol()!=nil && types.GetTypeOfSymbol(field).Symbol().Name=="KvNamespace"`,
-		"TestWorkerKVFieldIdentityIsPreludeSymbol",
+		"TestWorkerKvFieldIdentityIsPreludeSymbol",
 		"KV field identity",
 	},
 	{
@@ -50,7 +50,7 @@ var kvCapabilityMutants = []workerMutation{
 		"internal/lower/worker_environment_rules.go",
 		`if kvSuspendedError := rules.kvSuspended(node); kvSuspendedError != nil {`,
 		`if kvSuspendedError := rules.kvSuspended(node); false && kvSuspendedError != nil {`,
-		"TestWorkerKVSuspendedResultsWait/held_promise",
+		"TestWorkerKvSuspendedResultsWait/held_promise",
 		"KV suspended result held_promise",
 	},
 	{
@@ -59,7 +59,7 @@ var kvCapabilityMutants = []workerMutation{
 		`if !handsBinding || !rules.suspendedResult(rules.l.checker.GetTypeAtLocation(node)) {`,
 		`if !handsBinding || !rules.suspendedResult(rules.l.checker.GetTypeAtLocation(node)) ||` +
 			` ast.SkipParentheses(node.Expression()).Kind != ast.KindIdentifier {`,
-		"TestWorkerKVSuspendedResultsWait/held_iife",
+		"TestWorkerKvSuspendedResultsWait/held_iife",
 		"KV suspended result held_iife",
 	},
 	{
@@ -67,7 +67,7 @@ var kvCapabilityMutants = []workerMutation{
 		"internal/worker/purity.go",
 		`if capabilities[program.Functions[index].Position] {`,
 		`if false && capabilities[program.Functions[index].Position] {`,
-		"TestWorkerKVPurityRefusesOpaqueBindings",
+		"TestWorkerKvPurityRefusesOpaqueBindings",
 		"KV purity",
 	},
 }
@@ -116,7 +116,7 @@ func TestWorkerKvCapabilityMutantsAreCaught(test *testing.T) {
 	test.Run("slot-callback", func(test *testing.T) {
 		test.Parallel()
 		kvCapabilityMutant := kvCapabilityMutants[0]
-		kvCapabilityMutant.check = "TestWorkerKVCapabilityStops/callback"
+		kvCapabilityMutant.check = "TestWorkerKvCapabilityStops/callback"
 		kvCapabilityMutant.witness = "KV capability boundary callback"
 		runWorkerMutant(test, kvCapabilityMutant)
 	})

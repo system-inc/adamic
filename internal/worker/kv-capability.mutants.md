@@ -6,14 +6,14 @@ No KV binding reaches a built Worker in this head.
 
 | Mutation                                                     | Catching test                                 | Catch line in kv_capability_test.go |
 | ------------------------------------------------------------ | --------------------------------------------- | ----------------------------------- |
-| kv-slot-symbol: omit KV from the shared slot walk            | TestWorkerKVCapabilityStops/let and /callback | 62                                  |
-| kv-function-value: omit the direct-callee rule               | TestWorkerKVCapabilityStops/callback          | 62                                  |
-| kv-registration: omit the host registration                  | TestWorkerKVCapabilityStops/object_literal    | 62                                  |
-| kv-ingress: admit the field without the bridge check         | TestWorkerKVIngressWaitsForBridge             | 166                                 |
-| kv-field-name: trust the program interface's spelling        | TestWorkerKVFieldIdentityIsPreludeSymbol      | 103                                 |
-| kv-purity: drop the capability loop in CheckPure             | TestWorkerKVPurityRefusesOpaqueBindings       | 151                                 |
-| kv-suspended: drop the frame rule                            | TestWorkerKVSuspendedResultsWait/held_promise | 245                                 |
-| kv-suspended-callee: judge only a named callee, not the call | TestWorkerKVSuspendedResultsWait/held_iife    | 245                                 |
+| kv-slot-symbol: omit KV from the shared slot walk            | TestWorkerKvCapabilityStops/let and /callback | 62                                  |
+| kv-function-value: omit the direct-callee rule               | TestWorkerKvCapabilityStops/callback          | 62                                  |
+| kv-registration: omit the host registration                  | TestWorkerKvCapabilityStops/object_literal    | 62                                  |
+| kv-ingress: admit the field without the bridge check         | TestWorkerKvIngressWaitsForBridge             | 166                                 |
+| kv-field-name: trust the program interface's spelling        | TestWorkerKvFieldIdentityIsPreludeSymbol      | 103                                 |
+| kv-purity: drop the capability loop in CheckPure             | TestWorkerKvPurityRefusesOpaqueBindings       | 151                                 |
+| kv-suspended: drop the frame rule                            | TestWorkerKvSuspendedResultsWait/held_promise | 245                                 |
+| kv-suspended-callee: judge only a named callee, not the call | TestWorkerKvSuspendedResultsWait/held_iife    | 245                                 |
 
 The let, callback and object-literal checks require ordinary Worker lowering to
 complete after the mutation: another lowering stop is not the named witness.

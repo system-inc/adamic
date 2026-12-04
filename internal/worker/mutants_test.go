@@ -78,7 +78,7 @@ var workerMutants = []workerMutation{
 		"internal/worker/utf8.mjs",
 		"return encoded(text).length;",
 		"return text.length;",
-		"TestWorkerRuntimePreservesUTF8AndRefusesIO",
+		"TestWorkerRuntimePreservesUtf8AndRefusesIo",
 		"AssertionError",
 	},
 	{

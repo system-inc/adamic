@@ -3,7 +3,7 @@
 Three tests refuse a file a Worker ships when it uses a Node global Workers lack (`node:`, `process.` or `Buffer.`):
 
 - TestWorkersCalleeWithoutNodeGlobals, in internal/javascript/workers_test.go;
-- TestWorkerRuntimePreservesUTF8AndRefusesIO, in internal/worker/worker_test.go;
+- TestWorkerRuntimePreservesUtf8AndRefusesIo, in internal/worker/worker_test.go;
 - every TestWasmWorkers unit, in internal/worker/wasm_test.go.
 
 Each had its own substring match. Slice 5's adamicPlaceholderNarrow (internal/javascript/readiness.go) is emitted into every module and reads `ArrayBuffer.isView(value)`, a standard global Workers has. A substring match takes its `Buffer.` for Node's. -m12 fixed only internal/javascript's copy, and Loom's run of it went red on internal/worker's two.
@@ -49,20 +49,20 @@ It exits 1, red on the pin and on both Workers subtests:
 internal/worker, with its products built first (`-run '^TestProduct_Worker(Compiler|Checks)$'`, then `-run '^TestProduct_'`, as docs/workers.md says). With the same mutant:
 
 ```
-go test -p 1 -count=1 -timeout 20m ./internal/worker -run 'TestWorkerRuntimePreservesUTF8AndRefusesIO|TestWasmWorkers_004' -v
+go test -p 1 -count=1 -timeout 20m ./internal/worker -run 'TestWorkerRuntimePreservesUtf8AndRefusesIo|TestWasmWorkers_004' -v
 ```
 
 It exits 1:
 
 ```
     worker_test.go:279: handler.mjs uses Workers-unavailable Buffer.
---- FAIL: TestWorkerRuntimePreservesUTF8AndRefusesIO (0.08s)
+--- FAIL: TestWorkerRuntimePreservesUtf8AndRefusesIo (0.08s)
 ```
 
-TestWasmWorkers_004 fails on the same run with "Worker product worker wasm words not built ahead". That isn't the matcher: the mutant changes internal/javascript, so the Wasm Worker products' keys change and no product is built for them. Only TestWorkerRuntimePreservesUTF8AndRefusesIO is evidence for internal/worker's call. After the restore, both pass:
+TestWasmWorkers_004 fails on the same run with "Worker product worker wasm words not built ahead". That isn't the matcher: the mutant changes internal/javascript, so the Wasm Worker products' keys change and no product is built for them. Only TestWorkerRuntimePreservesUtf8AndRefusesIo is evidence for internal/worker's call. After the restore, both pass:
 
 ```
---- PASS: TestWorkerRuntimePreservesUTF8AndRefusesIO (0.08s)
+--- PASS: TestWorkerRuntimePreservesUtf8AndRefusesIo (0.08s)
 --- PASS: TestWasmWorkers_004 (0.02s)
 ok  	github.com/system-inc/adamic/internal/worker	2.615s
 ```

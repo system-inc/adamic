@@ -38,7 +38,7 @@ var workerJsonDecodeMutants = []struct{ name, before, after string }{
 }
 
 // Only find prepared products here; every owned case makes fresh backend observations.
-func runWorkerDecodeJSONShard(test *testing.T, shard int) {
+func runWorkerDecodeJsonShard(test *testing.T, shard int) {
 	family := "TestWorkerDecodeJSON"
 	if !workerJsonShardHasCases(family, shard) {
 		return

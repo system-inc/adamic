@@ -21,8 +21,8 @@ type workerFamily struct {
 }
 
 var workerFamilies = []workerFamily{
-	{"TestWorkerDecodeJSON", "runWorkerDecodeJSONShard", 32, workerJsonDecodeKeys, false},
-	{"TestWorkerEncodeJSON", "runWorkerEncodeJSONShard", 32, workerJsonEncodeKeys, false},
+	{"TestWorkerDecodeJSON", "runWorkerDecodeJsonShard", 32, workerJsonDecodeKeys, false},
+	{"TestWorkerEncodeJSON", "runWorkerEncodeJsonShard", 32, workerJsonEncodeKeys, false},
 	{"TestWorkerdJavaScriptCorpus", "runWorkerdJavaScriptCorpusShard", 8, workerdCorpusKeys, false},
 	{"TestWorkerdWebAssemblyCorpus", "runWorkerdWebAssemblyCorpusShard", 8, workerdCorpusKeys, false},
 	{"TestProduct_WorkerJSON", "runWorkerJsonProductsShard", 32, workerJsonKeys, true},
