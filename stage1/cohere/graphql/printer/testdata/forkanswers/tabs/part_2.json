@@ -1,7 +1,7 @@
 {
  "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
  "part": 2,
- "parts": 42,
+ "parts": 25,
  "answers": [
   {"key":"09a4d01fc6242cd7","output":"\t\t}\n\t\t...z\n\t\t... on #\"\"\"\n\t\tZa @Type {\n\t\t\tZa(\n\t\t\t\t_: $_9 ##\u0000\n\t\t\t\t_9: True #xx\n\t\t\t) {\n\t\t\t\tZa\n\t\t\t}\n\t\t\tZa: Query(Type: true) #\n\t\t\tz: A( #😀\"\n\t\t\t\ta: \"\"\"\n\t\t\t\t\"\"\"\n\t\t\t)\n\t\t\t\t@Za(aZ: { Type: null, Type: $a }, Type: { aZ: $z, _9: $A }) { #\n\t\t\t\tz: a\n\t\t\t\t...z\n\t\t\t}\n\t\t}\n\t}\n}\n"},
   {"key":"09b231c83fca679e","output":"\"𐀀 /\"\nsubscription True($Type: false! = -12.5e+10) {\n\t__(_: { Type: [] }, Z: -12.5e+10) { #\"#\n\t\t... on ON {\n\t\t\tZa(\n\t\t\t\taZ: 0.0 #﻿é\n\n\t\t\t\t_9: $a\n\t\t\t) {\n\t\t\t\tA(nul: 9.9E9, a: a9, A: null)\n\t\t\t\taZ(a0: 1e+0, a9: true, aZ: \"é \")\n\t\t\t}\n\t\t}\n\t\t_9(Z: \"\", __: ON, a9: $Za) @Type(repeatable: $__, _9: true)\n\t\ta9(\n\t\t\t_9: \"\"\"\n\t\t\t\\n\\x\"\"x\n\t\t\t\"\"\"\n\t\t\ttrue: 1.5\n\t\t\tNULL: null\n\t\t) {\n\t\t\t_(Za: x_y, __: True) {\n\t\t\t\t..._9\n\t\t\t}\n\t\t\tA: Z @a0(aZ: $aZ) {\n\t\t\t\t__(\n\t\t\t\t\taZ: \"\u001f\"\n\t\t\t\t\tZa: 9.9E9 #\n\t\t\t\t\t_9: $Z\n\t\t\t\t)\n\t\t\t}\n\t\t}\n\t}\n\tZ\n}\n\"\"\"\n\\\"\"\"x\n\"x\"\"x\n\"\"\"\nfragment aZ on ON @a9(aZ: { a0: $null, Za: $z }, A: _9, _: \"𐀀\") {\n\tZ { #é\n\t\t... on #😀\n\t\tType {\n\t\t\t_: x_y #é\n\t\t\t... on _9 {\n\t\t\t\ta: a9(Type: $__)\n\t\t\t\t...True\n\t\t\t}\n\t\t\tz(\n\t\t\t\ta9: [$A]\n\n\t\t\t\ta0: \"\"\n\t\t\t)\n\t\t}\n\t\t_: a0\n\t}\n\t... on aZ {\n\t\tA: a #x\n\t}\n}\nschema @Za {\n\tquery: _\n\tquery: a\n\tquery: A\n}\n"},

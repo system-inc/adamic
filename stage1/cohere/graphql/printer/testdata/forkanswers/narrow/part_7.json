@@ -1,7 +1,7 @@
 {
  "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
  "part": 7,
- "parts": 42,
+ "parts": 25,
  "answers": [
   {"key":"42acbb1b4a181380","output":"́éééééééééééééééééééééééééééééé\"\n    b: [1, 2, 3]\n    c: { x: 1, y: 2 }\n  )\n}\n"},
   {"key":"42c0ac22783c68a5","output":"query {\n  alias: field(\n    a: 1\n    b: \"two\"\n    c: THREE\n    d: null\n    e: true\n    f: false\n    g: 1.5e3\n    h: $v\n    i: [1, 2]\n    j: { k: 1, l: { m: 2 } }\n  ) @include(if: $x) @skip(if: false) {\n    ...Spread @defer\n    ... on Type {\n      x\n    }\n    ... @include(if: true) {\n      y\n    }\n    ... {\n      z\n    }\n  }\n}\n"},

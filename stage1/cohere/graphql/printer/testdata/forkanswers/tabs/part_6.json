@@ -1,7 +1,7 @@
 {
  "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
  "part": 6,
- "parts": 42,
+ "parts": 25,
  "answers": [
   {"key":"35a48f861774f624","output":"_: 1E-3, A: { A: $a0 }) {\n\t\ta0(z: True, a9: $_) #😀\"\"\"\n\t\tA @z {\n\t\t\t... on Type {\n\t\t\t\t...A\n\t\t\t\t\t@_(\n\t\t\t\t\t\tx_y: $##😀\n\t\t\t\t\t\t__\n\t\t\t\t\t\tTrue: -12.5e+10\n\t\t\t\t\t\tA: $__\n\t\t\t\t\t)\n\t\t\t\t...aZ @a(__: 1.5, _9: true, a9: 1.5)\n\t\t\t\ta9\n\t\t\t}\n\t\t}\n\t\t... on a9\n\t\t\t@z(\n\t\t\t\t_: \"\\nA\" #\u0000x\n\t\t\t) {\n\t\t\t... @Type {\n\t\t\t\t...A(a: \"𐀀\") @a\n\t\t\t\tA\n\t\t\t}\n\t\t}\n\t}\n\t... {\n\t\tON\n\t\tx_y\n\t}\n\t...x_y @__(Z: 0.0, z: NULL) #\n} #\ntype z\nscalar Z\n"},
   {"key":"35cf3d3cf87ee555","output":"query {\n\tf(\n\t\ta: \"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"\n\t\tb: [1, 2, 3]\n\t\tc: { x: 1, y: 2 }\n\t)\n}\n"},

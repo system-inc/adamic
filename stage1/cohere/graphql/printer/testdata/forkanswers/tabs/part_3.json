@@ -1,7 +1,7 @@
 {
  "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
  "part": 3,
- "parts": 42,
+ "parts": 25,
  "answers": [
   {"key":"15d84ee169ac6f13","output":"\"\"\"\n\t...a(\n\t\tz: null\n\t\ta0: \"\"\n\t\tZa: \"\"\"\n\t\t\"\"\"\n\t)\n\tQUERY\n}\n"},
   {"key":"15ff67ac8d5be263","output":"query {\n\tf(a: \"\", b: [1, 2, 3], c: { x: 1, y: 2 })\n}\n"},

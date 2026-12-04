@@ -1,7 +1,7 @@
 {
  "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
  "part": 1,
- "parts": 42,
+ "parts": 25,
  "answers": [
   {"key":"0053f48d0ae03f43","error":"Syntax Error: Unexpected character: U+200B. (2:75)\n  1 |  ,\tinput x_y @\t_ { _9: __ ! @a0 ( Za : \"\"\"\\n\n> 2 |     \"\"\" query : [ 1e+0 ]\t) a9 : Type ! =\"\\u{D7FF}\u001f\" }﻿\"\"\" \"\"\" input x_y @​ _9 (\tZa\t: -0 ) \n    |                         \t                                                 ^"},
   {"key":"005b55235bc20287","error":"Syntax Error: Unexpected <EOF>. (1:39)\n> 1 | scalar subscription @ A extend schema \n    |                                       ^"},

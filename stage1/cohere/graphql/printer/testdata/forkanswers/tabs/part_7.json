@@ -1,7 +1,7 @@
 {
  "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
  "part": 7,
- "parts": 42,
+ "parts": 25,
  "answers": [
   {"key":"402a949d1e540522","output":"$aZ, __: Z) {\n\t\tType(\n\t\t\tA: \"\"\"\n\t\t\t\"\"\"\n\t\t)\n\t\t_9(\n\t\t\ta9: [1E-3]\n\t\t\ta: {\n\t\t\t\tA: {\n\t\t\t\t\tfragment: -0\n\t\t\t\t\tz: \"\"\"\n\t\t\t\t\t\\n\n\t\t\t\t\tx\n\t\t\t\t\t\"\"\" #\n\t\t\t\t}\n\t\t\t}\n\t\t\taZ: -9\n\t\t) @_(a0: \"\\n\r\", _: {}) {\n\t\t\t__ @__\n\t\t}\n\t}\n\tZa(A: -9, _: $_9, repeatable: $_) #x\"\"\"\n}\nunion a0 = A | A\n"},
   {"key":"40404e150e279fe7","output":"subscription z(\n\t\"\b \"\n\t$aZ: Type = {} @a9\n) {\n\tZ\n\taZ: _9(\n\t\tz: \" ퟿\"\n\t\tType: 0 ##é\n\t\ta0: 1234567890123456789012\n\t)\n\t... on a9 {\n\t\tZa(x_y: 9.9E9) @__(__: $a9) {\n\t\t\t_9(implements: Z, Za: { a0: on, _: 1.5 }, a9: $Za) @z { #\u2028\n\t\t\t\t..._ @_\n\t\t\t\t...a0 @a\n\t\t\t}\n\t\t\t...z(Type: { Extend: null })\n\t\t\ta9\n\t\t}\n\t\t__(z: null)\n\t}\n}\n"},

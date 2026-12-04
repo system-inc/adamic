@@ -1,7 +1,7 @@
 {
  "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
  "part": 11,
- "parts": 42,
+ "parts": 25,
  "answers": [
   {"key":"693a6a4a379bfc96","output":"\n    Z: [[x_y!]] @Za\n    \"\\\"퟿𐀀\"\n    Type: a @z(_: 0, __: z, Type: 0.0)\n\n    aZ: a = z @a\n  ): z @z #\u0000\n  Za: [aZ]\n    @__(\n      A: \"\"\"\n      x\\\"\"x  \t\"x\n      \"\"\"\n    )\n}\nquery Za {\n  ...aZ\n}\n"},
   {"key":"693af40755d175dd","output":"query {\n  f(a: \"\", b: [1, 2, 3], c: { x: 1, y: 2 })\n}\n"},

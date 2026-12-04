@@ -1,7 +1,7 @@
 {
  "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
  "part": 5,
- "parts": 42,
+ "parts": 25,
  "answers": [
   {"key":"2d83947f7ab78982","error":"r an enum value. (5:6)\n  3 | : Za != false @ x_y ( z : \"\"\"  \\u0041\"\"\" )} enum Z{ \"\" Za\n  4 |\n> 5 | \"\\b\" true#\t\"\n    |      ^\n  6 | Za } input#\n  7 |\n  8 | Z#\""},
   {"key":"2d8f541e3066ffe5","error":"Syntax Error: Unexpected Name \"Type\". (1:2)\n> 1 | ,Type a0 extend\tschema\n    |  ^"},

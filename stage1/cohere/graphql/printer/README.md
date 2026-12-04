@@ -30,7 +30,9 @@ ADAMIC_GRAPHQL_PRINTER_KEEP=/tmp/graphql-printer-corpus ADAMIC_GRAPHQL_PRINTER_B
 The preflight holds every case to cohere's Prettier 3.9.6 fork through the fork's
 answers, recorded once under `testdata/forkanswers/`, a recording for each option
 set, read through `stage1/cohere/forkanswers`; the fork's bundles are gone from
-cohere, so no test runs them. With `ADAMIC_GRAPHQL_PRETTIER` it also asks npm
+cohere, so no test runs them. An output over 16 KB, which the preflight compares
+for equality alone, is kept as its SHA-256 and length; a mismatch there prints the
+Go side in full beside that fingerprint. With `ADAMIC_GRAPHQL_PRETTIER` it also asks npm
 Prettier 3.9.6; without it, only that comparison skips. Native, Node, Go, compiler
 gap and mutant checks always run. Benchmarks are opt-in. Go oracle programs use
 overlays, leaving the submodule untouched.

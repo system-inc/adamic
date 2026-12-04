@@ -1,7 +1,7 @@
 {
  "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
  "part": 3,
- "parts": 42,
+ "parts": 25,
  "answers": [
   {"key":"190aaa7e69bb521c","output":" true\n          Z: [\n            \"\"\"\n            \"\"x\n            \\\"\"\"xx\\\"\"\"x\n            \"\"\"\n            1234567890123456789012\n          ]\n        }\n      ) {\n      ... {\n        x_y\n      }\n      ... @a9(x_y: 10, A: [1E-3, -0]) {\n        ...Z(A: 1E-3, Z: __) @a\n        _9(\n          a: \"\"\"\n          \t\\x😀\n          \\u0041\n          \"\"\"\n          Za: 1e3\n        ) @z\n      }\n    }\n    z {\n      aZ(a: []) {\n        ...On(Z: \" \", _9: $__) @_(A: 1e3, aZ: 1e+0, _: _)\n        ...aZ\n      }\n      ...aZ(aZ: \"\u0000😀\t\", Z: 1E-3) ##\n    }\n    ...Z\n  }\n}\n"},
   {"key":"190f1f635f59af69","error":"Syntax Error: Unexpected character: U+2028. (1:21)\n> 1 |  subscription\t( $ _9\n    |              \t      ^\n  2 | : a\n  3 | ! = true @ _)# \n  4 |"},
