@@ -62,6 +62,14 @@ const (
 	correctnessBlockMarker = "Off here are cohere's house correctness rules"
 )
 
+// adamicVerdictReason is the sentence Adamic's ruling gives for turning the adamic/* rules off on the compiler fixtures
+// (Dec 4, #h2c34ad), held verbatim, and adamicBlockMarker tells the block that carries it.
+const (
+	adamicVerdictReason = "for a compiler fixture, what's tested is the compiler's own verdict on the construct " +
+		"(refused, NotYet, or output equal to Node's), and the oracle pins that verdict"
+	adamicBlockMarker = "Off here are the adamic/* rules"
+)
+
 // nodeNamespaceRule is the one rule off on the compiler fixtures that isn't style by cohere's metadata: its category
 // is import. It's off by purpose, in a block of its own whose reason says nodeNamespaceReason (Adamic's ruling, Dec 3,
 // #h2c34ad), so the style block stays held to style alone.
@@ -233,15 +241,29 @@ var houseStyleRule = regexp.MustCompile(`^(nexus|structure|base)/consistency-[a-
 // doesn't do what it reads as doing"), the correctness class.
 var houseCorrectnessRule = regexp.MustCompile(`^(nexus|structure|base)/correctness-[a-z-]+$`)
 
+// houseBehaviorRule is a house rule in the concurrency or performance category of cohere's naming scheme ("Work that
+// interleaves", "Cost the code pays for nothing"), rules that judge a program's behavior, which the problem block takes
+// with the ported problems (Adamic's ruling, Dec 4, #h2c34ad).
+var houseBehaviorRule = regexp.MustCompile(`^(nexus|structure|base)/(concurrency|performance)-[a-z-]+$`)
+
+// adamicRule is one of the adamic namespace's rules, the soundness holes tsc leaves open and Adamic closes, the adamic
+// class.
+var adamicRule = regexp.MustCompile(`^adamic/[a-z-]+$`)
+
 // fenceRuleClass is the class cohere's metadata gives a rule the fence may turn off: style for a house consistency rule
-// or a ported suggestion or layout, problem for a ported problem, correctness for a house correctness rule, and empty
-// for any other rule, an adamic/* rule among them, which no fence block may turn off.
+// or a ported suggestion or layout, problem for a ported problem or a house concurrency or performance rule,
+// correctness for a house correctness rule, adamic for an adamic/* rule, and empty for any other rule, which no fence
+// block may turn off.
 func fenceRuleClass(name string) string {
 	switch {
 	case houseStyleRule.MatchString(name):
 		return "style"
 	case houseCorrectnessRule.MatchString(name):
 		return "correctness"
+	case houseBehaviorRule.MatchString(name):
+		return "problem"
+	case adamicRule.MatchString(name):
+		return "adamic"
 	}
 	switch portedRuleTypes[name] {
 	case "suggestion", "layout":
@@ -262,7 +284,8 @@ type cohereOverride struct {
 // checkCompilerFixturesOverride holds a project's compiler fixtures overrides to their fence. One block gives the
 // ruling's reason, and every rule it names is off and is a style rule by cohere's metadata. Two more give
 // programIsTheTestReason, and every rule each names is off and of its class, problem or correctness. One more gives
-// nodeNamespaceReason and turns off nodeNamespaceRule alone. Each one's files are exactly compilerFixtureDirectories,
+// adamicVerdictReason, and every rule it names is off and an adamic/* rule. One more gives nodeNamespaceReason and
+// turns off nodeNamespaceRule alone. Each one's files are exactly compilerFixtureDirectories,
 // each written as the whole directory relative to the project's settings file, and no file outside them falls under
 // any.
 func checkCompilerFixturesOverride(root string, project compilerFixtureProject, settings []byte) []string {
@@ -282,18 +305,19 @@ func checkCompilerFixturesOverride(root string, project compilerFixtureProject, 
 		problems = append(problems, fixtureFilesProblems(root, project, style.Files)...)
 		problems = append(problems, fixtureRulesProblems(style.Rules, "style")...)
 	}
-	for _, block := range []struct{ marker, class string }{
-		{problemBlockMarker, "problem"},
-		{correctnessBlockMarker, "correctness"},
+	kirk := "Kirk's ruling that a compiler fixture's program is its test"
+	for _, block := range []struct{ marker, class, reason, ruling string }{
+		{problemBlockMarker, "problem", programIsTheTestReason, kirk},
+		{correctnessBlockMarker, "correctness", programIsTheTestReason, kirk},
+		{adamicBlockMarker, "adamic", adamicVerdictReason, "Adamic's ruling that the oracle pins the compiler's verdict"},
 	} {
 		classed, classedMissing := overrideGiving(overrides, block.marker, "the "+block.class+" block's reason")
 		if classedMissing != "" {
 			problems = append(problems, classedMissing)
 			continue
 		}
-		if !strings.Contains(classed.Reason, programIsTheTestReason) {
-			problems = append(problems, fmt.Sprintf("the %s block's reason doesn't give Kirk's ruling that a compiler "+
-				"fixture's program is its test", block.class))
+		if !strings.Contains(classed.Reason, block.reason) {
+			problems = append(problems, fmt.Sprintf("the %s block's reason doesn't give %s", block.class, block.ruling))
 		}
 		problems = append(problems, fixtureFilesProblems(root, project, classed.Files)...)
 		problems = append(problems, fixtureRulesProblems(classed.Rules, block.class)...)
@@ -571,8 +595,8 @@ func checkFixtureProjects(root string, projects []compilerFixtureProject) []stri
 }
 
 // fixtureRulesProblems reports a rule a fence block sets to anything but off, and one whose class by cohere's metadata
-// (fenceRuleClass) isn't the block's: one of another class, and one with no class, as an adamic/* rule has, or a ported
-// rule whose upstream type portedRuleTypes doesn't record.
+// (fenceRuleClass) isn't the block's: one of another class, and one with no class, as a ported rule whose upstream
+// type portedRuleTypes doesn't record has.
 func fixtureRulesProblems(rules map[string]json.RawMessage, class string) []string {
 	problems := []string{}
 	names := make([]string, 0, len(rules))

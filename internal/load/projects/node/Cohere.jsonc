@@ -3,7 +3,7 @@
     "overrides": [
         {
             "files": ["../../testdata/**", "../../../oracle/testdata/**"],
-            "reason": "Compiler fixtures the node project owns, the programs the oracle and load tests compile and hold to Node or to a refusal that need Node's types, which the root tsconfig.json excludes and this directory's tsconfig.json names: these files exist so the compiler meets one construct each, and style rewrites would quietly stop the test covering it. Kirk chose this over a comment on each line, because a thousand ignore lines would move the line numbers and bytes those tests pin (Kirk's ruling, Dec 3, #h2c34ad). This project's run reads this file alone and resolves its patterns against this directory, so the root Cohere.jsonc's fence doesn't reach these files and is written here again, relative to here. Off here are only the rules cohere's metadata calls style, the same list as the root's block; types, formatting, every problem and correctness-* rule and every adamic/* rule still run on these files. cloud/cohere_fixtures_test.go holds this block to the same two directories and to style rules.",
+            "reason": "Compiler fixtures the node project owns, the programs the oracle and load tests compile and hold to Node or to a refusal that need Node's types, which the root tsconfig.json excludes and this directory's tsconfig.json names: these files exist so the compiler meets one construct each, and style rewrites would quietly stop the test covering it. Kirk chose this over a comment on each line, because a thousand ignore lines would move the line numbers and bytes those tests pin (Kirk's ruling, Dec 3, #h2c34ad). This project's run reads this file alone and resolves its patterns against this directory, so the root Cohere.jsonc's fence doesn't reach these files and is written here again, relative to here. Off here are only the rules cohere's metadata calls style, the same list as the root's block; the problem, correctness and adamic/* rules are off in blocks of their own beside it, and types and formatting still run on these files. cloud/cohere_fixtures_test.go holds this block to the same two directories and to style rules.",
             "rules": {
                 "@eslint-community/eslint-comments/require-description": "off",
                 "@typescript-eslint/array-type": "off",
@@ -113,7 +113,7 @@
         },
         {
             "files": ["../../testdata/**", "../../../oracle/testdata/**"],
-            "reason": "Compiler fixtures the node project owns, the same two directories: a compiler fixture's program is its test, its correctness is proven by the oracle against Node, and any rewrite stops it covering what it covered (Kirk's ruling, Dec 4, #h2c34ad). Off here are the rules cohere's metadata calls problem, an upstream meta.type of problem at the versions cohere ports, each named below. Types, formatting and every adamic/* rule still run on these files, and every adamic/* finding here is held to cloud/fixture-census.tsv. cloud/cohere_fixtures_test.go holds this block to these two directories and to problem rules.",
+            "reason": "Compiler fixtures the node project owns, the same two directories: a compiler fixture's program is its test, its correctness is proven by the oracle against Node, and any rewrite stops it covering what it covered (Kirk's ruling, Dec 4, #h2c34ad). Off here are the rules cohere's metadata calls problem, an upstream meta.type of problem at the versions cohere ports, and the house concurrency-* and performance-* rules, which judge a program's behavior (Adamic's ruling, Dec 4), each named below. Types and formatting still run on these files. cloud/cohere_fixtures_test.go holds this block to these two directories and to problem rules.",
             "rules": {
                 "@typescript-eslint/await-thenable": "off",
                 "@typescript-eslint/ban-ts-comment": "off",
@@ -149,6 +149,8 @@
                 "@typescript-eslint/strict-void-return": "off",
                 "@typescript-eslint/unbound-method": "off",
                 "constructor-super": "off",
+                "nexus/concurrency-no-lost-update": "off",
+                "nexus/performance-no-independent-await-in-loop": "off",
                 "no-constant-binary-expression": "off",
                 "no-constant-condition": "off",
                 "no-debugger": "off",
@@ -174,7 +176,7 @@
         },
         {
             "files": ["../../testdata/**", "../../../oracle/testdata/**"],
-            "reason": "Compiler fixtures the node project owns, the same two directories: a compiler fixture's program is its test, its correctness is proven by the oracle against Node, and any rewrite stops it covering what it covered (Kirk's ruling, Dec 4, #h2c34ad). Off here are cohere's house correctness rules, a correctness-* name in cohere's rules.json, each named below. Types, formatting and every adamic/* rule still run on these files, and every adamic/* finding here is held to cloud/fixture-census.tsv. cloud/cohere_fixtures_test.go holds this block to these two directories and to correctness rules.",
+            "reason": "Compiler fixtures the node project owns, the same two directories: a compiler fixture's program is its test, its correctness is proven by the oracle against Node, and any rewrite stops it covering what it covered (Kirk's ruling, Dec 4, #h2c34ad). Off here are cohere's house correctness rules, a correctness-* name in cohere's rules.json, each named below. Types and formatting still run on these files. cloud/cohere_fixtures_test.go holds this block to these two directories and to correctness rules.",
             "rules": {
                 "nexus/correctness-no-caller-data-mutation": "off",
                 "nexus/correctness-no-discarded-pure-result": "off",
@@ -182,6 +184,23 @@
                 "nexus/correctness-no-implicit-return": "off",
                 "nexus/correctness-no-import-cycle-load-time-read": "off",
                 "nexus/correctness-no-nullish-stripping-assertion": "off",
+            },
+        },
+        {
+            "files": ["../../testdata/**", "../../../oracle/testdata/**"],
+            "reason": "Compiler fixtures the node project owns, the same two directories: for a compiler fixture, what's tested is the compiler's own verdict on the construct (refused, NotYet, or output equal to Node's), and the oracle pins that verdict, so a lint rule's guess at the same question is a second and weaker judge of the same thing (Adamic's ruling, Dec 4, #h2c34ad). Off here are the adamic/* rules seen on these files, each named below. Types and formatting still run on these files. cloud/cohere_fixtures_test.go holds this block to these two directories and to adamic/* rules.",
+            "rules": {
+                "adamic/invariant-mutable": "off",
+                "adamic/no-ambient-declarations": "off",
+                "adamic/no-cross-enum-narrowing": "off",
+                "adamic/no-definite-assignment": "off",
+                "adamic/no-optional-widening": "off",
+                "adamic/no-type-predicate": "off",
+                "adamic/no-unchecked-cast": "off",
+                "adamic/no-void-widening": "off",
+                "adamic/nominal-class": "off",
+                "adamic/single-spread": "off",
+                "adamic/union-write": "off",
             },
         },
         {
