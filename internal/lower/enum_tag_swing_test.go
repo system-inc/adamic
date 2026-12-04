@@ -431,7 +431,7 @@ func TestEnumTagSwingTsRowsStopOrAgree(t *testing.T) {
 			generated := runAgreementNode(t, writeAgreementSource(t, "generated.mjs", javascript.JavaScript(program)))
 			nativeClass := enumTagSwingClass(nativeCode, nativeStdout, nativeStderr, node)
 			javascriptClass := enumTagSwingClass(generated.code, string(generated.stdout), string(generated.stderr), node)
-			t.Logf("SWING %s %s %s", row.name, nativeClass, javascriptClass)
+			t.Logf("SWING %s %s %s native stderr %q", row.name, nativeClass, javascriptClass, nativeStderr)
 			if nativeClass == "WRONG" {
 				t.Errorf("SWING %s native ran wrong: Node exit %d stdout %q stderr %q; native exit %d stdout %q stderr %q", row.name, node.code, node.stdout, node.stderr, nativeCode, nativeStdout, nativeStderr)
 			}
