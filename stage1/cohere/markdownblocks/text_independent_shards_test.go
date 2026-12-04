@@ -78,11 +78,11 @@ func textSetupCommand(test *testing.T, name string, arguments ...string) (*exec.
 // markdownCompilers are the C and C++ compilers go builds a Go product with, and the C compiler's report.
 type markdownCompilers struct{ c, cPlusPlus, report string }
 
-// markdownGoCompilers reads the compilers toolchain.Env gives go: the caller's CC and CXX, or clang and clang++ when
-// it names neither.
+// markdownGoCompilers reads the compilers toolchain.Environment gives go: the caller's CC and CXX, or clang and clang++
+// when it names neither.
 func markdownGoCompilers() markdownCompilers {
 	var compilers markdownCompilers
-	for _, setting := range toolchain.Env() {
+	for _, setting := range toolchain.Environment() {
 		switch name, value, _ := strings.Cut(setting, "="); name {
 		case "CC":
 			compilers.c = value
@@ -444,8 +444,8 @@ func textBuildProduct(test *testing.T, root, target string) textProducts {
 }
 
 // textGoProductInputs keys the text Go build target names: "go", "formatter" or "generator". Each runs go under
-// toolchain.Env (oracles' toolchainGo), so its key names the C and C++ compilers that environment gives go, and the C
-// compiler by its report: one the key didn't name could change a cgo dependency's bytes unseen.
+// toolchain.Environment (oracles' toolchainGo), so its key names the C and C++ compilers that environment gives go, and
+// the C compiler by its report: one the key didn't name could change a cgo dependency's bytes unseen.
 func textGoProductInputs(target string, compilers markdownCompilers) buildcache.Inputs {
 	return oracles.TextGoProductInputs(target, compilers.c, compilers.cPlusPlus, compilers.report)
 }

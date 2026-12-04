@@ -251,7 +251,7 @@ console.log(String(watch(config)));
 				test.Fatal(buildError)
 			}
 			command := exec.CommandContext(test.Context(), binary)
-			command.Env = toolchain.Env("ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
+			command.Env = toolchain.Environment("ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 			output, combinedOutputError := command.CombinedOutput()
 			if combinedOutputError != nil || string(output) != "42\n" {
 				test.Fatalf("sanitized native: output %q, error %v", output, combinedOutputError)

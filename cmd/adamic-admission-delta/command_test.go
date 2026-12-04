@@ -492,7 +492,7 @@ func compilerFixture(test *testing.T) (string, string) {
 		"built compiler fixture",
 	)
 	command.Dir = dir
-	command.Env = toolchain.GitEnv(
+	command.Env = toolchain.GitEnvironment(
 		"TZ=UTC",
 		"GIT_AUTHOR_NAME=Test",
 		"GIT_AUTHOR_EMAIL=test@example.invalid",
@@ -582,7 +582,7 @@ func bareMirror(test *testing.T, directory, name string) string {
 	source, sha := compilerFixture(test)
 	mirror := filepath.Join(directory, name+".git")
 	command := exec.Command("git", "clone", "--quiet", "--bare", source, mirror)
-	command.Env = toolchain.GitEnv()
+	command.Env = toolchain.GitEnvironment()
 	if out, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("git clone --bare: %v\n%s", combinedOutputError, out)
 	}

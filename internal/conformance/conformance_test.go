@@ -205,7 +205,7 @@ func runOnNode(test *testing.T, path string) run {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, node, "--disable-warning=ExperimentalWarning", runner, path)
-	command.Env = toolchain.Env()
+	command.Env = toolchain.Environment()
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr

@@ -343,8 +343,8 @@ func runtimePlatformParts() []string {
 	// v2: objects no longer carry the build directory (-ffile-prefix-map), so a v1 archive built without it is never
 	// reused. v3: the map covers the directory's resolved spelling too, so a v2 archive a Mac built under /private/var
 	// isn't reused. v4: the archive's members carry no time (ZERO_AR_DATE), so a v3 archive Apple's ar stamped isn't
-	// reused. v5: clang and ar run under toolchain.Env, not the caller's environment, so a v4 archive built under
-	// whatever the caller had set (`CPATH`, `SDKROOT`, CCC_OVERRIDE_OPTIONS) isn't reused.
+	// reused. v5: clang and ar run under toolchain.Environment, not the caller's environment, so a v4 archive built
+	// under whatever the caller had set (`CPATH`, `SDKROOT`, CCC_OVERRIDE_OPTIONS) isn't reused.
 	// v6: the key is a list of named parts, each file by the sha256 of what it holds, so a product can be keyed by
 	// them. v7: objects no longer carry where the compiler is installed or the sysroot sits (ClangIn), so a v6 archive
 	// whose debug info named either is never reused (#8wgk65j).

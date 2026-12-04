@@ -1236,7 +1236,7 @@ func recipeListed(root string, process journalEntry, listings []recipeListing) r
 			arguments = append(arguments, "-test")
 		}
 		command := toolchain.Command("go", append(append(arguments, tags...), packagePath)...)
-		command.Dir, command.Env = root, toolchain.Env(environment...)
+		command.Dir, command.Env = root, toolchain.Environment(environment...)
 		output, outputError := command.Output()
 		if outputError != nil {
 			return recipe{reason: fmt.Sprintf("go list of its binary's package %s: %v", packagePath, outputError)}

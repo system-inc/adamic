@@ -321,7 +321,7 @@ func runGo(test *testing.T, dir, url, token string, arguments ...string) (string
 	for key, value := range helperSettings(test.TempDir(), url, "main", token) {
 		settings = append(settings, key+"="+value)
 	}
-	command.Env = toolchain.Env(append(
+	command.Env = toolchain.Environment(append(
 		settings,
 		"GOCACHE="+test.TempDir(),
 		"GOCACHEPROG="+fmt.Sprintf("%q -test.run=^TestHelperProcess$", os.Args[0]),

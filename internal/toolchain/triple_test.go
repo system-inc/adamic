@@ -51,18 +51,18 @@ func TestTheTripleTable(test *testing.T) {
 // cgo's compilers name the build's triple, read as go reads `GOOS` and `GOARCH`: the last setting wins, so a request's
 // own `GOARCH=arm64` gives `CC=clang --target=aarch64-linux-gnu` over a caller's amd64, an unset or empty one is this
 // process's platform, and a platform with no row (js/wasm, which runs no cgo) names clang alone. Mutants: Compilers
-// reading the first setting of a name; Env handing Compilers the caller's settings without extra's.
+// reading the first setting of a name; Environment handing Compilers the caller's settings without extra's.
 // Not parallel: test.Setenv.
 func TestCgosCompilersNameTheBuildsTriple(test *testing.T) {
 	test.Setenv("CC", "")
 	test.Setenv("CXX", "")
 	test.Setenv("GOOS", "linux")
 	test.Setenv("GOARCH", "amd64")
-	if environment := values(Env("GOARCH=arm64")); environment["CC"] != "clang --target=aarch64-linux-gnu" ||
+	if environment := values(Environment("GOARCH=arm64")); environment["CC"] != "clang --target=aarch64-linux-gnu" ||
 		environment["CXX"] != "clang++ --target=aarch64-linux-gnu" {
 		test.Errorf("GOARCH=arm64 over a caller's amd64: CC=%q, CXX=%q", environment["CC"], environment["CXX"])
 	}
-	if environment := values(Env()); environment["CC"] != "clang --target=x86_64-linux-gnu" {
+	if environment := values(Environment()); environment["CC"] != "clang --target=x86_64-linux-gnu" {
 		test.Errorf("the caller's linux/amd64: CC=%q", environment["CC"])
 	}
 	host, tripleError := Triple(runtime.GOOS, runtime.GOARCH)

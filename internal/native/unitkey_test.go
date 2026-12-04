@@ -36,11 +36,11 @@ func unitKeyCompiler(test *testing.T) string {
 	return compiler
 }
 
-// unitKeyEnvironment is toolchain.Env without any setting the key reads or refuses, so a test that sets one sets it
-// alone.
+// unitKeyEnvironment is toolchain.Environment without any setting the key reads or refuses, so a test that sets one
+// sets it alone.
 func unitKeyEnvironment() []string {
 	var environment []string
-	for _, setting := range toolchain.Env() {
+	for _, setting := range toolchain.Environment() {
 		name, _, _ := strings.Cut(setting, "=")
 		if slices.Contains(unitEnvironmentKeyed, name) ||
 			slices.Contains(unitEnvironmentRefused, name) ||

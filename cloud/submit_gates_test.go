@@ -21,7 +21,7 @@ func TestSubmitGates(test *testing.T) {
 	}
 	command := toolchain.Command("python3", "-B", "-m", "unittest", "-v", "submit_gates_test")
 	if command.Err == nil {
-		command.Env = toolchain.GitEnv()
+		command.Env = toolchain.GitEnvironment()
 	}
 	command.Stdout = output
 	command.Stderr = output

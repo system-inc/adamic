@@ -324,8 +324,8 @@ func TestTheJobserverNeverReachesTheBytes(test *testing.T) {
 	runs := map[string]built{}
 	for _, jobserver := range []struct{ name, path string }{{"none", ""}, {"1 token", one}, {"8 tokens", eight}} {
 		directory := test.TempDir()
-		// The log's directory is written into the wrapper, since clang runs under toolchain.Env, which passes no
-		// variable of ours, and each clang writes its own file in it, named by its pid, so compiles at once never
+		// The log's directory is written into the wrapper, since clang runs under toolchain.Environment, which passes
+		// no variable of ours, and each clang writes its own file in it, named by its pid, so compiles at once never
 		// interleave. The wrapper stays at one path, so the compiler every run names is the same.
 		log := filepath.Join(test.TempDir(), "clang")
 		wrapper := "#!/bin/sh\n{ printf 'directory %s\\n' \"$PWD\"; for argument in \"$@\"; do printf 'argument " +

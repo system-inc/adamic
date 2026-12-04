@@ -149,9 +149,9 @@ func grainProduct(test *testing.T, name, target string) grainProducts {
 	return products
 }
 
-// grainGoInputs keys name's Go oracle. The build runs go under toolchain.Env (oracles' toolchainGo), so the key names
-// the C and C++ compilers that environment gives go, and the C compiler by its report: the caller's CC and CXX are
-// empty on a box where go runs clang. The other variables pass to go as the caller set them.
+// grainGoInputs keys name's Go oracle. The build runs go under toolchain.Environment (oracles' toolchainGo), so the key
+// names the C and C++ compilers that environment gives go, and the C compiler by its report: the caller's CC and CXX
+// are empty on a box where go runs clang. The other variables pass to go as the caller set them.
 func grainGoInputs(name string, compilers markdownCompilers) buildcache.Inputs {
 	return oracles.GrainGoProductInputs(name, compilers.c, compilers.cPlusPlus, compilers.report)
 }

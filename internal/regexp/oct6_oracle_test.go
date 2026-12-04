@@ -129,7 +129,7 @@ const results=cases.map(c=>{
  }
  return results;
 });process.stdout.write(JSON.stringify(results));`)
-	command.Env = toolchain.Env()
+	command.Env = toolchain.Environment()
 	command.Stdin = bytes.NewReader(data)
 	output, combinedOutputError := command.CombinedOutput()
 	if combinedOutputError != nil {

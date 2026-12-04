@@ -203,7 +203,7 @@ A wasm32-wasi panic leaves through the same `_exit(70)`: `adamic_panic`
 | `TMPDIR`                       | where build directories are made                                                                                                                                                                                                                                                                          | system default                                                                                               | `internal/native/native.go:buildOneWithRuntime`, `internal/native/units.go:buildUnitsWithLibrary`                                   |
 
 clang and ar run under a fixed environment, not the caller's: only the variables in
-`internal/toolchain/toolchain.go:Env,GoSettings,goLocations,carried,gocacheSettings,fixed` pass through, `GOENV=off ZERO_AR_DATE=1` is always set, and
+`internal/toolchain/toolchain.go:Environment,GoSettings,goLocations,carried,gocacheSettings,fixed` pass through, `GOENV=off ZERO_AR_DATE=1` is always set, and
 `CC=clang CXX=clang++`, each with `--target=<triple>` for the build's `GOOS` and `GOARCH`, are set when unset
 (`internal/toolchain/triple.go:Compilers,Platform`). So `CPATH`, `SDKROOT` and `DYLD_*` never reach clang, and
 setting `CC` doesn't change which compiler a native build runs: that is always `clang` resolved as

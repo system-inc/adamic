@@ -30,7 +30,7 @@ func TestBuiltinImportsScopeFollowsOwnerPins(test *testing.T) {
 	for _, side := range []string{"before", "after"} {
 		command := toolchain.CommandContextIn(timeoutContext, filepath.Join(product, "tree"), "git",
 			"archive", "refs/stage3/93-builtin-imports-"+side, "src")
-		command.Env = append(command.Env, toolchain.GitEnv()...)
+		command.Env = append(command.Env, toolchain.GitEnvironment()...)
 		data, outputError := command.Output()
 		if outputError != nil {
 			test.Fatal(outputError)

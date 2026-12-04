@@ -54,26 +54,26 @@ type fixture struct {
 	Stage0        stage0                           `json:"stage0"`
 }
 
-// toolchainPath is the PATH setting toolchain.Env gives every tool.
+// toolchainPath is the PATH setting toolchain.Environment gives every tool.
 func toolchainPath() string {
 	return toolchainSettings("PATH")[0]
 }
 
-// toolchainSettings are the settings toolchain.Env gives every tool for names, in its spelling: its PATH, and the C
-// compiler go builds cgo with (CC=clang and CXX=clang++ unless the caller names others).
+// toolchainSettings are the settings toolchain.Environment gives every tool for names, in its spelling: its PATH, and
+// the C compiler go builds cgo with (CC=clang and CXX=clang++ unless the caller names others).
 func toolchainSettings(names ...string) []string {
 	var settings []string
 	for _, name := range names {
-		// The last setting of a name is the one a child sees, as exec keeps the last of duplicates: toolchain.Env
-		// passes a caller's empty CC and then appends CC=clang.
+		// The last setting of a name is the one a child sees, as exec keeps the last of duplicates:
+		// toolchain.Environment passes a caller's empty CC and then appends CC=clang.
 		last := ""
-		for _, setting := range toolchain.Env() {
+		for _, setting := range toolchain.Environment() {
 			if strings.HasPrefix(setting, name+"=") {
 				last = setting
 			}
 		}
 		if last == "" {
-			panic("toolchain.Env sets no " + name)
+			panic("toolchain.Environment sets no " + name)
 		}
 		settings = append(settings, last)
 	}

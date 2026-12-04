@@ -60,7 +60,7 @@ func TestAdversarialEntries(test *testing.T) {
 	// unpack via git archive
 	// The directories reach the shell as its positional parameters, never as text it parses.
 	arch := exec.Command("sh", "-c", `git -C "$1" archive HEAD | tar -x -C "$2"`, "sh", repo, source)
-	arch.Env = toolchain.GitEnv()
+	arch.Env = toolchain.GitEnvironment()
 	if out, combinedOutputError := arch.CombinedOutput(); combinedOutputError != nil {
 		test.Fatal(combinedOutputError, string(out))
 	}

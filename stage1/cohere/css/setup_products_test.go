@@ -135,10 +135,10 @@ func TestCSSGoOraclesRekeyCompiler(test *testing.T) {
 	}
 }
 
-// The compilers the Go oracles' keys name are read from toolchain.Env, the environment go runs under, not from the
-// caller's: with CC and CXX unset that is clang and clang++, which a reader of os.Getenv would key as empty while go
-// ran clang, and a CC the caller sets moves the key.
-// Not parallel: it sets the process's CC and CXX, which every other test's toolchain.Env reads.
+// The compilers the Go oracles' keys name are read from toolchain.Environment, the environment go runs under, not from
+// the caller's: with CC and CXX unset that is clang and clang++, which a reader of os.Getenv would key as empty while
+// go ran clang, and a CC the caller sets moves the key.
+// Not parallel: it sets the process's CC and CXX, which every other test's toolchain.Environment reads.
 func TestCSSGoOraclesKeyTheCompilersEnvironmentGivesGo(test *testing.T) {
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {

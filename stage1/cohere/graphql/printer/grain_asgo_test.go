@@ -253,7 +253,7 @@ func printerAsGoRun(callerContext context.Context, job printerAsGoJob) printerAs
 			command.Err = pathError
 		} else {
 			command = exec.CommandContext(callerContext, path, job.arguments...)
-			command.Env = toolchain.Env(job.environment...)
+			command.Env = toolchain.Environment(job.environment...)
 		}
 	}
 	command.Cancel = func() error {

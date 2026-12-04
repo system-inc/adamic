@@ -138,9 +138,9 @@ func emitJavaScriptTo(directory, module string) error {
 	return os.WriteFile(module, []byte(javascript.JavaScript(lowered)), 0o644)
 }
 
-// lintGoSettings is every go setting a go run under toolchain.Env builds with, as go reports it there: its CC is the
-// compiler a cgo build runs, which the caller's CC isn't when the caller sets none (toolchain names clang then). A
-// product that builds with toolchain's go keys it.
+// lintGoSettings is every go setting a go run under toolchain.Environment builds with, as go reports it there: its CC
+// is the compiler a cgo build runs, which the caller's CC isn't when the caller sets none (toolchain names clang then).
+// A product that builds with toolchain's go keys it.
 func lintGoSettings() string {
 	return buildcache.Tool("go", append([]string{"env"}, toolchain.GoSettings...)...)
 }
@@ -163,7 +163,7 @@ func lintCommand(callerContext context.Context, directory, name string, argument
 			command.Err = pathError
 		} else {
 			command = exec.CommandContext(callerContext, path, arguments...)
-			command.Env = toolchain.Env()
+			command.Env = toolchain.Environment()
 			if directory != "" {
 				absolute, absolutePathError := filepath.Abs(directory)
 				if absolutePathError != nil {

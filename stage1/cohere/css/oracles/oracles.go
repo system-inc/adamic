@@ -40,11 +40,11 @@ var cssCorpusRoots = []string{
 // CompilerConfiguration records the C and C++ compilers used by Go and the C compiler's report.
 type CompilerConfiguration struct{ CCompiler, CPlusPlusCompiler, Report string }
 
-// GoCompilerConfiguration reads the compilers toolchain.Env gives go: the caller's CC and CXX, or clang and clang++
-// when it names neither.
+// GoCompilerConfiguration reads the compilers toolchain.Environment gives go: the caller's CC and CXX, or clang and
+// clang++ when it names neither.
 func GoCompilerConfiguration() CompilerConfiguration {
 	var compilers CompilerConfiguration
-	for _, setting := range toolchain.Env() {
+	for _, setting := range toolchain.Environment() {
 		switch name, value, _ := strings.Cut(setting, "="); name {
 		case "CC":
 			compilers.CCompiler = value
@@ -63,7 +63,7 @@ func GoCompilerConfiguration() CompilerConfiguration {
 
 // The overlay source and the complete Go module trees address each oracle by
 // content. Corpus enumeration stays live: only its binary is cached. The build
-// runs go under toolchain.Env, so the key names the C and
+// runs go under toolchain.Environment, so the key names the C and
 // C++ compilers that environment gives go, and the C compiler by its report.
 // CompositionOracle builds or fetches a Go oracle with the supplied overlay.
 func CompositionOracle(test *testing.T, name, sidePath, overlayTarget, packagePath string) string {
@@ -292,7 +292,7 @@ func ParserProduct(test *testing.T, inputs ParserProductInputs, build func(dir s
 }
 
 // Go overlay builds use the same content-addressed cache as the other products. The build runs go under
-// toolchain.Env, so its key names the C and C++ compilers that environment gives go, and the C
+// toolchain.Environment, so its key names the C and C++ compilers that environment gives go, and the C
 // compiler by its report: nothing the oracle links uses cgo today, so no compiler changes its bytes, but one the key
 // didn't name could start to unseen.
 func cssParserGoProduct(test *testing.T, name string, build func(dir string) error) string {

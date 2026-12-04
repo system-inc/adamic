@@ -1157,7 +1157,7 @@ type compilerIdentity struct{ C, CPlusPlus, Report string }
 
 func goCompilerIdentity() compilerIdentity {
 	var compilers compilerIdentity
-	for _, setting := range toolchain.Env() {
+	for _, setting := range toolchain.Environment() {
 		switch name, value, _ := strings.Cut(setting, "="); name {
 		case "CC":
 			compilers.C = value

@@ -1134,10 +1134,10 @@ var tools sync.Map
 // selects rather than the policy that selected it, the workspace's content rather than its path, and no locations.
 //
 // A bare name is the program toolchain.Path resolves it to (under ADAMIC_TOOLS first, as a box's PATH has it), the one
-// a build asking toolchain runs, and it runs under toolchain.Env, the environment that build runs its tools with: run
-// under the caller's whole environment, the report could name another tool than the one that built (Tests, from
-// Lint's review of Compiler's rows, Oct 12: native's clang --version; refusalrewrite's go, whose `GOTOOLCHAIN` a go env
-// file set for the key and `GOENV=off` took from the build).
+// a build asking toolchain runs, and it runs under toolchain.Environment, the environment that build runs its tools
+// with: run under the caller's whole environment, the report could name another tool than the one that built (Tests,
+// from Lint's review of Compiler's rows, Oct 12: native's clang --version; refusalrewrite's go, whose `GOTOOLCHAIN` a
+// go env file set for the key and `GOENV=off` took from the build).
 func Tool(name string, arguments ...string) string {
 	command := strings.Join(append([]string{name}, arguments...), " ")
 	entry, _ := tools.LoadOrStore(command, &toolRun{})
@@ -1149,7 +1149,7 @@ func Tool(name string, arguments ...string) string {
 	// Parallel tests asking at once wait on the first one's run rather than each running the tool.
 	report.once.Do(func() {
 		label := strings.Join(append([]string{filepath.Base(name)}, arguments...), " ")
-		keying(func() { report.value = toolValue(name, label, arguments, toolchain.Env()) })
+		keying(func() { report.value = toolValue(name, label, arguments, toolchain.Environment()) })
 	})
 	return report.value
 }

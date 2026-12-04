@@ -325,8 +325,9 @@ func bridgeRegionOwnership(run *bridgeRun, _ string, _ int) {
 	command := run.command(run.product("region-native"), run.configuration(), run.sample())
 	// LeakSanitizer counts a stale copy of the leaked pointer, left on a stack or in a register, as a root, and then
 	// misses the leak. Whether one survives depends on the code the native links: with its archive's cgo built by clang
-	// rather than gcc (toolchain.Env), the default options missed it in 4 of 10 runs on Workshop. Without those roots,
-	// only globals, the heap and thread-local storage reach the result, so the unowned heap result is found every run.
+	// rather than gcc (toolchain.Environment), the default options missed it in 4 of 10 runs on Workshop. Without those
+	// roots, only globals, the heap and thread-local storage reach the result, so the unowned heap result is found
+	// every run.
 	//
 	// Without those roots it also can't reach the 24-byte record the Go scheduler allocates when it starts another
 	// thread (runtime.newm), which it does only when the box is busy: at load 41 on Cloud the healthy control reported

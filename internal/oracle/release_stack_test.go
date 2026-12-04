@@ -82,7 +82,7 @@ int main(void) {
 			"-o",
 			binary,
 		)
-		command.Env = toolchain.Env()
+		command.Env = toolchain.Environment()
 		if stdout, stderr, captureError := childguard.Capture(boundedContext, command); captureError != nil {
 			test.Fatalf("compile mutant=%v: %v\n%s%s", mutant, captureError, stdout, stderr)
 		}

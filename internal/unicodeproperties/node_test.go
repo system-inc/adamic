@@ -339,7 +339,7 @@ func nodeEval(callerContext context.Context, script string) *exec.Cmd {
 		return command
 	}
 	command := exec.CommandContext(callerContext, path, "--eval", script)
-	command.Env = toolchain.Env()
+	command.Env = toolchain.Environment()
 	return command
 }
 

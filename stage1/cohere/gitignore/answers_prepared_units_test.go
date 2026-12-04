@@ -343,7 +343,7 @@ func portAsked(test *testing.T, binary, scratch string) cases {
 		Output:         output,
 		Largest:        largest(),
 		Git:            git,
-		GitEnvironment: toolchain.GitEnv(),
+		GitEnvironment: toolchain.GitEnvironment(),
 	})
 	data, readError := os.ReadFile(output)
 	if readError != nil {
@@ -957,7 +957,7 @@ func portCommand(test *testing.T, name string, arguments ...string) *exec.Cmd {
 			command.Err = pathError
 		} else {
 			command = exec.CommandContext(test.Context(), path, arguments...)
-			command.Env = toolchain.Env()
+			command.Env = toolchain.Environment()
 		}
 	}
 	command.Cancel = func() error {

@@ -519,7 +519,7 @@ func compileUnitAs(
 	sanitized bool,
 	notes io.Writer,
 ) (string, error) {
-	environment := toolchain.Env()
+	environment := toolchain.Environment()
 	// cacheKeying is keying, or nil when this unit's source is one the key can't take.
 	cacheKeying := keying
 	if keying != nil {
@@ -869,7 +869,7 @@ func buildUnitsWithLibrary(
 			common,
 			flags,
 			compiler,
-			toolchain.Env(),
+			toolchain.Environment(),
 			sanitized,
 		); errors.Is(newUnitKeyingError, errorUncachedUnit) {
 			// Ignored: every unit compiles uncached either way, and notes are the only place this build says why.

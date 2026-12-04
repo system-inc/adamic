@@ -67,7 +67,7 @@ func scalarsMatchGoRun(
 			command.Err = pathError
 		} else {
 			command = exec.CommandContext(callerContext, path, arguments...)
-			command.Env = toolchain.Env(environment...)
+			command.Env = toolchain.Environment(environment...)
 		}
 	}
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }

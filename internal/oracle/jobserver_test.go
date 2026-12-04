@@ -109,8 +109,9 @@ func jobserverRun(test *testing.T, clang string, tokens int) (report, commands s
 		fifo = tokenFifo(test, tokens)
 	}
 	out, cache, log := test.TempDir(), test.TempDir(), filepath.Join(test.TempDir(), "clang")
-	// The log's directory is written into the wrapper, since clang runs under toolchain.Env, which passes no variable
-	// of ours, and each clang writes its own file in it, named by its pid, so compiles at once never interleave.
+	// The log's directory is written into the wrapper, since clang runs under toolchain.Environment, which passes no
+	// variable of ours, and each clang writes its own file in it, named by its pid, so compiles at once never
+	// interleave.
 	wrapper := "#!/bin/sh\n{ printf 'directory %s\\n' \"$PWD\"; for argument in \"$@\"; do printf 'argument %s\\n' " +
 		"\"$argument\"; done; printf 'end\\n'; } > " +
 		strconv.Quote(log) + "/$$\nexec " + strconv.Quote(clang) + " \"$@\"\n"

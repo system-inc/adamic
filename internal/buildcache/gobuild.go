@@ -337,9 +337,9 @@ func outsideHeaderPlan(root string, inputs Inputs) ([]goplan.Header, error) {
 }
 
 // goSettings runs go env for names in directory (the working directory when empty) with environment, the whole
-// environment go runs with (toolchain.Env for a product, this process's own for Tool), and returns each variable as
-// goSetting keys it, in the order asked, with the values go reported. -json among names is ignored: the report is the
-// same either way.
+// environment go runs with (toolchain.Environment for a product, this process's own for Tool), and returns each
+// variable as goSetting keys it, in the order asked, with the values go reported. -json among names is ignored: the
+// report is the same either way.
 func goSettings(
 	directory string,
 	environment, names []string,

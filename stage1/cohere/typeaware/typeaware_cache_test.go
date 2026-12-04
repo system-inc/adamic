@@ -14,11 +14,11 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// typeAwareBuildSetting is name as toolchain.Env sets it, the last setting winning as it does for a program run with
-// it: what a product's go build runs with, which the caller's own environment may not say. CC is unset on every Loom
-// box, so a key reading the caller's CC said nothing, while Env names clang and cgo ran it (Tests, Oct 12).
+// typeAwareBuildSetting is name as toolchain.Environment sets it, the last setting winning as it does for a program run
+// with it: what a product's go build runs with, which the caller's own environment may not say. CC is unset on every
+// Loom box, so a key reading the caller's CC said nothing, while Env names clang and cgo ran it (Tests, Oct 12).
 func typeAwareBuildSetting(name string) string {
-	environment := toolchain.Env()
+	environment := toolchain.Environment()
 	for index := len(environment) - 1; index >= 0; index-- {
 		if value, ok := strings.CutPrefix(environment[index], name+"="); ok {
 			return value
@@ -27,7 +27,7 @@ func typeAwareBuildSetting(name string) string {
 	return ""
 }
 
-// typeAwareBuildSettings are names as toolchain.Env sets them, each `NAME=value`, for a key's Flags.
+// typeAwareBuildSettings are names as toolchain.Environment sets them, each `NAME=value`, for a key's Flags.
 func typeAwareBuildSettings(names ...string) []string {
 	settings := make([]string, 0, len(names))
 	for _, name := range names {
@@ -45,8 +45,9 @@ func typeAwareCompilerReport(compiler string) string {
 	return buildcache.Tool(fields[0], append(fields[1:], "--version")...)
 }
 
-// typeAwareSharedInputs keys a shared product: stage 0 and the checker archives, built by go under toolchain.Env, whose
-// cgo runs Env's CC, and the emitted C and native binaries, which native compiles with clang.
+// typeAwareSharedInputs keys a shared product: stage 0 and the checker archives, built by go under
+// toolchain.Environment, whose cgo runs Env's CC, and the emitted C and native binaries, which native compiles with
+// clang.
 func typeAwareSharedInputs(key string) buildcache.Inputs {
 	return buildcache.Inputs{
 		Name: "typeaware shared " + key,
@@ -80,7 +81,7 @@ func typeAwareSharedInputs(key string) buildcache.Inputs {
 // the caller's where it does, so a changed compiler misses. The shared products, the volume guard's and the volume
 // profile's (controls and corpus) are each asked. Mutant: the caller's CC in the key, which is empty on a Loom box
 // while cgo runs clang.
-// Not parallel: it sets CC, which toolchain.Env reads for every key and build in the process.
+// Not parallel: it sets CC, which toolchain.Environment reads for every key and build in the process.
 func TestTypeAwareKeysNameTheBuildsCompiler(test *testing.T) {
 	keys := []struct {
 		name   string

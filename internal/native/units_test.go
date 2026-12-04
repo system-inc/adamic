@@ -72,7 +72,14 @@ func TestUnitCacheFlagsHoldSanitizer(test *testing.T) {
 		flags := native_runtime.Flags(options)
 		sanitized := options.Sanitize || options.ThreadSanitize
 		test.Helper()
-		keying, newUnitKeyingError := newUnitKeying(unit.source, nil, flags, compiler, toolchain.Env(), sanitized)
+		keying, newUnitKeyingError := newUnitKeying(
+			unit.source,
+			nil,
+			flags,
+			compiler,
+			toolchain.Environment(),
+			sanitized,
+		)
 		if newUnitKeyingError != nil {
 			test.Fatal(newUnitKeyingError)
 		}
@@ -185,7 +192,7 @@ func TestUnitSystemHeaderProvenance(test *testing.T) {
 				files,
 				flags,
 				compiler,
-				toolchain.Env(),
+				toolchain.Environment(),
 				false,
 			); newUnitKeyingError != nil {
 				test.Fatal(newUnitKeyingError)

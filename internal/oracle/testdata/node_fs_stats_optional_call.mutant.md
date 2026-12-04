@@ -92,7 +92,7 @@ input_test.go:126: node --version: exec: "node": executable file not found in $P
 This was observed with a fresh HOME and Go cache, PATH containing only Go's bin
 and `/usr/bin:/bin`, and `GOFLAGS=-mod=mod`. This checkout needs `GOWORK=off`
 for that module mode; module downloads were populated before the stripped run.
-The private Go builds also need `CC=gcc` on this box: toolchain.Env otherwise
+The private Go builds also need `CC=gcc` on this box: toolchain.Environment otherwise
 selects clang, which is absent from that PATH. No Node, WASI or pinned-source
 settings were supplied. The oracle cache reports zero native, node and probe
 hits and misses because its identity check fails before a fixture runs.

@@ -42,7 +42,8 @@ func TriplePlatform(triple string) (goos string, goarch string, found bool) {
 	return "", "", false
 }
 
-// cCompiler and cPlusPlusCompiler are the C and C++ compilers Env names by name, clang's, found as Path finds them.
+// cCompiler and cPlusPlusCompiler are the C and C++ compilers Environment names by name, clang's, found as Path finds
+// them.
 const (
 	cCompiler         = "clang"
 	cPlusPlusCompiler = "clang++"
@@ -70,10 +71,10 @@ func Platform(environment []string) (goos string, goarch string) {
 	return goos, goarch
 }
 
-// Compilers are the C and C++ compilers Env names when the caller names neither: clang and clang++ by name, each with
-// the triple of environment's platform (Platform), so a `GOARCH=arm64` build's cgo compiles for aarch64-linux-gnu where
-// it would have compiled for the box (#5xsd2ha). A platform with no row (js and wasip1, whose builds run no cgo) names
-// clang and clang++ alone.
+// Compilers are the C and C++ compilers Environment names when the caller names neither: clang and clang++ by name,
+// each with the triple of environment's platform (Platform), so a `GOARCH=arm64` build's cgo compiles for
+// aarch64-linux-gnu where it would have compiled for the box (#5xsd2ha). A platform with no row (js and wasip1, whose
+// builds run no cgo) names clang and clang++ alone.
 func Compilers(environment []string) (string, string) {
 	triple, tripleError := Triple(Platform(environment))
 	if tripleError != nil {

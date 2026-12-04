@@ -303,10 +303,10 @@ func difference(expected Run, actual Run) string {
 // execute limits child CPU time, with a wall backstop for blocked children.
 // Cancellation kills the whole process group so descendants are not orphaned.
 // A bare name (node) is the program toolchain.Path resolves, and every child, node and the built
-// program alike, runs with toolchain.Env plus environment, so a verdict doesn't rest on what the
+// program alike, runs with toolchain.Environment plus environment, so a verdict doesn't rest on what the
 // caller's environment held (NODE_OPTIONS, ASAN_OPTIONS).
 func execute(directory string, environment []string, limit time.Duration, name string, arguments ...string) Run {
-	return executeIsolated(directory, toolchain.Env(environment...), limit, name, arguments...)
+	return executeIsolated(directory, toolchain.Environment(environment...), limit, name, arguments...)
 }
 
 func executeIsolated(

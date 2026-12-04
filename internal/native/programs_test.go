@@ -26,7 +26,7 @@ func programCommand(callerContext context.Context, directory, name string, argum
 		return command
 	}
 	command := exec.CommandContext(callerContext, path, arguments...)
-	command.Env = toolchain.Env()
+	command.Env = toolchain.Environment()
 	if directory != "" {
 		absolute, absolutePathError := filepath.Abs(directory)
 		if absolutePathError != nil {

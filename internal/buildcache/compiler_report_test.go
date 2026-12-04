@@ -64,7 +64,7 @@ func compilerReportMoves(
 		}
 		// toolValue, not Tool: Tool runs a command once per process, and the edit has to be read again.
 		arguments := append(append([]string{}, extra...), compilerReportArguments(environment)...)
-		return toolValue(clang, "clang "+strings.Join(arguments, " "), arguments, toolchain.Env())
+		return toolValue(clang, "clang "+strings.Join(arguments, " "), arguments, toolchain.Environment())
 	}
 	before, after := report("1"), report("2")
 	if !strings.Contains(before, "Configuration file: sha256 ") {

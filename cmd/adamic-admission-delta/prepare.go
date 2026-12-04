@@ -59,7 +59,8 @@ func provisionCheckout(
 		}
 	} else {
 		// npm is the gates' own, found as a build's tools are (ADAMIC_TOOLS, then PATH), since a house box's default
-		// PATH has none (Pupa, #sa5ptyj); execute runs it under toolchain.Env, whose PATH also finds the node it needs.
+		// PATH has none (Pupa, #sa5ptyj); execute runs it under toolchain.Environment, whose PATH also finds the node
+		// it needs.
 		npm, toolError := tool("npm")
 		if toolError != nil {
 			return fmt.Errorf(

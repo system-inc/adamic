@@ -92,7 +92,7 @@ func formatterMutantsCommand(
 		} else {
 			command = exec.CommandContext(callerContext, path, arguments...)
 			command.Dir = directory
-			command.Env = append(toolchain.Env(), "PWD="+absolute)
+			command.Env = append(toolchain.Environment(), "PWD="+absolute)
 		}
 	}
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

@@ -149,10 +149,10 @@ func executeWith(dir string, limit time.Duration, env []string, name string, arg
 	command := exec.CommandContext(timeoutContext, name, arguments...)
 	command.Dir = dir
 	if name == "git" {
-		command.Env = toolchain.GitEnv("TZ=UTC")
+		command.Env = toolchain.GitEnvironment("TZ=UTC")
 	}
 	if filepath.Base(name) == "npm" {
-		command.Env = toolchain.Env()
+		command.Env = toolchain.Environment()
 	}
 	if len(arguments) > 0 && arguments[0] == "admission-lower" {
 		command.Env = append(os.Environ(), "GOMAXPROCS=1")

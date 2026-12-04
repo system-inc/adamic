@@ -83,7 +83,7 @@ func (request goRequest) planned(root string, inputs Inputs) (planParts, error) 
 		Package:     request.packagePath,
 		Arguments:   append(strings.Fields(request.verb), overlay.arguments...),
 		Packages:    strings.Fields(request.packagePath),
-		Environment: toolchain.Env(request.environment...),
+		Environment: toolchain.Environment(request.environment...),
 	}}
 	if overlay.path != "" {
 		path := overlay.path
@@ -219,7 +219,7 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 	run := func(arguments ...string) ([]byte, error) {
 		command := toolchain.Command("go", arguments...)
 		command.Dir = directory
-		command.Env = toolchain.Env(request.environment...)
+		command.Env = toolchain.Environment(request.environment...)
 		output, outputError := command.Output()
 		if outputError != nil {
 			var exit *exec.ExitError
@@ -392,12 +392,12 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 			return Inputs{}, addError
 		}
 	}
-	// The go env values a build reads beyond its sources (toolchain.GoSettings, each of which toolchain.Env passes),
-	// asked of go under the environment the build gets, so a default counts like a setting, keyed as goSetting says:
-	// `GOFLAGS` without its -p share (portable), the workspace by content, the release `GOTOOLCHAIN` selects.
+	// The go env values a build reads beyond its sources (toolchain.GoSettings, each of which toolchain.Environment
+	// passes), asked of go under the environment the build gets, so a default counts like a setting, keyed as goSetting
+	// says: `GOFLAGS` without its -p share (portable), the workspace by content, the release `GOTOOLCHAIN` selects.
 	settings, values, goSettingsError := goSettings(
 		directory,
-		toolchain.Env(request.environment...),
+		toolchain.Environment(request.environment...),
 		toolchain.GoSettings,
 	)
 	if goSettingsError != nil {

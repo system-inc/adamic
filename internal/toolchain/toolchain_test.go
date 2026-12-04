@@ -87,8 +87,8 @@ func values(environment []string) map[string]string {
 	return found
 }
 
-// Env passes what the key reads, the locations a build needs and nothing else; it turns go's configuration file off,
-// and the request's own settings win. PATH puts the tools directory first, once. Mutants: the whole environment
+// Environment passes what the key reads, the locations a build needs and nothing else; it turns go's configuration file
+// off, and the request's own settings win. PATH puts the tools directory first, once. Mutants: the whole environment
 // passed; `GOENV` left as the caller had it; a setting of GoSettings dropped; the tools directory not put first.
 // Not parallel: test.Setenv.
 func TestAToolsEnvironmentIsWhatTheKeyReadsAndNothingElse(test *testing.T) {
@@ -125,7 +125,7 @@ func TestAToolsEnvironmentIsWhatTheKeyReadsAndNothingElse(test *testing.T) {
 	} {
 		test.Setenv(name, value)
 	}
-	environment := values(Env("GOFLAGS=-tags=request", "EXTRA=1"))
+	environment := values(Environment("GOFLAGS=-tags=request", "EXTRA=1"))
 	for _, name := range GoSettings {
 		if want := "set-" + name; name != "GOFLAGS" && environment[name] != want {
 			test.Errorf("%s = %q, want %q: the key reads it, so the build must see it", name, environment[name], want)
@@ -167,7 +167,7 @@ func TestAToolsEnvironmentIsWhatTheKeyReadsAndNothingElse(test *testing.T) {
 			test.Errorf("%s=%s reached a tool's environment", name, value)
 		}
 	}
-	git := values(GitEnv())
+	git := values(GitEnvironment())
 	for name, want := range map[string]string{
 		"GIT_CONFIG_GLOBAL":   os.DevNull,
 		"GIT_CONFIG_NOSYSTEM": "1",
@@ -183,7 +183,7 @@ func TestAToolsEnvironmentIsWhatTheKeyReadsAndNothingElse(test *testing.T) {
 			test.Errorf("%s reached git's environment", name)
 		}
 	}
-	if !slices.Contains(GitEnv("GIT_DIR=/request"), "GIT_DIR=/request") {
+	if !slices.Contains(GitEnvironment("GIT_DIR=/request"), "GIT_DIR=/request") {
 		test.Error("a request's own setting didn't reach git")
 	}
 }
@@ -223,15 +223,15 @@ func TestACommandRunInADirectoryIsToldItStandsThere(test *testing.T) {
 
 // A tool's C and C++ compilers are clang and clang++ by name, each with the build's triple (Compilers), when the caller
 // names neither, never go's default of gcc from PATH (#eehjrv6: 66 units' cgo ran the machine's gcc, as and ld); a
-// caller's own compiler is kept, and a request's wins. go itself, under Env, reports CC as clang with the triple.
-// Mutant: Env leaving CC unset (go reports gcc on Linux, and on a Mac the test's own CC=clang still fails the unset
-// check).
+// caller's own compiler is kept, and a request's wins. go itself, under Environment, reports CC as clang with the
+// triple. Mutant: Environment leaving CC unset (go reports gcc on Linux, and on a Mac the test's own CC=clang still
+// fails the unset check).
 // Not parallel: test.Setenv.
 func TestAToolsCompilersAreClangUnlessTheCallerNamesOne(test *testing.T) {
 	// Empty is unnamed, as go reads it.
 	test.Setenv("CC", "")
 	test.Setenv("CXX", "")
-	environment := values(Env())
+	environment := values(Environment())
 	forC, forCPlusPlus := Compilers(os.Environ())
 	if environment["CC"] != forC ||
 		environment["CXX"] != forCPlusPlus ||
@@ -251,10 +251,11 @@ func TestAToolsCompilersAreClangUnlessTheCallerNamesOne(test *testing.T) {
 		"CC",
 		"CXX",
 	).Output(); outputError != nil || !strings.HasPrefix(string(output), forC+"\n") {
-		test.Fatalf("go under Env reports %q (%v), want CC %q", output, outputError, forC)
+		test.Fatalf("go under Environment reports %q (%v), want CC %q", output, outputError, forC)
 	}
 	test.Setenv("CC", "/usr/bin/cc")
-	if environment := values(Env("CXX=g++")); environment["CC"] != "/usr/bin/cc" || environment["CXX"] != "g++" {
+	if environment := values(Environment("CXX=g++")); environment["CC"] != "/usr/bin/cc" ||
+		environment["CXX"] != "g++" {
 		test.Fatalf("a caller's CC and a request's CXX: CC=%q, CXX=%q", environment["CC"], environment["CXX"])
 	}
 }
@@ -262,7 +263,7 @@ func TestAToolsCompilersAreClangUnlessTheCallerNamesOne(test *testing.T) {
 // A tool keeps its caller's time zone, so a unit's TZ=UTC reaches every tool and none reads the machine's zone file
 // (Server's /etc/localtime differed from the house's, Oct 12, and 742 products' read sets held it). Go names its local
 // zone UTC when TZ=UTC reaches it and Local when it read the zone file, so the test runs itself as the tool with the
-// environment Command gives one (Env). Mutant: TZ left out of carried.
+// environment Command gives one (Environment). Mutant: TZ left out of carried.
 // Not parallel: test.Setenv.
 func TestAToolKeepsItsCallersTimeZone(test *testing.T) {
 	if os.Getenv("ADAMIC_TOOLCHAIN_ZONE") == "print" {
@@ -273,7 +274,7 @@ func TestAToolKeepsItsCallersTimeZone(test *testing.T) {
 	}
 	test.Setenv("TZ", "UTC")
 	command := exec.Command(os.Args[0], "-test.run=^TestAToolKeepsItsCallersTimeZone$")
-	command.Env = append(Env(), "ADAMIC_TOOLCHAIN_ZONE=print")
+	command.Env = append(Environment(), "ADAMIC_TOOLCHAIN_ZONE=print")
 	output, outputError := command.Output()
 	if outputError != nil || !strings.HasPrefix(string(output), "UTC") {
 		test.Fatalf(

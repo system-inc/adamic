@@ -1151,7 +1151,7 @@ var productsState = map[string]string{
 // from runtimeproducts' product tests and its supplier, through native_runtime's request and the jobserver to the build
 // its window runs, no environment but what each package's list names with its reason, no package variable of another
 // package, no package variable written outside its initializer or exported but what each package's state names with
-// its reason, and nothing the census can't follow. clang's environment is toolchain.Env's, buildcache's slice.
+// its reason, and nothing the census can't follow. clang's environment is toolchain.Environment's, buildcache's slice.
 // Each package of the path is held by a census of its own from the entries buildPath names, and a reach into another
 // package must be one of that package's entries. Its recipe is the import closure (buildcache's leanRecipeOf), so
 // declared is each package whole. A program region's archive (ProgramArchive) is one of its entries, so its path is

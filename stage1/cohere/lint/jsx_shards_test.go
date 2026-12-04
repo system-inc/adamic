@@ -497,8 +497,8 @@ var jsxReadyDirectory string
 var jsxPrepareOnce sync.Once
 
 func jsxSetupInputs() buildcache.Inputs {
-	// The capture's go test and the oracles' go builds run toolchain's go under toolchain.Env, so the key reads go's
-	// settings there (TestJsxSetupKeyNamesTheBuildsCompiler), never the caller's `CC`, `CGO_*` or `GOFLAGS`.
+	// The capture's go test and the oracles' go builds run toolchain's go under toolchain.Environment, so the key reads
+	// go's settings there (TestJsxSetupKeyNamesTheBuildsCompiler), never the caller's `CC`, `CGO_*` or `GOFLAGS`.
 	return buildcache.Inputs{
 		Name: "jsx-tree-setup-v1",
 		Files: []string{
@@ -933,7 +933,7 @@ func jsxCaptureRun(directory string, environment []string, name string, argument
 	defer cancel()
 	command := exec.CommandContext(cancelContext, path, arguments...)
 	command.Dir = directory
-	command.Env = toolchain.Env(environment...)
+	command.Env = toolchain.Environment(environment...)
 	if directory != "" {
 		command.Env = append(command.Env, "PWD="+directory)
 	}

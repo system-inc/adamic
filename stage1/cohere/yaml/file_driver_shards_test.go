@@ -269,7 +269,7 @@ func fileDriverRun(test *testing.T, directory string, environment []string, name
 		} else {
 			command = exec.CommandContext(timeoutContext, path, arguments...)
 			command.Dir = directory
-			command.Env = append(toolchain.Env(environment...), "PWD="+absolute)
+			command.Env = append(toolchain.Environment(environment...), "PWD="+absolute)
 		}
 	}
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
