@@ -39,11 +39,12 @@ field includes the selector's generated cases; the focused test filters to origi
 
 ## Go and external Prettier outcomes
 
-The port's byte comparison to Go has no exceptions, and neither has Go's to npm Prettier and to
-cohere's embedded Prettier, both version **3.9.6**: every selected case, the tsc corpus's included,
-prints in both exactly as Go prints it.
+The port's byte comparison to Go has no exceptions, and neither has Go's to npm Prettier
+**3.9.6**: every selected case, the tsc corpus's included, prints there exactly as Go prints it.
+npm Prettier is the outside oracle. cohere formats with Go and no longer holds its Prettier fork
+(cohere c075b4a19bd), so the fork answers no corpus case.
 
-Two families of tsc inputs are where Go and both Prettiers could part, and cohere 576cea7d54b
+Two families of tsc inputs are where Go and Prettier could part, and cohere 576cea7d54b
 (#0yhe787) follows Prettier on both. `await (x)` in a file with no import or export is an await
 operator, since Prettier parses a module first (`114_truthinessPromiseCoercion`,
 `229_awaitCallExpressionInSyncFunction`, smallest input `await(x)`). An update of something that

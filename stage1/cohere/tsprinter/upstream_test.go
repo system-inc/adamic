@@ -98,10 +98,10 @@ func statementUpstreamRecordFork(
 	if recorderError != nil {
 		test.Fatal(recorderError)
 	}
-	// embedded.mjs reads each case's Source and the Want it holds the fork to, failing on any other answer.
+	// embedded.mjs reads each case's Source and prints the fork's answer, which the test then holds to Go.
 	cases := []map[string]string{}
 	for _, record := range records {
-		cases = append(cases, map[string]string{"Source": record.Source, "Want": record.Go})
+		cases = append(cases, map[string]string{"Source": record.Source})
 	}
 	specs, encodeError := json.Marshal(cases)
 	if encodeError != nil {

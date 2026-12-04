@@ -1,5 +1,5 @@
 // Package oracles owns tsprinter's compiler-free oracle products and the helpers both test binaries share: the
-// Go oracle builds, the pinned corpus, the Go-oracle output corpora, the npm and embedded Prettier shards, the TSC
+// Go oracle builds, the pinned corpus, the Go-oracle output corpora, the npm Prettier shards, the TSC
 // manifest and the mutant Go-oracle corpora (#2ba0c20). Relative paths resolve from stage1/cohere/tsprinter: the parent
 // tests run there, and this package's TestMain changes its working directory to that parent directory.
 package oracles
@@ -853,12 +853,12 @@ func expressionCorpusProduct(test *testing.T) string {
 	)
 }
 
-// expressionLibraryOracle is a case shard's npm (side 0) or embedded (side 1) Prettier answers, the product
-// statementLibraryOracle makes for a statement shard and keyed the same way. The gap unit's proof still runs live.
-func ExpressionLibraryOracle(test *testing.T, number, side int, shard CorpusShard, libraryHash, library string) string {
+// ExpressionLibraryOracle is a case shard's npm Prettier answers, the product StatementLibraryOracle makes for a
+// statement shard and keyed the same way. The gap unit's proof still runs live.
+func ExpressionLibraryOracle(test *testing.T, number int, shard CorpusShard, libraryHash, library string) string {
 	test.Helper()
-	return PrinterGateOnce(test, fmt.Sprintf("expression-library-%d-%d", number, side), func() string {
-		return libraryOracle(test, "expressions", number, side, shard.Specs, libraryHash, library, expressionShards)
+	return PrinterGateOnce(test, fmt.Sprintf("expression-library-%d", number), func() string {
+		return libraryOracle(test, "expressions", number, shard.Specs, libraryHash, library, expressionShards)
 	})
 }
 
@@ -1417,31 +1417,24 @@ func printerGateTscCorpus(test *testing.T, family string) {
 
 // The partition and the npm library's hash are the process's, made once; each
 // product writes only its own shard's files.
-func StatementDeclaredLibraryOracle(test *testing.T, number, side int) {
+func StatementDeclaredLibraryOracle(test *testing.T, number int) {
 	test.Helper()
 	shard := StatementGateShardsOnce(test).Shard(test, number)
 	library := os.Getenv("ADAMIC_TS_PRETTIER")
 	if library == "" {
 		test.Skip("set ADAMIC_TS_PRETTIER")
 	}
-	StatementLibraryOracle(test, number, side, shard, StatementLibraryHashOnce(test), library)
+	StatementLibraryOracle(test, number, shard, StatementLibraryHashOnce(test), library)
 }
 
-func ExpressionDeclaredLibraryOracle(test *testing.T, number, side int) {
+func ExpressionDeclaredLibraryOracle(test *testing.T, number int) {
 	test.Helper()
 	units := ExpressionGateUnitsOnce(test)
 	library := os.Getenv("ADAMIC_TS_PRETTIER")
 	if library == "" {
 		test.Skip("set ADAMIC_TS_PRETTIER")
 	}
-	ExpressionLibraryOracle(
-		test,
-		number,
-		side,
-		units.Unit(test, number),
-		StatementDirectoryHash(test, library),
-		library,
-	)
+	ExpressionLibraryOracle(test, number, units.Unit(test, number), StatementDirectoryHash(test, library), library)
 }
 
 type printerGateProductState struct {

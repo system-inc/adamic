@@ -96,14 +96,11 @@ func statementAgainstGoAndPrettierShard(test *testing.T, shardNumber int) {
 	}
 	backend := filepath.Join(loweredDirectory, "program.mjs")
 	libraryHash := products.LibraryHash
-	var oracleAnswers [2][]byte
-	for side := 0; side < 2; side++ {
-		directory := oracles.StatementLibraryOracle(test, shardNumber, side, shard, libraryHash, library)
-		answers, readError := os.ReadFile(filepath.Join(directory, "answers.txt"))
-		if readError != nil {
-			test.Fatal(readError)
-		}
-		oracleAnswers[side] = answers
+	npmAnswers, readError := os.ReadFile(
+		filepath.Join(oracles.StatementLibraryOracle(test, shardNumber, shard, libraryHash, library), "answers.txt"),
+	)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	test.Logf(
 		"shard-local input preparation: %.3fs; union: %d cases in %d shards",
@@ -155,8 +152,7 @@ func statementAgainstGoAndPrettierShard(test *testing.T, shardNumber int) {
 	if report := statementLeaks(test, binary, release, "--cases", shard.Text, "80"); report != "" {
 		test.Fatal(report)
 	}
-	comparePrinterLibrary(test, "npm Prettier", oracles.Run{Stdout: oracleAnswers[0]}, shard.Specs)
-	comparePrinterLibrary(test, "embedded Prettier", oracles.Run{Stdout: oracleAnswers[1]}, shard.Specs)
+	comparePrinterLibrary(test, "npm Prettier", oracles.Run{Stdout: npmAnswers}, shard.Specs)
 	compare("release", oracles.StatementExecute(test, nil, release, "--cases", shard.Text, "80"))
 	test.Logf("%d statement/program fragments byte-identical", len(shard.Indices))
 }

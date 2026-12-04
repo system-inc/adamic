@@ -1,4 +1,6 @@
-// The actual Prettier fork cohere embeds, independently parsing the original source on V8.
+// Asks the Prettier fork cohere embedded until c075b4a19bd, from its bundles in argv[2], for each case's Source in the
+// JSON file argv[3], and prints one line a case: ok and the text, or error and the message, escaped. Only
+// TestStatementUpstreamDifferences's record mode runs it, to record the fork's answers; the test holds them to Go.
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 const require=createRequire(process.argv[2]+'/standalone.js');
@@ -7,13 +9,11 @@ if(prettier.version!=='3.9.6') throw Error('wrong embedded Prettier version');
 const plugins=[require('./plugins/typescript.js'),require('./plugins/estree.js')];
 const escape=text=>text.replaceAll('\\','\\\\').replaceAll('\n','\\n').replaceAll('\r','\\r').replaceAll('\t','\\t');
 const cases=JSON.parse(readFileSync(process.argv[3],'utf8'));
-for(const [index,item] of cases.entries()) {
- let formatted;
+for(const item of cases) {
  try {
-  formatted=await prettier.format(item.Source+';',{parser:'typescript',plugins,printWidth:process.argv[4]===undefined ? 80 : Number.parseInt(process.argv[4],10),tabWidth:4,singleQuote:true,semi:true});
+  const formatted=await prettier.format(item.Source+';',{parser:'typescript',plugins,printWidth:80,tabWidth:4,singleQuote:true,semi:true});
+  process.stdout.write('ok\t'+escape(formatted)+'\n');
  } catch(error) {
-  throw Error(`case ${index} ${item.Label}: ${error}`);
+  process.stdout.write('error\t'+escape(String(error))+'\n');
  }
- if(formatted!==item.Want) throw Error(`case ${index} ${item.Label}: source ${JSON.stringify(item.Source)}, Go ${JSON.stringify(item.Want)}, embedded Prettier ${JSON.stringify(formatted)}`);
- process.stdout.write('ok\t'+escape(formatted)+'\n');
 }

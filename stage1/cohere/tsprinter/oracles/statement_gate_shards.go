@@ -518,22 +518,18 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 	return directory + "/cases.txt", string(answers), directory + "/cases.json"
 }
 
-func StatementLibraryOracle(
-	test *testing.T,
-	number, side int,
-	shard statementShard,
-	libraryHash, library string,
-) string {
+func StatementLibraryOracle(test *testing.T, number int, shard statementShard, libraryHash, library string) string {
 	test.Helper()
-	return PrinterGateOnce(test, fmt.Sprintf("statement-library-%d-%d", number, side), func() string {
-		return libraryOracle(test, "statements", number, side, shard.Specs, libraryHash, library, statementShards)
+	return PrinterGateOnce(test, fmt.Sprintf("statement-library-%d", number), func() string {
+		return libraryOracle(test, "statements", number, shard.Specs, libraryHash, library, statementShards)
 	})
 }
 
-// libraryOracle is family's case shard number's npm (side 0) or embedded (side 1) Prettier answers: node running the
-// library's script over the shard's cases. The cases name their files by absolute path, hashed out of Key's reach, so
-// the hash reads them as the tree spells them; the npm library is keyed by its bytes (npm bytes sha256), the embedded
-// one by Files, neither by where it is, and NODE_PATH is a location (#t37sw0f). The test binary isn't an input: the
+// libraryOracle is family's case shard number's npm Prettier answers: node running the library's script over the
+// shard's cases. npm Prettier is the outside oracle: cohere formats with Go and no longer holds its Prettier fork
+// (cohere c075b4a19bd), so the fork answers no shard. The cases name their files by absolute path, hashed out of Key's
+// reach, so the hash reads them as the tree spells them; the library is keyed by its bytes (npm bytes sha256), not by
+// where it is, and NODE_PATH is a location (#t37sw0f). The test binary isn't an input: the
 // oracle is node running the script over the cases, and hashing the binary keyed a product apart between Workshop's go
 // test and a runner's prebuilt binary of the same package (landable-10, key check).
 //
@@ -545,30 +541,12 @@ func StatementLibraryOracle(
 func libraryOracle(
 	test *testing.T,
 	family string,
-	number, side int,
+	number int,
 	specs, libraryHash, library string,
 	shards func(*testing.T) string,
 ) string {
 	test.Helper()
-	name, script, files, oracleFlags := "npm", "testdata/expressions.mjs", []string{
-		"stage1/cohere/tsprinter/testdata/expressions.mjs",
-		"stage1/cohere/tsprinter/testdata/prettier-differences.json",
-	}, []string{"npm bytes sha256=" + libraryHash}
-	libraryDirectory := library
-	if side == 1 {
-		name, script = "embedded", "testdata/embedded.mjs"
-		bundles, absolutePathError := filepath.Abs(filepath.Join(Repository, "cohere/internal/format/prettier/bundles"))
-		if absolutePathError != nil {
-			test.Fatal(absolutePathError)
-		}
-		libraryDirectory = bundles
-		files = []string{
-			"stage1/cohere/tsprinter/testdata/embedded.mjs",
-			"cohere/internal/format/prettier/bundles",
-		}
-		oracleFlags = nil
-	}
-	scriptPath, absolutePathError := filepath.Abs(script)
+	scriptPath, absolutePathError := filepath.Abs("testdata/expressions.mjs")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -588,16 +566,19 @@ func libraryOracle(
 		[]byte(strings.ReplaceAll(strings.ReplaceAll(string(data), upstream+"/", "typescript/"), root+"/", "repo/")),
 	)
 	inputs := oracleInputs(buildcache.Inputs{
-		Name:  fmt.Sprintf("tsprinter-%s-%s-oracle-shard-%03d-v1", family, name, number),
-		Files: files,
-		Flags: append(
-			oracleFlags,
-			"cases sha256="+cases,
-			"library="+name,
-			"script="+scriptPath,
+		Name: fmt.Sprintf("tsprinter-%s-npm-oracle-shard-%03d-v1", family, number),
+		Files: []string{
+			"stage1/cohere/tsprinter/testdata/expressions.mjs",
+			"stage1/cohere/tsprinter/testdata/prettier-differences.json",
+		},
+		Flags: []string{
+			"npm bytes sha256=" + libraryHash,
+			"cases sha256=" + cases,
+			"library=npm",
+			"script=" + scriptPath,
 			"width=80",
-			"NODE_OPTIONS="+os.Getenv("NODE_OPTIONS"),
-		),
+			"NODE_OPTIONS=" + os.Getenv("NODE_OPTIONS"),
+		},
 		Toolchain: []string{runtime.GOOS, runtime.GOARCH, buildcache.Tool("node", "--version")},
 	})
 	if directory, found, oracleFoundError := oracleFound(
@@ -628,7 +609,7 @@ func libraryOracle(
 	start, cpu := time.Now(), StatementCpu()
 	directory := buildcache.LeanProductOf(
 		test,
-		buildcache.Handed{Inputs: inputs, Paths: []string{scriptPath, libraryDirectory, held}},
+		buildcache.Handed{Inputs: inputs, Paths: []string{scriptPath, library, held}},
 		libraryOracleBuild,
 	)
 	test.Logf("%s: %.3fs, %.3f CPU s", inputs.Name, time.Since(start).Seconds(), StatementCpu()-cpu)

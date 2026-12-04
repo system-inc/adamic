@@ -35,23 +35,19 @@ func expressionGateShard(test *testing.T, number int) {
 	}
 	var shard oracles.CorpusShard
 	var directory string
-	var oracleAnswers [2][]byte
+	var npmAnswers []byte
 	if number < len(plan.Shards) {
 		shard = units.Unit(test, number)
-		// npm and embedded Prettier never read Adamic's output: a shard's answers are theirs over its cases, so they
-		// are products built ahead (TestProduct_TsPrinterExpressionsNpm_ and _Embedded_), as statements' are, and the
-		// shard compares their bytes as it compared the live runs. The two live passes were at least 55% of this
-		// family's ~1,292 CPU seconds a run (test audit).
+		// npm Prettier never reads Adamic's output: a shard's answers are its own over the shard's cases, so they are a
+		// product built ahead (TestProduct_TsPrinterExpressionsNpm_), as statements' are, and the shard compares their
+		// bytes as it compared the live run.
+		var readError error
 		libraryHash := oracles.StatementDirectoryHash(test, library)
-		for side := 0; side < 2; side++ {
-			answers, readError := os.ReadFile(filepath.Join(
-				oracles.ExpressionLibraryOracle(test, number, side, shard, libraryHash, library),
-				"answers.txt",
-			))
-			if readError != nil {
-				test.Fatal(readError)
-			}
-			oracleAnswers[side] = answers
+		npmAnswers, readError = os.ReadFile(
+			filepath.Join(oracles.ExpressionLibraryOracle(test, number, shard, libraryHash, library), "answers.txt"),
+		)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 	} else {
 		directory = units.Gaps(test)
@@ -106,8 +102,7 @@ func expressionGateShard(test *testing.T, number int) {
 			test.Fatalf("no leak check for %s", runtime.GOOS)
 		}
 		check("native release", runCommand(nil, products.release, "--cases", shard.Text, "80"))
-		comparePrinterLibrary(test, "Prettier", oracles.Run{Stdout: oracleAnswers[0]}, shard.Specs)
-		comparePrinterLibrary(test, "embedded Prettier", oracles.Run{Stdout: oracleAnswers[1]}, shard.Specs)
+		comparePrinterLibrary(test, "Prettier", oracles.Run{Stdout: npmAnswers}, shard.Specs)
 		return
 	}
 	for _, side := range []struct {

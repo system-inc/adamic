@@ -355,7 +355,7 @@ The Number constructor gap is closed. Its program moved to
 Node, native and the JavaScript backend. Protocol fields and CLI widths use Number again.
 The independent Go document protocol now encodes widths in hexadecimal: Number parses them
 as intended, while parseFloat would silently produce zero. Ten explicit Number-call inputs
-join the strict Go, embedded Prettier and npm Prettier expression corpus.
+join the strict Go and npm Prettier expression corpus.
 
 The class/interface gap moved from a native missing-field panic to a compile-time NotYet:
 `gap.ts:6:28: stage 0 can't lower a class method through a view that erases its prototype origin yet`.
