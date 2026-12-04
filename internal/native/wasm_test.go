@@ -61,10 +61,10 @@ func wasiCompiler() string {
 	return native_runtime.CompilerName(native_runtime.Options{Target: "wasm32-wasi"})
 }
 
-// runWASIUnit runs unit's share of the `WASI` fixtures, opted in by ADAMIC_TEST_WASI=1. Opted in, anything it needs
+// runWasiUnit runs unit's share of the `WASI` fixtures, opted in by ADAMIC_TEST_WASI=1. Opted in, anything it needs
 // that's missing (WASI_SYSROOT, the `WASI` SDK's clang beside it, node, go, a probe that links, Node 24 with node:wasi)
 // fails the unit, never skips it, so a run that asked for `WASI` can't pass on none (#p3rd3vn).
-func runWASIUnit(test *testing.T, unit int) {
+func runWasiUnit(test *testing.T, unit int) {
 	test.Helper()
 	sysroot := wasitest.Require(test, "ADAMIC_TEST_WASI")
 	for _, tool := range []string{wasiCompiler(), "node", "go"} {
@@ -165,7 +165,7 @@ func runWASIUnit(test *testing.T, unit int) {
 		if !shard.owns(index) {
 			continue
 		}
-		// Not parallel: each subtest counts into passed, which runWASIUnit logs once every subtest has run.
+		// Not parallel: each subtest counts into passed, which runWasiUnit logs once every subtest has run.
 		test.Run(fixture, func(test *testing.T) {
 			scratch := test.TempDir()
 			source := filepath.Join(scratch, "main.c")
@@ -466,182 +466,182 @@ func TestProduct_StrictWasiRuntime(test *testing.T) {
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit00(test *testing.T) {
-	runWASIUnit(test, 0)
+	runWasiUnit(test, 0)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit01(test *testing.T) {
-	runWASIUnit(test, 1)
+	runWasiUnit(test, 1)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit02(test *testing.T) {
-	runWASIUnit(test, 2)
+	runWasiUnit(test, 2)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit03(test *testing.T) {
-	runWASIUnit(test, 3)
+	runWasiUnit(test, 3)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit04(test *testing.T) {
-	runWASIUnit(test, 4)
+	runWasiUnit(test, 4)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit05(test *testing.T) {
-	runWASIUnit(test, 5)
+	runWasiUnit(test, 5)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit06(test *testing.T) {
-	runWASIUnit(test, 6)
+	runWasiUnit(test, 6)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit07(test *testing.T) {
-	runWASIUnit(test, 7)
+	runWasiUnit(test, 7)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit08(test *testing.T) {
-	runWASIUnit(test, 8)
+	runWasiUnit(test, 8)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit09(test *testing.T) {
-	runWASIUnit(test, 9)
+	runWasiUnit(test, 9)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit10(test *testing.T) {
-	runWASIUnit(test, 10)
+	runWasiUnit(test, 10)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit11(test *testing.T) {
-	runWASIUnit(test, 11)
+	runWasiUnit(test, 11)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit12(test *testing.T) {
-	runWASIUnit(test, 12)
+	runWasiUnit(test, 12)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit13(test *testing.T) {
-	runWASIUnit(test, 13)
+	runWasiUnit(test, 13)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit14(test *testing.T) {
-	runWASIUnit(test, 14)
+	runWasiUnit(test, 14)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit15(test *testing.T) {
-	runWASIUnit(test, 15)
+	runWasiUnit(test, 15)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit16(test *testing.T) {
-	runWASIUnit(test, 16)
+	runWasiUnit(test, 16)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit17(test *testing.T) {
-	runWASIUnit(test, 17)
+	runWasiUnit(test, 17)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit18(test *testing.T) {
-	runWASIUnit(test, 18)
+	runWasiUnit(test, 18)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit19(test *testing.T) {
-	runWASIUnit(test, 19)
+	runWasiUnit(test, 19)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit20(test *testing.T) {
-	runWASIUnit(test, 20)
+	runWasiUnit(test, 20)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit21(test *testing.T) {
-	runWASIUnit(test, 21)
+	runWasiUnit(test, 21)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit22(test *testing.T) {
-	runWASIUnit(test, 22)
+	runWasiUnit(test, 22)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit23(test *testing.T) {
-	runWASIUnit(test, 23)
+	runWasiUnit(test, 23)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit24(test *testing.T) {
-	runWASIUnit(test, 24)
+	runWasiUnit(test, 24)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit25(test *testing.T) {
-	runWASIUnit(test, 25)
+	runWasiUnit(test, 25)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit26(test *testing.T) {
-	runWASIUnit(test, 26)
+	runWasiUnit(test, 26)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit27(test *testing.T) {
-	runWASIUnit(test, 27)
+	runWasiUnit(test, 27)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit28(test *testing.T) {
-	runWASIUnit(test, 28)
+	runWasiUnit(test, 28)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit29(test *testing.T) {
-	runWASIUnit(test, 29)
+	runWasiUnit(test, 29)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit30(test *testing.T) {
-	runWASIUnit(test, 30)
+	runWasiUnit(test, 30)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit31(test *testing.T) {
-	runWASIUnit(test, 31)
+	runWasiUnit(test, 31)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit32(test *testing.T) {
-	runWASIUnit(test, 32)
+	runWasiUnit(test, 32)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit33(test *testing.T) {
-	runWASIUnit(test, 33)
+	runWasiUnit(test, 33)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit34(test *testing.T) {
-	runWASIUnit(test, 34)
+	runWasiUnit(test, 34)
 }
 
 // Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWasiUnit35(test *testing.T) {
-	runWASIUnit(test, 35)
+	runWasiUnit(test, 35)
 }
 
 // Every `WASI` build in this file runs wasiCompiler: none names "clang", which toolchain resolves to the box's own

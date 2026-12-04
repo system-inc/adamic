@@ -68,8 +68,8 @@ func TestSplitUnitCoverage(test *testing.T) {
 		file, prefix, helper, target string
 		units                        int
 	}{
-		{"decode_ascii_test.go", "TestDecodeAsciiUnit", "runDecodeASCIIUnit", "native", 45},
-		{"decode_ascii_test.go", "TestDecodeAsciiwasiUnit", "runDecodeASCIIUnit", "wasi", 45},
+		{"decode_ascii_test.go", "TestDecodeAsciiUnit", "runDecodeAsciiUnit", "native", 45},
+		{"decode_ascii_test.go", "TestDecodeAsciiWasiUnit", "runDecodeAsciiUnit", "wasi", 45},
 		{"normalize_test.go", "TestNormalizeMatchesNodePoints", "runNormalizeUnit", "", 17},
 	} {
 		file, parseFileError := parser.ParseFile(token.NewFileSet(), plan.file, nil, 0)
@@ -291,7 +291,7 @@ func TestRetainedTopLevelCoverage(test *testing.T) {
 	}{
 		{"regexp_test.go", "TestRegExpBytecodeRandomNodeShard", "runRegExpBytecodeRandomNodeShard", 40},
 		{"record_test.go", "TestRecordMutantsUnit", "runRecordMutantUnit", 6},
-		{"wasm_test.go", "TestWasiUnit", "runWASIUnit", 36},
+		{"wasm_test.go", "TestWasiUnit", "runWasiUnit", 36},
 	} {
 		file, parseFileError := parser.ParseFile(token.NewFileSet(), plan.file, nil, 0)
 		if parseFileError != nil {

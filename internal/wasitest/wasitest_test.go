@@ -62,7 +62,7 @@ func TestRequireSkipsATestNotOptedIn(test *testing.T) {
 }
 
 // The ruling's pin: an opted-in test with no sysroot fails, naming what's missing, and doesn't skip. Mutant: require
-// skipping when opted in without a sysroot, as runWASIUnit's "WASI toolchain missing" skip did.
+// skipping when opted in without a sysroot, as runWasiUnit's "WASI toolchain missing" skip did.
 func TestRequireFailsAnOptedInTestWithNoSysroot(test *testing.T) {
 	test.Parallel()
 	recorder := &recordingTb{}
