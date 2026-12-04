@@ -371,7 +371,8 @@ func TestVolumeTypeSymbolCommandDeadline(test *testing.T) {
 	if runError == nil {
 		test.Fatal("deadline child escaped cancellation")
 	}
-	// The child sleeps 30 s and then exits 0, so ending by `SIGKILL` is the deadline's Cancel at work, and nothing else.
+	// The child sleeps 30 s and then exits 0, so ending by `SIGKILL` is the deadline's Cancel at work, and nothing
+	// else.
 	if command.ProcessState == nil {
 		test.Fatalf("deadline child never started: %v", runError)
 	}
