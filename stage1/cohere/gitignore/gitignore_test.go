@@ -295,6 +295,16 @@ var mutants = []mutant{
 
 		seenByGit: true,
 	},
+	// A tracked path answered by the rules alone, as before the index was read: a file `git add -f` tracked
+	// under a pattern reads ignored, and a directory a rule excludes is pruned though it holds tracked files.
+	{
+		name: "the tracked check dropped",
+		file: "matcher.ts",
+		from: "if(this.#index !== undefined && this.#index.tracks(relativePath)) {",
+		to:   "if(this.#index !== undefined && this.#index.tracks(relativePath) && false) {",
+
+		seenByGit: true,
+	},
 	// Version 4's paths rebuilt without the prefix each shares with the one before: a path is only its
 	// suffix, the length its flags give no longer matches, and the index is refused as one git never wrote.
 	{

@@ -25,6 +25,13 @@
  *     and any other byte. A file's byte order mark and each line's carriage return are not part of a
  *     pattern.
  *
+ * A path git tracks is never ignored (gitignore(5): "Files already tracked by Git are not affected"), so
+ * newMatcher reads the repository's index too (tracked_index.ts), and ignored answers false for a tracked
+ * path and for a directory holding one, as git check-ignore does. An index the port cannot read
+ * faithfully (none yet, a split index, a sparse one, or one that is not what git writes) is not guessed
+ * at: the matcher decides by the ignore files alone, as before it read the index, and indexFallback says
+ * why.
+ *
  * What git would read differently from its documentation is refused by name rather than followed: a
  * `.gitignore` that is a symbolic link (git does not follow one inside a working tree), one larger than
  * 100 MiB (git skips it with a warning), and a line holding a NUL byte. Each is an error naming the file,

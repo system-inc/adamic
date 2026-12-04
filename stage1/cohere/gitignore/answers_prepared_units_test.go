@@ -32,10 +32,10 @@ import (
 // ADAMIC_TEST_SHARD=i/n runs shard numbers congruent to i modulo n; unset runs all.
 // Sixteen comparison buckets leave headroom as the live repository grows. Real-tree
 // queries use repository-relative paths and directory mode, never walk positions.
-// The remaining fourteen units are the fixed port mutants, each checked on its part of
+// The remaining fifteen units are the fixed port mutants, each checked on its part of
 // the live corpus (portMutantCases), preserving their native and Node witnesses and
 // Git comparisons.
-const testThePortAnswersAsGoCohereAndGitDoShards = 30
+const testThePortAnswersAsGoCohereAndGitDoShards = 31
 const portComparisonShards = 16
 
 // portLargestTree is the oracle's name for the tree holding an ignore file of exactly 100 MiB, asked about
@@ -918,6 +918,11 @@ func TestThePortAnswersAsGoCohereAndGitDo_029(test *testing.T) {
 	runPortAnswerShard(test, 29)
 }
 
+func TestThePortAnswersAsGoCohereAndGitDo_030(test *testing.T) {
+	test.Parallel()
+	runPortAnswerShard(test, 30)
+}
+
 // The mutant parts split a corpus with the 100 MiB ignore file's tree and one without it, every case in exactly
 // one part, as the union test holds the live corpus's.
 func TestPortMutantPartsSplitTheCorpus(test *testing.T) {
@@ -1021,17 +1026,72 @@ func portNode(test *testing.T, path string, arguments ...string) run {
 	)
 }
 
+// portGitCheckIgnore is git check-ignore's verbose answer for each of a tree's queries, in order. A tree whose git is
+// "run" is asked with its index, as cohere reads it, so a tracked path, or a directory holding one, has no rule. git
+// reads each path asked that way as a pathspec, where `star*` would match a tracked `star*/deeper/x`, and refuses
+// --literal-pathspecs, which would fix that; so a path holding one of `*?[\`, or opening with the `:` of pathspec
+// magic, is asked with --no-index instead, and given no rule when the index tracks it, or a path below it, as spelled,
+// which is how cohere's own recordings ask (testdata/recorded/README.md at ffafaaf2). A tree whose git is "no-index"
+// holds an index cohere falls back from, and every path is asked with --no-index.
 func portGitCheckIgnore(test *testing.T, tree tree) []string {
+	test.Helper()
+	var literal, globbed []string
+	for _, query := range tree.Queries {
+		if portGitAsksWithIndex(tree, query.Path) {
+			literal = append(literal, query.Path)
+		} else {
+			globbed = append(globbed, query.Path)
+		}
+	}
+	withIndex := portGitAsk(test, tree, literal, false)
+	withoutIndex := portGitAsk(test, tree, globbed, true)
+	trackedPaths := map[string]bool{}
+	if len(globbed) > 0 && tree.Git == "run" {
+		for _, path := range portGitTracked(test, tree) {
+			trackedPaths[path] = true
+			for directory := path; strings.Contains(directory, "/"); {
+				directory = directory[:strings.LastIndex(directory, "/")]
+				trackedPaths[directory] = true
+			}
+		}
+	}
+	var answers []string
+	for _, query := range tree.Queries {
+		if portGitAsksWithIndex(tree, query.Path) {
+			if len(withIndex) == 0 {
+				test.Fatalf("%s: git answered fewer paths than it was asked", tree.Name)
+			}
+			answers, withIndex = append(answers, withIndex[0]), withIndex[1:]
+			continue
+		}
+		if len(withoutIndex) == 0 {
+			test.Fatalf("%s: git answered fewer paths than it was asked", tree.Name)
+		}
+		answer := withoutIndex[0]
+		withoutIndex = withoutIndex[1:]
+		if trackedPaths[query.Path] {
+			answer = "0 ::\t" + query.Path
+		}
+		answers = append(answers, answer)
+	}
+	return answers
+}
+
+// portGitAsksWithIndex says whether path is asked of git with the tree's index: in a tree whose git is "run", one
+// git reads as it is spelled.
+func portGitAsksWithIndex(tree tree, path string) bool {
+	return tree.Git == "run" && !strings.ContainsAny(path, `*?[\`) && !strings.HasPrefix(path, ":")
+}
+
+// portGitEnvironment is the repository git check-ignore and ls-files are run in for a tree, and the arguments and
+// environment that run them: the tree's own, or, for a Loom runner's source, an empty one with the tree as its work
+// tree.
+func portGitEnvironment(test *testing.T, tree tree) ([]string, []string) {
 	test.Helper()
 	scratch := test.TempDir()
 	emptyExclude := filepath.Join(scratch, "empty-excludes")
 	if writeError := os.WriteFile(emptyExclude, nil, 0o644); writeError != nil {
 		test.Fatal(writeError)
-	}
-	var input bytes.Buffer
-	for _, query := range tree.Queries {
-		input.WriteString(query.Path)
-		input.WriteByte(0)
 	}
 	// GitEnvironment keeps git's configuration out of reach; these add the scratch home and no optional locks.
 	environment := []string{"HOME=" + scratch, "XDG_CONFIG_HOME=" + scratch, "GIT_OPTIONAL_LOCKS=0"}
@@ -1054,10 +1114,40 @@ func portGitCheckIgnore(test *testing.T, tree tree) []string {
 			arguments...,
 		)
 	}
-	command := toolchain.GitCommandIn(
-		tree.Disk,
-		append(arguments, "check-ignore", "--no-index", "--verbose", "--non-matching", "-z", "--stdin")...,
-	)
+	return arguments, environment
+}
+
+// portGitTracked is every path the tree's index tracks, as git ls-files lists it, each stage of a conflict once
+// each.
+func portGitTracked(test *testing.T, tree tree) []string {
+	test.Helper()
+	arguments, environment := portGitEnvironment(test, tree)
+	command := toolchain.GitCommandIn(tree.Disk, append(arguments, "ls-files", "-z")...)
+	command.Env = append(command.Env, environment...)
+	output, standardError, captureError := childguard.Capture(test.Context(), command)
+	if captureError != nil {
+		test.Fatalf("git ls-files in %s: %v\n%s", tree.Disk, captureError, standardError)
+	}
+	return strings.Split(strings.TrimSuffix(string(output), "\x00"), "\x00")
+}
+
+// portGitAsk is git check-ignore's verbose answer for each of paths, in the tree, with its index or without.
+func portGitAsk(test *testing.T, tree tree, paths []string, withoutIndex bool) []string {
+	test.Helper()
+	if len(paths) == 0 {
+		return nil
+	}
+	var input bytes.Buffer
+	for _, path := range paths {
+		input.WriteString(path)
+		input.WriteByte(0)
+	}
+	arguments, environment := portGitEnvironment(test, tree)
+	arguments = append(arguments, "check-ignore")
+	if withoutIndex {
+		arguments = append(arguments, "--no-index")
+	}
+	command := toolchain.GitCommandIn(tree.Disk, append(arguments, "--verbose", "--non-matching", "-z", "--stdin")...)
 	command.Env = append(command.Env, environment...)
 	command.Stdin = &input
 	// Read through child_guard.Capture for portExecute's reason: a WaitDelay could cut git's answers short under load.

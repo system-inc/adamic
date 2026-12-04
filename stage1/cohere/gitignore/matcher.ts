@@ -97,7 +97,9 @@ export class Matcher {
     }
 
     // gitignore.go: (*Matcher).Excluded. It reports whether this directory, or one above it, is excluded,
-    // and by which rule. A walk that entered one anyway gets the same answer for everything inside.
+    // and by which rule. A walk that entered one anyway gets the same answer for everything inside that the
+    // index does not track: ignored answers false for a tracked path, and for a directory holding one,
+    // whatever excluded the directory above.
     excluded(): VerdictType {
         if(this.#excludedBy === undefined) {
             return [false, zeroSource()];
@@ -174,6 +176,11 @@ export class Matcher {
      * directory given relative to the root, is excluded, and the rule that decided. A rule that
      * re-included the path is reported with false.
      *
+     * A path the index tracks, or a directory holding one, is not ignored and no rule decided it, which is
+     * git check-ignore's answer for it (`::` in its verbose form). A walk that prunes what ignored excludes
+     * therefore enters such a directory even when a rule excludes it, and asks about each entry there: the
+     * tracked ones read not ignored, and the rest read ignored by the rule that excluded the directory.
+     *
      * isDirectory says whether the path is a directory, which is what a pattern with a trailing `/` asks;
      * a symbolic link to a directory is not one, as git does not follow it. Asking about a path outside
      * this directory is a programming error and panics, because the answer would silently leave out the
@@ -189,6 +196,9 @@ export class Matcher {
             panic(
                 `gitignore: asked about ${relativePath} through the matcher for ${displayDirectory(this.#directory)}; Enter its directory first`,
             );
+        }
+        if(this.#index !== undefined && this.#index.tracks(relativePath)) {
+            return [false, zeroSource()];
         }
         if(this.#excludedBy !== undefined) {
             return [true, this.#excludedBy.source];
