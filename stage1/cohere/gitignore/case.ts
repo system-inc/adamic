@@ -5,7 +5,8 @@
  *
  * A cases file is lines of fields separated by tabs, the first field naming the record:
  *
- * 	tree     <name> <root>             a working tree, which the records after it fill in
+ * 	tree     <name> <root> <disk>      a working tree, which the records after it fill in, and where it
+ * 	                                   is on the disk, which its git directory is read from
  * 	entry    <path> File <contents>    one of its entries: a file and what it holds,
  * 	entry    <path> SymbolicLink <target>
  * 	entry    <path> Directory          or a directory, or something else (Other)
@@ -26,10 +27,12 @@ export interface QueryInterface {
     readonly isDirectory: boolean;
 }
 
-// A working tree: its name for the output, the root error messages show, its entries, and its queries.
+// A working tree: its name for the output, the root error messages show, where it is on the disk, its
+// entries, and its queries.
 export interface TreeCaseInterface {
     readonly name: string;
     readonly root: string;
+    readonly disk: string;
     readonly entries: ReadonlyMap<string, EntryType>;
     readonly queries: readonly QueryInterface[];
 }
@@ -152,6 +155,7 @@ export function parseCases(text: string): CasesInterface {
                 trees.push({
                     name: fieldAt(fields, 1, lineNumber),
                     root: fieldAt(fields, 2, lineNumber),
+                    disk: fieldAt(fields, 3, lineNumber),
                     entries,
                     queries,
                 });

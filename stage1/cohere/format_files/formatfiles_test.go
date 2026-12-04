@@ -32,6 +32,7 @@ var gitignoreFiles = []string{
 	"source.ts",
 	"rule.ts",
 	"gitignore.ts",
+	"tracked_index.ts",
 	"matcher.ts",
 	"patterns.ts",
 }

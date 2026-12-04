@@ -38,6 +38,7 @@ var portFiles = []string{
 	"source.ts",
 	"rule.ts",
 	"gitignore.ts",
+	"tracked_index.ts",
 	"matcher.ts",
 	"patterns.ts",
 	"case.ts",
@@ -276,6 +277,17 @@ var mutants = []mutant{
 
 		needsLargest: true,
 	},
+	// A worktree's git directory taken for the common directory, as though it had no `commondir`: the
+	// exclude file its main checkout shares is looked for in the worktree's own git directory, where it
+	// isn't, so what it excludes reads not ignored.
+	{
+		name: "a worktree's commondir ignored",
+		file: "tracked_index.ts",
+		from: "const pointer = readTextFile(join(gitDirectory, 'commondir'));",
+		to:   "const pointer = readTextFile(join(gitDirectory, 'no-commondir'));",
+
+		seenByGit: true,
+	},
 }
 
 // largest says whether to ask about an ignore file of exactly 100 MiB, which makes every cases file
@@ -314,7 +326,7 @@ func casesFile(test *testing.T, directory string, asked cases) string {
 		return "0"
 	}
 	for _, tree := range asked.Trees {
-		record("tree", tree.Name, tree.Root)
+		record("tree", tree.Name, tree.Root, tree.Disk)
 		for _, entry := range tree.Entries {
 			switch entry.Kind {
 			case "File":

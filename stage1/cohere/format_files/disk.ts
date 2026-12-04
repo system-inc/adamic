@@ -103,7 +103,7 @@ export class DiskTree {
 
     constructor(root: string) {
         this.#root = root;
-        this.tree = { root, entries: this.#entries };
+        this.tree = { root, disk: root, entries: this.#entries };
     }
 
     // load reads what a path, relative to the root, is on disk into the tree, if it is anything.

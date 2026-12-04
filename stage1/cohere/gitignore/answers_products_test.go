@@ -51,6 +51,10 @@ func TestProduct_GitignoreMutant_010(test *testing.T) {
 	test.Parallel()
 	portProducts(test, &mutants[10])
 }
+func TestProduct_GitignoreMutant_011(test *testing.T) {
+	test.Parallel()
+	portProducts(test, &mutants[11])
+}
 
 // The build phase and isolated units share these exact recipes and keys.
 var portProductStates sync.Map

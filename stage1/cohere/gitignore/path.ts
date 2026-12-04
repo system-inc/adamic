@@ -1,6 +1,6 @@
-// The three functions of Go's path package the gitignore Go calls: Clean, Base and Dir, for slash
-// separated paths. They are written here from the package's documentation, since 0.1's library has no
-// path module.
+// The functions of Go's path package the gitignore Go calls: Clean, Base, Dir and Join, for slash
+// separated paths, which are what path/filepath's are on the Linux and macOS the port runs on. They are
+// written here from the package's documentation, since 0.1's library has no path module.
 
 /*
  * isClean is whether clean would give the path back unchanged: not empty; no empty element (`//`) and
@@ -98,6 +98,18 @@ export function base(path: string): string {
     }
     const trimmed = path.slice(0, end);
     return trimmed.slice(trimmed.lastIndexOf('/') + 1);
+}
+
+// join is path.Join of two elements: the two with a slash between, cleaned, an empty element left out,
+// and "" when both are empty.
+export function join(left: string, right: string): string {
+    if(left === '') {
+        return right === '' ? '' : clean(right);
+    }
+    if(right === '') {
+        return clean(left);
+    }
+    return clean(`${left}/${right}`);
 }
 
 // dir is path.Dir: everything before the last element, cleaned. It is "." when there is no slash. Go

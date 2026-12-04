@@ -16,16 +16,18 @@ import {
     lstat,
     nestedRepositoryText,
     parseRules,
+    readExcludeFile,
     readIgnoreFile,
     readTreeFile,
     type ResultType,
     stat,
     type WorkingTreeInterface,
 } from './gitignore.ts';
-import { base, dir } from './path.ts';
+import { base, dir, join } from './path.ts';
 import type { Rule } from './rule.ts';
 import { type VerdictType, zeroSource } from './source.ts';
 import { cutPrefix } from './strings.ts';
+import { excludeFileOf } from './tracked_index.ts';
 
 /*
  * gitignore.go: Matcher. It is one directory's view of a repository's ignore rules: those of every
@@ -198,8 +200,8 @@ export class Matcher {
     }
 }
 
-// gitignore.go: New. It reads a repository's root `.gitignore` and, when `.git` is a directory, its
-// info/exclude.
+// gitignore.go: New. It reads a repository's root `.gitignore` and, when it holds a `.git` of either
+// kind, its info/exclude: a worktree's is the one it shares with its main checkout (excludeFileOf).
 export function newMatcher(tree: WorkingTreeInterface): ResultType<Matcher> {
     const files: (readonly Rule[])[] = [];
     const rules = readTreeFile(tree, '');
@@ -208,19 +210,24 @@ export function newMatcher(tree: WorkingTreeInterface): ResultType<Matcher> {
     }
     files.push(rules.value);
 
-    let exclude: readonly Rule[] = [];
     const git = stat(tree, '.git');
-    if(git !== undefined && git.kind === 'Directory') {
-        // info/exclude lives outside the tree, so a symbolic link to it is followed, as git follows it.
-        const contents = readIgnoreFile(tree, ExcludeFile, true);
-        if(contents.kind === 'Error') {
-            return contents;
-        }
-        const parsed = parseRules(contents.value ?? '', ExcludeFile, '');
-        if(parsed.kind === 'Error') {
-            return parsed;
-        }
-        exclude = parsed.value;
+    if(git === undefined) {
+        return { kind: 'Ok', value: new Matcher(tree, '', files, [], undefined) };
     }
-    return { kind: 'Ok', value: new Matcher(tree, '', files, exclude, undefined) };
+    const marker = join(tree.disk, '.git');
+    const [excludePath, excludeName] = excludeFileOf(marker, git.kind === 'Directory');
+    if(excludePath === '') {
+        return { kind: 'Ok', value: new Matcher(tree, '', files, [], undefined) };
+    }
+    // info/exclude lives outside the tree, so a symbolic link to it is followed, as git follows it. A `.git`
+    // directory's is read from the tree, where it is one of the entries; a `.git` file's from the disk.
+    const contents = git.kind === 'Directory' ? readIgnoreFile(tree, ExcludeFile, true) : readExcludeFile(excludePath);
+    if(contents.kind === 'Error') {
+        return contents;
+    }
+    const parsed = parseRules(contents.value ?? '', excludeName, '');
+    if(parsed.kind === 'Error') {
+        return parsed;
+    }
+    return { kind: 'Ok', value: new Matcher(tree, '', files, parsed.value, undefined) };
 }

@@ -32,10 +32,10 @@ import (
 // ADAMIC_TEST_SHARD=i/n runs shard numbers congruent to i modulo n; unset runs all.
 // Sixteen comparison buckets leave headroom as the live repository grows. Real-tree
 // queries use repository-relative paths and directory mode, never walk positions.
-// The remaining eleven units are the fixed port mutants, each checked on its part of
+// The remaining twelve units are the fixed port mutants, each checked on its part of
 // the live corpus (portMutantCases), preserving their native and Node witnesses and
 // Git comparisons.
-const testThePortAnswersAsGoCohereAndGitDoShards = 27
+const testThePortAnswersAsGoCohereAndGitDoShards = 28
 const portComparisonShards = 16
 
 // portLargestTree is the oracle's name for the tree holding an ignore file of exactly 100 MiB, asked about
@@ -901,6 +901,11 @@ func TestThePortAnswersAsGoCohereAndGitDo_025(test *testing.T) {
 func TestThePortAnswersAsGoCohereAndGitDo_026(test *testing.T) {
 	test.Parallel()
 	runPortAnswerShard(test, 26)
+}
+
+func TestThePortAnswersAsGoCohereAndGitDo_027(test *testing.T) {
+	test.Parallel()
+	runPortAnswerShard(test, 27)
 }
 
 // The mutant parts split a corpus with the 100 MiB ignore file's tree and one without it, every case in exactly

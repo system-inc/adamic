@@ -9,7 +9,7 @@
  */
 
 import { panic, programArguments, readTextFile } from 'adamic';
-import { parseCases } from './case.ts';
+import { parseCases, type TreeCaseInterface } from './case.ts';
 import type { ResultType } from './gitignore.ts';
 import { compileGlob } from './glob.ts';
 import { type Matcher, newMatcher } from './matcher.ts';
@@ -21,6 +21,12 @@ import type { VerdictType } from './source.ts';
 function verdictLine(verdict: VerdictType): string {
     const [ignored, source] = verdict;
     return `${ignored ? '1' : '0'} ${source.isZero() ? '::' : source.toString()}`;
+}
+
+// shown is a message as the test's Go side shows Go cohere's, with the tree's place on the disk written as
+// the root the case gives it, wherever the message names it.
+function shown(message: string, tree: TreeCaseInterface): string {
+    return message.split(tree.disk).join(tree.root);
 }
 
 // scopeFor is the matcher for directory, as a walk has it: entered from the nearest directory above it
@@ -48,15 +54,17 @@ const asked = parseCases(read.text);
 
 for(const tree of asked.trees) {
     console.log(`tree ${tree.name}`);
-    const created = newMatcher({ root: tree.root, entries: tree.entries });
+    const created = newMatcher({ root: tree.root, disk: tree.disk, entries: tree.entries });
     if(created.kind === 'Error') {
-        console.log(`error ${created.error.message}`);
+        console.log(`error ${shown(created.error.message, tree)}`);
         continue;
     }
     for(const query of tree.queries) {
         const answer = created.value.ignoredPath(query.path, query.isDirectory);
         if(answer.kind === 'Error') {
-            console.log(`error ${answer.error.message}${answer.error.nestedRepository ? ' (nested repository)' : ''}`);
+            console.log(
+                `error ${shown(answer.error.message, tree)}${answer.error.nestedRepository ? ' (nested repository)' : ''}`,
+            );
             continue;
         }
         console.log(`${verdictLine(answer.value)}\t${query.path}`);
@@ -71,7 +79,9 @@ for(const tree of asked.trees) {
         const directory = parent === '.' ? '' : parent;
         const scope = scopeFor(scopes, directory);
         if(scope.kind === 'Error') {
-            console.log(`error ${scope.error.message}${scope.error.nestedRepository ? ' (nested repository)' : ''}`);
+            console.log(
+                `error ${shown(scope.error.message, tree)}${scope.error.nestedRepository ? ' (nested repository)' : ''}`,
+            );
             continue;
         }
         scopes.set(directory, scope.value);

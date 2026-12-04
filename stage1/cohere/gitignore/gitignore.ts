@@ -6,7 +6,9 @@
  * git.
  *
  * It reads what gitignore(5) names for a working tree: every `.gitignore` from the repository root down,
- * each scoped to its own directory, and `.git/info/exclude` when `.git` is a directory. The user's global
+ * each scoped to its own directory, and the repository's info/exclude: `.git/info/exclude` when `.git` is
+ * a directory, and a worktree's, the one in the common directory it shares with its main checkout, when
+ * `.git` is a file naming its git directory (tracked_index.ts). The user's global
  * core.excludesFile is not read: it is configuration on one machine, not the repository's, so a check that
  * read it would pass on one machine and fail on another. Matching is case sensitive, as git's is unless
  * core.ignorecase is set, which is likewise a property of a clone rather than of the repository.
@@ -33,10 +35,12 @@
  *
  * Where the port differs from the Go, and why:
  *
- *   - 0.1 has no input (documentation/0.1.md, decision 7), so the Go's reads through os are reads of a
- *     WorkingTreeInterface, which holds the entries the matcher looks at: ignore files, `.git` entries
- *     and symbolic links, keyed by their slash-separated path below the root. When Adamic can read
- *     files, a working tree read from disk takes its place and nothing else changes.
+ *   - The Go's reads through os of what is in the working tree are reads of a WorkingTreeInterface,
+ *     which holds the entries the matcher looks at: ignore files, `.git` entries and symbolic links,
+ *     keyed by their slash-separated path below the root. The test describes each tree in its cases,
+ *     and the format walk reads one from disk (format_files/disk.ts). What lies in the git directory, a
+ *     `.git` file's target and the exclude file a worktree shares, is outside the tree, and is read from
+ *     the disk where the tree is (the WorkingTree's disk) with 'adamic''s file functions.
  *   - 0.1 has no exceptions, so the Go's (value, error) is a ResultType. Its other two results are
  *     tuples: (bool, Source) is a VerdictType, and strings.CutPrefix's (after, found) is [after, found].
  *   - The Go's one file is several here, one to a class: source.ts, rule.ts, matcher.ts and
@@ -46,7 +50,7 @@
  *     builds a new one, as the Go writes only its copy.
  */
 
-import { panic, utf8Length } from 'adamic';
+import { fileStatus, panic, readTextFile, utf8Length } from 'adamic';
 import { compileGlob } from './glob.ts';
 import { clean, dir } from './path.ts';
 import { Rule } from './rule.ts';
@@ -92,10 +96,13 @@ export type EntryType =
     | { readonly kind: 'Other' };
 
 // The working tree the matcher reads, in place of the Go's file system: root is the repository root as
-// the Go's filepath.Abs would give it, which only error messages show, and entries holds what is there,
-// keyed by slash-separated paths relative to the root.
+// the Go's filepath.Abs would give it, which messages about the tree show, and entries holds what is
+// there, keyed by slash-separated paths relative to the root. disk is where the tree is on the disk,
+// absolute, which the git directory is read from: the format walk's root is both, and a test's tree shows
+// a root of its own in messages while the git directory it reads is the one on the disk.
 export interface WorkingTreeInterface {
     readonly root: string;
+    readonly disk: string;
     readonly entries: ReadonlyMap<string, EntryType>;
 }
 
@@ -344,6 +351,34 @@ export function readIgnoreFile(
         );
     }
     return { kind: 'Ok', value: info.contents };
+}
+
+// gitignore.go: readIgnoreFile with follow set, for an exclude file outside the tree, read from the disk
+// at its absolute path: a worktree's, in the common directory. Its contents, or undefined when nothing is
+// there to read, a symbolic link to nothing included, as git follows a link to an exclude file. fileStatus
+// follows a link as os.Stat does, and says a path it can't find is no such file; any other failure is the
+// Go's `reading` error, in 'adamic''s words rather than os's.
+export function readExcludeFile(filePath: string): ResultType<string | undefined> {
+    const status = fileStatus(filePath);
+    if(status.kind === 'Error') {
+        if(status.message.endsWith(': no such file')) {
+            return { kind: 'Ok', value: undefined };
+        }
+        return failure(`gitignore: reading ${filePath}: ${status.message}`);
+    }
+    if(status.type !== 'file') {
+        return failure(`gitignore: ${filePath} is not a regular file, so it cannot be read as an ignore file`);
+    }
+    if(status.size > maximumFileSize) {
+        return failure(
+            `gitignore: ${filePath} is larger than 100 MiB, which git skips with a warning, leaving its patterns unapplied; cohere refuses it rather than skip it`,
+        );
+    }
+    const contents = readTextFile(filePath);
+    if(contents.kind === 'Error') {
+        return failure(`gitignore: reading ${filePath}: ${contents.message}`);
+    }
+    return { kind: 'Ok', value: contents.text };
 }
 
 // gitignore.go: byteOrderMark, which opens a file written by an editor that marks its encoding. The Go

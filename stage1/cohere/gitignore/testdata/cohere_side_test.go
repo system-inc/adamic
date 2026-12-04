@@ -362,6 +362,41 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 	writeTree(t, nested, map[string]string{"nested/.git/HEAD": "ref: refs/heads/main\n", ".gitignore": "*.o\n"})
 	cases.Trees = append(cases.Trees, adamicDescribe(t, "a nested repository", nested, []adamicQuery{{"x.o", false}, {"nested/x.o", false}}, ""))
 
+	// A `.git` file's git directory (cohere 337697b3c): a worktree's names its own git directory in the main
+	// checkout, whose commondir leads to the main checkout's, and the info/exclude the two share is read from
+	// there, named by its absolute path as git check-ignore names it. One worktree's `.git` is git's own, with
+	// the absolute path git writes, and the other's names the same kind of directory relative to the file.
+	mainCheckout := filepath.Join(scratch, "main-checkout")
+	writeTree(t, mainCheckout, map[string]string{".gitignore": "*.log\n", "main.go": "package main\n"})
+	adamicGitInit(t, request, mainCheckout, "")
+	adamicGitIn(t, request, mainCheckout, "add", ".gitignore", "main.go")
+	adamicGitIn(t, request, mainCheckout, "commit", "--quiet", "-m", "first")
+	writeTree(t, mainCheckout, map[string]string{ExcludeFile: "# shared by every worktree\nsecret.go\n*.tmp\n!keep.tmp\n"})
+	worktreeFiles := map[string]string{"secret.go": "", "a.tmp": "", "keep.tmp": "", "x.log": "", "sub/secret.go": "", "sub/b.tmp": ""}
+	worktree := filepath.Join(scratch, "worktree")
+	adamicGitIn(t, request, mainCheckout, "worktree", "add", "--quiet", worktree)
+	writeTree(t, worktree, worktreeFiles)
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a worktree", worktree, adamicWalk(t, worktree), "run"))
+	relativeWorktree := filepath.Join(scratch, "relative-worktree")
+	adamicGitIn(t, request, mainCheckout, "worktree", "add", "--quiet", relativeWorktree)
+	writeTree(t, relativeWorktree, worktreeFiles)
+	writeTree(t, relativeWorktree, map[string]string{".git": "gitdir: ../main-checkout/.git/worktrees/relative-worktree\n"})
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a worktree whose .git names its git directory relatively", relativeWorktree, adamicWalk(t, relativeWorktree), "run"))
+
+	// A `.git` file naming a git directory with no commondir, as a submodule's or a separated clone's does:
+	// its own info/exclude is the one read.
+	separated := filepath.Join(scratch, "separated")
+	writeTree(t, separated, map[string]string{".gitignore": "*.log\n", "a.log": "", "b.tmp": "", "c.go": ""})
+	adamicGitIn(t, request, scratch, "init", "--quiet", "--separate-git-dir", filepath.Join(scratch, "separated-git-directory"), separated)
+	writeTree(t, filepath.Join(scratch, "separated-git-directory"), map[string]string{"info/exclude": "*.tmp\n"})
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a separate git directory", separated, adamicWalk(t, separated), "run"))
+
+	// A `.git` file that names no git directory, which git refuses and cohere reads as no exclude file and no
+	// index.
+	pointerless := filepath.Join(scratch, "pointerless")
+	writeTree(t, pointerless, map[string]string{".git": "not a pointer\n", ".gitignore": "*.log\n", "a.log": "", "b.go": ""})
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a .git file naming no git directory", pointerless, adamicWalk(t, pointerless), ""))
+
 	// cohere's TestTheMatcherAgreesWithGitOnGeneratedTrees, with its generator (adamicGenerateTree) and a
 	// fixed seed.
 	random := rand.New(rand.NewSource(request.Seed))
@@ -474,6 +509,24 @@ func adamicGitInit(t *testing.T, request adamicRequest, root string, exclude str
 	if exclude != "" {
 		writeTree(t, root, map[string]string{ExcludeFile: exclude})
 	}
+}
+
+// adamicGitIn runs the request's git in directory, under the request's environment and directory as its home, with
+// an author of its own, so a commit needs nothing of the machine's configuration. It fails the test with git's words
+// when git fails.
+func adamicGitIn(t *testing.T, request adamicRequest, directory string, arguments ...string) string {
+	t.Helper()
+	command := exec.Command(request.Git, append([]string{
+		"-c", "user.name=adamic", "-c", "user.email=adamic@example.invalid", "-c", "commit.gpgsign=false",
+		"-c", "init.defaultBranch=main",
+	}, arguments...)...)
+	command.Dir = directory
+	command.Env = append(append([]string(nil), request.GitEnvironment...), "HOME="+directory)
+	output, err := command.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %s in %s: %v\n%s", strings.Join(arguments, " "), directory, err, output)
+	}
+	return string(output)
 }
 
 // adamicMakeQueries makes each queried path that is not there yet, a directory or an empty file, so
