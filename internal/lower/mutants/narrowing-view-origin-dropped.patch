@@ -1,0 +1,12 @@
+diff --git a/internal/lower/expression.go b/internal/lower/expression.go
+--- a/internal/lower/expression.go
++++ b/internal/lower/expression.go
+@@ -355,7 +355,7 @@
+ // value enters it, so what it lowers to is that view's origin (narrowing_view_origins.go, #ga8cxre).
+ func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
+ 	lowered, err := l.expressionValue(node)
+-	if _, site := l.narrowingOrigins.keys[node]; site && err == nil {
++	if _, site := l.narrowingOrigins.keys[node]; false && site && err == nil {
+ 		l.narrowingOrigin(node, lowered)
+ 	}
+ 	return lowered, err

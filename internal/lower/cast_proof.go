@@ -504,11 +504,7 @@ func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop f
 	if source.Flags()&checker.TypeFlagsUnion == 0 {
 
 		// A proof's view is no view: neither its origin nor its contract's getters outlive it.
-		origins, getters := len(l.result.ViewOrigins), len(l.contractGetters)
-		defer func() {
-			l.result.ViewOrigins = l.result.ViewOrigins[:origins]
-			l.contractGetters = l.contractGetters[:getters]
-		}()
+		defer l.closeViewWindow(l.openViewWindow())
 		if checked, err := l.interfaceCast(node, ir.Read{Of: ir.Object}, source, target); checked != nil || err != nil {
 			proof := castProof{interfaceView: checked != nil}
 			// The tag the view tests, which .a's refusal names in the narrowing it offers.

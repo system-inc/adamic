@@ -945,6 +945,9 @@ type lowering struct {
 	// narrowedCheckedViewsDone holds each declared type and member pair the swing or the narrowed-arm floor
 	// registered a view for (narrowedCheckedViews), so a pair registers once. A pair whose view failed isn't held, so each site asks again.
 	narrowedCheckedViewsDone map[narrowedCheckedViewKey]bool
+	// narrowingOrigins is where each view narrowedCheckedViews registered takes its value: the reads it was
+	// registered for, and what each lowered to, as narrowing_view_origins.go keeps them for #ga8cxre.
+	narrowingOrigins narrowingViewOrigins
 	// closedKindAnswers is closedKinds' answer by type and field, and closedKindDeclared and closedKindBuilt
 	// the program's declared types and build sites it judges each type against, found once; closedKindNewOnly
 	// is each function declaration with a declared this, and whether every use of it is a new callee or a

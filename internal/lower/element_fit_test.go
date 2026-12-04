@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// A container's elements are judged against its slot once, in elementsHeldOtherwise, where expression
+// A container's elements are judged against its slot once, in elementsHeldOtherwise, where expressionValue
 // hands every lowered value to the slot it goes into (#b8fwyfx): an object literal's field, a declaration,
 // an assignment, an argument, a return and an element all pass there. The walk names every function that
 // calls it, so a new writer that hands a value to a slot some other way is seen here and made to judge it
@@ -57,7 +57,7 @@ func TestElementsHeldOtherwiseIsJudgedOnce(t *testing.T) {
 			})
 		}
 	}
-	if got := sortedCallers(callers); strings.Join(got, ",") != "expression" {
+	if got := sortedCallers(callers); strings.Join(got, ",") != "expressionValue" {
 		t.Errorf("elementsHeldOtherwise's callers are %v; a new one hands a value to its slot, and is named here once it judges it there", got)
 	}
 	// fieldsSeenAs is the walk's own step through fields and dictionary values, which goes back into it.

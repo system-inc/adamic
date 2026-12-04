@@ -16,6 +16,7 @@ type Program struct {
 	ProgramTypes         SortedMap[int, bool]
 	GraphTypes           SortedMap[int, bool]
 	ViewOrigins          []Expression
+	ViewNarrowings       []ViewNarrowing
 	ViewArrayUses        []ViewArrayUse
 	ViewLegacyNullArrays bool // Legacy nullable-pointer slots have no distinct null tag.
 	ViewArrayCasts       []ViewArrayCast
