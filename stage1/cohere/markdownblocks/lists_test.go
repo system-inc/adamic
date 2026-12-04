@@ -35,15 +35,15 @@ func TestMarkdownTableLayout(test *testing.T) {
 }
 
 type layoutFixture struct {
-	selection                                                                  gatesample.Selection
-	mutantNativeCases                                                          string
-	mutantInputs                                                               []auditInput
-	mutantWant                                                                 []byte
-	root, directory, nativeCases, canonicalCases, main, fork, goLayout, script string
-	inputs                                                                     []auditInput
-	files                                                                      int
-	want                                                                       []byte
-	program                                                                    *ir.Program
+	selection                                                    gatesample.Selection
+	mutantNativeCases                                            string
+	mutantInputs                                                 []auditInput
+	mutantWant                                                   []byte
+	root, directory, nativeCases, canonicalCases, main, goLayout string
+	inputs                                                       []auditInput
+	files                                                        int
+	want                                                         []byte
+	program                                                      *ir.Program
 }
 
 // Not parallel: shared leaf layout shard setup and markdownMemory configuration; existing helper controls parallel

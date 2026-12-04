@@ -255,7 +255,7 @@ func whitespaceLayoutRunShard(test *testing.T, shard int) {
 		cases = append(cases, inputs[index])
 	}
 	fixture := whitespaceLayoutFixture(test, timeoutContext, cases, products)
-	whitespaceLayoutPolicy(test, timeoutContext, fixture.nativeCases, fixture.fork, policyProducts)
+	whitespaceLayoutPolicy(test, timeoutContext, fixture.inputs, fixture.nativeCases, policyProducts)
 	test.Logf("shard-%03d: %d cases", shard, len(cases))
 }
 
@@ -506,30 +506,6 @@ func whitespaceLayoutFixture(
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if fork == "" {
-		fork = filepath.Join(root, "cohere/internal/format/prettier/bundles")
-	}
-	script, absolutePathError := filepath.Abs("testdata/document_library.mjs")
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	markdownScript, absolutePathError := filepath.Abs("testdata/library.mjs")
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	libraryTask := startFixtureTask(&workers, func() (run, error) {
-		return whitespaceLayoutExecuteResult(
-			callerContext,
-			nil,
-			"node",
-			markdownScript,
-			fork,
-			cases,
-			"fork",
-			"off-only",
-		)
-	})
 	want := listTask.await(test)
 	clean(test, "Go list fixtures", want)
 	// Width slots are retained only for the canonical Go/fork doc protocol.
@@ -613,9 +589,6 @@ func whitespaceLayoutFixture(
 		binary := products.release
 		return whitespaceLayoutExecuteResult(callerContext, nil, binary, nativeCases)
 	})
-	originalTask := startFixtureTask(&workers, func() (run, error) {
-		return whitespaceLayoutExecuteResult(callerContext, nil, "node", script, fork, canonicalCases)
-	})
 	goResult := docTask.await(test)
 	clean(test, "Go document layout", goResult)
 	equal(test, "Go document layout", goResult.stdout, want.stdout)
@@ -628,6 +601,8 @@ func whitespaceLayoutFixture(
 		{"source Node lists", sourceTask.await(test)},
 		{"backend lists", backendTask.await(test)},
 		{"native lists", answer},
+		// The fork's printing of Go's canonical documents, read from its recording (layoutForkAnswers).
+		{"original document printer", layoutForkDocuments(test, inputs, canonicalCases)},
 	} {
 		clean(test, side.name, side.result)
 		if !whitespaceLayoutBytesEqual(side.result.stdout, want.stdout) {
@@ -653,10 +628,7 @@ func whitespaceLayoutFixture(
 		nativeCases,
 	)
 	clean(test, "native leak check", leakResult)
-	original := originalTask.await(test)
-	clean(test, "original document printer", original)
-	equal(test, "original document printer", original.stdout, want.stdout)
-	sourceAnswers := auditResults(test, "original Markdown parser/layout", libraryTask.await(test))
+	sourceAnswers := layoutForkMarkdown(test, inputs)
 	if len(sourceAnswers) != len(inputs) {
 		test.Fatal("original Markdown oracle lost a document")
 	}
@@ -694,7 +666,6 @@ func whitespaceLayoutFixture(
 				"node",
 				[]string{"--disable-warning=ExperimentalWarning", runner, main, nativeCases},
 			},
-			{"original Node document layout", "node", []string{script, fork, canonicalCases}},
 		} {
 			var elapsed time.Duration
 			for round := 0; round < 3; round++ {
@@ -715,7 +686,7 @@ func whitespaceLayoutFixture(
 	return &layoutFixture{
 		mutantNativeCases: nativeCases, mutantInputs: inputs, mutantWant: want.stdout,
 		root: root, directory: dir, nativeCases: nativeCases, canonicalCases: canonicalCases,
-		main: main, fork: fork, goLayout: goLayout, script: script,
+		main: main, goLayout: goLayout,
 		inputs: inputs, want: want.stdout,
 	}
 }
@@ -744,7 +715,8 @@ func whitespaceLayoutPolicyWant(test *testing.T, cases string) ([]byte, int) {
 func whitespaceLayoutPolicy(
 	test *testing.T,
 	callerContext context.Context,
-	cases, fork string,
+	inputs []auditInput,
+	cases string,
 	products whitespaceLayoutProducts,
 ) {
 	test.Helper()
@@ -761,10 +733,8 @@ func whitespaceLayoutPolicy(
 		name   string
 		result run
 	}{
-		{
-			"whitespace actual original fork",
-			whitespaceLayoutExecute(test, callerContext, nil, "node", "testdata/whitespace_library.mjs", fork, cases),
-		},
+		// The fork's classification of the whitespace nodes, read from its recording (layoutForkAnswers).
+		{"whitespace actual original fork", layoutForkWhitespace(test, inputs, cases)},
 		{"whitespace native", answer},
 		{"whitespace source Node", whitespaceLayoutNode(test, callerContext, main, cases)},
 		{"whitespace backend", whitespaceLayoutNode(test, callerContext, backend, cases)},
@@ -777,7 +747,10 @@ func whitespaceLayoutPolicy(
 		"whitespace native leak check",
 		whitespaceLayoutExecute(test, callerContext, []string{"ASAN_OPTIONS=detect_leaks=1"}, binary, cases),
 	)
-	test.Logf("%d whitespace nodes, six modes each, match Go and unchanged original private fork functions", count)
+	test.Logf(
+		"%d whitespace nodes, six modes each, match Go and the original private fork functions' recorded answers",
+		count,
+	)
 }
 
 // whitespaceLayoutPolicyMutations are the output-only policy mutants of whitespace.ts, each run on source Node.
@@ -1017,14 +990,6 @@ func whitespaceLayoutMutantsShard(test *testing.T, index int) {
 	encoded, want, inputs := whitespaceLayoutMutantsExpected(test, timeoutContext, products)
 	nativeCases := filepath.Join(test.TempDir(), "native.txt")
 	write(test, nativeCases, encoded)
-	root, absolutePathError := filepath.Abs(repository)
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if fork == "" {
-		fork = filepath.Join(root, "cohere/internal/format/prettier/bundles")
-	}
 	main, absolutePathError := filepath.Abs("testdata/list_probe.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -1037,7 +1002,7 @@ func whitespaceLayoutMutantsShard(test *testing.T, index int) {
 	case index < layout+policy:
 		whitespaceLayoutPolicyMutant(test, timeoutContext, nativeCases, whitespaceLayoutPolicyMutations[index-layout])
 	default:
-		whitespaceLayoutPolicy(test, timeoutContext, nativeCases, fork, policyProducts)
+		whitespaceLayoutPolicy(test, timeoutContext, inputs, nativeCases, policyProducts)
 	}
 }
 
@@ -1235,7 +1200,6 @@ func whitespaceLayoutSetupInputs(test *testing.T) buildcache.Inputs {
 	return buildcache.Inputs{Name: "markdown-whitespace-layout-setup-v2", Files: files,
 		Flags: []string{
 			root,
-			os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK"),
 			os.Getenv("ADAMIC_NATIVE_SPLIT"),
 			os.Getenv("GOFLAGS"),
 			os.Getenv("CGO_ENABLED"),

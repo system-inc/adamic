@@ -309,21 +309,6 @@ func tableLayoutFixture(
 	})
 	goLayout := products.document
 	main := products.main
-	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if fork == "" {
-		fork = filepath.Join(root, "cohere/internal/format/prettier/bundles")
-	}
-	script, absolutePathError := filepath.Abs("testdata/document_library.mjs")
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	markdownScript, absolutePathError := filepath.Abs("testdata/library.mjs")
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	libraryTask := startFixtureTask(&workers, func() (run, error) {
-		return tableLayoutExecute(callerContext, nil, "node", markdownScript, fork, cases, "fork", "off-only")
-	})
 	var program *ir.Program
 	want := listTask.await(test)
 	clean(test, "Go list fixtures", want)
@@ -427,12 +412,6 @@ func tableLayoutFixture(
 		binary := products.release
 		return tableLayoutExecute(callerContext, nil, binary, nativeCases)
 	})
-	originalTask := startFixtureTask(
-		&workers,
-		func() (run, error) {
-			return tableLayoutExecute(callerContext, nil, "node", script, fork, canonicalCases)
-		},
-	)
 	goResult := docTask.await(test)
 	clean(test, "Go document layout", goResult)
 	equal(test, "Go document layout", goResult.stdout, want.stdout)
@@ -445,6 +424,8 @@ func tableLayoutFixture(
 		{"source Node lists", sourceTask.await(test)},
 		{"backend lists", backendTask.await(test)},
 		{"native lists", answer},
+		// The fork's printing of Go's canonical documents, read from its recording (layoutForkAnswers).
+		{"original document printer", layoutForkDocuments(test, inputs, canonicalCases)},
 	} {
 		clean(test, side.name, side.result)
 		if !bytes.Equal(side.result.stdout, want.stdout) {
@@ -479,10 +460,7 @@ func tableLayoutFixture(
 		test.Fatal(tableLayoutExecuteError)
 	}
 	clean(test, "native leak check", leakResult)
-	original := originalTask.await(test)
-	clean(test, "original document printer", original)
-	equal(test, "original document printer", original.stdout, want.stdout)
-	sourceAnswers := auditResults(test, "original Markdown parser/layout", libraryTask.await(test))
+	sourceAnswers := layoutForkMarkdown(test, inputs)
 	if len(sourceAnswers) != len(inputs) {
 		test.Fatal("original Markdown oracle lost a document")
 	}
@@ -512,9 +490,7 @@ func tableLayoutFixture(
 		nativeCases:       nativeCases,
 		canonicalCases:    canonicalCases,
 		main:              main,
-		fork:              fork,
 		goLayout:          goLayout,
-		script:            script,
 		inputs:            inputs,
 		files:             files,
 		want:              want.stdout,
@@ -530,7 +506,7 @@ func tableLayoutChecks(
 	caught *[3]atomic.Int64,
 ) {
 	root, nativeCases, canonicalCases := fixture.root, fixture.nativeCases, fixture.canonicalCases
-	main, fork, goLayout, script := fixture.main, fixture.fork, fixture.goLayout, fixture.script
+	main, goLayout := fixture.main, fixture.goLayout
 	inputs, files := fixture.inputs, fixture.files
 	want := run{stdout: fixture.want}
 	mutantFile := "tables.ts"
@@ -640,7 +616,6 @@ func tableLayoutChecks(
 				"node",
 				[]string{"--disable-warning=ExperimentalWarning", runner, main, nativeCases},
 			},
-			{"original Node document layout", "node", []string{script, fork, canonicalCases}},
 		} {
 			var elapsed time.Duration
 			for round := 0; round < 3; round++ {

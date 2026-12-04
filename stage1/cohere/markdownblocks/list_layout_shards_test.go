@@ -672,7 +672,6 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 		}
 		write(test, fullCases, fullBatch.Bytes())
 	}
-	cohere := filepath.Join(root, "cohere")
 	goBinary := products.goList
 	nativeCases, canonicalCases := filepath.Join(dir, "native.txt"), filepath.Join(dir, "canonical.txt")
 	mutantNativeCases := nativeCases
@@ -700,22 +699,6 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-
-	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if fork == "" {
-		fork = filepath.Join(cohere, "internal/format/prettier/bundles")
-	}
-	script, absolutePathError := filepath.Abs("testdata/document_library.mjs")
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	markdownScript, absolutePathError := filepath.Abs("testdata/library.mjs")
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	libraryTask := startFixtureTask(&workers, func() (run, error) {
-		return listLayoutExecuteResult(test, nil, "node", markdownScript, fork, cases, "fork", "off-only")
-	})
 	sanitizedBuild := startFixtureTask(&workers, func() (string, error) { return products.sanitized, nil })
 	releaseBuild := startFixtureTask(&workers, func() (string, error) { return products.release, nil })
 	want := listTask.await(test)
@@ -816,10 +799,6 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 		}
 		return listLayoutExecuteResult(test, nil, binary, nativeCases)
 	})
-	originalTask := startFixtureTask(
-		&workers,
-		func() (run, error) { return listLayoutExecuteResult(test, nil, "node", script, fork, canonicalCases) },
-	)
 	goResult := docTask.await(test)
 	clean(test, "Go document layout", goResult)
 	equal(test, "Go document layout", goResult.stdout, want.stdout)
@@ -832,6 +811,8 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 		{"source Node lists", sourceTask.await(test)},
 		{"backend lists", backendTask.await(test)},
 		{"native lists", answer},
+		// The fork's printing of Go's canonical documents, read from its recording (layoutForkAnswers).
+		{"original document printer", layoutForkDocuments(test, selectedInputs, canonicalCases)},
 	} {
 		clean(test, side.name, side.result)
 		if !bytes.Equal(side.result.stdout, want.stdout) {
@@ -863,10 +844,7 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 	default:
 		test.Fatalf("no leak check for %s", runtime.GOOS)
 	}
-	original := originalTask.await(test)
-	clean(test, "original document printer", original)
-	equal(test, "original document printer", original.stdout, want.stdout)
-	sourceAnswers := auditResults(test, "original Markdown parser/layout", libraryTask.await(test))
+	sourceAnswers := layoutForkMarkdown(test, selectedInputs)
 	if len(sourceAnswers) != len(selectedInputs) {
 		test.Fatal("original Markdown oracle lost a document")
 	}
@@ -896,9 +874,7 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 		nativeCases:       nativeCases,
 		canonicalCases:    canonicalCases,
 		main:              main,
-		fork:              fork,
 		goLayout:          goLayout,
-		script:            script,
 		inputs:            selectedInputs,
 		files:             selectedFiles,
 		want:              want.stdout,

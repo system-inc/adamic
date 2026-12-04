@@ -75,11 +75,6 @@ func runGrainLayout(test *testing.T, slice string, shard int) {
 					products.main,
 					fixture.nativeCases,
 				}},
-				{
-					"original Node document layout",
-					"node",
-					[]string{products.script, products.fork, fixture.canonicalCases},
-				},
 			} {
 				started := time.Now()
 				for round := 0; round < 3; round++ {

@@ -428,14 +428,7 @@ func buildLeafCompositionFixture(
 		}
 		return leafCompositionExecuteResult(test, nil, goBinary, cases, nativeCases, canonicalCases)
 	})
-	main, fork, script, goLayout := products.main, products.fork, products.script, products.goLayout
-	markdownScript, absolutePathError := filepath.Abs("testdata/library.mjs")
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	libraryTask := startFixtureTask(&workers, func() (run, error) {
-		return leafCompositionExecuteResult(test, nil, "node", markdownScript, fork, cases, "fork", "off-only")
-	})
+	main, goLayout := products.main, products.goLayout
 	source := products.source
 	sanitizedBuild := startFixtureTask(&workers, func() (string, error) { return products.sanitized, nil })
 	releaseBuild := startFixtureTask(&workers, func() (string, error) { return products.release, nil })
@@ -499,9 +492,6 @@ func buildLeafCompositionFixture(
 		}
 		return leafCompositionExecuteResult(test, nil, binary, nativeCases)
 	})
-	originalTask := startFixtureTask(&workers, func() (run, error) {
-		return leafCompositionExecuteResult(test, nil, "node", script, fork, canonicalCases)
-	})
 	outputs := map[string][][]byte{}
 	for _, side := range []struct {
 		name   string
@@ -509,7 +499,9 @@ func buildLeafCompositionFixture(
 	}{
 		{"Go document layout", docTask.await(test)}, {"source Node lists", sourceTask.await(test)},
 		{"backend lists", backendTask.await(test)}, {"native lists", nativeTask.await(test)},
-		{"original document printer", originalTask.await(test)}, {"release block layout", releaseTask.await(test)},
+		// The fork's printing of Go's canonical documents, read from its recording (layoutForkAnswers).
+		{"original document printer", layoutForkDocuments(test, inputs, canonicalCases)},
+		{"release block layout", releaseTask.await(test)},
 	} {
 		clean(test, side.name, side.result)
 		// Enforce the stream terminator too; per-case byte comparisons run in shards.
@@ -526,7 +518,7 @@ func buildLeafCompositionFixture(
 	if report := leafCompositionLeaks(test, source, binary, nativeCases); report != "" {
 		test.Fatal(report)
 	}
-	sourceAnswers := auditResults(test, "original Markdown parser/layout", libraryTask.await(test))
+	sourceAnswers := layoutForkMarkdown(test, inputs)
 	if len(sourceAnswers) != len(inputs) {
 		test.Fatal("original Markdown oracle lost a document")
 	}
@@ -545,9 +537,7 @@ func buildLeafCompositionFixture(
 		nativeCases:       nativeCases,
 		canonicalCases:    canonicalCases,
 		main:              main,
-		fork:              fork,
 		goLayout:          goLayout,
-		script:            script,
 		inputs:            inputs,
 		files:             files,
 		want:              want.stdout,
@@ -572,7 +562,7 @@ func leafCompositionLeaks(test *testing.T, source, sanitized string, arguments .
 }
 
 type leafCompositionProducts struct {
-	root, main, fork, script, goList, goLayout, source, backend, sanitized, release string
+	root, main, goList, goLayout, source, backend, sanitized, release string
 }
 
 func leafCompositionGoProduct(test *testing.T, root, name, driverName string) string {
@@ -585,18 +575,9 @@ func prepareLeafCompositionGo(test *testing.T, root string) leafCompositionProdu
 	products.goList = leafCompositionGoProduct(test, root, "adamic_markdown_lists", "list_go.go")
 	products.goLayout = leafCompositionGoProduct(test, root, "adamic_markdown_doclayout", "document_go.go")
 	var absolutePathError error
-	cohere := filepath.Join(root, "cohere")
 	products.main, absolutePathError = filepath.Abs("testdata/list_probe.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
-	}
-	products.script, absolutePathError = filepath.Abs("testdata/document_library.mjs")
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	products.fork = os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if products.fork == "" {
-		products.fork = filepath.Join(cohere, "internal/format/prettier/bundles")
 	}
 	return products
 }
