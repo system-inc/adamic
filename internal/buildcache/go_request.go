@@ -287,12 +287,16 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 	decoder := json.NewDecoder(strings.NewReader(string(listing)))
 	for {
 		var listed struct {
-			Dir                                                                        string
-			Standard, DepOnly                                                          bool
-			Module                                                                     *struct{ GoMod string }
-			GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
-			IgnoredGoFiles, IgnoredOtherFiles                                          []string
-			CgoCFLAGS, CgoCPPFLAGS, CgoCXXFLAGS                                        []string
+			Dir                                                              string
+			Standard, DepOnly                                                bool
+			Module                                                           *struct{ GoMod string }
+			GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
+			IgnoredGoFiles, IgnoredOtherFiles                                []string
+			// go list spells these keys with their initialisms in capitals.
+			CxxFiles    []string `json:"CXXFiles"`
+			CgoCflags   []string `json:"CgoCFLAGS"`
+			CgoCppflags []string `json:"CgoCPPFLAGS"`
+			CgoCxxflags []string `json:"CgoCXXFLAGS"`
 		}
 		if decodeError := decoder.Decode(&listed); decodeError == io.EOF {
 			break
@@ -324,7 +328,7 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 			listed.GoFiles,
 			listed.CgoFiles,
 			listed.CFiles,
-			listed.CXXFiles,
+			listed.CxxFiles,
 			listed.HFiles,
 			listed.SFiles,
 			listed.SysoFiles,
@@ -338,7 +342,7 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 		}
 		// A header reached through `#cgo CFLAGS: -I<dir>` is an input too: every file of a directory inside the
 		// repository.
-		for _, flags := range [][]string{listed.CgoCFLAGS, listed.CgoCPPFLAGS, listed.CgoCXXFLAGS} {
+		for _, flags := range [][]string{listed.CgoCflags, listed.CgoCppflags, listed.CgoCxxflags} {
 			for index, flag := range flags {
 				include := strings.TrimPrefix(flag, "-I")
 				if flag == "-I" && index+1 < len(flags) {

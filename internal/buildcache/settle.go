@@ -1279,12 +1279,16 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 	decoder := json.NewDecoder(strings.NewReader(string(output)))
 	for {
 		var listed struct {
-			ImportPath, Dir                                                            string
-			Standard                                                                   bool
-			Module                                                                     *struct{ GoMod string }
-			GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
-			IgnoredGoFiles, TestGoFiles, XTestGoFiles, EmbedPatterns                   []string
-			CgoCFLAGS, CgoCPPFLAGS, CgoCXXFLAGS                                        []string
+			ImportPath, Dir                                                  string
+			Standard                                                         bool
+			Module                                                           *struct{ GoMod string }
+			GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
+			IgnoredGoFiles, TestGoFiles, XTestGoFiles, EmbedPatterns         []string
+			// go list spells these keys with their initialisms in capitals.
+			CxxFiles    []string `json:"CXXFiles"`
+			CgoCflags   []string `json:"CgoCFLAGS"`
+			CgoCppflags []string `json:"CgoCPPFLAGS"`
+			CgoCxxflags []string `json:"CgoCXXFLAGS"`
 		}
 		if decodeError := decoder.Decode(&listed); decodeError == io.EOF {
 			break
@@ -1314,7 +1318,7 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 		if under ||
 			test && name == packagePath+".test" ||
 			len(listed.EmbedPatterns) > 0 ||
-			cgoIncludesWithin(listed.Dir, listed.CgoCFLAGS, listed.CgoCPPFLAGS, listed.CgoCXXFLAGS) {
+			cgoIncludesWithin(listed.Dir, listed.CgoCflags, listed.CgoCppflags, listed.CgoCxxflags) {
 			kind = "listing"
 		}
 		add(kind, listed.Dir)
@@ -1329,7 +1333,7 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 			listed.GoFiles,
 			listed.CgoFiles,
 			listed.CFiles,
-			listed.CXXFiles,
+			listed.CxxFiles,
 			listed.HFiles,
 			listed.SFiles,
 			listed.SysoFiles,
