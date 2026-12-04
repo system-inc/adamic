@@ -13,7 +13,7 @@ function lineColumnToIndex(position: ObjectNode, text: string): number {
     let index = 0;
     const line = position.number('line');
     let column = position.number('column');
-    for(let i = 0; i < line - 1; i++) {
+    for(let skipped = 0; skipped < line - 1; skipped++) {
         const found = text.slice(index).indexOf('\n');
         index = found < 0 ? 0 : index + found + 1;
     }
@@ -61,8 +61,8 @@ function end(tree: Tree, index: number, text: string): number | undefined {
     }
     if(originalSource >= 0) {
         if(object.object('end') >= 0) {
-            const index = lineColumnToIndex(position, text);
-            return node.type() === 'value-word' ? fixWord(node, index) : index;
+            const wordIndex = lineColumnToIndex(position, text);
+            return node.type() === 'value-word' ? fixWord(node, wordIndex) : wordIndex;
         }
         const children = node.list('nodes');
         if(children.length > 0) {
@@ -197,24 +197,24 @@ function locFromChildren(tree: Tree, index: number): void {
     let found = false;
     let startOffset = 0;
     let endOffset = 0;
-    let start = -1;
-    let end = -1;
+    let childStart = -1;
+    let childEnd = -1;
     for(const key of node.keys) {
         if(key === 'source' || key === 'raws' || key === 'spaces') {
             continue;
         }
         for(const child of tree.children(index, key)) {
-            const object = source(tree, child);
-            if(!object.numbers.has('startOffset') || !object.numbers.has('endOffset')) {
+            const childSource = source(tree, child);
+            if(!childSource.numbers.has('startOffset') || !childSource.numbers.has('endOffset')) {
                 continue;
             }
-            if(!found || object.number('startOffset') < startOffset) {
-                startOffset = object.number('startOffset');
-                start = object.object('start');
+            if(!found || childSource.number('startOffset') < startOffset) {
+                startOffset = childSource.number('startOffset');
+                childStart = childSource.object('start');
             }
-            if(!found || object.number('endOffset') > endOffset) {
-                endOffset = object.number('endOffset');
-                end = object.object('end');
+            if(!found || childSource.number('endOffset') > endOffset) {
+                endOffset = childSource.number('endOffset');
+                childEnd = childSource.object('end');
             }
             found = true;
         }
@@ -226,10 +226,10 @@ function locFromChildren(tree: Tree, index: number): void {
             object.setNumber('endOffset', endOffset);
         }
         if(object.object('start') < 0) {
-            object.setObject('start', start);
+            object.setObject('start', childStart);
         }
         if(object.object('end') < 0) {
-            object.setObject('end', end);
+            object.setObject('end', childEnd);
         }
     }
 }

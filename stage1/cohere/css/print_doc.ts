@@ -68,16 +68,16 @@ export class DocNode {
         return this.cachedWidth;
     }
 }
-type Command = { readonly doc: number; readonly indent: number; readonly flat: boolean; readonly offset: number };
-function command(doc: number, indent: number, flat: boolean, offset = 0): Command {
+type CommandType = { readonly doc: number; readonly indent: number; readonly flat: boolean; readonly offset: number };
+function command(doc: number, indent: number, flat: boolean, offset = 0): CommandType {
     return { doc, indent, flat, offset };
 }
 function emptyParts(): number[] {
     const parts: number[] = [];
     return parts;
 }
-function emptyCommands(): Command[] {
-    const commands: Command[] = [];
+function emptyCommands(): CommandType[] {
+    const commands: CommandType[] = [];
     return commands;
 }
 export class Documents {
@@ -158,8 +158,14 @@ export class Documents {
         }
         return broken;
     }
-    fits(next: Command, rest: readonly Command[], remaining: number, suffix: boolean, mustFlat: boolean): boolean {
-        const stack: Command[] = [next];
+    fits(
+        next: CommandType,
+        rest: readonly CommandType[],
+        remaining: number,
+        suffix: boolean,
+        mustFlat: boolean,
+    ): boolean {
+        const stack: CommandType[] = [next];
         let ri = rest.length;
         let pending = false;
         while(remaining >= 0) {
@@ -202,8 +208,8 @@ export class Documents {
     }
     print(root: number, width: number, tabWidth: number, tabs: boolean): string {
         this.propagate(root);
-        const stack: Command[] = [command(root, 0, false)];
-        const suffix: Command[] = [];
+        const stack: CommandType[] = [command(root, 0, false)];
+        const suffix: CommandType[] = [];
         let result = '';
         let column = 0;
         let remeasure = false;

@@ -845,9 +845,9 @@ export class Printer {
         return d.group(d.indent(d.fill(parts)));
     }
 }
-export type FormatResult =
+export type FormatResultType =
     { readonly kind: 'Formatted'; readonly text: string } | { readonly kind: 'Refused'; readonly message: string };
-export function format(text: string, scss = false, options: PrintOptions = defaults): FormatResult {
+export function format(text: string, scss = false, options: PrintOptions = defaults): FormatResultType {
     const parsed = compose(text, scss);
     if(parsed.kind === 'Refused') return parsed;
     const front = new Node(parsed.tree, parsed.tree.root).child('frontMatter');

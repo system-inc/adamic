@@ -72,10 +72,10 @@ export function render(nodes: readonly CssNode[], index: number, input: Input): 
     for(const [key, value] of node.rawBooleans) {
         raws.set(key, value ? 'true' : 'false');
     }
-    for(const [key, value] of node.rawValues) {
+    for(const [key, rawValue] of node.rawValues) {
         raws.set(
             key,
-            `{"raw":${quote(value.raw)},${value.scss === undefined ? '' : `"scss":${quote(value.scss)},`}"value":${quote(value.value)}}`,
+            `{"raw":${quote(rawValue.raw)},${rawValue.scss === undefined ? '' : `"scss":${quote(rawValue.scss)},`}"value":${quote(rawValue.value)}}`,
         );
     }
     fields.set('raws', objectJSON(raws));
