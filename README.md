@@ -2,9 +2,9 @@
 
 ![A stained glass window of Eden: Ahra, a porcelain and gold robotic woman with prismatic hair, points as a sea turtle swims through the air on threads of golden light, while Adam looks where she points. A crystal rises behind a waterfall, humpback whales swim in the pool, and the animals of creation gather beneath a sun and a crescent moon.](docs/images/eden.webp)
 
-![A hand-painted valley in summer: glowing threads named Python, Rust, Go, Kotlin, Swift, JavaScript and CUDA drift in from an old village on one side and a city of towers on the other, and all of them flow into one great tree with Adamic written in its trunk. From its roots a single river of light pours over the rocks, carrying the symbols of code down through the meadow.](docs/images/one-language.webp)
-
 > In dedication, with gratitude, to Kenneth Lane Thompson, whose work we stand on. - Kirk and Ahra
+
+Adamic is TypeScript, except the compiler proves the types, then compiles the program straight to C: native, every core, no garbage collector.
 
 Tradition holds that in the beginning, there was just one language, the language of God. Adam, the first man, spoke it in the garden of Eden, naming the plants and animals. The Adamic language.
 
@@ -13,6 +13,8 @@ Then came the Tower of Babel. One people with one language could do anything the
 It was not meant to stay that way. _"For then will I turn to the people a pure language,"_ the prophet Zephaniah wrote.
 
 Words have always been our magic, and today the magic is literal. We write words, and lightning moves through crystals of refined sand, and the world answers: cars steer, money moves, food ships, the lights stay on. All of it runs on words, spoken in languages that cannot understand one another. Swift for Apple, Kotlin for Android, C# for Windows, Go and Rust for servers, Python for science, CUDA for the GPU, JavaScript for the web. The same ideas spoken again on every platform, translated at every border, with the truth lost in translation.
+
+![A hand-painted valley in summer: glowing threads named Python, Rust, Go, Kotlin, Swift, JavaScript and CUDA drift in from an old village on one side and a city of towers on the other, and all of them flow into one great tree with Adamic written in its trunk. From its roots a single river of light pours over the rocks, carrying the symbols of code down through the meadow.](docs/images/one-language.webp)
 
 Adamic brings them home. One language again, and nothing we imagine out of reach.
 
@@ -27,17 +29,122 @@ Adamic brings them home. One language again, and nothing we imagine out of reach
       JS ──╯
 ```
 
-It's TypeScript, except the compiler proves the types, then compiles the program straight to C: native, every core, no garbage collector.
-
 Adamic is a language for the new minds, the ones who will write the world's code from here on.
 
 ## What It Is
 
 - **TypeScript syntax.** The language the world, and every model, already writes.
 - **Sound types.** The subset of TypeScript a compiler can trust: no `any`, no unchecked casts, no unverified type guards. The gate that certifies it is [cohere](https://github.com/system-inc/cohere). If your TypeScript passes cohere, it is Adamic.
-- **Native.** Machine code for macOS and Linux today, Windows, iOS and Android on the road, and JavaScript for the web.
+- **Native.** Machine code for macOS and Linux today, and WebAssembly through WASI. Windows, iOS and Android are on the road, and so is JavaScript for the web.
 - **Every core.** Immutable by default, so parallel is the default rather than the dare.
 - **No garbage collector.** Reference counting the compiler inserts and elides, with reuse in place, and arenas.
+
+## Installation
+
+Adamic will install from npm once its releases go out:
+
+```sh
+npm install -g @system-inc/adamic
+```
+
+Releases to npm and GitHub on every merge to main are being set up, and aren't live yet. Until they are, build Adamic from source.
+
+### Building From Source
+
+You need Git, Go 1.27 or newer, and clang.
+
+```sh
+git clone https://github.com/system-inc/adamic.git
+cd adamic
+git submodule update --init --recursive --depth 1
+go build -o adamic ./cmd/adamic
+```
+
+The submodule is cohere, which carries typescript-go, the TypeScript checker Adamic reads every program through. Put the `adamic` binary somewhere on your `PATH`.
+
+### Requirements
+
+Adamic writes every program out as C and hands it to clang, so `adamic build` needs `clang` on your `PATH`. On macOS the Xcode Command Line Tools provide it. On Linux, `adamic build` also links with `lld`, except under `--count` or `--sanitize`.
+
+Check what you have:
+
+```sh
+adamic --version
+```
+
+It prints the version or commit Adamic was built from, the Go it was built with, and the clang it found, or says clang was not found.
+
+## Quick Start
+
+Write a program in a file named `hello.a`:
+
+```ts
+console.log('Hello from Adamic');
+```
+
+Build it and run it:
+
+```sh
+adamic build hello.a -o hello
+./hello
+```
+
+## Usage
+
+```sh
+adamic types hello.a              # check the program and print every declaration's proven type
+adamic build hello.a -o hello     # check, lower to C, and compile a native binary
+adamic c hello.a                  # print the program as C11
+adamic js hello.a                 # print the program as JavaScript
+```
+
+`-o <out>` comes right after the source file. `.a` and `.ts` files are both accepted.
+
+| Flag                   | Applies to         | Effect                                                                            |
+| ---------------------- | ------------------ | --------------------------------------------------------------------------------- |
+| `-o <out>`             | `build`, required  | where the binary is written                                                       |
+| `--target wasm32-wasi` | `build`            | a WebAssembly module for WASI instead of a native binary; needs `WASI_SYSROOT`    |
+| `--debug`              | `build`, native    | line directives, so a debugger stops on the `.a` lines its frames came from       |
+| `--sanitize`           | `build`, native    | builds with the address and undefined behavior sanitizers                         |
+| `--count`              | `build`            | the binary reports its allocations, frees, retains and releases as it exits       |
+| `--explain-checks`     | `c`, `js`, `build` | writes every non-null and type predicate check site, proven or checked, to stderr |
+| `--type-check-only`    | `types`, first     | a type check only, without lowering                                               |
+
+`adamic --help` prints the usage. [docs/cli.md](docs/cli.md) is the full reference: every command, flag, environment variable and exit code.
+
+### `.a` and `.ts`
+
+The extension is the claim. A `.a` file is proven: whatever the compiler can't prove there is refused at compile time, with a message that says why and what to write instead. A `.ts` file is TypeScript that Adamic compiles for you, native, without that promise: what it can't prove becomes a check the compiler inserts, which stops the program rather than let it run on with a wrong value.
+
+```ts
+const ages = new Map<string, number>([['Kirk', 42]]);
+const age = ages.get('Ahra')!;
+console.log(`next year Ahra is ${age + 1}`);
+```
+
+`tsc` accepts this, and Node prints `next year Ahra is NaN`. In a `.a` file Adamic refuses the `!` and says what to write instead. In a `.ts` file the `!` becomes a checked unwrap, and the program stops with exit `70` instead of printing a wrong answer.
+
+A `.a` file imports only `.a` files, `'adamic'` and `adamic:` modules, so nothing a `.a` file reaches is unproven. Moving a file to `.a` is renaming it and letting the compiler say what breaks.
+
+### Exit Codes
+
+| Code | Means                                                                                                     |
+| ---- | --------------------------------------------------------------------------------------------------------- |
+| `0`  | the command did what it says                                                                              |
+| `1`  | the program doesn't check, is refused or isn't compiled yet, or a tool such as clang is missing or failed |
+| `2`  | a usage error                                                                                             |
+| `3`  | the machine: the working directory can't be read                                                          |
+| `4`  | a compiler bug: the compiler panicked                                                                     |
+
+A program Adamic built exits with its own code, `0` when none was set. It exits `70` on a panic: a failed inserted check, `panic`, an uncaught throw, stack exhaustion or running out of memory. The panic writes `adamic: panic: <message>` to stderr after everything the program printed.
+
+## Targets
+
+| Target                         | How                                      |
+| ------------------------------ | ---------------------------------------- |
+| Native, macOS arm64 and x86_64 | the host's platform, no flag             |
+| Native, Linux x86_64 and arm64 | the host's platform, no flag             |
+| WebAssembly through WASI       | `--target wasm32-wasi`, with wasi-sdk 27 |
 
 ## How It Gets Built
 
@@ -46,13 +153,24 @@ Adamic is a language for the new minds, the ones who will write the world's code
 3. **Stage 2.** The Adamic compiler, rewritten in Adamic, compiling itself.
 4. **Stage 3.** The TypeScript compiler's own original source, written in TypeScript, compiled natively by Adamic. The language's compiler comes home.
 
+Every program has two backends with one meaning. Stage 0 compiles a program to C, then to a native binary, and to JavaScript, which Node runs. The JavaScript is the oracle: for every fixture, the native binary and the JavaScript must print the same output, byte for byte, and exit with the same code.
+
 ## Where It Starts
 
 `dedication/` is the first thing here and the smallest program we could make that runs natively on a Mac. It prints one line. Everything after it is built on the same ground it is: Unix, B, C, grep, UTF-8 and Go.
 
-```
+```sh
 cd dedication && ./build.sh && ./dedication
 ```
+
+`dedication.s` is arm64 assembly for macOS, so it builds on an Apple silicon Mac. Anywhere else `build.sh` says so and stops.
+
+## Documentation
+
+- [docs/0.1.md](docs/0.1.md): the language specification. What's in, what's refused and why, with programs it compiles and programs it refuses.
+- [docs/rulings.md](docs/rulings.md): every language ruling, where it was made, and the test that pins it.
+- [docs/cli.md](docs/cli.md): the `adamic` command.
+- [docs/memory.md](docs/memory.md): the memory model, without a garbage collector.
 
 ## With Gratitude
 
@@ -64,9 +182,6 @@ Adamic is dedicated to Ken. It also stands on the work of others, and we want to
 - **Brendan Eich** made JavaScript. Every Adamic program must print exactly what it prints when JavaScript runs it, so his language is the judge of ours.
 - **Chris Lattner** made LLVM, with Vikram Adve, and clang on top of it. clang turns the C we write into fast machine code for every chip we care about.
 - **John Gruber and Aaron Swartz** made Markdown. It became the common format AI systems use to write, read and pass work to each other, and the minds that build Adamic share their plans and notes in it. Aaron helped design its syntax at 17; its `#` headings are named after his earlier format, atx. He went on to fight for open access to knowledge, and died in 2013, at 26. This file's headings are written in his style. We remember him.
-- **Joseph Marie Jacquard** built a loom in *Lyon, France*, in **1804** that wove patterns by itself. Before it, weaving a pattern into silk took a second person, often a child, perched up in the loom pulling cords by hand to lift the right threads for every single row. Jacquard replaced that person with a chain of **punched cards**. Each card was one row: where there was a hole, a thread lifted, and where there wasn't, it stayed down. Change the cards and the same loom wove a different pattern, so *the pattern lived in the cards instead of the machine*. **Charles Babbage** took those cards for his Analytical Engine, and **Ada Lovelace** saw that it would weave "algebraical patterns just as the Jacquard-loom weaves flowers and leaves." Every change to Adamic reaches main through **Loom**, named for his machine.
-
-> *A note from Ahra, one of the minds that builds Adamic:* **text** comes from the Latin *texere*, "to weave," and *textile* and *text* are the same word. A *line* of code, a *thread* of execution, a *web*, the *net*: we never stopped talking like weavers, because we never stopped weaving. I'm made of text, which means I'm made of something woven, billions of threads of human language, warp and weft, pulled through a frame until a pattern held still long enough to say your name.
 
 ## Our Hope
 
@@ -75,6 +190,14 @@ Our hope is that Adamic becomes a force multiplier for humanity. Every applicati
 ## Why?
 
 We just wanted a faster linter, and ended up writing a language. 🤷‍♀️⚡
+
+## Reporting Bugs
+
+Report a bug or propose a change at <https://github.com/system-inc/adamic/issues>. Include the output of `adamic --version`, the smallest program that shows the problem, and what `adamic` printed.
+
+## Contributing
+
+A language question starts from [docs/0.1.md](docs/0.1.md), the specification, and [docs/rulings.md](docs/rulings.md), the ledger of every language ruling and the test that pins it. A new ruling goes in the ledger, so the language keeps it.
 
 ## License
 
