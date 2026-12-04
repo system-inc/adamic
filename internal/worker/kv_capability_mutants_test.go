@@ -22,8 +22,8 @@ var kvCapabilityMutants = []workerMutation{
 	{
 		"kv-registration",
 		"internal/lower/lowering_library_node.go",
-		`if load.WorkerKV(lowering.checker, proven) {`,
-		`if false && load.WorkerKV(lowering.checker, proven) {`,
+		`if load.WorkerKv(lowering.checker, proven) {`,
+		`if false && load.WorkerKv(lowering.checker, proven) {`,
 		"TestWorkerKVCapabilityStops/object_literal",
 		"KV capability boundary object_literal",
 	},
@@ -40,7 +40,7 @@ var kvCapabilityMutants = []workerMutation{
 	{
 		"kv-field-name",
 		"internal/worker/environment.go",
-		`load.WorkerKV(types, types.GetTypeOfSymbol(field))`,
+		`load.WorkerKv(types, types.GetTypeOfSymbol(field))`,
 		`types.GetTypeOfSymbol(field).Symbol()!=nil && types.GetTypeOfSymbol(field).Symbol().Name=="KvNamespace"`,
 		"TestWorkerKVFieldIdentityIsPreludeSymbol",
 		"KV field identity",

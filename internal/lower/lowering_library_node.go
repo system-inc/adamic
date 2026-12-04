@@ -38,7 +38,7 @@ func (lowering *lowering) nodeHostObject(proven *checker.Type) (registered func(
 		return nil, false
 	}
 	// Adamic #bxaz0p1: only a registration names a trusted Workers binding.
-	if load.WorkerKV(lowering.checker, proven) {
+	if load.WorkerKv(lowering.checker, proven) {
 		return func(*ast.Symbol) bool { return false }, true
 	}
 	if lowering.isIntlCollatorType(proven) {

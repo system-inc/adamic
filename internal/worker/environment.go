@@ -75,7 +75,7 @@ func workerEnvironmentFields(types *checker.Checker, proven *checker.Type) ([]st
 			return nil, environmentRefusal(field.Name, "must be readonly")
 		}
 		// Runtime ingress is deliberately closed until the bridge validates KV.
-		if load.WorkerKV(types, types.GetTypeOfSymbol(field)) {
+		if load.WorkerKv(types, types.GetTypeOfSymbol(field)) {
 			return nil, &lower.NotYet{Where: "worker", What: "environment field " +
 				strconv.Quote(field.Name) +
 				": a Workers binding in the environment waits on the bridge's KV check"}

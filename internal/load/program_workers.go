@@ -7,8 +7,8 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 )
 
-// WorkerKV is the prelude export's symbol identity, never a program's spelling.
-func WorkerKV(types *checker.Checker, subjectType *checker.Type) bool {
+// WorkerKv is the prelude export's symbol identity, never a program's spelling.
+func WorkerKv(types *checker.Checker, subjectType *checker.Type) bool {
 	module := types.TryFindAmbientModule("adamic/workers")
 	if module == nil || subjectType == nil || subjectType.Flags()&checker.TypeFlagsObject == 0 {
 		return false

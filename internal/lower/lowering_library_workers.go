@@ -31,7 +31,7 @@ func (lowering *lowering) workersMemberRefusal(node *ast.Node) error {
 	if member.Kind != ast.KindPropertyAccessExpression && member.Kind != ast.KindElementAccessExpression {
 		return nil
 	}
-	if !load.WorkerKV(lowering.checker, lowering.checker.GetTypeAtLocation(member.Expression())) {
+	if !load.WorkerKv(lowering.checker, lowering.checker.GetTypeAtLocation(member.Expression())) {
 		return nil
 	}
 	name := "a computed member"

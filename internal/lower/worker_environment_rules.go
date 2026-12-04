@@ -328,7 +328,7 @@ func (rules *workerEnvironmentRules) workerEnvironmentCheck(node *ast.Node) erro
 
 // Registration is the trust gate, not the interface's spelling (Adamic #bxaz0p1).
 func (rules *workerEnvironmentRules) kv(subjectType *checker.Type) bool {
-	if !load.WorkerKV(rules.l.checker, subjectType) {
+	if !load.WorkerKv(rules.l.checker, subjectType) {
 		return false
 	}
 	_, registered := rules.l.nodeHostObject(subjectType)
