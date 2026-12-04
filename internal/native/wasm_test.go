@@ -123,7 +123,7 @@ func runWasiUnit(test *testing.T, unit int) {
 	directory, objects = runtimeVariant(test, "plain")
 	test.Logf("strict C11 runtime: %d translation units compiled", len(objects))
 	phase = time.Now()
-	// The shared stage 0 product, built ahead by TestProduct_WASICompiler: a runner never builds it (#5qykzj5).
+	// The shared stage 0 product, built ahead by TestProduct_WasiCompiler: a runner never builds it (#5qykzj5).
 	compiler := buildcache.Adamic(test)
 	test.Logf("WASI compiler fetch phase %.3fs", time.Since(phase).Seconds())
 	generate := func(test *testing.T, fixture string) string {
@@ -318,9 +318,9 @@ func observeWasi(test *testing.T, directory, name string, arguments ...string) w
 	return wasiObservation{stdout.Bytes(), stderr.Bytes(), exit}
 }
 
-// TestProduct_WASICompiler builds the stage 0 compiler the `WASI` units run, so the tree build builds it ahead. It is
+// TestProduct_WasiCompiler builds the stage 0 compiler the `WASI` units run, so the tree build builds it ahead. It is
 // the one product test that builds it (buildcache.AdamicOwner): every other package's finds it, so it has one key.
-func TestProduct_WASICompiler(test *testing.T) {
+func TestProduct_WasiCompiler(test *testing.T) {
 	test.Parallel()
 	buildcache.Adamic(test)
 }

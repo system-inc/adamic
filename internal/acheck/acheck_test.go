@@ -36,7 +36,7 @@ const knownFile = "known.txt"
 var evidenceDirectories = []string{"docs/verification", "notes", "review"}
 
 // TestProduct_Adamic declares the stage 0 compiler this package's test runs, so its unit is handed it;
-// internal/native's TestProduct_WASICompiler builds it (buildcache.AdamicOwner), and this one finds it.
+// internal/native's TestProduct_WasiCompiler builds it (buildcache.AdamicOwner), and this one finds it.
 func TestProduct_Adamic(test *testing.T) {
 	test.Parallel()
 	buildcache.AdamicBuiltElsewhere(test)

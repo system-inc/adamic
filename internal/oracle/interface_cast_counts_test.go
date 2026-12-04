@@ -10,7 +10,7 @@ import (
 )
 
 // TestProduct_Adamic declares the stage 0 compiler interfaceCastCountCases runs, so this package's units are handed it;
-// internal/native's TestProduct_WASICompiler builds it (buildcache.AdamicOwner), and this one finds it.
+// internal/native's TestProduct_WasiCompiler builds it (buildcache.AdamicOwner), and this one finds it.
 func TestProduct_Adamic(test *testing.T) {
 	test.Parallel()
 	buildcache.AdamicBuiltElsewhere(test)

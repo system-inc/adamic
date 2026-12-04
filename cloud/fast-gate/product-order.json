@@ -23,24 +23,24 @@
             "internal/oracle TestProduct_NativeRuntimesCounted1",
             "internal/oracle TestProduct_NativeRuntimesCounted2"
         ],
-        "internal/oracle TestProduct_MovesDeterminism": ["internal/native TestProduct_WASICompiler"],
-        "internal/native TestProduct_WasiServiceModules": ["internal/native TestProduct_WASICompiler"],
-        "internal/native TestProduct_WasiServiceNative": ["internal/native TestProduct_WASICompiler"],
+        "internal/oracle TestProduct_MovesDeterminism": ["internal/native TestProduct_WasiCompiler"],
+        "internal/native TestProduct_WasiServiceModules": ["internal/native TestProduct_WasiCompiler"],
+        "internal/native TestProduct_WasiServiceNative": ["internal/native TestProduct_WasiCompiler"],
         "cmd/adamic TestProduct_CommandRuntimeSanitized": ["internal/oracle TestProduct_NativeRuntimesSanitized0"],
         "cmd/adamic TestProduct_CommandRuntimeWasi": ["internal/oracle TestProduct_NativeRuntimesWasi0"],
         "cmd/adamic TestProduct_CommandRuntimeWasiCounted": ["internal/oracle TestProduct_NativeRuntimesWasiRequest0"],
         "cmd/adamic-admission-delta TestProduct_AdmissionCompilerReady": [
             "cmd/adamic-admission-delta TestProduct_AdmissionCompiler"
         ],
-        "cmd/adamic-test262 TestProduct_Adamic": ["internal/native TestProduct_WASICompiler"],
-        "internal/acheck TestProduct_Adamic": ["internal/native TestProduct_WASICompiler"],
-        "internal/apple/generate TestProduct_Adamic": ["internal/native TestProduct_WASICompiler"],
+        "cmd/adamic-test262 TestProduct_Adamic": ["internal/native TestProduct_WasiCompiler"],
+        "internal/acheck TestProduct_Adamic": ["internal/native TestProduct_WasiCompiler"],
+        "internal/apple/generate TestProduct_Adamic": ["internal/native TestProduct_WasiCompiler"],
         "cmd/adamic-test262 TestProduct_RegExpRunnerNative": ["internal/oracle TestProduct_NativeRuntimesSanitized0"],
         "cmd/adamic-test262 TestProduct_RegExpRunnerWasi": ["internal/oracle TestProduct_NativeRuntimesWasi0"],
-        "internal/fuzz TestProduct_Adamic": ["internal/native TestProduct_WASICompiler"],
-        "internal/oracle TestProduct_Adamic": ["internal/native TestProduct_WASICompiler"],
+        "internal/fuzz TestProduct_Adamic": ["internal/native TestProduct_WasiCompiler"],
+        "internal/oracle TestProduct_Adamic": ["internal/native TestProduct_WasiCompiler"],
         "internal/oracle TestProduct_CountMeasurements00": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -48,7 +48,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements01": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -56,7 +56,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements02": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -64,7 +64,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements03": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -72,7 +72,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements04": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -80,7 +80,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements05": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -88,7 +88,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements06": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -96,7 +96,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements07": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -104,7 +104,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements08": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -112,7 +112,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements09": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -120,7 +120,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements10": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -128,7 +128,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements11": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -136,7 +136,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements12": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -144,7 +144,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements13": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -152,7 +152,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements14": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -160,7 +160,7 @@
             "internal/oracle TestProduct_ProgramRuntimesCounted2"
         ],
         "internal/oracle TestProduct_CountMeasurements15": [
-            "internal/native TestProduct_WASICompiler",
+            "internal/native TestProduct_WasiCompiler",
             "internal/oracle TestProduct_ProgramParseOn",
             "internal/oracle TestProduct_ProgramParseOff",
             "internal/oracle TestProduct_ProgramRuntimesCounted0",
@@ -1880,7 +1880,7 @@
             "internal/native TestProduct_RegExpBytecodeNativePart0",
             "internal/native TestProduct_RegExpBytecodeNativePart1"
         ],
-        "internal/lower TestProduct_LowerAgreementC": ["internal/native TestProduct_WASICompiler"],
+        "internal/lower TestProduct_LowerAgreementC": ["internal/native TestProduct_WasiCompiler"],
         "internal/lower TestProduct_LowerAgreementNative": [
             "internal/oracle TestProduct_NativeRuntimesRelease0",
             "internal/lower TestProduct_LowerAgreementC"
@@ -1988,7 +1988,7 @@
         "internal/flow TestProduct_FlowCorpusRemainder_029": [],
         "internal/flow TestProduct_FlowCorpusRemainder_030": [],
         "internal/flow TestProduct_FlowCorpusRemainder_031": [],
-        "internal/worker TestProduct_WorkerCompiler": ["internal/native TestProduct_WASICompiler"],
+        "internal/worker TestProduct_WorkerCompiler": ["internal/native TestProduct_WasiCompiler"],
         "internal/worker TestProduct_WorkerChecks": ["internal/worker TestProduct_WorkerCompiler"],
         "internal/worker TestProduct_WorkerWasmTransform": ["internal/worker TestProduct_WorkerCompiler"],
         "internal/worker TestProduct_WorkerJsonTypes": [],
@@ -2384,14 +2384,14 @@
         "internal/native TestProduct_DebugReviewSanitized_021": [],
         "internal/native TestProduct_DebugReviewSanitized_022": [],
         "internal/native TestProduct_DebugReviewSanitized_023": [],
-        "internal/native TestProduct_DebugLineTable": ["internal/native TestProduct_WASICompiler"],
+        "internal/native TestProduct_DebugLineTable": ["internal/native TestProduct_WasiCompiler"],
         "cmd/adamic TestProduct_CommandRuntimeDebug": [],
         "internal/native TestProduct_DebugRuntimeRelease": [],
         "internal/native TestProduct_DebugRuntimeSanitized": [],
         "internal/native TestProduct_DebugRuntimeDebug": [],
         "internal/native TestProduct_DebugRuntimeDebugSanitized": [],
         "internal/native TestProduct_DebugCommandDriver": ["cmd/adamic TestProduct_CommandRuntimeDebug"],
-        "internal/native TestProduct_DebugRuntimeSharing": ["internal/native TestProduct_WASICompiler"],
+        "internal/native TestProduct_DebugRuntimeSharing": ["internal/native TestProduct_WasiCompiler"],
         "internal/oracle TestProduct_StdoutColumnsProbes": [
             "internal/oracle TestProduct_NativeRuntimesSanitized0",
             "internal/oracle TestProduct_NativeRuntimesSanitized1",

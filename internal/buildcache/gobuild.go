@@ -148,7 +148,7 @@ var errorBuiltElsewhere = errors.New("built by another package's product test")
 // AdamicOwner is the one product test that builds Adamic under the trace: every other package's product test that
 // reads it waits for it in the tree's product order (cloud/fast-gate/product-order.json), which Loom's build-tree
 // reads, so it has finished before they start.
-const AdamicOwner = "internal/native TestProduct_WASICompiler"
+const AdamicOwner = "internal/native TestProduct_WasiCompiler"
 
 // AdamicBuiltElsewhere is Adamic for a product test whose package reads the stage 0 compiler that AdamicOwner, another
 // package's product test, builds (BuiltElsewhere), and outside a trace Adamic. Four product tests each building Adamic

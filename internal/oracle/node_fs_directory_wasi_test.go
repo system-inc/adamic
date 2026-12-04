@@ -87,7 +87,7 @@ func TestNodeFileSystemDirectoryWasiAgreement(test *testing.T) {
 	}
 }
 
-func TestNodeFileSystemDirectoryWasiCwdMutant(test *testing.T) {
+func TestNodeFileSystemDirectoryWasiWorkingDirectoryMutant(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
