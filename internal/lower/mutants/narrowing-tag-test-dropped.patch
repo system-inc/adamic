@@ -1,0 +1,12 @@
+diff --git a/internal/lower/expression.go b/internal/lower/expression.go
+--- a/internal/lower/expression.go
++++ b/internal/lower/expression.go
+@@ -360,7 +360,7 @@
+ 		l.narrowingOrigin(node, lowered)
+ 	}
+ 	if _, tagged := l.narrowingOrigins.tags[node]; tagged && err == nil {
+-		return l.narrowingTagCheck(node, lowered)
++		_, _ = l.narrowingTagCheck(node, lowered); return lowered, err
+ 	}
+ 	return lowered, err
+ }
