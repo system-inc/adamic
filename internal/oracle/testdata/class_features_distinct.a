@@ -4,13 +4,11 @@ class Seal {
     #code: string;
     constructor(stamp: string) {
         this.stamp = stamp;
-        this.payload = { text: `body1` };
+        this.payload = { text: `body${1}` };
         this.stamp = `${stamp}!`;
-        this.#code = `base2`;
+        this.#code = `base${2}`;
     }
-    #open(): string {
-        return this.#code;
-    }
+    #open(): string { return this.#code; }
     reveal(): string {
         const helper = (): string => this.#open();
         return helper();
@@ -19,15 +17,11 @@ class Seal {
         const helper = (box: Seal): string => box.#code;
         return helper(this);
     }
-    retitle(value: string): void {
-        this.#code = value;
-    }
+    retitle(value: string): void { this.#code = value; }
 }
 class ChildSeal extends Seal {
-    #code = `child3`;
-    #open(): string {
-        return `m${this.#code}`;
-    }
+    #code = `child${3}`;
+    #open(): string { return `m${this.#code}`; }
     revealChild(): string {
         const helper = (): string => this.#open();
         return helper();
@@ -36,20 +30,18 @@ class ChildSeal extends Seal {
         const helper = (box: ChildSeal): string => box.#code;
         return helper(this);
     }
-    rewrite(value: string): void {
-        this.#code = value;
-    }
+    rewrite(value: string): void { this.#code = value; }
 }
 function show(box: Seal): string {
     return `${box.stamp}/${box.payload.text}/${box.reveal()}/${box.passed()}`;
 }
-const child = new ChildSeal(`start4`);
+const child = new ChildSeal(`start${4}`);
 console.log(show(child));
 console.log(`${child.revealChild()}/${child.passedChild()}`);
-child.retitle(`base5`);
-child.rewrite(`derived6`);
-child.payload.text = `changed7`;
+child.retitle(`base${5}`);
+child.rewrite(`derived${6}`);
+child.payload.text = `changed${7}`;
 console.log(show(child));
 console.log(`${child.revealChild()}/${child.passedChild()}`);
-const seal = new Seal(`plain8`);
+const seal = new Seal(`plain${8}`);
 console.log(show(seal));

@@ -1,4 +1,2 @@
-class Custom extends Error {
-    field = 1;
-}
-console.log(String(Object.hasOwn(new Custom(), 'field')));
+class Custom extends Error { field = 1; }
+console.log(String(Object.prototype.hasOwnProperty.call(new Custom(), "field")));

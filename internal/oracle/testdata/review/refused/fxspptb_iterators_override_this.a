@@ -4,7 +4,7 @@ interface Step {
 }
 class BaseIterator {
     index = 0;
-    [Symbol.iterator](): this {
+    [Symbol.iterator](): BaseIterator {
         return this;
     }
     next(): Step {

@@ -2,19 +2,16 @@
 // a Set's forEach hands each value as both, as Node's does, because the proof's origin says it is a
 // Set, never the view's declared type, which names no Set. The mutant in mutants.md takes the Set flag
 // from that type and is red here.
-function drain(collection: {
-    forEach: (action: (value: string, key: string) => void) => void;
-    clear: () => void;
-}): string {
+function drain(collection: { forEach(action: (value: string, key: string) => void): void; clear(): void }): string {
     const seen: string[] = [];
-    collection.forEach(function(value: string, key: string): void {
+    collection.forEach((value: string, key: string): void => {
         seen.push(`${value}|${key}`);
     });
     collection.clear();
-    return seen.join(' ');
+    return seen.join(" ");
 }
 const words = new Set<string>();
-for(const word of ['x', 'y', 'z']) {
+for (const word of ["x", "y", "z"]) {
     words.add(word.repeat(2));
 }
 console.log(drain(words));

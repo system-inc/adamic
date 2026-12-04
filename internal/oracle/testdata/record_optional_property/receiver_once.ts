@@ -5,12 +5,12 @@ interface Options {
 
 let count = 0;
 function receive(value: Options | undefined): Options | undefined {
-    count += 1;
+    count = count + 1;
     return value;
 }
 
-const value: Options = { name: 'set' };
-console.log(receive(value)?.name ?? 'missing');
+const value: Options = { name: "set" };
+console.log(receive(value)?.name ?? "missing");
 console.log(String(count));
-console.log(receive(undefined)?.name ?? 'missing');
+console.log(receive(undefined)?.name ?? "missing");
 console.log(String(count));

@@ -1,1 +1,1 @@
-console.log(String(Object.hasOwn(new AggregateError([]), 'errors')));
+console.log(String(Object.prototype.hasOwnProperty.call(new AggregateError([]), "errors")));

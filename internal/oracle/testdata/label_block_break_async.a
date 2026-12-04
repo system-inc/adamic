@@ -1,8 +1,7 @@
 async function asyncBreak(): Promise<void> {
-    for(let i = 0; i < 3; i++) {
-        {
-            await Promise.resolve();
-            console.log(`async break${i}`);
+    for (let i = 0; i < 3; i++) {
+        box: {
+            await Promise.resolve(); console.log(`async break${i}`);
             break;
             console.log('async missed break');
         }

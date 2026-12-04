@@ -1,9 +1,9 @@
 interface Weighs {
-    readonly label: string;
-    weigh: () => number;
+	readonly label: string;
+	weigh(): number;
 }
 function copy(source: Weighs): Weighs {
-    return { ...source };
+	return { ...source };
 }
-const value = copy({ label: 'x', weigh: () => 5 });
-console.log(`${value.label} ${String(value.weigh())}`);
+const value = copy({ label: "x", weigh: () => 5 });
+console.log(value.label + " " + String(value.weigh()));

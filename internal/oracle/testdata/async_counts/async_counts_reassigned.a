@@ -3,6 +3,6 @@ async function keep(): Promise<string> {
     const saved = held;
     held = ['after', '2'].join('');
     await Promise.resolve();
-    return `${saved}:${held}`;
+    return saved + ':' + held;
 }
 console.log(await keep());

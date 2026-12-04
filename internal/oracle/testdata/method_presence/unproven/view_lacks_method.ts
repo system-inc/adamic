@@ -3,7 +3,7 @@
 // view reads its fields as they come, so nothing about the receiver's construction proves the method.
 interface Circle {
     readonly kind: 'circle';
-    area: () => number;
+    area(): number;
 }
 function shape(raw: { readonly kind: string }): string {
     const circle = raw as Circle;

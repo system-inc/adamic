@@ -8,28 +8,26 @@
 import type { System } from './system.ts';
 
 export function run(system: System): void {
-    inner(system, 'direct');
-    const later = function(): void {
-        inner(system, 'arrow');
-    };
-    later();
+	inner(system, 'direct');
+	const later = (): void => {
+		inner(system, 'arrow');
+	};
+	later();
 }
 
 function inner(sys: System, how: string): void {
-    if(sys.writeOutputIsTTY) {
-        sys.write(`${how}: writeOutputIsTTY ${String(sys.writeOutputIsTTY())}`);
-    }
-    if(!sys.getMemoryUsage) {
-        sys.write(`${how}: no getMemoryUsage`);
-    }
-    const memoryUsed = sys.getMemoryUsage ? sys.getMemoryUsage() : -1;
-    sys.write(
-        `${how}: memory ${memoryUsed}, base64encode ${typeof sys.base64encode}, clearScreen ${typeof sys.clearScreen}`,
-    );
-    if(sys.base64encode) {
-        sys.write(sys.base64encode(how));
-    }
-    sys.createDirectory('src');
-    sys.createDirectory('out');
-    sys.write(`${how}: tsconfig.json ${sys.readFile('tsconfig.json') ?? 'missing'}`);
+	if (sys.writeOutputIsTTY) {
+		sys.write(`${how}: writeOutputIsTTY ${String(sys.writeOutputIsTTY())}`);
+	}
+	if (!sys.getMemoryUsage) {
+		sys.write(`${how}: no getMemoryUsage`);
+	}
+	const memoryUsed = sys.getMemoryUsage ? sys.getMemoryUsage() : -1;
+	sys.write(`${how}: memory ${memoryUsed}, base64encode ${typeof sys.base64encode}, clearScreen ${typeof sys.clearScreen}`);
+	if (sys.base64encode) {
+		sys.write(sys.base64encode(how));
+	}
+	sys.createDirectory('src');
+	sys.createDirectory('out');
+	sys.write(`${how}: tsconfig.json ${sys.readFile('tsconfig.json') ?? 'missing'}`);
 }

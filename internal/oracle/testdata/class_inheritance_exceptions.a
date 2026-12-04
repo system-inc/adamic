@@ -1,5 +1,5 @@
 class Base {
-    readonly label = `base1`;
+    readonly label = `base${1}`;
     constructor(fail: boolean) {
         if(fail) {
             throw new Error('base constructor');
@@ -10,7 +10,7 @@ class Base {
     }
 }
 class Derived extends Base {
-    readonly detail = `derived2`;
+    readonly detail = `derived${2}`;
     constructor(fail: boolean, later: boolean) {
         super(fail);
         if(later) {
@@ -18,7 +18,7 @@ class Derived extends Base {
         }
     }
     override value(): string {
-        throw new Error(`${this.label}/${this.detail}`);
+        throw new Error(this.label + '/' + this.detail);
     }
 }
 function read(value: Base): string {
@@ -38,7 +38,7 @@ for(const fail of [false, true]) {
     }
 }
 class Plain {
-    readonly value = `plain3`;
+    readonly value = `plain${3}`;
 }
 function copy(): { readonly value: string } {
     const original = new Plain();

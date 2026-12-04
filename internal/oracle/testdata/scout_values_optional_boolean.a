@@ -3,4 +3,4 @@ class Holder {
 }
 const holder = new Holder();
 holder.flag = true;
-console.log(`${holder.flag}`);
+console.log(`${holder.flag === true}`);

@@ -1,2 +1,2 @@
 // a-check: refused the non-null assertion !
-const value: number = 1 || undefined!;
+let value: number = 1 || undefined!;

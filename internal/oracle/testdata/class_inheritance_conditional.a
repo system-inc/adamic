@@ -19,11 +19,13 @@ class Child extends Parent {
         if(flag) {
             super(mark('left'));
         }
-        else if(nested) {
-            super(mark('middle'));
-        }
         else {
-            super(mark('right'));
+            if(nested) {
+                super(mark('middle'));
+            }
+            else {
+                super(mark('right'));
+            }
         }
         mark('after');
         console.log(`${this.value}/${this.child}`);
@@ -200,5 +202,5 @@ class GenericChoice<T> extends GenericParent<T> {
     }
 }
 const numeric = new GenericChoice<number>(false, 11, 22);
-const textual = new GenericChoice<string>(true, `left1`, `right2`);
+const textual = new GenericChoice<string>(true, `left${1}`, `right${2}`);
 console.log(`${numeric.read()}/${textual.read()}`);

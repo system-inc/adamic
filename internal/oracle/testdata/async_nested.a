@@ -6,7 +6,7 @@ async function outer(value: number): Promise<number> {
     console.log('outer prefix');
     const first = await inner(value);
     const second = await inner(first);
-    return inner(second);
+    return await inner(second);
 }
 const result = await outer(40);
 console.log(`result ${result}`);

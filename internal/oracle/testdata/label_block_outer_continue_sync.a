@@ -1,7 +1,7 @@
 function syncOuterContinue(): void {
-    outer: for(let i = 0; i < 2; i++) {
-        {
-            for(let j = 0; j < 2; j++) {
+    outer: for (let i = 0; i < 2; i++) {
+        box: {
+            for (let j = 0; j < 2; j++) {
                 console.log(`sync outer${i}:${j}`);
                 continue outer;
             }

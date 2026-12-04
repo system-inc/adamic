@@ -1,1 +1,1 @@
-const value = 42;
+const value: number = 42;

@@ -5,34 +5,34 @@
 function some<T>(array: readonly T[] | undefined): array is readonly T[];
 function some<T>(array: readonly T[] | undefined, predicate: (value: T) => boolean): boolean;
 function some<T>(array: readonly T[] | undefined, predicate?: (value: T) => boolean): boolean {
-    if(array !== undefined) {
-        if(predicate !== undefined) {
-            for(let i = 0; i < array.length; i++) {
-                if(predicate(array[i]!)) {
-                    return true;
-                }
-            }
-        }
-        else {
-            return array.length > 0;
-        }
-    }
-    return false;
+	if (array !== undefined) {
+		if (predicate !== undefined) {
+			for (let i = 0; i < array.length; i++) {
+				if (predicate(array[i]!)) {
+					return true;
+				}
+			}
+		}
+		else {
+			return array.length > 0;
+		}
+	}
+	return false;
 }
 
 class Version {
-    readonly build: readonly string[];
+	readonly build: readonly string[];
 
-    constructor(build: readonly string[]) {
-        this.build = build;
-    }
+	constructor(build: readonly string[]) {
+		this.build = build;
+	}
 
-    toString(): string {
-        let result = '1.2.3';
-        if(some(this.build)) result += `+${this.build.join('.')}`;
-        return result;
-    }
+	toString(): string {
+		let result = "1.2.3";
+		if (some(this.build)) result += "+" + this.build.join(".");
+		return result;
+	}
 }
 
 console.log(new Version([]).toString());
-console.log(new Version(['build', '5']).toString());
+console.log(new Version(["build", "5"]).toString());

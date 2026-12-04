@@ -5,7 +5,7 @@ interface Step {
 class CounterIterator {
     index = 0;
     calls = 0;
-    [Symbol.iterator](): this {
+    [Symbol.iterator](): CounterIterator {
         return this;
     }
     readonly limit: number;
@@ -126,13 +126,13 @@ console.log([...range(3, 'spread')].join(','));
 console.log([9, ...range(2, 'mixed-spread'), 8, ...range(1, 'second-spread')].join(','));
 console.log(Array.from(range(2, 'from')).join(','));
 console.log(
-    Array.from(range(3, 'mapped'), function(value, index) {
+    Array.from(range(3, 'mapped'), (value, index) => {
         console.log(`map:${value}:${index}`);
         return value + index;
     }).join(','),
 );
 try {
-    Array.from(range(3, 'map-throw'), function(value): number {
+    Array.from(range(3, 'map-throw'), (value): number => {
         throw new Error(`mapper:${value}`);
     });
 }
@@ -198,7 +198,7 @@ for(const closure of closures) {
 }
 function returnExpressionFails(): number {
     for(const value of range(2, 'return-expression')) {
-        return (function(): number {
+        return ((): number => {
             throw new Error(`expression:${value}`);
         })();
     }
@@ -379,16 +379,16 @@ for(const value of range(2, 'finally-continue')) {
 }
 const arrowSource = {
     kind: 'arrow-range' as const,
-    [Symbol.iterator]: function() {
+    [Symbol.iterator]: () => {
         let index = 0;
         return {
             kind: 'arrow-stepper' as const,
-            next: function() {
+            next: () => {
                 const value = index;
                 index++;
                 return { value, done: value >= 2 };
             },
-            return: function() {
+            return: () => {
                 console.log('arrow:return');
                 return { value: 0, done: true };
             },
@@ -412,7 +412,7 @@ class GenericSequence<T> {
     constructor(data: readonly T[]) {
         this.data = data;
     }
-    [Symbol.iterator](): this {
+    [Symbol.iterator](): GenericSequence<T> {
         return this;
     }
     next(): { readonly value: T | undefined; readonly done: boolean } {
@@ -455,7 +455,7 @@ class Item {
         this.label = label;
     }
 }
-for(const value of new GenericSequence([new Item(`item-2`), new Item(`item-3`)])) {
+for(const value of new GenericSequence([new Item(`item-${2}`), new Item(`item-${3}`)])) {
     console.log(value?.label ?? 'missing');
     break;
 }

@@ -1,13 +1,5 @@
-interface Host {
-    read: () => string;
-}
+interface Host { read(): string }
 function probe(host: Host): string {
-    return host.read ? host.read() : 'absent';
+    return host.read ? host.read() : "absent";
 }
-console.log(
-    probe({
-        read() {
-            return 'present';
-        },
-    }),
-);
+console.log(probe({ read() { return "present"; } }));

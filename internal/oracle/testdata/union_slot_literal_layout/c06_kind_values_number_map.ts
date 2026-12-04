@@ -1,9 +1,4 @@
-enum Kind {
-    A,
-    B,
-}
-const kinds = new Map<string, number>(Object.entries({ a: Kind.A, b: Kind.B }));
-kinds.set('c', 2);
-for(const [key, value] of kinds) {
-    console.log(`${key} = ${String(value)}`);
-}
+enum Kind { A, B }
+const kinds: Map<string, number> = new Map(Object.entries({ a: Kind.A, b: Kind.B }));
+kinds.set("c", 2);
+for (const [key, value] of kinds) { console.log(key + " = " + String(value)); }

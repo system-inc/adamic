@@ -5,4 +5,4 @@ async function run(seed: string): Promise<string> {
     holder.item = value;
     return holder.item.text;
 }
-console.log(await run(`seed9`));
+console.log(await run(`seed${9}`));

@@ -1,9 +1,9 @@
 function f(s: string, a?: number): void {
-    console.log(`${s}:${String(a === undefined)}`);
+ console.log(s + ':' + String(a === undefined));
 }
 f('direct');
 ({ f }).f('field');
-const methodValue = { f }.f;
+const methodValue = ({ f }).f;
 methodValue('method-value');
 const value = f;
 value('value');
@@ -11,19 +11,15 @@ const narrow: (s: string) => void = f;
 narrow('narrow');
 f('explicit', undefined);
 f('present', 0);
-const closure = function(s: string, a?: number): void {
-    console.log(`${s}:${String(a === undefined)}`);
-};
+const closure = (s: string, a?: number): void => { console.log(s + ':' + String(a === undefined)); };
 closure('arrow');
 const narrowClosure: (s: string) => void = closure;
 narrowClosure('narrow-arrow');
 ({ f: closure }).f('arrow-field');
 function make(): (s: string, a?: number) => void {
-    function inner(s: string, a?: number): void {
-        console.log(`${s}:${String(a === undefined)}`);
-    }
-    inner('nested-direct');
-    return inner;
+ function inner(s: string, a?: number): void { console.log(s + ':' + String(a === undefined)); }
+ inner('nested-direct');
+ return inner;
 }
 const escaped = make();
 escaped('escaped');

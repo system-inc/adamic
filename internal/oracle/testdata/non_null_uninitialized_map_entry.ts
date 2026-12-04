@@ -1,3 +1,3 @@
-const value: number = undefined!;
+let value: number = undefined!;
 const map = new Map<string, number>([['value', value]]);
 console.log(`${map.get('value')}`);

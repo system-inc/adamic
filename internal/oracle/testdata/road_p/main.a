@@ -9,79 +9,75 @@
  * ---- true-g | ---- true-- | ---- true-g twice.
  */
 class Counter {
-    m(): number {
-        return 1;
-    }
+	m(): number {
+		return 1;
+	}
 }
 
 interface Maybe {
-    m?: () => number;
+	m?(): number;
 }
 
 const counter = new Counter();
-const given: Maybe = {
-    m() {
-        return 2;
-    },
-};
+const given: Maybe = { m() { return 2; } };
 const missing: Maybe = {};
 
 function optional(flag: boolean, other: boolean, h: Maybe): string {
-    const a = flag && h.m ? 'a' : '-';
-    let b = '-';
-    if(flag && other && h.m) {
-        b = 'b';
-    }
-    let c = '-';
-    if(flag && other && h.m) {
-        c = 'c';
-    }
-    let d = '-';
-    if(flag && h.m && other) {
-        d = 'd';
-    }
-    const e = String(!(flag && h.m));
-    let f = '-';
-    while(flag && h.m) {
-        f = 'f';
-        break;
-    }
-    let g = '-';
-    if(h.m && h.m) {
-        g = h.m() > 0 ? 'g' : '?';
-    }
-    return `${a + b + c + d} ${e}${f}${g}`;
+	const a = flag && h.m ? 'a' : '-';
+	let b = '-';
+	if (flag && other && h.m) {
+		b = 'b';
+	}
+	let c = '-';
+	if (flag && (other && h.m)) {
+		c = 'c';
+	}
+	let d = '-';
+	if ((flag && h.m) && other) {
+		d = 'd';
+	}
+	const e = String(!(flag && h.m));
+	let f = '-';
+	while (flag && h.m) {
+		f = 'f';
+		break;
+	}
+	let g = '-';
+	if (h.m && h.m) {
+		g = h.m() > 0 ? 'g' : '?';
+	}
+	return a + b + c + d + ' ' + e + f + g;
 }
 
 function method(flag: boolean, other: boolean): string {
-    const a = flag && counter.m ? (counter.m() > 0 ? 'a' : '?') : '-';
-    let b = '-';
-    if(flag && other && counter.m) {
-        b = counter.m() > 0 ? 'b' : '?';
-    }
-    let c = '-';
-    if(flag && other && counter.m) {
-        c = counter.m() > 0 ? 'c' : '?';
-    }
-    let d = '-';
-    if(flag && counter.m && other) {
-        d = counter.m() > 0 ? 'd' : '?';
-    }
-    const e = String(!(flag && counter.m));
-    let f = '-';
-    while(flag && counter.m) {
-        f = 'f';
-        break;
-    }
-    let g = '-';
-    if(counter.m && counter.m) {
-        g = counter.m() > 0 ? 'g' : '?';
-    }
-    return `${a + b + c + d} ${e}${f}${g}`;
+	const a = flag && counter.m ? (counter.m() > 0 ? 'a' : '?') : '-';
+	let b = '-';
+	if (flag && other && counter.m) {
+		b = counter.m() > 0 ? 'b' : '?';
+	}
+	let c = '-';
+	if (flag && (other && counter.m)) {
+		c = counter.m() > 0 ? 'c' : '?';
+	}
+	let d = '-';
+	if ((flag && counter.m) && other) {
+		d = counter.m() > 0 ? 'd' : '?';
+	}
+	const e = String(!(flag && counter.m));
+	let f = '-';
+	while (flag && counter.m) {
+		f = 'f';
+		break;
+	}
+	let g = '-';
+	if (counter.m && counter.m) {
+		g = counter.m() > 0 ? 'g' : '?';
+	}
+	return a + b + c + d + ' ' + e + f + g;
 }
 
 function line(flag: boolean, other: boolean): string {
-    return `${optional(flag, other, given)} | ${optional(flag, other, missing)} | ${method(flag, other)}`;
+	return `${optional(flag, other, given)} | ${optional(flag, other, missing)} | ${method(flag, other)}`;
 }
 
 console.log(line(true, true));

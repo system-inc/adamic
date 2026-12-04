@@ -12,18 +12,20 @@ interface WatchOptions {
     excludeFiles?: string[];
     [option: string]: Value;
 }
-type OptionsBase = Record<string, Value | Source>;
+interface OptionsBase {
+    [option: string]: Value | Source;
+}
 function serialize(options: Readonly<OptionsBase>): string {
     const rows: string[] = [];
-    for(const name in options) {
+    for (const name in options) {
         const value = options[name];
-        rows.push(`${name}=${typeof value}`);
+        rows.push(name + "=" + typeof value);
     }
-    return `${rows.join(',')}:${String(options['watchFile'] === 4)}`;
+    return rows.join(",") + ":" + String(options["watchFile"] === 4);
 }
 const watch: WatchOptions = { watchFile: 4 };
-watch.excludeFiles = ['a.ts'];
-watch.synchronous = true;
+watch.excludeFiles = ["a.ts"];
+watch["synchronous"] = true;
 console.log(serialize(watch));
 watch.watchFile = 2;
 console.log(serialize(watch));

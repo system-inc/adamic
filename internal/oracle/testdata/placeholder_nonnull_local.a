@@ -1,11 +1,6 @@
 function run(flag: boolean): void {
     let value: string = undefined!;
-    if(flag) {
-        value = 'set' + ' first';
-    }
-    else {
-        value = 'other' + ' path';
-    }
+    if (flag) { value = "set" + " first"; } else { value = "other" + " path"; }
     console.log(value);
     let fromNull: number = null!;
     fromNull = 7;
@@ -15,15 +10,13 @@ run(true);
 run(false);
 
 function resetLocal(): void {
-    let value = 'initial';
+    let value: string = "initial";
     value = undefined!;
-    value = 'reset' + ' local';
+    value = "reset" + " local";
     console.log(value);
-    const reset = function(): void {
-        value = null!;
-    };
+    const reset = (): void => { value = null!; };
     reset();
-    value = 'reset' + ' captured';
+    value = "reset" + " captured";
     console.log(value);
 }
 resetLocal();

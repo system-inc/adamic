@@ -1,10 +1,8 @@
-/*
- * An iterator step result's own keys enumerate as Node's { value, done } do, value then done, for each
- * collection iterator the runtime builds (map_set.c's result shapes, #7nw4kgj): a Map's keys(),
- * values() and entries(), a Set's values(), at a step and once exhausted. Keys and values are built,
- * never only literals. Each result is read where it's made, since Object.keys of a value typed object
- * doesn't lower.
- */
+// An iterator step result's own keys enumerate as Node's { value, done } do, value then done, for each
+// collection iterator the runtime builds (map_set.c's result shapes, #7nw4kgj): a Map's keys(),
+// values() and entries(), a Set's values(), at a step and once exhausted. Keys and values are built,
+// never only literals. Each result is read where it's made, since Object.keys of a value typed object
+// doesn't lower.
 const table = new Map<string, number>();
 for(let index = 1; index <= 2; index++) {
     table.set(`key ${String(index)}`, index * 10);

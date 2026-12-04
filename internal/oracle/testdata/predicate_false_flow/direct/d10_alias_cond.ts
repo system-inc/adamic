@@ -10,7 +10,7 @@ type Node = Expression | Statement;
 let calls = 0;
 // Unproven, and it lies on false: it says no to a Statement.
 function isS(n: Node): n is Statement {
-    calls += 1;
+    calls = calls + 1;
     return calls > 1000;
 }
 function tick(): number {
@@ -21,9 +21,9 @@ const held = isS;
 const statement: Node = { kind: 'S', s: 'x' };
 function f(n: Node): number {
     const ok = isS(n);
-    if(!ok) {
+    if (!ok) {
         return n.e;
     }
     return 0;
 }
-console.log(`${typeof held} ${String(f(statement))}`);
+console.log(typeof held + ' ' + String(f(statement)));

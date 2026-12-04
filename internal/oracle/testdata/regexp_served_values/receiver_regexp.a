@@ -1,6 +1,4 @@
-interface Maybe {
-    readonly test?: (text: string) => boolean;
-}
+interface Maybe { readonly test?: (text: string) => boolean }
 const trigger: Maybe = /a/;
-const v = /b/;
-console.log(String('b'.includes('b')));
+const v: RegExp = /b/;
+console.log(String(v.test('b')));

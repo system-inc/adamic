@@ -1,21 +1,15 @@
-interface Tree {
-    readonly tag: string;
-    peek: () => string;
-}
-interface Plain {
-    readonly tag: string;
-}
+interface Tree { readonly tag: string; peek(): string }
+interface Plain { readonly tag: string }
 class Real implements Tree {
-    constructor(readonly tag: string) {}
-    peek(): string {
-        return `peeked ${this.tag}`;
-    }
+	constructor(readonly tag: string) {}
+	peek(): string {
+		return "peeked " + this.tag;
+	}
 }
-const tree: Tree = new Real('t');
+const tree: Tree = new Real("t");
 const v = { ...tree } satisfies Plain;
 try {
-    console.log(v.peek());
-}
-catch(error) {
-    console.log('threw');
+	console.log(v.peek());
+} catch (error) {
+	console.log("threw");
 }

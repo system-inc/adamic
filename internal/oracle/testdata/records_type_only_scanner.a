@@ -1,3 +1,5 @@
 // From TypeScript 6.0.3, src/compiler/corePublic.ts:13
-export type MapLike<T> = Record<string, T>;
-console.log('ok');
+export interface MapLike<T> {
+    [index: string]: T;
+}
+console.log("ok");

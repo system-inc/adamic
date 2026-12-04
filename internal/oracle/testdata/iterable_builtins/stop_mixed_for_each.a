@@ -1,16 +1,13 @@
 // One collection view whose forEach is handed a Set at one call and a Map at another (#8vcnjma,
 // wave 2): a Set's forEach hands each value twice and a Map's its value and key, and natively the two
 // share one heap kind, so the view stays not yet built.
-function drain(collection: {
-    forEach: (action: (value: string, key: string) => void) => void;
-    clear: () => void;
-}): string {
+function drain(collection: { forEach(action: (value: string, key: string) => void): void; clear(): void }): string {
     const seen: string[] = [];
-    collection.forEach(function(value: string, key: string): void {
+    collection.forEach((value: string, key: string): void => {
         seen.push(`${value}|${key}`);
     });
     collection.clear();
-    return seen.join(' ');
+    return seen.join(" ");
 }
-console.log(drain(new Set<string>([`a`])));
-console.log(drain(new Map<string, string>([['k', `v`]])));
+console.log(drain(new Set<string>([`a${""}`])));
+console.log(drain(new Map<string, string>([["k", `v${""}`]])));

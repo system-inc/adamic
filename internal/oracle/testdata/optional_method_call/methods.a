@@ -6,72 +6,65 @@
  * there. Where nothing is found the argument, which counts itself, is never evaluated.
  */
 interface Tool {
-    readonly label: string;
-    size?: () => number;
-    describe?: (prefix: string) => string;
-    readonly ready?: (() => boolean) | undefined;
-    log?: (line: string) => void;
+	readonly label: string;
+	size?(): number;
+	describe?(prefix: string): string;
+	readonly ready?: (() => boolean) | undefined;
+	log?(line: string): void;
 }
 
 class Hammer implements Tool {
-    readonly label: string;
-    readonly ready: (() => boolean) | undefined = undefined;
-    constructor(label: string) {
-        this.label = label;
-    }
-    size(): number {
-        return this.label.length;
-    }
-    describe(prefix: string): string {
-        return `${prefix} ${this.label}`;
-    }
-    log(line: string): void {
-        console.log(`${this.label} logs ${line}`);
-    }
+	readonly label: string;
+	readonly ready: (() => boolean) | undefined = undefined;
+	constructor(label: string) {
+		this.label = label;
+	}
+	size(): number {
+		return this.label.length;
+	}
+	describe(prefix: string): string {
+		return `${prefix} ${this.label}`;
+	}
+	log(line: string): void {
+		console.log(`${this.label} logs ${line}`);
+	}
 }
 
 let evaluated = 0;
 function argument(text: string): string {
-    evaluated += 1;
-    return [text, String(evaluated)].join('#');
+	evaluated += 1;
+	return [text, String(evaluated)].join('#');
 }
 
 const tools: Tool[] = [
-    { label: ['emp', 'ty'].join('') },
-    { label: ['clea', 'red'].join(''), ready: undefined },
-    {
-        label: ['ar', 'row'].join(''),
-        size: (): number => 5,
-        describe: (prefix: string): string => `${prefix} arrow`,
-        ready: (): boolean => true,
-    },
-    {
-        label: ['lite', 'ral'].join(''),
-        size(): number {
-            return this.label.length * 10;
-        },
-        describe(prefix: string): string {
-            return `${prefix} ${this.label}`;
-        },
-        log(line: string): void {
-            console.log(`${this.label} logs ${line}`);
-        },
-    },
-    new Hammer(['ham', 'mer'].join('')),
+	{ label: ['emp', 'ty'].join('') },
+	{ label: ['clea', 'red'].join(''), ready: undefined },
+	{ label: ['ar', 'row'].join(''), size: (): number => 5, describe: (prefix: string): string => `${prefix} arrow`, ready: (): boolean => true },
+	{
+		label: ['lite', 'ral'].join(''),
+		size(): number {
+			return this.label.length * 10;
+		},
+		describe(prefix: string): string {
+			return `${prefix} ${this.label}`;
+		},
+		log(line: string): void {
+			console.log(`${this.label} logs ${line}`);
+		},
+	},
+	new Hammer(['ham', 'mer'].join('')),
 ];
-for(const tool of tools) {
-    const size = tool.size?.();
-    const described = tool.describe?.(argument('as'));
-    const ready = tool.ready?.();
-    tool.log?.(argument('line'));
-    console.log(`${tool.label}: ${size ?? -1} ${described ?? 'undescribed'} ${String(ready)} ${evaluated}`);
+for (const tool of tools) {
+	const size = tool.size?.();
+	const described = tool.describe?.(argument('as'));
+	const ready = tool.ready?.();
+	tool.log?.(argument('line'));
+	console.log(`${tool.label}: ${size ?? -1} ${described ?? 'undescribed'} ${String(ready)} ${evaluated}`);
 }
 
 function pick(index: number): Tool | undefined {
-    return tools[index];
+	return tools[index];
 }
-for(const index of [2, 0, 4, 9]) {
-    console.log(
-        `${pick(index)?.size?.() ?? -1} ${pick(index)?.describe?.(argument('picked')) ?? 'none'} ${String(pick(index)?.ready?.())} ${evaluated}`,
-    );
+for (const index of [2, 0, 4, 9]) {
+	console.log(`${pick(index)?.size?.() ?? -1} ${pick(index)?.describe?.(argument('picked')) ?? 'none'} ${String(pick(index)?.ready?.())} ${evaluated}`);
 }

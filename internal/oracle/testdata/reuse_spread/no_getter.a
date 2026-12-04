@@ -3,7 +3,7 @@
 // as it did before the spread had a case of its own. Its counts must not move. Node prints 11
 // tree1, then tree1.
 type Tree = { value: number; label: string };
-const tree: Tree = { value: 1, label: `tree${String(1)}` };
+let tree: Tree = { value: 1, label: `tree${String(1)}` };
 const source: Tree = { value: 10, label: `source${String(2)}` };
 function describe(node: Tree, extra: Tree): string {
     const copy = { ...extra };

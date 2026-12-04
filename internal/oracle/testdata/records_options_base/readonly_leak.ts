@@ -7,15 +7,17 @@ interface WatchOptions {
     watchFile?: number;
     [option: string]: Value;
 }
-type OptionsBase = Record<string, Value>;
+interface OptionsBase {
+    [option: string]: Value;
+}
 function substitute(options: Readonly<OptionsBase> | undefined, base: string): Readonly<OptionsBase> | undefined {
     let result: OptionsBase | undefined;
-    if(options && options.outDir === '${configDir}') {
+    if (options && options["outDir"] === "${configDir}") {
         result = {};
-        result.outDir = base;
+        result["outDir"] = base;
     }
     return result || options;
 }
 const watch: WatchOptions = { watchFile: 4 };
-const back = substitute(watch, '/b') as WatchOptions | undefined;
-console.log(String(back ? back.watchFile : 'none'));
+const back = substitute(watch, "/b") as WatchOptions | undefined;
+console.log(String(back ? back.watchFile : "none"));

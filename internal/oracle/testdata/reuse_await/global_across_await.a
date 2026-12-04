@@ -1,16 +1,14 @@
-/*
- * A global read before an await and written after it, while another task writes it during the
- * suspension (Memory's question 1 on #qk8rztp S2c-2b). grow reads g, a1, then awaits later(), and
- * swap writes g while grow is suspended. Node prints a1x2|b3, then a1x2: grow's read comes before
- * the await, and its write comes last. Natively flow.NormalizeAsync snapshots every operand before
- * a suspension into a frame cell that owns what it holds, so grow keeps a1 counted across the await
- * whatever reuse says, and swap's write can't free it. Reuse's await case is therefore not this
- * program's guard: native/reuse.go's movable meets no await in a normalized instruction, and
- * touches meets one only in an async callee, whose frame owns its parameters. The two tasks are
- * awaited in one expression after both are made, as async_review/accepted/concurrent_plain.a's are,
- * each catching what it awaits and returning a constant from the catch, so neither completion can
- * throw, at the string-length limit or otherwise, before both are awaited.
- */
+// A global read before an await and written after it, while another task writes it during the
+// suspension (Memory's question 1 on #qk8rztp S2c-2b). grow reads g, a1, then awaits later(), and
+// swap writes g while grow is suspended. Node prints a1x2|b3, then a1x2: grow's read comes before
+// the await, and its write comes last. Natively flow.NormalizeAsync snapshots every operand before
+// a suspension into a frame cell that owns what it holds, so grow keeps a1 counted across the await
+// whatever reuse says, and swap's write can't free it. Reuse's await case is therefore not this
+// program's guard: native/reuse.go's movable meets no await in a normalized instruction, and
+// touches meets one only in an async callee, whose frame owns its parameters. The two tasks are
+// awaited in one expression after both are made, as async_review/accepted/concurrent_plain.a's are,
+// each catching what it awaits and returning a constant from the catch, so neither completion can
+// throw, at the string-length limit or otherwise, before both are awaited.
 let g = `a${String(1)}`;
 async function later(): Promise<string> {
     await Promise.resolve();
@@ -18,10 +16,9 @@ async function later(): Promise<string> {
 }
 async function grow(): Promise<string> {
     try {
-        g += await later();
+        g = g + await later();
         return g;
-    }
-    catch {
+    } catch {
         return 'never';
     }
 }
@@ -30,8 +27,7 @@ async function swap(): Promise<string> {
         await Promise.resolve();
         g = `b${String(3)}`;
         return g;
-    }
-    catch {
+    } catch {
         return 'never';
     }
 }

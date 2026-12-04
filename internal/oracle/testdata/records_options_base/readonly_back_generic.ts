@@ -8,7 +8,9 @@ interface WatchOptions {
     watchFile?: number;
     [option: string]: Value;
 }
-type OptionsBase = Record<string, Value | Source>;
+interface OptionsBase {
+    [option: string]: Value | Source;
+}
 function seen(options: Readonly<OptionsBase>): Readonly<OptionsBase> {
     return options;
 }
@@ -17,5 +19,5 @@ function back<T extends OptionsBase>(options: Readonly<T>): T {
 }
 const watch: WatchOptions = { watchFile: 4 };
 const alias = back<OptionsBase>(seen(watch));
-alias.k = { fileName: 'x' };
-console.log(typeof watch.k);
+alias["k"] = { fileName: "x" };
+console.log(typeof watch["k"]);

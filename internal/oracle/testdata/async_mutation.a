@@ -8,4 +8,4 @@ async function run(seed: string): Promise<string> {
     await pending;
     return box.text;
 }
-console.log(await run(`seed8`));
+console.log(await run(`seed${8}`));

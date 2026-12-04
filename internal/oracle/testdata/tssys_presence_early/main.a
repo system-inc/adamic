@@ -9,36 +9,35 @@
  * present, done.
  */
 interface System {
-    write: (s: string) => void;
-    writeOutputIsTTY?: () => boolean;
+	write(s: string): void;
+	writeOutputIsTTY?(): boolean;
 }
 
 function getNodeSystem(early: boolean): System {
-    if(early) {
-        peek('early');
-    }
-    const nodeSystem: System = {
-        write(s: string): void {
-            console.log(s);
-        },
-        writeOutputIsTTY() {
-            return false;
-        },
-    };
-    peek('late');
-    return nodeSystem;
+	if (early) {
+		peek('early');
+	}
+	const nodeSystem: System = {
+		write(s: string): void {
+			console.log(s);
+		},
+		writeOutputIsTTY() {
+			return false;
+		},
+	};
+	peek('late');
+	return nodeSystem;
 
-    function peek(when: string): void {
-        console.log(`${when}: writeOutputIsTTY ${nodeSystem.writeOutputIsTTY ? 'present' : 'absent'}`);
-    }
+	function peek(when: string): void {
+		console.log(`${when}: writeOutputIsTTY ${nodeSystem.writeOutputIsTTY ? 'present' : 'absent'}`);
+	}
 }
 
 try {
-    getNodeSystem(true);
-}
-catch(error) {
-    if(error instanceof Error) {
-        console.log(`${error.name}|${error.message}`);
-    }
+	getNodeSystem(true);
+} catch (error) {
+	if (error instanceof Error) {
+		console.log(`${error.name}|${error.message}`);
+	}
 }
 getNodeSystem(false).write('done');

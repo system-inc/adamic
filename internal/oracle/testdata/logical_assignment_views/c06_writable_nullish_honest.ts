@@ -1,5 +1,5 @@
 const r: { x: number | string } = { x: 1 };
-let w: { x: number | string } | undefined;
+let w: { x: number | string } | undefined = undefined;
 w ??= r;
-w.x = 's';
+w.x = "s";
 console.log(String(r.x));

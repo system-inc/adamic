@@ -8,7 +8,9 @@ interface WatchOptions {
     watchFile?: number;
     [option: string]: Value;
 }
-type OptionsBase = Record<string, Value | Source>;
+interface OptionsBase {
+    [option: string]: Value | Source;
+}
 interface Held {
     readonly options: Readonly<OptionsBase>;
 }
@@ -18,5 +20,5 @@ interface Writable {
 const watch: WatchOptions = { watchFile: 4 };
 const held: Held = { options: watch };
 const writable: Writable = held;
-writable.options.k = { fileName: 'x' };
-console.log(typeof watch.k);
+writable.options["k"] = { fileName: "x" };
+console.log(typeof watch["k"]);

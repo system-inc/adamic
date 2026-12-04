@@ -4,25 +4,28 @@ interface TsConfigSourceFile {
     fileName: string;
     text: string;
 }
-type MapLike<T> = Record<string, T>;
-type CompilerOptionsValue =
-    string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
+interface MapLike<T> {
+    [index: string]: T;
+}
+type CompilerOptionsValue = string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
 interface CompilerOptions {
     readonly configFile?: TsConfigSourceFile;
     outDir?: string;
     [option: string]: CompilerOptionsValue | TsConfigSourceFile | undefined;
 }
-type OptionsBase = Record<string, CompilerOptionsValue | TsConfigSourceFile | undefined>;
+interface OptionsBase {
+    [option: string]: CompilerOptionsValue | TsConfigSourceFile | undefined;
+}
 function substitute(options: OptionsBase, name: string, value: CompilerOptionsValue | TsConfigSourceFile): void {
     options[name] = value;
 }
 function configKey(): string {
-    return 'configFile';
+    return "configFile";
 }
-const options: CompilerOptions = { outDir: 'out' };
-substitute(options, configKey(), 'tsconfig.json');
-console.log('before');
+const options: CompilerOptions = { outDir: "out" };
+substitute(options, configKey(), "tsconfig.json");
+console.log("before");
 const config = options.configFile;
-if(config) {
+if (config) {
     console.log(String(config.fileName));
 }
