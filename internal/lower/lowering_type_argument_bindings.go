@@ -10,9 +10,9 @@ import (
 
 // A type argument bound to a constrained type parameter is seen as its constraint wherever the generic's
 // body sees the type parameter, and no view site outside the body shows it. Two rules judge each binding:
-// the declared-key rule in .a (lowering_records_declared_keys.go), and the relation rule (constraint_relation.go,
-// #xywvn06), which judges it by the registry with the constraint as its slot. Both walk the bindings
-// typeArgumentBindings finds, so there is one list of the places a type argument is bound.
+// the declared-key rule in .a (lowering_records_declared_keys.go), and the relation rule
+// (lowering_constraint_relation.go, #xywvn06), which judges it by the registry with the constraint as its slot. Both
+// walk the bindings typeArgumentBindings finds, so there is one list of the places a type argument is bound.
 
 // typeArgumentBinding is one type argument a site binds to a constrained type parameter.
 type typeArgumentBinding struct {

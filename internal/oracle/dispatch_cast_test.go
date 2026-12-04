@@ -45,8 +45,8 @@ const dispatchAnyWords = "a member typed any (0(0)) related to NodeA at the asse
 // annotation over constructor and toString), so it pins nothing here and has no row. The twins are t00.ts with one line
 // changed or inserted, as internal/lower/dispatch_cast_test.go writes them; t21.ts is g04.ts in the ruled shape, t25.ts
 // is t24.ts with its view and call cut to one parameter, and the escapes are t00.ts with fn called through .call,
-// .apply or .bind, stored and called later, or returned. Mutant, red: any condition of dispatch_cast.go answering ""
-// for its own pin, which then lowers or stops elsewhere.
+// .apply or .bind, stored and called later, or returned. Mutant, red: any condition of lowering_dispatch_cast.go
+// answering "" for its own pin, which then lowers or stops elsewhere.
 func TestDispatchCastKeepsTodaysStops(test *testing.T) {
 	test.Parallel()
 	union := strings.Replace(dispatchAnyWords, "NodeA", "NodeA | NodeC", 1)

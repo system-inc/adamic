@@ -446,9 +446,9 @@ console.log(visit({ kind: Kind.B, b: 1 }));
 `
 
 // Every program the rulings pin is judged by the scan: admitted, or declined with the reason of the first condition
-// in dispatch_cast.go's order that fails, so a decline is pinned to its own condition and not to an earlier one that
-// happens to fail too (t03.ts's lesson). Each program has one candidate lookup, the brief's site. The twins are
-// t00.ts with one line changed or inserted, as the brief writes them, and t25.ts is t24.ts with its lookup's view
+// in lowering_dispatch_cast.go's order that fails, so a decline is pinned to its own condition and not to an earlier
+// one that happens to fail too (t03.ts's lesson). Each program has one candidate lookup, the brief's site. The twins
+// are t00.ts with one line changed or inserted, as the brief writes them, and t25.ts is t24.ts with its lookup's view
 // and its call shortened to one argument. Mutant, red: any one condition in dispatchUseReason's list answering "",
 // so its rows admit; the generic slot's row turns red with dispatchSlotAtCall returning the signature uninstantiated.
 func TestDispatchCastsAdmitOnlyTheRuledShape(test *testing.T) {

@@ -7,9 +7,9 @@ import (
 )
 
 // Ruling 17, road (a), lowered (#d1chbm7, commit 2b): `const fn = (table as R)[x.kind]`, used only as
-// `fn === undefined` and in calls `fn(x, ...)` and `fn?.(x, ...)`, where dispatch_cast.go's scan admitted the lookup.
-// fn never holds a value: R erases every slot to any, which nothing may lower, so fn has no local and its type is
-// never asked for a representation. Instead:
+// `fn === undefined` and in calls `fn(x, ...)` and `fn?.(x, ...)`, where lowering_dispatch_cast.go's scan admitted the
+// lookup. fn never holds a value: R erases every slot to any, which nothing may lower, so fn has no local and its type
+// is never asked for a representation. Instead:
 //   - fn's declaration holds x's kind in one local, read once as the read x.kind lowers (dispatchDeclaration). That
 //     is Language's condition 3: the lookup's comparisons and each arm's check all read the local, never x.kind
 //     again, so a kind that could answer twice can't pick one entry and pass another's check. The scan's

@@ -1,5 +1,5 @@
---- a/internal/lower/instantiate.go
-+++ b/internal/lower/instantiate.go
+--- a/internal/lower/lowering_instantiate.go
++++ b/internal/lower/lowering_instantiate.go
 @@ -72,11 +72,7 @@ func (lowering *lowering) concrete(proven *checker.Type) *checker.Type {
  // (isNoInferTargetType), so instantiating NoInfer<S> at S = Symbol still gives NoInfer<Symbol>. An array
  // of them is unwrapped where its element passes through concrete, as kept's representation does.

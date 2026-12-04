@@ -186,7 +186,7 @@ func TestKindPredicateWalkRefusals(test *testing.T) {
 			"",
 		},
 		// The comparison's own hazard, met by the predicate's call. wide is a B whose kind is chosen at run
-		// time, which keeps B open (closedKinds, enum_tag_closed_kind.go).
+		// time, which keeps B open (closedKinds, lowering_enum_tag_closed_kind.go).
 		// wide kind call: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows'
 		// "TestKindPredicateWalkRefusals/wide_kind_call".
 		{
@@ -412,7 +412,7 @@ func TestEnumTagTypePositions(test *testing.T) {
 // The same union's actual refinement still needs a runtime tag proof, with the existing diagnostic
 // words at the read itself. A type-position exemption must not let this unproven layout through.
 // wide is an X whose kind is chosen at run time, which keeps X's open member open (closedKinds,
-// enum_tag_closed_kind.go). It follows the read, so the read stays at 4:71.
+// lowering_enum_tag_closed_kind.go). It follows the read, so the read stays at 4:71.
 func TestEnumTagRuntimeRefinementPosition(test *testing.T) {
 	test.Parallel()
 	const read = "function read(value: X): Tagged { if (value.kind === Kind.B) { return value.literal; } return value.literal; }\n"
@@ -452,7 +452,7 @@ func TestEnumTagRuntimeRefinementPosition(test *testing.T) {
 // Judge the actual read directly so an earlier class-heritage stop cannot mask this rule.
 // Mutant run and restored: drop hasTypeAncestor's ExpressionWithTypeArguments expression case;
 // the heritage row returns nil instead of the ordinary read's enum-tag Refused. wide is an X whose kind is
-// chosen at run time, which keeps X's open member open (closedKinds, enum_tag_closed_kind.go).
+// chosen at run time, which keeps X's open member open (closedKinds, lowering_enum_tag_closed_kind.go).
 func TestEnumTagHeritageExpressionRefusal(test *testing.T) {
 	test.Parallel()
 	types := strings.ReplaceAll(

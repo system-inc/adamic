@@ -55,7 +55,7 @@ import (
 // regularTypeOfObjectLiteral is a fresh object literal's type without its freshness, which tsc's
 // relation would otherwise judge for excess properties: an argument { mode: 1, extra: "x" } bound to
 // T extends Options binds T to its own type, extra and all, and Options never sees extra. It's the
-// checker's own, pulled from its package as generic_function_value.go pulls instantiateSignatureInContextOf.
+// checker's own, pulled from its package as lowering_generic_function_value.go pulls instantiateSignatureInContextOf.
 //
 // Unsafe: the checker go.mod pins declares getRegularTypeOfObjectLiteral(t *Type) *Type, the signature this repeats,
 // and builds the regular type through its own cache, as it does for its own calls.

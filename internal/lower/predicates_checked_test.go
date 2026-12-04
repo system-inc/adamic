@@ -145,7 +145,7 @@ func TestCheckedPredicatePendingContracts(test *testing.T) {
 		// A false branch over a tag that can lie has no view to read through (#k1t2wp9). Its uses never reach the
 		// call's own false-direction NotYet: a refined use is refused as an open enum refinement, and an open
 		// member's domain stops at the call first. These pin that no false-side use is admitted. wide, an A whose
-		// kind is chosen at run time, keeps A open (closedKinds, enum_tag_closed_kind.go).
+		// kind is chosen at run time, keeps A open (closedKinds, lowering_enum_tag_closed_kind.go).
 		// open tag false read: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows'
 		// "TestCheckedPredicatePendingContracts/open_tag_false_read".
 		// open tag false pass: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows'

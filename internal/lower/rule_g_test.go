@@ -85,7 +85,7 @@ console.log("made");
 // (parser.ts:1253), stays NotYet at the cast by refuseAnyRelation (lowering_any_relations.go), though rule G
 // relates <T>(node: any) against <T>(node: NodeA) without refusing (Adamic's ruling on #7fd51gk). The
 // table here is exported, so nothing proves it never written and ruling 17's dispatch declines it
-// (dispatch_cast.go's proof); TestAGenericTableDispatchIsRuling17s holds the unexported twin.
+// (lowering_dispatch_cast.go's proof); TestAGenericTableDispatchIsRuling17s holds the unexported twin.
 func TestAGenericTableCastThroughAWrittenAnyStaysNotYet(test *testing.T) {
 	test.Parallel()
 	source := `enum Kind { A = 1, B = 2 }

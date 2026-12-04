@@ -22,7 +22,7 @@ func arrayStoredConstraintMutantBinary(test *testing.T) string {
 		"./internal/lower",
 		nil,
 		[]buildcache.Mutation{{
-			File:   "internal/lower/library_array_predicate.go",
+			File:   "internal/lower/lowering_library_array_predicate.go",
 			Before: "\t\t\t\tbounded = append(bounded, proven)\n",
 			After:  "\t\t\t\tadd(proven)\n",
 		}},

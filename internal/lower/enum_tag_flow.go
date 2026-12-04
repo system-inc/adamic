@@ -55,7 +55,7 @@ func (lowering *lowering) enumTagHazardOf(union *checker.Type, field string) enu
 
 // enumTagWalkHazardOf is enumTagHazardOf as the walk asks it: a member whose open tag is the field and
 // which closedKinds calls closed is no open hazard, since a comparison of the field reads its kind
-// domain there (enumTagClosedTag, enum_tag_closed_kind.go). The shared-value hazard is enumTagHazardOf's.
+// domain there (enumTagClosedTag, lowering_enum_tag_closed_kind.go). The shared-value hazard is enumTagHazardOf's.
 func (lowering *lowering) enumTagWalkHazardOf(union *checker.Type, field string) enumTagHazard {
 	hazard := lowering.enumTagHazardOf(union, field)
 	if hazard != enumTagOpenHazard {

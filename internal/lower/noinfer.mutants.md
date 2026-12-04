@@ -1,6 +1,6 @@
 # NoInfer mutants
 
-concrete reads a NoInfer<T> as its T (withoutNoInfer, instantiate.go), since NoInfer is only an inference
+concrete reads a NoInfer<T> as its T (withoutNoInfer, lowering_instantiate.go), since NoInfer is only an inference
 marker with no representation of its own, and inferTypes reads a generic call's binders back through it
 (generic.go) (#dwr9t5a). The pin requires tsc's shape, a loop over
 readonly NoInfer<S>[], and NoInfer around an array, in a union and in an object's field, to lower and

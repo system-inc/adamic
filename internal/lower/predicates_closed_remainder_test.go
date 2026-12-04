@@ -209,7 +209,7 @@ console.log(textOf({ name: ns }));
 
 // An open remainder (Expression's kind is the whole SyntaxKind) never reaches this rule: the refinement is
 // family 1's first, held fail closed there, and in .ts read through the swing's checked view. wide, an
-// Expression whose kind is chosen at run time, keeps Expression open (closedKinds, enum_tag_closed_kind.go).
+// Expression whose kind is chosen at run time, keeps Expression open (closedKinds, lowering_enum_tag_closed_kind.go).
 func TestClosedRemainderOpenRemainderRefusedFirst(test *testing.T) {
 	test.Parallel()
 	source := closedRemainderPrelude + `interface Expression extends Node { readonly _expressionBrand: undefined }

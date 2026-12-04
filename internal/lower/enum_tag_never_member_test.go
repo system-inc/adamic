@@ -65,7 +65,7 @@ func TestEnumTagWalkDropsMembersThatHoldNoValue(test *testing.T) {
 
 // The reduction drops only members that hold no value. A member that holds one keeps its hazard: Q's
 // kind is the whole of K, and wide, a Q whose kind is chosen at run time, keeps it open (closedKinds,
-// enum_tag_closed_kind.go), so it may hold K.P with Q's layout, and the refinement stays refused.
+// lowering_enum_tag_closed_kind.go), so it may hold K.P with Q's layout, and the refinement stays refused.
 func TestEnumTagWalkKeepsMembersThatHoldAValue(test *testing.T) {
 	test.Parallel()
 	source := neverMemberTypes +

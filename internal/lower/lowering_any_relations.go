@@ -50,7 +50,7 @@ func (lowering *lowering) refuseAnyRelation(node *ast.Node) error {
 	}
 	// Ruling 17's dispatch cast (#d1chbm7): the operand of an admitted lookup's assertion is seen as a Record whose
 	// slots take any, and the dispatch's proof, not that view, holds each key to what tsc checked there
-	// (dispatch_cast.go). Every other site is judged as before.
+	// (lowering_dispatch_cast.go). Every other site is judged as before.
 	if lowering.dispatchCastOperand(node) {
 		return nil
 	}

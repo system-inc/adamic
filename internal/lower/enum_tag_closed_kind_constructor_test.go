@@ -26,7 +26,7 @@ const closedKindConstructorTypes = closedKindTypes +
 
 // A function constructor's new is born as a checked view, so its writes through a declared this, and a
 // new whose callee isn't a class, add nothing to K(S), when every use of the function is a new callee or
-// the operand of a cast to any (enum_tag_closed_kind.go, Adamic's ruling on #8eewz2n). Any other use keeps
+// the operand of a cast to any (lowering_enum_tag_closed_kind.go, Adamic's ruling on #8eewz2n). Any other use keeps
 // the write a build: a call, .call, storage, a getter returning it with no cast (Adamic's first condition:
 // the road tsc's objectAllocator takes once its `as any` is adapted), or an argument. A class installed
 // through a construct signature, as setObjectAllocator installs services' NodeObject, keeps S open by its

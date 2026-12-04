@@ -440,7 +440,8 @@ type lowering struct {
 	// the program's declared types and build sites it judges each type against, found once; closedKindNewOnly
 	// is each function declaration with a declared this, and whether every use of it is a new callee or a
 	// cast to any; closedKindEverywhere is every declared type in every file the program holds, its
-	// declaration files included, and closedKindFits each closedKindSourcesFit answer (enum_tag_closed_kind.go).
+	// declaration files included, and closedKindFits each closedKindSourcesFit answer
+	// (lowering_enum_tag_closed_kind.go).
 	closedKindAnswers    map[closedKindKey]closedKindAnswer
 	closedKindDeclared   []closedKindSite
 	closedKindBuilt      []closedKindSite
@@ -455,21 +456,21 @@ type lowering struct {
 	functionConstructorNews []functionConstructorNew
 	anyRoads                []anyRoad
 	// dispatchCastScan is the program's dispatch lookups under ruling 17, found once: each admitted one and each
-	// declined candidate's reason, by its assertion (dispatch_cast.go).
+	// declined candidate's reason, by its assertion (lowering_dispatch_cast.go).
 	dispatchCastScan *dispatchCastRoads
 	// kindTagCarriers is every declared type carrying a literal on a tag field, by the field and the literal's
 	// runtime value, and kindTagFields the fields it holds (lowering_cast_kind_union_writes.go, #b5w3ycg head 2).
 	kindTagCarriers map[string][]*checker.Type
 	kindTagFields   map[string]bool
 	// arrayStoredNames is every property name a type stored as an array can have, found once, the first time
-	// Array.isArray meets a plain object arm (library_array_predicate.go, #s8gy89r).
+	// Array.isArray meets a plain object arm (lowering_library_array_predicate.go, #s8gy89r).
 	arrayStoredNames map[string]bool
 	// arrayStoredIndex is whether a type stored as an array in the closed world has an index signature other than a
 	// number's, found by the same walk, at the same time (arrayExcludedIndexArm, #gcec0bx).
 	arrayStoredIndex bool
 	// arrayArmSites are the tests lowering built whose array brand decides an arm arrayExcludedArm or
 	// arrayExcludedIndexArm admitted, which checkArrayArmViews holds against every checked view once lowering is done
-	// (library_array_predicate.go).
+	// (lowering_library_array_predicate.go).
 	arrayArmSites []arrayArmSite
 	// closureSpreadSites are the calls with a spread through a function value callClosure made, which
 	// checkClosureSpreadLayouts judges against every target their layouts pack for once FunctionTypeTargets
@@ -641,7 +642,7 @@ type lowering struct {
 	plainAsked            map[int]bool
 
 	// typeMapper is what the type parameters of the instantiation being lowered, and of those it's
-	// inside, stand for; instantiated is every class type an instantiation was made for (instantiate.go).
+	// inside, stand for; instantiated is every class type an instantiation was made for (lowering_instantiate.go).
 	typeMapper   *typeMapper
 	instantiated []*checker.Type
 

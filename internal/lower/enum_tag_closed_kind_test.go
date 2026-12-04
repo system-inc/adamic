@@ -15,7 +15,7 @@ import (
 // Expression, Lit for LiteralExpression, PropLike for JSDocPropertyLikeTag, Stmt for Statement) carries
 // a phantom brand typed undefined, so a node of another family isn't assignable to it, and leaves with
 // literal kinds. Every refinement of a union holding one of them is the walk's: its kind is open, so
-// enumTagHazardOf calls it a hazard, and closedKinds decides (enum_tag_closed_kind.go, #x2cjvy9, Adamic's
+// enumTagHazardOf calls it a hazard, and closedKinds decides (lowering_enum_tag_closed_kind.go, #x2cjvy9, Adamic's
 // ruling of Nov 17). The predicates live in each row, since one .a can't prove refuses its program.
 const closedKindTypes = `enum K { Body = 1, Ident = 2, Num = 3, Str = 4, Big = 5, Return = 6, Prop = 7, Param = 8, If = 9, Ret = 10, Computed = 11, Bin = 12 }
 interface Node { readonly kind: K; readonly pos: number }

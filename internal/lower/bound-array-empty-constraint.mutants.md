@@ -1,6 +1,6 @@
 # Mutants for an array literal bound to a constraint that declares nothing (#x856a4v)
 
-One edit to constraint_relation.go, run on a house box, then put back. Measured at 1cd41901, Loom job J-xa31sa5.
+One edit to lowering_constraint_relation.go, run on a house box, then put back. Measured at 1cd41901, Loom job J-xa31sa5.
 
 | Mutant                          | Old text                               | New text                                        | Red                                                                                                                                                                                            |
 | ------------------------------- | -------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

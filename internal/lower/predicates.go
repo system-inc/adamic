@@ -11,7 +11,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/scanner"
 )
 
-// As in instantiate.go, this calls the pinned checker's own implementation until its shim
+// As in lowering_instantiate.go, this calls the pinned checker's own implementation until its shim
 // exports it. The annotation is a claimed postcondition, never a flow fact. The flow nodes below contain
 // only checks independently trusted by Adamic, not assertion calls or assignments.
 //

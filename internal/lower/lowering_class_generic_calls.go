@@ -32,7 +32,7 @@ func (lowering *lowering) classGenericCall(node *ast.Node) (ir.Expression, bool,
 	if resolved == nil {
 		return nil, true, lowering.notYet(node, "a generic call whose concrete signature isn't known")
 	}
-	// Like instantiate.go's shim bridge, this belongs in the checker shim. Reflection
+	// Like lowering_instantiate.go's shim bridge, this belongs in the checker shim. Reflection
 	// checks the field's existence instead of depending on the private struct's offsets.
 	field := reflect.ValueOf(resolved).Elem().FieldByName("mapper")
 	if !field.IsValid() || field.Kind() != reflect.Pointer || field.IsNil() {

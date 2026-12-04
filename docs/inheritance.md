@@ -131,7 +131,7 @@ Files outside the original new lowering/native files and `internal/lower/class.g
 | `internal/oracle/counts.md`                                | Record every fixture's measured memory costs.                                |
 | `docs/inheritance.md`                                      | Make the implementation and verification report available in the repository. |
 
-The generic factory mapper currently reads the checker's private signature mapper through a checked reflection bridge, alongside the existing checker bridge in `instantiate.go`. A shim accessor would remove this dependency. Unsupported mappings are diagnosed instead of silently choosing a layout.
+The generic factory mapper currently reads the checker's private signature mapper through a checked reflection bridge, alongside the existing checker bridge in `lowering_instantiate.go`. A shim accessor would remove this dependency. Unsupported mappings are diagnosed instead of silently choosing a layout.
 
 ## Reproducing the continuation
 

@@ -469,7 +469,7 @@ func (lowering *lowering) arrayStoredPropertyNames() map[string]bool {
 			collect(lowering.checker.GetTypeFromTypeNode(node))
 		case ast.KindCallExpression:
 			// Object.assign builds its target at an intersection no declaration names, an array's with pos and end
-			// when its target is one, as enum_tag_closed_kind.go's build sites count it.
+			// when its target is one, as lowering_enum_tag_closed_kind.go's build sites count it.
 			callee := ast.SkipParentheses(node.AsCallExpression().Expression)
 			if callee.Kind == ast.KindPropertyAccessExpression &&
 				callee.Name().Text() == "assign" &&
