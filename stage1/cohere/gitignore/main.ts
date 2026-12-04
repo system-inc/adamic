@@ -10,19 +10,22 @@
 
 import { panic, programArguments, readTextFile } from 'adamic';
 import { parseCases } from './case.ts';
-import { compilePatterns, newMatcher, type Matcher, type Result, type Verdict } from './gitignore.ts';
-import { dir } from './path.ts';
+import type { ResultType } from './gitignore.ts';
 import { compileGlob } from './glob.ts';
+import { type Matcher, newMatcher } from './matcher.ts';
+import { dir } from './path.ts';
+import { compilePatterns } from './patterns.ts';
+import type { VerdictType } from './source.ts';
 
 // verdictLine is a verdict in check-ignore's verbose words, without the path.
-function verdictLine(verdict: Verdict): string {
+function verdictLine(verdict: VerdictType): string {
     const [ignored, source] = verdict;
     return `${ignored ? '1' : '0'} ${source.isZero() ? '::' : source.toString()}`;
 }
 
 // scopeFor is the matcher for directory, as a walk has it: entered from the nearest directory above it
-// that was entered before, and kept for the next path there. The root's is always kept.
-function scopeFor(scopes: Map<string, Matcher>, directory: string): Result<Matcher> {
+// that was entered before. The walk keeps each one for the next path there, and the root's always.
+function scopeFor(scopes: ReadonlyMap<string, Matcher>, directory: string): ResultType<Matcher> {
     let ancestor = directory;
     let entered = scopes.get(ancestor);
     while(entered === undefined) {
@@ -33,11 +36,7 @@ function scopeFor(scopes: Map<string, Matcher>, directory: string): Result<Match
     if(ancestor === directory) {
         return { kind: 'Ok', value: entered };
     }
-    const scope = entered.enter(directory);
-    if(scope.kind === 'Ok') {
-        scopes.set(directory, scope.value);
-    }
-    return scope;
+    return entered.enter(directory);
 }
 
 const casesPath = programArguments()[0] ?? panic('usage: main.ts <cases file>');
@@ -69,11 +68,13 @@ for(const tree of asked.trees) {
     const scopes = new Map<string, Matcher>([['', created.value]]);
     for(const query of tree.queries) {
         const parent = dir(query.path);
-        const scope = scopeFor(scopes, parent === '.' ? '' : parent);
+        const directory = parent === '.' ? '' : parent;
+        const scope = scopeFor(scopes, directory);
         if(scope.kind === 'Error') {
             console.log(`error ${scope.error.message}${scope.error.nestedRepository ? ' (nested repository)' : ''}`);
             continue;
         }
+        scopes.set(directory, scope.value);
         const excluded = scope.value.excluded();
         console.log(
             `${verdictLine(scope.value.ignored(query.path, query.isDirectory))}\t${query.path}\t${verdictLine(excluded)}`,

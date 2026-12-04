@@ -17,7 +17,7 @@
  */
 
 import { fileStatus, readDirectory, readTextFile } from 'adamic';
-import type { Entry, WorkingTree } from '../gitignore/gitignore.ts';
+import type { EntryType, WorkingTreeInterface } from '../gitignore/gitignore.ts';
 import { base, dir } from '../gitignore/path.ts';
 
 // What os.Lstat says of a path: whether something is there, whether it is a directory (a link never is),
@@ -63,7 +63,7 @@ export function statIsDirectory(path: string): boolean {
 
 // followedEntry is what a path names once its links are followed, as a gitignore Entry, or undefined
 // when it names nothing.
-function followedEntry(path: string): Entry | undefined {
+function followedEntry(path: string): EntryType | undefined {
     const status = fileStatus(path);
     if(status.kind === 'Error') {
         return undefined;
@@ -91,8 +91,8 @@ function followedEntry(path: string): Entry | undefined {
 // never read, as the Go never reads it.
 export class DiskTree {
     readonly #root: string;
-    readonly #entries = new Map<string, Entry>();
-    readonly tree: WorkingTree;
+    readonly #entries = new Map<string, EntryType>();
+    readonly tree: WorkingTreeInterface;
 
     constructor(root: string) {
         this.#root = root;

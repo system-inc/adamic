@@ -20,14 +20,9 @@
  */
 
 import { panic, readDirectory } from 'adamic';
-import {
-    compilePatterns,
-    ExcludeFile,
-    IgnoreFileName,
-    newMatcher,
-    type Matcher,
-    type Patterns,
-} from '../gitignore/gitignore.ts';
+import { ExcludeFile, IgnoreFileName } from '../gitignore/gitignore.ts';
+import { type Matcher, newMatcher } from '../gitignore/matcher.ts';
+import { compilePatterns, type Patterns } from '../gitignore/patterns.ts';
 import { base, clean, dir } from '../gitignore/path.ts';
 import { DiskTree, lstat, statExists, statIsDirectory, type LinkStatusInterface } from './disk.ts';
 import { ext, goToLower, join, rel } from './golang.ts';

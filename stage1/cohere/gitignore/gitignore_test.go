@@ -30,7 +30,19 @@ import (
 const repository = "../../.."
 
 // portFiles are the port and its driver.
-var portFiles = []string{"path.ts", "glob.ts", "gitignore.ts", "case.ts", "main.ts"}
+var portFiles = []string{
+	"path.ts",
+	"position_set.ts",
+	"glob.ts",
+	"strings.ts",
+	"source.ts",
+	"rule.ts",
+	"gitignore.ts",
+	"matcher.ts",
+	"patterns.ts",
+	"case.ts",
+	"main.ts",
+}
 
 // generatedSeed fixes the generated trees, so a failure names trees anyone can make again. Setting
 // COHERE_GITIGNORE_SEED, as for cohere's own differential, asks for others.
@@ -184,8 +196,8 @@ var mutants = []mutant{
 	{
 		name: "** matching one segment too few",
 		file: "glob.ts",
-		from: "                        addPosition(nextInside, position);\n",
-		to:   "                        if (character !== 0x2f) {\n                            addPosition(nextInside, position);\n                        }\n",
+		from: "                        nextInside.add(position);\n",
+		to:   "                        if (character !== 0x2f) {\n                            nextInside.add(position);\n                        }\n",
 
 		seenByGit: true,
 	},
@@ -193,14 +205,14 @@ var mutants = []mutant{
 	// on the way down to it. From the root there is nothing else to forget, so only a walk sees it.
 	{
 		name: "entering from below the root forgetting the files above",
-		file: "gitignore.ts",
+		file: "matcher.ts",
 		from: "const entered = new Matcher(this.#tree, this.#directory, this.#files.slice(), this.#exclude, this.#excludedBy);",
 		to:   "const entered = new Matcher(this.#tree, this.#directory, this.#files.slice(0, 1), this.#exclude, this.#excludedBy);",
 	},
 	// The deepest ignore file no longer goes first: the root's decides before a subdirectory's.
 	{
 		name: "precedence read from the root down",
-		file: "gitignore.ts",
+		file: "matcher.ts",
 		from: "for(let fileIndex = fileCount - 1; fileIndex >= 0; fileIndex--) {",
 		to:   "for(let fileIndex = 0; fileIndex < fileCount; fileIndex++) {",
 

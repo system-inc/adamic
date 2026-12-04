@@ -202,7 +202,7 @@ stage 0 can't lower reading panic yet        (Node prints 1)
 
 ## Not a stage 0 gap: input
 
-When this port began, 0.1 had no input, so the Go's reads through `os` (`os.Lstat`, `os.Stat` and `os.ReadFile` of ignore files and `.git` entries) became reads of a `WorkingTree` the program is given, and the cases were constants. `readTextFile` and `programArguments` have since landed on main. The driver now reads its cases from the file its argument names (`main.ts`, and the format in `case.ts`), so the port compiles once, whatever it's asked. Reading a real tree also needs lstat, stat, symbolic links and directory listing, which 'adamic' doesn't have yet. When it does, a `WorkingTree` read from disk can take the in-memory one's place, and nothing else in the port changes.
+When this port began, 0.1 had no input, so the Go's reads through `os` (`os.Lstat`, `os.Stat` and `os.ReadFile` of ignore files and `.git` entries) became reads of a `WorkingTreeInterface` the program is given, and the cases were constants. `readTextFile` and `programArguments` have since landed on main. The driver now reads its cases from the file its argument names (`main.ts`, and the format in `case.ts`), so the port compiles once, whatever it's asked. Reading a real tree also needs lstat, stat, symbolic links and directory listing, which 'adamic' doesn't have yet. When it does, a working tree read from disk can take the in-memory one's place, and nothing else in the port changes.
 
 ## Bytes, read in place
 
@@ -210,7 +210,7 @@ A Go string is its bytes, and git matches bytes: `?` against `é` is false, beca
 
 ## What lowered as written
 
-What lowered as written, and is worth saying so: discriminated unions narrowed by `switch` (the Go's token is one), classes with `#private` fields written only while `enter` builds a new matcher, a generic `Result<Value>` union for the Go's `(value, error)`, `?? panic(...)` for every index the Go would bounds-check, closures assigned in a `switch`, `for...of` over strings by code point, a `Map` of a discriminated union, string `switch` throughout the glob compiler, a `Map<string, Matcher>` of entered directories for the walk, and the driver's parser over `readTextFile`'s text (`split`, `for...of` by code point, a union-typed `let` for the section it's in).
+What lowered as written, and is worth saying so: discriminated unions narrowed by `switch` (the Go's token is one), classes with `#private` fields written only while `enter` builds a new matcher, a generic `ResultType<Value>` union for the Go's `(value, error)`, `?? panic(...)` for every index the Go would bounds-check, closures assigned in a `switch`, `for...of` over strings by code point, a `Map` of a discriminated union, string `switch` throughout the glob compiler, a `Map<string, Matcher>` of entered directories for the walk, and the driver's parser over `readTextFile`'s text (`split`, `for...of` by code point, a union-typed `let` for the section it's in).
 
 ## Performance, observed (not refusals)
 

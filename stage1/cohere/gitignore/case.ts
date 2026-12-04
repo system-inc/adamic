@@ -18,42 +18,42 @@
  */
 
 import { panic } from 'adamic';
-import type { Entry } from './gitignore.ts';
+import type { EntryType } from './gitignore.ts';
 
 // One path to decide, and whether it is a directory.
-export interface Query {
+export interface QueryInterface {
     readonly path: string;
     readonly isDirectory: boolean;
 }
 
 // A working tree: its name for the output, the root error messages show, its entries, and its queries.
-export interface TreeCase {
+export interface TreeCaseInterface {
     readonly name: string;
     readonly root: string;
-    readonly entries: ReadonlyMap<string, Entry>;
-    readonly queries: readonly Query[];
+    readonly entries: ReadonlyMap<string, EntryType>;
+    readonly queries: readonly QueryInterface[];
 }
 
 // A list of ignore-file lines that is not a file in a tree, compiled as compilePatterns does, with the
 // paths to decide by it.
-export interface PatternsCase {
+export interface PatternsCaseInterface {
     readonly name: string;
     readonly lines: readonly string[];
-    readonly queries: readonly Query[];
+    readonly queries: readonly QueryInterface[];
 }
 
 // One glob matched against one text, as a path or as a base name.
-export interface GlobCase {
+export interface GlobCaseInterface {
     readonly pattern: string;
     readonly text: string;
     readonly path: boolean;
 }
 
 // Everything one cases file asks.
-export interface Cases {
-    readonly trees: readonly TreeCase[];
-    readonly patterns: readonly PatternsCase[];
-    readonly globs: readonly GlobCase[];
+export interface CasesInterface {
+    readonly trees: readonly TreeCaseInterface[];
+    readonly patterns: readonly PatternsCaseInterface[];
+    readonly globs: readonly GlobCaseInterface[];
 }
 
 // unescape reads a field's escapes.
@@ -92,14 +92,14 @@ function unescape(field: string): string {
     return pieces.join('');
 }
 
-// field is a record's field at index, unescaped. A record without it is a malformed cases file.
-function field(fields: readonly string[], index: number, lineNumber: number): string {
+// fieldAt is a record's field at index, unescaped. A record without it is a malformed cases file.
+function fieldAt(fields: readonly string[], index: number, lineNumber: number): string {
     return unescape(fields[index] ?? panic(`cases: line ${lineNumber} has no field ${index}`));
 }
 
 // flag is a field that is 0 or 1.
 function flag(fields: readonly string[], index: number, lineNumber: number): boolean {
-    const value = field(fields, index, lineNumber);
+    const value = fieldAt(fields, index, lineNumber);
     if(value !== '0' && value !== '1') {
         panic(`cases: line ${lineNumber} has ${value} where 0 or 1 goes`);
     }
@@ -107,13 +107,13 @@ function flag(fields: readonly string[], index: number, lineNumber: number): boo
 }
 
 // entryOf is an entry record's entry.
-function entryOf(fields: readonly string[], lineNumber: number): Entry {
-    const kind = field(fields, 2, lineNumber);
+function entryOf(fields: readonly string[], lineNumber: number): EntryType {
+    const kind = fieldAt(fields, 2, lineNumber);
     switch(kind) {
         case 'File':
-            return { kind: 'File', contents: field(fields, 3, lineNumber) };
+            return { kind: 'File', contents: fieldAt(fields, 3, lineNumber) };
         case 'SymbolicLink':
-            return { kind: 'SymbolicLink', target: field(fields, 3, lineNumber) };
+            return { kind: 'SymbolicLink', target: fieldAt(fields, 3, lineNumber) };
         case 'Directory':
             return { kind: 'Directory' };
         case 'Other':
@@ -124,17 +124,17 @@ function entryOf(fields: readonly string[], lineNumber: number): Entry {
 
 // parseCases reads a cases file. A file that doesn't follow the format is a fault in whatever wrote
 // it, and panics with the line that shows it.
-export function parseCases(text: string): Cases {
-    const trees: TreeCase[] = [];
-    const patterns: PatternsCase[] = [];
-    const globs: GlobCase[] = [];
+export function parseCases(text: string): CasesInterface {
+    const trees: TreeCaseInterface[] = [];
+    const patterns: PatternsCaseInterface[] = [];
+    const globs: GlobCaseInterface[] = [];
 
     // What the records after a tree or a pattern list fill in: its entries, its lines and its queries.
     // section says which of the two is open, so a stray record is caught.
     let section: 'none' | 'tree' | 'patterns' = 'none';
-    let entries = new Map<string, Entry>();
+    let entries = new Map<string, EntryType>();
     let lines: string[] = [];
-    let queries: Query[] = [];
+    let queries: QueryInterface[] = [];
 
     const records = text.split('\n');
     for(let index = 0; index < records.length; index++) {
@@ -147,11 +147,11 @@ export function parseCases(text: string): Cases {
         const kind = fields[0] ?? panic(`cases: line ${lineNumber} is empty`);
         switch(kind) {
             case 'tree': {
-                entries = new Map<string, Entry>();
+                entries = new Map<string, EntryType>();
                 queries = [];
                 trees.push({
-                    name: field(fields, 1, lineNumber),
-                    root: field(fields, 2, lineNumber),
+                    name: fieldAt(fields, 1, lineNumber),
+                    root: fieldAt(fields, 2, lineNumber),
                     entries,
                     queries,
                 });
@@ -162,13 +162,13 @@ export function parseCases(text: string): Cases {
                 if(section !== 'tree') {
                     panic(`cases: line ${lineNumber} is an entry outside a tree`);
                 }
-                entries.set(field(fields, 1, lineNumber), entryOf(fields, lineNumber));
+                entries.set(fieldAt(fields, 1, lineNumber), entryOf(fields, lineNumber));
                 break;
             }
             case 'patterns': {
                 lines = [];
                 queries = [];
-                patterns.push({ name: field(fields, 1, lineNumber), lines, queries });
+                patterns.push({ name: fieldAt(fields, 1, lineNumber), lines, queries });
                 section = 'patterns';
                 break;
             }
@@ -176,20 +176,20 @@ export function parseCases(text: string): Cases {
                 if(section !== 'patterns') {
                     panic(`cases: line ${lineNumber} is a pattern line outside a pattern list`);
                 }
-                lines.push(field(fields, 1, lineNumber));
+                lines.push(fieldAt(fields, 1, lineNumber));
                 break;
             }
             case 'query': {
                 if(section === 'none') {
                     panic(`cases: line ${lineNumber} is a query outside a tree or a pattern list`);
                 }
-                queries.push({ path: field(fields, 1, lineNumber), isDirectory: flag(fields, 2, lineNumber) });
+                queries.push({ path: fieldAt(fields, 1, lineNumber), isDirectory: flag(fields, 2, lineNumber) });
                 break;
             }
             case 'glob': {
                 globs.push({
-                    pattern: field(fields, 1, lineNumber),
-                    text: field(fields, 2, lineNumber),
+                    pattern: fieldAt(fields, 1, lineNumber),
+                    text: fieldAt(fields, 2, lineNumber),
                     path: flag(fields, 3, lineNumber),
                 });
                 break;
