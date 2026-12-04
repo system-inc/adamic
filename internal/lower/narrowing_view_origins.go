@@ -61,6 +61,9 @@ func (l *lowering) narrowingSite(read *ast.Node, key narrowedCheckedViewKey) {
 // slot, and marks read lowered. A read lowered more than once, a generic's body in each instance, adds a value
 // each time.
 func (l *lowering) narrowingOrigin(read *ast.Node, value ir.Expression) {
+	if narrowingReadsLeftUnlowered != nil && l.entry != nil && narrowingReadsLeftUnlowered(l.entry) {
+		return
+	}
 	for _, key := range l.narrowingOrigins.keys[read] {
 		if slot, kept := l.narrowingOrigins.slots[key]; kept {
 			l.result.ViewNarrowings = append(l.result.ViewNarrowings, ir.ViewNarrowing{Origin: slot, Value: value})
@@ -105,6 +108,24 @@ func (l *lowering) closeViewWindow(window viewWindow) {
 	}
 }
 
+// allResolved is whether every narrowing view's every read has lowered, so each such view's value is in
+// ViewNarrowings, where confinement reads the locals a view holds (Language's must on #ga8cxre). A view with reads and
+// no slot, which narrowedCheckedViews leaves when the origin it registered isn't its own nil, is unresolved too: its
+// reads give no value, since narrowingOrigin gives values only through a slot (Language's second must).
+func (origins *narrowingViewOrigins) allResolved() bool {
+	for _, resolved := range origins.resolved() {
+		if !resolved {
+			return false
+		}
+	}
+	for key := range origins.sites {
+		if _, kept := origins.slots[key]; !kept {
+			return false
+		}
+	}
+	return true
+}
+
 // resolved is each narrowing view's slot whose every read has lowered.
 func (origins *narrowingViewOrigins) resolved() map[int]bool {
 	resolved := map[int]bool{}
@@ -134,6 +155,12 @@ func (l *lowering) viewOrigins(program *ir.Program, skipStart, skipEnd int) []ir
 	}
 	return origins
 }
+
+// narrowingReadsLeftUnlowered, when a test sets it, names the programs whose narrowing reads give their views no
+// value and no lowered mark, as a read some road other than expression lowered would: every narrowing view of such
+// a program stays unresolved (Language's must on #ga8cxre). No live program is known to lower a read that way, so a
+// test stands one in. Production leaves it nil.
+var narrowingReadsLeftUnlowered func(*ast.SourceFile) bool
 
 // narrowingViewOriginsJudged, when a test sets it, records each lowering's narrowing views as viewOrigins last judged
 // them, keyed by the entry file's directory, as narrowedArmViewSites records the floor's sites. A view with a read
