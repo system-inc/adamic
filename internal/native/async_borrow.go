@@ -28,6 +28,8 @@ func asyncBorrowedSlots(program *ir.Program, function int) map[int]bool {
 					if read, ok := initializer.Value.(ir.Read); ok {
 						aliases[declaration.Local] = source{local: read.Local, payload: true}
 					}
+				default:
+					// Every other initializer makes a value of its own, aliasing no local.
 				}
 			}
 			_, isLoop := statement.(ir.Loop)

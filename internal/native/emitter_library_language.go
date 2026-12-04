@@ -17,6 +17,8 @@ func (nativeEmitter *emitter) libraryLanguageValue(value ir.Expression) string {
 		return nativeEmitter.own(ir.Closure, "adamic_retain(self)")
 	case ir.LibraryGlobal:
 		return fmt.Sprintf("(%s)adamic_library_identity(%d)", cType(value.Type()), libraryIdentityIndex(value.Name))
+	default:
+		// Every other value is one evaluate never hands here, and the panic below names it.
 	}
 	// Invariant: evaluate (emit_expressions.go) hands this only an ObjectKeys, a ClosureSelf or a LibraryGlobal.
 	panic(fmt.Sprintf("native: no library language value for %T", value))

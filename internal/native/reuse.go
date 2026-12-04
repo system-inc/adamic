@@ -249,6 +249,8 @@ func reachesGlobal(program *ir.Program, expression ir.Expression, global int, se
 		// An encoding reads its value's fields, since lowering refuses one that bears a getter, and a
 		// host operation runs nothing of the program's: neither can name a global.
 		return false
+	default:
+		// Every other expression reaches the global unless it's inert, as ir.Inert below says.
 	}
 	return !ir.Inert(expression)
 }
@@ -448,6 +450,8 @@ func arraysTaken(program *ir.Program, node ir.Node) []int {
 					sources = append(sources, read.Local)
 				}
 			}
+		default:
+			// Every other expression takes over no array's storage.
 		}
 	})
 	return sources

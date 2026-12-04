@@ -592,6 +592,8 @@ func asyncLiveReleaseMutant(test *testing.T, name string) {
 			switch declare.Value.(type) {
 			case ir.CollectionIterator, ir.StringIterator:
 				local = declare.Local
+			default:
+				// Every other initializer declares no iterator the frame owns.
 			}
 		}
 		switch value.Kind() {

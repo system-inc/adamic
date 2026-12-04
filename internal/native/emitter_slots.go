@@ -91,6 +91,8 @@ func (nativeEmitter *emitter) typeOfReference(observation ir.TypeOf) (string, st
 				array,
 				array,
 			)
+		default:
+			// Every other value has no slot to read in place, so it's evaluated whole below.
 		}
 		if slot != "" {
 			reference := slot + "->reference"

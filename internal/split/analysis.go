@@ -161,6 +161,8 @@ func (analysis *analysis) walk(body []ir.Statement) {
 			analysis.closure(node, []ir.Expression{node.Array, node.Array})
 		case ir.MapForEach:
 			analysis.closure(node, []ir.Expression{node.Map, node.Map, node.Map})
+		default:
+			// Every other node has no alias, write or call of its own, and the walk visits its operands.
 		}
 	})
 }
@@ -344,6 +346,8 @@ func (analysis *analysis) closureTargets(call ir.Expression) targets {
 			return targets{Functions: []int{node.Comparator}}
 		}
 		value = node.Callback
+	default:
+		// Every other expression names no callback, so value stays nil and resolves as unknown.
 	}
 	seen := map[int]bool{}
 	result := targets{}
@@ -385,6 +389,8 @@ func (analysis *analysis) closureTargets(call ir.Expression) targets {
 						found = true
 						resolve(binding.Value)
 					}
+				default:
+					// Every other node binds no local.
 				}
 			}
 			walk(reflect.ValueOf(analysis.program.Main), definitions)
@@ -449,6 +455,8 @@ func (analysis *analysis) scalarArray(value ir.Expression, seen map[int]bool) bo
 					found = true
 					scalar = scalar && analysis.scalarArray(binding.Value, followed)
 				}
+			default:
+				// Every other node binds no local.
 			}
 		}
 		walk(reflect.ValueOf(analysis.program.Main), check)
@@ -456,6 +464,8 @@ func (analysis *analysis) scalarArray(value ir.Expression, seen map[int]bool) bo
 			walk(reflect.ValueOf(function.Body), check)
 		}
 		return found && scalar
+	default:
+		// Every other expression isn't known to make an array of scalars.
 	}
 	return false
 }
@@ -482,6 +492,8 @@ func (analysis *analysis) schema(value ir.Expression) (*ir.JSONDecodeSchema, int
 				}
 			}
 		}
+	default:
+		// Every other expression reads no decoded boundary parameter's schema.
 	}
 	return nil, 0
 }
@@ -557,6 +569,8 @@ func (analysis *analysis) contained(value ir.Expression) roots {
 		return result
 	case ir.JSONDecode, ir.ObjectKeys, ir.RegExpNew:
 		return result
+	default:
+		// Every other expression holds what its operands hold, gathered below.
 	}
 	fields := reflect.ValueOf(value)
 	for index := 0; index < fields.NumField(); index++ {

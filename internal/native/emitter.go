@@ -1760,6 +1760,8 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 		return result
 	case ir.NumberFormat:
 		return nativeEmitter.numberFormat(expression)
+	default:
+		// Every other expression has no C yet, and the panic below names it.
 	}
 	// Invariant: the switch above names every ir.Expression lowering makes; one with no case has no C
 	// yet, and emitting nothing for it would compile a program missing the expression's effects.

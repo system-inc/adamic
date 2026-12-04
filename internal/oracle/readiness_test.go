@@ -203,6 +203,8 @@ func assertReadinessMutant(test *testing.T, probe readinessProbe) {
 				changes++
 				return visited
 			}
+		default:
+			// Every other node is no readiness check these mutants plant in, so it stays as it is.
 		}
 		return node
 	})
@@ -252,6 +254,8 @@ func assertReadinessMutant(test *testing.T, probe readinessProbe) {
 					changes++
 					return visited
 				}
+			default:
+				// Every other node is no readiness check these mutants plant in, so it stays as it is.
 			}
 			return node
 		})

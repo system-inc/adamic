@@ -16,6 +16,8 @@ func (program *Program) DeadZoneMayThrow(node Node) bool {
 	case Assign:
 		local := program.Locals[node.Local]
 		return node.Checked || local.Uninitialized && local.Global && !local.Hoisted
+	default:
+		// Every other node is no checked read or write, so its readiness is never tested as it runs.
 	}
 	return false
 }

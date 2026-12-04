@@ -108,6 +108,8 @@ func Analyze(program *ir.Program) []Function {
 			switch node.(type) {
 			case ir.Loop, ir.ForOf:
 				work[functionIndex] = true
+			default:
+				// Every other node is no loop, so it does no repeated work.
 			}
 		})
 		pure[functionIndex] = reasons[functionIndex] == ""

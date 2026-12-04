@@ -26,6 +26,8 @@ func StringLengthMayThrow(node Node) bool {
 		return true
 	case RegExpCall:
 		return node.Method == "replace" || node.Method == "replaceAll"
+	default:
+		// Every other node makes a string no longer than what it's given, or no string at all.
 	}
 	return false
 }

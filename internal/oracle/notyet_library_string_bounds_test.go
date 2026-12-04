@@ -51,6 +51,8 @@ func TestNotYetLibraryStringBoundsMutants(test *testing.T) {
 						changed = true
 						return typed
 					}
+				default:
+					// Every other expression is no target of these mutants, so it stays as it is.
 				}
 				return value
 			}

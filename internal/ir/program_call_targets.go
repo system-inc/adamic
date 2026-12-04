@@ -95,6 +95,8 @@ func (program *Program) ClosureTargets(call Expression) FunctionTargets {
 		if target := program.Locals[value.Local].ConstantClosure; target != 0 {
 			return FunctionTargets{Functions: []int{target - 1}}
 		}
+	default:
+		// Every other function value has targets known only as it runs.
 	}
 	return FunctionTargets{Unknown: true}
 }

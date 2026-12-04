@@ -212,6 +212,8 @@ func unchanging(program *ir.Program, changing map[int]bool, expression ir.Expres
 			}
 		}
 		return true
+	default:
+		// Every other expression is unchanging when its kind is pure, as pureKind below says.
 	}
 	return pureKind(expression)
 }

@@ -309,6 +309,8 @@ func (normalizer *asyncNormalizer) expression(value ir.Expression, snapshot bool
 			before = append(before, ir.If{Condition: condition, Then: body})
 			return ir.Read{Local: local, Of: ir.Boolean}, before
 		}
+	default:
+		// Every other expression suspends only in its operands, which copiedOperands below hoists in order.
 	}
 	return normalizer.copiedOperands(value, snapshot)
 }

@@ -18,6 +18,8 @@ func (program *Program) FrozenWriteMayThrow(node Node) bool {
 		return !strings.HasPrefix(node.Name, "#")
 	case ObjectCall:
 		return node.Method == "assign"
+	default:
+		// Every other node is neither a named object write nor Object.assign, the writes a freeze refuses.
 	}
 	return false
 }

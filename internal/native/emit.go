@@ -120,6 +120,8 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		case ir.CollectionIterator:
 			// Its next is a closure the runtime makes, whose IteratorResult comes back owned (map_set.c).
 			referenceClosure = true
+		default:
+			// Every other expression needs no regexp callback, node host or closure discard support.
 		}
 	})
 	emitter.closureDiscards = flaggedDiscard && referenceClosure

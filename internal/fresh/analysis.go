@@ -1034,6 +1034,8 @@ func (analysis *analysis) value(expression ir.Expression) value {
 		array := analysis.value(expression.Array)
 		analysis.call([]value{array, analysis.value(expression.Callback)}, 0)
 		return array
+	default:
+		// Every other expression has no model here, and below it's taken as a call that may write anything.
 	}
 	// A node added to the IR after this was written: it may write anything anywhere, so it keeps every
 	// slot refused, and it's taken as a call.

@@ -29,6 +29,8 @@ func (analysis *analysis) typedArray(expression ir.Expression) (value, bool) {
 			analysis.value(argument)
 		}
 		return value{}, true
+	default:
+		// Every other expression isn't a typed array operation, and the caller models it.
 	}
 	return value{}, false
 }

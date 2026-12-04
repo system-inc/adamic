@@ -1782,6 +1782,8 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 			".sort(" +
 			functionName(javascriptEmitter.program, expression.Comparator) +
 			")"
+	default:
+		// Every other expression is one lowering never makes, and the panic below names it.
 	}
 	// Invariant: every ir.Expression type lowering makes has a case above, so only an expression type added to ir
 	// without one here reaches this, and the backend's first test of it stops here.
@@ -1826,6 +1828,8 @@ func (javascriptEmitter *emitter) methodCalleeCheck(check ir.Expression, value s
 		return javascriptEmitter.defined(check, value)
 	case ir.Coalesce:
 		return "(" + value + " ?? panic(" + javascriptEmitter.value(check.Panic) + "))"
+	default:
+		// Every other check is one MethodCallee never finds, and the panic below names it.
 	}
 	// Invariant: ir.MethodCallee finds a method callee's check only as a Defined or a Coalesce, the two cases above.
 	panic(fmt.Sprintf("compiler bug: a method callee checked by %T", check))

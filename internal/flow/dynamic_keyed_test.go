@@ -40,6 +40,8 @@ func TestDynamicKeyedGetterThrowEdge(test *testing.T) {
 					}
 				case ir.NumberConstant:
 					catchBlock = block
+				default:
+					// Every other instruction is neither the keyed read nor the catch's constant.
 				}
 			}
 		}

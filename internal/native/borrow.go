@@ -25,6 +25,8 @@ func consumes(expression ir.Expression) bool {
 	case ir.Read, ir.Conditional, ir.Coalesce, ir.Box, ir.Narrow, ir.Unwrap, ir.CheckedCast, ir.MaybeOf, ir.Defined, ir.Undefined,
 		ir.NumberConstant, ir.BooleanConstant, ir.StringConstant:
 		return false
+	default:
+		// Every other expression is done with its operands once evaluated, so it consumes them when pure.
 	}
 	return pure(expression)
 }
@@ -109,6 +111,8 @@ func chainRoot(expression ir.Expression, names map[string]bool) (int, bool) {
 		return chainRoot(expression.Value, names)
 	case ir.Read:
 		return expression.Local, true
+	default:
+		// Every other expression ends the chain with no local at its root.
 	}
 	return 0, false
 }

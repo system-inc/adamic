@@ -54,6 +54,8 @@ func constantTableNumber(expression ir.Expression) (float64, bool) {
 				return value, true
 			}
 		}
+	default:
+		// Every other expression is no number written out as a constant, so it has no table entry.
 	}
 	return 0, false
 }

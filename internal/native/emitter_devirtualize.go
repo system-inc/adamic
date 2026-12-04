@@ -55,6 +55,8 @@ func (nativeEmitter *emitter) exactReceiverClass(value ir.Expression) int {
 		if declarations == 1 && !written {
 			return class
 		}
+	default:
+		// Every other value isn't known to be an instance of one exact class.
 	}
 	return 0
 }

@@ -215,6 +215,8 @@ func (plan *regionPlan) freshValue(value ir.Expression) bool {
 	case ir.IterableOf:
 		// A generator seen as an object: its storage is a frame, never an object a region can hold.
 		return false
+	default:
+		// Every other value isn't an allocation this plan can put in a region.
 	}
 	return false
 }
@@ -263,6 +265,8 @@ func (plan *regionPlan) escaping(body []ir.Statement, parameter int) bool {
 				}
 			}
 			return false
+		default:
+			// Every other expression is read by its operands below: a derived one escapes unless it's a consumer.
 		}
 		// Anything else may hold on to an operand unless it's a consumer, done with its operands once
 		// it's evaluated (borrow.go): a comparison, a test for undefined, a length.
@@ -604,6 +608,8 @@ func (plan *regionPlan) environmentEscapes(cells, aliases map[int]bool, bodies [
 			case ir.MapForEach:
 				callback = call.Callback
 				operands = append(operands, call.Map)
+			default:
+				// The case above admits only these six loops, so no other expression reaches here.
 			}
 			if derived(callback) && plan.environmentCalleeEscapes(targets, 0) {
 				escaped = true
@@ -632,6 +638,8 @@ func (plan *regionPlan) environmentEscapes(cells, aliases map[int]bool, bodies [
 			derived(expression.Panic)
 			left, right := derived(expression.Value), derived(expression.Fallback)
 			return left || right
+		default:
+			// Every other expression is read by its operands below, and a reference result made from one carries them.
 		}
 		operands := false
 		eachOperand(expression, func(operand ir.Expression) {

@@ -8,4 +8,4 @@
 +	case ir.Read, ir.Conditional, ir.Coalesce, ir.Box, ir.Narrow, ir.Unwrap, ir.CheckedCast, ir.MaybeOf, ir.Undefined,
  		ir.NumberConstant, ir.BooleanConstant, ir.StringConstant:
  		return false
- 	}
+ 	default:

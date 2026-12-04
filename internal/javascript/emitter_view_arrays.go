@@ -135,6 +135,8 @@ func (javascriptEmitter *emitter) value(expression ir.Expression) string {
 		element = node.Element
 	case ir.CodePoints, ir.ProgramArguments:
 		element = ir.String
+	default:
+		// Every other expression makes no fresh array, so its JavaScript stands as it is.
 	}
 	if element == 0 {
 		return value

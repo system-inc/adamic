@@ -100,6 +100,8 @@ func viewFieldRepresentation(value ir.Expression) int {
 		if value.Type().IsReference() {
 			return int(ir.UndefinedRepresentation)
 		}
+	default:
+		// Every other value is stored in its own type's representation.
 	}
 	return int(value.Type())
 }

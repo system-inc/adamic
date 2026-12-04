@@ -122,6 +122,8 @@ func TestLibraryStringMutants(test *testing.T) {
 							return node
 						}
 					}
+				default:
+					// Every other expression is no target of these mutants, so it stays as it is.
 				}
 				return value
 			}

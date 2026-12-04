@@ -772,6 +772,8 @@ func (nativeEmitter *emitter) prepareObjectMetadata() {
 		case ir.JSONStringify:
 			// json_objects.c reads every slot of what it prints by the byte its last write left.
 			needs.fieldTypes = needs.fieldTypes || jsonStringifiesReferences(expression)
+		default:
+			// Every other expression needs no object metadata of its own.
 		}
 	})
 	needs.fieldTypes = needs.fieldTypes || needs.dynamic || needs.construction

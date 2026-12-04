@@ -71,6 +71,8 @@ func (program *Program) ObjectSpreadMayThrow(literal ObjectLiteral) bool {
 				spreadStorageWalk(reflect.ValueOf(function.Body), visit)
 			}
 			return found && safe
+		default:
+			// Every other expression isn't known to make a plain data object, so a getter may run.
 		}
 		return false
 	}

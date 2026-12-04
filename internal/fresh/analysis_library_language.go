@@ -15,6 +15,8 @@ func (analysis *analysis) libraryLanguage(expression ir.Expression) (value, bool
 	// Phantom reads also keep this conservative model, including every receiver effect.
 	case ir.ObjectKeys, ir.ClosureSelf, ir.LibraryGlobal, ir.PhantomMember:
 		return analysis.call(analysis.operands(expression), expression.Type()), true
+	default:
+		// Every other expression isn't a library language node, and value's own switch models it.
 	}
 	return value{}, false
 }

@@ -73,6 +73,8 @@ func (nativeEmitter *emitter) typedArrayValue(expression ir.Expression) string {
 			typed.Type(),
 			fmt.Sprintf("adamic_typed_array_subarray(%s, %s, %s, %s)", array, start, end, hasEnd),
 		)
+	default:
+		// Every other expression is one evaluate never hands here, and the panic below names it.
 	}
 	// Invariant: evaluate hands this only the five typed array expressions the switch above names.
 	panic(fmt.Sprintf("native: no typed array emission for %T", expression))

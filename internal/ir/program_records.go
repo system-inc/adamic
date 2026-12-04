@@ -17,6 +17,8 @@ func (program *Program) RecordWriteMayThrow(node Node) bool {
 		return program.mayBeHiddenKey(node.Key)
 	case SetProperty:
 		return program.HiddenRecordKeys[node.Name]
+	default:
+		// Every other node writes or deletes no record entry under a key that may be hidden.
 	}
 	return false
 }

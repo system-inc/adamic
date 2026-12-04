@@ -302,6 +302,8 @@ func TestCheckedCastMutants(test *testing.T) {
 							Right:    ir.Undefined{Of: ir.Object},
 						}, WhenTrue: node, WhenNot: node, Of: ir.Object}
 					}
+				default:
+					// Every other expression is no cast these mutants plant in, so it stays as it is.
 				}
 				return value
 			}
