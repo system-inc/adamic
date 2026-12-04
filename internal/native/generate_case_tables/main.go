@@ -189,7 +189,10 @@ func specialCasing(contents []byte, upper map[rune]rune, lower map[rune]rune) ([
 				// A language's own mapping (lt, tr, az): toUpperCase and toLowerCase are locale-independent.
 				continue
 			}
-			if condition == "Final_Sigma" && code == 0x3a3 && len(points(fields[1])) == 1 && points(fields[1])[0] == 0x3c2 {
+			if condition == "Final_Sigma" &&
+				code == 0x3a3 &&
+				len(points(fields[1])) == 1 &&
+				points(fields[1])[0] == 0x3c2 {
 				finalSigma = true
 				continue
 			}
@@ -213,7 +216,12 @@ func specialCasing(contents []byte, upper map[rune]rune, lower map[rune]rune) ([
 				simple = code
 			}
 			if mapped[0] != simple {
-				log.Fatalf("SpecialCasing.txt: U+%04X maps to U+%04X where UnicodeData.txt says U+%04X", code, mapped[0], simple)
+				log.Fatalf(
+					"SpecialCasing.txt: U+%04X maps to U+%04X where UnicodeData.txt says U+%04X",
+					code,
+					mapped[0],
+					simple,
+				)
 			}
 		}
 	}
@@ -286,7 +294,9 @@ func runs(mapping map[rune]rune) []run {
 			top := &all[len(all)-1]
 			last := top.start + rune(top.count-1)*top.stride
 			step := code - last
-			if top.delta == delta && top.count < 0xffff && (top.count == 1 && (step == 1 || step == 2) || top.count > 1 && step == top.stride) {
+			if top.delta == delta &&
+				top.count < 0xffff &&
+				(top.count == 1 && (step == 1 || step == 2) || top.count > 1 && step == top.stride) {
 				top.stride = step
 				top.count++
 				continue
@@ -307,7 +317,13 @@ func runs(mapping map[rune]rune) []run {
 }
 
 func writeRanges(out *bytes.Buffer, name string, all []run) {
-	fmt.Fprintf(out, "\n// %s: %d runs. A run is start, count, stride, delta.\nstatic const case_run %s[] = {\n", name, len(all), name)
+	fmt.Fprintf(
+		out,
+		"\n// %s: %d runs. A run is start, count, stride, delta.\nstatic const case_run %s[] = {\n",
+		name,
+		len(all),
+		name,
+	)
 	for _, each := range all {
 		fmt.Fprintf(out, "\t{0x%04x, %d, %d, %d},\n", each.start, each.count, each.stride, each.delta)
 	}
@@ -315,7 +331,13 @@ func writeRanges(out *bytes.Buffer, name string, all []run) {
 }
 
 func writeFull(out *bytes.Buffer, name string, all []fullMapping) {
-	fmt.Fprintf(out, "\n// %s: %d mappings to more than one code point.\nstatic const case_full %s[] = {\n", name, len(all), name)
+	fmt.Fprintf(
+		out,
+		"\n// %s: %d mappings to more than one code point.\nstatic const case_full %s[] = {\n",
+		name,
+		len(all),
+		name,
+	)
 	for _, each := range all {
 		mapped := make([]string, 3)
 		for index := range mapped {

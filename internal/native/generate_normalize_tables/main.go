@@ -44,7 +44,11 @@ var pinned = map[string]string{
 
 func main() {
 	data := flag.String("data", "", "a directory holding the files, instead of fetching them")
-	output := flag.String("output", filepath.Join("../native_runtime/c", "normalize_tables.h"), "where to write the tables")
+	output := flag.String(
+		"output",
+		filepath.Join("../native_runtime/c", "normalize_tables.h"),
+		"where to write the tables",
+	)
 	flag.Parse()
 
 	files := map[string][]byte{}
@@ -59,7 +63,10 @@ func main() {
 		}
 		files[name] = contents
 	}
-	if !bytes.HasPrefix(files["DerivedNormalizationProps.txt"], []byte("# DerivedNormalizationProps-"+unicodeVersion+".txt")) {
+	if !bytes.HasPrefix(
+		files["DerivedNormalizationProps.txt"],
+		[]byte("# DerivedNormalizationProps-"+unicodeVersion+".txt"),
+	) {
 		log.Fatalf("DerivedNormalizationProps.txt is not version %s", unicodeVersion)
 	}
 
@@ -98,7 +105,11 @@ func main() {
 	fmt.Fprintf(&out, "\n#define NORMALIZE_UNICODE_VERSION \"%s\"\n", unicodeVersion)
 	writeClasses(&out, classes)
 	writeDecompositions(&out, decompositions)
-	fmt.Fprintf(&out, "\n// normalize_pairs: %d canonical pairs that compose, sorted, as first, second, composite.\nstatic const normalize_pair normalize_pairs[] = {\n", len(pairs))
+	fmt.Fprintf(
+		&out,
+		"\n// normalize_pairs: %d canonical pairs that compose, sorted, as first, second, composite.\nstatic const normalize_pair normalize_pairs[] = {\n",
+		len(pairs),
+	)
 	for _, pair := range pairs {
 		fmt.Fprintf(&out, "\t{0x%04x, 0x%04x, 0x%04x},\n", pair[0], pair[1], pair[2])
 	}
@@ -239,7 +250,11 @@ func writeClasses(out *bytes.Buffer, classes map[rune]int) {
 		}
 		runs = append(runs, run{code, code, classes[code]})
 	}
-	fmt.Fprintf(out, "\n// normalize_classes: %d runs of code points with one canonical combining class other than 0, as\n// first, last, class.\nstatic const normalize_class normalize_classes[] = {\n", len(runs))
+	fmt.Fprintf(
+		out,
+		"\n// normalize_classes: %d runs of code points with one canonical combining class other than 0, as\n// first, last, class.\nstatic const normalize_class normalize_classes[] = {\n",
+		len(runs),
+	)
 	for _, each := range runs {
 		fmt.Fprintf(out, "\t{0x%04x, 0x%04x, %d},\n", each.first, each.last, each.class)
 	}
@@ -255,13 +270,20 @@ func writeDecompositions(out *bytes.Buffer, decompositions map[rune]decompositio
 	}
 	sort.Slice(codes, func(i, j int) bool { return codes[i] < codes[j] })
 	var list []rune
-	fmt.Fprintf(out, "\n// normalize_mappings: %d decomposition mappings, one level deep: code point, compatibility,\n// start in normalize_mapped, count.\nstatic const normalize_mapping normalize_mappings[] = {\n", len(codes))
+	fmt.Fprintf(
+		out,
+		"\n// normalize_mappings: %d decomposition mappings, one level deep: code point, compatibility,\n// start in normalize_mapped, count.\nstatic const normalize_mapping normalize_mappings[] = {\n",
+		len(codes),
+	)
 	for _, code := range codes {
 		mapping := decompositions[code]
 		fmt.Fprintf(out, "\t{0x%04x, %t, %d, %d},\n", code, mapping.compatibility, len(list), len(mapping.points))
 		list = append(list, mapping.points...)
 	}
-	fmt.Fprintf(out, "};\n\n// normalize_mapped: the code points the mappings map to.\nstatic const uint32_t normalize_mapped[] = {\n")
+	fmt.Fprintf(
+		out,
+		"};\n\n// normalize_mapped: the code points the mappings map to.\nstatic const uint32_t normalize_mapped[] = {\n",
+	)
 	for start := 0; start < len(list); start += 12 {
 		line := []string{}
 		for _, code := range list[start:min(start+12, len(list))] {
