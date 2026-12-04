@@ -6,6 +6,8 @@ import (
 	"slices"
 	"sync/atomic"
 	"time"
+
+	"github.com/system-inc/adamic/internal/buildcache/location"
 )
 
 // A product's read sets are a union over every build that wrote one, and each set alone is acyclic where their union
@@ -24,15 +26,19 @@ import (
 // recorded yet), has no recording time that reads, or when a file along the way can't be read, or when a product would be
 // left with no set at all.
 
-// processStarted is when this process began: a set recorded at or after its second was recorded by this build.
+// processStarted is when this process began: a set recorded at or after its second was recorded by this build. It is the
+// wall clock's, as every set's recording time is, so a clock stepped across a recording reads that set older or newer than
+// it is: a set judged recent is refused, a miss and no more, and one judged old is retired only when it is not pinned to
+// this tree either, which no step of the clock changes. The tree builder could name the build's own start; until it
+// does, a clock's step is the accepted miss.
 var processStarted = time.Now()
 
 // setsRetired counts the sets this process retired: a test asks it.
 var setsRetired atomic.Int64
 
 // maxRetireRounds is the most rings one set's retirement breaks before it gives up and the set is refused. Each round
-// finds the shortest way back and gives up the sets that make its edges.
-const maxRetireRounds = 16
+// finds the shortest way back and gives up the sets that make its edges. A var, so a test can lower it.
+var maxRetireRounds = 16
 
 // A ringWalk is the recorded sets of a cache as retireRing reads them, each file once, less the sets it has decided to give
 // up.
@@ -40,6 +46,8 @@ type ringWalk struct {
 	cache string
 	files map[string]readsFile
 	gone  map[string]map[string]bool
+	// plan is the sets given up, by name key and identity.
+	plan map[string]map[string]readSet
 }
 
 // file is nameKey's recorded sets (loadReads), read once.
@@ -100,6 +108,39 @@ func (walk *ringWalk) path(from, to string) ([]string, error) {
 	return nil, nil
 }
 
+// give puts set, a set of owner's, among the sets to give up, and says why it can't, "": it is held to retirable whatever
+// the identity of another set already given up, so a set pinned to this tree that shares an identity with an older one is
+// refused with it. The union of owner's places shows one set of the same entries, the newest, so each place's own file is
+// read too and every set in it of the same entries goes with it: left in the older place, the next read of the union would
+// bring it back and the ring would stand with the newer set already retired.
+func (walk *ringWalk) give(owner string, set readSet) string {
+	sets := []readSet{set}
+	for _, place := range location.ReadPlaces(readsPath(walk.cache, owner)) {
+		file, err := readsAt(place)
+		if err != nil {
+			return fmt.Sprintf("a file on the way can't be read (%v)", err)
+		}
+		for _, other := range file.Sets {
+			if sameEntries(other.Entries, set.Entries) {
+				sets = append(sets, other)
+			}
+		}
+	}
+	for _, one := range sets {
+		if why := retirable(walk.cache, one); why != "" {
+			return fmt.Sprintf("product %s's set %s reads a product on the way, and %s", owner[:min(12, len(owner))], one.Key[:min(12, len(one.Key))], why)
+		}
+	}
+	if walk.gone[owner] == nil {
+		walk.gone[owner], walk.plan[owner] = map[string]bool{}, map[string]readSet{}
+	}
+	for _, one := range sets {
+		id := setID(one)
+		walk.gone[owner][id], walk.plan[owner][id] = true, one
+	}
+	return ""
+}
+
 // retirable says why set, a set of a product in cache, is never given up, "" when it may be.
 func retirable(cache string, set readSet) string {
 	if set.Pinned == pinTree(cache) {
@@ -121,15 +162,14 @@ func retirable(cache string, set readSet) string {
 // come back instead, "" when it can: nothing is given up unless every ring can be broken, and the sets of a product are
 // never all given up.
 func retireRing(cache, from, nameKey string) (map[string]map[string]readSet, string) {
-	walk := &ringWalk{cache: cache, files: map[string]readsFile{}, gone: map[string]map[string]bool{}}
-	plan := map[string]map[string]readSet{}
+	walk := &ringWalk{cache: cache, files: map[string]readsFile{}, gone: map[string]map[string]bool{}, plan: map[string]map[string]readSet{}}
 	for range maxRetireRounds {
 		way, err := walk.path(from, nameKey)
 		switch {
 		case err != nil:
 			return nil, fmt.Sprintf("a file on the way can't be read (%v)", err)
 		case way == nil:
-			return plan, ""
+			return walk.plan, ""
 		case len(way) == 1:
 			return nil, "the set reads its own product"
 		}
@@ -140,19 +180,20 @@ func retireRing(cache, from, nameKey string) (map[string]map[string]readSet, str
 				return nil, fmt.Sprintf("a file on the way can't be read (%v)", err)
 			}
 			for _, set := range file.Sets {
-				id := setID(set)
-				if walk.gone[owner][id] || !readsProduct(set, read) {
+				if !readsProduct(set, read) {
 					continue
 				}
-				if why := retirable(cache, set); why != "" {
-					return nil, fmt.Sprintf("product %s's set %s reads product %s, and %s", owner[:min(12, len(owner))], set.Key[:min(12, len(set.Key))], read[:min(12, len(read))], why)
+				if why := walk.give(owner, set); why != "" {
+					return nil, why
 				}
-				if walk.gone[owner] == nil {
-					walk.gone[owner], plan[owner] = map[string]bool{}, map[string]readSet{}
-				}
-				walk.gone[owner][id], plan[owner][id] = true, set
 			}
-			if len(walk.gone[owner]) == len(file.Sets) {
+			kept := 0
+			for _, set := range file.Sets {
+				if !walk.gone[owner][setID(set)] {
+					kept++
+				}
+			}
+			if kept == 0 {
 				return nil, fmt.Sprintf("every set of product %s reads product %s, so none would be left", owner[:min(12, len(owner))], read[:min(12, len(read))])
 			}
 		}
