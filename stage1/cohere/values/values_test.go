@@ -179,7 +179,7 @@ var mutants = []mutant{
 		name: "-- a word only before more text",
 		file: "tokenize.ts",
 		from: "if(code === minus && nextChar === minus) {",
-		to:   "if(code === minus && nextChar === minus && pos + 2 < length) {",
+		to:   "if(code === minus && nextChar === minus && pos + 2 < css.length) {",
 	},
 	// '?' is no longer part of a unicode range.
 	{
