@@ -7,12 +7,47 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 	"github.com/system-inc/adamic/stage1/cohere/markdownblocks/oracles"
 )
+
+// markdownAstForkAnswers holds what cohere's Prettier fork answered for the contexts of blockForkCut's documents and
+// every one of the test's own generated contexts, relative to stage1/cohere/markdownblocks, beside the other
+// recordings in oracles/testdata. With ADAMIC_RECORD_FORK set to a directory, TestMarkdownAstPreprocessing asks the
+// fork in ADAMIC_FORK_BUNDLES instead and records its answers into the directory's ast, to be committed here.
+const markdownAstForkAnswers = "oracles/testdata/forkanswers/ast"
+
+// markdownAstForkOptions is what ast_library.mjs asks the fork about a context, the options part of every answer's
+// key.
+const markdownAstForkOptions = "ast_library.mjs: the markdown bundle's mdast printer's preprocess of the tree a " +
+	"case of Go's AST transport holds, with its source and tab width, printed as its six-pass projection, or the " +
+	"message preprocess threw"
+
+// markdownAstForkRawWitness is the corpus document the AST's cut keeps beside blockForkCut's: a table cell holding an
+// escaped pipe, whose text's source, a\|b, isn't its value, a|b. Preprocess splits a text into words from its source,
+// and blockForkCut's documents hold no text whose source and value differ, so without this one the raw source mutant,
+// which splits the value instead, agrees with every recorded answer.
+const markdownAstForkRawWitness = "generated/table-layout/| a | b |\n| --- | --- |\n| a\\|b | x |\n| long text | y |\n"
+
+// markdownAstNames is the name of each of inputs, in order.
+func markdownAstNames(inputs []markdownAstInput) []string {
+	names := make([]string, len(inputs))
+	for index, input := range inputs {
+		names[index] = input.Name
+	}
+	return names
+}
+
+// markdownAstForkCase is the case the fork's preprocessing of input is recorded as, and its question: segment, the
+// case Go's AST transport holds for input.
+func markdownAstForkCase(input markdownAstInput, segment string) (string, forkanswers.Question) {
+	return input.Name, forkanswers.Question{Options: markdownAstForkOptions, Input: segment}
+}
 
 // Parallel execution reserves memory: all parsed ASTs, full six-pass results and sanitizer clones share a large working
 // set.
@@ -21,8 +56,12 @@ import (
 func TestMarkdownAstPreprocessing(test *testing.T) {
 	parallelMarkdownMemory(test, 3)
 	fixture := markdownAstPrepare(test)
-	inputs, files, goBinary, nativeCases, fork, want := fixture.inputs, fixture.files, fixture.goBinary,
-		fixture.nativeCases, fixture.fork, fixture.want
+	inputs, files, goBinary, nativeCases, want := fixture.inputs, fixture.files, fixture.goBinary,
+		fixture.nativeCases, fixture.want
+	if record := os.Getenv("ADAMIC_RECORD_FORK"); record != "" {
+		markdownAstRecordFork(test, fixture, filepath.Join(record, "ast"))
+		return
+	}
 	if keep := os.Getenv("ADAMIC_MARKDOWNAST_KEEP"); keep != "" {
 		if createDirectoryError := os.MkdirAll(keep, 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
@@ -57,10 +96,6 @@ func TestMarkdownAstPreprocessing(test *testing.T) {
 		result run
 	}{
 		{"actual Go preprocessing from AST transport", execute(test, nil, goBinary, "--facts", nativeCases)},
-		{
-			"actual original AST preprocessing",
-			execute(test, nil, "node", "testdata/ast_library.mjs", fork, nativeCases),
-		},
 		{"native AST preprocessing", answer},
 		{"source Node", onNode(test, main, nativeCases)},
 		{"backend", onNode(test, products.backend, nativeCases)},
@@ -92,6 +127,9 @@ func TestMarkdownAstPreprocessing(test *testing.T) {
 	if report := grainLeaks(test, products, nativeCases); report != "" {
 		test.Fatal(report)
 	}
+	// Last, so a red here says the port agreed with Go and Go parted from the fork.
+	recording := forkanswers.Open(test, markdownAstForkAnswers)
+	forkCompared := markdownAstForkSide(test, recording, fixture)
 	for _, testCase := range []struct{ name, file, from, to string }{
 		{
 			"raw source",
@@ -164,25 +202,93 @@ func TestMarkdownAstPreprocessing(test *testing.T) {
 					break
 				}
 			}
+			// The fork's recording answers only the cut, so the mutant must part from it there too.
+			blockForkMutantCaught(
+				test,
+				forkanswers.Open(test, markdownAstForkAnswers),
+				testCase.name,
+				result.stdout,
+				want.stdout,
+				markdownAstNames(inputs),
+				func(index int) (string, forkanswers.Question, bool) {
+					name, question := markdownAstForkCase(inputs[index], fixture.segments[index])
+					return name, question, fixture.cut[inputs[index].Name]
+				},
+			)
 		})
 	}
 	test.Logf(
-		"%d AST contexts: %d physical Markdown files, 4943 layout corpus plus five-tab-width generated cases; complete six-pass projected fields and shared position identity agree",
+		"%d AST contexts: %d physical Markdown files, 4943 layout corpus plus five-tab-width generated cases; complete six-pass projected fields and shared position identity agree, and %d of Go's are held to the fork's recorded projections",
 		len(inputs),
 		files,
+		forkCompared,
 	)
 }
 
-// The three-run timings of Go, the release port and the original preprocessing are their own test over the same
-// contexts, every timed run still checked against Go's bytes, so neither test carries both the comparisons and the
-// timings.
+// markdownAstForkSide holds Go's projection of each context the fork's recording answers, want's line for it, to the
+// fork's recorded preprocessing of the case Go's AST transport holds for it, and the recording to every context it
+// answers (RequireExactly), and says how many it compared.
+func markdownAstForkSide(test *testing.T, recording *forkanswers.Recording, fixture markdownAstFixture) int {
+	test.Helper()
+	projections := blockForkLines(test, "Go's AST preprocessing", fixture.want.stdout, len(fixture.inputs))
+	var held []blockForkCase
+	asked := map[string]forkanswers.Question{}
+	for index, input := range fixture.inputs {
+		if !fixture.cut[input.Name] {
+			continue
+		}
+		name, question := markdownAstForkCase(input, fixture.segments[index])
+		held = append(held, blockForkCase{name: name, question: question, text: projections[index]})
+		asked[name] = question
+	}
+	compared := blockForkHold(test, recording, held)
+	recording.RequireExactly(asked)
+	if test.Failed() {
+		test.FailNow()
+	}
+	return compared
+}
+
+// markdownAstRecordFork asks the fork's bundles in ADAMIC_FORK_BUNDLES to preprocess the case Go's AST transport holds
+// for each context of fixture's cut, through ast_library.mjs, and records each answer into directory, which must be
+// new.
+func markdownAstRecordFork(test *testing.T, fixture markdownAstFixture, directory string) {
+	test.Helper()
+	recorder, bundles := blockForkRecorder(test, directory)
+	var asked []int
+	var transport strings.Builder
+	for index, input := range fixture.inputs {
+		if fixture.cut[input.Name] {
+			asked = append(asked, index)
+			transport.WriteString(fixture.segments[index])
+		}
+	}
+	cases := filepath.Join(test.TempDir(), "asked.txt")
+	write(test, cases, []byte(transport.String()))
+	result := execute(test, nil, "node", "testdata/ast_library.mjs", bundles, cases)
+	clean(test, "the fork's AST preprocessing", result)
+	projections := blockForkLines(test, "ast_library.mjs", result.stdout, len(asked))
+	for position, index := range asked {
+		name, question := markdownAstForkCase(fixture.inputs[index], fixture.segments[index])
+		recordError := recorder.Record("contexts", name, question, blockForkAnswer(projections[position]))
+		if recordError != nil {
+			test.Fatal(recordError)
+		}
+	}
+	if writeError := recorder.Write(); writeError != nil {
+		test.Fatal(writeError)
+	}
+	test.Logf("recorded the fork's preprocessing of %d contexts into %s", len(asked), directory)
+}
+
+// The three-run timings of Go and the release port are their own test over the same contexts, every timed run still
+// checked against Go's bytes, so neither test carries both the comparisons and the timings.
 // Not parallel: parallelMarkdownMemory runs it in parallel under the shared markdownMemory budget, except while an
 // `ADAMIC_*_KEEP` export is requested; existing helper controls parallel execution.
 func TestMarkdownAstPreprocessingThroughput(test *testing.T) {
 	parallelMarkdownMemory(test, 3)
 	fixture := markdownAstPrepare(test)
-	inputs, goBinary, nativeCases, fork, want := fixture.inputs, fixture.goBinary, fixture.nativeCases,
-		fixture.fork, fixture.want
+	inputs, goBinary, nativeCases, want := fixture.inputs, fixture.goBinary, fixture.nativeCases, fixture.want
 	fast := pilotNativeProductFromLowered(test, "ast", pilotLoweredProduct(test, "ast"), false)
 	for _, side := range []struct {
 		name, command string
@@ -190,7 +296,6 @@ func TestMarkdownAstPreprocessingThroughput(test *testing.T) {
 	}{
 		{"actual Go preprocess", goBinary, []string{"--facts", nativeCases}},
 		{"native preprocess", fast, []string{nativeCases}},
-		{"actual original Node preprocess", "node", []string{"testdata/ast_library.mjs", fork, nativeCases}},
 	} {
 		started := time.Now()
 		for index := 0; index < 3; index++ {
@@ -214,13 +319,16 @@ type markdownAstInput struct {
 }
 
 // markdownAstFixture is what both AST preprocessing tests start from: the contexts, Go's projected bytes for them,
-// the AST transport Go wrote for the other sides, and the pinned fork.
+// the AST transport Go wrote for the other sides and its case for each context, and the names of the contexts the
+// fork's recording answers.
 type markdownAstFixture struct {
-	inputs                      []markdownAstInput
-	files                       int
-	batch                       []byte
-	goBinary, nativeCases, fork string
-	want                        run
+	inputs                []markdownAstInput
+	files                 int
+	batch                 []byte
+	goBinary, nativeCases string
+	segments              []string
+	cut                   map[string]bool
+	want                  run
 }
 
 func markdownAstPrepare(test *testing.T) markdownAstFixture {
@@ -230,6 +338,13 @@ func markdownAstPrepare(test *testing.T) markdownAstFixture {
 		test.Fatal(absolutePathError)
 	}
 	corpus, files := blockCorpus(test, root, "whitespace")
+	// The fork's recording answers blockForkCut's documents, markdownAstForkRawWitness and every generated context
+	// below.
+	cut := blockForkCut(test, corpus, files)
+	if !slices.ContainsFunc(corpus, func(input auditInput) bool { return input.Name == markdownAstForkRawWitness }) {
+		test.Fatalf("the corpus holds no %q, the AST cut's raw source witness", markdownAstForkRawWitness)
+	}
+	cut[markdownAstForkRawWitness] = true
 	// This file sweep is small beside the mandatory generated and fixed checks.
 	selection := selectMarkdownFiles(test, root, corpus, files, 1)
 	if selection.Sample {
@@ -274,16 +389,16 @@ func markdownAstPrepare(test *testing.T) markdownAstFixture {
 		"\ufeffa\r\nb\rc\n",
 	} {
 		for _, tab := range []int{1, 2, 3, 4, 8} {
-			inputs = append(
-				inputs,
-				markdownAstInput{Name: fmt.Sprintf("generated/AST/%d/%s", tab, text), Text: text, TabWidth: tab},
-			)
+			name := fmt.Sprintf("generated/AST/%d/%s", tab, text)
+			inputs = append(inputs, markdownAstInput{Name: name, Text: text, TabWidth: tab})
+			cut[name] = true
 		}
 	}
 	inputs = append(
 		inputs,
 		markdownAstInput{Name: "synthetic/adjacent_text", Text: "a b", Mode: "adjacent_text", TabWidth: 4},
 	)
+	cut["synthetic/adjacent_text"] = true
 	dir := test.TempDir()
 	var batch bytes.Buffer
 	encoder := json.NewEncoder(&batch)
@@ -294,31 +409,22 @@ func markdownAstPrepare(test *testing.T) markdownAstFixture {
 	}
 	cases := filepath.Join(dir, "cases.jsonl")
 	write(test, cases, batch.Bytes())
-	cohere := filepath.Join(root, "cohere")
 	goBinary := astGoOracle(test)
 	nativeCases := filepath.Join(dir, "native.txt")
 	want := execute(test, nil, goBinary, cases, nativeCases)
 	clean(test, "Go preprocessing", want)
-	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if fork == "" {
-		fork = filepath.Join(cohere, "internal/format/prettier/bundles")
-	}
-	installed, readError := os.ReadFile(filepath.Join(fork, "plugins/markdown.js"))
+	stream, readError := os.ReadFile(nativeCases)
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	pinned, readError := os.ReadFile(filepath.Join(cohere, "internal/format/prettier/bundles/plugins/markdown.js"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	equal(test, "pinned bundle", installed, pinned)
 	return markdownAstFixture{
 		inputs:      inputs,
 		files:       files,
 		batch:       batch.Bytes(),
 		goBinary:    goBinary,
 		nativeCases: nativeCases,
-		fork:        fork,
+		segments:    blockForkSegments(test, stream, len(inputs)),
+		cut:         cut,
 		want:        want,
 	}
 }

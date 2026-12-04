@@ -8,15 +8,68 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 )
 
-func grainMdastInputs(test *testing.T) (string, []auditInput, int) {
+// grainMdastForkAnswers holds what cohere's Prettier fork answered for the documents of blockForkCut and every one of
+// the family's own generated documents, relative to stage1/cohere/markdownblocks, beside the other recordings in
+// oracles/testdata, out of this package's testdata, whose whole directory keys the grain families' Go oracles. With
+// ADAMIC_RECORD_FORK set to a directory, the union test asks the fork in ADAMIC_FORK_BUNDLES instead and records its
+// answers into the directory's mdast, to be committed here. A group for each question: trees, the fork's own parse of
+// each document, and events, its compiler on Go's events for it.
+const grainMdastForkAnswers = "oracles/testdata/forkanswers/mdast"
+
+// grainMdastForkTreeOptions is what mdast_library.mjs asks the fork about a document, the options part of every trees
+// answer's key.
+const grainMdastForkTreeOptions = "mdast_library.mjs: the document, its line endings made \\n and a leading byte " +
+	"order mark dropped, through the markdown bundle's front matter split and parseMarkdown, printed as its content " +
+	"and canonical tree"
+
+// grainMdastForkEventOptions is what mdast_library.mjs --events asks the fork about a document's case of Go's
+// transport, the options part of every events answer's key.
+const grainMdastForkEventOptions = "mdast_library.mjs --events: the markdown bundle's mdast compiler on the events " +
+	"of Go's transport, with the front matter split of its source, printed as its content and canonical tree"
+
+// grainMdastForkTreeCase is the case the fork's parse of input is recorded as, and its question.
+func grainMdastForkTreeCase(input auditInput) (string, forkanswers.Question) {
+	return "tree " + input.Name, forkanswers.Question{Options: grainMdastForkTreeOptions, Input: input.Text}
+}
+
+// grainMdastForkEventCase is the case the fork's compiling of the events Go's transport holds for input, segment, is
+// recorded as, and its question.
+func grainMdastForkEventCase(input auditInput, segment string) (string, forkanswers.Question) {
+	return "events " + input.Name, forkanswers.Question{Options: grainMdastForkEventOptions, Input: segment}
+}
+
+// grainMdastInputs is the family's documents as its shards read them, the names of those the fork's recording answers,
+// the repository root and how many of the documents are files.
+func grainMdastInputs(test *testing.T) (string, []auditInput, int, map[string]bool) {
+	root, inputs, files, smokeStart := grainMdastEnumeration(test)
+	cut := grainMdastForkCut(test, inputs, files, smokeStart)
+	if os.Getenv("ADAMIC_MDAST_SMOKE") != "" {
+		inputs = append(inputs[smokeStart:smokeStart+11], inputs[len(inputs)-6:]...)
+		files = 0
+	}
+	// This file sweep is small beside the mandatory generated and fixed checks.
+	selection := selectMarkdownFiles(test, root, inputs, files, 1)
+	if selection.Sample {
+		test.Log(selection.Log(test.Name()))
+	}
+	inputs, files = selectedMarkdownInputs(inputs, files, selection)
+	return root, inputs, files, cut
+}
+
+// grainMdastEnumeration is every document of the family, the corpus's and then its own generated ones from smokeStart,
+// with the repository root and how many of the documents are files.
+func grainMdastEnumeration(test *testing.T) (root string, inputs []auditInput, files, smokeStart int) {
+	test.Helper()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	inputs, files := blockCorpus(test, root, "whitespace")
-	smokeStart := len(inputs)
+	inputs, files = blockCorpus(test, root, "whitespace")
+	smokeStart = len(inputs)
 	for _, text := range []string{
 		"",
 		"~~a\nb~~\n",
@@ -50,24 +103,25 @@ func grainMdastInputs(test *testing.T) (string, []auditInput, int) {
 	} {
 		inputs = append(inputs, auditInput{Name: "generated/mdast-front-edge/" + text, Text: text})
 	}
-	if os.Getenv("ADAMIC_MDAST_SMOKE") != "" {
-		inputs = append(inputs[smokeStart:smokeStart+11], inputs[len(inputs)-6:]...)
-		files = 0
+	return root, inputs, files, smokeStart
+}
+
+// grainMdastForkCut is the names of the documents of inputs, as grainMdastEnumeration gives them, the fork's recording
+// answers: blockForkCut's of the corpus, and every one of the family's own generated documents from smokeStart.
+func grainMdastForkCut(test *testing.T, inputs []auditInput, files, smokeStart int) map[string]bool {
+	test.Helper()
+	cut := blockForkCut(test, inputs[:smokeStart], files)
+	for _, input := range inputs[smokeStart:] {
+		cut[input.Name] = true
 	}
-	// This file sweep is small beside the mandatory generated and fixed checks.
-	selection := selectMarkdownFiles(test, root, inputs, files, 1)
-	if selection.Sample {
-		test.Log(selection.Log(test.Name()))
-	}
-	inputs, files = selectedMarkdownInputs(inputs, files, selection)
-	return root, inputs, files
+	return cut
 }
 
 func runGrainMdast(test *testing.T, shard int) {
 	products := grainReady(test, "mdast")
 	stop := grainOwn(test)
 	defer stop()
-	root, inputs, files := grainMdastInputs(test)
+	_, inputs, files, cut := grainMdastInputs(test)
 	if shard < grainCorpusShards {
 		inputs = grainSelect(inputs, shard)
 		files = (files + grainCorpusShards - 1 - shard) / grainCorpusShards
@@ -89,7 +143,6 @@ func runGrainMdast(test *testing.T, shard int) {
 	}
 	cases := filepath.Join(dir, "cases.jsonl")
 	write(test, cases, buffer.Bytes())
-	cohere := filepath.Join(root, "cohere")
 	goBinary := products.goBinary
 
 	transport := filepath.Join(dir, "events.txt")
@@ -108,20 +161,8 @@ func runGrainMdast(test *testing.T, shard int) {
 		write(test, filepath.Join(keep, "want.txt"), want.stdout)
 		write(test, filepath.Join(keep, "cases.jsonl"), buffer.Bytes())
 	}
-	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if fork == "" {
-		fork = filepath.Join(cohere, "internal/format/prettier/bundles")
-	}
-	installed, readError := os.ReadFile(filepath.Join(fork, "plugins/markdown.js"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	pinned, readError := os.ReadFile(filepath.Join(cohere, "internal/format/prettier/bundles/plugins/markdown.js"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	equal(test, "pinned fork", installed, pinned)
 	main := products.main
+	forkCompared := 0
 	if shard < grainCorpusShards {
 		answer := grainExecute(test, []string{"ASAN_OPTIONS=detect_leaks=0"}, products.sanitized, transport)
 
@@ -130,11 +171,6 @@ func runGrainMdast(test *testing.T, shard int) {
 			result run
 		}{
 			{"actual Go compiler from events", grainExecute(test, nil, goBinary, "--events", transport)},
-			{
-				"actual original compiler from events",
-				grainExecute(test, nil, "node", "testdata/mdast_library.mjs", fork, "--events", transport),
-			},
-			{"actual original mdast", grainExecute(test, nil, "node", "testdata/mdast_library.mjs", fork, cases)},
 			{"native", answer},
 			{"source Node", grainNode(test, main, transport)},
 			{"backend", grainNode(test, products.backend, transport)},
@@ -164,6 +200,8 @@ func runGrainMdast(test *testing.T, shard int) {
 		if report := grainLeaks(test, products, transport); report != "" {
 			test.Fatal(report)
 		}
+		// Last, so a red here says the port agreed with Go and Go parted from the fork.
+		forkCompared = grainMdastForkSide(test, inputs, cut, transport, want.stdout)
 	}
 
 	for mutationIndex, testCase := range []struct{ name, file, from, to string }{
@@ -236,6 +274,22 @@ func runGrainMdast(test *testing.T, shard int) {
 					break
 				}
 			}
+			// The fork's recording answers only the cut, so the mutant must part from it there too.
+			if os.Getenv("ADAMIC_RECORD_FORK") == "" {
+				recording := forkanswers.Open(test, grainMdastForkAnswers)
+				blockForkMutantCaught(
+					test,
+					recording,
+					testCase.name,
+					result.stdout,
+					want.stdout,
+					auditNames(inputs),
+					func(index int) (string, forkanswers.Question, bool) {
+						name, question := grainMdastForkTreeCase(inputs[index])
+						return name, question, cut[inputs[index].Name]
+					},
+				)
+			}
 		}(test)
 	}
 	if shard < grainCorpusShards {
@@ -247,11 +301,6 @@ func runGrainMdast(test *testing.T, shard int) {
 		}{
 			{"actual Go construction", goBinary, []string{"--events", transport}},
 			{"native construction", fast, []string{transport}},
-			{
-				"actual original Node construction",
-				"node",
-				[]string{"testdata/mdast_library.mjs", fork, "--events", transport},
-			},
 		} {
 			started := time.Now()
 			for index := 0; index < 3; index++ {
@@ -266,14 +315,111 @@ func runGrainMdast(test *testing.T, shard int) {
 			)
 		}
 		test.Logf(
-			"%d full constructed trees, %d physical files; actual Go and pinned fork, native/source/backend, sanitizer and leaks agree on every field and coordinate; %d bytes",
+			"%d full constructed trees, %d physical files; actual Go, native/source/backend, sanitizer and leaks agree on every field and coordinate, and %d of Go's trees are held to the fork's recorded ones; %d bytes",
 			len(inputs),
 			files,
+			forkCompared,
 			len(want.stdout),
 		)
 
 	}
 
+}
+
+// grainMdastForkSide holds Go's tree for each of inputs the fork's recording answers, want's line for it, to the
+// fork's recorded parse of the document and to its compiling of the events Go's transport holds for it, the file
+// transport, and says how many answers it compared. With ADAMIC_RECORD_FORK set it compares none, since the union test
+// is recording them.
+func grainMdastForkSide(test *testing.T, inputs []auditInput, cut map[string]bool, transport string, want []byte) int {
+	test.Helper()
+	if os.Getenv("ADAMIC_RECORD_FORK") != "" {
+		test.Log("recording: the union test records the fork's answers, and this shard compares none of them")
+		return 0
+	}
+	trees := blockForkLines(test, "Go's mdast oracle", want, len(inputs))
+	stream, readError := os.ReadFile(transport)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	segments := blockForkSegments(test, stream, len(inputs))
+	var held []blockForkCase
+	for index, input := range inputs {
+		if !cut[input.Name] {
+			continue
+		}
+		name, question := grainMdastForkTreeCase(input)
+		held = append(held, blockForkCase{name: name, question: question, text: trees[index]})
+		name, question = grainMdastForkEventCase(input, segments[index])
+		held = append(held, blockForkCase{name: name, question: question, text: trees[index]})
+	}
+	return blockForkHold(test, forkanswers.Open(test, grainMdastForkAnswers), held)
+}
+
+// grainMdastForkUnion holds the fork's recording to every question the shards ask it, about every document of the
+// cut, the events question keyed by Go's transport for the document. With ADAMIC_RECORD_FORK set to a directory it
+// asks the fork in ADAMIC_FORK_BUNDLES instead and records its answers into the directory's mdast.
+func grainMdastForkUnion(test *testing.T) {
+	test.Helper()
+	_, enumerated, files, smokeStart := grainMdastEnumeration(test)
+	cut := grainMdastForkCut(test, enumerated, files, smokeStart)
+	var inputs []auditInput
+	for _, input := range enumerated {
+		if cut[input.Name] {
+			inputs = append(inputs, input)
+		}
+	}
+	directory := test.TempDir()
+	var batch bytes.Buffer
+	encoder := json.NewEncoder(&batch)
+	for _, input := range inputs {
+		if encodeError := encoder.Encode(input); encodeError != nil {
+			test.Fatal(encodeError)
+		}
+	}
+	cases, transport := filepath.Join(directory, "cases.jsonl"), filepath.Join(directory, "events.txt")
+	write(test, cases, batch.Bytes())
+	goBinary := grainProduct(test, "mdast", "go").goBinary
+	clean(test, "actual Go mdast", grainExecute(test, nil, goBinary, cases, transport))
+	stream, readError := os.ReadFile(transport)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	segments := blockForkSegments(test, stream, len(inputs))
+	if record := os.Getenv("ADAMIC_RECORD_FORK"); record != "" {
+		recorder, bundles := blockForkRecorder(test, filepath.Join(record, "mdast"))
+		parsed := grainExecute(test, nil, "node", "testdata/mdast_library.mjs", bundles, cases)
+		clean(test, "the fork's mdast", parsed)
+		compiled := grainExecute(test, nil, "node", "testdata/mdast_library.mjs", bundles, "--events", transport)
+		clean(test, "the fork's mdast compiler from events", compiled)
+		trees := blockForkLines(test, "mdast_library.mjs", parsed.stdout, len(inputs))
+		events := blockForkLines(test, "mdast_library.mjs --events", compiled.stdout, len(inputs))
+		for index, input := range inputs {
+			name, question := grainMdastForkTreeCase(input)
+			recordError := recorder.Record("trees", name, question, blockForkAnswer(trees[index]))
+			if recordError != nil {
+				test.Fatal(recordError)
+			}
+			name, question = grainMdastForkEventCase(input, segments[index])
+			recordError = recorder.Record("events", name, question, blockForkAnswer(events[index]))
+			if recordError != nil {
+				test.Fatal(recordError)
+			}
+		}
+		if writeError := recorder.Write(); writeError != nil {
+			test.Fatal(writeError)
+		}
+		test.Logf("recorded the fork's trees and events for %d documents into %s", len(inputs), record)
+		return
+	}
+	asked := map[string]forkanswers.Question{}
+	for index, input := range inputs {
+		name, question := grainMdastForkTreeCase(input)
+		asked[name] = question
+		name, question = grainMdastForkEventCase(input, segments[index])
+		asked[name] = question
+	}
+	forkanswers.Open(test, grainMdastForkAnswers).RequireExactly(asked)
+	test.Logf("the fork's recording answers %d questions about %d documents", len(asked), len(inputs))
 }
 
 func TestNativeMdastConstruction_000(test *testing.T) { test.Parallel(); runGrainMdast(test, 0) }
@@ -298,8 +444,11 @@ func TestNativeMdastConstruction_009(test *testing.T) { test.Parallel(); runGrai
 
 func TestNativeMdastConstruction_010(test *testing.T) { test.Parallel(); runGrainMdast(test, 10) }
 
+// TestNativeMdastConstructionUnion holds the shards to every document, each once, and the fork's recording to every
+// question they ask it (grainMdastForkUnion). With ADAMIC_RECORD_FORK set it records the fork's answers instead.
 func TestNativeMdastConstructionUnion(test *testing.T) {
 	test.Parallel()
-	_, inputs, _ := grainMdastInputs(test)
+	_, inputs, _, _ := grainMdastInputs(test)
 	grainUnion(test, inputs, 11, "TestNativeMdastConstruction", "runGrainMdast")
+	grainMdastForkUnion(test)
 }
