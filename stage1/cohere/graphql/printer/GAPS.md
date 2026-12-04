@@ -21,25 +21,30 @@ nonexistent file corpus.
 ## 1. Nested constructor initialization boundary
 
 **Observation:** `gaps/nestedConstructor.ts` imports `gaps/nestedInner.ts` and
-constructs Inner while initializing Holder. Node prints `ready`. Stage 0 refuses
+constructs Inner while initializing Holder. Node prints `ready`. Stage 0 refused
 Inner.show's call to Inner.read, at nestedInner.ts:5:29, as this escaping a
 constructor before all fields are set. Inner.label was already assigned. The
 fixture's padding comment preserves the source offsets that expose the refusal.
 
 **Inference from lowering:** the outer constructor's numeric `unsetUntil`
-boundary survives nested class instantiation and is consulted while lowering an
-inner method, without belonging to that method's source/function. See
-`internal/lower/lowering_class_inheritance.go`, `lowering_class.go` and initialization checks. This
-is a conservative false refusal, not evidence of an escaping partially
-initialized object.
+boundary survived nested class instantiation and was consulted while lowering an
+inner method, without belonging to that method's source/function. This was a
+conservative false refusal, not evidence of an escaping partially initialized
+object.
 
-**Workaround:** construct Documents at the call site and pass it into Printer's
-constructor. The parser remains unchanged and no compiler or runtime code is
-modified. `TestPrinterConstructorGap` requires Node's success and the exact
-refusal category; removing the gap must update this report and the workaround.
+Closed by adamic 304e74e9ac (a class first lowered from inside another
+constructor judges its methods without that constructor's unset point): it
+lowers, and native under the sanitizer and the JavaScript backend print what
+Node prints (`TestPrinterClosedGaps`).
+
+**Workaround, removed:** Printer's constructor took a Documents the caller had
+constructed, because constructing it inside drew this refusal. Printer's
+constructor now constructs Documents from the settings itself, and the corpus
+and mutant tests compile and run it.
 
 ```sh
-go test -v -count=1 ./stage1/cohere/graphql/printer -run TestPrinterConstructorGap > /tmp/graphql-printer-constructor-gap.log 2>&1
+go test -count=1 ./stage1/cohere/graphql/printer -run '^TestProduct_GraphQlPrinterClosedGapNestedConstructor$'
+go test -v -count=1 ./stage1/cohere/graphql/printer -run '^TestPrinterClosedGaps$'
 ```
 
 ## 2. Go cohere and Prettier disagree on whitespace-only files

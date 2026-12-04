@@ -133,5 +133,5 @@ The driver's own reading of the cases was quadratic at first: each escape in a l
 ## Composed printer
 
 The formatter is ported in [printer](printer/README.md), using this parser
-unchanged. Its [gap report](printer/GAPS.md) records the compiler workaround,
+unchanged. Its [gap report](printer/GAPS.md) records a compiler gap since closed,
 exact Go parity and five upstream whitespace-only differences with Prettier.

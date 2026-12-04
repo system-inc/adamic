@@ -127,11 +127,10 @@ class Printer {
     readonly docs: Documents;
     readonly attachments: AttachmentInterface[] = [];
     readonly printed: number[] = [];
-    // Gap 1: the caller constructs Documents before this constructor runs.
-    constructor(ast: DocumentInterface, source: string, docs: Documents) {
+    constructor(ast: DocumentInterface, source: string, settings: SettingsOptions) {
         this.ast = ast;
         this.source = source;
-        this.docs = docs;
+        this.docs = new Documents(settings);
     }
     node(index: number): GraphNode {
         return this.ast.nodes[index] ?? panic(`missing AST node ${index}`);
@@ -649,6 +648,6 @@ export function format(source: string, settings: SettingsOptions = defaults): Re
     const text = (bom ? source.slice(1) : source).split('\r\n').join('\n').split('\r').join('\n');
     const result = parse(text);
     if(result.kind === 'Refused') return { kind: 'Error', message: decoded(result.message) };
-    const printer = new Printer(result.document, text, new Documents(settings));
+    const printer = new Printer(result.document, text, settings);
     return { kind: 'Ok', text: (bom ? '\ufeff' : '') + printer.finish() };
 }

@@ -1,42 +1,13 @@
 package printer
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 )
-
-func TestPrinterConstructorGap(test *testing.T) {
-	test.Parallel()
-	path, absolutePathError := filepath.Abs("gaps/nestedConstructor.ts")
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	result := onNode(test, path)
-	if result.exitCode != 0 || string(result.stdout) != "ready\n" {
-		test.Fatalf("Node: %+v", result)
-	}
-	program, loadError := load.Load([]string{path})
-	if loadError != nil {
-		test.Fatal(loadError)
-	}
-	_, lowerError := lower.Lower(context.Background(), program)
-	var refused *lower.Refused
-	if !errors.As(lowerError, &refused) ||
-		!strings.Contains(refused.What, "this escaping a constructor before every field is set") {
-		test.Fatalf("gap changed; update GAPS.md and remove workaround: %v", lowerError)
-	}
-	test.Log(lowerError)
-}
 
 const printerWhitespaceWitnessShards = 5
 
