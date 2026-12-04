@@ -4,7 +4,7 @@ import argparse,json,subprocess,tempfile
 from pathlib import Path
 parser=argparse.ArgumentParser();parser.add_argument('--log',type=Path,required=True);args=parser.parse_args()
 root=Path(__file__).resolve().parents[3]
-source=root/'internal/lower/library_node_process.go';text=source.read_text()
+source=root/'internal/lower/lowering_library_node_process.go';text=source.read_text()
 anchor='func (lowering *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error) {\n'
 restore='''
  if node.Kind == ast.KindBinaryExpression && node.AsBinaryExpression().OperatorToken.Kind == ast.KindQuestionQuestionToken && lowering.processPath(node.AsBinaryExpression().Left) == "process.stdout.columns" {

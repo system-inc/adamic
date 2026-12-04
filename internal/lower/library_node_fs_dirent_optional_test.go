@@ -95,7 +95,7 @@ func TestNodeFileSystemDirentOptionalFunctionsAndContinuationsStop(test *testing
 func direntOptionalReceiverMarkMutant(test *testing.T) string {
 	test.Helper()
 	mutations := []buildcache.Mutation{{
-		File:   "internal/lower/library_node_fs_directory.go",
+		File:   "internal/lower/lowering_library_node_fs_directory.go",
 		Before: "(!receiverOptional || lowering.optionalReceiverCall != node)",
 		After:  "!receiverOptional",
 	}}

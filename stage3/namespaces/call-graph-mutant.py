@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 
 root = Path(__file__).resolve().parents[2]
-subject = root / 'internal/lower/namespaces_call_graph.go'
+subject = root / 'internal/lower/namespace_call_graph.go'
 original = subject.read_text()
 needle = 'if cached := graph.functions[function]; cached != nil {'
 assert needle in original

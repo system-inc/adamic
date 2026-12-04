@@ -55,7 +55,7 @@ func kindAliasMutantBinary(test *testing.T, mutation kindAliasMutation) string {
 		"./internal/lower",
 		nil,
 		[]buildcache.Mutation{
-			{File: "internal/lower/enum_tag_kind_alias.go", Before: mutation.before, After: mutation.after},
+			{File: "internal/lower/enum_tag_walk_kind_alias.go", Before: mutation.before, After: mutation.after},
 		},
 	)
 }

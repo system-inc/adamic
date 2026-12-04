@@ -17,7 +17,7 @@ type kindHelperMutation struct {
 var kindHelperMutations = []kindHelperMutation{
 	{
 		"Depth",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"if setBody.depth >= kindHelperMaxDepth {",
 		"if false && setBody.depth >= kindHelperMaxDepth {",
 		"TestKindHelperFallbacksRejectWholeBody/depth",
@@ -26,7 +26,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"Cycle",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"if setBody.active[function] {\n\t\treturn false\n\t}",
 		"if setBody.active[function] {\n\t\treturn true\n\t}",
 		"TestKindHelperFallbacksRejectWholeBody/cycle",
@@ -35,7 +35,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"NonHelper",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"if !child.kindHelperBody(function.Body()) {\n\t\treturn false\n\t}",
 		"if !child.kindHelperBody(function.Body()) {\n setBody.enum=child.enum; for _,kind:=range child.members {setBody.add(kind)}; return true\n}",
 		"TestKindHelperFallbacksRejectWholeBody/(non_helper|other_read)",
@@ -44,7 +44,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"WrittenParameter",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"return setBody.body(body)",
 		"if len(statements)>1 && statements[len(statements)-1].Kind==ast.KindReturnStatement {return setBody.comparisons(statements[len(statements)-1].AsReturnStatement().Expression)}; return setBody.body(body)",
 		"TestKindHelperFallbacksRejectWholeBody/written_parameter",
@@ -53,7 +53,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"WrongArgument",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"if !setBody.read(call.Arguments.Nodes[0]) {",
 		"if false && !setBody.read(call.Arguments.Nodes[0]) {",
 		"TestKindHelperFallbacksRejectWholeBody/(wrong_field|arithmetic_argument)",
@@ -62,7 +62,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"Call",
-		"internal/lower/enum_tag_kind_set.go",
+		"internal/lower/kind_set_body.go",
 		"return setBody.kindHelperCall(unwrapped)",
 		"return false",
 		"TestKindHelperShapesAgreeWithNode/default_chain",
@@ -71,7 +71,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"Scalar",
-		"internal/lower/enum_tag_kind_set.go",
+		"internal/lower/kind_set_body.go",
 		"if setBody.scalar {\n\t\treturn setBody.parameterRead(unwrapped)\n\t}",
 		"if setBody.scalar {\n\t\treturn false\n\t}",
 		"TestKindHelperShapesAgreeWithNode/default_chain",
@@ -80,7 +80,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"Default",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"} else if clause.Kind == ast.KindDefaultClause && expression.Kind == ast.KindCallExpression {",
 		"} else if false && clause.Kind == ast.KindDefaultClause && expression.Kind == ast.KindCallExpression {",
 		"TestKindHelperShapesAgreeWithNode/default_chain",
@@ -89,7 +89,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"Tail",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"tail = fork.members",
 		"return false",
 		"TestKindHelperShapesAgreeWithNode/switch_tail",
@@ -98,7 +98,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"ReturnBody",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"return setBody.body(body)",
 		"return false",
 		"TestKindHelperShapesAgreeWithNode/return_chain",
@@ -107,7 +107,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"Arrow",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"function.Parent.Flags&ast.NodeFlagsConst == 0",
 		"true",
 		"TestKindHelperShapesAgreeWithNode/arrow",
@@ -116,7 +116,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"DefaultMask",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"if !excluded {",
 		"if true || !excluded {",
 		"TestKindHelperDefaultExcludesExplicitFalse",
@@ -125,7 +125,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"DefaultParameter",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"if declaration.Initializer != nil || declaration.QuestionToken != nil || declaration.DotDotDotToken != nil {",
 		"if false && declaration.Initializer != nil || declaration.QuestionToken != nil || declaration.DotDotDotToken != nil {",
 		"TestKindHelperFallbacksRejectWholeBody/default_parameter",
@@ -134,7 +134,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"Enum",
-		"internal/lower/enum_tag_kind_set.go",
+		"internal/lower/kind_set_body.go",
 		"if identity == nil || setBody.enum != nil && setBody.enum != identity {",
 		"if identity == nil {",
 		"TestKindHelperFallbacksRejectWholeBody/two_enums",
@@ -143,7 +143,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"Overload",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"if symbol == nil || len(symbol.Declarations) != 1 {\n\t\treturn false\n\t}\n\tfunction := symbol.Declarations[0]",
 		"if symbol == nil || len(symbol.Declarations)==0 {return false}; function:=symbol.Declarations[len(symbol.Declarations)-1]",
 		"TestKindHelperFallbacksRejectWholeBody/overload",
@@ -152,7 +152,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"Let",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"function.Parent.Flags&ast.NodeFlagsConst == 0",
 		"false",
 		"TestKindHelperFallbacksRejectWholeBody/let_helper",
@@ -161,7 +161,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"AliasArgument",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"if setBody.alias != nil {\n\t\treturn false\n\t}",
 		"if false && setBody.alias != nil {\n\t\treturn false\n\t}",
 		"TestKindHelperFallbacksRejectWholeBody/alias_argument",
@@ -170,7 +170,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"MixedDisjunction",
-		"internal/lower/enum_tag_kind_set.go",
+		"internal/lower/kind_set_body.go",
 		"return setBody.comparisons(expression.Left) && setBody.comparisons(expression.Right)",
 		"return setBody.comparisons(expression.Left)",
 		"TestKindHelperFallbacksRejectWholeBody/mixed_disjunction",
@@ -179,7 +179,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"DuplicateCase",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"if checker.Checker_isTypeIdenticalTo(setBody.l.checker, held, kind) {",
 		"if false && checker.Checker_isTypeIdenticalTo(setBody.l.checker, held, kind) {",
 		"TestKindHelperFallbacksRejectWholeBody/h05",
@@ -188,7 +188,7 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 	{
 		"EmptyDefaultTail",
-		"internal/lower/enum_tag_kind_helper.go",
+		"internal/lower/kind_set_body.go",
 		"fallback = dynamic // An empty default inherits its successor, not the tail.",
 		"// mutant: an empty default retains the unreachable tail",
 		"TestKindHelperEmptyDefaultTailRoutes/empty_false",

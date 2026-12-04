@@ -1,8 +1,8 @@
 from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[3]
-expression=root/'internal/lower/expression.go'
-statements=root/'internal/lower/statements.go'
+expression=root/'internal/lower/lowering_expression.go'
+statements=root/'internal/lower/lowering_statements.go'
 cases=[('skip-call-boxing',expression,'arguments[index] = fit(arguments[index], takes)','if takes != ir.Union { arguments[index] = fit(arguments[index], takes) }','call boundary argument is not boxed'),('skip-return-boxing',statements,'return []ir.Statement{ir.Return{Value: fit(value, l.function.Returns)}}, nil','if l.function.Returns == ir.Union { return []ir.Statement{ir.Return{Value: value}}, nil }; return []ir.Statement{ir.Return{Value: fit(value, l.function.Returns)}}, nil','return boundary value is not boxed')]
 for name,path,old,new,caught in cases:
  original=path.read_text()

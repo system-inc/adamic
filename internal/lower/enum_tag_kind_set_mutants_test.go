@@ -99,8 +99,8 @@ var kindSetMutations = []kindSetMutation{
 	},
 	{
 		"TrueDefault",
-		"if falls || clause.Kind == ast.KindDefaultClause && outcome {",
-		"if falls {",
+		"if falls || clause.Kind == ast.KindDefaultClause && outcome {\n\t\t\treturn false\n\t\t}\n\t\tif value != nil && outcome {",
+		"if falls {\n\t\t\treturn false\n\t\t}\n\t\tif value != nil && outcome {",
 		"TestKindSetPredicateFallbacksKeepFamilyOne/true_default",
 		"kind-set body fallback true_default",
 	},
@@ -122,8 +122,11 @@ var kindSetMutations = []kindSetMutation{
 
 func kindSetMutantBinary(test *testing.T, mutation kindSetMutation) string {
 	test.Helper()
-	file := "internal/lower/enum_tag_kind_set.go"
-	if mutation.name == "FirstKindFit" || mutation.name == "UnionClaimFit" {
+	file := "internal/lower/kind_set_body.go"
+	switch mutation.name {
+	case "FalseSide":
+		file = "internal/lower/lowering.go"
+	case "FirstKindFit", "UnionClaimFit":
 		file = "internal/lower/enum_tag_flow.go"
 	}
 	return buildcache.GoTestMutated(

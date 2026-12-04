@@ -118,7 +118,7 @@ func enumerationReachMutantBinary(test *testing.T, mutation enumerationReachMuta
 		"./internal/lower",
 		nil,
 		[]buildcache.Mutation{
-			{File: "internal/lower/enumeration_accessor_reach.go", Before: mutation.before, After: mutation.after},
+			{File: "internal/lower/lowering_enumeration_accessor_reach.go", Before: mutation.before, After: mutation.after},
 		},
 	)
 }

@@ -5,7 +5,7 @@ import os
 import subprocess
 
 root = Path(__file__).resolve().parents[2]
-path = root / 'internal/lower/new_class_value.go'
+path = root / 'internal/lower/lowering_new_class_value.go'
 logs = Path('/tmp/new-expression-class-mutants')
 logs.mkdir(exist_ok=True)
 mutants = [

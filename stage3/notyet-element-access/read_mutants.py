@@ -5,7 +5,7 @@ import sys
 
 tuple_mode = len(sys.argv) > 1 and sys.argv[1] == 'tuple'
 presence_mode = len(sys.argv) > 1 and sys.argv[1] == 'presence'
-source = Path('internal/lower/element_access_tuples.go' if tuple_mode else 'internal/lower/element_access_fields.go')
+source = Path('internal/lower/lowering_element_access_tuples.go' if tuple_mode else 'internal/lower/lowering_element_access_fields.go')
 fixture = 'element_access_tuple' if tuple_mode else 'element_access_presence' if presence_mode else 'element_access_reads'
 label = 'tuple' if tuple_mode else 'presence' if presence_mode else 'read'
 original = source.read_text()

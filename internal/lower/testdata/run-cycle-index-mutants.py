@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[3]
-path = root / "internal/lower/cycles.go"
+path = root / "internal/lower/cycle_finder.go"
 source = path.read_text()
 mutants = [
     ("missing-shape-edge", "finder.shapeIndex[property.Name] = append(finder.shapeIndex[property.Name], shape)", "finder.shapeIndex[property.Name] = nil", "TestCycleShapeIndexKeepsHiddenEdge"),

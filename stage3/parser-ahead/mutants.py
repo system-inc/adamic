@@ -2,7 +2,7 @@
 """Independent source-proof mutants. No backend acceptance credit."""
 import json,pathlib,subprocess,tempfile
 root=pathlib.Path(__file__).resolve().parents[2]
-p=root/'internal/lower/factory_completion.go'
+p=root/'internal/lower/factory_analysis.go'
 source=p.read_text()
 mutants={
  'branch-union':('yes.written[field] && no.written[field]','yes.written[field] || no.written[field]'),

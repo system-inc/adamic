@@ -17,11 +17,11 @@ var cycleWhereAllowed = map[string]struct {
 	indexes int
 	why     string
 }{
-	"cycles.go use": {
+	"cycle_finder.go use": {
 		2,
 		"use tests whether a type was seen, by presence alone, and records where it was met, the one write",
 	},
-	"cycles.go whereOf": {1, "whereOf is the one reader that hands a node on, and falls back past a nil one"},
+	"cycle_finder.go whereOf": {1, "whereOf is the one reader that hands a node on, and falls back past a nil one"},
 }
 
 // A refusal's Where is read from the cycle finder's where only through whereOf, so a type met with no node
@@ -84,7 +84,7 @@ func TestCycleFinderWhereIsReadThroughWhereOf(test *testing.T) {
 	}
 	if len(direct) > 0 {
 		test.Errorf(
-			"the cycle finder's where is read directly, which may hand a refusal a nil node; ask f.whereOf (cycles.go):\n%s",
+			"the cycle finder's where is read directly, which may hand a refusal a nil node; ask f.whereOf (cycle_finder.go):\n%s",
 			strings.Join(direct, "\n"),
 		)
 	}

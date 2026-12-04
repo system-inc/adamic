@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[2]
-source = root / "internal/lower/new_class_value.go"
+source = root / "internal/lower/lowering_new_class_value.go"
 text = source.read_text()
 anchor = "return ir.Coalesce{Value: left, Fallback: right, Of: ir.Object}, nil"
 assert text.count(anchor) == 1

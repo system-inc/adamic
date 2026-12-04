@@ -6,8 +6,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-LOWER = "internal/lower/library_method_values.go"
-REFUSALS = "internal/lower/refusals.go"
+LOWER = "internal/lower/lowering_library_method_values.go"
+REFUSALS = "internal/lower/lowering_refusals.go"
 MUTANTS = [
     ("mutable alias", LOWER, [("ast.NodeFlagsConst", "ast.NodeFlagsBlockScoped")]),
     ("opaque field", LOWER, [("if !constMethodInitializer(node) {", "if false {")]),

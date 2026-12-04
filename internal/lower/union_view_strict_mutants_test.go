@@ -41,7 +41,7 @@ func unionViewStrictMutantBinary(test *testing.T, mutation unionViewStrictMutati
 		"./internal/lower",
 		nil,
 		[]buildcache.Mutation{
-			{File: "internal/lower/interface_cast.go", Before: mutation.before, After: mutation.after},
+			{File: "internal/lower/lowering_interface_cast.go", Before: mutation.before, After: mutation.after},
 		},
 	)
 }

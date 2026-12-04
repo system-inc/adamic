@@ -4,7 +4,7 @@ import os
 import subprocess
 
 root = Path(__file__).resolve().parents[2]
-subject = root / 'internal/lower/namespaces.go'
+subject = root / 'internal/lower/lowering_namespaces.go'
 original = subject.read_text()
 scratch = Path('/tmp/namespaces-reach-mutants')
 scratch.mkdir(exist_ok=True)
@@ -30,7 +30,7 @@ for name, changed, package, pattern, expected in mutations:
         subject.write_text(original)
 
 # Removing only the const-enum hook must also fail by behavior, not by a warning.
-enums = root / 'internal/lower/enums.go'
+enums = root / 'internal/lower/lowering_enums.go'
 enum_original = enums.read_text()
 needle = '\t\t\tif enumConstantError == nil {\n\t\t\t\tvalue = lowering.namespaceReadyValue(node, value)\n\t\t\t}\n'
 assert needle in enum_original

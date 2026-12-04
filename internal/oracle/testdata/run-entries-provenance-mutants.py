@@ -9,16 +9,16 @@ repository = Path(__file__).resolve().parents[3]
 logs = Path("/tmp/entries-provenance-mutants")
 logs.mkdir(exist_ok=True)
 mutants = [
- ("javascript-drop-readiness", "internal/javascript/entries_provenance.go", "adamicFieldReadiness.get(object)?.has(key) ? undefined : object[key]", "object[key]", 1, "^TestEntriesRuntimeReadiness$", "exit codes differ"),
+ ("javascript-drop-readiness", "internal/javascript/emitter_entries_provenance.go", "adamicFieldReadiness.get(object)?.has(key) ? undefined : object[key]", "object[key]", 1, "^TestEntriesRuntimeReadiness$", "exit codes differ"),
  ("native-drop-readiness", "internal/native_runtime/c/library_object.c", "adamic_object_initialized(object)[cache.index] ? adamic_dynamic_property(&object->heap, name) : NULL", "adamic_dynamic_property(&object->heap, name)", 1, "^TestEntriesRuntimeReadiness$", "exit codes differ"),
- ("lowering-unproven-as-proven", "internal/lower/library_object.go", "call.Checked = !lowering.enumerationProven(written[0], element, 0)", "call.Checked = false", 1, "^TestEntriesProvenance$/entries_checked_misfit$", "exit codes differ"),
+ ("lowering-unproven-as-proven", "internal/lower/lowering_library_object.go", "call.Checked = !lowering.enumerationProven(written[0], element, 0)", "call.Checked = false", 1, "^TestEntriesProvenance$/entries_checked_misfit$", "exit codes differ"),
  ("native-drop-key", "internal/native_runtime/c/library_object.c", "for (size_t at = 0; at < object->shape->count; at++)", "for (size_t at = 1; at < object->shape->count; at++)", 2, "^TestEntriesProvenance$/entries_(proven|checked_fit)$", "stdout differs"),
- ("javascript-drop-key", "internal/javascript/entries_provenance.go", "Object.keys(object)", "Object.keys(object).slice(1)", 1, "^TestEntriesProvenance$/entries_checked_fit$", "stdout differs"),
- ("lowering-record-unproven-as-proven", "internal/lower/library_object.go", "call.Checked = !lowering.enumerationProven(written[0], element, 0)", "call.Checked = false", 1, "^TestEntriesProvenance$/entries_record_misfit$", "exit codes differ"),
+ ("javascript-drop-key", "internal/javascript/emitter_entries_provenance.go", "Object.keys(object)", "Object.keys(object).slice(1)", 1, "^TestEntriesProvenance$/entries_checked_fit$", "stdout differs"),
+ ("lowering-record-unproven-as-proven", "internal/lower/lowering_library_object.go", "call.Checked = !lowering.enumerationProven(written[0], element, 0)", "call.Checked = false", 1, "^TestEntriesProvenance$/entries_record_misfit$", "exit codes differ"),
  ("native-drop-record-keys", "internal/native_runtime/c/class_features.c", "if (adamic_record_is(object)) { return adamic_record_keys(object); }", "/* mutant: omit record enumeration */", 1, "^TestEntriesProvenance$/entries_record_alias$", "stdout differs"),
  ("lowering-drop-record-representation", "internal/lower/readiness.go", "walk(program.Main, markRecord)", "/* mutant: omit record representation */", 1, "^TestEntriesProvenance$/entries_record_alias$", "exit codes differ"),
- ("lowering-drop-indexed-origin-boundary", "internal/lower/entries_records.go", "if receiver == nil ||\n\t\t!lowering.entriesStringIndexed(receiver) ||\n\t\tlowering.entriesLiteralOrigin(receiver, 0) != nil {", "if receiver == nil || receiver != nil {", 1, "^TestEntriesRecordBoundaries$/closed_const_literal_origin$", "want explicit NotYet"),
- ("lowering-drop-indexed-read-boundary", "internal/lower/object.go", "== nil &&\n\t\tlowering.entriesProgramHasRecords() {", "== nil &&\n\t\tfalse {", 1, "^TestEntriesRecordBoundaries$/indexed_record_field_read$", "want explicit NotYet"),
+ ("lowering-drop-indexed-origin-boundary", "internal/lower/lowering_entries_records.go", "if receiver == nil ||\n\t\t!lowering.entriesStringIndexed(receiver) ||\n\t\tlowering.entriesLiteralOrigin(receiver, 0) != nil {", "if receiver == nil || receiver != nil {", 1, "^TestEntriesRecordBoundaries$/closed_const_literal_origin$", "want explicit NotYet"),
+ ("lowering-drop-indexed-read-boundary", "internal/lower/lowering_object.go", "== nil &&\n\t\tlowering.entriesProgramHasRecords() {", "== nil &&\n\t\tfalse {", 1, "^TestEntriesRecordBoundaries$/indexed_record_field_read$", "want explicit NotYet"),
  ("lowering-drop-record-spread-boundary", "internal/lower/object.go", "if literal.Spread != nil {", "if literal.Spread != nil && !literal.Record {", 1, "^TestEntriesRecordBoundaries$/spread_into_record_storage$", "want explicit NotYet"),
 ]
 if len(sys.argv) > 1:

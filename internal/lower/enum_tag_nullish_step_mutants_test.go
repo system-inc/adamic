@@ -58,7 +58,7 @@ func nullishStepMutantBinary(test *testing.T, mutation nullishStepMutation) stri
 		"./internal/lower",
 		nil,
 		[]buildcache.Mutation{
-			{File: "internal/lower/enum_tag_nullish_step.go", Before: mutation.before, After: mutation.after},
+			{File: "internal/lower/enum_tag_walk_nullish_step.go", Before: mutation.before, After: mutation.after},
 		},
 	)
 }

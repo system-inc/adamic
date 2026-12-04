@@ -5,7 +5,7 @@ import os
 import subprocess
 
 root = Path(__file__).resolve().parents[2]
-source = root / "internal/lower/records_named.go"
+source = root / "internal/lower/lowering_records_named.go"
 logs = Path(os.environ.get("NAMED_INDEX_MUTANT_LOGS", "/tmp/named-index-mutants"))
 logs.mkdir(parents=True, exist_ok=True)
 original = source.read_text()

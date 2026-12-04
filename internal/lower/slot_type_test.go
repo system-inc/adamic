@@ -224,7 +224,7 @@ func TestRefusalRulesReadTheirSlotThroughSlotType(test *testing.T) {
 func TestRefuseNodeWalksAsRefuseDoes(test *testing.T) {
 	test.Parallel()
 	files := token.NewFileSet()
-	file, parseFileError := parser.ParseFile(files, "refusals.go", nil, 0)
+	file, parseFileError := parser.ParseFile(files, "lowering_refusals.go", nil, 0)
 	if parseFileError != nil {
 		test.Fatal(parseFileError)
 	}

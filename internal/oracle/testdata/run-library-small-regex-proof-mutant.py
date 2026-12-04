@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import json
 root = Path(__file__).resolve().parents[3]
-source = root / "internal/lower/library_regex_callback_shape.go"
+source = root / "internal/lower/lowering_library_regex_callback_shape.go"
 original = source.read_text()
 before = "return typed.Kind != regex.Capturing && present(typed.Body)"
 assert original.count(before) == 1

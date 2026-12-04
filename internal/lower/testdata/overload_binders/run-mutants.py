@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 root = Path(__file__).resolve().parents[4]
-source = root / 'internal/lower/census_small.go'
+source = root / 'internal/lower/lowering_census_small.go'
 original = source.read_text()
 start = original.index('func (lowering *lowering) censusOverload(')
 end = original.index('\nfunc (lowering *lowering) censusOverloadParameter', start)
@@ -50,7 +50,7 @@ for name, before, after, test in mutants:
     finally:
         source.write_text(original)
 
-source = root / 'internal/lower/generic.go'
+source = root / 'internal/lower/lowering_generic.go'
 original = source.read_text()
 start = original.index('func (lowering *lowering) inferTypes(')
 end = original.index('\n// JSON descriptors', start)

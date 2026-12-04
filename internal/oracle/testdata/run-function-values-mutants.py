@@ -1,7 +1,7 @@
 from pathlib import Path
 import os,re,subprocess
 root=Path(__file__).resolve().parents[3]
-p=root/'internal/lower/expression.go'
+p=root/'internal/lower/lowering_expression.go'
 original=p.read_text()
 start=original.index('func (lowering *lowering) functionValue(')
 end=original.index('\n// optionalCall',start)

@@ -13,7 +13,7 @@ import (
 
 func inspectorDoomedMutant(test *testing.T, mode string) string {
 	test.Helper()
-	file := "internal/lower/inspector_doomed.go"
+	file := "internal/lower/lowering_inspector_doomed.go"
 	var mutations []buildcache.Mutation
 	switch mode {
 	case "Gate":
@@ -51,7 +51,7 @@ func inspectorDoomedMutant(test *testing.T, mode string) string {
 		}
 	case "ValueHook":
 		mutations = []buildcache.Mutation{{
-			File:   "internal/lower/expression.go",
+			File:   "internal/lower/lowering_expression.go",
 			Before: "\tif value, handled, inspectorDoomedValueError := lowering.inspectorDoomedValue(node); handled {\n\t\treturn value, inspectorDoomedValueError\n\t}\n",
 			After:  "\t// mutant: omit the value trap hook\n",
 		}}

@@ -6,8 +6,8 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[3]
-EXPRESSION = ROOT / "internal/lower/expression.go"
-CALLBACK = ROOT / "internal/lower/weak_representations.go"
+EXPRESSION = ROOT / "internal/lower/lowering_expression.go"
+CALLBACK = ROOT / "internal/lower/lowering_weak_representations.go"
 EVIDENCE = ROOT / "review/compiler/miscompile-fxspptb-2b"
 METHOD = """				if inside := lowering.checker.GetPropertyOfType(from, viewed.Name); inside != nil &&
 					!lowering.sameWeakMethodSlots(

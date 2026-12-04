@@ -5,9 +5,9 @@ import json, os, subprocess, tempfile
 root = Path(__file__).resolve().parents[2]
 logs = Path('/tmp/area-stack-clock-generic-guard-mutants')
 logs.mkdir(exist_ok=True)
-proof = root / 'internal/lower/clock_generic_returns_t_01.go'
+proof = root / 'internal/lower/lowering_clock_generic_returns_t_01.go'
 source = proof.read_text()
-functions = root / 'internal/lower/functions.go'
+functions = root / 'internal/lower/lowering_functions.go'
 function_source = functions.read_text()
 hook = '\t\t\tif !isKnown {\n\t\t\t\tvalueType, isKnown = lowering.clockGenericReturnsT01(returns)\n\t\t\t}\n'
 assert function_source.count(hook) == 1

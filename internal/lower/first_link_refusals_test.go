@@ -101,14 +101,14 @@ func firstLinkPrecheckGap(refusals, firstLink string) string {
 	return ""
 }
 
-// readRefusalSources reads refusals.go and first_link_refusals.go.
+// readRefusalSources reads lowering_refusals.go and lowering_first_link_refusals.go.
 func readRefusalSources(test *testing.T) (string, string) {
 	test.Helper()
-	refusals, readError := os.ReadFile("refusals.go")
+	refusals, readError := os.ReadFile("lowering_refusals.go")
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	firstLink, readError := os.ReadFile("first_link_refusals.go")
+	firstLink, readError := os.ReadFile("lowering_first_link_refusals.go")
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -118,8 +118,8 @@ func readRefusalSources(test *testing.T) (string, string) {
 // A first-link lowering runs every pre-check refuse runs, by name and in refuse's order.
 func TestFirstLinkRefuseRunsRefusesPrechecks(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/refusals.go
-	// Reads: internal/lower/first_link_refusals.go
+	// Reads: internal/lower/lowering_refusals.go
+	// Reads: internal/lower/lowering_first_link_refusals.go
 	refusals, firstLink := readRefusalSources(test)
 	if gap := firstLinkPrecheckGap(refusals, firstLink); gap != "" {
 		test.Fatal(gap)
@@ -129,8 +129,8 @@ func TestFirstLinkRefuseRunsRefusesPrechecks(test *testing.T) {
 // Mutant: firstLinkRefuse's list without one of refuse's pre-checks, and the guard goes red.
 func TestFirstLinkRefuseDroppedPrecheckMutant(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/refusals.go
-	// Reads: internal/lower/first_link_refusals.go
+	// Reads: internal/lower/lowering_refusals.go
+	// Reads: internal/lower/lowering_first_link_refusals.go
 	refusals, firstLink := readRefusalSources(test)
 	mutant := strings.Replace(firstLink, "\t\tlowering.mergedFieldRulings,\n", "", 1)
 	if mutant == firstLink {

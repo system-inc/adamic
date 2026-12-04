@@ -87,7 +87,7 @@ func processOptionalEverywhereMutant(test *testing.T) string {
 		"./internal/lower",
 		nil,
 		[]buildcache.Mutation{{
-			File:   "internal/lower/process.go",
+			File:   "internal/lower/lowering_process.go",
 			Before: "func (lowering *lowering) processPathPresent(node *ast.Node, path string) bool {\n",
 			After:  "func (lowering *lowering) processPathPresent(node *ast.Node, path string) bool {\n return true // mutant: every receiver is present\n",
 		}},
@@ -296,7 +296,7 @@ func processOptionalNullableMutant(test *testing.T) string {
 		"./internal/lower",
 		nil,
 		[]buildcache.Mutation{{
-			File:   "internal/lower/process.go",
+			File:   "internal/lower/lowering_process.go",
 			Before: " &&\n\t\tlowering.checker.GetNonNullableType(declared) == declared",
 			After:  "",
 		}},

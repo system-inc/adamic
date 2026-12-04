@@ -23,88 +23,88 @@ var viewReceiverCallers = []struct {
 	role   string
 }{
 	{
-		"object.go propertyRead viewFieldReceiverTypeID",
+		"lowering_object.go propertyRead viewFieldReceiverTypeID",
 		1,
 		"read guard: a union or optional field read beside record storage is NotYet when its read is checked (checkRecordGuardedReads)",
 	},
 	{
-		"object.go viewedField viewFieldReceiverTypeID",
+		"lowering_object.go viewedField viewFieldReceiverTypeID",
 		1,
 		"read: a property access's emitted field read, raw when it's an assignment target's read half",
 	},
 	{
-		"object.go elementAccess viewFieldReceiverTypeID",
+		"lowering_object.go elementAccess viewFieldReceiverTypeID",
 		1,
 		"read: a tuple element's emitted read, raw when it's an assignment target's read half",
 	},
-	{"collections.go destructureFrom viewFieldReceiverTypeID", 1, "read: a destructured binding's emitted field read"},
+	{"lowering_collections.go destructureFrom viewFieldReceiverTypeID", 1, "read: a destructured binding's emitted field read"},
 	{
-		"range_fields.go rangeDestructure viewFieldReceiverTypeID",
+		"lowering_range_fields.go rangeDestructure viewFieldReceiverTypeID",
 		1,
 		"read: a destructured binding's emitted field read through a range type's Union, the object arm of its read by kind, as destructureFrom's",
 	},
 	{
-		"assignments.go objectDestructuringAssignment viewFieldReceiverTypeID",
+		"lowering_assignments.go objectDestructuringAssignment viewFieldReceiverTypeID",
 		1,
 		"read: an object pattern assignment's emitted field read, as a destructured binding's",
 	},
 	{
-		"predicates_relative.go relativePredicateMembership viewFieldReceiverTypeID",
+		"lowering_predicates_relative.go relativePredicateMembership viewFieldReceiverTypeID",
 		1,
 		"read: a refined field's checked read at a checked predicate's call, keyed by the target as its view registered the field (ruling 11)",
 	},
 	{
-		"view_widened.go viewLie viewFieldReceiverTypeID",
+		"lowering_view_widened.go viewLie viewFieldReceiverTypeID",
 		1,
 		"read guard: whether a view's source holds a field honestly, or only as a checked read",
 	},
 	{
-		"view_copies.go checkedViewType viewFieldReceiverTypeID",
+		"lowering_view_copies.go checkedViewType viewFieldReceiverTypeID",
 		1,
 		"read guard: a whole copy reads every field, NotYet when its type is a checked view's receiver",
 	},
 	{
-		"interface_cast.go checkedViewReceiverField viewFieldReceiverTypeID",
+		"lowering_interface_cast.go checkedViewReceiverField viewFieldReceiverTypeID",
 		1,
 		"read guard: the id the asked access is checked under, read or write by its node",
 	},
 	{
-		"interface_cast.go viewFieldReceiverTypeID viewReceiverTypeID",
+		"lowering_interface_cast.go viewFieldReceiverTypeID viewReceiverTypeID",
 		1,
 		"write: an assignment target keeps its write's raw id",
 	},
 	{
-		"interface_cast.go viewFieldReceiverTypeID viewReadReceiverTypeID",
+		"lowering_interface_cast.go viewFieldReceiverTypeID viewReadReceiverTypeID",
 		1,
 		"read: the routed id, the only caller of viewReadReceiverTypeID",
 	},
 	{
-		"interface_cast.go judgeViewAccess checkedViewReceiverField",
+		"lowering_interface_cast.go judgeViewAccess checkedViewReceiverField",
 		1,
 		"read guard and write guard: an accessor alias refused at a checked read, a checked object field write refused, by the access's own node, the one judgment both of view's walks make (#q1hyhzc)",
 	},
 	{
-		"interface_cast.go judgeViewKeyedWrite checkedViewReceiverField",
+		"lowering_interface_cast.go judgeViewKeyedWrite checkedViewReceiverField",
 		1,
 		"write guard: a checked object field written by a computed key's literal names, by the write's own node (#13p3y0c), the one judgment both of view's walks make",
 	},
 	{
-		"interface_cast.go legacyView checkedViewReceiverField",
+		"lowering_interface_cast.go legacyView checkedViewReceiverField",
 		1,
 		"read guard: a checked field alias's conversion gap (checkedFieldAliasGap), by the access's own node",
 	},
 	{
-		"interface_cast.go checkedViewReceiverField checkedViewReceiverField",
+		"lowering_interface_cast.go checkedViewReceiverField checkedViewReceiverField",
 		1,
 		"read guard: a union receiver's member, under the same node",
 	},
 	{
-		"destructure_view.go refuseIncompatibleDestructuredView checkedViewReceiverField",
+		"lowering_destructure_view.go refuseIncompatibleDestructuredView checkedViewReceiverField",
 		1,
 		"read guard: a destructured field read through an object-union view",
 	},
 	{
-		"view_optional_writes.go viewWriteReceiverTypeID viewReceiverTypeID",
+		"lowering_view_optional_writes.go viewWriteReceiverTypeID viewReceiverTypeID",
 		1,
 		"write: every SetProperty's raw id, its optional fields kept for checkSlotWrites",
 	},
@@ -119,7 +119,7 @@ var viewReceiverCallers = []struct {
 		"write: a property assignment's SetProperty, and each arm of a computed one's",
 	},
 	{"class.go updateProperty viewWriteReceiverTypeID", 1, "write: a compound assignment's SetProperty"},
-	{"assignments.go increment viewWriteReceiverTypeID", 1, "write: an increment's SetProperty"},
+	{"lowering_assignments.go increment viewWriteReceiverTypeID", 1, "write: an increment's SetProperty"},
 }
 
 // Every call of viewReceiverTypeID, viewReadReceiverTypeID, viewFieldReceiverTypeID,

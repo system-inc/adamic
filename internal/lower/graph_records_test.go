@@ -84,7 +84,7 @@ func TestGraphRecordFormsMeetARule(test *testing.T) {
 	}
 	// The older form is a flag on ObjectLiteral, not a type of its own: its arm in graphAdoptionBoundary
 	// stays, read from the source so the arm can't go quietly.
-	source, parseFileError := parser.ParseFile(files, "graph_types.go", nil, 0)
+	source, parseFileError := parser.ParseFile(files, "cycle_finder_graph_types.go", nil, 0)
 	if parseFileError != nil {
 		test.Fatal(parseFileError)
 	}
@@ -180,16 +180,16 @@ var recordWriterCalls = []string{
 
 // recordWriterFindings holds writers to the native emitters: every function that calls a runtime record
 // writer, or a helper writers names, must be classed there, a seeded one's node a case of graphFlows
-// (graph_flow.go), and every entry must still write. The runtime writes no record of its own outside
+// (cycle_finder_graph_flow.go), and every entry must still write. The runtime writes no record of its own outside
 // record.c.
 func recordWriterFindings(writers map[string]recordWriter) ([]string, error) {
 	var findings []string
-	flowSource, readError := os.ReadFile("graph_flow.go")
+	flowSource, readError := os.ReadFile("cycle_finder_graph_flow.go")
 	if readError != nil {
 		return nil, readError
 	}
 	flowFiles := token.NewFileSet()
-	flow, parseFileError := parser.ParseFile(flowFiles, "graph_flow.go", flowSource, 0)
+	flow, parseFileError := parser.ParseFile(flowFiles, "cycle_finder_graph_flow.go", flowSource, 0)
 	if parseFileError != nil {
 		return nil, parseFileError
 	}
@@ -215,7 +215,7 @@ func recordWriterFindings(writers map[string]recordWriter) ([]string, error) {
 		return false
 	})
 	if len(cases) == 0 {
-		return nil, fmt.Errorf("found no case of graphFlows in graph_flow.go")
+		return nil, fmt.Errorf("found no case of graphFlows in cycle_finder_graph_flow.go")
 	}
 	sources, globError := filepath.Glob(filepath.Join("..", "native", "*.go"))
 	if globError != nil {

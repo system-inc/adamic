@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / 'internal/lower/moves.go'
+SOURCE = ROOT / 'internal/lower/lowering_moves.go'
 
 def command(args, log, *, env=None, expected=0):
     with open(log, 'w') as stream:

@@ -10,7 +10,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / 'internal/lower/moves.go'
+SOURCE = ROOT / 'internal/lower/lowering_moves.go'
 
 def command(args, log, *, env=None, expected=0):
     started = time.monotonic()
@@ -112,7 +112,7 @@ def main():
                          'tsan_exit': 66, 'tsan_summary': summary})
     # Prove the fuzzer's exact matcher and boundary-preserving shrinker too.
     checks = [
-        ('substring', ROOT/'internal/fuzz/moves.go',
+        ('substring', ROOT/'internal/fuzz/generator_moves.go',
          '!present || actual != expected', '!present || !strings.Contains(actual, what)',
          'TestMovesRunnerCanFail', 'false success'),
         ('shrink-boundary', ROOT/'internal/fuzz/shrink.go',

@@ -10,9 +10,9 @@ root = Path(__file__).resolve().parents[3]
 os.chdir(root)
 logs = Path('/tmp/adamic-bind-mutants')
 logs.mkdir(exist_ok=True)
-lower = Path('internal/lower/function_bind.go')
+lower = Path('internal/lower/lowering_function_bind.go')
 emit = Path('internal/native/emit_expressions.go')
-flow = Path('internal/flow/async_normalize.go')
+flow = Path('internal/flow/async_normalizer.go')
 originals = {path: path.read_text() for path in [lower, emit, flow]}
 
 def change(text, old, new):

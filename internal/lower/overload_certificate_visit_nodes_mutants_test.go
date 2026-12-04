@@ -29,7 +29,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Condition 3: the guard read from any earlier statement of the block, not the one right before.
 	{
 		"Adjacent",
-		"internal/lower/overload_certificate_visit_nodes.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes.go",
 		"\treturn lowering.overloadGuardedLoop(implementation, guarded, test, statements[position-1], local)\n",
 		"\tfor _, earlier := range statements[:position] {\n\t\tif lowering.overloadGuardedLoop(implementation, guarded, test, earlier, local) {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n",
 		"TestVisitNodesCertificateLoopShape",
@@ -40,7 +40,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Condition 5: overloadCertificateSameHeld's NodeArray arm dropped, so a NodeArray is no collection it reads.
 	{
 		"Storage",
-		"internal/lower/overload_certificate_array.go",
+		"internal/lower/lowering_overload_certificate_array.go",
 		"\tif storedNodeArray || readNodeArray {\n",
 		"\tif false && (storedNodeArray || readNodeArray) {\n",
 		"TestVisitNodesCertificateStorage",
@@ -51,7 +51,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Condition 6: the undefined arm's return taken anywhere in its branch, not only first.
 	{
 		"FirstStatement",
-		"internal/lower/overload_certificate_visit_nodes.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes.go",
 		"len(block.Statements.Nodes) == 0 ||\n\t\t\tblock.Statements.Nodes[0] != statement {",
 		"len(block.Statements.Nodes) == 0 {",
 		"TestVisitNodesCertificateUndefinedArm",
@@ -63,7 +63,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// until road B.
 	{
 		"DelayedMutator",
-		"internal/lower/library_method_values.go",
+		"internal/lower/lowering_library_method_values.go",
 		"\tif !delayedArrayLeavesReceiver[name] {\n",
 		"\tif false && !delayedArrayLeavesReceiver[name] {\n",
 		"TestVisitNodesCertificateDelayedMutatorStops",
@@ -74,7 +74,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Road B: the keyed check dropped from viewArrayElementCheck, so every handout reads raw.
 	{
 		"ReadHook",
-		"internal/lower/view_arrays.go",
+		"internal/lower/lowering_view_arrays.go",
 		"\tif check, overloadGuardedElementCheckError := lowering.overloadGuardedElementCheck(\n\t\tnode,\n\t\tsource,\n\t); overloadGuardedElementCheckError != nil || check != nil {\n",
 		"\tif check, overloadGuardedElementCheckError := lowering.overloadGuardedElementCheck(node, source); false && (overloadGuardedElementCheckError != nil || check != nil) {\n",
 		"TestVisitNodesReadsCheckEveryHandout",
@@ -102,7 +102,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Road B: forEach's and the other visits' check dropped.
 	{
 		"VisitHandout",
-		"internal/lower/object.go",
+		"internal/lower/lowering_object.go",
 		"\tvisit.ElementCheck, viewArrayElementCheckError = lowering.viewArrayElementCheck(\n\t\tnode,\n\t\tast.SkipParentheses(node.AsCallExpression().Expression).AsPropertyAccessExpression().Expression,\n\t)\n",
 		"\tvisit.ElementCheck, viewArrayElementCheckError = nil, nil\n",
 		"TestVisitNodesReadsCheckEveryHandout",
@@ -114,7 +114,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// the plain array road since 2485b9df (#rm22wzv).
 	{
 		"ForOfHandout",
-		"internal/lower/object.go",
+		"internal/lower/lowering_object.go",
 		"\t\tlowered.ElementCheck, viewArrayElementCheckError = lowering.viewArrayElementCheck(node, iterated)\n",
 		"\t\tlowered.ElementCheck, viewArrayElementCheckError = nil, nil\n",
 		"TestVisitNodesReadsCheckEveryHandout",
@@ -127,7 +127,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// the instance's Identifier (J-j38fstr, probe J-rs8wcgq).
 	{
 		"GenericClause",
-		"internal/lower/overload_certificate_visit_nodes_reads.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
 		"\tif element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 ||\n\t\tlowering.mentionsTypeParameter(element, map[*checker.Type]bool{}) {\n\t\treturn true\n\t}\n",
 		"\tif false {\n\t\treturn true\n\t}\n",
 		"TestVisitNodesReadsKeyATypeParameter",
@@ -138,7 +138,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Road B: a claim whose TOut is a type parameter kept out of the key, so its call misses the key.
 	{
 		"KeyMiss",
-		"internal/lower/overload_certificate_visit_nodes_reads.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
 		"\t\treturn overloadGuardedReadClaim{base: base}, true\n",
 		"\t\treturn overloadGuardedReadClaim{}, false\n",
 		"TestVisitNodesReadsServeAGenericCall",
@@ -149,7 +149,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Road B: no claim served by its reads, so every call stops at the certificate.
 	{
 		"MembershipOnly",
-		"internal/lower/overload_certificate_visit_nodes_reads.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
 		"\tif !elementContractCheckable(lowering.result, id, map[ir.ViewContractID]bool{}) ||\n\t\t!overloadGuardedMembershipOnly(lowering.result, id, map[ir.ViewContractID]bool{}) {\n\t\treturn false, nil\n",
 		"\tif id != 0 || true {\n\t\treturn false, nil\n",
 		"TestVisitNodesCertificateLowers",
@@ -161,7 +161,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// other words.
 	{
 		"Named",
-		"internal/lower/overload_certificate_visit_nodes.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes.go",
 		"\tif !named {\n",
 		"\tif false && !named {\n",
 		"TestVisitNodesReadsUnnamedClaimStops",
@@ -173,7 +173,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// unread.
 	{
 		"Escape",
-		"internal/lower/overload_certificate_visit_nodes_reads.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
 		"\tif len(lowering.overloadGuardedReadKeyOf().claims) == 0 {\n\t\treturn nil\n\t}\n",
 		"\tif true {\n\t\treturn nil\n\t}\n",
 		"TestVisitNodesReadsEscapesStop",
@@ -187,7 +187,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// whole-contract read's honest row stops.
 	{
 		"WholeContract",
-		"internal/lower/overload_certificate_visit_nodes_reads.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
 		"\t\tif accessor := lowering.overloadGuardedAccessor(id); accessor != \"\" {\n",
 		"\t\tif accessor := lowering.overloadGuardedAccessor(id); true || accessor != \"\" {\n",
 		"TestVisitNodesReadsCheckAWholeContract",
@@ -198,7 +198,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Road B, Adamic's getter condition: an accessor the contract's types declare passed over.
 	{
 		"GetterDeclared",
-		"internal/lower/overload_certificate_visit_nodes_reads.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
 		"\t\tif accessor := lowering.overloadGuardedAccessor(id); accessor != \"\" {\n",
 		"\t\tif accessor := lowering.overloadGuardedAccessor(id); false && accessor != \"\" {\n",
 		"TestVisitNodesReadsWholeContractGetterStops",
@@ -212,7 +212,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// mutant reds the label row alone, and GetterDeclared the interface row.
 	{
 		"GetterNamed",
-		"internal/lower/overload_certificate_visit_nodes_reads.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
 		"\t\tif name := overloadGuardedContractReads(\n\t\t\tlowering.result,\n\t\t\tread.contract,\n\t\t\towned,\n\t\t\tmap[ir.ViewContractID]bool{},\n\t\t); name != \"\" {\n",
 		"\t\tif name := overloadGuardedContractReads(lowering.result, read.contract, owned, map[ir.ViewContractID]bool{}); false && name != \"\" {\n",
 		"TestVisitNodesReadsWholeContractGetterStops",
@@ -223,7 +223,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Road B: a union's members tsc reduced to never kept, so their field-less contracts stop the honest read.
 	{
 		"NeverMember",
-		"internal/lower/overload_certificate_visit_nodes_reads.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
 		"\t\t\tnever = never && reducedNeverIntersection(target)\n",
 		"\t\t\tnever = false && reducedNeverIntersection(target)\n",
 		"TestVisitNodesReadsDropNeverMembers",
@@ -234,7 +234,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Road B: a union member with no field taken as a match, so the read holding Blank lowers.
 	{
 		"FieldlessMatch",
-		"internal/lower/overload_certificate_visit_nodes_reads.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
 		"\t\tif fieldless := overloadGuardedFieldless(lowering.result, id, map[ir.ViewContractID]bool{}); fieldless != \"\" {\n",
 		"\t\tif fieldless := overloadGuardedFieldless(lowering.result, id, map[ir.ViewContractID]bool{}); false && fieldless != \"\" {\n",
 		"TestVisitNodesReadsFieldlessMemberStops",
@@ -244,7 +244,7 @@ var visitNodesMutations = []visitNodesMutation{
 	},
 	{
 		"MixedUnkeyed",
-		"internal/lower/overload_certificate_visit_nodes_reads.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
 		"\t\t\treturn nil, false\n\t\t}\n\t}\n",
 		"\t\t\treturn nil, true\n\t\t}\n\t}\n",
 		"TestVisitNodesReadsMixedUnion",
@@ -255,7 +255,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Road B: a union's keyed element passed over, so the union holding an Identifier[] reads it unchecked.
 	{
 		"MixedKeyed",
-		"internal/lower/overload_certificate_visit_nodes_reads.go",
+		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
 		"\t\t\t\tif lowering.overloadGuardedKeyed(lowering.concrete(element)) {\n",
 		"\t\t\t\tif false && lowering.overloadGuardedKeyed(lowering.concrete(element)) {\n",
 		"TestVisitNodesReadsMixedUnion",

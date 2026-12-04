@@ -7,7 +7,7 @@ import "testing"
 var environmentShapeMutants = []workerMutation{
 	{
 		"environment-shape-observed",
-		"internal/lower/worker_environment.go",
+		"internal/lower/worker_environment_rules.go",
 		`return rules.l.notYet(node, "worker environment "+form+workerEnvironmentLift)`,
 		`return nil`,
 		"TestWorkerEnvironmentShapeStops/keys",
@@ -15,7 +15,7 @@ var environmentShapeMutants = []workerMutation{
 	},
 	{
 		"environment-class-holder",
-		"internal/lower/worker_environment.go",
+		"internal/lower/worker_environment_rules.go",
 		`if subjectType != nil && !allowed && rules.holds(subjectType, map[*checker.Type]bool{}, 0, false) {`,
 		`if false && subjectType != nil && !allowed && rules.holds(subjectType, map[*checker.Type]bool{}, 0, false) {`,
 		"TestWorkerEnvironmentShapeStops/class_field",
@@ -23,7 +23,7 @@ var environmentShapeMutants = []workerMutation{
 	},
 	{
 		"environment-parameter-write",
-		"internal/lower/worker_environment.go",
+		"internal/lower/worker_environment_rules.go",
 		`if ast.IsAssignmentTarget(node) && rules.parameterField(node) {`,
 		`if false && ast.IsAssignmentTarget(node) && rules.parameterField(node) {`,
 		"TestWorkerEnvironmentShapeStops/parameter_write",
@@ -31,7 +31,7 @@ var environmentShapeMutants = []workerMutation{
 	},
 	{
 		"environment-local-destructure",
-		"internal/lower/worker_environment.go",
+		"internal/lower/worker_environment_rules.go",
 		`if node.Name().Kind != ast.KindIdentifier {`,
 		`if node.Name().Kind != ast.KindIdentifier { return rules.refused(node,"a const destructuring");`,
 		"TestWorkerEnvironmentFieldReadRoads/const_destructure",
@@ -39,7 +39,7 @@ var environmentShapeMutants = []workerMutation{
 	},
 	{
 		"environment-parameter-destructure",
-		"internal/lower/worker_environment.go",
+		"internal/lower/worker_environment_rules.go",
 		"case ast.KindParameter:\n\t\tsubjectType =",
 		"case ast.KindParameter:\n if node.Name().Kind == ast.KindObjectBindingPattern {return rules.refused(node,\"a parameter destructuring\")};\n\t\tsubjectType =",
 		"TestWorkerEnvironmentFieldReadRoads/parameter_destructure",
@@ -47,7 +47,7 @@ var environmentShapeMutants = []workerMutation{
 	},
 	{
 		"environment-optional-read",
-		"internal/lower/worker_environment.go",
+		"internal/lower/worker_environment_rules.go",
 		`if rules.declared(parent) {`,
 		`if rules.declared(parent) { if parent.Flags&ast.NodeFlagsOptionalChain!=0 {return rules.observation(node,"optional read")};`,
 		"TestWorkerEnvironmentFieldReadRoads/optional_read",
@@ -55,7 +55,7 @@ var environmentShapeMutants = []workerMutation{
 	},
 	{
 		"environment-container-methods",
-		"internal/lower/worker_environment.go",
+		"internal/lower/worker_environment_rules.go",
 		`if !rules.l.nodeLibraryContainer(subjectType) {`,
 		`if true {`,
 		"TestWorkerEnvironmentFieldReadRoads/async_field_read",
@@ -63,7 +63,7 @@ var environmentShapeMutants = []workerMutation{
 	},
 	{
 		"environment-temporary-slots",
-		"internal/lower/worker_environment.go",
+		"internal/lower/worker_environment_rules.go",
 		`if rules.exact(source) && (name == "array element" || name == "object field") {`,
 		`if false && rules.exact(source) && (name == "array element" || name == "object field") {`,
 		"TestWorkerEnvironmentShapeStops/array_temp",
@@ -71,9 +71,9 @@ var environmentShapeMutants = []workerMutation{
 	},
 	{
 		"environment-parenthesized-argument",
-		"internal/lower/worker_environment.go",
-		"node.Kind == ast.KindParenthesizedExpression ||\n\t\t!rules.l.isExpression(node)",
-		"!rules.l.isExpression(node)",
+		"internal/lower/worker_environment_rules.go",
+		"return rules.refused(node, \"a write to a destructured parameter field\")\n\t}\n\tif node.Kind == ast.KindParenthesizedExpression ||\n\t\t!rules.l.isExpression(node)",
+		"return rules.refused(node, \"a write to a destructured parameter field\")\n\t}\n\tif !rules.l.isExpression(node)",
 		"TestWorkerEnvironmentFieldReadRoads/exact_argument",
 		"environment field read build:",
 	},
@@ -87,7 +87,7 @@ var environmentShapeMutants = []workerMutation{
 	},
 	{
 		"environment-intersection-observation",
-		"internal/lower/worker_environment.go",
+		"internal/lower/worker_environment_rules.go",
 		`if subjectType != nil && subjectType.Flags()&checker.TypeFlagsIntersection != 0 {`,
 		`if false && subjectType != nil && subjectType.Flags()&checker.TypeFlagsIntersection != 0 {`,
 		"TestWorkerEnvironmentShapeStops/e01",

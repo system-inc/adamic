@@ -337,7 +337,7 @@ func TestDelayedArrayWritesOfTheElementsLower(test *testing.T) {
 // delayedArrayReaders, which this reports, and which the switch's default then makes NotYet.
 func TestDelayedArrayMethodsAreClassified(test *testing.T) {
 	test.Parallel()
-	file, parseFileError := parser.ParseFile(token.NewFileSet(), "library_method_values.go", nil, 0)
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "lowering_library_method_values.go", nil, 0)
 	if parseFileError != nil {
 		test.Fatal(parseFileError)
 	}

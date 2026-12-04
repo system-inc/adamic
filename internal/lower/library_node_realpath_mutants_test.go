@@ -21,7 +21,7 @@ func realpathUseCountMutant(test *testing.T) string {
 		"./internal/lower",
 		nil,
 		[]buildcache.Mutation{{
-			File:   "internal/lower/library_node_realpath_uses.go",
+			File:   "internal/lower/lowering_library_node_realpath_uses.go",
 			Before: "if len(arguments) != 1 {",
 			After:  "if false {",
 		}},

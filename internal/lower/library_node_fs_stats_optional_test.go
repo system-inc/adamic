@@ -83,7 +83,7 @@ func TestNodeFileSystemStatsOptionalReceiverFullLower(test *testing.T) {
 func statsOptionalReceiverMarkMutant(test *testing.T) string {
 	test.Helper()
 	mutations := []buildcache.Mutation{{
-		File:   "internal/lower/library_node_fs_file.go",
+		File:   "internal/lower/lowering_library_node_fs_file.go",
 		Before: "(!receiverOptional || lowering.optionalReceiverCall != node)",
 		After:  "!receiverOptional",
 	}}

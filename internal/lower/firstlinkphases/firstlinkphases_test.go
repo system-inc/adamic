@@ -341,7 +341,7 @@ func TestFirstLinkPhasesMatchHarnessReport(test *testing.T) {
 	passes := "\nfunc (lowering *lowering) firstLinkPass(name string,"
 	probe := firstLinkPlant(
 		test,
-		"first_link_passes.go",
+		"lowering_first_link_passes.go",
 		passes,
 		"\nfunc (lowering *lowering) firstLinkProbeOnly() error { return lowering.firstLinkPass(\"probeOnly\", false, nil, nil) }\n"+
 			passes,
@@ -362,13 +362,13 @@ func TestFirstLinkPhasesMatchHarnessReport(test *testing.T) {
 
 	variable := firstLinkPlant(
 		test,
-		"first_link_passes.go",
+		"lowering_first_link_passes.go",
 		passes,
 		"\nfunc (lowering *lowering) firstLinkProbeVariable(name string) error { return lowering.firstLinkPass(name, false, nil, nil) }\n"+
 			passes,
 	)
 	if _, _, variableUnread := firstLinkLoweringPhases(test, variable); len(variableUnread) != 1 ||
-		!strings.HasPrefix(variableUnread[0], "first_link_passes.go:") ||
+		!strings.HasPrefix(variableUnread[0], "lowering_first_link_passes.go:") ||
 		!strings.HasSuffix(variableUnread[0], " firstLinkPass") {
 		test.Errorf(
 			"with a firstLinkPass whose phase is a variable: got unread %v, want that one call named",
@@ -377,9 +377,9 @@ func TestFirstLinkPhasesMatchHarnessReport(test *testing.T) {
 	}
 
 	gap := "if row, stopped := lowering.firstLinkRow(nil, stop, \"Refusal\", nil, nil); stopped {\n"
-	reassigned := firstLinkPlant(test, "first_link_refusals.go", gap, gap+"\t\trow = r\n")
+	reassigned := firstLinkPlant(test, "lowering_first_link_refusals.go", gap, gap+"\t\trow = r\n")
 	if _, _, reassignedUnread := firstLinkLoweringPhases(test, reassigned); len(reassignedUnread) != 1 ||
-		!strings.HasPrefix(reassignedUnread[0], "first_link_refusals.go:") ||
+		!strings.HasPrefix(reassignedUnread[0], "lowering_first_link_refusals.go:") ||
 		!strings.HasSuffix(reassignedUnread[0], " firstLinkRecord") {
 		test.Errorf(
 			"with the row reassigned from elsewhere before it's recorded: got unread %v, want that record named",

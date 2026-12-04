@@ -168,7 +168,7 @@ func neverRefusalMutantBinary(test testing.TB, probe neverRefusalMutant) string 
 		"./internal/lower",
 		nil,
 		[]buildcache.Mutation{{
-			File:   "internal/lower/never_refused.go",
+			File:   "internal/lower/lowering_never_refused.go",
 			Before: before,
 			After:  `return lowering.notYet(` + where + `, "` + probe.what + `")`,
 		}},
