@@ -37,11 +37,18 @@ var slices = []slice{
 	{
 		Directory: "suppression", Required: []string{"main.ts", "suppression_test.go"},
 		Coverage: append(
-			files("internal/lint/ecmascript/directives", "directives.go", "subject.go"),
-			files("internal/lint/suppression", "suppression.go", "scan.go", "parse.go", "directive_subject.go")...,
+			files("internal/typescript_language/ecmascript/directives", "directives.go", "subject.go"),
+			files(
+				"internal/typescript_language/suppression",
+				"suppression.go",
+				"scan.go",
+				"parse.go",
+				"directive_subject.go",
+			)...,
 		),
-		Packages: []string{"internal/lint/suppression"}, Partial: []string{"internal/lint/suppression"},
-		Note: "Directive parsing and suppression index; nil-Index and concurrency scope limits remain in GAPS.md.",
+		Packages: []string{"internal/typescript_language/suppression"},
+		Partial:  []string{"internal/typescript_language/suppression"},
+		Note:     "Directive parsing and suppression index; nil-Index and concurrency scope limits remain in GAPS.md.",
 	},
 	{
 		Directory: "selector", Required: []string{"main.ts", "selector_test.go"},
@@ -107,14 +114,14 @@ var slices = []slice{
 		Directory: "lint",
 		Required:  []string{"main.ts", "lint_test.go"},
 		Coverage: files(
-			"internal/lint/rules/core",
+			"internal/typescript_language/rules/core",
 			"no_debugger.go",
 			"no_empty.go",
 			"eqeqeq.go",
 			"no_var.go",
 			"no_duplicate_case.go",
 		),
-		Partial: []string{"internal/lint/rules/core"},
+		Partial: []string{"internal/typescript_language/rules/core"},
 		Note:    "Thirty implemented syntax rules, including one with partial recovery coverage; whole-file credit remains the five reviewed baseline rules. General configuration/fix integration excluded.",
 	},
 	{
@@ -126,8 +133,9 @@ var slices = []slice{
 			"suite_test.go",
 			"volume_test.go",
 		},
-		Packages: []string{"internal/lint/rules/typescript"}, Partial: []string{"internal/lint/rules/typescript"},
-		Note: "Sixteen default-option rules using the external Go checker; configuration, suppression and edit-engine integration excluded. Mixed upstream rule files conservatively receive no line credit.",
+		Packages: []string{"internal/typescript_language/rules/typescript"},
+		Partial:  []string{"internal/typescript_language/rules/typescript"},
+		Note:     "Sixteen default-option rules using the external Go checker; configuration, suppression and edit-engine integration excluded. Mixed upstream rule files conservatively receive no line credit.",
 	},
 	{
 		Directory: "css", Required: []string{"input.ts", "parser.ts", "css_test.go"},

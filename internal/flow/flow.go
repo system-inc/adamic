@@ -8,7 +8,7 @@
 // only which locals that piece of the program reads and which one it defines. That is all single
 // assignment asks.
 //
-// The analyses are lifted from cohere's high-level IR (cohere/internal/lint/ecmascript/
+// The analyses are lifted from cohere's high-level IR (cohere/internal/typescript_language/ecmascript/
 // high_level_intermediate_representation), which ports the React Compiler's. Names that mean the same
 // thing there keep cohere's spelling, so a lifted pass reads side by side with its original; ssa_builder.go,
 // ssa_eliminate.go, ssa_verify.go and graph.go say what changed from cohere's and why.

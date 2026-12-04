@@ -12,9 +12,9 @@
 # sandboxed job, is sourced, so each gap the sandboxed road has settled is settled here the same way (#3jge4gw: the reports
 # before it failed on setup gaps, not on the block).
 #
-# The wrapper lays the asked commit as archives: no .git, and gitlinks one level deep, so cohere arrives and
-# cohere/TypeScript is an empty directory (block 2334 on azure-block-1, Nov 12). This script asks git nothing about the
-# tree, lays cohere/TypeScript itself from the machine's own mirror, and keeps every scratch file outside the tree.
+# The wrapper lays the asked commit as archives: no .git, and gitlinks one level deep, so cohere arrives and cohere's
+# TypeScript submodule is an empty directory (block 2334 on azure-block-1, Nov 12). This script asks git nothing about
+# the tree, lays that submodule itself from the machine's own mirror, and keeps every scratch file outside the tree.
 set -u
 
 mirrors=${BLOCK_REPORT_MIRRORS:-/var/lib/loom/mirrors}
@@ -59,15 +59,17 @@ echo "block-report: TMPDIR is $TMPDIR, over the preamble's $preambleTemporary, a
 
 # The commit: the wrapper's word for it when it gives one (#sgn0nk9), else git's when the tree is a checkout.
 sha=${LOOM_JOB_COMMIT:-$(git rev-parse --verify 'HEAD^{commit}' 2> /dev/null || echo "unnamed: the wrapper gives no commit and the tree has no .git")}
-# cohere/TypeScript's pin, as the tree's own constant states it; internal/load's pin test holds it to the gitlink.
+# cohere's TypeScript submodule's pin, as the tree's own constant states it; internal/load's pin test holds it to the
+# gitlink.
 typescriptCommit=$(sed -n 's/^const TypeScriptGoCommit = "\([0-9a-f]\{40\}\)"$/\1/p' internal/corpusfiles/files.go)
 [ "${#typescriptCommit}" = 40 ] || { echo "block-report: internal/corpusfiles/files.go names no TypeScriptGoCommit, so nothing ran"; exit 64; }
 echo "block-report: the tree at $sha, as laid: $([ -e .git ] && echo "a checkout" || echo "an archive with no .git")"
 
-# cohere/TypeScript: go.mod replaces github.com/microsoft/TypeScript/tsc with ./cohere/TypeScript/tsc and go.work uses it,
-# so an empty directory fails every go command at module load. Lay it from root's mirror, read only, or stop here. Its
-# path is the one cohere's own .gitmodules names, read by the preamble's cohere_typescript_path, so it follows cohere when
-# cohere moves it.
+# cohere/libraries/typescript: go.mod replaces github.com/microsoft/TypeScript/tsc with
+# ./cohere/libraries/typescript/tsc and go.work uses it, so an empty directory fails every go command at module load.
+# Lay it from root's mirror, read only, or stop here. Its path is the one cohere's own .gitmodules names, read by the
+# preamble's cohere_typescript_path, so it follows cohere when cohere moves it.
+
 cohereTypeScript="cohere/$(cohere_typescript_path)" || { echo "block-report: cohere's TypeScript submodule has no path to read from cohere/.gitmodules, in its words above, so nothing ran"; exit 64; }
 if [ -f "$cohereTypeScript/tsc/go.mod" ]; then
 	echo "block-report: $cohereTypeScript is laid already"

@@ -16,7 +16,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/unicodeproperties"
-	cohere "github.com/system-inc/cohere/unicode_properties"
+	cohere "github.com/system-inc/cohere/modules/unicode_properties"
 )
 
 // Enumeration is cohere's Names, the code-point spellings, and the Go AST of

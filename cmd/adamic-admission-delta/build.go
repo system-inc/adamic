@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/submodules"
 )
 
 // The adapter calls the revision's own compile function, stopping after lowering.
@@ -173,7 +174,14 @@ func layRevision(root, scratch, sha, name string) (string, func(), error) {
 			return "", nil, checkoutPinnedError
 		}
 		undo = append(undo, undoCohere)
-		typescriptSha, gitError := git(cohereTree, "rev-parse", "HEAD:TypeScript")
+		// The TypeScript submodule's path is the one the revision's cohere declares, so a revision from before cohere
+		// moved it (cohere/TypeScript) and one after (cohere/libraries/typescript) each lay their own.
+		typeScriptPath, pathError := submodules.Path(tree, "TypeScript")
+		if pathError != nil {
+			cleanup()
+			return "", nil, pathError
+		}
+		typescriptSha, gitError := git(cohereTree, "rev-parse", "HEAD:"+strings.TrimPrefix(typeScriptPath, "cohere/"))
 		if gitError != nil {
 			cleanup()
 			return "", nil, gitError
@@ -181,8 +189,8 @@ func layRevision(root, scratch, sha, name string) (string, func(), error) {
 		undoTypeScript, checkoutPinnedError := checkoutPinned(
 			"TypeScript",
 			typescriptSha,
-			filepath.Join(cohereRoot, "TypeScript"),
-			filepath.Join(cohereTree, "TypeScript"),
+			filepath.Join(root, filepath.FromSlash(typeScriptPath)),
+			filepath.Join(tree, filepath.FromSlash(typeScriptPath)),
 		)
 		if checkoutPinnedError != nil {
 			cleanup()

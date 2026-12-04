@@ -11,8 +11,8 @@ import (
 // linkedFile and baselineFile are the two files CheckKey edits in its stand-in: one in a tsc package the compiler
 // links, one among the submodule's baselines, which it never does.
 const (
-	linkedFile   = "cohere/TypeScript/tsc/internal/scanner/scanner.go"
-	baselineFile = "cohere/TypeScript/tsc/testdata/baselines/reference/stand-in.js"
+	linkedFile   = "cohere/libraries/typescript/tsc/internal/scanner/scanner.go"
+	baselineFile = "cohere/libraries/typescript/tsc/testdata/baselines/reference/stand-in.js"
 )
 
 // CheckKey is the key test every product the compiler makes owes: key(root) is its key in a stand-in repository at

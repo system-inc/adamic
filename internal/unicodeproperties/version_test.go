@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	cohere "github.com/system-inc/cohere/unicode_properties"
+	cohere "github.com/system-inc/cohere/modules/unicode_properties"
 )
 
 // Version is cohere's, and generate_tables writes the strings and Canonicalize

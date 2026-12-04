@@ -32,7 +32,7 @@ package unicodeproperties
 import (
 	"sync"
 
-	cohere "github.com/system-inc/cohere/unicode_properties"
+	cohere "github.com/system-inc/cohere/modules/unicode_properties"
 )
 
 // Version is the Unicode Character Database version every table here is from.

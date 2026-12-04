@@ -17,9 +17,9 @@ import (
 	"github.com/system-inc/adamic/internal/tracked"
 )
 
-const CohereCommit = "5360753e19e4417675a90e92a1823bea66b13918"
+const CohereCommit = "d34a664b16d332cee10fcb193b8a4ec263aee0fd"
 const TypeScriptCommit = "050880ce59e30b356b686bd3144efe24f875ebc8"
-const TypeScriptGoCommit = "d92d9bfee114c80be2c375d72edae966176e3a4f"
+const TypeScriptGoCommit = "4c947079567871c49398ee901979f411e59f1ab6"
 const PrettierCommit = "cb4b33fba24a8428d00e54be85fc886288a374ea"
 
 // Repository returns sorted absolute paths tracked at `HEAD` under each named root.

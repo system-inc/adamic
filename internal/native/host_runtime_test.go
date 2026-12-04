@@ -115,7 +115,7 @@ func hostFixture(test *testing.T) (source, dir, oracle string, env []string) {
 		test.Fatal(writeError)
 	}
 	// Actual default-library entry, alongside both executable and Node bundle.
-	lib, readError := os.ReadFile("../../cohere/TypeScript/tsc/internal/bundled/libs/lib.d.ts")
+	lib, readError := os.ReadFile("../../cohere/libraries/typescript/tsc/internal/bundled/libs/lib.d.ts")
 	if readError != nil {
 		test.Fatal(readError)
 	}

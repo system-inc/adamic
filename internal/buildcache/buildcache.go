@@ -981,8 +981,8 @@ func repositoryAt(directory string) *trackedFiles {
 		// what it says the tree holds.
 		//
 		// diff-files asks no submodule whether it is dirty (--ignore-submodules). Without it git runs status in every
-		// submodule, and that recurses, so a checkout's root, cohere and cohere/TypeScript each swept
-		// cohere/TypeScript's index, three sweeps a product test where one is needed (#npd568j). No answer moves: dirty
+		// submodule, and that recurses, so a checkout's root, cohere and cohere's TypeScript submodule each swept
+		// that submodule's index, three sweeps a product test where one is needed (#npd568j). No answer moves: dirty
 		// is read only by cleanObject, which also requires a file's mode (100644, 100755), so a gitlink's dirty mark
 		// (160000) was never consulted, and a file inside a submodule is valued by the nearest repository above it, the
 		// submodule's own, whose own diff-files names it.

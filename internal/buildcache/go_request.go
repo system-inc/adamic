@@ -382,7 +382,8 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 		}
 	}
 	// A module the build's module or the workspace replaces with a directory of the tree selects versions through its
-	// go.mod whether or not the build compiles a package of it (the 17 cohere/TypeScript-shim modules, #c2chyab).
+	// go.mod whether or not the build compiles a package of it (the cohere/libraries/typescript_shim modules,
+	// #c2chyab).
 	replaced, localReplacementsError := localReplacements(root, root, directory)
 	if localReplacementsError != nil {
 		return Inputs{}, localReplacementsError

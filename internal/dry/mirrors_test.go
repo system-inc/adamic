@@ -87,7 +87,7 @@ func goFiles(root string, visit func(string, *ast.File, fileValues) error) error
 // Registration and definition are joined by package directory and variable name. An id
 // merely mentioned in a cohere test or policy message is not a registered rule.
 func cohereIds(root string) (map[string]bool, error) {
-	data, readError := os.ReadFile(filepath.Join(root, "cohere/internal/lint/configuration/sets/adamic.json"))
+	data, readError := os.ReadFile(filepath.Join(root, "cohere/internal/settings/sets/adamic.json"))
 	if readError != nil {
 		return nil, fmt.Errorf("read cohere adamic set (initialize submodules): %w", readError)
 	}
@@ -102,7 +102,7 @@ func cohereIds(root string) (map[string]bool, error) {
 	}
 	definitions := map[string]string{}
 	registrations := map[string]bool{}
-	rulesRoot := filepath.Join(root, "cohere/internal/lint/rules")
+	rulesRoot := filepath.Join(root, "cohere/internal/typescript_language/rules")
 	goFilesError := goFiles(rulesRoot, func(path string, file *ast.File, values fileValues) error {
 		if strings.HasSuffix(path, "_test.go") {
 			return nil

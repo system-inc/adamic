@@ -615,7 +615,9 @@ func TestGlobalNameBijection(test *testing.T) {
 
 func TestEs2024GlobalAudit(test *testing.T) {
 	test.Parallel()
-	libraries := filepath.Join("..", "..", "..", "cohere", "TypeScript", "tsc", "internal", "bundled", "libs")
+	libraries := filepath.Join(
+		"..", "..", "..", "cohere", "libraries", "typescript", "tsc", "internal", "bundled", "libs",
+	)
 	reference := regexp.MustCompile(`<reference lib="([^"]+)"`)
 	declaration := regexp.MustCompile(
 		`(?m)^(?:declare\s+)?(?:var|const|function|class|interface|type|namespace)\s+([A-Za-z_$][\w$]*)`,

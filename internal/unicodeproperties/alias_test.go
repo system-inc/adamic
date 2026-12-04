@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	cohere "github.com/system-inc/cohere/unicode_properties"
+	cohere "github.com/system-inc/cohere/modules/unicode_properties"
 )
 
 // specBinary is Table 66 of ECMA-262 (binary Unicode properties) plus WSpace.

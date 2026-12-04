@@ -10,8 +10,8 @@
 # Under the prefix:
 #
 #   tools/              cloud/setup.sh --wasi-sdk's tool directory (Go, clang, Node 24, tsc, WASI SDK) and its env.sh
-#   gomodcache/         every module adamic's, cohere's and cohere/TypeScript's workspaces read, and the Go toolchain
-#                       if go.work's had to be fetched
+#   gomodcache/         every module adamic's, cohere's and cohere/libraries/typescript's workspaces read, and the Go
+#                       toolchain if go.work's had to be fetched
 #   npmcache/           every tarball each tracked package-lock.json names
 #   npm/                npm from its pin in cloud/markdown-width/npm-bootstrap.json, when the toolchain has none
 #   typescript-source/  stage3/source.json's repository at its tag, for ADAMIC_TYPESCRIPT_SOURCE
@@ -122,8 +122,8 @@ while IFS= read -r line; do
 	submodules="$submodules$path"$'\t'"$sha"$'\n'
 done < "$log"
 [ -n "$submodules" ] || { echo "block-env: $checkout has no submodules laid; cohere and cohere's TypeScript submodule are needed" >&2; exit 1; }
-# cohere's TypeScript submodule is wherever cohere's own .gitmodules puts it (cohere/TypeScript as of Nov 23), read by
-# the one reader every script under cloud/ shares.
+# cohere's TypeScript submodule is wherever cohere's own .gitmodules puts it (cohere/libraries/typescript at cohere's
+# pin), read by the one reader every script under cloud/ shares.
 # shellcheck disable=SC1091
 . "$checkout/cloud/cohere-typescript-path.sh"
 cohereTypeScript="cohere/$(cohere_typescript_path "$checkout")" || { echo "block-env: cohere's TypeScript submodule has no path to read from $checkout/cohere/.gitmodules, in its words above" >&2; exit 1; }
@@ -212,9 +212,9 @@ echo "== go list -deps -test ./... in cohere with GOPROXY=off" >> "$log"
 	{ echo "block-env: cohere's workspace doesn't load from $gomodcache alone" >&2; exit 1; }
 step "cohere's workspace downloaded, and its tests load offline"
 
-# cohere/TypeScript's own workspace (its go.work uses ./tools and ./tsc) is a third graph: the Go oracles of stage1's
-# TypeScript scanner and parser, and lint's jsx parser, build inside cohere/TypeScript/tsc under it, so every module
-# tools/go.mod requires has to load too, though tsc reads none of it. On azure-f109-6 they failed on
+# cohere/libraries/typescript's own workspace (its go.work uses ./tools and ./tsc) is a third graph: the Go oracles of
+# stage1's TypeScript scanner and parser, and lint's jsx parser, build inside cohere/libraries/typescript/tsc under it,
+# so every module tools/go.mod requires has to load too, though tsc reads none of it. On azure-f109-6 they failed on
 # github.com/anchore/quill@v0.7.1, tools' alone, with the network refused (J-mwkyqjb, #1ndpe51). Its download, then the
 # same load online and with the network refused, so a module this graph names and the cache lacks refuses the image.
 begin typescript-gomodules

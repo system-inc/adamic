@@ -39,7 +39,7 @@ import (
 	"strings"
 	"time"
 
-	cohere "github.com/system-inc/cohere/unicode_properties"
+	cohere "github.com/system-inc/cohere/modules/unicode_properties"
 )
 
 // unicodeVersion is cohere's, so these tables and the code-point ones Lookup

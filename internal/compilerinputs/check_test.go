@@ -25,7 +25,7 @@ func TestCheckKeyTellsTheCompilerFromTscWhole(test *testing.T) {
 		files []string
 		want  string
 	}{
-		{"tsc whole", append(append(Lowering(), own...), "cohere/TypeScript/tsc"), "names tsc whole"},
+		{"tsc whole", append(append(Lowering(), own...), "cohere/libraries/typescript/tsc"), "names tsc whole"},
 		{"no compiler", own, "doesn't name the compiler"},
 	} {
 		checkKeyError := CheckKey(own, keyed(wrong.files))

@@ -8,30 +8,35 @@ toolchain go1.27.1
 // typescript-go's internals. They live in the cohere submodule: one checker for both, pinned
 // to cohere's TypeScript submodule commit (see internal/load/pin_test.go), with nothing copied.
 replace (
-	github.com/microsoft/TypeScript/tsc => ./cohere/TypeScript/tsc
+	github.com/microsoft/TypeScript/tsc => ./cohere/libraries/typescript/tsc
 	github.com/system-inc/cohere => ./cohere
-	github.com/microsoft/TypeScript/tsc/shim/format => ./cohere/TypeScript-shim/format
-	github.com/microsoft/TypeScript/tsc/shim/incremental => ./cohere/TypeScript-shim/incremental
-	github.com/microsoft/TypeScript/tsc/shim/parser => ./cohere/TypeScript-shim/parser
-	github.com/system-inc/cohere/static_single_assignment => ./cohere/static_single_assignment
-	github.com/system-inc/cohere/mutation_aliasing => ./cohere/mutation_aliasing
-	github.com/microsoft/TypeScript/tsc/shim/ast => ./cohere/TypeScript-shim/ast
-	github.com/microsoft/TypeScript/tsc/shim/bundled => ./cohere/TypeScript-shim/bundled
-	github.com/microsoft/TypeScript/tsc/shim/checker => ./cohere/TypeScript-shim/checker
-	github.com/microsoft/TypeScript/tsc/shim/compiler => ./cohere/TypeScript-shim/compiler
-	github.com/microsoft/TypeScript/tsc/shim/core => ./cohere/TypeScript-shim/core
-	github.com/microsoft/TypeScript/tsc/shim/locale => ./cohere/TypeScript-shim/locale
-	github.com/microsoft/TypeScript/tsc/shim/parser => ./cohere/TypeScript-shim/parser
-	github.com/microsoft/TypeScript/tsc/shim/scanner => ./cohere/TypeScript-shim/scanner
-	github.com/microsoft/TypeScript/tsc/shim/tsoptions => ./cohere/TypeScript-shim/tsoptions
-	github.com/microsoft/TypeScript/tsc/shim/tspath => ./cohere/TypeScript-shim/tspath
-	github.com/microsoft/TypeScript/tsc/shim/vfs => ./cohere/TypeScript-shim/vfs
-	github.com/microsoft/TypeScript/tsc/shim/vfs/cachedvfs => ./cohere/TypeScript-shim/vfs/cachedvfs
-	github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs => ./cohere/TypeScript-shim/vfs/osvfs
+	github.com/microsoft/TypeScript/tsc/shim/format => ./cohere/libraries/typescript_shim/format
+	github.com/microsoft/TypeScript/tsc/shim/incremental => ./cohere/libraries/typescript_shim/incremental
+	github.com/system-inc/cohere/modules/static_single_assignment => ./cohere/modules/static_single_assignment
+	github.com/system-inc/cohere/modules/mutation_aliasing => ./cohere/modules/mutation_aliasing
+	github.com/system-inc/cohere/modules/go_cache => ./cohere/modules/go_cache
+	github.com/system-inc/cohere/modules/go_listing => ./cohere/modules/go_listing
+	github.com/system-inc/cohere/modules/jsonc => ./cohere/modules/jsonc
+	github.com/system-inc/cohere/modules/memory_limit => ./cohere/modules/memory_limit
+	github.com/system-inc/cohere/modules/unicode_properties => ./cohere/modules/unicode_properties
+	github.com/microsoft/TypeScript/tsc/shim/ast => ./cohere/libraries/typescript_shim/ast
+	github.com/microsoft/TypeScript/tsc/shim/bundled => ./cohere/libraries/typescript_shim/bundled
+	github.com/microsoft/TypeScript/tsc/shim/checker => ./cohere/libraries/typescript_shim/checker
+	github.com/microsoft/TypeScript/tsc/shim/compiler => ./cohere/libraries/typescript_shim/compiler
+	github.com/microsoft/TypeScript/tsc/shim/core => ./cohere/libraries/typescript_shim/core
+	github.com/microsoft/TypeScript/tsc/shim/locale => ./cohere/libraries/typescript_shim/locale
+	github.com/microsoft/TypeScript/tsc/shim/parser => ./cohere/libraries/typescript_shim/parser
+	github.com/microsoft/TypeScript/tsc/shim/scanner => ./cohere/libraries/typescript_shim/scanner
+	github.com/microsoft/TypeScript/tsc/shim/tsoptions => ./cohere/libraries/typescript_shim/tsoptions
+	github.com/microsoft/TypeScript/tsc/shim/tspath => ./cohere/libraries/typescript_shim/tspath
+	github.com/microsoft/TypeScript/tsc/shim/vfs => ./cohere/libraries/typescript_shim/vfs
+	github.com/microsoft/TypeScript/tsc/shim/vfs/cachedvfs => ./cohere/libraries/typescript_shim/vfs/cachedvfs
+	github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs => ./cohere/libraries/typescript_shim/vfs/osvfs
 )
 
 require (
-	github.com/system-inc/cohere/static_single_assignment v0.0.0
+	github.com/system-inc/cohere/modules/static_single_assignment v0.0.0
+	github.com/system-inc/cohere/modules/unicode_properties v0.0.0
 	github.com/system-inc/cohere v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/ast v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/bundled v0.0.0
@@ -49,5 +54,5 @@ require (
 
 	// adamiclint's rules are go/analysis analyzers run by go vet (cmd/adamiclint). The version is the one the
 	// cohere submodule already requires, so the build graph gains no module.
-	golang.org/x/tools v0.49.0
+	golang.org/x/tools v0.53.0
 )
