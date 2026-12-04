@@ -49,7 +49,7 @@ func firstLinkStopsPartway(test *testing.T, program *ir.Program, sourceError err
 }
 
 // A for-of over a generator's call handed into a nested callee's Iterable parameter is an iterable view
-// (iterable_views.go), recorded as the callee lowers, and the host it's nested in then stops at Math.random,
+// (lowering_iterable_views.go), recorded as the callee lowers, and the host it's nested in then stops at Math.random,
 // trapping the callee with it. checkIterableViews passes over the trapped unit's view.
 // Mutant: checkIterableViews' firstLinkSkips guards dropped, and the view's proof meets the callee's loop gone
 // to the stub: an Echo, "a view over an iterable of unproven origin", and checkIterableViews' rewrite skipped.

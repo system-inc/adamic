@@ -9,7 +9,7 @@ import (
 	"github.com/system-inc/adamic/internal/native"
 )
 
-// A statement's checks share one way out, its ladder (internal/native/exceptions.go), where that's
+// A statement's checks share one way out, its ladder (internal/native/emitter_exceptions.go), where that's
 // shorter than each check written in place. Each probe is one long statement whose every call can
 // throw, run once for each call that does, held to Node and run under ASan with the leak check, and
 // its C has to use a ladder, or the probe pins nothing.

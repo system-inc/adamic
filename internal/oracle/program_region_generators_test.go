@@ -13,7 +13,7 @@ import (
 )
 
 // A program with generators may have a Program region (#8xcz03h): a generator's call is an ir.Call, which
-// programAllocation never stamps, and internal/native/generator.go adopts nothing, so the frame stays a
+// programAllocation never stamps, and internal/native/emitter_generator.go adopts nothing, so the frame stays a
 // counted allocation while the Tree literals it walks are members. The fixture yields each member to a
 // for-of over the call and through an Iterable<T> parameter, and Node holds the answer.
 const programGeneratorsFixture = "internal/oracle/testdata/program_region/program_region_generators.a"

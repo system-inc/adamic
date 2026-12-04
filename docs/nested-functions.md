@@ -37,7 +37,7 @@ initialization and captured parameter initialization. Keep it visible through
 flow and native statement walking rather than synthesizing unrelated cell_new
 calls in emission. An empty capture layout needs no environment allocation.
 
-internal/native/region.go currently discovers allocations through statement
+internal/native/region_plan.go currently discovers allocations through statement
 walking and conservatively treats closure parameters/captures as escaping. A
 future environment escape fixed point can key a placement map by this exact IR
 statement and follow MakeClosure edges through Function.Environment. If no

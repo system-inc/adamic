@@ -104,7 +104,7 @@ func TestRegionConstructInWalk(test *testing.T) {
 // On main no source gives a class literal an Absent field (a function constructor does, on Lower's
 // branch), so the test lowers a class whose constructor is region-eligible, checks the plan and the
 // complete layout's adamic_object_new_in first, then gives the literal an Absent number field, as
-// construction.go gives a factory's. Built under AddressSanitizer, the caller's reads of the object
+// emitter_construction.go gives a factory's. Built under AddressSanitizer, the caller's reads of the object
 // after the constructor returns are clean.
 //
 // Mutant, by hand on Loom: the emitter's construct_in branch off (the heap's adamic_object_construct

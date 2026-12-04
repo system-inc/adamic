@@ -10,7 +10,7 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-// The global object as a value is one not-yet, whatever name reaches it (global_object.go, #00qn5az head
+// The global object as a value is one not-yet, whatever name reaches it (lowering_global_object.go, #00qn5az head
 // 3): each road by which a program could install a host binding's name behind its folded typeof stops
 // here, in this stop's words, on its own line, before the guarded read below it. Before head 3 these
 // stopped on rules that meet the global object for other reasons (the record view, "reading globalThis",

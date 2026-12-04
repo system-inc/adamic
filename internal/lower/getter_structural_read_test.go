@@ -16,7 +16,7 @@ import (
 
 // A field read through a structural type can reach a class's getter at run time (#1w5bve2's
 // getter_order.ts), and the passes after lowering treat an ir.Property as running no code. That
-// holds because finishAccessors (class_accessors.go) rewrites every read of a name any class declares
+// holds because finishAccessors (lowering_class_accessors.go) rewrites every read of a name any class declares
 // as an accessor into a call of that name's dispatcher, before flow, reuse, regions and emit see the
 // IR (#gm8tx0n, Memory's read, Oct 30). So a getter's effects are a call's effects there. Each fixture
 // reads `extra` through `Reader` from a class whose getter does what a borrow, a reuse or an escape
@@ -57,7 +57,7 @@ func TestGetterReachedByAStructuralReadIsACall(test *testing.T) {
 					return true
 				}
 				// The dispatcher, property_get:extra, keeps one: the slot read it falls back to when the
-				// object holds no accessor (class_accessors.go), which runs no getter.
+				// object holds no accessor (lowering_class_accessors.go), which runs no getter.
 				walk(program.Main, inspect)
 				for _, function := range program.Functions {
 					if function.Name != "property_get:extra" {

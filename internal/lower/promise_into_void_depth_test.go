@@ -11,7 +11,7 @@ import (
 // where A0 and B0 are separately declared nested object types, one property step a level. It's the one
 // shape this rule walks deep alone: at an initializer, an argument, an awaited return or a promise field,
 // refuseVoidWidening walks the same relation first and stops at its own 64 (J-7pfy2x6). Past this rule
-// the return stops at Promise adoption, which is async.go's, so no program of this shape lowers today:
+// the return stops at Promise adoption, which is lowering_async.go's, so no program of this shape lowers today:
 // the pin past 64 holds that this rule lets it through to that next stop. Mutant: the bound put back to
 // 64, and TestPromiseIntoVoidPassesPastSixtyFour turns red in the bound's words, and only it.
 func promiseIntoVoidDepthSource(levels int) string {

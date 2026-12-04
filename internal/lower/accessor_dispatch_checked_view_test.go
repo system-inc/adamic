@@ -6,7 +6,7 @@ import (
 )
 
 // A checked predicate's argument.kind read is a checked view read with no receiver type
-// (predicates_proof.go), and both emitters check any read whose View is set. Where a class owns
+// (lowering_predicates_proof.go), and both emitters check any read whose View is set. Where a class owns
 // get kind(), the read never reaches finishAccessors' dispatcher: refuseReachedContractGetters stops
 // the program first, since kind is in the predicate's checked field contract (Loom job J-853dk25, on
 // main 3a5c070f and at -3 alike). That stop is what keeps this read off the dispatcher, whose guard

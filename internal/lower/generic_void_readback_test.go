@@ -80,7 +80,7 @@ const foreign = overload<number>([3]);
 			&withoutMapper,
 			"read's T = void (read from the signature)",
 		},
-		// Production function calls reject missing signatures before this judgment (generic.go).
+		// Production function calls reject missing signatures before this judgment (lowering_generic.go).
 		{"nil resolved signature", statements[0], readCall, nil, "read's T = void (read from the signature)"},
 	} {
 		// Not parallel: these subtests share the parent's checker lease and its lowering's diagnostic memo,

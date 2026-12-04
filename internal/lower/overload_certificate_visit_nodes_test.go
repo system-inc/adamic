@@ -455,7 +455,7 @@ func TestVisitNodesCertificateUndefinedArm(test *testing.T) {
 // Condition 4: a getter on kind answers each read afresh, so the yes a check read says nothing about the
 // array the call gets: a class whose kind reads 80 twice and then 100. The call is NotYet, naming the getter.
 // It has no mutant: with the getter scan dropped the program still stops, at "a getter in a checked field
-// contract" (refuseReachedContractGetters, class_accessors.go), since the test's proof registers the view
+// contract" (refuseReachedContractGetters, lowering_class_accessors.go), since the test's proof registers the view
 // a getter reaches (probe J-mh34cmy), so the scan isn't the only guard of this row.
 func TestVisitNodesCertificateGetterStops(test *testing.T) {
 	test.Parallel()
@@ -554,7 +554,7 @@ const pair = createNodeArray([first, second]);
 // Language's q01 and q03 (her attack on -8, J-2tqzj0e): tsc ignores readonly in relations, so a NodeArray can be
 // held with no cast at all as a mutable number-indexed structure, a { [i: number]: Node } local, or an interface
 // parameter { [i: number]: Node; length: number }, and written through it during a later check. Each stops today
-// at the view's own type, since stage 0 lowers no mutable number-index storage (records.go), before the
+// at the view's own type, since stage 0 lowers no mutable number-index storage (lowering_records.go), before the
 // certificate is asked. The day such a view lowers, road B needs nothing more of it: its write is seen at the
 // next keyed read, as any other is.
 func TestVisitNodesCertificateNumberIndexViewStops(test *testing.T) {

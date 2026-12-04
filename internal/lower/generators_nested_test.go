@@ -309,7 +309,7 @@ func TestNestedGeneratorRoadsAreNotYet(test *testing.T) {
 // generator. That is a fact of every lowered program, not a sentence, so this reads it off each
 // generator and iterable view fixture: no captured or environment local holds a Generator, and no
 // parameter a generator is handed into through IterableOf is captured or an environment cell.
-// S2c-4, which makes generators values, has to meet it, or first extend cycles.go's reachLinks
+// S2c-4, which makes generators values, has to meet it, or first extend cycle_finder.go's reachLinks
 // with the edge from a generator to its carrier's cells (docs/generators.md, the frame's rule 4).
 // The controls are a captured Generator local, a captured view parameter and, since S3c-1, a
 // captured view parameter of a nested callee, handed its generator by a CallClosure, each put into a

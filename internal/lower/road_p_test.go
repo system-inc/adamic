@@ -7,8 +7,8 @@ import (
 )
 
 // roadPForms are the two presence tests road P extends (#p2n17c4, rulings.md:117 applied to the right of
-// an &&): a class's required method, which method presence folds (method_presence.go), and an optional
-// member of a program's interface, which shape 1 reads off its slot (optional_member_presence.go). Each
+// an &&): a class's required method, which method presence folds (lowering_method_presence.go), and an optional
+// member of a program's interface, which shape 1 reads off its slot (lowering_optional_member_presence.go). Each
 // declares the receiver h, with a method m, and a function probe(flag, other) that the rows fill in.
 var roadPForms = []struct{ name, declared string }{
 	{"a class's method", "class H {\n\tm(): number {\n\t\treturn 1;\n\t}\n}\nconst h = new H();\n"},

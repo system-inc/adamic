@@ -701,19 +701,6 @@ func ExpressionUnits(test *testing.T, path, want string, count int) (*CorpusPlan
 
 const ExpressionsAgainstGoAndPrettierShards = 65
 
-// The plan as every unit of one process shares it. Each unit's protocol and
-// specifications are held as bytes: the files expressionUnits wrote belong to
-// the unit that built the plan and are removed when that unit ends.
-type expressionGateUnits struct {
-	Plan                       *CorpusPlan
-	texts, specs, Answers      [][]byte
-	gapText, gapSpecs, GapWant []byte
-	builder                    string
-	// corpus is the expression corpus product the plan was made from, canonical (tsPrinterOracleCorpus), which the
-	// expression shards product is built from.
-	corpus string
-}
-
 var expressionGateUnitsShared struct {
 	once  sync.Once
 	units *expressionGateUnits
@@ -773,36 +760,6 @@ func ExpressionGateUnitsOnce(test *testing.T) *expressionGateUnits {
 		test.Logf("union: checked once in this process by %s", shared.units.builder)
 	}
 	return shared.units
-}
-
-// A unit's own protocol and specifications, written where its children read them.
-func (units *expressionGateUnits) Unit(test *testing.T, number int) CorpusShard {
-	test.Helper()
-	directory := test.TempDir()
-	shard := CorpusShard{
-		Indices: units.Plan.Shards[number].Indices,
-		Text:    filepath.Join(directory, fmt.Sprintf("shard-%03d.txt", number)),
-		Specs:   filepath.Join(directory, fmt.Sprintf("shard-%03d.json", number)),
-	}
-	if writeError := os.WriteFile(shard.Text, units.texts[number], 0o644); writeError != nil {
-		test.Fatal(writeError)
-	}
-	if writeError := os.WriteFile(shard.Specs, units.specs[number], 0o644); writeError != nil {
-		test.Fatal(writeError)
-	}
-	return shard
-}
-
-// The loud gap unit's inputs. The Prettier script knows its gap proof by the name gaps.json.
-func (units *expressionGateUnits) Gaps(test *testing.T) string {
-	test.Helper()
-	directory := test.TempDir()
-	for name, data := range map[string][]byte{"gaps.txt": units.gapText, "gaps.json": units.gapSpecs} {
-		if writeError := os.WriteFile(filepath.Join(directory, name), data, 0o644); writeError != nil {
-			test.Fatal(writeError)
-		}
-	}
-	return directory
 }
 
 func ExpressionUnion(plan *CorpusPlan, outputs [][]byte, want []byte) error {
@@ -1727,16 +1684,6 @@ func MergeCorpus(plan *CorpusPlan, outputs [][]byte) ([]byte, error) {
 
 var StatementCaseContexts sync.Map
 
-// The partition as every statement test of one process shares it. Each shard's
-// protocol and specifications are held as bytes: the files statementShards wrote
-// belong to the test that built the partition and are removed when that test ends.
-type StatementGateShards struct {
-	Cases, Want, Specs    string
-	Shards                []statementShard
-	texts, specifications [][]byte
-	builder               string
-}
-
 var statementGateShardsShared struct {
 	once   sync.Once
 	shards *StatementGateShards
@@ -1784,22 +1731,6 @@ func StatementGateShardsOnce(test *testing.T) *StatementGateShards {
 		test.Logf("union: checked once in this process by %s", shared.shards.builder)
 	}
 	return shared.shards
-}
-
-// One shard's protocol and specifications, written where its own test reads them.
-func (gate *StatementGateShards) Shard(test *testing.T, number int) statementShard {
-	test.Helper()
-	directory := test.TempDir()
-	shard := gate.Shards[number]
-	shard.Text = filepath.Join(directory, fmt.Sprintf("statement-shard-%03d.txt", number))
-	shard.Specs = filepath.Join(directory, fmt.Sprintf("statement-shard-%03d.json", number))
-	if writeError := os.WriteFile(shard.Text, gate.texts[number], 0o644); writeError != nil {
-		test.Fatal(writeError)
-	}
-	if writeError := os.WriteFile(shard.Specs, gate.specifications[number], 0o644); writeError != nil {
-		test.Fatal(writeError)
-	}
-	return shard
 }
 
 var statementLibraryHashShared struct {

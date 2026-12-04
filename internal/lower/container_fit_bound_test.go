@@ -27,7 +27,7 @@ const containerFitBoundFakeMap = "const backing = new Map<string, number>([['a',
 // Past containerFitDepth a generic pair that can reach a map keeps walking until either side is a generic
 // growing deeper on the walk's path, where typeNesting refuses it and the walk fails closed
 // (containerFitDepthStop). An end-to-end program can stop on another wall before the walk is reached (the
-// expanding shapes below hang in records.go's sameRecordStorage on main, #fzx0j5z), so this hands
+// expanding shapes below hang in lowering_records.go's sameRecordStorage on main, #fzx0j5z), so this hands
 // containerWhereOtherGoes the two declared types directly and bounds it by the pairs it judges, never a
 // clock. One growing shape per way typeNesting names a recursion identity: a type reference by its generic
 // target (reference, and tuple, whose growth passes through a tuple argument), and an instantiated

@@ -30,7 +30,7 @@ console.log(` + "`${a.next.length}`" + `);
 `
 
 var (
-	// recordGraphArray is the line recordCall makes a values or entries array with (emit_records.go).
+	// recordGraphArray is the line recordCall makes a values or entries array with (emitter_records.go).
 	recordGraphArray = regexp.MustCompile(`(?m)^\s*adamic_array \*\s*(\w+) = adamic_array_make\(0, [^;]*\);$`)
 	// recordGraphPairAdopted is an entries pair adopted as it's made.
 	recordGraphPairAdopted = regexp.MustCompile(

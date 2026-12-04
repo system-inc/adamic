@@ -23,7 +23,7 @@ import (
 // Object.entries ask it in objectCallArguments (library_object.go:100) before any check of the
 // operand's shape or value type, a checked one asks again (library_object.go:197), and encodeJson asks
 // it once its schema is proven (library_json_encode.go:39). Object.keys mostly doesn't: objectKeys
-// (class_features.go) lowers a class instance, a static side and a plain view straight to ir.ObjectKeys
+// (lowering_class_features.go) lowers a class instance, a static side and a plain view straight to ir.ObjectKeys
 // and reaches objectCall only for a node array, a RegExp, a possibly undefined operand or a shape with
 // an optional field, so only the unrelated row's optional field enumerates with it.
 
@@ -378,7 +378,7 @@ func enumerationReachChain() string {
 //
 // The other causes enumerationReadTypes names are fail-closed and unreachable today, each stopped
 // first elsewhere. Any: a parameter typed any is refused as "a value of type any" (refuseAnyValue,
-// never_refused.go). A type parameter: the guard is asked, but a generic body is lowered per
+// lowering_never_refused.go). A type parameter: the guard is asked, but a generic body is lowered per
 // instantiation and l.concrete maps T to its type argument first, so a T extends object operand reads
 // as { a: number } and the call stops at Object.values' homogeneity check (library_object.go:168). An
 // index signature under encodeJson: jsonDecodeSchema refuses every index signature but an array's or a

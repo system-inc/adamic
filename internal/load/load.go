@@ -12,19 +12,15 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf16"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/bundled"
-	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/microsoft/TypeScript/tsc/shim/compiler"
 	"github.com/microsoft/TypeScript/tsc/shim/core"
 	"github.com/microsoft/TypeScript/tsc/shim/locale"
-	"github.com/microsoft/TypeScript/tsc/shim/scanner"
 	"github.com/microsoft/TypeScript/tsc/shim/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs"
@@ -34,27 +30,6 @@ import (
 )
 
 var errorReadOnly = errors.New("load: the source file system is read-only")
-
-// Program is a loaded Adamic program that the checker accepted.
-type Program struct {
-	// tsgo opts this compilation into the external native checker library.
-	tsgo bool
-
-	compiler *compiler.Program
-	fs       *sourceFileSystem
-
-	// files is the program's own source, in the order Load was given it: no prelude, no lib.
-	files []*ast.SourceFile
-}
-
-// CheckError is a program the checker rejected, with every diagnostic it gave.
-type CheckError struct {
-	Diagnostics []string
-}
-
-func (checkError *CheckError) Error() string {
-	return strings.Join(checkError.Diagnostics, "\n")
-}
 
 // compilerOptions is the one configuration every Adamic 0.1 program is checked under, set here
 // rather than read from a tsconfig.json, which could leave any of them out (docs/0.1.md).
@@ -114,7 +89,7 @@ func load(paths []string, overlay map[string]string, display func(string) string
 		if nodeTypesIndexError != nil {
 			return nil, nodeTypesIndexError
 		}
-		// Node's console and NodeJS.Process's recordreplay in the standalone console's place (source_fs.go).
+		// Node's console and NodeJS.Process's recordreplay in the standalone console's place (source_file_system.go).
 		built.roots[len(paths)] = preludeNodePath
 		built.roots = append(built.roots, index)
 		built.fileSystem = cachedvfs.From(
@@ -245,64 +220,9 @@ func Unchecked(paths []string) (*compiler.Program, error) {
 	return first.program, nil
 }
 
-// Files is the program's own source files, in the order Load was given them: no prelude, no lib.
-func (program *Program) Files() []*ast.SourceFile {
-	return program.files
-}
-
-// SourceFiles is every source file the program holds but the prelude and the bundled library: its roots,
-// every module they import, and every file they only import types from, declaration files among them, which
-// Files and moduleOrder's runnable modules both leave out. A walk that must see every type the program
-// declares reads it (#b5w3ycg head 2's kind carriers, Lower's must).
-func (program *Program) SourceFiles() []*ast.SourceFile {
-	files := []*ast.SourceFile{}
-	for _, sourceFile := range program.compiler.GetSourceFiles() {
-		if !IsPrelude(sourceFile) && !IsLibrary(sourceFile) {
-			files = append(files, sourceFile)
-		}
-	}
-	return files
-}
-
-// AppleFiles is the program's binding files for Apple's frameworks: the apple/ modules it loaded.
-func (program *Program) AppleFiles() []*ast.SourceFile {
-	files := []*ast.SourceFile{}
-	for _, sourceFile := range program.compiler.GetSourceFiles() {
-		if IsApple(sourceFile) {
-			files = append(files, sourceFile)
-		}
-	}
-	return files
-}
-
-// Checker returns the checker that owns a file, and the function that releases it.
-func (program *Program) Checker(callerContext context.Context, sourceFile *ast.SourceFile) (*checker.Checker, func()) {
-	return program.compiler.GetTypeCheckerForFile(callerContext, sourceFile)
-}
-
-// FileName is a source file's name as written: a .a file is named .a, never by the .a.ts the checker
-// knows it as.
-func (program *Program) FileName(sourceFile *ast.SourceFile) string {
-	return program.fs.displayName(sourceFile.FileName())
-}
-
-// Where is a node's position as people write it: file:line:column, the file named as written.
-func (program *Program) Where(node *ast.Node) string {
-	sourceFile := ast.GetSourceFileOfNode(node)
-	line, column := program.lineAndColumn(sourceFile, scanner.GetTokenPosOfNode(node, sourceFile, false))
-	return fmt.Sprintf("%s:%d:%d", program.fs.displayName(sourceFile.FileName()), line, column)
-}
-
-// Line is the one-based line where a node's first token starts.
-func (program *Program) Line(node *ast.Node) int {
-	file := ast.GetSourceFileOfNode(node)
-	line, _ := program.lineAndColumn(file, scanner.GetTokenPosOfNode(node, file, false))
-	return line
-}
-
 // IsPrelude reports whether a declaration comes from Adamic's prelude rather than from the program,
 // so a local named console is never mistaken for the real one. The prelude is every file its directory
-// serves (source_fs.go): prelude.d.ts and the console its program has, standalone or Node's.
+// serves (source_file_system.go): prelude.d.ts and the console its program has, standalone or Node's.
 func IsPrelude(sourceFile *ast.SourceFile) bool {
 	return sourceFile != nil && strings.HasPrefix(sourceFile.FileName().AsString(), preludeDirectory+"/")
 }
@@ -348,47 +268,9 @@ func rootFileName(
 	return "", fmt.Errorf("load: %s is not an Adamic source; want a .ts or .a file", path)
 }
 
-// diagnostics is everything the checker says about the program, formatted, in a stable order.
-//
-// Syntax first, and only syntax when there is any: a file that doesn't parse produces cascades from
-// the later phases that bury the real error.
-func (program *Program) diagnostics(callerContext context.Context) []string {
-	all := program.compiler.GetSyntacticDiagnostics(callerContext, nil)
-	if len(all) == 0 {
-		all = append(all, program.compiler.GetConfigFileParsingDiagnostics()...)
-		all = append(all, program.compiler.GetProgramDiagnostics()...)
-		all = append(all, program.compiler.GetGlobalDiagnostics(callerContext)...)
-		all = append(all, program.compiler.GetBindDiagnostics(callerContext, nil)...)
-		all = append(all, program.compiler.GetSemanticDiagnostics(callerContext, nil)...)
-	}
-	formatted := make([]string, 0, len(all))
-	for _, diagnostic := range all {
-		formatted = append(formatted, program.formatDiagnostic(diagnostic))
-	}
-	sort.Strings(formatted)
-	return formatted
-}
-
 // english is the compiler's own message text. A diagnostic stores a message key and its arguments,
 // not text (MessageText is empty for most of them), and the zero locale is upstream's default.
 var english locale.Locale
-
-// formatDiagnostic writes one diagnostic as file:line:column: error TS<code>: message, with the
-// checker's elaboration indented beneath it.
-func (program *Program) formatDiagnostic(diagnostic *ast.Diagnostic) string {
-	var builder strings.Builder
-	if diagnostic.File() != nil {
-		line, column := program.lineAndColumn(diagnostic.File(), diagnostic.Pos())
-		fmt.Fprintf(&builder, "%s:%d:%d: ", program.fs.displayName(diagnostic.File().FileName()), line, column)
-	}
-	message := starCollision(diagnostic)
-	if message == "" {
-		message = diagnostic.Localize(english)
-	}
-	fmt.Fprintf(&builder, "error TS%d: %s", diagnostic.Code(), message)
-	writeChain(&builder, diagnostic.MessageChain(), 1)
-	return builder.String()
-}
 
 func writeChain(builder *strings.Builder, chain []*ast.Diagnostic, depth int) {
 	for _, link := range chain {
@@ -396,16 +278,3 @@ func writeChain(builder *strings.Builder, chain []*ast.Diagnostic, depth int) {
 		writeChain(builder, link.MessageChain(), depth+1)
 	}
 }
-
-// lineAndColumn is a position as people count it: lines from 1, and columns from 1 in UTF-16 code
-// units, the way tsc and every editor report them.
-func (program *Program) lineAndColumn(sourceFile *ast.SourceFile, position int) (int, int) {
-	lineStarts := scanner.GetECMALineStarts(sourceFile)
-	line := sort.Search(len(lineStarts), func(index int) bool { return int(lineStarts[index]) > position }) - 1
-	line = max(line, 0)
-	prefix := sourceFile.Text()[int(lineStarts[line]):position]
-	return line + 1, len(utf16.Encode([]rune(prefix))) + 1
-}
-
-// CompilerProgram exposes the checked program to public checker and lint adapters.
-func (program *Program) CompilerProgram() *compiler.Program { return program.compiler }

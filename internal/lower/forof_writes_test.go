@@ -135,7 +135,7 @@ for (const item of items) {
 }
 
 // A catch binding assigned in its block reaches what was thrown too, which the graph can't name. No
-// source writes one today (assignments.go stops "assigning to what a catch caught"), so the pin is
+// source writes one today (lowering_assignments.go stops "assigning to what a catch caught"), so the pin is
 // built as IR: without the catch's write, the graph would prove it the literal assigned. Mutant 2.
 func TestCatchBindingAssignedIsUnknown(test *testing.T) {
 	test.Parallel()

@@ -1055,3 +1055,15 @@ func outputsAgree(left, right, observation observation) bool {
 		left.Stdout == right.Stdout &&
 		left.Stdout == observation.Stdout
 }
+
+// ruled says a run that disagrees with Node passes as a ruled exception: a negative witness, a run-time stop or a
+// backend divergence.
+func (record entry) ruled() bool {
+	return record.NegativeWitness || record.RuledRuntimeStop || record.RuledBackendDivergence
+}
+
+// disagrees says a judged run neither agrees with Node nor passes as a ruled exception. Whether it is charged or void
+// is VoidReason's to say.
+func (record entry) disagrees() bool {
+	return record.Agree != nil && !*record.Agree && !record.ruled()
+}

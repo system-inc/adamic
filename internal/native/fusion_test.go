@@ -426,20 +426,6 @@ func TestParseIntFusionListIsV8sLoop(test *testing.T) {
 	}
 }
 
-// fusionRecorder counts the errors handled reports, so a test can show a check fails.
-type fusionRecorder struct{ errors []string }
-
-func (recorder *fusionRecorder) Helper() { /* A recorder has no call frames to mark: it only collects errors. */
-}
-
-func (recorder *fusionRecorder) Errorf(format string, arguments ...any) {
-	recorder.errors = append(recorder.errors, fmt.Sprintf(format, arguments...))
-}
-
-func (recorder *fusionRecorder) Logf(format string, arguments ...any) {
-	/* Only errors are counted: a log changes no check's outcome. */
-}
-
 // A listed case explains a fused answer from Node only on arm64. On x86-64 that answer is red: the x86
 // run is the only independent proof of an IEEE 754 pinned value, which -update-fusion took from
 // native's own arm64 answer, so an unfused bug whose fused twin happened to match Node would otherwise

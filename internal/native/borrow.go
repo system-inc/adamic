@@ -6,49 +6,6 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// Borrowed reads (docs/memory.md, "Borrowed parameters", extended to reads).
-//
-// A reference read from somewhere a call could write (a global, a captured variable, a field) is
-// retained the moment JavaScript reads it, because something later in the statement might write
-// that place and free the value while it's still to be used. That's a retain and a release around
-// every text.charCodeAt(position) of a global text: ten million pairs in the tokenizer benchmark.
-//
-// The count buys nothing when nothing can run between the read and its use. So a read is lent,
-// taken without a count, when it's a direct operand of a consumer: an operation that uses the
-// value and is done with it (its result is a number, a boolean, a new value, or one with its own
-// count), whose every operand is pure, meaning it writes no variable, field, element or map, calls
-// no code, and frees nothing. Then from the read to the consumer's operation, nothing but pure
-// evaluation happens, and the place read still holds the value.
-//
-// One more thing makes that true in C: a consumer's result is often a C expression the emitter
-// hands its parent, evaluated wherever the parent puts it, possibly after a sibling's call. A
-// consumer that lent a read has its result evaluated where it stands (snapshotted), right after its
-// operands, as JavaScript evaluates it.
-//
-// value is the wrapper the emitter calls for every expression; evaluate does the work.
-func (nativeEmitter *emitter) value(expression ir.Expression) string {
-	nativeEmitter.depth++
-	defer func() { nativeEmitter.depth-- }()
-	outerLendAt, outerLent := nativeEmitter.lendAt, nativeEmitter.lent
-	// A read evaluated here may be lent when its parent is a consumer that said so.
-	nativeEmitter.lendable = nativeEmitter.depth == outerLendAt || nativeEmitter.borrowChain(expression)
-	if consumes(expression) {
-		nativeEmitter.lendAt = nativeEmitter.depth + 1
-	} else {
-		nativeEmitter.lendAt = -1
-	}
-	nativeEmitter.lent, nativeEmitter.self = false, false
-	result := nativeEmitter.evaluate(expression)
-	// self is whether this expression's own value is lent (a read that took no count), which its
-	// parent must hear; lent is whether one of its operands was.
-	self, lent := nativeEmitter.self, nativeEmitter.lent
-	nativeEmitter.lendAt, nativeEmitter.lent, nativeEmitter.self = outerLendAt, outerLent || self, false
-	if lent && consumes(expression) && !expression.Type().IsReference() && expression.Type() != 0 {
-		result = nativeEmitter.snapshot(expression.Type(), result)
-	}
-	return result
-}
-
 // lendable reports whether a read of a value of this type can be lent: a reference, held as a
 // pointer. A union holds its reference inside a box, and stays counted.
 func lendable(valueType ir.Type) bool {
@@ -100,7 +57,7 @@ func pureKind(expression ir.Expression) bool {
 		ir.ArraySearch, ir.ViewElement, ir.CheckedCast, ir.UnionToString, ir.MaybeToString, ir.Defined, ir.InstanceOf,
 		// A weak collection's lookups read its table and the key's handle, and write neither. Its delete
 		// isn't here: removing an entry writes the table and lets go of the handle, as MapDelete isn't; nor
-		// is a WeakMap's set, which keeps the key's handle and the value (region.go's escape reads that).
+		// is a WeakMap's set, which keeps the key's handle and the value (region_plan.go's escape reads that).
 		ir.WeakCollectionHas, ir.WeakMapGet:
 	default:
 		return false
@@ -133,37 +90,6 @@ func eachOperand(expression ir.Expression, visit func(ir.Expression)) {
 		}
 	}
 	each(reflect.ValueOf(expression))
-}
-
-// lentArgument lends only a direct global read to a borrowed parameter. Every later
-// argument is pure, and all possible callees are proved not to touch the global.
-// touches also rejects unknown closure and callback effects. Reads of the global
-// are conservatively refused along with writes.
-func (nativeEmitter *emitter) lentArgument(call ir.Call, index int) (string, bool) {
-	read, ok := call.Arguments[index].(ir.Read)
-	if !ok || !nativeEmitter.program.Locals[read.Local].Global || !lendable(read.Of) {
-		return "", false
-	}
-	for _, argument := range call.Arguments[index+1:] {
-		if !pure(argument) {
-			return "", false
-		}
-	}
-	// Every target that can run must borrow this parameter, so each one's own parameters are
-	// read rather than the static callee's.
-	for _, target := range nativeEmitter.program.CallTargets(call) {
-		parameters := nativeEmitter.program.Functions[target].Parameters
-		if index >= len(parameters) ||
-			touches(nativeEmitter.program, target, read.Local, map[int]bool{}) ||
-			!nativeEmitter.program.Locals[parameters[index]].Borrowed ||
-			nativeEmitter.reuse.consumed[parameters[index]] {
-			return "", false
-		}
-	}
-	if read.Checked {
-		nativeEmitter.checkReady(read, read.Local)
-	}
-	return nativeEmitter.snapshot(read.Of, nativeEmitter.localName(read.Local)), true
 }
 
 // chainRoot follows strong field loads only. A weak handle is not an owner of its
@@ -241,46 +167,4 @@ func chainUnchanged(program *ir.Program, body []ir.Statement, names map[string]b
 	}
 	statements(body)
 	return safe
-}
-
-// borrowChain extends the existing lent-read emission to a strong chain whose
-// root and fields survive the whole function. Stores and owned returns still go
-// through kept/retained; a declaration borrows only when its planner says so.
-func (nativeEmitter *emitter) borrowChain(expression ir.Expression) bool {
-	if _, ok := expression.(ir.Property); !ok || nativeEmitter.function == nil {
-		return false
-	}
-	names := map[string]bool{}
-	root, ok := chainRoot(expression, names)
-	if !ok {
-		return false
-	}
-	local := nativeEmitter.program.Locals[root]
-	if local.Global ||
-		local.Captured ||
-		local.Function != nativeEmitter.functionIndex ||
-		assignedLocals(nativeEmitter.function.Body)[root] {
-		return false
-	}
-	if nativeEmitter.reuse != nil {
-		if nativeEmitter.reuse.consumed[root] {
-			return false
-		}
-		for _, moves := range nativeEmitter.reuse.moves {
-			if moves[root] {
-				return false
-			}
-		}
-		for _, spreads := range nativeEmitter.reuse.spreads {
-			if spreads[root] {
-				return false
-			}
-		}
-		for _, arrays := range nativeEmitter.reuse.arrays {
-			if arrays[root] {
-				return false
-			}
-		}
-	}
-	return chainUnchanged(nativeEmitter.program, nativeEmitter.function.Body, names)
 }

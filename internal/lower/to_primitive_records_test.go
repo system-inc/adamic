@@ -12,7 +12,7 @@ import (
 )
 
 // plainMethods asks whether any record may hold a function, by the record-making nodes it names:
-// RecordLiteral, RecordCall, RecordCoalesce and a record ObjectLiteral (to_primitive.go). That list is
+// RecordLiteral, RecordCall, RecordCoalesce and a record ObjectLiteral (lowering_to_primitive.go). That list is
 // kept by hand beside the IR (Lower's should on #09dvwny), so this holds it to where records are made:
 // every native call of a record factory sits in an emitter of a node the list names. A new emitter that
 // makes a record goes red here until plainMethods judges its node too. The runtime makes none of its

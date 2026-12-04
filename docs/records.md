@@ -445,7 +445,7 @@ go test ./internal/lower ./internal/ir ./internal/javascript ./internal/flow ./i
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -count=1 -v -run 'TestPartialRecord|TestNativeAgreesWithNode/internal/oracle/testdata/(records_|detached_own_|optional_|object_|enum)'
 go test ./internal/oracle -count=1 -run '^TestCountsAreRecorded$' -args -update-counts
 go vet ./internal/lower ./internal/ir ./internal/javascript ./internal/oracle
-gofmt -l internal/lower/expression.go internal/lower/records.go internal/lower/records_partial.go internal/lower/records_partial_test.go internal/oracle/records_partial_test.go
+gofmt -l internal/lower/expression.go internal/lower/lowering_records.go internal/lower/lowering_records_partial.go internal/lower/records_partial_test.go internal/oracle/records_partial_test.go
 git diff --check
 ```
 

@@ -451,7 +451,7 @@ func TestConstantRecordsInFunctions(test *testing.T) {
 // probes pin each condition alone. Mutant (internal/native/testdata/constant-records-region.mutants.md):
 // the region refusal dropped, and both the probes and the region version's body go red. No run can see
 // the refusal today, since an array literal is never region-made, so this body check is the guard: if
-// region.go ever makes array literals in a region, it is what fails first (Emit's should on #j2qkavx).
+// region_plan.go ever makes array literals in a region, it is what fails first (Emit's should on #j2qkavx).
 func TestConstantRecordsStayOutOfRegions(test *testing.T) {
 	test.Parallel()
 	literal := ir.ArrayLiteral{Element: ir.Object}

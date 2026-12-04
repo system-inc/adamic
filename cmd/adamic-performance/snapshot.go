@@ -116,109 +116,16 @@ type execution struct {
 	Ratio  float64        `json:"ratio"`
 }
 
-// runtimeNumbers are one runtime's numbers for a program over the rounds: its wall time and its user time, the CPU
-// time it spent in user mode across every thread, in milliseconds, and the median of its peak resident sets in KiB.
-type runtimeNumbers struct {
-	Wall    spread `json:"wall"`
-	User    spread `json:"user"`
-	PeakKiB int64  `json:"peakKiB"`
-}
-
-// judged is the spread a program with judge is judged on: its wall time when judge is wall, and its user time
-// otherwise, since a parallel program spends more user time with more threads by design.
-func (numbers runtimeNumbers) judged(judge string) spread {
-	if judge == "wall" {
-		return numbers.Wall
-	}
-	return numbers.User
-}
-
 // A namedProgram is one entry of programs.
 type namedProgram struct {
 	Name    string
 	Program program
 }
 
-// programs is the compile half's object of programs, kept in its order: a Go map would write them sorted, and a
-// program's place in the file would move whenever one was added.
-type programs []namedProgram
-
-// lookup is the named program, and whether there is one.
-func (list programs) lookup(name string) (program, bool) {
-	for _, entry := range list {
-		if entry.Name == name {
-			return entry.Program, true
-		}
-	}
-	return program{}, false
-}
-
-// MarshalJSON writes the programs as one object, keyed by name in their order.
-func (list programs) MarshalJSON() ([]byte, error) {
-	return orderedObject(len(list), func(index int) (string, program) { return list[index].Name, list[index].Program })
-}
-
-// UnmarshalJSON reads the object of programs in the order it holds them (readOrderedObject).
-func (list *programs) UnmarshalJSON(data []byte) error {
-	read := programs{}
-	readOrderedObjectError := readOrderedObject(data, func(name string, decoder *json.Decoder) error {
-		var value program
-		if decodeError := decoder.Decode(&value); decodeError != nil {
-			return decodeError
-		}
-		read = append(read, namedProgram{Name: name, Program: value})
-		return nil
-	})
-	if readOrderedObjectError != nil {
-		return readOrderedObjectError
-	}
-	*list = read
-	return nil
-}
-
 // A namedExecution is one entry of executions.
 type namedExecution struct {
 	Name      string
 	Execution execution
-}
-
-// executions is the execute half's object of programs, kept in its order as programs is.
-type executions []namedExecution
-
-// lookup is the named program's execution, and whether there is one.
-func (list executions) lookup(name string) (execution, bool) {
-	for _, entry := range list {
-		if entry.Name == name {
-			return entry.Execution, true
-		}
-	}
-	return execution{}, false
-}
-
-// MarshalJSON writes the executions as one object, keyed by name in their order.
-func (list executions) MarshalJSON() ([]byte, error) {
-	return orderedObject(
-		len(list),
-		func(index int) (string, execution) { return list[index].Name, list[index].Execution },
-	)
-}
-
-// UnmarshalJSON reads the object of executions in the order it holds them (readOrderedObject).
-func (list *executions) UnmarshalJSON(data []byte) error {
-	read := executions{}
-	readOrderedObjectError := readOrderedObject(data, func(name string, decoder *json.Decoder) error {
-		var value execution
-		if decodeError := decoder.Decode(&value); decodeError != nil {
-			return decodeError
-		}
-		read = append(read, namedExecution{Name: name, Execution: value})
-		return nil
-	})
-	if readOrderedObjectError != nil {
-		return readOrderedObjectError
-	}
-	*list = read
-	return nil
 }
 
 // orderedObject writes count entries as one object, each keyed by its name in their order, entry giving the index'th

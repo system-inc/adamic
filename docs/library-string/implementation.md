@@ -4,7 +4,7 @@ Branch: `codex/library-string`, based on `origin/main` (`fe3b9f2`), with runner 
 
 ## What changed
 
-`internal/lower/library_string.go` contains the slice. Small dispatch and refusal hooks are in `expression.go`, `object.go`, and `refusals.go`. All operations use existing IR and native runtime operations; no new runtime C is necessary, and `emit.go`, `native.go`, and `lower.go` are untouched. Helpers use ordinary function calls to snapshot receiver and arguments once, in source order, before repeated reads.
+`internal/lower/lowering_library_string.go` contains the slice. Small dispatch and refusal hooks are in `expression.go`, `object.go`, and `refusals.go`. All operations use existing IR and native runtime operations; no new runtime C is necessary, and `emit.go`, `native.go`, and `lower.go` are untouched. Helpers use ordinary function calls to snapshot receiver and arguments once, in source order, before repeated reads.
 
 - `String()` and `String(value)` convert supported primitives, including null literals, undefined, optional primitives and primitive unions. `typeof String` and callable intrinsic String methods are observable as `"function"`.
 - Immediate `String.prototype.x.call(receiver, ...)` lowers supported methods with a proven present primitive receiver. Generic methods convert numeric and boolean receivers. `toString` and `valueOf` require primitive string receivers because they require a String internal slot rather than generic ToString. Null and undefined receivers refuse because their TypeError is not catchable natively. Detached method values still refuse. The exemption checks the checker symbol, so local objects named String do not become intrinsics.

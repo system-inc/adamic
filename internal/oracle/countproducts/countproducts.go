@@ -278,23 +278,6 @@ func Product(test testing.TB, rows string, repository string, archives []string)
 	)
 }
 
-// A keying is what a shard's key names besides the code that measures it, each apart, so a test can move one alone and
-// key the shard without building it (buildcache.Key).
-type keying struct {
-	// rows is the sha256 of the shard's rows file: every row's key and C, and how it runs.
-	rows string
-	// harness is Harness.
-	harness string
-	// runtime is the runtime's sources (native_runtime.RuntimeSourceDigest), which every counted archive is built from.
-	runtime string
-	// flags are the counted build's flags (native_runtime.Flags), which name its target.
-	flags []string
-	// compiler is clang's report under that target.
-	compiler string
-	// platform is the build's goos and goarch, as native's builds read them (toolchain.Platform of the environment).
-	platform []string
-}
-
 // keyingOf is the keying of the shard whose rows file holds rows, measured with compiler, an absolute path, on this
 // machine.
 func keyingOf(rows []byte, compiler string) (keying, error) {
@@ -315,21 +298,6 @@ func keyingOf(rows []byte, compiler string) (keying, error) {
 		compiler: buildcache.Tool(compiler, "--target="+resolved.Target, "--version"),
 		platform: []string{goos, goarch},
 	}, nil
-}
-
-// inputs key a shard's product: what keyed names, and as files native's that native.BuildLean reaches (nativeFiles) and
-// this package's own (declaredFiles), which an untraced build keys by content and a traced one by its recipe as well.
-func (keyed keying) inputs() buildcache.Inputs {
-	return buildcache.Inputs{
-		// v2: measured lean, here, from a rows file internal/oracle keys (#a4frknq); v1 was oracle's own product.
-		Name:  "count-measurements v2",
-		Files: append(nativeFiles(), declaredFiles()...),
-		Flags: append(
-			[]string{"rows " + keyed.rows, "harness " + keyed.harness, "runtime " + keyed.runtime},
-			keyed.flags...,
-		),
-		Toolchain: append(slices.Clone(keyed.platform), keyed.compiler),
-	}
 }
 
 // nativeFiles are internal/native's and internal/native_runtime's files defining everything native.BuildLean reaches,

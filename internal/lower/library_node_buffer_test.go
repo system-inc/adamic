@@ -85,7 +85,7 @@ func TestNodeBufferRefusals(test *testing.T) {
 			"import { Buffer } from 'node:buffer'; function stop(): never { throw new Error('stop'); } console.log(`${Buffer.from('abc').slice(stop()).length}`);",
 			"a Buffer.slice offset that isn't number or undefined",
 		},
-		// ?. on a host method meets optional_host_call.go's stop first (#3625x53). nodeBufferSubarray's own
+		// ?. on a host method meets lowering_optional_host_call.go's stop first (#3625x53). nodeBufferSubarray's own
 		// optional-call stop sits behind it, the guard for the day that one lifts.
 		{
 			"optional slice",

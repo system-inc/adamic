@@ -87,7 +87,7 @@ func TestWeakSetStopsByName(test *testing.T) {
 		},
 		// The road with no incidental stop: an interface extending WeakSet is the program's own type, held as
 		// an object, and tsc lets a value of it go where a WeakSet is held. Only the representation fit
-		// (container_fit.go's WeakCollection slot) stops it there, and only shapeFit's WeakCollection arm, or
+		// (lowering_container_fit.go's WeakCollection slot) stops it there, and only shapeFit's WeakCollection arm, or
 		// the view rule, stops a real WeakSet going where it is held.
 		{
 			"an object held where a WeakSet is held",

@@ -15,11 +15,11 @@ import (
 
 // A presence test of a method declared on a program's interface folds to true where hostOrigin proves
 // the receiver is a registered host object by how it was made, and the model's registration names the
-// member as a method (method_presence.go, #q9nfg88). Every road the walk doesn't prove keeps
+// member as a method (lowering_method_presence.go, #q9nfg88). Every road the walk doesn't prove keeps
 // methodPresenceUnproven, in today's words, at the test. These pins lower against the performance row
 // routed, as host_binding_route_test.go's do.
 //
-// Mutants, each one line in method_presence.go, and the rows that go red:
+// Mutants, each one line in lowering_method_presence.go, and the rows that go red:
 //   - (q1) the escape check dropped, in hostOriginBinding:
 //     `if len(path) > 0 && !l.hostOriginContained(declaration, symbol) {` becomes
 //     `if false && len(path) > 0 && !l.hostOriginContained(declaration, symbol) {`.

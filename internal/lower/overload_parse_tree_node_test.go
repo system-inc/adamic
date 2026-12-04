@@ -242,7 +242,7 @@ console.log(untested === undefined ? "none" : `+"`${untested.size}`"+`);
 }
 
 // Bodies the proof can't read stay refused at the declaration for overload 2's result, as on main
-// (census_small.go's last refusal): one returns node.original untested, and one returns its parameter after
+// (lowering_census_small.go's last refusal): one returns node.original untested, and one returns its parameter after
 // reassigning it, so what it hands back is no longer the argument (mutant m2, the write test dropped, and
 // this row is accepted). Each is a real lie: block, tested by isBlock, comes back as parsed. Compiler's two
 // shorthand rows write node through ({ node } = other), whose name the checker reads as the property: once

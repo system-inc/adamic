@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
 	"strings"
 )
 
@@ -23,14 +22,6 @@ type Configuration struct {
 type File struct {
 	Path    string
 	Content []byte
-}
-type Output struct {
-	Files []File
-	Check []byte
-	// Leaves is the cycle finder's leaf table, with its derivation (leaves.go), and Holds what every
-	// other class may hold, by the same derivation.
-	Leaves []byte
-	Holds  []byte
 }
 
 // movedHeaders are headers Apple moved below the framework their declarations belong to: CGRect,
@@ -170,30 +161,3 @@ const LeavesFile = "leaves.txt"
 
 // HoldsFile is where Write puts what every class that isn't a leaf may hold.
 const HoldsFile = "holds.txt"
-
-// Write writes paths in canonical order. Generation, validation and clang's
-// successful exit have completed before this function can be called.
-func (output Output) Write(directory string) error {
-	files := append([]File{}, output.Files...)
-	files = append(
-		files,
-		File{Path: "bindings-check.m", Content: output.Check},
-		File{Path: LeavesFile, Content: output.Leaves},
-		File{Path: HoldsFile, Content: output.Holds},
-	)
-	sort.Slice(files, func(left, right int) bool { return files[left].Path < files[right].Path })
-	for _, file := range files {
-		clean := filepath.Clean(filepath.FromSlash(file.Path))
-		if filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
-			return fmt.Errorf("invalid output path %q", file.Path)
-		}
-		name := filepath.Join(directory, clean)
-		if createDirectoryError := os.MkdirAll(filepath.Dir(name), 0o755); createDirectoryError != nil {
-			return createDirectoryError
-		}
-		if writeError := os.WriteFile(name, file.Content, 0o644); writeError != nil {
-			return writeError
-		}
-	}
-	return nil
-}

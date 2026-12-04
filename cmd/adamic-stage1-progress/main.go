@@ -197,22 +197,6 @@ func credit(source []byte, declarations []string) (map[int]bool, error) {
 }
 func blob(root, reference, name string) ([]byte, error) { return git(root, "show", reference+":"+name) }
 
-// inventoryCache holds each cohere pin's inventory once it is read, so the references at one pin read it once.
-type inventoryCache map[string]*inventory
-
-// load is the inventory of cohere's sources at pin, read from root the first time it is asked for.
-func (cache inventoryCache) load(root, pin string) (*inventory, error) {
-	if cached := cache[pin]; cached != nil {
-		return cached, nil
-	}
-	loaded, loadInventoryError := loadInventory(root, pin)
-	if loadInventoryError != nil {
-		return nil, loadInventoryError
-	}
-	cache[pin] = loaded
-	return loaded, nil
-}
-
 func measure(root, reference string, cache inventoryCache) (*report, error) {
 	commit, revParseError := git(root, "rev-parse", reference+"^{commit}")
 	if revParseError != nil {

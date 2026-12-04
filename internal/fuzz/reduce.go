@@ -3,31 +3,11 @@ package fuzz
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 	"sync/atomic"
-	"time"
 )
-
-// Signature is how a program fails, as precisely as reducing it has to keep: the kind of failure and
-// the text that names it.
-//
-//   - panic: native or the JavaScript backend panicked with a line containing Text, where Node
-//     didn't.
-//   - mismatch: the first output Node and an Adamic backend differ on, as the oracle compares them
-//     (stdout line by line, then the exit code, then stderr), rendered as a line containing Text.
-//   - refusal: the compiler's NotYet or Refused diagnostic contains Text, its location left out.
-//   - crash: the compiler itself panicked, and its first panic line contains Text.
-//
-// An exact signature, the one derived from a program, matches only its whole line.
-type Signature struct {
-	Kind  string
-	Text  string
-	Exact bool
-}
 
 // SignatureKinds are the kinds a signature can have.
 var SignatureKinds = []string{"panic", "mismatch", "refusal", "crash"}
@@ -47,78 +27,6 @@ func ParseSignature(written string) (Signature, error) {
 		}
 	}
 	return Signature{}, fmt.Errorf("no signature kind %q; the kinds are %s", kind, strings.Join(SignatureKinds, ", "))
-}
-
-func (signature Signature) String() string {
-	return signature.Kind + ":" + signature.Text
-}
-
-// matches says whether an observed line is this signature's.
-func (signature Signature) matches(line string) bool {
-	if line == "" {
-		return false
-	}
-	if signature.Exact {
-		return line == signature.Text
-	}
-	return strings.Contains(line, signature.Text)
-}
-
-// Observation is what one program came to, read for every kind of signature at once.
-type Observation struct {
-	Verdict Verdict
-	// Checker is the checker's diagnostics by code, sorted: a candidate has to check as the original
-	// did.
-	Checker []string
-	// Lines is each kind's line, "" where the program didn't fail that way.
-	Lines map[string]string
-}
-
-// Has says whether the observation shows signature, with the verdict it was first seen with.
-func (observation Observation) Has(signature Signature) bool {
-	return signature.matches(observation.Lines[signature.Kind])
-}
-
-// Observe runs a program in directory as the kind of signature needs: the compiler alone for a
-// refusal or a crash, all three ways for a panic or a mismatch. kind "" runs it all three ways.
-func (checkout *Checkout) Observe(source string, name string, directory string, kind string) Observation {
-	var observation Observation
-	outcome := confirm(func() Outcome {
-		var result Outcome
-		observation, result = checkout.observe(source, name, directory, kind)
-		return result
-	})
-	observation.Verdict = outcome.Verdict
-	return observation
-}
-
-func (checkout *Checkout) observe(source string, name string, directory string, kind string) (Observation, Outcome) {
-	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
-		return Observation{Verdict: Finding, Lines: map[string]string{}}, Outcome{Verdict: Finding}
-	}
-	path := filepath.Join(directory, name)
-	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
-		return Observation{Verdict: Finding, Lines: map[string]string{}}, Outcome{Verdict: Finding}
-	}
-	lowered := execute(directory, nil, 30*time.Second, checkout.adamic, "c", path)
-	observation := Observation{Lines: map[string]string{}, Checker: checkerCodes(string(lowered.Stderr))}
-	if lowered.ExitCode != 0 || lowered.TimedOut {
-		outcome := compilerRefusal(lowered)
-		outcome.retry = outcome.Verdict == Finding
-		observation.Verdict = outcome.Verdict
-		observation.Lines["crash"] = crashLine(string(lowered.Stderr))
-		observation.Lines["refusal"] = refusalLine(string(lowered.Stderr))
-		return observation, outcome
-	}
-	if kind == "refusal" || kind == "crash" {
-		observation.Verdict = Agreed
-		return observation, Outcome{Verdict: Agreed}
-	}
-	outcome := checkout.tryFile(path, directory)
-	observation.Verdict = outcome.Verdict
-	observation.Lines["panic"] = panicLine(outcome)
-	observation.Lines["mismatch"] = mismatchLine(outcome)
-	return observation, outcome
 }
 
 var checkerCode = regexp.MustCompile(`error (TS[0-9]+)`)

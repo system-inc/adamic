@@ -143,7 +143,7 @@ func genericClaim(class, member string) string {
 // still ends natively on the compiler bug where Node prints t number 5, so it stays refused until it lowers.
 // Head 3 (#vjvcnnj, Compiler's acceptance with three holds) makes the .ts reads Node answers honestly lower:
 // a read of a name some spread may pass over as a program class's accessor, where acceptsUndefined says the
-// read is observed as it is, is read by name (spreadAccessorRead, internal/lower/spread_accessor_reads.go).
+// read is observed as it is, is read by name (spreadAccessorRead, internal/lower/lowering_spread_accessor_reads.go).
 // read_typeof, read_undefined, read_nullish and read_template are typeof, === undefined, the left of ?? and
 // a template span over the copy, and read_setter_typeof the setter-only name under typeof; each lowers and
 // agrees. read_both reads weight in one function called with a real Sized and with its copy, so a stop would

@@ -47,7 +47,7 @@ func TestDeadZoneThrowsAreCaughtAsNodes(test *testing.T) {
 // A caught dead-zone throw in the middle of an expression lets go of everything the expression
 // already held: built strings, a call's argument, a template's part. A panic never had to, so this is
 // the one test that a throw site's cleanup (the inline release or the statement's ladder,
-// internal/native/exceptions.go) frees on the way out. It agrees with Node in
+// internal/native/emitter_exceptions.go) frees on the way out. It agrees with Node in
 // TestDeadZoneThrowsAreCaughtAsNodes; here it must also leak nothing. Mutants: a ladder rung that
 // skips its release, and an inline site that skips its owned list; each leaks the strings it held.
 func TestDeadZoneOwnedTemporaryLetsGo(test *testing.T) {

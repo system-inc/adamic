@@ -12,7 +12,7 @@ import (
 
 // S2c-4-1 (#qk8rztp): a generator's direct call stored in a const of a function and read once, by a
 // for-of over the local or as the one-read Iterable<T> argument of a one-body callee, lowers, the read
-// a move of the frame out of the local (generators_stored.go). The oracle holds what the fixtures run
+// a move of the frame out of the local (lowering_generators_stored.go). The oracle holds what the fixtures run
 // to (internal/oracle/testdata/generators/stored_*.a); this holds that they and the inline shapes
 // lower, and that every other use stops in Lower's words.
 

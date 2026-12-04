@@ -599,23 +599,6 @@ func leakCheckStopped(native observation) bool {
 	return false
 }
 
-// leakRun runs a program's native binary, the one its comparison run ran, once more with leak detection on: the
-// comparison's environment with detect_leaks=1 in place of detect_leaks=0, under the same limit and in the same
-// directory. The error is a run that never started, a binary not where the pass looked for it, so a wrong path is
-// never read as a clean run; and an environment where detect_leaks=0 didn't become detect_leaks=1 in exactly one
-// variable, since a leak run left with leak detection off reads every program clean (Compiler's must on #anpw271).
-func (runner *programRunner) leakRun(nativeBinary string) (observation, error) {
-	env, leakDetectionOnError := leakDetectionOn(runner.nativeEnvironment)
-	if leakDetectionOnError != nil {
-		return observation{}, leakDetectionOnError
-	}
-	leak := executeWith(runner.headTree, runner.limit, env, nativeBinary)
-	if leak.Error != "" && leak.Error != "timeout" && leak.Error != "crash" {
-		return leak, fmt.Errorf("the native leak run didn't run: %s", leak.Error)
-	}
-	return leak, nil
-}
-
 // leakDetectionOn is the comparison's environment with detect_leaks=0 turned to detect_leaks=1, or an error unless
 // exactly one variable held it: a spelling the replacement misses would leave the leak run with leak detection off.
 func leakDetectionOn(comparison []string) ([]string, error) {

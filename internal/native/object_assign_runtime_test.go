@@ -17,7 +17,7 @@ import (
 )
 
 // adamic_object_assign stores each field as the target holds it. Lowering refuses a name held one
-// way in the source and another in the target (library_object.go), so this drives the runtime
+// way in the source and another in the target (emitter_library_object.go), so this drives the runtime
 // directly: a mismatch in either direction stops by name, its 200-byte field name printed whole
 // (the message is sized from the name, never a fixed buffer), and an agreeing reference field is
 // retained by the copy and released once by each side. Released by the source's flag instead, the
@@ -99,7 +99,7 @@ int main(int count, char **arguments) {
 }
 
 // Object.assign onto a class never reaches the runtime: its target must be a plain literal or that
-// literal's const binding (library_object.go), so a static class target is refused in lowering. That
+// literal's const binding (emitter_library_object.go), so a static class target is refused in lowering. That
 // keeps adamic_object_write_field's static branch unreached from here, and this pins why.
 func TestObjectAssignOntoAStaticClassIsRefusedInLowering(test *testing.T) {
 	test.Parallel()

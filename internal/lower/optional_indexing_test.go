@@ -22,7 +22,7 @@ func TestOptionalIndexingKeepsReadonlyIndexSignaturesNotYet(test *testing.T) {
 func TestOptionalIndexingKeepsUnsupportedStorageNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, reason string }{
-		// Read on under the chain's one guard (#cdpxjmb, optional_chain.go), the tuple's element a plain read.
+		// Read on under the chain's one guard (#cdpxjmb, lowering_optional_chain.go), the tuple's element a plain read.
 		{
 			"typed ordinary property continuation",
 			"function pick(values: readonly [Uint8Array] | undefined): number | undefined { return values?.[0].length; }\n",

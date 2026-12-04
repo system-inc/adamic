@@ -1,11 +1,6 @@
 package lower
 
-import (
-	"math"
-
-	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/ir"
-)
+import "github.com/microsoft/TypeScript/tsc/shim/ast"
 
 // A ?. read whose result the checker calls a number or a boolean is held as the maybe it is (#0d56xpd,
 // Adamic's rule (d), Nov 26 2026). tsc types parent?.kind as a number where parent is declared present, yet
@@ -20,18 +15,6 @@ import (
 
 // optionalScalarAbsent is the check's words, Adamic's on #0d56xpd.
 const optionalScalarAbsent = "a ?. read whose receiver the checker calls present was absent, through a non-null or definite-assignment assertion"
-
-// optionalScalarRead is node's use of read, its ?. read of a field stored as of, a number or a boolean.
-func (lowering *lowering) optionalScalarRead(node *ast.Node, read ir.Expression, of ir.Type) ir.Expression {
-	if lowering.acceptsUndefined(node) || optionalScalarObserved(node) {
-		return read
-	}
-	if of == ir.Number && bitwiseOperand(node) {
-		return ir.Coalesce{Value: read, Fallback: ir.NumberConstant{Value: math.NaN()}, Of: ir.Number}
-	}
-	message := optionalScalarAbsent + ": " + sourceExpression(node)
-	return ir.Coalesce{Value: read, Panic: ir.StringConstant{Index: lowering.constant(message)}, Of: of}
-}
 
 // optionalScalarObserved reports the uses that observe a maybe as it is, which acceptsUndefined doesn't
 // list since a narrowed variable or field read there is unwrapped today: a strict comparison, the left of

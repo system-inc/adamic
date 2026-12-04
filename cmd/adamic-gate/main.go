@@ -27,15 +27,6 @@ import (
 
 const timingPath = "cmd/adamic-gate/timings.json"
 
-type unit struct {
-	Package string
-	Test    string
-	Shard   int
-	Seconds float64
-}
-
-func (unit unit) key() string { return unit.Package + "::" + unit.Test }
-
 type plan struct {
 	Version int
 	Commit  string
@@ -49,13 +40,6 @@ type event struct {
 	Action, Package, Test, Output string
 	Elapsed                       float64
 }
-type result struct {
-	Package, Test, Action, Output string
-	Reason                        string `json:",omitempty"`
-	Seconds                       float64
-}
-
-func (result result) key() string { return result.Package + "::" + result.Test }
 
 type invocation struct {
 	Package  string

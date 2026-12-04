@@ -15,7 +15,7 @@ import (
 // `stackCrawlMark || assertEachIsDefined`, where stackCrawlMark?: AnyFunction and AnyFunction is
 // (...args: never[]) => void. A function whose every value, by the program-wide flow proof, only goes
 // into never-rest slots, is compared, or is handed to Error.captureStackTrace is lowered as its identity
-// marker (never_rest_marker.go, #avqasqt): one closure per function whose body never runs the
+// marker (lowering_never_rest_marker.go, #avqasqt): one closure per function whose body never runs the
 // declaration. These pins hold the shape and the proof's edges. tsc's shape lowers and agrees with Node,
 // natively too, in .ts, in .a without asserts signatures, and through Error.captureStackTrace; two
 // markers are === to themselves and not to each other; a cycle handing the mark back and forth proves;
@@ -368,7 +368,7 @@ func TestNeverRestMarkerShorthandKeepsForwarder(test *testing.T) {
 
 // Pin 11: the binding's own pin. tsc's assertEachIsDefined stored in a variable, which the proof answers
 // no for, keeps main's road, and stops past the binding, which reads never for the never-rest slot
-// (type_argument_bindings.go), rather than at a type argument that can't be read.
+// (lowering_type_argument_bindings.go), rather than at a type argument that can't be read.
 func TestNeverRestMarkerBindingReadsNever(test *testing.T) {
 	test.Parallel()
 	// Pinned whole, words and place (Diagnostics' should on 2848eb81): past the binding, and past the body's

@@ -21,7 +21,7 @@ import (
 // which no call can check (overloadResultCheckable), so it's unserved in .ts and .a alike, as
 // TestOverloadUncheckableResultStaysRefused's "array elements" row is.
 //
-// Mutant: censusOverloads returning the set's first error at the declaration again (modules.go), and p1
+// Mutant: censusOverloads returning the set's first error at the declaration again (lowering_modules.go), and p1
 // and p5's lowering rows go red on overload 2's refusal at line 2.
 //
 // Every stop's text and place below is measured (J-7bkh7xq, J-2e48bb1).

@@ -49,19 +49,6 @@ const headFile = "HEAD"
 const commitFile = "commit"
 const filesFile = "files"
 
-// An Entry is one tracked path: its git mode (100644, 100755, 120000, or 160000 for a submodule's gitlink), its object
-// (the blob it holds, or the commit a gitlink names), and its path in the repository, slash-separated.
-type Entry struct {
-	Mode   string
-	Object string
-	Path   string
-}
-
-// Submodule reports whether the entry is a gitlink: a submodule's commit, not a file.
-func (entry Entry) Submodule() bool {
-	return entry.Mode == "160000"
-}
-
 // Git reports whether git answers for directory: it holds .git, a repository's directory or a submodule's file. The
 // look runs as key-time work (buildcache.Keying): whether a directory is a repository is the tree's structure, which
 // PathsUnder's Tracked filter and a run's tree state already hold, and never a byte a build makes, so a traced build

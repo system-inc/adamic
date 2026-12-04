@@ -1,10 +1,6 @@
 package native
 
-import (
-	"slices"
-
-	"github.com/system-inc/adamic/internal/ir"
-)
+import "github.com/system-inc/adamic/internal/ir"
 
 // A variable borrowed from an array (docs/memory.md, "A variable borrowed from an array"): a local
 // given an element, a[i] or a[i] ?? fallback, holds no count when nothing in the rest of its block can
@@ -218,69 +214,6 @@ func unchanging(program *ir.Program, changing map[int]bool, expression ir.Expres
 		return true
 	}
 	return pureKind(expression)
-}
-
-// borrowElement declares a variable that borrows an element: the element itself, with no count. With
-// a ?? fallback, a missing element gives the fallback, which is fresh: a hidden owner holds it (`NULL`
-// when the element was there), and the scope lets go of the owner.
-func (nativeEmitter *emitter) borrowElement(declare ir.Declare) {
-	local := nativeEmitter.program.Locals[declare.Local]
-	if _, chain := declare.Value.(ir.Property); chain {
-		outer := nativeEmitter.lendAt
-		nativeEmitter.lendAt = nativeEmitter.depth + 1
-		value := nativeEmitter.value(declare.Value)
-		nativeEmitter.lendAt = outer
-		nativeEmitter.line("%s %s = %s;", cType(local.Type), nativeEmitter.localName(declare.Local), value)
-		nativeEmitter.end()
-		return
-	}
-	value := declare.Value
-	coalesce, hasFallback := value.(ir.Coalesce)
-	if hasFallback {
-		value = coalesce.Value
-	}
-	element, isElement := value.(ir.ArrayIndex)
-	if !isElement {
-		// Invariant: elementBorrows holds a declaration that isn't a field chain only when borrowable took its element.
-		panic("native: an element borrow whose value isn't an element")
-	}
-	// Share the ordinary lookup's integer-counter and relative-index rules.
-	slot := nativeEmitter.arrayIndexSlot(element)
-	name := nativeEmitter.localName(declare.Local)
-	nativeEmitter.line(
-		"%s %s = %s == NULL ? NULL : (%s)%s->reference;",
-		cType(local.Type),
-		name,
-		slot,
-		cType(local.Type),
-		slot,
-	)
-	if hasFallback {
-		owner := name + "_owner"
-		nativeEmitter.line("%s %s = NULL;", cType(local.Type), owner)
-		nativeEmitter.line("if (%s == NULL) {", name)
-		text, fallback, owned := nativeEmitter.aside(coalesce.Fallback)
-		nativeEmitter.out.WriteString(text)
-		nativeEmitter.indent++
-		if index := slices.Index(owned, fallback); index >= 0 {
-			owned = slices.Delete(slices.Clone(owned), index, index+1)
-			nativeEmitter.line("%s = %s;", owner, fallback)
-		} else {
-			nativeEmitter.line("%s = %s;", owner, retained(fallback))
-		}
-		nativeEmitter.line("%s = %s;", name, owner)
-		for index := len(owned) - 1; index >= 0; index-- {
-			nativeEmitter.line("adamic_release(%s);", owned[index])
-		}
-		nativeEmitter.indent--
-		nativeEmitter.line("}")
-		if nativeEmitter.mostlyNull == nil {
-			nativeEmitter.mostlyNull = map[string]bool{}
-		}
-		nativeEmitter.mostlyNull[owner] = true
-		nativeEmitter.hold(owner)
-	}
-	nativeEmitter.end()
 }
 
 // loopBorrowable uses the same local and lending facts as indexed element declarations.

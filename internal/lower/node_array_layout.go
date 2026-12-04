@@ -21,8 +21,6 @@ type NodeArrayField struct {
 	Slot, PresenceBit, InitializationBit int
 }
 
-type ArrayLayout struct{ Fields []NodeArrayField }
-
 // NodeArrayLayout assigns fixed metadata slots after the existing array header.
 // The native allocation holds its metadata inline. Optional
 // fields carry distinct presence and initialization states; absence is not a value.
@@ -85,13 +83,4 @@ func NodeArrayLayout(element ir.Type, extras []FieldContract) (ArrayLayout, erro
 		add(field)
 	}
 	return layout, nil
-}
-
-func (layout ArrayLayout) Read(field string) (NodeArrayField, error) {
-	for _, slot := range layout.Fields {
-		if slot.Name == field {
-			return slot, nil
-		}
-	}
-	return NodeArrayField{}, fmt.Errorf("stage 0 can't lower NodeArray metadata field %s yet", field)
 }

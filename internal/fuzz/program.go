@@ -25,22 +25,10 @@ const (
 	Other Type = ""
 )
 
-// Expression is one node of an expression tree. Its text is Parts in order, each either literal text
-// or a child expression, so a child can be replaced and the whole printed again.
-type Expression struct {
-	Type  Type
-	Parts []Part
-}
-
 // Part is literal text or a child expression.
 type Part struct {
 	Text       string
 	Expression *Expression
-}
-
-// Statement is one statement: literal text, child expressions and nested blocks, in order.
-type Statement struct {
-	Parts []StatementPart
 }
 
 // StatementPart is literal text, an expression, or a block printed indented between braces.
@@ -48,11 +36,6 @@ type StatementPart struct {
 	Text       string
 	Expression *Expression
 	Block      *Block
-}
-
-// Block is a list of statements.
-type Block struct {
-	Statements []*Statement
 }
 
 // Program is a whole generated program: the order of its statements is the order it runs in.
@@ -95,14 +78,6 @@ func compose(valueType Type, format string, children ...*Expression) *Expression
 // statementChild is what a statement format's @e or @b takes: an *Expression or a *Block.
 type statementChild interface {
 	isStatementChild()
-}
-
-func (*Expression) isStatementChild() {
-	// Only the type matters: it makes an expression something a statement's @e can take.
-}
-
-func (*Block) isStatementChild() {
-	// Only the type matters: it makes a block something a statement's @b can take.
 }
 
 // statement makes a statement from a format where @e takes the next expression and @b the next
@@ -155,43 +130,6 @@ func (program *Program) Source() string {
 	return builder.String()
 }
 
-func (statement *Statement) write(builder *strings.Builder, depth int) {
-	builder.WriteString(strings.Repeat("\t", depth))
-	for _, part := range statement.Parts {
-		switch {
-		case part.Expression != nil:
-			part.Expression.write(builder)
-		case part.Block != nil:
-			builder.WriteString("{\n")
-			for _, inner := range part.Block.Statements {
-				inner.write(builder, depth+1)
-			}
-			builder.WriteString(strings.Repeat("\t", depth))
-			builder.WriteString("}")
-		default:
-			builder.WriteString(part.Text)
-		}
-	}
-	builder.WriteString("\n")
-}
-
-func (expression *Expression) write(builder *strings.Builder) {
-	for _, part := range expression.Parts {
-		if part.Expression != nil {
-			part.Expression.write(builder)
-		} else {
-			builder.WriteString(part.Text)
-		}
-	}
-}
-
-// String prints one expression.
-func (expression *Expression) String() string {
-	var builder strings.Builder
-	expression.write(&builder)
-	return builder.String()
-}
-
 // Clone copies a program deeply, so the shrinker can change a candidate without touching the original.
 func (program *Program) Clone() *Program {
 	return &Program{
@@ -200,37 +138,4 @@ func (program *Program) Clone() *Program {
 		RefusalFix: program.RefusalFix,
 		Feature:    program.Feature,
 	}
-}
-
-func (block *Block) clone() *Block {
-	result := &Block{Statements: make([]*Statement, len(block.Statements))}
-	for index, statement := range block.Statements {
-		result.Statements[index] = statement.clone()
-	}
-	return result
-}
-
-func (statement *Statement) clone() *Statement {
-	result := &Statement{Parts: make([]StatementPart, len(statement.Parts))}
-	for index, part := range statement.Parts {
-		result.Parts[index] = StatementPart{Text: part.Text}
-		if part.Expression != nil {
-			result.Parts[index].Expression = part.Expression.clone()
-		}
-		if part.Block != nil {
-			result.Parts[index].Block = part.Block.clone()
-		}
-	}
-	return result
-}
-
-func (expression *Expression) clone() *Expression {
-	result := &Expression{Type: expression.Type, Parts: make([]Part, len(expression.Parts))}
-	for index, part := range expression.Parts {
-		result.Parts[index] = Part{Text: part.Text}
-		if part.Expression != nil {
-			result.Parts[index].Expression = part.Expression.clone()
-		}
-	}
-	return result
 }

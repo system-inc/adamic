@@ -173,7 +173,7 @@ timers are registered.
 ## Source binding (#995spev)
 
 A direct `setTimeout(callback, delay, ...args)` and `clearTimeout(value)` now
-lower on both backends (internal/lower/library_node_timers.go). Natively the
+lower on both backends (internal/lower/lowering_library_node_timers.go). Natively the
 call is `adamic_node_set_timeout`, which starts a timeout on this provider and
 hands back its Timeout: an object of a host shape, `timeout_shape` in
 timers_impl.h, whose one slot is the registration's identity and whose address

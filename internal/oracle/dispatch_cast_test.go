@@ -9,7 +9,7 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-// Ruling 17's road (a) (#d1chbm7): each admitted dispatch program lowers (internal/lower/dispatch_lower.go), and
+// Ruling 17's road (a) (#d1chbm7): each admitted dispatch program lowers (internal/lower/lowering_dispatch.go), and
 // TestNativeAgreesWithNode holds both backends to Node on it. t00.ts, t05.ts, t22.ts and t24.ts are the brief's
 // programs byte for byte; t06.ts is t19.ts with its line 1 `enum Kind { A, B, C }`, so kind C, which no entry names,
 // answers "none" through the presence test; minus-zero.ts is t00.ts with its line 15's kind -0, which finds kind 0's

@@ -175,7 +175,7 @@ func TestLibraryOwnViewsLower(test *testing.T) {
 		test.Run("a symbol-named method through a program view"+extension, func(test *testing.T) {
 			test.Parallel()
 			// A matchAll iterator, not a Set: a container going where a plain object type is held is
-			// shape_fit.go's stop (methodViewOwnedElsewhere), so a Set here would test that rule's words.
+			// lowering_shape_fit.go's stop (methodViewOwnedElsewhere), so a Set here would test that rule's words.
 			_, lowerSourceAsError := lowerSourceAs(
 				test,
 				"const made = \"ab\".matchAll(/a/g);\nconst seen: { [Symbol.iterator](): Iterator<RegExpMatchArray> } = made;\nconsole.log(seen[Symbol.iterator]().next().done ? \"done\" : \"value\");\n",

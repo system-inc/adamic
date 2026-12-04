@@ -141,7 +141,7 @@ stripping to execute original and adapted source; no npm install is required by
 these package tests.
 
 The `.a` fixture exposed an existing `LoadOverlay` bug: alias reads bypassed the
-overlay and read disk. The small `internal/load/source_fs.go` fix honors both the
+overlay and read disk. The small `internal/load/source_file_system.go` fix honors both the
 synthetic `.a.ts` name and the caller's `.a` name before reading disk. A loader
 regression proves the overlay is checked and the disk source remains unchanged.
 

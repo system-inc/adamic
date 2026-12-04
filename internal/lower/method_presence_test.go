@@ -15,7 +15,7 @@ import (
 const presenceCounter = "class Counter {\n\tcount = 0;\n\tstep(): number {\n\t\tthis.count += 1;\n\t\treturn this.count;\n\t}\n}\nconst counter = new Counter();\n"
 
 // A method read only to test for it lowers at each consumer that only tests it (#4q1b2er,
-// method_presence.go): typeof, !, a condition and the left of &&, through parentheses and through ?..
+// lowering_method_presence.go): typeof, !, a condition and the left of &&, through parentheses and through ?..
 // The oracle holds what these run to (testdata/method_presence in internal/oracle); this holds that
 // they lower at all.
 func TestMethodPresenceTestsLower(test *testing.T) {

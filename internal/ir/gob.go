@@ -2,7 +2,6 @@ package ir
 
 import (
 	"bytes"
-	"encoding/binary"
 	"encoding/gob"
 	"fmt"
 	"math"
@@ -33,50 +32,6 @@ func RegisterGob() {
 			gob.Register(value)
 		}
 	})
-}
-
-// GobEncode writes a constant as its IEEE bits, eight bytes, big-endian.
-func (constant NumberConstant) GobEncode() ([]byte, error) {
-	return binary.BigEndian.AppendUint64(nil, math.Float64bits(constant.Value)), nil
-}
-
-// GobDecode reads what GobEncode wrote.
-func (constant *NumberConstant) GobDecode(data []byte) error {
-	if len(data) != 8 {
-		return fmt.Errorf("ir: a NumberConstant is 8 bytes, read %d", len(data))
-	}
-	constant.Value = math.Float64frombits(binary.BigEndian.Uint64(data))
-	return nil
-}
-
-// GobEncode writes the guard's fields as gob would and MaxStep's bits beside them.
-func (guard CounterGuard) GobEncode() ([]byte, error) {
-	return encodeFloatBits(counterGuardFields(guard), guard.MaxStep)
-}
-
-// GobDecode reads what GobEncode wrote.
-func (guard *CounterGuard) GobDecode(data []byte) error {
-	return decodeFloatBits(data, (*counterGuardFields)(guard), &guard.MaxStep)
-}
-
-// GobEncode writes the literal's fields as gob would and Number's bits beside them.
-func (literal ViewLiteral) GobEncode() ([]byte, error) {
-	return encodeFloatBits(viewLiteralFields(literal), literal.Number)
-}
-
-// GobDecode reads what GobEncode wrote.
-func (literal *ViewLiteral) GobDecode(data []byte) error {
-	return decodeFloatBits(data, (*viewLiteralFields)(literal), &literal.Number)
-}
-
-// GobEncode writes the node's fields as gob would and Number's bits beside them.
-func (node JSONDecodeNode) GobEncode() ([]byte, error) {
-	return encodeFloatBits(jsonDecodeNodeFields(node), node.Number)
-}
-
-// GobDecode reads what GobEncode wrote.
-func (node *JSONDecodeNode) GobDecode(data []byte) error {
-	return decodeFloatBits(data, (*jsonDecodeNodeFields)(node), &node.Number)
 }
 
 // Each float-holding type's fields, as a conversion that leaves its methods behind, so its GobEncode doesn't call
@@ -126,35 +81,4 @@ func decodeFloatBits[Fields any](data []byte, fields *Fields, floats ...*float64
 type generatedTypeWire struct {
 	Name     string
 	Identity int
-}
-
-// GobEncode writes the type's name and which canonical identity it has, which the cycle finder reads
-// (RuntimeBreaksCycles) and gob would otherwise drop.
-func (generated GeneratedType) GobEncode() ([]byte, error) {
-	wire := generatedTypeWire{Name: generated.Name}
-	if generated.identity != nil {
-		wire.Identity = generated.identity.kind
-	}
-	var encoded bytes.Buffer
-	encodeError := gob.NewEncoder(&encoded).Encode(wire)
-	return encoded.Bytes(), encodeError
-}
-
-// GobDecode reads what GobEncode wrote, back to the one canonical identity of its kind.
-func (generated *GeneratedType) GobDecode(data []byte) error {
-	var wire generatedTypeWire
-	if decodeError := gob.NewDecoder(bytes.NewReader(data)).Decode(&wire); decodeError != nil {
-		return decodeError
-	}
-	generated.Name, generated.identity = wire.Name, nil
-	if wire.Identity == 0 {
-		return nil
-	}
-	for _, identity := range []*runtimeIdentity{asyncFrameIdentity, asyncPromiseIdentity, asyncReactionIdentity} {
-		if identity.kind == wire.Identity {
-			generated.identity = identity
-			return nil
-		}
-	}
-	return fmt.Errorf("ir: GeneratedType %s has no identity of kind %d", wire.Name, wire.Identity)
 }

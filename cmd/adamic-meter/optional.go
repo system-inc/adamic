@@ -21,7 +21,6 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/scanner"
 	"github.com/microsoft/TypeScript/tsc/shim/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
-	"github.com/microsoft/TypeScript/tsc/shim/vfs"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/cachedvfs"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs"
 	"github.com/system-inc/adamic/internal/load"
@@ -98,22 +97,6 @@ func optionalProgram(paths []string, overlay map[string]string) (*compiler.Progr
 		return nil, nil, errors.New("building optional-property declaration resolver")
 	}
 	return program, owned, nil
-}
-
-type optionalFileSystem struct {
-	vfs.FS
-	source map[string]string
-}
-
-func (fileSystem *optionalFileSystem) ReadFile(path tspath.RootedFilePath) (string, bool) {
-	if source, ok := fileSystem.source[path.AsString()]; ok {
-		return source, true
-	}
-	return fileSystem.FS.ReadFile(path)
-}
-func (fileSystem *optionalFileSystem) FileExists(path tspath.RootedFilePath) bool {
-	_, ok := fileSystem.source[path.AsString()]
-	return ok || fileSystem.FS.FileExists(path)
 }
 
 type optionalEdit struct {

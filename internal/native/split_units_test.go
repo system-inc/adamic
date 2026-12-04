@@ -192,8 +192,6 @@ const randomRegexUnitSize = 250
 
 var decodeTargets = []string{"native", "wasi"}
 
-type testShard struct{ index, count int }
-
 func parseTestShard(value string) (testShard, error) {
 	if value == "" {
 		return testShard{0, 1}, nil
@@ -209,7 +207,6 @@ func parseTestShard(value string) (testShard, error) {
 	}
 	return testShard{index, count}, nil
 }
-func (shard testShard) owns(piece int) bool { return piece%shard.count == shard.index }
 
 func TestShardSelection(test *testing.T) {
 	test.Parallel()

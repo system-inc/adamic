@@ -9,15 +9,11 @@ import (
 	"strings"
 )
 
-type Verdict uint8
-
 const (
 	Unknown Verdict = iota
 	Proven
 	Refused
 )
-
-func (verdict Verdict) String() string { return [...]string{"Unknown", "Proven", "Refused"}[verdict] }
 
 type OwnershipEdge struct {
 	From, To int
@@ -301,173 +297,6 @@ func OwnershipTransfers(program *ir.Program) []TransferAnswer {
 func QueryOwnershipTransfers(program *ir.Program) []TransferAnswer {
 	return prepare(program, true).queries
 }
-func (analysis *analysis) transferAnswer(move ir.ParallelMap, items value) TransferAnswer {
-	result := TransferAnswer{
-		Graph:       analysis.graph,
-		Site:        move.Site,
-		At:          analysis.graph.Instructions[analysis.instruction].At,
-		Function:    analysis.function,
-		Instruction: analysis.instruction,
-		Owner:       -1,
-	}
-	read, ok := move.Items.(ir.Read)
-	if !ok {
-		result.Answer = OwnershipAnswer{Verdict: Unknown, Evidence: []string{"candidate is not an owned local"}}
-		return result
-	}
-	result.Owner = read.Local
-	snapshot := OwnershipSnapshot{Complete: !analysis.proof.top}
-	all := objects{}
-	for key, fields := range analysis.state.heap {
-		all[key] = true
-		for _, held := range fields {
-			for target := range held.strong {
-				all[target] = true
-			}
-			for target := range held.weak {
-				all[target] = true
-			}
-		}
-	}
-	for _, held := range analysis.state.locals {
-		for key := range held.strong {
-			all[key] = true
-		}
-		for key := range held.weak {
-			all[key] = true
-		}
-	}
-	for key := range items.strong {
-		all[key] = true
-	}
-	allocationInstructions := map[int]flow.InstructionId{}
-	for key, site := range analysis.sites {
-		allocationInstructions[site] = key.instruction
-	}
-	for key := range all {
-		var allocation *ir.Statement
-		var instruction flow.InstructionId
-		if key > 0 {
-			instruction = allocationInstructions[siteOf(key)]
-			allocation = analysis.graph.Instructions[instruction].At
-		}
-		snapshot.Objects = append(snapshot.Objects, OwnershipObject{
-			ID:                    int(key),
-			AllocationInstruction: instruction,
-			Allocation:            allocation,
-			Unknown:               key <= 0 || key%2 == 0 || analysis.state.exposed(key),
-		})
-		for field, held := range analysis.state.heap[key] {
-			label := "." + field
-			if field == elementKey {
-				label = "[]"
-			}
-			for to := range held.strong {
-				snapshot.Edges = append(snapshot.Edges, OwnershipEdge{int(key), int(to), label, false})
-			}
-			for to := range held.weak {
-				snapshot.Edges = append(snapshot.Edges, OwnershipEdge{int(key), int(to), label, true})
-			}
-		}
-	}
-	// The existing interpreter has no dynamic region inventory. Never pretend
-	// graph type identities are runtime region identities.
-	candidateReach := analysis.state.reach(items)
-	for key := range candidateReach {
-		if key > 0 && (!analysis.classifiedSites[siteOf(key)] || analysis.graphSites[siteOf(key)]) {
-			snapshot.Complete = false
-		}
-	}
-	for local, held := range analysis.state.locals {
-		if local >= len(analysis.proof.program.Locals) {
-			if !held.empty() {
-				snapshot.Complete = false
-			}
-			continue
-		}
-		declared := analysis.proof.program.Locals[local]
-		name := fmt.Sprintf("%s#%d", declared.Name, local)
-		after, use := analysis.continuationUse(local)
-		for key := range held.strong {
-			snapshot.Roots = append(snapshot.Roots, OwnershipRoot{name, int(key), false, declared.Borrowed, after, use})
-		}
-		for key := range held.weak {
-			snapshot.Roots = append(snapshot.Roots, OwnershipRoot{name, int(key), true, declared.Borrowed, after, use})
-		}
-	}
-	sort.Slice(
-		snapshot.Objects,
-		func(left, right int) bool { return snapshot.Objects[left].ID < snapshot.Objects[right].ID },
-	)
-	sort.Slice(snapshot.Edges, func(left, right int) bool {
-		x, y := snapshot.Edges[left], snapshot.Edges[right]
-		if x.From != y.From {
-			return x.From < y.From
-		}
-		if x.Label != y.Label {
-			return x.Label < y.Label
-		}
-		if x.To != y.To {
-			return x.To < y.To
-		}
-		return !x.Weak && y.Weak
-	})
-	result.Answer = QueryOwnership(
-		snapshot,
-		fmt.Sprintf("%s#%d", analysis.proof.program.Locals[read.Local].Name, read.Local),
-	)
-	return result
-}
-
-func (analysis *analysis) continuationUse(local int) (bool, flow.InstructionId) {
-	type position struct {
-		block flow.BlockId
-		index int
-	}
-	var pending []position
-	for _, block := range analysis.graph.Blocks {
-		for index, id := range block.Instructions {
-			if id == analysis.instruction {
-				pending = append(pending, position{block.Id, index + 1})
-			}
-		}
-	}
-	seen := map[position]bool{}
-	declaration := flow.DeclarationId(local + 1)
-	for len(pending) > 0 {
-		at := pending[0]
-		pending = pending[1:]
-		if seen[at] {
-			continue
-		}
-		seen[at] = true
-		block, _ := analysis.graph.Block(at.block)
-		killed := false
-		for index := at.index; index < len(block.Instructions); index++ {
-			instruction := analysis.graph.Instructions[block.Instructions[index]]
-			for _, use := range instruction.Uses {
-				if analysis.graph.Identifiers[use.Identifier].Declaration == declaration {
-					return true, instruction.Id
-				}
-			}
-			for _, define := range instruction.Defines {
-				if analysis.graph.Identifiers[define.Identifier].Declaration == declaration {
-					killed = true
-				}
-			}
-			if killed {
-				if terminal, ok := block.Terminal.(*flow.MayThrow); ok && index == len(block.Instructions)-1 {
-					pending = append(pending, position{terminal.Handler, 0})
-				}
-				break
-			}
-		}
-		if !killed {
-			flow.EachSuccessor(block.Terminal, func(next flow.BlockId) { pending = append(pending, position{next, 0}) })
-		}
-	}
-	return false, 0
-}
 
 // Demand preparation only for actual move boundaries; stage-1 ports without
 // parallel transfers do not need a second whole-program interpretation.
@@ -494,27 +323,4 @@ func hasMoved(node reflect.Value) bool {
 		}
 	}
 	return false
-}
-
-func (analysis *analysis) tagOwnershipGraph(made value, ids []int, program bool) {
-	if !analysis.proof.ownership {
-		return
-	}
-	for key := range made.strong {
-		if key > 0 {
-			analysis.classifiedSites[siteOf(key)] = true
-			if program {
-				analysis.graphSites[siteOf(key)] = true
-			}
-		}
-	}
-	for _, id := range ids {
-		if analysis.proof.program.GraphTypes[id] {
-			for key := range made.strong {
-				if key > 0 {
-					analysis.graphSites[siteOf(key)] = true
-				}
-			}
-		}
-	}
 }

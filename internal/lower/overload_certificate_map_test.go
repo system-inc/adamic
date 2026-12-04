@@ -50,7 +50,7 @@ function show(entries: Map<string, string>): void {
 
 // tsc's arrayToMap whole, each of its four overloads called directly, lowers and agrees with Node on the
 // JavaScript backend and natively. The census accepts overloads 2 and 4, Map<K, V2> and Map<string, U>
-// over Map<K, V1 | V2>, by certificate B where it refused them before (census_small.go's result refusal,
+// over Map<K, V1 | V2>, by certificate B where it refused them before (lowering_census_small.go's result refusal,
 // the scout's first arrayToMap failure, and overload 4's parameter makeValue). Overloads 1 and 3 omit the
 // mapper; the census accepts them by relation, the implementation's V2 witnessed as their element
 // (inferTypes' one missing union binder), before any certificate is asked. Overloads 3 and 4 are reached
@@ -380,7 +380,7 @@ console.log(plain.get("A") ?? "missing");
 
 // Her prototype negative's road for a Map: with the set the library's own by every declaration the
 // certificate passes, and the rewrite of Map.prototype's set that would break it stops where it's
-// written (library_object.go), as under certificate A.
+// written (lowering_library_object.go), as under certificate A.
 func TestOverloadCertificateMapPrototypeRewriteStaysRefused(test *testing.T) {
 	test.Parallel()
 	source := `Object.defineProperty(Map.prototype, "set", {

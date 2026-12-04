@@ -25,7 +25,7 @@ const iterableViewTotal = "function total(items: Iterable<number>): number { let
 // IterableIterator<T> and a local typed Iterable<T>. The oracle holds what these run to
 // (testdata/iterable_views); this holds that they lower at all, so a mutant that stops every view
 // goes red here too. Since #8vcnjma an array handed to the parameter beside a Map's values() lowers
-// too, a second origin the dispatch steps by its own arm (iterable_builtins.go).
+// too, a second origin the dispatch steps by its own arm (lowering_iterable_builtins.go).
 func TestIterableViewsOverCollectionIteratorsLower(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -64,7 +64,7 @@ func TestIterableViewsOverCollectionIteratorsLower(test *testing.T) {
 // (Lower's ruling on q1, conditions 1 to 3): an origin the proof can't name, and origins that hold
 // their steps otherwise than the view reads them. Each row's reason is a word of its stop, so a row
 // that stops for another reason goes red too. An array, a Map or a Set reaches the view's proof only
-// through a program function's Iterable<T> parameter, where it is a named origin (iterable_builtins.go,
+// through a program function's Iterable<T> parameter, where it is a named origin (lowering_iterable_builtins.go,
 // #8vcnjma), so the array row that stood here lowers now, above. A host callback's parameter, a record's value and a Map's value are origins the walk doesn't follow,
 // and a string handed to an Iterable<string> slot is a second kind, not built until a dispatch is. A
 // program arrow kept in a local and called through it is a function value: the graph marks its

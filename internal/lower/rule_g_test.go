@@ -82,7 +82,7 @@ console.log("made");
 
 // A written any in a cast target never authorizes the view (rulings.md:37), under rule G as on main: a
 // table of per-kind generic functions cast to Record<Kind, Visit<any>>, tsc's forEachChildTable's shape
-// (parser.ts:1253), stays NotYet at the cast by refuseAnyRelation (any_relations.go), though rule G
+// (parser.ts:1253), stays NotYet at the cast by refuseAnyRelation (lowering_any_relations.go), though rule G
 // relates <T>(node: any) against <T>(node: NodeA) without refusing (Adamic's ruling on #7fd51gk). The
 // table here is exported, so nothing proves it never written and ruling 17's dispatch declines it
 // (dispatch_cast.go's proof); TestAGenericTableDispatchIsRuling17s holds the unexported twin.

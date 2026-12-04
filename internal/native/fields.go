@@ -1,31 +1,6 @@
 package native
 
-import (
-	"fmt"
-
-	"github.com/system-inc/adamic/internal/ir"
-)
-
-// uniformFieldSlot skips shape lookup when every layout containing name puts it in the same slot.
-// Unlike a class tag, that holds for structural literals and generic instantiations too. It trusts
-// the checker that the field exists, a proof a narrowing kept across a call can leave stale (#8nj5pn4),
-// so every read that loads through the slot, and every write, takes it behind uniformFieldGuard's shape
-// check (emit_objects.go).
-// Conflicting layouts keep the existing checks.
-func (nativeEmitter *emitter) uniformFieldSlot(object, name string) string {
-	if !cName.MatchString(object) {
-		return ""
-	}
-	if nativeEmitter.fieldOffsets == nil {
-		nativeEmitter.fieldOffsets = uniformFieldOffsets(nativeEmitter.program)
-	}
-	if index, found := nativeEmitter.fieldOffsets[name]; found && index >= 0 {
-		// ADAMIC_UNIFORM_OBJECT is the object itself in release builds and a record check in the
-		// address-sanitized and counted ones (adamic.h).
-		return fmt.Sprintf("(&ADAMIC_UNIFORM_OBJECT(%s, %s)->slots[%d])", object, cString(name), index)
-	}
-	return ""
-}
+import "github.com/system-inc/adamic/internal/ir"
 
 // ObjectLiteral and MapEntries produce generated layouts (shapeOf in emit.go).
 // Copies, reuse and region allocation preserve those layouts. A spread preserves its source's

@@ -71,7 +71,7 @@ func TestPrimitiveObjectViewExemptions(test *testing.T) {
 	}
 }
 
-// Array.from without a callback already stops in from.go, independently of this
+// Array.from without a callback already stops in lowering_from.go, independently of this
 // rule. Its library parameter remains exempt and preserves that existing gap.
 func TestPrimitiveObjectViewArrayFromExistingGap(test *testing.T) {
 	test.Parallel()

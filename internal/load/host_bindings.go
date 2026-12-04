@@ -19,7 +19,7 @@ import (
 // answers for its typeof under the oracle's module mode and as a CommonJS script
 // (internal/oracle/host_bindings_test.go holds every column and both answers to Node), and the ruling or
 // task that made it. Lowering reads the rows; it decides what
-// a row admits (internal/lower/host_bindings.go).
+// a row admits (internal/lower/lowering_host_bindings.go).
 //
 //go:embed host_bindings.json
 var hostBindingsJson []byte
@@ -48,7 +48,7 @@ type HostBindingDeclaration struct {
 // declaring file as an ECMAScript module, as oracle/node.mjs runs every program. CommonJS is Node's answer
 // with the same probe run as a CommonJS script (`node probe.cjs`), the mode tsc's own bundle `_tsc.js`
 // runs in, or "" while it's unmeasured; a build declared one CommonJS bundle admits a row only by that
-// answer (internal/lower/host_bindings.go, hostBindingStopIn; #93w9rtz).
+// answer (internal/lower/lowering_host_bindings.go, hostBindingStopIn; #93w9rtz).
 type HostBindingNode struct {
 	Version  string `json:"version"`
 	Module   string `json:"module"`
@@ -69,34 +69,10 @@ type HostBindingModel struct {
 	Task string `json:"task"`
 }
 
-// HostBinding is one row of the table.
-type HostBinding struct {
-	Name        string                 `json:"name"`
-	Declaration HostBindingDeclaration `json:"declaration"`
-	Node        HostBindingNode        `json:"node"`
-	Native      HostBindingColumn      `json:"native"`
-	JavaScript  HostBindingColumn      `json:"javascript"`
-	Wasm32      HostBindingColumn      `json:"wasm32"`
-	Model       HostBindingModel       `json:"model"`
-	// Divergence names a ruled backend divergence (internal/oracle's ruledBackendDivergences) under
-	// which a column may differ from Node; it is empty for every row today.
-	Divergence string `json:"divergence"`
-	Ruling     string `json:"ruling"`
-}
-
 // HostBindingTarget is one column of a row, by the target's name.
 type HostBindingTarget struct {
 	Target string
 	Column HostBindingColumn
-}
-
-// Targets are the row's three columns, in the table's order: native, javascript and wasm32.
-func (binding HostBinding) Targets() []HostBindingTarget {
-	return []HostBindingTarget{
-		{"native", binding.Native},
-		{"javascript", binding.JavaScript},
-		{"wasm32", binding.Wasm32},
-	}
 }
 
 // hostBindingTypeOfAnswers are the answers JavaScript's typeof gives.
@@ -128,7 +104,7 @@ func parseHostBindings(data []byte) ([]HostBinding, error) {
 	}
 	// A row is its name and its declaration's file together: a name may have a row in each file that
 	// declares it, as process has in core.ts and tracing.ts, and lowering matches a declarator only to its
-	// own file's row (internal/lower/host_bindings.go, hostBindingNamed).
+	// own file's row (internal/lower/lowering_host_bindings.go, hostBindingNamed).
 	seen := map[[2]string]bool{}
 	for index, row := range rows {
 		if reason := hostBindingProblem(row); reason != "" {

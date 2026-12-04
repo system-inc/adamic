@@ -827,9 +827,6 @@ func TestFamilyWrappersAreCurrent(test *testing.T) {
 	}
 }
 
-// A familyFault is a way a family's tests fail to run every case exactly once, in exactly one test.
-type familyFault int
-
 const (
 	// A test the family names, a shard or a solo key's, isn't among its tests.
 	familyTestMissing familyFault = iota + 1
@@ -848,10 +845,6 @@ type familyError struct {
 }
 
 func (failure familyError) Error() string { return failure.message }
-
-func (fault familyFault) String() string {
-	return [...]string{"", "a test missing", "a case repeated", "a case omitted", "a solo misnamed"}[fault]
-}
 
 // familyShardLike is a solo name a shard's could be: all digits, as 007 is in <name>_007, or nothing.
 var familyShardLike = regexp.MustCompile(`^[0-9]*$`)

@@ -1320,7 +1320,7 @@ fields; lowering does not replace it with T. A candidate `expr as T` upcast must
 pass the same proof before erasure. The existing checked-downcast lowering is
 unchanged.
 
-The common proof in `internal/lower/proven_relations.go` combines ordinary checker
+The common proof in `internal/lower/lowering_proven_relations.go` combines ordinary checker
 assignability with the existing assignment walks for mutable invariance, readonly
 covariance, contravariant function parameters, covariant results and nominal class
 ancestry. It reuses the writable-slot diagnostics, which name the source and target
@@ -1446,7 +1446,7 @@ Proof and inserted check counts are included in `--explain-checks`. Initializers
 the eager check, not a readiness marker. Adamic `.a` retains the area's existing
 refusal and repair text.
 
-The minimal front-3 dependency is `internal/lower/non_null.go`, including its source
+The minimal front-3 dependency is `internal/lower/lowering_non_null.go`, including its source
 text helper and the rule that preserves a narrowing's representation and checks.
 `internal/lower/expression.go` dispatches assertions to it. `internal/ir/ir.go`
 records sites and counts. `cmd/adamic/checks.go`, `main.go` and `tsgo.go` expose the
@@ -1483,7 +1483,7 @@ The port on `codex/non-null-checked-next` starts at `compiler/area-next` commit
 `337aa466`. Its first two commits cherry-pick only this worker's `ae4fe9e6` and
 `c41c0e06`, with conflicts resolved hunk by hunk. The base already carries
 closure conventions, predicates and readiness. Those remain, with one
-`internal/lower/non_null.go` and the existing source text helper in
+`internal/lower/lowering_non_null.go` and the existing source text helper in
 `internal/lower/readiness.go`. The minimal narrowing rule keeps `ir.Narrow`
 and narrowing calls in their result representations with their checks intact.
 The initializer gates in `locals.go`, `functions.go`, `class_inheritance.go`,

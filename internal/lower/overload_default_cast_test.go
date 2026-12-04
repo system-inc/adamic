@@ -8,7 +8,7 @@ import (
 // tsc's sortAndDeduplicate falls back to a default comparer through `as unknown as Comparer<T>`
 // (core.ts:810, the wall in front of 73 roots), a cast that's true only by the overloads: the one
 // overload that lets a caller leave the comparers out takes strings. Per-overload proof erases the pair
-// with no check (overload_default_cast.go; Adamic's ruling on #b5w3ycg, #25t5461). tsc's shape (core.ts:805-
+// with no check (lowering_overload_default_cast.go; Adamic's ruling on #b5w3ycg, #25t5461). tsc's shape (core.ts:805-
 // 810: an overload `(array: readonly string[])`, one taking a comparer, and the implementation's
 // `equalityComparer ?? comparer ?? x as unknown as Comparer<T>`, with Comparer standing in for its
 // EqualityComparer) lowers and agrees with Node, natively too; the string overload's T is inferred from

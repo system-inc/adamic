@@ -83,7 +83,7 @@ func TestAbsentArmCastsLower(test *testing.T) {
 // can't tell apart. A single member beside undefined, cast to that member, is presentCast's road
 // (cast_drops_nullish_test.go), and a target that keeps undefined is keepsNullishCast's (cast_keeps_nullish_test.go).
 // Each row pins its own cause's stop, as castRoad's untagged rows do: a null beside the members has no literal tag,
-// so the untagged arm's NotYet stops it first (cast_untagged_union.go, #axqgdck), and the other two keep the
+// so the untagged arm's NotYet stops it first (lowering_cast_untagged_union.go, #axqgdck), and the other two keep the
 // unchecked-cast refusal. These rows never ran until the file's name stopped reading as `GOARCH=arm` (#b5w3ycg).
 func TestAbsentArmCastsStayRefused(test *testing.T) {
 	test.Parallel()

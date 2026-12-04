@@ -5,8 +5,8 @@
 Main base: `d799ede40af1d947efe8c4a897efbb90c2ef2264`.
 CSS dependency: `e8e03a8df4179c90b44e1bf93218588759769ae0`.
 
-The failure is not a missing edge rule in `internal/lower/cycles.go`.
-`internal/lower/fresh.go` asks `fresh.ProveWrites` to judge writes into recursive
+The failure is not a missing edge rule in `internal/lower/cycle_finder.go`.
+`internal/lower/lowering_fresh.go` asks `fresh.ProveWrites` to judge writes into recursive
 slots. An unrecognized IR expression produces `WriteUnknown`, which refuses
 **every** cycle-capable slot, regardless of the unknown expression's location.
 `ir.RegExpCall` in selector parsing consequently poisons the unrelated

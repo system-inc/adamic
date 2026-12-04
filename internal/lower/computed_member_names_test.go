@@ -64,7 +64,7 @@ console.log(String(f()));
 const p = { n: 1, get [Symbol.toStringTag]() { return "p"; } };
 console.log(String(p.n));
 `, "a computed accessor literal name"},
-		// unknown.go's member scans: in on an unknown asks presenceHazard, and a read of the narrowed
+		// lowering_unknown.go's member scans: in on an unknown asks presenceHazard, and a read of the narrowed
 		// unknown asks dynamicReadHazard, each walking every class's members, the iterable one's included.
 		{
 			"in and a read of an unknown beside an iterable class",

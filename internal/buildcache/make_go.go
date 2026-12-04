@@ -19,41 +19,6 @@ import (
 // exactly once, replaced by After. It is how a test proves a check can fail, built ahead like any other product.
 type Mutation struct{ File, Before, After string }
 
-// A goRequest is one go invocation a product is built by: 'go build', or 'go test -c', of pkg in module (a directory
-// of the repository, its root when empty), with arguments and environment added.
-type goRequest struct {
-	verb, module, output, pkg string
-	arguments, environment    []string
-	mutations                 []Mutation
-}
-
-// mutated is each file the request's mutations change, by its path in the repository, with every mutation of it
-// applied in order. A mutation whose Before isn't in its file exactly once is refused, since it would plant nothing
-// or plant it in the wrong place.
-func (request goRequest) mutated(root string) (map[string]string, error) {
-	texts := map[string]string{}
-	for _, mutation := range request.mutations {
-		text, ok := texts[mutation.File]
-		if !ok {
-			content, readError := os.ReadFile(filepath.Join(root, mutation.File))
-			if readError != nil {
-				return nil, fmt.Errorf("mutation of %s: %w", mutation.File, readError)
-			}
-			text = string(content)
-		}
-		if count := strings.Count(text, mutation.Before); count != 1 {
-			return nil, fmt.Errorf(
-				"mutation of %s: %q occurs %d times, not once",
-				mutation.File,
-				mutation.Before,
-				count,
-			)
-		}
-		texts[mutation.File] = strings.Replace(text, mutation.Before, mutation.After, 1)
-	}
-	return texts, nil
-}
-
 // ReproducibleGoFlags are the flags GoBuild and GoTest add to every go build (reproducible). A product that runs go
 // itself (from an overlay it generates, or through its own harness) adds them to its command and to its key, so its
 // bytes name no checkout path or commit and a product built without them is retired: without them every oracle binary,

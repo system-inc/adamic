@@ -9,7 +9,7 @@ import (
 // A function whose result is typed any is Refused, as any is anywhere (open question 16, refuseAnyValue), not
 // NotYet as a representation stage 0 hasn't learned: tsc's tryParseJson (utilities.ts:7808) is the shape
 // (#cxhztpd). A result stage 0 doesn't hold yet stays NotYet (not_any, the Seats scout's phantom-string-key
-// reduction), so the guard reads any alone. Mutant: the guard dropped from signature() (functions.go), and the
+// reduction), so the guard reads any alone. Mutant: the guard dropped from signature() (lowering_functions.go), and the
 // any rows read NotYet.
 func TestFunctionAnyResultIsRefused(test *testing.T) {
 	test.Parallel()

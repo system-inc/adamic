@@ -234,7 +234,7 @@ ids.forEach((id) => console.log(String(id.pos)));
 }
 
 // A class's static getter lives on the class value, whose object is an allocation with the static
-// class's layout and accessors (class_static.go's staticDeclaration), so the class value seen
+// class's layout and accessors (lowering_class_static.go's staticDeclaration), so the class value seen
 // through a checked contract naming pos reaches an owner: a cast's view stays NotYet at the getter,
 // as the old scan by name had it, and so does a checked predicate's, whose origin is unknown.
 func TestStaticGetterInCheckedContractStaysNotYet(test *testing.T) {

@@ -45,7 +45,7 @@ const viewStaticClassWrite = "adamic: panic: field write failed: a write to coun
 const viewStaticClassNotInner = "adamic: panic: field read failed: viewed.value is not a Inner; expected Inner, found function\n"
 
 // viewStaticClassNarrowed is the stop the check lowering puts on a union local typeof narrowed gives a class
-// constructor (localRead, internal/lower/locals.go), which asks typeof === 'object' and is answered 'function'
+// constructor (localRead, internal/lower/lowering_locals.go), which asks typeof === 'object' and is answered 'function'
 // (#775qbxz).
 const viewStaticClassNarrowed = "adamic: panic: union member where the checker narrowed it away: a call since the narrowing put it back\n"
 
@@ -106,7 +106,7 @@ var viewStaticClassStops = []viewStaticClassStop{
 // (scratch-s03p1/proof.sh, then scratch-k24/proof.sh): the is_static refusal put back in plain_matches's
 // object branch (internal/native_runtime/c/view_unions_untagged.c), and union_typeof goes red natively;
 // adamic_view_static_read refusing every class constructor, and the others go red natively; adamicViewField's
-// statics dropped (internal/javascript/view_fields.go), and the others go red on the JavaScript backend;
+// statics dropped (internal/javascript/emitter_view_fields.go), and the others go red on the JavaScript backend;
 // static_own_slot or adamicViewStaticField (internal/javascript/readiness.go) not following the parent, and
 // the inherited ones go red on that backend (scratch-k24r/proof.sh carries each of scratch-k24's).
 func TestViewStaticClassAgreesWithNode(test *testing.T) {

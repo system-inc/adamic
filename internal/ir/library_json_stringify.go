@@ -12,18 +12,3 @@ type JSONField struct {
 	Slot   int
 	Schema *JSONSchema
 }
-type JSONStringify struct {
-	Value          Expression
-	Schema         *JSONSchema
-	Replacer       Expression
-	ReplacerSchema *JSONSchema
-	Space          Expression
-	SpaceSchema    *JSONSchema
-}
-
-func (JSONStringify) Type() Type { return String }
-
-// JSONNull occurs only inside stringify's input, until null has a general representation.
-type JSONNull struct{}
-
-func (JSONNull) Type() Type { return Object }

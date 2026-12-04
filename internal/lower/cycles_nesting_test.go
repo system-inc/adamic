@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-// The cycle finder's use walk is bounded by typeNesting (cycles.go). Its programs, a generic that
+// The cycle finder's use walk is bounded by typeNesting (cycle_finder.go). Its programs, a generic that
 // instantiates itself deeper used with no view, are stopped first by the expansive-generic pre-pass,
 // whose pins hold them (expansive_generics_test.go), so the bound is defense with no lowering witness
 // (cycles-nesting.mutants.md).

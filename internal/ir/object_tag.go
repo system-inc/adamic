@@ -6,7 +6,7 @@ package ir
 // ArrayIterator can hold a Map's iterator, and a program's own object can carry MapIterator's type. Natively it's
 // adamic_object_to_string, which knows an iterator by its shape's address and a weak collection or a Promise by its
 // kind; on the JavaScript backend it's Object.prototype.toString.call of the value, which reads Node's own objects
-// and the iterator wrappers' [Symbol.toStringTag] (library_map_set.go). The string is immortal natively.
+// and the iterator wrappers' [Symbol.toStringTag] (collection_iterator.go). The string is immortal natively.
 type ObjectTag struct{ Value Expression }
 
 func (ObjectTag) Type() Type { return String }
@@ -36,3 +36,5 @@ func LibraryObjectTag(name string) string {
 	}
 	return ""
 }
+
+func (ObjectTag) node() {}

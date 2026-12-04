@@ -18,7 +18,7 @@ import (
 // object (number, boolean, string, function, their maybe pairs), so every other member stops at the narrowing, a kind
 // added to the IR later too. An Array.isArray recheck keeps its own list. The fixtures sit in reland_refused, beside
 // narrowed_union_record_tag.ts, since they don't lower and the flow and fresh corpora lower every program in testdata.
-// Mutant: the old list put back in internal/lower/locals.go; with it applied, this test goes red, and
+// Mutant: the old list put back in internal/lower/lowering_locals.go; with it applied, this test goes red, and
 // ADAMIC_NARROWED_OBJECT_KINDS_MUTANT=1 holds the mutant's admitted program to Node on sanitized and release native to
 // show the miscompile (testdata/narrowed-union-object-kinds-mutant.json).
 func TestNarrowedUnionTypedArrayTag(test *testing.T) {

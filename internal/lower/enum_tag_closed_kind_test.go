@@ -42,7 +42,7 @@ const ident: Ident = { kind: K.Ident, pos: 1, name: 'x', _expressionBrand: undef
 const closedKindIsBody = "function isBody(n: Body | Ex): n is Body { return n.kind === K.Body; }\n"
 
 // The ConciseBody rows, which TestClosedKindDotA holds in .a too. Each predicate row reads only its
-// true side: R-T80 keeps the hazard (predicates_checked.go), so a read on a predicate's false side over
+// true side: R-T80 keeps the hazard (lowering_predicates_checked.go), so a read on a predicate's false side over
 // an open S is NotYet there, whatever the walk proves.
 var closedKindConciseBody = []struct{ name, source, stdout string }{
 	{

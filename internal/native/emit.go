@@ -5,7 +5,6 @@ import (
 	"github.com/system-inc/adamic/internal/buildlog"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/native_runtime"
-	"sort"
 	"strings"
 	"time"
 )
@@ -42,7 +41,7 @@ type EmitOptions struct {
 	Options native_runtime.Options
 
 	// LadderEveryStatement, for tests, writes a statement's throw checks as one ladder whenever it
-	// has any, not only where the ladder is shorter than the checks in place (exceptions.go), so the
+	// has any, not only where the ladder is shorter than the checks in place (emitter_exceptions.go), so the
 	// ladder's releases run on programs whose checks would otherwise be written in place. Only
 	// CWithOptions reads it.
 	LadderEveryStatement bool
@@ -508,144 +507,6 @@ func cBytes(value string) string {
 	return builder.String()
 }
 
-type emitter struct {
-	debug             bool
-	counterModes      map[int]bool
-	doubleCounterPath bool
-	// objectMetadata holds program-wide facts for this emission, never another program.
-	objectMetadata *objectMetadataNeeds
-	program        *ir.Program
-	out            strings.Builder
-	indent         int
-
-	// closureDiscards is ADAMIC_CLOSURE_DISCARDS: every closure made says how a void call lets go of
-	// its result, for the calls whose targets are Unknown (discard).
-	closureDiscards bool
-
-	// reuse is where objects are reused in place (reuse.go), at names the statement being emitted,
-	// where it stands in its slice, and taking is the spread whose replaced fields are being
-	// evaluated, if any.
-	reuse  *reusePlan
-	at     *ir.Statement
-	taking *taking
-
-	// regions is where values are allocated in a statement's region (region.go). functionIndex is
-	// the function being emitted, inRegion whether it's the version of a fresh function that makes
-	// its result in a region, regionValues the C names of values known to be in one, statementRegion the C name of the
-	// region of the statement being emitted, if it has one, regionCallDepth and regionCallArgument the depth of the
-	// call a parent hands a region and that region, and regionLiteralDepth the depth of the object literal a fresh
-	// function's return allocates in its region.
-	regions            *regionPlan
-	elementBorrows     map[*ir.Statement]bool
-	mostlyNull         map[string]bool
-	functionIndex      int
-	inRegion           bool
-	regionValues       map[string]bool
-	statementRegion    string
-	regionCallDepth    int
-	regionCallArgument string
-	regionLiteralDepth int
-
-	// depth is how deep value is in the expression being emitted, lendAt the depth whose reads a
-	// consumer lends without a count, lendable whether the expression being evaluated is one of
-	// them, self whether its own value was lent, and lent whether one of the current expression's
-	// operands was (borrow.go).
-	depth    int
-	lendAt   int
-	lendable bool
-	self     bool
-	lent     bool
-
-	// temporaries counts the C temporaries made so far, for unique names.
-	temporaries int
-	caches      int
-	mainModule  string
-
-	// owned is the string temporaries the statement being emitted releases when it ends.
-	owned []string
-
-	// scopes holds, innermost last, the references (C names) each open scope releases when it ends.
-	scopes [][]string
-
-	// loops holds, innermost last, each open loop's scope depth and continue label, and whether
-	// anything jumps to that label.
-	loops []*loop
-
-	// breakables holds, innermost last, each open loop or switch and its cleanup depth.
-	breakables []*breakable
-
-	// declarations are file-scope lines the bodies need: object shapes and field caches.
-	declarations          []string
-	generatedDeclarations map[string]bool
-	functionNames         map[int]string
-	localNames            map[int]string
-
-	// shapes names each object layout already declared, by its fields.
-	shapes map[string]string
-	// thunks are the methods whose adamic_method is declared (methodThunk).
-	thunks map[string]bool
-
-	// fieldOffsets proves uniform named slots across the program (fields.go), and uniformShapes holds, by
-	// name, the literal layouts a uniform slot's shape guard compares with (literalShapesHolding).
-	fieldOffsets  map[string]int
-	uniformShapes map[string][]string
-
-	// initialized is every global main declares, in the order their declarations run: modules in
-	// ECMAScript's order, and each module's from the top.
-	initialized []int
-
-	// handlers are the tries open in the function being emitted, innermost last, and outerOwned what
-	// the statement owned outside each aside being emitted (exceptions.go).
-	handlers   []*handler
-	outerOwned [][]string
-
-	// asides is each aside being emitted's scope, innermost last (asideWith).
-	asides []asideScope
-
-	// ladder is the checks of the statement being emitted, which may share one way out
-	// (exceptions.go), or nil where a check is written in place.
-	ladder *ladder
-	// ladders counts the ladders opened, each one's serial.
-	ladders int
-	// ladderEveryStatement is EmitOptions.LadderEveryStatement.
-	ladderEveryStatement bool
-
-	// function is the function being emitted, and functionDepth the scope depth its body starts at.
-	asyncSlots    map[int]int
-	asyncBorrows  map[int]bool
-	asyncHandler  string
-	function      *ir.Function
-	functionDepth int
-
-	// closes are the C names of the locals an iterable view's dispatch holds (ir.Block's Closes):
-	// releaseScopes closes each before letting go of it, at every way out of its block.
-	closes            map[string]bool
-	foreignPrototypes map[string]string
-	blockTypes        map[string]string
-	delegateClasses   map[string]bool
-}
-
-func (nativeEmitter *emitter) line(format string, arguments ...any) {
-	nativeEmitter.out.WriteString(strings.Repeat("\t", nativeEmitter.indent))
-	fmt.Fprintf(&nativeEmitter.out, format, arguments...)
-	nativeEmitter.out.WriteString("\n")
-}
-
-func (nativeEmitter *emitter) temporary() string {
-	nativeEmitter.temporaries++
-	if nativeEmitter.function != nil {
-		owner := nativeEmitter.functionName(nativeEmitter.functionIndex)
-		if nativeEmitter.inRegion {
-			owner = nativeEmitter.regionFunctionName(nativeEmitter.functionIndex)
-		}
-		return fmt.Sprintf("adamic_temporary_%s_%d", stableName("body", "", owner), nativeEmitter.temporaries)
-	}
-	if nativeEmitter.mainModule != "" {
-		return fmt.Sprintf("adamic_temporary_%s_%d", nativeEmitter.mainModule, nativeEmitter.temporaries)
-	}
-	return fmt.Sprintf("adamic_temporary_%d", nativeEmitter.temporaries)
-}
-
 // utf16Units is a literal's length in UTF-16 units, counted as the runtime counts it
 // (string_index.c's adamic_string_units): a four-byte UTF-8 sequence is two units, any other one.
 func utf16Units(value string) int {
@@ -669,75 +530,4 @@ func utf16Units(value string) int {
 		offset += size
 	}
 	return units
-}
-
-// Iterate actual declared names: later identity work may give shapes nonnumeric names.
-func (nativeEmitter *emitter) shapeChecks() string {
-	names := nativeEmitter.regexpShapeNames()
-	for _, name := range nativeEmitter.shapes {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	var checks strings.Builder
-	checks.WriteString("#ifdef ADAMIC_COUNT\n")
-	for _, name := range names {
-		fmt.Fprintf(&checks, "\tadamic_shape_check(&%s);\n", name)
-	}
-	checks.WriteString("#endif\n")
-	return checks.String()
-}
-
-// unoutlinedModuleMain retains one scope and the original initialization order. Module
-// boundaries only change the source of printed names, never cleanup behavior.
-func (nativeEmitter *emitter) unoutlinedModuleMain() []string {
-	var statements []string
-	prefix := len(nativeEmitter.program.Main)
-	for _, module := range nativeEmitter.program.MainModules {
-		prefix -= module.Statements
-	}
-	starts := map[int]string{}
-	if len(nativeEmitter.program.MainModules) > 0 {
-		starts[0] = ""
-	}
-	offset := prefix
-	for _, module := range nativeEmitter.program.MainModules {
-		if module.Statements > 0 {
-			starts[offset] = module.Module
-		}
-		offset += module.Statements
-	}
-	nativeEmitter.scopes = append(nativeEmitter.scopes, nil)
-	for index := range nativeEmitter.program.Main {
-		if module, ok := starts[index]; ok {
-			nativeEmitter.resetCounters()
-			readable := module
-			if len(readable) > 40 {
-				readable = readable[:40]
-			}
-			nativeEmitter.mainModule = stableName("module", readable, module)
-			nativeEmitter.line("// adamic-module %q", module)
-		}
-		nativeEmitter.statementAt(&nativeEmitter.program.Main[index])
-		if nativeEmitter.debug {
-			if _, marker := nativeEmitter.program.Main[index].(ir.SourceLine); marker {
-				continue
-			}
-		}
-		statements = append(statements, nativeEmitter.out.String())
-		nativeEmitter.out.Reset()
-	}
-	nativeEmitter.releaseScopes(len(nativeEmitter.scopes) - 1)
-	nativeEmitter.scopes = nativeEmitter.scopes[:len(nativeEmitter.scopes)-1]
-	nativeEmitter.mainModule = ""
-	statements = append(statements, nativeEmitter.out.String())
-	nativeEmitter.out.Reset()
-	return statements
-}
-
-// Printed temporary names belong to one emitted body, including region variants.
-// Region facts use those names, so they must end with the same body.
-func (nativeEmitter *emitter) resetCounters() {
-	nativeEmitter.temporaries = 0
-	nativeEmitter.caches = 0
-	nativeEmitter.regionValues = map[string]bool{}
 }

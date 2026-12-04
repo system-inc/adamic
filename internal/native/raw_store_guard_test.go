@@ -56,14 +56,14 @@ var rawStorePrefixes = []string{"->reference = ", "].reference = ", ".value.refe
 // slot has to go through the graph (keptIn, heldReferenceIn, heldIn or dropIn in Go, or
 // adamic_graph_hold, adamic_graph_take or adamic_graph_escape in the C), or the region's counts go
 // wrong: a leak, a crash, or an early free. Three raw stores were found by hand: two in
-// logical_assignment.go and one in emit_slots.go's typeof of a pop. This reads every emitter source
+// emitter_logical_assignment.go and one in emitter_slots.go's typeof of a pop. This reads every emitter source
 // file, finds each string literal handed to a call that stores a reference into a slot or pops one
 // out of an array, and fails on one that's neither graph-aware nor listed in rawStoreAllowed with why,
 // so the next raw store fails here instead of shipping. A listed entry that matches no site fails too,
 // so the list may only shrink.
 //
-// Its mutants: logical_assignment.go's field store using retained(value) instead of
-// e.heldReferenceIn(receiver, value) goes red as an unlisted site (M1); emit_slots.go's typeof-of-pop
+// Its mutants: emitter_logical_assignment.go's field store using retained(value) instead of
+// e.heldReferenceIn(receiver, value) goes red as an unlisted site (M1); emitter_slots.go's typeof-of-pop
 // path without its escape goes red the same way (M2); and an allowlist entry for a site that no
 // longer exists goes red as stale (M3).
 func TestRawSlotStoresAreGuarded(test *testing.T) {

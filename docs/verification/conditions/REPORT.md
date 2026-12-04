@@ -6,7 +6,7 @@ Limits: these are condition-only reductions; four unbound-method reads and one c
 
 ## Observed baseline
 
-The requested area head already contains truthiness lowering. internal/lower/refusals.go has no non-boolean condition refusal. internal/lower/control.go condition delegates to censusCondition. Unary ! and ternaries also use this conversion. internal/native/census_small.go distinguishes zero and NaN, string length, scalar optional presence, boxed union values, and reference presence. The JavaScript backend uses Boolean.
+The requested area head already contains truthiness lowering. internal/lower/refusals.go has no non-boolean condition refusal. internal/lower/lowering_control.go condition delegates to censusCondition. Unary ! and ternaries also use this conversion. internal/native/emitter_census_small.go distinguishes zero and NaN, string length, scalar optional presence, boxed union values, and reference presence. The JavaScript backend uses Boolean.
 
 The source ledger is pinned at c6ea4131267ddd110e0b4c0df9367d38e2c86560. Upstream source for the two reductions is TypeScript v6.0.3, commit 050880ce59e30b356b686bd3144efe24f875ebc8. Only the expression and its necessary parameter context are reproduced; these reductions are not full function or full project compilations. conditions_sites.a records them. Its Node output is:
 

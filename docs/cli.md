@@ -166,7 +166,7 @@ version in use, which changes nothing; 2 for a word after `upgrade` that isn't a
 | the sanitizers' own               | under `--sanitize`, ASan and UBSan exit with their defaults; nothing sets `ASAN_OPTIONS` for a user build                                                                                                                                                                     | `internal/native_runtime/options.go:Flags`                                                   |
 
 70 is EX_SOFTWARE (`internal/native_runtime/c/adamic.h:1438`). `process.exit` and `process.exitCode`
-use Node-compatible status validation (`internal/lower/process.go:lowering.processValue`,
+use Node-compatible status validation (`internal/lower/lowering_process.go:lowering.processValue`,
 `internal/native_runtime/c/process.c:45-56`). A `--count` imbalance never changes the exit code; the counts line is for
 the test harness to judge (`internal/leakcheck/leakcheck.go:Unbalanced`).
 

@@ -219,7 +219,7 @@ func TestRecordDefineHiddenRefusals(test *testing.T) {
 			true,
 		},
 		// The rest of the descriptor and prototype family is refused on a record as on any object, by
-		// library_object.go's own refusal; getOwnPropertyNames above is reflection not yet built.
+		// lowering_library_object.go's own refusal; getOwnPropertyNames above is reflection not yet built.
 		{
 			record + `Object.defineProperties(r, {h: {enumerable:false, writable:false, value:5}});`,
 			"property descriptors",
@@ -230,8 +230,8 @@ func TestRecordDefineHiddenRefusals(test *testing.T) {
 		{record + `console.log(String(Object.getPrototypeOf(r)));`, "prototypes", false},
 		{record + `Object.setPrototypeOf(r, null);`, "prototypes", false},
 		// Object.assign never reaches a hidden entry through a runtime copy loop: onto a record it's not yet
-		// (records.go admits keys, values, entries and hasOwn only), and from one it's refused, since every
-		// source must be a literal's proven shape (library_object.go). Language's question on #3xq2xzc.
+		// (lowering_records.go admits keys, values, entries and hasOwn only), and from one it's refused, since every
+		// source must be a literal's proven shape (lowering_library_object.go). Language's question on #3xq2xzc.
 		{
 			record +
 				`Object.defineProperty(r, "h", {enumerable:false, writable:false, value:5}); Object.assign(r, {h: 6});`,

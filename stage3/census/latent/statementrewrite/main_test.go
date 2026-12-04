@@ -141,7 +141,7 @@ func TestStatementRewriteRefusesOtherSignatures(test *testing.T) {
 // not at the next meter run.
 func TestStatementRewriteReadsMainStatements(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/statements.go
+	// Reads: internal/lower/lowering_statements.go
 	input, absolutePathError := filepath.Abs("../../../../internal/lower/statements.go")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

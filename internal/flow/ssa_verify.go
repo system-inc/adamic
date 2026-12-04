@@ -37,20 +37,6 @@ package flow
 
 import "fmt"
 
-// SsaViolation is one broken invariant.
-type SsaViolation struct {
-	// Kind is which invariant broke.
-	Kind SsaViolationKind
-	// Identifier is the value involved.
-	Identifier IdentifierId
-	// Block is where the violating use or duplicate definition sits.
-	Block BlockId
-	// Detail is a human-readable explanation naming both ends.
-	Detail string
-}
-
-func (violation SsaViolation) String() string { return violation.Detail }
-
 // SsaViolationKind is which of the two invariants a violation breaks.
 type SsaViolationKind uint8
 
@@ -247,14 +233,6 @@ func CollectSsaStats(function *Function) SsaStats {
 	return stats
 }
 
-// dominanceTree is the immediate-dominator array over Function.Blocks, by position in that slice.
-type dominanceTree struct {
-	// position maps a block id to its index in Function.Blocks, which is reverse postorder.
-	position map[BlockId]int
-	// immediate[i] is the index of block i's immediate dominator; the entry is its own.
-	immediate []int
-}
-
 // computeDominance runs Cooper-Harvey-Kennedy over the function's blocks.
 //
 // Function.Blocks is already in reverse postorder with unreachable blocks removed, which is the
@@ -309,27 +287,4 @@ func computeDominance(function *Function) *dominanceTree {
 		}
 	}
 	return tree
-}
-
-// dominates reports whether every path from the entry to block passes through dominator.
-//
-// A block dominates itself, the standard convention.
-func (tree *dominanceTree) dominates(dominator, block BlockId) bool {
-	target, ok := tree.position[dominator]
-	if !ok {
-		return false
-	}
-	index, ok := tree.position[block]
-	if !ok {
-		return false
-	}
-	for {
-		if index == target {
-			return true
-		}
-		if index == 0 || tree.immediate[index] == -1 {
-			return false
-		}
-		index = tree.immediate[index]
-	}
 }

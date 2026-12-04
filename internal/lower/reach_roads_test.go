@@ -304,7 +304,7 @@ console.log(picked.tag);
 	)
 }
 
-// An upcast keeps its value: lowering makes no node for it (cast.go's castValue hands back the
+// An upcast keeps its value: lowering makes no node for it (lowering_cast.go's castValue hands back the
 // operand), so the variable reached the literal before these roads too. This pins that `as` needs
 // no road of its own; it has no mutant here.
 func TestReachUpcastKeepsItsValue(test *testing.T) {
@@ -369,7 +369,7 @@ console.log(held.tag);
 }
 
 // Road 7: a function holding a nested function declaration gets its variables' cells before its body
-// runs, so a hoisted function can capture one (nested_functions.go's preallocateNestedBindings). That
+// runs, so a hoisted function can capture one (lowering_nested_functions.go's preallocateNestedBindings). That
 // early declaration holds no value: the variable is what its initializer assigns. It's getNodeSystem's
 // shape, whose nodeSystem literal sits beside readFile and directoryExists, declared after its return
 // (sys.ts:1468). Each row first holds that the cell was made early, valueless, so it can't pass on
@@ -687,7 +687,7 @@ func TestReachSystemIsItsLiteral(test *testing.T) {
 // tsc reads it as ts.sys, through a namespace import of a barrel that re-exports sys.ts with export *
 // (src/compiler/_namespaces/ts.ts). That read is the module's global, not a field of a namespace
 // object, so it's no projection, which a program with any call through a function value would leave
-// Unknown (shape_flow.go's projectedSources).
+// Unknown (allocation_flow_graph_shape.go's projectedSources).
 func TestReachSystemThroughANamespaceBarrelIsItsLiteral(test *testing.T) {
 	test.Parallel()
 	program := reachModules(test, map[string]string{

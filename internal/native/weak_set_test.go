@@ -96,7 +96,7 @@ func TestWeakSetFreedKeyLeavesNoEntry(test *testing.T) {
 
 // weak_set.a's module initializer is long enough to be cut into chunks, and a WeakSet temporary made in
 // one chunk is read in the next, so it's lifted into the module wrapper and passed by address: the chunker
-// must know adamic_weak_map as a local's C type (outline.go's initializerType), or the C names a temporary
+// must know adamic_weak_map as a local's C type (emitter_outline.go's initializerType), or the C names a temporary
 // its chunk never declared and clang refuses it. Mutant: adamic_weak_map left out of initializerType, and
 // the build fails here with an undeclared identifier (#hcgy751, as J-am7p7q7's counted build did).
 func TestWeakSetCrossesInitializerChunks(test *testing.T) {

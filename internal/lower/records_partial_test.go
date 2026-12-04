@@ -9,7 +9,7 @@ import (
 func TestPartialRecordStorageRefusals(test *testing.T) {
 	test.Parallel()
 	// extension is .a unless a probe names .ts: in .a, Dog's first seen through Record<string, Animal>
-	// is a declared property under a wider index signature (records_declared_keys.go).
+	// is a declared property under a wider index signature (lowering_records_declared_keys.go).
 	for _, probe := range []struct{ source, reason, extension string }{
 		{`const fixed={first:1}; const cache:Partial<Record<'first'|'second',number>>=fixed;`, "seen as", ""},
 		{`const cache:Partial<Record<'first'|'second',number>>={}; const fixed:{first?:number}=cache;`, "seen as", ""},

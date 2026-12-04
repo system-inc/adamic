@@ -28,7 +28,7 @@ func profilerModules(body string) map[string]string {
 	}
 }
 
-// An Absent host binding lowers by its row (host_bindings.go): typeof is the constant "undefined", and a
+// An Absent host binding lowers by its row (lowering_host_bindings.go): typeof is the constant "undefined", and a
 // read lowers only in the three dominating shapes, tsc's own if among them, each as the unreachable
 // placeholder. The oracle holds what these run to on every backend (internal/oracle/host_bindings_test.go).
 func TestHostBindingAbsentLowersUnderItsGuard(test *testing.T) {
@@ -169,7 +169,7 @@ func TestHostBindingShadowingLocalIsTheLocal(test *testing.T) {
 // globalThis, through any name: globalThis, a parameter of that type, globalThis.globalThis and Node's
 // global, and through a union or intersection holding it, a type parameter constrained to it, or an arm
 // of ?: that is it even where the checker reduced the union away (other's type a supertype of it). An
-// alias of it stops before, as the global object as a value (global_object.go). Mutants (e), (f) and
+// alias of it stops before, as the global object as a value (lowering_global_object.go). Mutants (e), (f) and
 // (g), internal/oracle/testdata/host_bindings/mutants.md: the receiver judged by its spelling again, by
 // its type's own symbol alone, and without its operands.
 func TestHostBindingWritesAreRefused(test *testing.T) {

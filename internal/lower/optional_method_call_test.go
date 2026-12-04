@@ -32,7 +32,7 @@ func optionalCalls(program *ir.Program) int {
 	return count
 }
 
-// An optional call of an optional method the program declares lowers (#tvq1eqm, optional_method_call.go),
+// An optional call of an optional method the program declares lowers (#tvq1eqm, optional_method.go),
 // once, as an optional call: tsc's performance.ts shape, a receiver that's undefined, null or there, a
 // method that's absent or present, an argument with an effect, object.method?.(...) with no ?. before
 // it, a field holding a function, a void method as a statement and a class's method through the

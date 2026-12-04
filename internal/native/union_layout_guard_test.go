@@ -181,7 +181,7 @@ var unionLayoutKindTest = regexp.MustCompile(`(->|\.)kind\s*[!=]=|switch \(%s->k
 //
 // A new unlisted site fails, so the next Union cast is classified when it's written. A listed site that
 // no longer exists, or is now tested on every path, fails as stale, and a listed site whose condition
-// moved fails too. Its mutant: union.go's Checked narrow without its kind test leaves narrow's reads,
+// moved fails too. Its mutant: emitter_union.go's Checked narrow without its kind test leaves narrow's reads,
 // listed as tested when narrow.Checked, tested on no path, and goes red.
 func TestUnionLayoutReadsAreKindTested(test *testing.T) {
 	test.Parallel()
@@ -253,11 +253,11 @@ func unionLayoutTested(tested string) string {
 }
 
 // converted's Union case casts a Union to String or Object with no kind test (unionLayoutListed's
-// union.go:converted:1), safe only while no caller reaches it with a Union. This finds every call of
+// emitter_union.go:converted:1), safe only while no caller reaches it with a Union. This finds every call of
 // converted whose to isn't spelled ir.Union or ir.Weak, the two that case can't take, and fails on one
 // unionConvertedCallers doesn't list with why its from is never a Union there, and on a listed one
 // that's gone. It reads spelling, not types, so a to it can't see is never Union is listed, not trusted.
-// Its mutant: union.go's box handing converted ir.Union+0, a Union the walk can't see, goes red as an
+// Its mutant: emitter_union.go's box handing converted ir.Union+0, a Union the walk can't see, goes red as an
 // unlisted call.
 func TestConvertedUnionCallersAreListed(test *testing.T) {
 	test.Parallel()

@@ -163,7 +163,7 @@ const sortedValue = brandMintPrelude + "const sorted = [1, 2, 3] as unknown as S
 const markedValue = "interface Marked<T> extends Array<T> { __marked: undefined; }\nconst marked = [1, 2] as unknown as Marked<number>;\n"
 
 // Every road rulings.md:31 names that observes a brand member's presence is refused at its node, on the
-// brand, before lowering reads the value as its base (phantom_array_presence.go). b09's union `in` is
+// brand, before lowering reads the value as its base (lowering_phantom_array_presence.go). b09's union `in` is
 // refused by this rule, naming the brand, not by inProperty's union refusal. Mutants, each road's clause
 // removed in turn (unbranded.mutants.md): its rows here go red.
 func TestUnbrandedPresenceIsRefused(test *testing.T) {

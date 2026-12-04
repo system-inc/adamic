@@ -265,7 +265,7 @@ func TestNamedRecordLiesAreRefusedInA(test *testing.T) {
 // "function", and a plain object's (b8), a Map's (p8) and a dictionary's (r8) reads stop, and an array's
 // (a8) is a checked view's origin, whose element read stops on the lie natively. Each row stops in .a and
 // .ts alike, all but a8's .ts read, which lowers: in .a the declared-key write judges the value by the
-// same registry first (records_declared_keys.go). Mutants: slotType ignoring the slot a caller set lowers
+// same registry first (lowering_records_declared_keys.go). Mutants: slotType ignoring the slot a caller set lowers
 // w8, which then prints `point` natively; recordComputedEntry skipped lowers w8's literal and b10 in .ts;
 // refuseWidening's rules skipped in refuseInSlot's run lowers the invariance and enum pins.
 func TestNamedRecordWritesAreJudgedAsTheirDirectTwins(test *testing.T) {

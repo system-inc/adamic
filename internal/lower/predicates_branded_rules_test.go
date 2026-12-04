@@ -116,7 +116,7 @@ show(l);
 // branded arm, which checks only that it's an object, and is then read as an Identifier: it stops at that
 // read, on sanitized native and the JavaScript backend, never read raw. The honest twin agrees with Node.
 // An arm whose tag shares its value with another member of its own enum tells nothing apart (rulings.md:13,
-// tag_values.go), so it stays NotYet. Mutant: brandedTaggedArm without enumValueUnique, and the alias
+// lowering_tag_values.go), so it stays NotYet. Mutant: brandedTaggedArm without enumValueUnique, and the alias
 // lowers.
 func TestBrandedCallRuleTwoTaggedArm(test *testing.T) {
 	test.Parallel()

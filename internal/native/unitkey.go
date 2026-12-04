@@ -18,7 +18,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"syscall"
 
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -302,29 +301,6 @@ func unitSearchProbe(probe string) []string {
 	return []string{"-E", "-v", "--rocm-path=" + probe, "-x", "c", os.DevNull}
 }
 
-// A searchDirectory is one directory of clang's `<name>` search path: a framework directory (macOS's, marked
-// "(framework directory)") resolves `<Foo/Bar.h>` to Foo.framework/Headers/Bar.h or Foo.framework/PrivateHeaders/Bar.h
-// under it, and any other directory to Foo/Bar.h.
-type searchDirectory struct {
-	path      string
-	framework bool
-}
-
-// candidates are the places clang looks for name in directory.
-func (directory searchDirectory) candidates(name string) []string {
-	if !directory.framework {
-		return []string{filepath.Join(directory.path, name)}
-	}
-	framework, rest, nested := strings.Cut(name, "/")
-	if !nested {
-		return nil
-	}
-	return []string{
-		filepath.Join(directory.path, framework+".framework", "Headers", rest),
-		filepath.Join(directory.path, framework+".framework", "PrivateHeaders", rest),
-	}
-}
-
 // searchPath is the `<name>` search path `clang -E -v` lists, in order, framework directories included. A quote search
 // directory beyond the including file's own, which only -iquote adds, refuses: the resolution table doesn't walk it.
 func searchPath(verbose []byte) ([]searchDirectory, error) {
@@ -570,29 +546,6 @@ func unitSourceRefusal(unit compilationUnit, first string) string {
 	return ""
 }
 
-// unitKeying is everything a build's units are keyed by but each unit's own name and bytes, and the environment they
-// compile under, read once a build before any of them compiles: the platform, clang's build (unitClang), the
-// environment clang reads, the flags, how a unit is compiled, the resolution table (unitHeaderParts), and every file of
-// the directory a unit compiles in, by name and contents.
-type unitKeying struct {
-	parts []string
-	// first is the line every unit begins with, the probe's whole source.
-	first       string
-	environment []string
-	// check, when set, says which hits are compiled again to check them, in place of unitChecked: a test's seam.
-	check func(unit compilationUnit) bool
-	// mismatched is whether any unit's cold check in this build made other bytes (compileUnits).
-	mismatched atomic.Bool
-}
-
-// checked says whether unit's hit is compiled again to check it.
-func (keying *unitKeying) checked(unit compilationUnit) bool {
-	if keying.check != nil {
-		return keying.check(unit)
-	}
-	return unitChecked()
-}
-
 // unitFlagsRefusal is errUncachedUnit naming a flag the key can't account for, or nil.
 func unitFlagsRefusal(flags []string) error {
 	for _, flag := range flags {
@@ -647,13 +600,6 @@ func newUnitKeying(
 		parts = append(parts, fmt.Sprintf("file %s %x", file.Name, sha256.Sum256(file.Contents)))
 	}
 	return &unitKeying{parts: parts, first: first, environment: environment}, nil
-}
-
-// key is unit's key under keying: its parts and the unit by name and contents.
-func (keying *unitKeying) key(unit compilationUnit) string {
-	return native_runtime.PartsKey(
-		append(slices.Clone(keying.parts), fmt.Sprintf("unit %s %x", unit.name, sha256.Sum256([]byte(unit.source)))),
-	)
 }
 
 // unitCompileArguments are what follow a unit's flags when it compiles: the directory it compiles in mapped to one name

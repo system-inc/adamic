@@ -13,7 +13,7 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-// A Provided host binding routes its reads through its model path (host_bindings.go, #yewmv46).
+// A Provided host binding routes its reads through its model path (lowering_host_bindings.go, #yewmv46).
 // performance's real row is Provided on every target, through node:perf_hooks.
 //
 // Mutants, each one line, and the pin that goes red:
@@ -25,7 +25,7 @@ import (
 //     required member the interface lacks, and the hiding rule refuses an optional one (pin d2), so
 //     no pin goes red. The arm is Language's must on #yewmv46, kept for the day one of those rules
 //     changes.
-//   - (m2) host_bindings.go, hostBindingModelRefusal's widened check:
+//   - (m2) lowering_host_bindings.go, hostBindingModelRefusal's widened check:
 //     `if found := l.widened(model, view, map[[2]*checker.Type]bool{}); found != nil {` becomes
 //     `if found := l.widened(model, view, map[[2]*checker.Type]bool{}); false && found != nil {`.
 //     Pins b2 and a2 lower: timeOrigin declared writable over the model's read only field. Pin b doesn't move,
@@ -34,7 +34,7 @@ import (
 //     before `if row, _ := l.hostBindingOf(node); row != nil && l.hostBindingRouted(*row) {`, the line
 //     `if l.hostBindingViews()[l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node)).Symbol()] != nil { return "performance" }`.
 //     Pin h07 goes red: the literal's now() becomes a host call.
-//   - (m3) host_bindings.go, hostBindingModelRefusal's member assignability:
+//   - (m3) lowering_host_bindings.go, hostBindingModelRefusal's member assignability:
 //     `if !l.checker.IsTypeAssignableTo(held, declared) {` becomes `if false {`. Pin b goes red: its
 //     stop moves to the whole-type check's words, which name no member.
 

@@ -94,7 +94,7 @@ func TestExportedEntryFunctionParameterIsUnknown(test *testing.T) {
 }
 
 // The gap was live. An Iterable<number> parameter the program hands only a Set's values() lowers as
-// that iterator's own loop, stepping it by next() (iterable_views.go, libraryIteratorLoop), proven by
+// that iterator's own loop, stepping it by next() (lowering_iterable_views.go, libraryIteratorLoop), proven by
 // ReachingAllocations to be handed nothing else. Exported from the entry module, main lowered it the
 // same way, since the program's one call was all the graph saw; outside code calling largest([1, 2, 3])
 // on the JavaScript backend's ModuleExports would have had items.next called on an array, a TypeError

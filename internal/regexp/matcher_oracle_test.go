@@ -503,9 +503,6 @@ func TestMatcherUtf16PatternsNode(test *testing.T) {
 	compareExecutionCases(test, cases, true)
 }
 
-type storedPropertyProvider struct{ data PropertySet }
-
-func (provider storedPropertyProvider) Lookup(string) (PropertySet, error) { return provider.data, nil }
 func TestMatcherProviderSnapshot(test *testing.T) {
 	test.Parallel()
 	snapshotCase := executionCase{

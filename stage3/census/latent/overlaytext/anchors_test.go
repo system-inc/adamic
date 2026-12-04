@@ -157,9 +157,9 @@ func TestMakeOverlayTextEditsHoldOnMainLower(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/lower/lower.go
 	// Reads: internal/lower/expression.go
-	// Reads: internal/lower/functions.go
-	// Reads: internal/lower/generic.go
-	// Reads: internal/lower/locals.go
+	// Reads: internal/lower/lowering_functions.go
+	// Reads: internal/lower/lowering_generic.go
+	// Reads: internal/lower/lowering_locals.go
 	if gaps := overlayAnchorGaps(readMainLower); len(gaps) > 0 {
 		test.Fatalf("make_overlay.py's text edits miss main's internal/lower:\n%s", strings.Join(gaps, "\n"))
 	}
@@ -171,9 +171,9 @@ func TestMakeOverlayTextEditsNameAReshape(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/lower/lower.go
 	// Reads: internal/lower/expression.go
-	// Reads: internal/lower/functions.go
-	// Reads: internal/lower/generic.go
-	// Reads: internal/lower/locals.go
+	// Reads: internal/lower/lowering_functions.go
+	// Reads: internal/lower/lowering_generic.go
+	// Reads: internal/lower/lowering_locals.go
 	mutants := []struct {
 		name   string
 		file   string

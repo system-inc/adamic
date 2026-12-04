@@ -46,7 +46,7 @@ func TestLibrarySpreadMapView(test *testing.T) {
 	_, lowerSourceError := lowerSource(test, `interface Sized { readonly size: number; }
 function copy(value: Sized): void { const result = { ...value }; }
 copy(new Map<string, number>());`)
-	// A Map going where Sized is held is a collection view's argument (collection_views.go), and the spread
+	// A Map going where Sized is held is a collection view's argument (lowering_collection_views.go), and the spread
 	// is a use no view allows, so it stops at the argument before the spread could see it (#8vcnjma).
 	var notYet *NotYet
 	if !errors.As(lowerSourceError, &notYet) || !strings.HasSuffix(
@@ -62,7 +62,7 @@ func TestLibrarySpreadSetView(test *testing.T) {
 	_, lowerSourceError := lowerSource(test, `interface Sized { readonly size: number; }
 function copy(value: Sized): void { const result = { ...value }; }
 copy(new Set<number>());`)
-	// A Set going where Sized is held is a collection view's argument (collection_views.go), and the spread
+	// A Set going where Sized is held is a collection view's argument (lowering_collection_views.go), and the spread
 	// is a use no view allows, so it stops at the argument before the spread could see it (#8vcnjma).
 	var notYet *NotYet
 	if !errors.As(lowerSourceError, &notYet) || !strings.HasSuffix(

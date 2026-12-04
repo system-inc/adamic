@@ -10,7 +10,7 @@ import (
 	"github.com/system-inc/adamic/internal/childguard"
 )
 
-// Each mutant of enum_tag_nullish_step.go and the pin rows it must turn red. The false side's
+// Each mutant of enum_tag_walk_nullish_step.go and the pin rows it must turn red. The false side's
 // exactness (after is before's nullish part and nothing else) has no mutant: under the walk it can't
 // be the only guard. A proving step before a false side has already removed undefined and null, so
 // before holds none there, and with no proving step before it, the first read after that false side

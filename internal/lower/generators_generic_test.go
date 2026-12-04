@@ -200,10 +200,10 @@ func TestGenericGeneratorCalledOtherThanByItsNameIsNotYet(test *testing.T) {
 }
 
 // tsc's own mapIterator (core.ts:332-336). Its for-of over iter is a view since S2b-1b
-// (iterable_views.go), so the body lowers, and instantiated over an array it stops at the array:
+// (lowering_iterable_views.go), so the body lowers, and instantiated over an array it stops at the array:
 // expression() judges every value against its contextual slot (containerWhereOtherGoes), and an
 // argument of a generic call has the instantiated parameter's, Iterable<number>, where an array is
-// shape_fit.go's stop. That fires while the call is lowered, before the view's proof runs after
+// lowering_shape_fit.go's stop. That fires while the call is lowered, before the view's proof runs after
 // lowering, which would stop the same program at 2:21. Handed a Map's keys(), mapIterator lowers.
 func TestTscMapIteratorOverAnArrayStops(test *testing.T) {
 	test.Parallel()

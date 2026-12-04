@@ -12,7 +12,7 @@ import (
 // collectViewedElements until Go's stack overflowed (Optimizer's find on #68x1t2y), then
 // prepareUntaggedStructuralRead and viewContract, which hung (J-rae10tx, J-g91t70n). The view pre-pass sees
 // every view target first, so each such program stopped there, not yet at the view (#k031ey0). Since
-// #ykd89v9 the expansive-generic pre-pass (expansive_generics.go) runs before it and stops each one where
+// #ykd89v9 the expansive-generic pre-pass (expansive_graph.go) runs before it and stops each one where
 // its generic is declared, refused as polymorphic recursion, so that's the stop these rows read now.
 // collectViewedElements' bound stays as defense, and its mutant survives through lowering, since no program reaches the
 // walk with a growing generic any more. TestCollectViewedElementsBoundsAGrowingGenericDirectly calls the walk itself

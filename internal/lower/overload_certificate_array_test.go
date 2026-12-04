@@ -62,10 +62,10 @@ func overloadCertificateInstanceRow(test *testing.T, source, want string, stops 
 
 // Both overloads called directly lower and agree with Node on the JavaScript backend and natively. The
 // census accepts overload 1, U[] over (T | U)[], by certificate A where it refused it before
-// (census_small.go's result refusal). Overload 2 it already accepted by relation, its implementation's
+// (lowering_census_small.go's result refusal). Overload 2 it already accepted by relation, its implementation's
 // extra binder U witnessed as T, so (T | T)[] is T[] (Correctness's scout lists only overload 1 refused).
 // The iterable is a Map's values iterator, as tsc hands arrayFrom map.keys(): an Iterable<T> slot lowers
-// only where every value reaching it is a collection's iterator (iterable_views.go).
+// only where every value reaching it is a collection's iterator (lowering_iterable_views.go).
 func TestOverloadCertificateArrayFromLowers(test *testing.T) {
 	test.Parallel()
 	source := overloadCertificateArrayFrom + `const counts = new Map<string, number>([["a", 3], ["b", 1], ["c", 2]]);
@@ -283,7 +283,7 @@ const actual = bad()[0];
 
 // Her prototype negative with its loop on a parameter passes the certificate, since its push is the
 // library's own by every declaration, and the rewrite of Array.prototype's push that would break it
-// stops where it's written, as the scout asks the certificate to keep (library_object.go).
+// stops where it's written, as the scout asks the certificate to keep (lowering_library_object.go).
 func TestOverloadCertificateArrayPrototypeRewriteStaysRefused(test *testing.T) {
 	test.Parallel()
 	source := `Object.defineProperty(Array.prototype, "push", {

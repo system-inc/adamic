@@ -7,7 +7,7 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-// cycles.go's reachLinks reads a MapIterator or SetIterator by its type and follows only a collection
+// cycle_finder.go's reachLinks reads a MapIterator or SetIterator by its type and follows only a collection
 // iterator's links (libraryIteratorCaptures). A type can't tell a generator declared SetIterator from
 // a Set's own iterator, so the origin test for that arm is that no slot it walks can hold a
 // generator: the cycle finder walks the checker types of locals and what they reach, and in this

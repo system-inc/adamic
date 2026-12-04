@@ -119,7 +119,7 @@ func TestRecordStorageNestingControlLowers(test *testing.T) {
 }
 
 // A promise is compared by what it settles to: lib's Promise and PromiseLike store alike when their type
-// argument does (records.go). Their then members meet a fresh instantiation at every level, so before
+// argument does (lowering_records.go). Their then members meet a fresh instantiation at every level, so before
 // that arm, Promise<number> seen as PromiseLike<number> walked into typeNesting's bound and stopped
 // oracle's async adoption and callback pins as not yet (J-vsqgd66). A record inside still decides by its
 // storage, as different, never as bounded. Mutant (records-storage-nesting.mutants.md): drop the

@@ -125,7 +125,7 @@ func TestOverloadKindExtractStaysRefusedInA(test *testing.T) {
 	overloadKindExtractRefused(test, lowerSourceAsError, "injectClassNamedEvaluationHelperBlockIfMissing")
 }
 
-// Shapes whose kind can't say which member a value is stay refused at the declaration (census_small.go's
+// Shapes whose kind can't say which member a value is stay refused at the declaration (lowering_census_small.go's
 // last refusal), as on main: two members sharing a kind's value (one enum's aliases, which tsc gives one
 // literal type, with no kind test in the body so family 1's tag walk isn't what stops it; mutant: the
 // distinct-value test dropped, and this one lowers), a member whose kind is a union of two literals, and

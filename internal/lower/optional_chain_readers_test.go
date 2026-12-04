@@ -204,7 +204,7 @@ var optionalChainReaders = map[string]optionalChainReader{
 }
 
 // A step of an optional chain optionalChain guards keeps the parser's ?. and NodeFlagsOptionalChain, though
-// in the guard's present arm it runs as a plain step (#cdpxjmb, optional_chain.go). So a function that reads
+// in the guard's present arm it runs as a plain step (#cdpxjmb, lowering_optional_chain.go). So a function that reads
 // either one raw, on a road a guarded chain's steps take, reads the root as optional and the steps as the
 // rest of an unguarded chain: an optional read of a held receiver typed as a maybe, or a stop the guard
 // had lifted. questionDot and inOptionalChain give the guard's answer. This holds the rule for the next

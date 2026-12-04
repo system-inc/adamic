@@ -147,7 +147,7 @@ Every test command redirected output to its log file. The full repository gate
 was not run. Final fetch confirms main f4efdd23 is an ancestor of this branch.
 Only codex/enum-init-reach is pushed; no main/area push or pull request.
 
-Manual files: internal/lower/enum_initialization.go, enums_test.go, expression.go,
+Manual files: internal/lower/lowering_enum_initialization.go, enums_test.go, expression.go,
 namespaces.go, namespaces_call_graph.go, refusals.go;
 new literal_callable_branch.go and enum_initialization_reach_test.go;
 new internal/oracle/enum_initialization_reach_test.go;

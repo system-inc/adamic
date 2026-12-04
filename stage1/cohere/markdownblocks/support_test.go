@@ -390,15 +390,6 @@ func equal(test *testing.T, name string, left, right []byte) {
 	}
 }
 
-// A fixture task collects its result without calling Fatal from a worker. The caller
-// joins every task before returning, then reports errors and comparisons on the test
-// goroutine, keeping each failure's message intact.
-type fixtureTask[T any] struct {
-	done  chan struct{}
-	value T
-	err   error
-}
-
 func startFixtureTask[T any](workers *sync.WaitGroup, work func() (T, error)) *fixtureTask[T] {
 	task := &fixtureTask[T]{done: make(chan struct{})}
 	workers.Add(1)
@@ -408,18 +399,4 @@ func startFixtureTask[T any](workers *sync.WaitGroup, work func() (T, error)) *f
 		task.value, task.err = work()
 	}()
 	return task
-}
-
-func (task *fixtureTask[T]) result() (T, error) {
-	<-task.done
-	return task.value, task.err
-}
-
-func (task *fixtureTask[T]) await(test *testing.T) T {
-	test.Helper()
-	value, resultError := task.result()
-	if resultError != nil {
-		test.Fatal(resultError)
-	}
-	return value
 }

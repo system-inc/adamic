@@ -194,14 +194,6 @@ func blob(store, sum string) ([]byte, error) {
 	return content, nil
 }
 
-// poisonedError is a stored product that isn't what its key or hashes say: it fails the caller, never quietly rebuilt.
-type poisonedError struct{ sourceError error }
-
-func (poisonedError poisonedError) Error() string {
-	return "cache poisoning: " + poisonedError.sourceError.Error()
-}
-func (poisonedError poisonedError) Unwrap() error { return poisonedError.sourceError }
-
 func poisoned(sourceError error) error { return poisonedError{sourceError} }
 
 // Refs are split by trust (Loom, Oct 9: a key covers a product's inputs, not the caller's build function, so a

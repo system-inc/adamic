@@ -53,3 +53,5 @@ func (call NodeFSFile) MayThrow() bool {
 	}
 	return true
 }
+
+func (NodeFSFile) node() {}

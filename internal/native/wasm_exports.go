@@ -6,11 +6,6 @@ import (
 	"strings"
 )
 
-// ABIType is the version 1 schema. Fields remain in declaration order.
-type ABIType struct {
-	Kind   string     `json:"kind"`
-	Fields []ABIField `json:"fields,omitempty"`
-}
 type ABIField struct {
 	Name string  `json:"name"`
 	Type ABIType `json:"type"`
@@ -24,22 +19,6 @@ type AbiExport struct {
 type AbiTable struct {
 	Version int         `json:"version"`
 	Exports []AbiExport `json:"exports"`
-}
-
-func (abiType ABIType) representation() ir.Type {
-	switch abiType.Kind {
-	case "number":
-		return ir.Number
-	case "boolean":
-		return ir.Boolean
-	case "string":
-		return ir.String
-	case "number[]", "string[]":
-		return ir.Array
-	case "record":
-		return ir.Object
-	}
-	return 0
 }
 
 const abiSupport = `

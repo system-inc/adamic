@@ -100,9 +100,9 @@ Files outside the original new lowering/native files and `internal/lower/class.g
 | File                                                       | Reason                                                                       |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `internal/flow/build.go`                                   | Include every virtual target's exceptional control flow.                     |
-| `internal/lower/cycles.go`                                 | Preserve private field spelling in cycle diagnostics.                        |
-| `internal/lower/exceptions.go`                             | Propagate virtual exceptions through all possible targets.                   |
-| `internal/lower/fresh.go`                                  | Match private symbols to qualified write slots.                              |
+| `internal/lower/cycle_finder.go`                                 | Preserve private field spelling in cycle diagnostics.                        |
+| `internal/lower/lowering_exceptions.go`                             | Propagate virtual exceptions through all possible targets.                   |
+| `internal/lower/lowering_fresh.go`                                  | Match private symbols to qualified write slots.                              |
 | `internal/lower/lower_test.go`                             | Remove the obsolete ordinary-instanceof gap expectation.                     |
 | `internal/lower/object.go`                                 | Qualify private fields by declaring class.                                   |
 | `internal/lower/refusals.go`                               | Apply override and nominal-view checks before lowering.                      |
@@ -115,7 +115,7 @@ Files outside the original new lowering/native files and `internal/lower/class.g
 | `internal/oracle/testdata/class_inheritance_exceptions.a`  | Test virtual throws and failed-construction cleanup.                         |
 | `internal/oracle/testdata/class_inheritance_order.a`       | Make constructor and field order observable.                                 |
 | `internal/oracle/testdata/class_layouts.a`                 | Use interfaces for structural literals instead of nominal fakes.             |
-| `internal/native/region.go`                                | Join virtual escapes and recognize class allocators.                         |
+| `internal/native/region_plan.go`                                | Join virtual escapes and recognize class allocators.                         |
 | `internal/native/reuse.go`                                 | Normalize virtual parameter ownership and follow all targets for moves.      |
 | `internal/native/emit.go`                                  | Small hooks for region calls, field ownership and named errors.              |
 | `internal/native_runtime/c/adamic.h`                       | Add erased class identity to descriptors.                                    |

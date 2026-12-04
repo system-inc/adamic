@@ -9,16 +9,6 @@ import (
 	"unicode/utf8"
 )
 
-// SyntaxError is an ECMAScript early error. Offset is a byte offset in Pattern.
-type SyntaxError struct {
-	Offset  int
-	Message string
-}
-
-func (syntaxError *SyntaxError) Error() string {
-	return fmt.Sprintf("regexp: %s at byte %d", syntaxError.Message, syntaxError.Offset)
-}
-
 // Parse parses pattern and flags according to ECMAScript 2025.
 func Parse(pattern, flags string) (*Pattern, error) {
 	return parsePattern(pattern, flags, false)

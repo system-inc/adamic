@@ -15,7 +15,7 @@ import (
 )
 
 // censusOverload judges an overload set with its type parameters rigid, whoever asks (#6zqxygf). Lowering
-// an instance of a generic call installs that call's mapper (instantiateFunctionSignature, generic.go)
+// an instance of a generic call installs that call's mapper (instantiateFunctionSignature, lowering_generic.go)
 // before the callee's signature reaches censusOverloads, and when the implementation has no binders of its
 // own, as tsc's debug.ts assertNode has none, the set was judged at that call's types and the census kept
 // the judgment for every other call. Production lowering reaches the declaration rigid first, but the

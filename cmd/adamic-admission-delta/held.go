@@ -28,10 +28,6 @@ type heldStop struct {
 	// without one, and its guard (held_list_test.go) can find it.
 	Test string `json:"test"`
 }
-type heldStopList struct {
-	Comment string     `json:"_comment"`
-	Stops   []heldStop `json:"stops"`
-}
 
 // heldStopTest is a row's test as the list names it: a Go test file by its repository path, in a package's directory
 // and never at the root, then one test function in it.
@@ -130,20 +126,4 @@ func bothStop(node, javascript, native observation) bool {
 		native.Exit == 70 &&
 		javascript.Stdout == native.Stdout &&
 		javascript.Stderr == native.Stderr
-}
-
-// holds says a run is a checked stop: a both-stop at a listed path where each backend's stderr is that row's exactly,
-// once the row's {root} is the checkout the run judged, root. A listed path alone isn't enough, so a stop whose
-// message changes, on either backend, disagrees until its row, and its test, are changed with it.
-func (list heldStopList) holds(path, root string, node, javascript, native observation) bool {
-	if !bothStop(node, javascript, native) {
-		return false
-	}
-	for _, stop := range list.Stops {
-		if stop.Path == path {
-			stderr := strings.ReplaceAll(stop.Stderr, "{root}", root)
-			return stderr == native.Stderr && stderr == javascript.Stderr
-		}
-	}
-	return false
 }

@@ -83,7 +83,7 @@ func neverReadTraps(program *ir.Program) bool {
 
 // A read the checker types never, with something that can write its place between the earliest
 // narrowing the never is made of and the read, is rulings.md:151's case and stops as not yet at the read
-// (never_read.go). nv1 and nv5 hold the path road's call between the two checks, nv3 its call after the
+// (lowering_never_read.go). nv1 and nv5 hold the path road's call between the two checks, nv3 its call after the
 // last check. narrowedArmPropertyReadGap (#8nj5pn4) judges the second check's holder.node, narrowed to NodeB
 // across flip's write, now that its silent filter is superseded, and the never read still stops as not yet
 // (J-9yvvsj4 at -6). nv2 pins the let's never read in an exhaustive switch. The remaining let rows are the original
@@ -371,12 +371,12 @@ const neverReadTouched = "function stray(value: unknown): string { return \"stra
 
 const neverReadTouchedDescribe = "function describe(node: N): string {\n\tif (node.kind === \"a\") return \"a\";\n\ttouch(node);\n\tif (node.kind === \"b\") return \"b\";\n\t{ const seen: unknown = node; return stray(seen); }\n}\nconsole.log(describe({ kind: \"b\", b: 2 }));\n"
 
-// The facts beyond the binding that the own-function trust leans on (never_read.go, Language on
+// The facts beyond the binding that the own-function trust leans on (lowering_never_read.go, Language on
 // #p6vawef), in .ts and .a. A callee that would flip the discriminant behind the call is refused: a write
 // of "a" through the union, at touch's write (H1), or the node handed on as { kind: string }, at the
 // argument (invariance). A literal-typed getter of the kind lowers, its never read trapped, and
 // TestNeverReadLiteralGetterAgreesWithNode holds it to Node. An open numeric enum parameter a switch
-// exhausts lowers with its default read held by enum_never.go's trap, not never_read.go's, and
+// exhausts lowers with its default read held by lowering_enum_never.go's trap, not lowering_never_read.go's, and
 // TestNeverReadOpenEnumInRangeAgreesWithNode holds it to Node with each member.
 func TestNeverReadOwnFunctionPremises(test *testing.T) {
 	test.Parallel()

@@ -4,118 +4,15 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
-	"strings"
 	"sync"
 
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// allocationFlowGraph is the shared may-flow graph used by graph regions and
-// shape certification. It never changes ownership when queried.
-type allocationFlowGraph struct {
-	projection      *allocationProjection
-	projectionReads map[int]ir.AllocationSet
-	projectionBusy  map[int]bool
-	// projectionFrames memoizes a projected query that isn't a bare Read, keyed by the expression, its
-	// depth and the Reads and receivers busy around it (shape_flow.go's projectionFrame).
-	projectionFrames map[string]ir.AllocationSet
-	// projectionOpen is each value other than a bare Read whose projected query is open on the stack,
-	// spelled whole by projectionFrame: met again, at any depth, it answers Unknown, as a busy Read does
-	// (#r1ef873).
-	projectionOpen    map[string]bool
-	program           *ir.Program
-	sources           map[int][]ir.Expression
-	unknownParameters map[int]bool
-	// unknownWrites are the locals a node writes with a value the walk can't name, by local plus one,
-	// each with why (flowLocalWrites): a for-of's binding takes each element, and a catch's what was
-	// thrown. A local that is also assigned keeps this, so a query reaching it is Unknown rather than
-	// only what the assignments write.
-	unknownWrites map[int]string
-	// entry, when set, names a value an expression is where it enters a view: the flow stops there
-	// and reaches the site entry gives, which no allocation has (view_widened.go).
-	entry func(ir.Expression) int
-	// running is whether each function could run when the graph was built (runningFunctions): one
-	// that couldn't had its writes, returns and calls left out, so checkFlowLiveness holds it to
-	// that at the end of lowering.
-	running []bool
-	// recordWrites are the values recordValuesNode's sources hold, each with the write that stored
-	// it, in the order collect met them, so recordValuesUnknown can name the first it can't place.
-	recordWrites []recordWrite
-}
-
 // recordWrite is one value stored into a record, and where: the IR that stored it, in which function.
 type recordWrite struct {
 	value ir.Expression
 	by    string
-}
-
-// unknownAt is why a node's value may come from somewhere the graph doesn't name, if it may: a
-// parameter some call the graph can't see may pass anything, and a local a node writes with a value
-// the walk can't name (flowLocalWrites) holds that too. Every reader of the graph's sources asks this
-// before it trusts them, rather than reading either map.
-func (graph *allocationFlowGraph) unknownAt(node int) (string, bool) {
-	if graph.unknownParameters[node] {
-		return "parameter may receive untracked or omitted arguments", true
-	}
-	if why, written := graph.unknownWrites[node]; written {
-		return why, true
-	}
-	return "", false
-}
-
-func (graph *allocationFlowGraph) resultNode(function int) int {
-	return len(graph.program.Locals) + function + 1
-}
-
-// recordValuesNode is every value any record of the program holds, one node past the functions'
-// results: a read of a record's entry (a RecordCall get, a RecordCoalesce) is a value of it. It's one
-// node for every record, never one per record type, since tsc sees CompilerOptions as OptionsBase and
-// as MapLike and back, and a write through one type is read through another (Runtime's ruling on
-// #y852c3c: judge by allocation, never by declared type). Its sources are every value collect sees
-// stored into a record (noteRecordWrite); one the graph can't place makes every read of it Unknown,
-// through unknown() as any source does, and never sets a program-wide flag itself.
-//
-// What it doesn't do yet on tsc (Correctness's census of #y852c3c, typescript/y852c3c-census 5366bd06):
-// in each of the 20 unit snapshots that hold a checked slot read, this node is Unknown for having no
-// writer at all ("no tracked producer"), never for a write, so those units' array demand is total, as
-// it was before the node existed. Whether production's whole-program graph has the writers is #8r6ahkv.
-func (graph *allocationFlowGraph) recordValuesNode() int {
-	return len(graph.program.Locals) + len(graph.program.Functions) + 1
-}
-
-// noteRecordWrite adds value, stored into a record by what by names in function (-1 for the program's
-// own body), to recordValuesNode's sources. A known scalar holds no allocation (viewArrayAggregate),
-// so it's no source: a record of numbers and strings beside its arrays doesn't make the node Unknown.
-// It's the node's only way in: a value entering a record otherwise is stopped today (an index-signature
-// spread, Object.fromEntries spread in, Object.assign on a record; TestRecordValuesEnterOnlyThroughNotedWrites).
-func (graph *allocationFlowGraph) noteRecordWrite(value ir.Expression, by string, function int) {
-	if !viewArrayAggregate(value) {
-		return
-	}
-	where := "the program's body"
-	if function >= 0 {
-		where = "function " + graph.program.Functions[function].Name
-	}
-	values := graph.recordValuesNode()
-	graph.sources[values] = append(graph.sources[values], value)
-	graph.recordWrites = append(graph.recordWrites, recordWrite{value: value, by: by + " in " + where})
-}
-
-// recordValuesUnknown is whether recordValuesNode can hold a value the graph can't place, and why: the
-// first write, in the order collect met them, whose value reaches no known allocation, named by the IR
-// that stored it, where, and its value's reasons. A node no write feeds reaches no allocation, which is
-// Unknown too, as ReachingAllocations says of any value with no producer.
-func (graph *allocationFlowGraph) recordValuesUnknown() (bool, string) {
-	reaches := graph.ReachingAllocations(ir.RecordCall{Method: "get"})
-	if !reaches.Unknown {
-		return false, ""
-	}
-	for _, write := range graph.recordWrites {
-		if stored := graph.ReachingAllocations(write.value); stored.Unknown {
-			return true, write.by + ": " + strings.Join(stored.Reasons, "; ")
-		}
-	}
-	return true, strings.Join(reaches.Reasons, "; ")
 }
 
 func newAllocationFlowGraph(program *ir.Program) *allocationFlowGraph {
@@ -131,31 +28,6 @@ func newAllocationFlowGraph(program *ir.Program) *allocationFlowGraph {
 // head of its own, with each consumer's delta and #0d8s5ff's inversion test.
 func newIterableViewFlowGraph(program *ir.Program) *allocationFlowGraph {
 	return collectAllocationFlowGraph(program, closureCallsOf(program))
-}
-
-// flowGraph is newAllocationFlowGraph for a lowering pass, and iterableViewFlowGraph is
-// newIterableViewFlowGraph for one: each notes which functions the graph took to never run
-// (noteFlowDead), so checkFlowLiveness can hold lowering to that once nothing more changes the
-// program. Every graph lowering builds is built through one of them.
-func (lowering *lowering) flowGraph(program *ir.Program) *allocationFlowGraph {
-	return lowering.noteFlowDead(newAllocationFlowGraph(program))
-}
-
-func (lowering *lowering) iterableViewFlowGraph(program *ir.Program) *allocationFlowGraph {
-	return lowering.noteFlowDead(newIterableViewFlowGraph(program))
-}
-
-// noteFlowDead adds the functions graph took to never run to flowDead, and hands graph back.
-func (lowering *lowering) noteFlowDead(graph *allocationFlowGraph) *allocationFlowGraph {
-	for function, running := range graph.running {
-		if !running {
-			if lowering.flowDead == nil {
-				lowering.flowDead = map[int]bool{}
-			}
-			lowering.flowDead[function] = true
-		}
-	}
-	return graph
 }
 
 // checkFlowLiveness reads, once nothing more changes the program, which functions can run, and
@@ -507,44 +379,6 @@ func holdsProgram(of reflect.Type) bool {
 	return false
 }
 
-// closureCalls is what onlyCalledDirectly reads off a lowered program, in one walk of it: for each
-// function, whether it is one the exemption may take, whether some node runs it outside any call's
-// edges, how many times its closure value is used, and how many of those uses are accounted for as
-// a direct call of it or its one binding.
-type closureCalls struct {
-	candidates map[int]bool
-	escapes    map[int]bool
-	uses       map[int]int
-	accounted  map[int]int
-}
-
-// onlyCalledDirectly says that every call that can run function is an edge the graph collects, so its
-// parameters' sources are its calls' arguments and nothing else (Lower's predicate on #qk8rztp S3c,
-// scoped to the view proof by Compiler's ruling). It is #0d8s5ff's concern turned around: the
-// MakeClosure arm marks a closure's parameters unknown because something the graph doesn't name might
-// call it, and this answers yes only where nothing can, so the inversion #0d8s5ff owes isn't needed
-// first. It holds for a function declared inside a function by name, nestedDeclarations' or a generic
-// one's instance, that neither suspends nor takes a rest parameter, when:
-//
-//   - every MakeClosure of it, and every Read of the local its declaration binds it to, is the Closure
-//     operand of a CallClosure whose ClosureTargets is exactly that function, never Unknown, with no
-//     spread, not a bound closure's kept call and not optional;
-//   - or is that binding's own Declare;
-//   - every ClosureSelf in its body is the carrier of a CallClosure whose targets are bounded: its own
-//     recursion, or a sibling's call through the group's shared cells, each an edge the graph
-//     collects;
-//   - the binding is written nowhere but its Declare;
-//   - and nothing else names it as code to run: no BoundClosure, BoundMethod, method table, getter or
-//     sort comparator.
-//
-// Any other node holding one of those values, an Effects or an argument among them, is a use not
-// accounted for, so the answer is no and the parameters stay unknown, today's answer, which fails
-// closed. An arrow or a function expression keeps today's answer too: a program arrow kept in a
-// local stays a function value whose callers the proof doesn't see (iterable_views_test.go).
-func (calls *closureCalls) onlyCalledDirectly(function int) bool {
-	return calls.candidates[function] && !calls.escapes[function] && calls.uses[function] == calls.accounted[function]
-}
-
 // closureCallsOf walks program once for onlyCalledDirectly. A nested declaration's binding is the
 // Declare of its local to its MakeClosure, which nestedDeclarations' prologue makes.
 func closureCallsOf(program *ir.Program) *closureCalls {
@@ -710,152 +544,6 @@ func writeFieldsFor(of reflect.Type) writeFieldsOf {
 	}
 	writeFields.Store(of, fields)
 	return fields
-}
-
-// noteWrites records each local the fields of value write by a row of flowLocalWrites with a reason,
-// looking into the plain structs it holds (a ForOf's Bindings) and leaving the statements and
-// expressions it holds to walk. A ForOf with a pattern leaves Local unused, and a Try's CatchLocal is
-// -1 when the catch binds nothing, as localUseCount reads them.
-func (graph *allocationFlowGraph) noteWrites(value reflect.Value) {
-	if value.Kind() != reflect.Struct {
-		return
-	}
-	fields := writeFieldsFor(value.Type())
-	if len(fields.writes) == 0 && len(fields.inner) == 0 {
-		return
-	}
-	pattern := value.Type() == reflect.TypeOf(ir.ForOf{}) && value.FieldByName("Pattern").Len() != 0
-	for _, write := range fields.writes {
-		local := int(value.Field(write.index).Int())
-		if write.name == "ForOf.Local" && pattern || local < 0 {
-			continue
-		}
-		graph.unknownWrites[local+1] = write.why
-	}
-	for _, index := range fields.inner {
-		field := value.Field(index)
-		if field.Kind() == reflect.Struct {
-			graph.noteWrites(field)
-			continue
-		}
-		for element := 0; element < field.Len(); element++ {
-			graph.noteWrites(field.Index(element))
-		}
-	}
-}
-
-func (graph *allocationFlowGraph) follow(
-	expression ir.Expression,
-	allocation func(int),
-	demand func(int),
-	unknown func(string),
-) {
-	program := graph.program
-	follow := func(value ir.Expression) { graph.follow(value, allocation, demand, unknown) }
-	if expression == nil {
-		unknown("missing expression")
-		return
-	}
-	// A record entry's read is a value some record holds. It's asked before GraphTypes, which a
-	// RecordCall carries for the arrays values and entries make, allocations views don't track.
-	switch read := expression.(type) {
-	case ir.RecordCall:
-		if read.Method == "get" {
-			demand(graph.recordValuesNode())
-			return
-		}
-	case ir.RecordCoalesce:
-		// r[k] ??= value is the entry r holds, or value, stored there and so one of the node's sources.
-		demand(graph.recordValuesNode())
-		return
-	}
-	value := reflect.ValueOf(expression)
-	if field := value.FieldByName("GraphTypes"); field.IsValid() {
-		// Ownership metadata also labels collection operations. Views only
-		// prove the literal layouts indexed by their projection analysis.
-		switch expression.(type) {
-		case ir.ObjectLiteral, ir.ArrayLiteral:
-		default:
-			unknown(fmt.Sprintf("untracked allocation source %T", expression))
-			return
-		}
-		ids, isIds := field.Interface().([]int)
-		if !isIds {
-			// Invariant: ir.ObjectLiteral and ir.ArrayLiteral, the only types that reach here, carry GraphTypes as
-			// a []int.
-			panic(fmt.Sprintf("%T's GraphTypes is a %s", expression, field.Type()))
-		}
-		if len(ids) == 0 || ids[len(ids)-1] >= 0 {
-			unknown("allocation has no site identity")
-		} else {
-			allocation(ids[len(ids)-1])
-		}
-		return
-	}
-	switch followed := expression.(type) {
-	case ir.Read:
-		demand(followed.Local + 1)
-	case ir.Call:
-		if len(program.CallTargets(followed)) == 0 {
-			unknown("call has no tracked target")
-		}
-		for _, target := range program.CallTargets(followed) {
-			demand(graph.resultNode(target))
-		}
-	case ir.CallClosure:
-		targets := program.ClosureTargets(followed)
-		if targets.Unknown {
-			unknown("opaque closure")
-			return
-		}
-		for _, target := range targets.Functions {
-			demand(graph.resultNode(target))
-		}
-	case ir.Conditional:
-		follow(followed.WhenTrue)
-		follow(followed.WhenNot)
-	case ir.Box:
-		follow(followed.Value)
-	case ir.Narrow:
-		follow(followed.Value)
-	case ir.Unwrap:
-		follow(followed.Value)
-	case ir.Defined:
-		// Road 6: a read the checker narrowed undefined (or null) out of is checked, and hands on Value
-		// or stops, as graph_flow_classes.go's wrapper reads it.
-		follow(followed.Value)
-	case ir.CheckedCast:
-		follow(followed.Value)
-	case ir.Undefined, ir.Null:
-		// Neither is an allocation, so neither adds a site. A value that's only ever one of them
-		// reaches no site, which ReachingAllocations reports as Unknown, never as a proof.
-	case ir.NumberConstant, ir.StringConstant, ir.BooleanConstant:
-		// A number, string or boolean constant, boxed or not (Box forwards here), is never an array, a
-		// record or an object: a StringConstant is a heap string natively, and no more. So it can never
-		// be the allocation a view's demand is about, and it adds no site, as undefined and null don't.
-		// Demand is judged at the aggregate's own site, and a viewed array's elements are checked per
-		// handout whatever they are, so a constant reaching no site drops no check that was ever needed
-		// (Runtime's ruling on #y852c3c). A value that's only ever constants reaches no site, which
-		// ReachingAllocations still reports as Unknown. A regular expression literal (ir.RegExpNew) is an
-		// object, not one of these, and stays an untracked source.
-	case ir.Coalesce:
-		// Value ?? Fallback is Value when it's present and Fallback otherwise: a default's
-		// declaration over its incoming argument (functions.go's lowerBody) is one. A non-null
-		// assertion lowers to Value ?? panic (non_null.go), which hands on Value itself or stops,
-		// so its Fallback is no value and isn't followed.
-		follow(followed.Value)
-		if followed.Panic == nil {
-			follow(followed.Fallback)
-		}
-	case ir.Logical:
-		// x || y and x && y each give back one operand or the other (ir/taste.go), so the value reaches what
-		// either does. Where lowering converts the left operand to the result's type, an object is held as
-		// itself; the fresh values that conversion makes are scalars and falsy lefts, which reach no site.
-		follow(followed.Left)
-		follow(followed.Right)
-	default:
-		unknown(fmt.Sprintf("untracked source %T", expression))
-	}
 }
 
 // assignAllocationSites uses graph regions' numbering for programs without cycle

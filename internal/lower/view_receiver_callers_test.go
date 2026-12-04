@@ -198,7 +198,7 @@ var checkedFieldWriters = map[string]string{
 }
 
 // Every `CheckedFields[...] =` outside the test files is in markCheckedField or readiness, so a key added
-// mid-lowering is counted and view's indexed walk asks the accesses of its name again (view_sites.go). A
+// mid-lowering is counted and view's indexed walk asks the accesses of its name again (lowering_view_sites.go). A
 // write that skips the count leaves an access judged before it unchecked, where the whole walk would
 // have checked it. Mutant: one of the five writes made directly again, and this names it.
 func TestCheckedFieldsAreWrittenThroughMarkCheckedField(test *testing.T) {

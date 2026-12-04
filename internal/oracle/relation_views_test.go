@@ -11,7 +11,7 @@ import (
 
 // rulings.md:72's first slice (#0b9xqhh): in .ts, a relation whose only failure under the hiding rule is an
 // optional field of the target absent from a structural source crosses as an untagged checked view of the
-// slot's type (internal/lower/relation_views.go), where rule 3300 refused it before. Each program is held to
+// slot's type (internal/lower/lowering_relation_views.go), where rule 3300 refused it before. Each program is held to
 // Node, and its row says what it shows:
 //
 //   - agrees: it lowers, and release native, sanitized native and the JavaScript backend print what Node

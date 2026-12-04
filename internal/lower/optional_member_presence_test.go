@@ -10,7 +10,7 @@ import (
 )
 
 // optionalPresenceForms are the two ways a program declares the optional member it tests for: a method
-// signature and a field holding a function, which optional_member_presence.go reads the same way.
+// signature and a field holding a function, which lowering_optional_member_presence.go reads the same way.
 var optionalPresenceForms = []struct{ name, member string }{
 	{"method", "m?(): number;"},
 	{"field", "m?: () => number;"},

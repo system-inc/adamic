@@ -139,7 +139,7 @@ func TestGraphDynamicShapeAdoptionIsRefused(test *testing.T) {
 	}
 }
 
-// Object.assign with a record as its target stays NotYet once records joined graph regions (records.go's
+// Object.assign with a record as its target stays NotYet once records joined graph regions (lowering_records.go's
 // recordObjectCallArguments), so an empty record it fills to close a cycle stops. Every other road that
 // fills one (set, ??=, a computed key, a write in a callee, defineHidden, a push into a stored container)
 // lowers now, its record a graph member, held to Node and the counted build in oracle's

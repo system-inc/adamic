@@ -113,7 +113,7 @@ console.log(other.text);
 }
 
 // Every use the rule doesn't follow keeps the census's refusal of overload 1's test, word for word. Mutants,
-// each in overload_callback_use.go (scratchpad b3-mutants): rule 1 taking the overload's type through any
+// each in lowering_overload_callback_use.go (scratchpad b3-mutants): rule 1 taking the overload's type through any
 // narrowing reds "a narrowing"; rule 1 without its never-assigned check reds "a closure assigns node"; rule 4
 // admitting a nested call reds "a closure calls test"; the argument check against promised's parameters
 // dropped reds "another node"; and any use admitted reds "passed on". Since #4czdn4q the body lowers
@@ -394,7 +394,7 @@ for (const node of others) {
 
 // Every loop the for-of rule doesn't follow keeps the census's refusal of overload 1's test, word for
 // word: one row per edge of overloadCallbackOnlyIterated's allowlist and per lie. Mutants, each in
-// overload_callback_use.go (scratchpad s2-mutants): any loop source accepted reds "a copy" and "another
+// lowering_overload_callback_use.go (scratchpad s2-mutants): any loop source accepted reds "a copy" and "another
 // array"; overloadCallbackOnlyIterated dropped reds every row from "an index write in the loop" to "a
 // length read"; the const check dropped reds "a let reassigned"; and the binding's flow check dropped reds
 // "a narrowing". Since #4czdn4q the body lowers before the call, and in "for await" another rule stops there

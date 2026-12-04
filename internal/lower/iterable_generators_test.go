@@ -487,7 +487,7 @@ func TestNullishIterableParameterOptionalChainStops(test *testing.T) {
 }
 
 // A nullable parameter's for-of, inside its undefined test, reads it through ir.Defined, the
-// narrowing's check (narrowed.go's defined). The dispatch keeps that check in the holder's
+// narrowing's check (lowering_narrowed.go's defined). The dispatch keeps that check in the holder's
 // declaration, so an undefined the proof missed panics in Defined's words before any arm, never
 // stepped (Lower's condition on #qk8rztp S2c-3). Mutant: dispatchView declaring the bare read, and
 // this goes red.
