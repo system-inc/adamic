@@ -426,6 +426,7 @@ export const allowedUppercaseTokens: readonly string[] = [
     'XPF',
     'YER',
     'ZAR',
+    'CGO',
     'CIDR',
     'EDU',
     'ETF',
@@ -436,6 +437,7 @@ export const allowedUppercaseTokens: readonly string[] = [
     'OLED',
     'RGA',
     'RMA',
+    'WASI',
     'YATA',
     'ZAP',
 ];
