@@ -24,8 +24,7 @@ try {
     const digest = (text) => crypto.createHash('sha256').update(text).digest('hex');
     // The adapter spells pin.after as a string literal in whichever quotes its formatter chose, so the mutant finds it
     // in either spelling and refuses unless exactly one literal and one digest are there, never planting nothing.
-    const singleQuoted = (text) =>
-        "'" + text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'";
+    const singleQuoted = (text) => "'" + text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'";
     const replaceOnce = (text, spellings) => {
         const found = spellings.filter(([from]) => text.split(from).length === 2);
         assert.equal(

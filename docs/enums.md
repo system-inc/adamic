@@ -208,20 +208,20 @@ mutants above.
 New lowering and oracle files contain the implementation, negative probes,
 fixtures and permanent semantic/cleanup mutants. The existing-file edits are:
 
-| File                                  | Reason                                                       |
-| ------------------------------------- | ------------------------------------------------------------ |
-| `internal/load/load.go`               | Admit enum syntax by disabling the checker option.           |
-| `internal/load/load_test.go`          | Remove the superseded enum syntax rejection expectation.     |
-| `tsconfig.json`                       | Match the compiler's language option.                        |
-| `oracle/node.mjs`                     | Let independent Node transform enum syntax.                  |
-| `internal/lower/refusals.go`          | Replace blanket enum rejection with precise checks.          |
-| `internal/lower/lower.go`             | Declare runtime bindings and invoke enum lowering/preflight. |
-| `internal/lower/expression.go`        | Route enum reads to their lowering.                          |
-| `internal/lower/object.go`            | Accept enum switch labels and check exhaustiveness.          |
-| `internal/lower/invariance.go`        | Preserve closed enum domains through views and writes.       |
+| File                                           | Reason                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------ |
+| `internal/load/load.go`                        | Admit enum syntax by disabling the checker option.           |
+| `internal/load/load_test.go`                   | Remove the superseded enum syntax rejection expectation.     |
+| `tsconfig.json`                                | Match the compiler's language option.                        |
+| `oracle/node.mjs`                              | Let independent Node transform enum syntax.                  |
+| `internal/lower/refusals.go`                   | Replace blanket enum rejection with precise checks.          |
+| `internal/lower/lower.go`                      | Declare runtime bindings and invoke enum lowering/preflight. |
+| `internal/lower/expression.go`                 | Route enum reads to their lowering.                          |
+| `internal/lower/object.go`                     | Accept enum switch labels and check exhaustiveness.          |
+| `internal/lower/invariance.go`                 | Preserve closed enum domains through views and writes.       |
 | `internal/lower/lowering_class_inheritance.go` | Preserve enum domains in invariant generic class arguments.  |
 | `internal/lower/lowering_library_object.go`    | Check reflection shapes and Object.assign writes.            |
-| `internal/oracle/counts.md`           | Record the three new fixtures.                               |
+| `internal/oracle/counts.md`                    | Record the three new fixtures.                               |
 
 No native emitter, runtime or analysis visitor changes are needed: enums use
 existing typed objects, primitive values and calls.
