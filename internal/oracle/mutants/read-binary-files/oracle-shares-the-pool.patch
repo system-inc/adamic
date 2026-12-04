@@ -1,0 +1,13 @@
+diff --git a/oracle/adamic.mjs b/oracle/adamic.mjs
+index 18c9b6544e..f76f0aaa60 100644
+--- a/oracle/adamic.mjs
++++ b/oracle/adamic.mjs
+@@ -96,7 +96,7 @@ export function readTextFile(path) {
+ export function readBinaryFile(path) {
+ 	try {
+ 		const buffer = readFileSync(path);
+-		return { kind: 'Ok', bytes: new Uint8Array(buffer) };
++		return { kind: 'Ok', bytes: new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength) };
+ 	} catch (error) {
+ 		return { kind: 'Error', message: `cannot read ${path}: ${failure(error.code, false)}` };
+ 	}

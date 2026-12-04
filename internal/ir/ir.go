@@ -1282,6 +1282,11 @@ type (
 	// { kind: 'Error', message }, a message in Adamic's own words.
 	ReadTextFile struct{ Path Expression }
 
+	// ReadBinaryFile is readBinaryFile(Path) from 'adamic': the file's bytes untouched, a Uint8Array, in
+	// { kind: 'Ok', bytes }, or what went wrong in { kind: 'Error', message }, a message in Adamic's own
+	// words, the same as ReadTextFile's.
+	ReadBinaryFile struct{ Path Expression }
+
 	// ProgramArguments is programArguments() from 'adamic': a new array of the arguments after the
 	// program, as process.argv.slice(2) is.
 	ProgramArguments struct{}
@@ -1461,6 +1466,7 @@ func (c StringCall) Type() Type {
 	return String
 }
 func (ReadTextFile) Type() Type     { return Object }
+func (ReadBinaryFile) Type() Type   { return Object }
 func (ProgramArguments) Type() Type { return Array }
 func (Utf8Length) Type() Type       { return Number }
 func (Utf8At) Type() Type           { return Number }

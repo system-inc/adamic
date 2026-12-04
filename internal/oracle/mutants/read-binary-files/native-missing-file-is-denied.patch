@@ -1,0 +1,13 @@
+diff --git a/internal/native_runtime/c/input.c b/internal/native_runtime/c/input.c
+index 6a49992120..d7915d8686 100644
+--- a/internal/native_runtime/c/input.c
++++ b/internal/native_runtime/c/input.c
+@@ -392,7 +392,7 @@ adamic_object *adamic_read_binary_file(const adamic_string *path) {
+ 	size_t length;
+ 	int error;
+ 	if (!read_path(path, &bytes, &length, &error)) {
+-		return failure(path, error, false);
++		return failure(path, error == ENOENT ? EACCES : error, false);
+ 	}
+ 	// A length the allocator can't take is the same failure as one Node refuses, never a panic.
+ 	adamic_typed_array *array = length > BINARY_FILE_MAX ? NULL : adamic_typed_array_try_make(adamic_typed_array_uint8, length);

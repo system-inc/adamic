@@ -697,6 +697,7 @@ var irSpecFields = map[string]irFieldPolicy{
 	"Read.Checked":                       {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"Read.Readiness":                     {"string", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"Read.Unset":                         {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
+	"ReadBinaryFile.Path":                {"Expression", deepIR, "owned container, pointer, or dynamic graph; recursively copy mutable descendants"},
 	"ReadDirectory.Path":                 {"Expression", deepIR, "owned container, pointer, or dynamic graph; recursively copy mutable descendants"},
 	"ReadTextFile.Path":                  {"Expression", deepIR, "owned container, pointer, or dynamic graph; recursively copy mutable descendants"},
 	"RecordCall.ElementNullish":          {"Type", copiedIR, "scalar nullish representation tag; assignment preserves the complete value contract"},

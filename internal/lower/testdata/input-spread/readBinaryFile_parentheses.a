@@ -1,0 +1,3 @@
+import { readBinaryFile } from 'adamic';
+const args: [string] = ['in.txt'];
+(readBinaryFile)(...args);

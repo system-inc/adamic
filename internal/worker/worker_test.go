@@ -257,7 +257,7 @@ for (const text of texts) {
   assert.throws(() => runtime.utf8At(text, index), error => error instanceof runtime.AdamicPanic && error.message === ` + "`RangeError: utf8At index ${index} is not a byte of a text of ${bytes.length} bytes`" + `);
  }
 }
-for (const name of ['readTextFile', 'writeTextFile', 'readDirectory', 'fileStatus', 'programArguments']) {
+for (const name of ['readTextFile', 'readBinaryFile', 'writeTextFile', 'readDirectory', 'fileStatus', 'programArguments']) {
  assert.throws(() => runtime[name](), error => error instanceof runtime.AdamicPanic && error.message === name + ': not available on Workers');
 }
 globalThis.Buffer = undefined;
