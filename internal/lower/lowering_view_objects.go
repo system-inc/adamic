@@ -39,7 +39,7 @@ func (lowering *lowering) structuralViewCast(
 	if len(lowering.checker.GetIndexInfosOfType(target)) != 0 {
 		return nil, lowering.notYet(node, "a dictionary checked view")
 	}
-	if err := lowering.widened(target, source, map[[2]*checker.Type]bool{}); err != nil {
+	if widenedError := lowering.widened(target, source, map[[2]*checker.Type]bool{}); widenedError != nil {
 		return nil, lowering.notYet(node, "a writable-slot checked view requiring source contract certification")
 	}
 	return lowering.view(node, value, source, target)

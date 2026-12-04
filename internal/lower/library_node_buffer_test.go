@@ -592,7 +592,7 @@ func TestNodeBufferUnionToStringLowers(test *testing.T) {
 // Buffer.allocUnsafe(size) of a number is buffer_alloc_unsafe, which makesa Buffer, a Uint8Array as
 // Buffer.from's are, and can throw: Node's RangeError for a size out of range or one it can't allocate,
 // so the function holding it is one a throw can leave.
-func TestNodeBufferAllocUnsafeLowers(test *testing.T) {
+func TestNodeBufferUnsafeAllocationLowers(test *testing.T) {
 	test.Parallel()
 	program, lowerSourceError := lowerSource(
 		test,

@@ -24,18 +24,18 @@ import (
 // A different entry is answered afresh and replaces the held one.
 func (lowering *lowering) moduleOrder(entry *ast.SourceFile) ([]*ast.SourceFile, error) {
 	if held := lowering.moduleOrdered; held != nil && held.entry == entry {
-		return slices.Clone(held.order), held.err
+		return slices.Clone(held.order), held.orderError
 	}
 	order, orderModulesError := lowering.orderModules(entry)
-	lowering.moduleOrdered = &moduleOrdering{entry: entry, order: order, err: orderModulesError}
+	lowering.moduleOrdered = &moduleOrdering{entry: entry, order: order, orderError: orderModulesError}
 	return slices.Clone(order), orderModulesError
 }
 
 // moduleOrdering is moduleOrder's answer for one entry: the order, or the error that refused it.
 type moduleOrdering struct {
-	entry *ast.SourceFile
-	order []*ast.SourceFile
-	err   error
+	entry      *ast.SourceFile
+	order      []*ast.SourceFile
+	orderError error
 }
 
 // orderModules computes moduleOrder's answer and makes its side effects; moduleOrder holds it.
@@ -116,7 +116,7 @@ func (lowering *lowering) declareModule(statements []*ast.Node) error {
 				continue // the host's names are the host's (lowering_host_bindings.go)
 			}
 			list := statement.AsVariableStatement().DeclarationList
-			if list.Flags&ast.NodeFlagsBlockScoped == 0 && !assertionVarList(list) && !namespaceVariable(list) {
+			if list.Flags&ast.NodeFlagsBlockScoped == 0 && !assertionVarDeclarations(list) && !namespaceVariable(list) {
 				continue // statements() refuses var where it stands
 			}
 			for _, declaration := range list.AsVariableDeclarationList().Declarations.Nodes {

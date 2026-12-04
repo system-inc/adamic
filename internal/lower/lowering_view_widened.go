@@ -346,7 +346,7 @@ func (lowering *lowering) checkViewWidenedReads() error {
 			return stop
 		}
 	}
-	return gathered.err()
+	return gathered.stopError()
 }
 
 // widenedThrough names the type a widened read is made through, for its message.

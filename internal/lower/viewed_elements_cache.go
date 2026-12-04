@@ -68,7 +68,11 @@ func viewedElementsOrdering(held *moduleOrdering) *moduleOrdering {
 	if held == nil {
 		return nil
 	}
-	return &moduleOrdering{entry: held.entry, order: slices.Clone(held.order), err: viewedElementsStop(held.err)}
+	return &moduleOrdering{
+		entry:      held.entry,
+		order:      slices.Clone(held.order),
+		orderError: viewedElementsStop(held.orderError),
+	}
 }
 
 // viewedElementsStop is a copy of a stop, so no two lowerings hold one error a caller may add to. The walk's
@@ -95,15 +99,15 @@ func viewedElementsDifferences(answer viewedElementsAnswer, walked *lowering, st
 			strconv.FormatBool(fresh != nil))
 	case cached != nil && (cached.entry != fresh.entry ||
 		!slices.Equal(cached.order, fresh.order) ||
-		viewedElementsErrorText(cached.err) != viewedElementsErrorText(fresh.err)):
+		viewedElementsErrorText(cached.orderError) != viewedElementsErrorText(fresh.orderError)):
 		differences = append(differences, "moduleOrdered: cached "+
 			strconv.Itoa(len(cached.order))+
 			" modules, error "+
-			strconv.Quote(viewedElementsErrorText(cached.err))+
+			strconv.Quote(viewedElementsErrorText(cached.orderError))+
 			", fresh "+
 			strconv.Itoa(len(fresh.order))+
 			" modules, error "+
-			strconv.Quote(viewedElementsErrorText(fresh.err)))
+			strconv.Quote(viewedElementsErrorText(fresh.orderError)))
 	}
 	if answer.moduleOrders != walked.moduleOrders {
 		differences = append(

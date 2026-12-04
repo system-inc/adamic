@@ -66,7 +66,7 @@ func (lowering *lowering) checkRangeUnionReads() error {
 	if len(gathered.stops) != 0 {
 		gathered.rerun = true
 	}
-	return gathered.err()
+	return gathered.stopError()
 }
 
 // noteRangeField adds a field name a range type's value is read from.

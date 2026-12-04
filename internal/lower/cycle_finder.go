@@ -172,7 +172,7 @@ func (finder *cycleFinder) findings() error {
 	if finder.gathered == nil {
 		return nil
 	}
-	return finder.gathered.err()
+	return finder.gathered.stopError()
 }
 
 // made notes the type of a value just made: an object type as a shape, and what anything else is

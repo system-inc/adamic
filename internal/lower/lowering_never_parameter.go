@@ -188,7 +188,7 @@ func (lowering *lowering) neverFrameParameterUses(
 }
 
 // Under ruling 1 a write would give the slot a value no caller handed it.
-// var redeclaration is refused at locals.go:14, as TestKindUnionWriteVarRedeclarationIsRefused
+// var redeclaration is refused at locals.go:14, as TestKindUnionWriteVarDeclarationOfAParameterIsRefused
 // pins in cast_kind_union_writes_test.go:762. Arguments that could alias the slot
 // stop at arguments_length.go:69 (arguments other than a read of arguments.length).
 func (lowering *lowering) neverParameterWritten(declaration, parameter *ast.Node) bool {

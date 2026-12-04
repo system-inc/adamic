@@ -9,5 +9,5 @@ diff --git a/internal/lower/lowering_range_unions.go b/internal/lower/lowering_r
 -	if len(gathered.stops) != 0 {
 -		gathered.rerun = true
  	}
- 	return gathered.err()
+ 	return gathered.stopError()
  }

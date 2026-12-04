@@ -511,7 +511,7 @@ func (lowering *lowering) kindUnionFixedBinding(symbol *ast.Symbol) bool {
 			}
 			// `var p = v` redeclaring the parameter p assigns it too, and its name is no assignment target, so it
 			// is counted by its symbol (Compiler's read of #t2p4wyv). Adamic refuses var before this could matter
-			// (TestKindUnionWriteVarRedeclarationIsRefused); the count keeps the test true on its own.
+			// (TestKindUnionWriteVarDeclarationOfAParameterIsRefused); the count keeps the test true on its own.
 			if node.Kind == ast.KindVariableDeclaration &&
 				ast.IsIdentifier(node.Name()) &&
 				node.Initializer() != nil &&

@@ -437,7 +437,9 @@ func assertionInitializer(node *ast.Node) bool {
 	return node != nil && ast.SkipParentheses(node).Kind == ast.KindNonNullExpression
 }
 
-func assertionVarList(list *ast.Node) bool {
+// assertionVarDeclarations says each of list's declarations names one identifier and initializes it with a non-null
+// assertion: a var list of these is lowered where any other var list is refused.
+func assertionVarDeclarations(list *ast.Node) bool {
 	for _, declaration := range list.AsVariableDeclarationList().Declarations.Nodes {
 		if !ast.IsIdentifier(declaration.Name()) ||
 			!assertionInitializer(declaration.AsVariableDeclaration().Initializer) {

@@ -1132,7 +1132,7 @@ if (n.kind !== "c") {
 // Compiler's read of #t2p4wyv: a var redeclaring a parameter would assign it without naming it as a target, so
 // kindUnionFixedBinding counts that declaration by its symbol. The shape never reaches the write's judgment,
 // though: Adamic refuses var outright, which this pins, so the count is a guard the program can't exercise.
-func TestKindUnionWriteVarRedeclarationIsRefused(test *testing.T) {
+func TestKindUnionWriteVarDeclarationOfAParameterIsRefused(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceAsError := lowerSourceAs(test, kindUnionOwnModel+kindUnionOwnMake+`function bump(p: A | B | C): void {
   var p = make(1) as A | B | C;

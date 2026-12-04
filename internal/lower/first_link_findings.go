@@ -27,8 +27,8 @@ func (findings *firstLinkFindings) add(stop error) {
 	findings.stops = append(findings.stops, stop)
 }
 
-// err is the findings as the pass's stop, or nil when the run met none.
-func (findings *firstLinkFindings) err() error {
+// stopError is the findings as the pass's stop, or nil when the run met none.
+func (findings *firstLinkFindings) stopError() error {
 	if len(findings.stops) == 0 {
 		return nil
 	}
