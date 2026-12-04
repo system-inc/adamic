@@ -9,6 +9,7 @@ cohere's `static_single_assignment` module in Adamic: the graph orderings (rever
 | `phi.go`                      | `phi.ts`: a phi's operands, sorted by predecessor                                                   |
 | `construct.go`                | `construct.ts`: `construct`                                                                         |
 | `eliminate.go`                | `eliminate.ts`: `eliminateRedundantPhis`                                                            |
+| `phi_components.go`           | `phi_components.ts`: `PhiComponents`, Algorithm 5's strongly connected components of phis           |
 | `verify.go`                   | `verify.ts`: `verifySingleAssignment`, `collectSingleAssignmentStats`, `computeDominance`           |
 
 An IR uses it the way cohere's high-level IR uses the Go: implement `GraphInterface` once, then finalize (`reversePostorder`, `markPredecessors`, `markEvaluationOrder`, in that order) and `construct`, recursing into nested functions itself. Import each file directly; there is no index. The one seam that differs from Go's is how a pass renames a place: a visitor returns the place, and the adapter writes it back, since 0.1 has no pointers. The types carry the house suffixes, each comment naming the Go type it mirrors. Each file's header says where it differs from the Go and why, and GAPS.md what stage 0 couldn't lower.
@@ -19,7 +20,7 @@ An IR uses it the way cohere's high-level IR uses the Go: implement `GraphInterf
 go test -v -count=1 -timeout 30m ./stage1/cohere/static_single_assignment > "$TMPDIR/ssa.log" 2>&1; echo "exit=$?"
 ```
 
-It needs the cohere submodule at a commit that holds the module (7945d10 or later) and `go`, `node` and clang on the path, as the rest of the gate does. The test runs `testdata/cohere_side_test.go` inside cohere's module by overlay (with `GOWORK=off`, since the module is one of its own), which writes the cases and Go's answers. Then it runs the port on the same cases natively under ASan and UBSan, on Node and through the JavaScript backend, compares all three with Go byte for byte, checks the native port for leaks, and runs twelve mutants, each of which must be caught. `gaps_test.go` holds GAPS.md's programs where GAPS.md says they stand.
+It needs the cohere submodule at a commit that holds the module (7945d10 or later) and `go`, `node` and clang on the path, as the rest of the gate does. The test runs `testdata/cohere_side_test.go` inside cohere's module by overlay (with `GOWORK=off`, since the module is one of its own), which writes the cases and Go's answers. Then it runs the port on the same cases natively under ASan and UBSan, on Node and through the JavaScript backend, compares all three with Go byte for byte, checks the native port for leaks, and runs thirteen mutants, each of which must be caught. `gaps_test.go` holds GAPS.md's programs where GAPS.md says they stand.
 
 | Variable                                    | What it does                                                              |
 | ------------------------------------------- | ------------------------------------------------------------------------- |

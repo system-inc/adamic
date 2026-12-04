@@ -41,6 +41,7 @@ var portFiles = []string{
 	"phi.ts",
 	"construct.ts",
 	"eliminate.ts",
+	"phi_components.ts",
 	"verify.ts",
 	"oracle_instruction.ts",
 	"oracle_block.ts",
@@ -128,6 +129,14 @@ var mutants = []mutant{
 		file: "eliminate.ts",
 		from: "if(operand === result) {",
 		to:   "if(operand === result && false) {",
+	},
+	// eliminateRedundantPhis: the strongly connected step dropped, so a cycle of phis that holds one value
+	// from outside, as irreducible flow makes, stays.
+	{
+		name: "a redundant cycle of phis kept",
+		file: "eliminate.ts",
+		from: "if(count < 2) {",
+		to:   "if(count >= 0) {",
 	},
 	// withPhiOperand: an operand appended rather than kept in predecessor order.
 	{

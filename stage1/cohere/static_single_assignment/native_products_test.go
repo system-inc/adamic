@@ -18,9 +18,9 @@ import (
 )
 
 // Every sanitized build TestEachGapStandsWhereGapsMdSaysItDoes and TestThePortMakesWhatGoCohereMakes run is a keyed
-// product built ahead by a TestProduct_ of its own, so neither test compiles C (#tze35sy, Loom's build law): thirteen
-// clang builds, the port and the port with each of its twelve mutants, were made inside the tests, and a gap that
-// closes would have been a fourteenth.
+// product built ahead by a TestProduct_ of its own, so neither test compiles C (#tze35sy, Loom's build law): fourteen
+// clang builds, the port and the port with each of its thirteen mutants, were made inside the tests, and a gap that
+// closes would have been a fifteenth.
 
 func TestProduct_StaticSingleAssignmentGapsSanitized(test *testing.T) {
 	test.Parallel()

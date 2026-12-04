@@ -15,8 +15,31 @@
  * Removal cascades: deleting one phi can make another redundant, since a phi's operand may be the
  * removed phi's result. So this iterates to a fixed point rather than making one pass. Upstream's
  * equivalent is `eliminate_redundant_phi.rs`, 177 lines.
+ *
+ * A cycle of phis the one-at-a-time rule can't see: irreducible control flow, a loop entered at two
+ * blocks as Go's `goto` can make, gives each entry block a phi whose operands are the value from before
+ * the loop and the other entry's phi. Each phi sees two distinct operands, so neither is trivial, yet
+ * together they only ever hold the one value from outside. Braun et al. (CC 2013, section 3.2) name
+ * this a redundant set: phis that reference only each other and one other value. Their Lemma 1 shows
+ * every redundant set holds a strongly connected component that is redundant on its own, so their
+ * Algorithm 5 looks there:
+ *
+ *  1. Take the graph of the phis, with an edge from each phi to each operand that is a phi.
+ *  2. Visit its strongly connected components with the components a phi uses before the phi's own, so
+ *     an operand from outside the current component has already been collapsed if it could be.
+ *  3. A component of one phi was the trivial rule's to judge, and is left. For a larger one, gather the
+ *     operands from outside it. One value means every phi in the component is that value. More than one
+ *     means each phi with an outside operand is a real merge, and the phis whose operands all lie
+ *     inside (the inner phis) may still hold a redundant component of their own, so the step recurses
+ *     on them. None means nothing reaches the component, and it is left.
+ *
+ * The trivial rule then runs again, since a collapsed component can leave a phi trivial, and the two
+ * alternate until neither removes anything. JavaScript and TypeScript have no `goto`, so their flow is
+ * reducible and this step should find nothing there; it is here for Go and for Adamic. phi_components.ts
+ * holds its working state.
  */
 
+import { PhiComponents } from './phi_components.ts';
 import type { GraphInterface, IdentifierIdType, PhiInterface, PlaceVisitorType } from './static_single_assignment.ts';
 
 /*
@@ -89,50 +112,115 @@ function applyRewrites<F, B, P>(
 // eliminateRedundantPhis removes phis that are not merges, rewriting every reference to a removed phi's
 // result to the value it collapsed to.
 //
-// Runs to a fixed point over one function; an IR recurses into nested functions itself.
+// Runs to a fixed point over one function; an IR recurses into nested functions itself. The trivial rule
+// runs to its own fixed point first, then the strongly connected step, and the two alternate until
+// neither removes a phi. The phis kept stay in their blocks in the order they were in.
 export function eliminateRedundantPhis<F, B, P>(graph: GraphInterface<F, B, P>, fn: F): void {
     for(;;) {
-        // rewrites maps a removed phi's result to what it collapsed to.
-        const rewrites = new Map<IdentifierIdType, IdentifierIdType>();
-
-        for(const block of graph.blocks(fn)) {
-            const kept: PhiInterface<P>[] = [];
-            for(const phi of graph.phis(block)) {
-                const collapsed = redundantPhiValue(graph, phi);
-                if(collapsed !== undefined) {
-                    rewrites.set(graph.identifierOf(phi.place), collapsed);
-                    continue;
-                }
-                kept.push(phi);
-            }
-            graph.setPhis(block, kept);
+        while(eliminateTrivialPhis(graph, fn)) {
+            // Each pass can leave another phi trivial, so it runs until one removes nothing.
         }
-
-        if(rewrites.size === 0) {
+        if(!eliminateRedundantComponents(graph, fn)) {
             return;
         }
-
-        // A removed phi may collapse to another removed phi's result, so chase each chain to its end
-        // before rewriting. The chain is acyclic because a phi only collapses to a value that is not
-        // itself.
-        const resolve = function(start: IdentifierIdType): IdentifierIdType {
-            let id = start;
-            let seen = 0;
-            for(;;) {
-                const next = rewrites.get(id);
-                if(next === undefined) {
-                    return id;
-                }
-                id = next;
-                seen++;
-                if(seen > rewrites.size) {
-                    // Defensive: a cycle cannot arise from the redundancy test above, but a caller that
-                    // hand-built phis could create one, and looping forever is the worst possible response.
-                    return id;
-                }
-            }
-        };
-
-        applyRewrites(graph, fn, resolve);
     }
+}
+
+// eliminateTrivialPhis removes every phi the trivial rule finds redundant in one pass over the function,
+// rewrites the references to them, and reports whether it removed any.
+function eliminateTrivialPhis<F, B, P>(graph: GraphInterface<F, B, P>, fn: F): boolean {
+    // rewrites maps a removed phi's result to what it collapsed to.
+    const rewrites = new Map<IdentifierIdType, IdentifierIdType>();
+
+    for(const block of graph.blocks(fn)) {
+        const kept: PhiInterface<P>[] = [];
+        for(const phi of graph.phis(block)) {
+            const collapsed = redundantPhiValue(graph, phi);
+            if(collapsed !== undefined) {
+                rewrites.set(graph.identifierOf(phi.place), collapsed);
+                continue;
+            }
+            kept.push(phi);
+        }
+        graph.setPhis(block, kept);
+    }
+
+    if(rewrites.size === 0) {
+        return false;
+    }
+    applyRewrites(graph, fn, rewriteChain(rewrites));
+    return true;
+}
+
+// rewriteChain resolves an identifier through rewrites to the end of its chain.
+//
+// A removed phi may collapse to another removed phi's result, so each chain is chased to its end before
+// rewriting. The chain is acyclic because a phi only collapses to a value that is not itself, and a
+// component only to a value outside it.
+function rewriteChain(rewrites: Map<IdentifierIdType, IdentifierIdType>): (id: IdentifierIdType) => IdentifierIdType {
+    return function(start: IdentifierIdType): IdentifierIdType {
+        let id = start;
+        let seen = 0;
+        for(;;) {
+            const next = rewrites.get(id);
+            if(next === undefined) {
+                return id;
+            }
+            id = next;
+            seen++;
+            if(seen > rewrites.size) {
+                // Defensive: a cycle cannot arise from the redundancy tests, but a caller that hand-built
+                // phis could create one, and looping forever is the worst possible response.
+                return id;
+            }
+        }
+    };
+}
+
+// eliminateRedundantComponents is Braun et al.'s Algorithm 5 over the function's phis, once: it removes
+// every strongly connected component of phis that holds only one value from outside it, rewrites the
+// references to them, and reports whether it removed any. The file comment says why.
+function eliminateRedundantComponents<F, B, P>(graph: GraphInterface<F, B, P>, fn: F): boolean {
+    // A component this step can collapse has two phis at least, each reaching the other. Most functions
+    // have fewer, and this runs for every one, so they are counted before anything is gathered.
+    let count = 0;
+    for(const block of graph.blocks(fn)) {
+        count += graph.phis(block).length;
+    }
+    if(count < 2) {
+        return false;
+    }
+    const phis: PhiInterface<P>[] = [];
+    for(const block of graph.blocks(fn)) {
+        for(const phi of graph.phis(block)) {
+            phis.push(phi);
+        }
+    }
+    const rewrites = new Map<IdentifierIdType, IdentifierIdType>();
+    const resolve = rewriteChain(rewrites);
+    const components = new PhiComponents(graph, phis, rewrites, resolve);
+    if(!components.anyPhiOperand()) {
+        return false;
+    }
+
+    const every: number[] = [];
+    for(let index = 0; index < count; index++) {
+        every.push(index);
+    }
+    components.removeRedundant(every);
+    if(rewrites.size === 0) {
+        return false;
+    }
+
+    for(const block of graph.blocks(fn)) {
+        const kept: PhiInterface<P>[] = [];
+        for(const phi of graph.phis(block)) {
+            if(!rewrites.has(graph.identifierOf(phi.place))) {
+                kept.push(phi);
+            }
+        }
+        graph.setPhis(block, kept);
+    }
+    applyRewrites(graph, fn, resolve);
+    return true;
 }
