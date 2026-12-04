@@ -372,7 +372,10 @@ func askedCorpus(test *testing.T) corpus {
 	}
 	// Every Unicode identifier range's two ends, one before and one after, and one stride.
 	table, readError := os.ReadFile(
-		filepath.Join(repository, "cohere/libraries/typescript_go/tsc/internal/stringutil/identifier_parts_generated.go"),
+		filepath.Join(
+			repository,
+			"cohere/libraries/typescript_go/tsc/internal/stringutil/identifier_parts_generated.go",
+		),
 	)
 	if readError != nil {
 		test.Fatal(readError)

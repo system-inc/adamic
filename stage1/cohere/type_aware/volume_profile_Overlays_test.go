@@ -99,8 +99,16 @@ func volumeProfileOverlayBinary(test *testing.T, change volumeProfileOverlayChan
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	binary = build_cache.GoTestMutated(test, "", "checker-"+change.name+".test", "./bridge/typescript_go/checker", nil,
-		[]build_cache.Mutation{{File: "bridge/typescript_go/checker/program.go", Before: change.from, After: change.to}})
+	binary = build_cache.GoTestMutated(
+		test,
+		"",
+		"checker-"+change.name+".test",
+		"./bridge/typescript_go/checker",
+		nil,
+		[]build_cache.Mutation{
+			{File: "bridge/typescript_go/checker/program.go", Before: change.from, After: change.to},
+		},
+	)
 	return binary, filepath.Join(repository, "bridge/typescript_go/checker")
 }
 

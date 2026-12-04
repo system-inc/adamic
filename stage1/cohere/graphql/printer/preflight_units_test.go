@@ -27,7 +27,7 @@ const printerForkAnswers = "testdata/forkanswers"
 var printerUnescaper = strings.NewReplacer(`\\`, `\`, `\n`, "\n", `\r`, "\r", `\t`, "\t")
 
 // printerKnownDifferences are the Go oracle's rows for the inputs, as the cases file escapes them, where Go cohere
-// refuses and Prettier prints the empty text (GAPS.md's whitespace-only files).
+// refuses and Prettier prints the empty text (`GAPS.md`'s whitespace-only files).
 var printerKnownDifferences = map[string]string{
 	">":       "error\tSyntax Error: Unexpected <EOF>. (1:1)",
 	"> ":      "error\tSyntax Error: Unexpected <EOF>. (1:2)",
@@ -342,7 +342,9 @@ func printerUpstreamUnit(test *testing.T, unit int) {
 			})
 			test.Logf("mode %s, cases 0..%d", shard.mode, len(shard.cases)-1)
 			sides := []printerPreflightSide{
-				{"cohere's fork", func() ([]fork_answers.Answer, error) { return printerForkSide(test, number, shard) }},
+				{"cohere's fork", func() ([]fork_answers.Answer, error) {
+					return printerForkSide(test, number, shard)
+				}},
 			}
 			// npm Prettier is a second oracle beside the fork, where a box installs it.
 			if library := os.Getenv("ADAMIC_GRAPHQL_PRETTIER"); library != "" {

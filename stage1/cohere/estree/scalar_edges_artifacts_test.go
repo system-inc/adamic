@@ -36,6 +36,10 @@ func requireScalarEdgeBinary(test *testing.T, binary string) {
 	build_cache.RequireArtifacts(
 		test,
 		filepath.Dir(binary),
-		build_cache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"--manifest", manifest}},
+		build_cache.Artifact{
+			Name:       filepath.Base(binary),
+			Executable: true,
+			Arguments:  []string{"--manifest", manifest},
+		},
 	)
 }

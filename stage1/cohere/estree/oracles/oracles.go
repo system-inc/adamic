@@ -254,7 +254,8 @@ func estreeGoOracleBuild(test *testing.T, dir string) string {
 	)...)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if runError := child_guard.Run(command, child_guard.Options{Unbounded: true}); runError != nil || stderr.Len() != 0 {
+	if runError := child_guard.Run(command, child_guard.Options{Unbounded: true}); runError != nil ||
+		stderr.Len() != 0 {
 		test.Fatalf("go build %s: %v\n%s", virtual, runError, &stderr)
 	}
 	return binary

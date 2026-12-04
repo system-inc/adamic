@@ -46,7 +46,11 @@ func TestProduct_ScalarEdgesGoOracle(test *testing.T) {
 	build_cache.RequireArtifacts(
 		test,
 		filepath.Dir(binary),
-		build_cache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"--manifest", manifest}},
+		build_cache.Artifact{
+			Name:       filepath.Base(binary),
+			Executable: true,
+			Arguments:  []string{"--manifest", manifest},
+		},
 	)
 }
 

@@ -152,7 +152,7 @@ func printerLibraryAnswers(output string, count int) ([]string, error) {
 }
 
 // printerLibraryGaps is testdata/printer_library_gaps.json: every case where a Prettier and Go answer differently, by
-// mode and variant, each with both answers and the class of difference GAPS.md explains.
+// mode and variant, each with both answers and the class of difference `GAPS.md` explains.
 func printerLibraryGaps(test *testing.T) []printerGap {
 	test.Helper()
 	data, readError := os.ReadFile("testdata/printer_library_gaps.json")
@@ -245,8 +245,8 @@ func comparePrinterPrettier(test *testing.T, inputs []string, expected string, a
 		}
 	}
 	test.Logf(
-		"Prettier %s %s: %d byte-identical formats, %d shared refusals, %d exact recorded discrepancy occurrences: %v; "+
-			"%d cases left out",
+		"Prettier %s %s: %d byte-identical formats, %d shared refusals, "+
+			"%d exact recorded discrepancy occurrences: %v; %d cases left out",
 		variant,
 		mode,
 		agrees,

@@ -61,7 +61,12 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 			"subjectType := checker.CheckerGetContextualType(typeChecker, node, checker.ContextFlagsNone)",
 			"subjectType := typeChecker.GetTypeAtLocation(node)",
 		},
-		{"symbol-origin", "bridge/typescript_go/checker/program.go", "file = sourceFile.FileName()", "file = source.FileName()"},
+		{
+			"symbol-origin",
+			"bridge/typescript_go/checker/program.go",
+			"file = sourceFile.FileName()",
+			"file = source.FileName()",
+		},
 		{
 			"type-origin",
 			"bridge/typescript_go/checker/metadata.go",
@@ -92,7 +97,12 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 			"graph.add(checker.CheckerGetApparentType(typeChecker, subject))",
 			"graph.add(checker.NumberTypeOfChecker(typeChecker))",
 		},
-		{"base-shapes", "bridge/typescript_go/checker/program.go", "roots = append(roots, graph.add(base))", "_ = base"},
+		{
+			"base-shapes",
+			"bridge/typescript_go/checker/program.go",
+			"roots = append(roots, graph.add(base))",
+			"_ = base",
+		},
 	}
 }
 
