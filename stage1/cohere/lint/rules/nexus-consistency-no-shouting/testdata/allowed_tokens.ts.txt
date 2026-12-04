@@ -1,0 +1,3 @@
+// The LAN reaches the NYSE feed, and the OLED panel shows it.
+// This line still shouts NEVER.
+export const Value = 1;

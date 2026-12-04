@@ -1,4 +1,4 @@
-// Reads: cohere policy/Shouting.json, through internal/shouting/vocabulary.go.
+// Reads: cohere policy/Shouting.json, through internal/text_rules/shouting/vocabulary.go.
 export const allowedUppercaseTokens: readonly string[] = [
     'AAB',
     'AAC',
@@ -160,6 +160,7 @@ export const allowedUppercaseTokens: readonly string[] = [
     'JSX',
     'JWT',
     'KPI',
+    'LAN',
     'LIFO',
     'LLM',
     'LRE',
@@ -424,6 +425,18 @@ export const allowedUppercaseTokens: readonly string[] = [
     'XPF',
     'YER',
     'ZAR',
+    'CIDR',
+    'EDU',
+    'ETF',
+    'GFCI',
+    'IME',
+    'KVO',
+    'NYSE',
+    'OLED',
+    'RGA',
+    'RMA',
+    'YATA',
+    'ZAP',
 ];
 
 export const shoutedTwoLetterWords: readonly string[] = [
