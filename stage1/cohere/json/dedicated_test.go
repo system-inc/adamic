@@ -12,7 +12,7 @@ import (
 // inventory.json, the corpus's largest case (17.5 MB), shared _0760 with a 3 KB case and was json#20/28's long pole:
 // 17.7 s alone on Golem (Go 1.6 s, Node 1.3 s, release 1.9 s, the sanitized run 10.8 s, the JavaScript backend 1.6 s),
 // 29.4 s in the unit on Cloud, and 77.6 s in the unit with 8 busy loops halving its CPUs, under the 90 s deadline with
-// nothing to spare (#21kptp1). One case doesn't split, so it runs as class order's case does: alone in the unit, before
+// nothing to spare (#21kptp1). One case doesn't split, so it runs as class order's parts do: alone in the unit, before
 // go test resumes the parallel shards, with all five sides (jsonPortAgree, the same agreement a top shard checks).
 
 // Not parallel: runs alone in the unit, before the parallel shards resume, so the indivisible case has its CPUs.
@@ -29,12 +29,10 @@ func TestPortMatchesGoCohereInventory(test *testing.T) {
 // release 7.0 s, sanitized 20.1 s, the JavaScript backend 16.3 s), which turned another owner's change red; and in
 // four runs at load 45 to 51 (Oct 23) _0713 38.4 s for discriminant-writes.json, 3.3 MB, _1396 36.2 s for the
 // predicates `REPORT.json`, 14.2 MB, _1226 35.3 s for cases-reference.json, 10.2 MB, and _1246 27.8 s for
-// cache-local-roots.json, 27.1 MB; and cohere's three tailwind collapse fixtures, about 3.7 MB each, _0731 33.1 s for
-// descriptor_fixtures_public.json, _0195 25.5 s for descriptor_fixtures.json and _0565 24.2 s for
-// utility_fixtures.json. One case doesn't split, but its sides do: each case is owned by three parallel tests,
-// _000 its unsanitized part (the Go oracle, Node and release), _001 its sanitized part (the Go oracle and the sanitized
-// run) and _002 its JavaScript backend part (the Go oracle and the JavaScript backend), so its sides run on three CPUs
-// at once. sites.json's parts come to about 23, 28 and 24 s at load 63, where one test was 60.
+// cache-local-roots.json, 27.1 MB. One case doesn't split, but its sides do: each case is owned by three parallel
+// tests, _000 its unsanitized part (the Go oracle, Node and release), _001 its sanitized part (the Go oracle and the
+// sanitized run) and _002 its JavaScript backend part (the Go oracle and the JavaScript backend), so its sides run on
+// three CPUs at once. sites.json's parts come to about 23, 28 and 24 s at load 63, where one test was 60.
 const (
 	jsonPortDefaultContractsKey     = "stage3/interface-downcasts/default-contracts.json"
 	jsonPortVerdictSelectionKey     = "stage3/verdict/selection.json"
@@ -44,9 +42,6 @@ const (
 	jsonPortPredicatesReportKey     = "stage3/census/predicates/REPORT.json"
 	jsonPortParserCasesKey          = "stage3/drivers/parser/cases-reference.json"
 	jsonPortCacheLocalRootsKey      = "stage3/notyet-new-expression/evidence/cache-local-roots.json"
-	jsonPortTailwindDescriptorsKey  = "cohere/internal/lint/rules/tailwind/collapse/testdata/descriptor_fixtures.json"
-	jsonPortTailwindPublicKey       = "cohere/internal/lint/rules/tailwind/collapse/testdata/descriptor_fixtures_public.json"
-	jsonPortTailwindUtilitiesKey    = "cohere/internal/lint/rules/tailwind/collapse/testdata/utility_fixtures.json"
 )
 
 func TestPortMatchesGoCohereAnyReturnsInspection_000(test *testing.T) {
@@ -167,51 +162,6 @@ func TestPortMatchesGoCohereVerdictSelection_001(test *testing.T) {
 func TestPortMatchesGoCohereVerdictSelection_002(test *testing.T) {
 	test.Parallel()
 	jsonPortDedicatedAgree(test, jsonPortVerdictSelectionKey, jsonPortJavaScript)
-}
-
-func TestPortMatchesGoCohereTailwindDescriptors_000(test *testing.T) {
-	test.Parallel()
-	jsonPortDedicatedAgree(test, jsonPortTailwindDescriptorsKey, jsonPortUnsanitized)
-}
-
-func TestPortMatchesGoCohereTailwindDescriptors_001(test *testing.T) {
-	test.Parallel()
-	jsonPortDedicatedAgree(test, jsonPortTailwindDescriptorsKey, jsonPortSanitized)
-}
-
-func TestPortMatchesGoCohereTailwindDescriptors_002(test *testing.T) {
-	test.Parallel()
-	jsonPortDedicatedAgree(test, jsonPortTailwindDescriptorsKey, jsonPortJavaScript)
-}
-
-func TestPortMatchesGoCohereTailwindPublic_000(test *testing.T) {
-	test.Parallel()
-	jsonPortDedicatedAgree(test, jsonPortTailwindPublicKey, jsonPortUnsanitized)
-}
-
-func TestPortMatchesGoCohereTailwindPublic_001(test *testing.T) {
-	test.Parallel()
-	jsonPortDedicatedAgree(test, jsonPortTailwindPublicKey, jsonPortSanitized)
-}
-
-func TestPortMatchesGoCohereTailwindPublic_002(test *testing.T) {
-	test.Parallel()
-	jsonPortDedicatedAgree(test, jsonPortTailwindPublicKey, jsonPortJavaScript)
-}
-
-func TestPortMatchesGoCohereTailwindUtilities_000(test *testing.T) {
-	test.Parallel()
-	jsonPortDedicatedAgree(test, jsonPortTailwindUtilitiesKey, jsonPortUnsanitized)
-}
-
-func TestPortMatchesGoCohereTailwindUtilities_001(test *testing.T) {
-	test.Parallel()
-	jsonPortDedicatedAgree(test, jsonPortTailwindUtilitiesKey, jsonPortSanitized)
-}
-
-func TestPortMatchesGoCohereTailwindUtilities_002(test *testing.T) {
-	test.Parallel()
-	jsonPortDedicatedAgree(test, jsonPortTailwindUtilitiesKey, jsonPortJavaScript)
 }
 
 // jsonPortDedicatedAgree is a dedicated owner's agreement: the corpus's one case named key, out of the hash buckets,

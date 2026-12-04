@@ -20,21 +20,17 @@ import (
 	"github.com/system-inc/adamic/stage1/cohere/json/oracles"
 )
 
-// An explicit repository-relative key keeps ownership stable as the corpus grows.
-// _000 owns backend agreement and the Go oracle's live answer, _001 the sanitized run: ASan/UBSan with LeakSanitizer.
-const jsonPortClassOrderKey = "cohere/internal/lint/rules/tailwind/collapse/testdata/classorder_fixtures.json"
-
 // jsonPortInventoryKey is the corpus's largest case, 17.5 MB, about 17 s of one core's work across the five sides
 // (its sanitized run 10.8 s, Golem, Oct 14). Hashed into _0760 with a 3 KB case, it was json#20/28's long pole, and
 // under the unit's 8-way contention its own run reached 77.6 s of the 90 s (#21kptp1). One case doesn't split, so it
 // runs as class order's does: alone in the unit, before the parallel shards resume (dedicated_test.go).
 const jsonPortInventoryKey = "stage1/cohere/lint/inventory/inventory.json"
 
-// jsonPortDedicatedKeys are the cases taken out of the hash buckets, each owned by tests of its own: class order's, the
-// inventory's, and eleven heavy cases each split between three parallel tests (dedicated_test.go). Taking one out
+// jsonPortDedicatedKeys are the cases taken out of the hash buckets, each owned by tests of its own: class order's
+// parts (oracles.ClassOrderParts, explicit repository-relative keys, so ownership stays stable as the corpus grows),
+// the inventory's, and eight heavy cases each split between three parallel tests (dedicated_test.go). Taking one out
 // moves no other case: a bucket is chosen by the case's own key.
-var jsonPortDedicatedKeys = []string{
-	jsonPortClassOrderKey,
+var jsonPortDedicatedKeys = append(slices.Clone(oracles.ClassOrderParts),
 	jsonPortInventoryKey,
 	jsonPortDefaultContractsKey,
 	jsonPortVerdictSelectionKey,
@@ -44,10 +40,7 @@ var jsonPortDedicatedKeys = []string{
 	jsonPortPredicatesReportKey,
 	jsonPortParserCasesKey,
 	jsonPortCacheLocalRootsKey,
-	jsonPortTailwindDescriptorsKey,
-	jsonPortTailwindPublicKey,
-	jsonPortTailwindUtilitiesKey,
-}
+)
 
 func jsonPortDedicatedPartition(all []textCase) (ordinary []textCase, shards []nativeChunk, dedicated []textCase) {
 	for _, item := range all {
@@ -59,6 +52,16 @@ func jsonPortDedicatedPartition(all []textCase) (ordinary []textCase, shards []n
 	}
 	shards = jsonHashShards(ordinary, testPortMatchesGoCohereShards)
 	return
+}
+
+// jsonPortClassOrderCases are class order's parts in the order cohere reads them, each the dedicated case of its name;
+// a part the corpus lacks is missing from the list.
+func jsonPortClassOrderCases(dedicated []textCase) []textCase {
+	var items []textCase
+	for _, part := range oracles.ClassOrderParts {
+		items = append(items, jsonPortDedicatedCase(dedicated, part)...)
+	}
+	return items
 }
 
 // jsonPortDedicatedCase is the dedicated case named key as a list of one, or an empty list where the corpus lacks it.
@@ -112,11 +115,15 @@ func jsonPortDedicatedUnion(all, ordinary []textCase, shards []nativeChunk, dedi
 	return nil
 }
 
-// jsonClassOrderAnswerInputs keys the Go oracle's answer to the class-order case by the oracle binary's bytes and the
-// case's, so a different oracle or a changed fixture is a different product. The binary's digest is stricter than the
+// jsonClassOrderAnswerInputs keys the Go oracle's answer to the class-order parts by the oracle binary's bytes and each
+// part's, so a different oracle or a changed fixture is a different product. The binary's digest is stricter than the
 // oracle product's key: an oracle rebuilt to the same bytes keeps the answer, which is the same answer.
-func jsonClassOrderAnswerInputs(oracle []byte, item textCase) buildcache.Inputs {
-	return oracles.ClassOrderAnswerInputs(oracle, oracles.ComparisonCase(item))
+func jsonClassOrderAnswerInputs(oracle []byte, items []textCase) buildcache.Inputs {
+	cases := make([]oracles.ComparisonCase, len(items))
+	for index, item := range items {
+		cases[index] = oracles.ComparisonCase(item)
+	}
+	return oracles.ClassOrderAnswerInputs(oracle, cases)
 }
 
 // buildJSONClassOrderAnswer runs the Go oracle once over the class-order case, as _000 runs it live: the product holds
@@ -138,14 +145,14 @@ func TestJsonClassOrderAnswerKey(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	key := func(oracle string, item textCase) string {
-		declared, keyError := buildcache.Key(root, jsonClassOrderAnswerInputs([]byte(oracle), item))
+	key := func(oracle string, items ...textCase) string {
+		declared, keyError := buildcache.Key(root, jsonClassOrderAnswerInputs([]byte(oracle), items))
 		if keyError != nil {
 			test.Fatal(keyError)
 		}
 		return declared
 	}
-	item := textCase{Name: jsonPortClassOrderKey, Text: `[{"classes":"b a"}]`}
+	item := textCase{Name: oracles.ClassOrderParts[0], Text: `[{"classes":"b a"}]`}
 	base := key("oracle binary", item)
 	if again := key("oracle binary", item); again != base {
 		test.Fatalf("the same oracle and case keyed %s and %s", base[:12], again[:12])
@@ -158,6 +165,9 @@ func TestJsonClassOrderAnswerKey(test *testing.T) {
 	}
 	if moved := key("oracle binary", textCase{Name: "elsewhere.json", Text: item.Text}); moved == base {
 		test.Fatalf("a renamed case kept the key %s", base[:12])
+	}
+	if moved := key("oracle binary", item, textCase{Name: oracles.ClassOrderParts[1], Text: item.Text}); moved == base {
+		test.Fatalf("a second part kept the key %s", base[:12])
 	}
 }
 
@@ -196,9 +206,13 @@ func jsonPortClassOrderRun(test *testing.T, side jsonClassOrderSide) {
 	); jsonPortDedicatedUnionError != nil {
 		test.Fatal(jsonPortDedicatedUnionError)
 	}
-	items := jsonPortDedicatedCase(dedicated, jsonPortClassOrderKey)
-	if len(items) != 1 {
-		test.Fatalf("dedicated fixture count %d, want 1", len(items))
+	items := jsonPortClassOrderCases(dedicated)
+	if len(items) != len(oracles.ClassOrderParts) {
+		test.Fatalf(
+			"class-order parts in the corpus: %d, want each of the %d once",
+			len(items),
+			len(oracles.ClassOrderParts),
+		)
 	}
 	stored := jsonClassOrderAnswerProduct(test)
 	test.Logf(
@@ -261,49 +275,46 @@ func jsonPortClassOrderRun(test *testing.T, side jsonClassOrderSide) {
 	default:
 		test.Fatalf("class-order side %d is no side", side)
 	}
-	test.Logf("%s: own work %.3fs", jsonPortClassOrderKey, time.Since(start).Seconds())
+	test.Logf("class order's %d parts: own work %.3fs", len(items), time.Since(start).Seconds())
 }
 
-// The class-order fixture is one indivisible case, and its sanitizer passes are about 28 s of one core's work (_001
-// 28.8 s, _002 27.2 s alone on one core, Workshop Oct 11). Run in parallel beside the package's ASan shards, _002
-// passed its 90 s deadline on Home (landable-20, 20:41Z): contention, not work, and no split shortens one case. So the
-// three run as sequential tests, which go test finishes before it resumes any parallel one, and each has the unit to
-// itself.
+// Class order's tests run sequentially, which go test finishes before it resumes any parallel test, so each has the
+// unit to itself. The fixture's eight parts come to about 375 KB, where the one case they replace was 12 MB and its
+// sanitizer pass took most of a 90 s deadline under contention, so their sides need the unit far less than they did;
+// they stay sequential until their deadlines are measured again.
 //
-// Each sanitizer pass is then one run of the case and nothing else, against the stored Go answer (#f42kzjr). At an
-// 8-CPU share on Cloud (Oct 12), LeakSanitizer is 19.4 s and ASan/UBSan 22.4 s, but _001 was 27.5 s and _002 35 to
-// 37 s with the oracle and release run again around them; Home runs the same units about 2.1 times slower, where
-// _001 reached 61.5 s. Since then _002 is gone: _001's one detect_leaks=1 run is its ASan/UBSan run too (#fqvxk72).
+// Each sanitizer pass is one run of the parts and nothing else, against the stored Go answer (#f42kzjr): _001's one
+// detect_leaks=1 run is its ASan/UBSan run too (#fqvxk72).
 
-// Not parallel: runs alone in the unit, before the parallel shards resume, so the indivisible fixture has its CPUs.
+// Not parallel: runs before go test resumes the parallel shards.
 func TestPortMatchesGoCohereClassOrder_000(test *testing.T) {
 	jsonPortClassOrderRun(test, jsonClassOrderGo)
 }
 
-// Not parallel: runs alone in the unit, before the parallel shards resume, so the indivisible fixture has its CPUs.
+// Not parallel: runs before go test resumes the parallel shards.
 func TestPortMatchesGoCohereClassOrder_001(test *testing.T) {
 	jsonPortClassOrderRun(test, jsonClassOrderSanitized)
 }
 
-// Not parallel: runs alone in the unit, before the parallel shards resume, so the indivisible fixture has its CPUs.
+// Not parallel: runs before go test resumes the parallel shards.
 func TestPortMatchesGoCohereClassOrder_002(test *testing.T) {
 	jsonPortClassOrderRun(test, jsonClassOrderRelease)
 }
 
-// Not parallel: runs alone in the unit, before the parallel shards resume, so the indivisible fixture has its CPUs.
+// Not parallel: runs before go test resumes the parallel shards.
 func TestPortMatchesGoCohereClassOrder_003(test *testing.T) {
 	jsonPortClassOrderRun(test, jsonClassOrderNode)
 }
 
-// Not parallel: runs alone in the unit, before the parallel shards resume, so the indivisible fixture has its CPUs.
+// Not parallel: runs before go test resumes the parallel shards.
 func TestPortMatchesGoCohereClassOrder_004(test *testing.T) {
 	jsonPortClassOrderRun(test, jsonClassOrderJavaScript)
 }
 
-// Every dedicated case leaves the hash buckets and is owned exactly once: class order by _000 to _004, one side each,
-// inventory.json
-// by TestPortMatchesGoCohereInventory, and each heavy case by its three parts, _000 to _002, which are the whole's
-// sides between them (TestJsonPortPartsAreTheWhole). A planted disagreement in any is caught by exactly one owner.
+// Every dedicated case leaves the hash buckets and is owned exactly once: class order's parts by _000 to _004, one side
+// each over all eight parts, inventory.json by TestPortMatchesGoCohereInventory, and each heavy case by its three
+// parts, _000 to _002, which are the whole's sides between them (TestJsonPortPartsAreTheWhole). A planted
+// disagreement in any is caught by exactly one owner.
 func TestJsonDedicatedShardOwnership(test *testing.T) {
 	test.Parallel()
 	groups := [][]textCase{nil, {{Name: "small.json", Text: "{}"}}}
@@ -370,8 +381,12 @@ func TestJsonDedicatedShardOwnership(test *testing.T) {
 	for _, shard := range shards {
 		owners = append(owners, ordinary[shard.start:shard.end])
 	}
+	// Class order's parts have one owner between them, its five sides, which run the parts together in part order.
+	owners = append(owners, jsonPortClassOrderCases(dedicated))
 	for _, key := range jsonPortDedicatedKeys {
-		owners = append(owners, jsonPortDedicatedCase(dedicated, key))
+		if !slices.Contains(oracles.ClassOrderParts, key) {
+			owners = append(owners, jsonPortDedicatedCase(dedicated, key))
+		}
 	}
 	for _, key := range jsonPortDedicatedKeys {
 		caught := 0
@@ -392,7 +407,7 @@ func TestJsonDedicatedShardOwnership(test *testing.T) {
 			test.Fatalf("planted disagreement in %s caught by %d owners", key, caught)
 		}
 	}
-	classOrder := jsonPortDedicatedCase(dedicated, jsonPortClassOrderKey)
+	classOrder := jsonPortClassOrderCases(dedicated)
 	for child := 0; child < 2; child++ {
 		answers := make([]answer, len(classOrder))
 		_, want := protocol(classOrder, answers)
@@ -490,7 +505,8 @@ func TestJsonDedicatedShardOwnership(test *testing.T) {
 	keys := map[string]bool{}
 	for name, parts := range owned {
 		key, ok := constants[name]
-		if !ok || key == jsonPortClassOrderKey || !slices.Contains(jsonPortDedicatedKeys, key) || keys[key] {
+		if !ok || slices.Contains(oracles.ClassOrderParts, key) || !slices.Contains(jsonPortDedicatedKeys, key) ||
+			keys[key] {
 			test.Fatalf("%s owned by %v is not a dedicated case of its own", name, parts)
 		}
 		keys[key] = true
@@ -500,11 +516,11 @@ func TestJsonDedicatedShardOwnership(test *testing.T) {
 			test.Fatalf("%s is owned by parts %v, want the whole once or each of the three parts once", key, parts)
 		}
 	}
-	if len(keys) != len(jsonPortDedicatedKeys)-1 {
+	if len(keys) != len(jsonPortDedicatedKeys)-len(oracles.ClassOrderParts) {
 		test.Fatalf(
-			"%d of the %d dedicated cases besides class order have owners",
+			"%d of the %d dedicated cases besides class order's parts have owners",
 			len(keys),
-			len(jsonPortDedicatedKeys)-1,
+			len(jsonPortDedicatedKeys)-len(oracles.ClassOrderParts),
 		)
 	}
 	test.Log("dedicated union intact; a planted disagreement in each dedicated case caught by exactly one owner")

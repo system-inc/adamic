@@ -270,22 +270,38 @@ func writeJson(test *testing.T, path string, value map[string]map[string]string)
 	}
 }
 
+// classOrderDirectory is where cohere keeps its class-order fixture, as parts under 50 KB that cohere's recorded.Join
+// reads in part order. Each part is a JSON document of its own, so each is a case of the corpus.
+const classOrderDirectory = "cohere/internal/typescript_language/rules/tailwind/collapse/testdata/classorder_fixtures"
+
+// ClassOrderParts are the class-order fixture's parts in the order cohere reads them, part_1.json to part_8.json. A
+// re-cut that changes the count fails the class-order tests, which require every part once.
+var ClassOrderParts = classOrderParts(8)
+
+func classOrderParts(count int) []string {
+	parts := make([]string, count)
+	for index := range parts {
+		parts[index] = fmt.Sprintf("%s/part_%d.json", classOrderDirectory, index+1)
+	}
+	return parts
+}
+
 // ClassOrderAnswerInputs is shared with the parent json tests.
-func ClassOrderAnswerInputs(oracle []byte, item ComparisonCase) buildcache.Inputs {
+func ClassOrderAnswerInputs(oracle []byte, items []ComparisonCase) buildcache.Inputs {
+	flags := []string{fmt.Sprintf("Go oracle binary sha256 %x", sha256.Sum256(oracle))}
+	for _, item := range items {
+		flags = append(flags, fmt.Sprintf("case %s sha256 %x", item.Name, sha256.Sum256([]byte(item.Text))))
+	}
 	return buildcache.Inputs{
 		Name:  "json class-order Go answer oracle-owner-v1",
 		Files: []string{"stage1/cohere/json/class_order_grain30_test.go", "stage1/cohere/json/port_test.go"},
-		Flags: []string{
-			fmt.Sprintf("Go oracle binary sha256 %x", sha256.Sum256(oracle)),
-			fmt.Sprintf("case %s sha256 %x", item.Name, sha256.Sum256([]byte(item.Text))),
-			"--cases",
-		},
+		Flags: append(flags, "--cases"),
 	}
 }
 
-func buildJsonClassOrderAnswer(oracle string, item ComparisonCase) func(string) error {
+func buildJsonClassOrderAnswer(oracle string, items []ComparisonCase) func(string) error {
 	return func(directory string) error {
-		input, _ := Protocol([]ComparisonCase{item}, make([]ComparisonAnswer, 1))
+		input, _ := Protocol(items, make([]ComparisonAnswer, len(items)))
 		cases := filepath.Join(directory, "cases.txt")
 		if writeError := os.WriteFile(cases, []byte(input), 0o644); writeError != nil {
 			return writeError
@@ -297,7 +313,7 @@ func buildJsonClassOrderAnswer(oracle string, item ComparisonCase) func(string) 
 		if reference.exitCode != 0 || len(reference.stderr) != 0 {
 			return fmt.Errorf("Go oracle: exit %d stderr %s", reference.exitCode, reference.stderr)
 		}
-		if _, parseAnswersError := ParseAnswers(string(reference.stdout), 1); parseAnswersError != nil {
+		if _, parseAnswersError := ParseAnswers(string(reference.stdout), len(items)); parseAnswersError != nil {
 			return parseAnswersError
 		}
 		return os.WriteFile(filepath.Join(directory, "answer.txt"), reference.stdout, 0o644)
@@ -320,18 +336,24 @@ func ClassOrderAnswer(test *testing.T) string {
 		}
 		all := CorpusCases(test)
 		var items []ComparisonCase
-		for _, item := range all {
-			if item.Name == "cohere/internal/lint/rules/tailwind/collapse/testdata/classorder_fixtures.json" {
-				items = append(items, item)
+		for _, part := range ClassOrderParts {
+			for _, item := range all {
+				if item.Name == part {
+					items = append(items, item)
+				}
 			}
 		}
-		if len(items) != 1 {
-			test.Fatalf("dedicated fixture count %d, want 1", len(items))
+		if len(items) != len(ClassOrderParts) {
+			test.Fatalf(
+				"class-order parts in the corpus: %d, want each of the %d once",
+				len(items),
+				len(ClassOrderParts),
+			)
 		}
 		directory := oracleProduct(
 			test,
-			ClassOrderAnswerInputs(binary, items[0]),
-			buildJsonClassOrderAnswer(oracle, items[0]),
+			ClassOrderAnswerInputs(binary, items),
+			buildJsonClassOrderAnswer(oracle, items),
 		)
 		stored, readError := os.ReadFile(filepath.Join(directory, "answer.txt"))
 		if readError != nil {
