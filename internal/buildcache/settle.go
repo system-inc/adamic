@@ -1279,7 +1279,8 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 	decoder := json.NewDecoder(strings.NewReader(string(output)))
 	for {
 		var listed struct {
-			ImportPath, Dir                                                  string
+			ImportPath                                                       string
+			Directory                                                        string `json:"Dir"`
 			Standard                                                         bool
 			Module                                                           *struct{ GoMod string }
 			GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
@@ -1295,7 +1296,7 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 		} else if decodeError != nil {
 			return "go list: " + decodeError.Error()
 		}
-		if listed.Standard || !inside(root, listed.Dir) {
+		if listed.Standard || !inside(root, listed.Directory) {
 			continue
 		}
 		// Only the package under test's test files are compiled into its binary (its own and its external test
@@ -1318,10 +1319,10 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 		if under ||
 			test && name == packagePath+".test" ||
 			len(listed.EmbedPatterns) > 0 ||
-			cgoIncludesWithin(listed.Dir, listed.CgoCflags, listed.CgoCppflags, listed.CgoCxxflags) {
+			cgoIncludesWithin(listed.Directory, listed.CgoCflags, listed.CgoCppflags, listed.CgoCxxflags) {
 			kind = "listing"
 		}
-		add(kind, listed.Dir)
+		add(kind, listed.Directory)
 		ignored := listed.IgnoredGoFiles
 		if !under {
 			ignored = slices.DeleteFunc(
@@ -1356,7 +1357,7 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 				// directory it was a tree path naming the cache's location, and every product keyed where its builder's
 				// Go cache sat (#pqq9z5q: 1,271 of 1,271 in Server's comparison against Workshop).
 				if !filepath.IsAbs(name) {
-					name = filepath.Join(listed.Dir, name)
+					name = filepath.Join(listed.Directory, name)
 				}
 				add("content", name)
 			}

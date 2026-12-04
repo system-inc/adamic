@@ -18,12 +18,12 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// A goRequest is one go invocation a product is built by: 'go build', or 'go test -c', of pkg in module (a directory
-// of the repository, its root when empty), with arguments and environment added.
+// A goRequest is one go invocation a product is built by: 'go build', or 'go test -c', of packagePath in module (a
+// directory of the repository, its root when empty), with arguments and environment added.
 type goRequest struct {
-	verb, module, output, pkg string
-	arguments, environment    []string
-	mutations                 []Mutation
+	verb, module, output, packagePath string
+	arguments, environment            []string
+	mutations                         []Mutation
 }
 
 // mutated is each file the request's mutations change, by its path in the repository, with every mutation of it
@@ -80,9 +80,9 @@ func (request goRequest) planned(root string, inputs Inputs) (planParts, error) 
 		Directory:   filepath.Join(root, request.module),
 		Output:      request.output,
 		Verb:        request.verb,
-		Package:     request.pkg,
+		Package:     request.packagePath,
 		Arguments:   append(strings.Fields(request.verb), overlay.arguments...),
-		Packages:    strings.Fields(request.pkg),
+		Packages:    strings.Fields(request.packagePath),
 		Environment: toolchain.Env(request.environment...),
 	}}
 	if overlay.path != "" {
@@ -199,7 +199,7 @@ func (request goRequest) identity(root string) (string, overlayKey, error) {
 	parts := []string{
 		"go " + request.verb,
 		"module " + request.module,
-		"package " + portable(root, request.pkg),
+		"package " + portable(root, request.packagePath),
 		"output " + request.output,
 	}
 	for _, argument := range keyed {
@@ -242,7 +242,7 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 		// began without it).
 		asked = append(asked, "-test")
 	}
-	listing, runError := run(append(append(asked, listed...), strings.Fields(request.pkg)...)...)
+	listing, runError := run(append(append(asked, listed...), strings.Fields(request.packagePath)...)...)
 	if runError != nil {
 		return Inputs{}, runError
 	}
@@ -287,7 +287,7 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 	decoder := json.NewDecoder(strings.NewReader(string(listing)))
 	for {
 		var listed struct {
-			Dir                                                              string
+			Directory                                                        string `json:"Dir"`
 			Standard, DepOnly                                                bool
 			Module                                                           *struct{ GoMod string }
 			GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
@@ -303,8 +303,8 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 		} else if decodeError != nil {
 			return Inputs{}, decodeError
 		}
-		listed.Dir = respell(listed.Dir)
-		if listed.Standard || !inside(root, listed.Dir) {
+		listed.Directory = respell(listed.Directory)
+		if listed.Standard || !inside(root, listed.Directory) {
 			continue
 		}
 		// A file a build constraint leaves out is keyed too, since editing the constraint compiles it in without moving
@@ -336,7 +336,7 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 			ignored,
 			listed.IgnoredOtherFiles,
 		} {
-			if addError := add(listed.Dir, names); addError != nil {
+			if addError := add(listed.Directory, names); addError != nil {
 				return Inputs{}, addError
 			}
 		}
@@ -351,15 +351,15 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 					continue
 				}
 				if !filepath.IsAbs(include) {
-					include = filepath.Join(listed.Dir, include)
+					include = filepath.Join(listed.Directory, include)
 				}
 				include = respell(include)
 				if inside(root, include) {
 					if addError := add(root, []string{mustRelative(root, include)}); addError != nil {
 						return Inputs{}, addError
 					}
-					if filepath.Clean(include) != filepath.Clean(listed.Dir) {
-						packagePath := filepath.ToSlash(mustRelative(root, listed.Dir))
+					if filepath.Clean(include) != filepath.Clean(listed.Directory) {
+						packagePath := filepath.ToSlash(mustRelative(root, listed.Directory))
 						if relative := filepath.ToSlash(
 							mustRelative(root, include),
 						); !slices.Contains(outside[packagePath], relative) {
@@ -419,9 +419,9 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 	if _, mutatedError := request.mutated(root); mutatedError != nil {
 		return Inputs{}, mutatedError
 	}
-	name := "go build " + request.pkg + " " + request.output
+	name := "go build " + request.packagePath + " " + request.output
 	if request.verb != "build" || request.module != "" {
-		name = "go " + request.verb + " " + request.module + " " + request.pkg + " " + request.output
+		name = "go " + request.verb + " " + request.module + " " + request.packagePath + " " + request.output
 	}
 	inputs := Inputs{Name: name, Flags: append(
 		append([]string{"arguments " + strings.Join(overlay.arguments, " ")}, overlay.flags...),

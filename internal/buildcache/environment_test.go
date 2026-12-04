@@ -147,10 +147,10 @@ func TestAGoProductIsTheSameWhateverElseTheEnvironmentHolds(test *testing.T) {
 		cached(test)
 		forgetInputs()
 		inputs, inputsError := goRequest{
-			verb:      "build",
-			output:    "hello",
-			pkg:       "./internal/buildcache/testdata/hello",
-			arguments: reproducible(nil),
+			verb:        "build",
+			output:      "hello",
+			packagePath: "./internal/buildcache/testdata/hello",
+			arguments:   reproducible(nil),
 		}.inputs()
 		if inputsError != nil {
 			test.Fatal(inputsError)

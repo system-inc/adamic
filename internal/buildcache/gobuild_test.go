@@ -478,7 +478,7 @@ func TestGoTestKeysAModulesTestBinary(test *testing.T) {
 		verb:        "test -c",
 		module:      module,
 		output:      "greet.test",
-		pkg:         "./greet",
+		packagePath: "./greet",
 		arguments:   reproducible([]string{"-overlay=" + overlay}),
 		environment: []string{"GOWORK=off"},
 	}
@@ -515,7 +515,7 @@ func TestGoTestKeysAModulesTestBinary(test *testing.T) {
 		verb:        "test -c",
 		module:      module,
 		output:      "greet.test",
-		pkg:         "./greet",
+		packagePath: "./greet",
 		arguments:   reproducible(nil),
 		environment: []string{"GOWORK=off"},
 	}.inputs()
@@ -545,10 +545,10 @@ func TestAGoRequestsOverlayIsItsPlansMap(test *testing.T) {
 		test.Fatal(writeError)
 	}
 	request := goRequest{
-		verb:   "test -c",
-		module: "internal/buildcache/testdata/module",
-		output: "greet.test",
-		pkg:    "./greet",
+		verb:        "test -c",
+		module:      "internal/buildcache/testdata/module",
+		output:      "greet.test",
+		packagePath: "./greet",
 	}
 	for _, arguments := range [][]string{{"-overlay=" + overlay}, {"-trimpath", "-overlay", overlay}} {
 		request.arguments = arguments
@@ -659,8 +659,14 @@ func TestGoTestKeysTheSameTreeTheSameFromAnyPath(test *testing.T) {
 		if writeError := os.WriteFile(overlay, declared, 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
-		inputs, inputsError := goRequest{verb: "test -c", module: "cohere", output: "format.test", pkg: "./format",
-			arguments: reproducible([]string{"-overlay=" + overlay}), environment: []string{"GOWORK=off"}}.inputs()
+		inputs, inputsError := goRequest{
+			verb:        "test -c",
+			module:      "cohere",
+			output:      "format.test",
+			packagePath: "./format",
+			arguments:   reproducible([]string{"-overlay=" + overlay}),
+			environment: []string{"GOWORK=off"},
+		}.inputs()
 		if inputsError != nil {
 			test.Fatal(inputsError)
 		}
@@ -710,7 +716,7 @@ func TestGoBuildInBuildsASynthesizedMainInAModule(test *testing.T) {
 		verb:        "build",
 		module:      module,
 		output:      "greeter",
-		pkg:         virtual,
+		packagePath: virtual,
 		arguments:   reproducible([]string{"-overlay=" + overlay}),
 		environment: []string{"GOWORK=off"},
 	}.inputs()
@@ -802,7 +808,7 @@ func TestGoTestMutatedPlantsAndKeysEachMutation(test *testing.T) {
 			verb:        "test -c",
 			module:      module,
 			output:      "greet.test",
-			pkg:         "./greet",
+			packagePath: "./greet",
 			arguments:   reproducible(arguments),
 			mutations:   mutations,
 			environment: []string{"GOWORK=off"},
@@ -1041,7 +1047,7 @@ func TestEveryVerbButBuildKeysItsTests(test *testing.T) {
 			verb:        verb,
 			module:      module,
 			output:      "greet",
-			pkg:         "./greet",
+			packagePath: "./greet",
 			environment: []string{"GOWORK=off"},
 		}.keyInputs(root, overlayKey{})
 		if keyInputsError != nil {
@@ -1097,7 +1103,7 @@ func TestGoBuildKeysTheFilesABuildConstraintLeavesOut(test *testing.T) {
 	built, builtError := goRequest{
 		verb:        "build",
 		output:      "ignored",
-		pkg:         "./" + directory,
+		packagePath: "./" + directory,
 		environment: environment,
 	}.keyInputs(root, overlayKey{})
 	if builtError != nil {
@@ -1126,7 +1132,7 @@ func TestGoBuildKeysTheFilesABuildConstraintLeavesOut(test *testing.T) {
 	tested, keyInputsError := goRequest{
 		verb:        "test -c",
 		output:      "ignored.test",
-		pkg:         "./" + directory,
+		packagePath: "./" + directory,
 		environment: environment,
 	}.keyInputs(root, overlayKey{})
 	if keyInputsError != nil {

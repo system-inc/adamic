@@ -30,7 +30,13 @@ func GoBuild(test testing.TB, output, packagePath string, arguments []string, en
 	test.Helper()
 	return goProduct(
 		test,
-		goRequest{verb: "build", output: output, pkg: packagePath, arguments: arguments, environment: environment},
+		goRequest{
+			verb:        "build",
+			output:      output,
+			packagePath: packagePath,
+			arguments:   arguments,
+			environment: environment,
+		},
 	)
 }
 
@@ -46,22 +52,22 @@ func GoTest(test testing.TB, module, output, packagePath string, arguments []str
 		verb:        "test -c",
 		module:      module,
 		output:      output,
-		pkg:         packagePath,
+		packagePath: packagePath,
 		arguments:   arguments,
 		environment: environment,
 	})
 }
 
 // GoBuildIn is GoBuild run in module, a directory of the repository with a go.mod of its own (cohere): how a port
-// builds a Go oracle from a main its overlay synthesizes. pkg may name several files, separated by spaces, as go
-// build takes them.
+// builds a Go oracle from a main its overlay synthesizes. packagePath may name several files, separated by spaces, as
+// go build takes them.
 func GoBuildIn(test testing.TB, module, output, packagePath string, arguments []string, environment ...string) string {
 	test.Helper()
 	return goProduct(test, goRequest{
 		verb:        "build",
 		module:      module,
 		output:      output,
-		pkg:         packagePath,
+		packagePath: packagePath,
 		arguments:   arguments,
 		environment: environment,
 	})
@@ -82,7 +88,7 @@ func GoTestMutated(
 		verb:        "test -c",
 		module:      module,
 		output:      output,
-		pkg:         packagePath,
+		packagePath: packagePath,
 		arguments:   arguments,
 		mutations:   mutations,
 		environment: environment,
@@ -102,7 +108,7 @@ func GoBuildInMutated(
 		verb:        "build",
 		module:      module,
 		output:      output,
-		pkg:         packagePath,
+		packagePath: packagePath,
 		arguments:   arguments,
 		mutations:   mutations,
 		environment: environment,
@@ -122,7 +128,7 @@ func GoBuildInInputs(
 		verb:        "build",
 		module:      module,
 		output:      output,
-		pkg:         packagePath,
+		packagePath: packagePath,
 		arguments:   reproducible(arguments),
 		mutations:   mutations,
 		environment: environment,
@@ -153,7 +159,7 @@ func AdamicBuiltElsewhere(test testing.TB) string {
 	if traceDirectory() == "" {
 		return Adamic(test)
 	}
-	request := goRequest{verb: "build", output: "adamic", pkg: "./cmd/adamic"}
+	request := goRequest{verb: "build", output: "adamic", packagePath: "./cmd/adamic"}
 	request.arguments = reproducible(request.arguments)
 	inputs, inputsError := request.inputs()
 	if inputsError != nil {
@@ -201,22 +207,22 @@ func BuiltElsewhere(
 
 // GoExports is the product of 'go list -export -deps -test -json <packages>' at the repository root, for a test that
 // type-checks against the compiler's export data (go/importer) without running go: listing.json holds one
-// ListedPackage per package go list reported, in its order, each Export a file the product holds and each Dir
-// relative to the repository. Its key is GoTest's for the same packages: every file they compile, their tests
-// included.
+// ListedPackage per package go list reported, in its order, each Export a file the product holds and each
+// Directory relative to the repository. Its key is GoTest's for the same packages: every file they compile, their
+// tests included.
 func GoExports(test testing.TB, packages ...string) string {
 	test.Helper()
-	request := goRequest{verb: "list -export", output: "listing.json", pkg: strings.Join(packages, " ")}
+	request := goRequest{verb: "list -export", output: "listing.json", packagePath: strings.Join(packages, " ")}
 	// -buildvcs=false: a test main is package main, and go stamps the commit into every one it compiles, so without it
 	// the export data of each test main differs at every commit under the same key (landable-8: internal/ir's product).
 	request.arguments = []string{"-trimpath", "-buildvcs=false"}
 	inputs, inputsError := request.inputs()
 	if inputsError != nil {
-		test.Fatalf("go list -export %s: %v", request.pkg, inputsError)
+		test.Fatalf("go list -export %s: %v", request.packagePath, inputsError)
 	}
 	root, repositoryRootError := repositoryRoot()
 	if repositoryRootError != nil {
-		test.Fatalf("go list -export %s: %v", request.pkg, repositoryRootError)
+		test.Fatalf("go list -export %s: %v", request.packagePath, repositoryRootError)
 	}
 	return Product(
 		test,
@@ -234,15 +240,15 @@ func GoExports(test testing.TB, packages ...string) string {
 // shares a key with GoExports' whole one.
 func GoDirectExports(test testing.TB, packages ...string) string {
 	test.Helper()
-	request := goRequest{verb: "list -export direct", output: "listing.json", pkg: strings.Join(packages, " ")}
+	request := goRequest{verb: "list -export direct", output: "listing.json", packagePath: strings.Join(packages, " ")}
 	request.arguments = []string{"-trimpath", "-buildvcs=false"}
 	inputs, inputsError := request.inputs()
 	if inputsError != nil {
-		test.Fatalf("go list -export %s: %v", request.pkg, inputsError)
+		test.Fatalf("go list -export %s: %v", request.packagePath, inputsError)
 	}
 	root, repositoryRootError := repositoryRoot()
 	if repositoryRootError != nil {
-		test.Fatalf("go list -export %s: %v", request.pkg, repositoryRootError)
+		test.Fatalf("go list -export %s: %v", request.packagePath, repositoryRootError)
 	}
 	return Product(
 		test,
@@ -256,11 +262,11 @@ func goProduct(test testing.TB, request goRequest) string {
 	request.arguments = reproducible(request.arguments)
 	inputs, inputsError := request.inputs()
 	if inputsError != nil {
-		test.Fatalf("go %s %s: %v", request.verb, request.pkg, inputsError)
+		test.Fatalf("go %s %s: %v", request.verb, request.packagePath, inputsError)
 	}
 	root, repositoryRootError := repositoryRoot()
 	if repositoryRootError != nil {
-		test.Fatalf("go %s %s: %v", request.verb, request.pkg, repositoryRootError)
+		test.Fatalf("go %s %s: %v", request.verb, request.packagePath, repositoryRootError)
 	}
 	// Lean: go builds from the files its key names, in a process of its own, by a plan made before the window opens.
 	// leanBuildOf, never a lean build made here, so Loom's switch reaches it: a go build settled lean under
@@ -467,7 +473,7 @@ func GoInputs(output, packagePath string, arguments []string, environment []stri
 	return goRequest{
 		verb:        "build",
 		output:      output,
-		pkg:         packagePath,
+		packagePath: packagePath,
 		arguments:   arguments,
 		environment: environment,
 	}.inputs()
@@ -487,7 +493,7 @@ func GoTestInputs(
 		verb:        "test -c",
 		module:      module,
 		output:      output,
-		pkg:         packagePath,
+		packagePath: packagePath,
 		arguments:   reproducible(arguments),
 		mutations:   mutations,
 		environment: environment,

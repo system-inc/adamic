@@ -94,12 +94,12 @@ func goExports(root string, packages []string, listingName, directory string, di
 		// cache) is left out, since only its export data is read.
 		relative := ""
 		for _, spelling := range []string{root, real} {
-			if spelling != "" && inside(spelling, listed.Dir) {
-				relative = filepath.ToSlash(mustRelative(spelling, listed.Dir))
+			if spelling != "" && inside(spelling, listed.Directory) {
+				relative = filepath.ToSlash(mustRelative(spelling, listed.Directory))
 				break
 			}
 		}
-		listed.Dir = relative
+		listed.Directory = relative
 		// Likewise a file go generated in its own cache (a test main) is named absolutely and left out, and so is that
 		// package's export data: it names the generated file where go's cache sits, which -trimpath doesn't rewrite, so
 		// two builders' caches gave a test main's export data two sizes (#dhm3wav: 4 of 339 archives, 2 bytes apart).
@@ -143,8 +143,9 @@ func directPackages(root, real string, packages []string, output []byte) (func(s
 	decoder := json.NewDecoder(strings.NewReader(string(output)))
 	for {
 		var listed struct {
-			ImportPath, Dir string
-			Imports         []string
+			ImportPath string
+			Directory  string `json:"Dir"`
+			Imports    []string
 		}
 		if decodeError := decoder.Decode(&listed); decodeError == io.EOF {
 			break
@@ -153,8 +154,8 @@ func directPackages(root, real string, packages []string, output []byte) (func(s
 		}
 		relative := ""
 		for _, spelling := range []string{root, real} {
-			if spelling != "" && inside(spelling, listed.Dir) {
-				relative = filepath.ToSlash(mustRelative(spelling, listed.Dir))
+			if spelling != "" && inside(spelling, listed.Directory) {
+				relative = filepath.ToSlash(mustRelative(spelling, listed.Directory))
 				break
 			}
 		}
@@ -173,11 +174,13 @@ func directPackages(root, real string, packages []string, output []byte) (func(s
 	return func(importPath string) bool { return kept[importPath] }, nil
 }
 
-// A ListedPackage is one package of a GoExports listing, as go list reports it, except that Dir is relative to the
-// repository (empty for a package outside it), a file go generated in its own cache is left out, and Export names a
-// file in the product.
+// A ListedPackage is one package of a GoExports listing, as go list reports it, except that Directory is relative to
+// the repository (empty for a package outside it), a file go generated in its own cache is left out, and Export names a
+// file in the product. Directory keeps go list's field name, Dir, in the listing, which a GoExports product holds.
 type ListedPackage struct {
-	ImportPath, Dir, Export, ForTest   string
+	ImportPath                         string
+	Directory                          string `json:"Dir"`
+	Export, ForTest                    string
 	Standard                           bool
 	GoFiles, TestGoFiles, XTestGoFiles []string
 }

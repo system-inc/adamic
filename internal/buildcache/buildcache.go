@@ -165,17 +165,23 @@ const modulePath = "github.com/system-inc/adamic"
 // doesn't hold (TestTheCountProductsPathReadsOnlyWhatItsKeyHolds), its key's other inputs each held by a test of their
 // own, the rows file's digest, the harness, the runtime's sources, the counted flags, clang's report and the platform.
 var leanCallers = []leanCaller{
-	{pkg: "internal/native/agreementproducts"},
-	{pkg: "internal/native/runtimeproducts", census: leanCensus{pkg: "internal/native/runtimeproducts", tests: []string{
-		"TestTheRuntimeBuildReachesOnlyItsDeclaredFiles",
-		"TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds",
-	}}},
-	{pkg: "internal/oracle/countproducts", census: leanCensus{pkg: "internal/oracle/countproducts", tests: []string{
-		"TestTheCountBuildReachesOnlyItsDeclaredFiles",
-		"TestTheCountProductsPathReadsOnlyWhatItsKeyHolds",
-	}}},
-	{pkg: "stage1/cohere/tsprinter/oracles"},
-	{pkg: "stage3/lane/adaptedtree"},
+	{packageDirectory: "internal/native/agreementproducts"},
+	{
+		packageDirectory: "internal/native/runtimeproducts",
+		census: leanCensus{packageDirectory: "internal/native/runtimeproducts", tests: []string{
+			"TestTheRuntimeBuildReachesOnlyItsDeclaredFiles",
+			"TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds",
+		}},
+	},
+	{
+		packageDirectory: "internal/oracle/countproducts",
+		census: leanCensus{packageDirectory: "internal/oracle/countproducts", tests: []string{
+			"TestTheCountBuildReachesOnlyItsDeclaredFiles",
+			"TestTheCountProductsPathReadsOnlyWhatItsKeyHolds",
+		}},
+	},
+	{packageDirectory: "stage1/cohere/tsprinter/oracles"},
+	{packageDirectory: "stage3/lane/adaptedtree"},
 }
 
 // leanBuildOf is the lean build caller, a package's import path, asks for: buildcache's own, a reviewed lean caller's
@@ -190,7 +196,9 @@ func leanBuildOf(caller string) *leanBuild {
 		return &leanBuild{}
 	case slices.ContainsFunc(
 		leanCallers,
-		func(reviewed leanCaller) bool { return reviewed.pkg == strings.TrimPrefix(caller, modulePath+"/") },
+		func(reviewed leanCaller) bool {
+			return reviewed.packageDirectory == strings.TrimPrefix(caller, modulePath+"/")
+		},
 	):
 		return &leanBuild{caller: caller}
 	}
@@ -210,15 +218,15 @@ func functionPackage(symbol string) string {
 // A leanCaller is one of leanCallers: its package, by its directory from the tree's root, and its census, naming no
 // test when it names none.
 type leanCaller struct {
-	pkg    string
-	census leanCensus
+	packageDirectory string
+	census           leanCensus
 }
 
 // A leanCensus is the tests proving a lean caller's build reaches nothing its key doesn't hold: the package whose tests
 // hold it, by its directory from the tree's root, and each test's name.
 type leanCensus struct {
-	pkg   string
-	tests []string
+	packageDirectory string
+	tests            []string
 }
 
 // leanRecipeTaken says whether a windowed lean build of caller's, an import path, "" for buildcache's own, is keyed by
@@ -230,7 +238,7 @@ func leanRecipeTaken(caller string) bool {
 	}
 	index := slices.IndexFunc(
 		leanCallers,
-		func(reviewed leanCaller) bool { return modulePath+"/"+reviewed.pkg == caller },
+		func(reviewed leanCaller) bool { return modulePath+"/"+reviewed.packageDirectory == caller },
 	)
 	return index >= 0 && len(leanCallers[index].census.tests) > 0
 }

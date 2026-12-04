@@ -4004,7 +4004,10 @@ func TestOnlyReviewedPackagesBuildLean(test *testing.T) {
 	root := repositoryRootForTest(test)
 	callers := leanCallersIn(test, root)
 	for _, caller := range callers {
-		if !slices.ContainsFunc(leanCallers, func(reviewed leanCaller) bool { return reviewed.pkg == caller }) {
+		if !slices.ContainsFunc(
+			leanCallers,
+			func(reviewed leanCaller) bool { return reviewed.packageDirectory == caller },
+		) {
 			test.Errorf("%s builds lean, and isn't one of buildcache's reviewed lean callers %v", caller, leanCallers)
 		}
 	}
@@ -4696,23 +4699,29 @@ func TestEveryLeanCallersCensusIsATestOfItsPackage(test *testing.T) {
 	root := repositoryRootForTest(test)
 	for _, caller := range leanCallers {
 		if len(caller.census.tests) == 0 {
-			if leanRecipeTaken(modulePath + "/" + caller.pkg) {
-				test.Errorf("%s names no census and takes the lean recipe", caller.pkg)
+			if leanRecipeTaken(modulePath + "/" + caller.packageDirectory) {
+				test.Errorf("%s names no census and takes the lean recipe", caller.packageDirectory)
 			}
 			continue
 		}
 		for _, testCase := range caller.census.tests {
-			if why := censusMissing(root, caller.census.pkg, testCase); why != "" {
-				test.Errorf("%s names its census %s %s, which %s", caller.pkg, caller.census.pkg, testCase, why)
+			if why := censusMissing(root, caller.census.packageDirectory, testCase); why != "" {
+				test.Errorf(
+					"%s names its census %s %s, which %s",
+					caller.packageDirectory,
+					caller.census.packageDirectory,
+					testCase,
+					why,
+				)
 			}
 		}
-		if !leanRecipeTaken(modulePath + "/" + caller.pkg) {
-			test.Errorf("%s names its census and keeps the whole recipe", caller.pkg)
+		if !leanRecipeTaken(modulePath + "/" + caller.packageDirectory) {
+			test.Errorf("%s names its census and keeps the whole recipe", caller.packageDirectory)
 		}
 	}
 	runtimeproducts := slices.IndexFunc(
 		leanCallers,
-		func(reviewed leanCaller) bool { return reviewed.pkg == "internal/native/runtimeproducts" },
+		func(reviewed leanCaller) bool { return reviewed.packageDirectory == "internal/native/runtimeproducts" },
 	)
 	for _, want := range []string{
 		"TestTheRuntimeBuildReachesOnlyItsDeclaredFiles",
@@ -4724,7 +4733,7 @@ func TestEveryLeanCallersCensusIsATestOfItsPackage(test *testing.T) {
 	}
 	countproducts := slices.IndexFunc(
 		leanCallers,
-		func(reviewed leanCaller) bool { return reviewed.pkg == "internal/oracle/countproducts" },
+		func(reviewed leanCaller) bool { return reviewed.packageDirectory == "internal/oracle/countproducts" },
 	)
 	for _, want := range []string{
 		"TestTheCountBuildReachesOnlyItsDeclaredFiles",

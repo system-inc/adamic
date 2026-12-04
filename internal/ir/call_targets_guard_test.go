@@ -164,8 +164,8 @@ func checkCallTargetReaders(test *testing.T, selected string) {
 		if listedPackage.Export != "" {
 			listedPackage.Export = filepath.Join(listingProduct, listedPackage.Export)
 		}
-		if listedPackage.Dir != "" {
-			listedPackage.Dir = filepath.Join(root, listedPackage.Dir)
+		if listedPackage.Directory != "" {
+			listedPackage.Directory = filepath.Join(root, listedPackage.Directory)
 		}
 		packages[index] = listedPackage
 		exports[listedPackage.ImportPath] = listedPackage.Export
@@ -207,7 +207,7 @@ func checkCallTargetReaders(test *testing.T, selected string) {
 			!strings.HasPrefix(listedPackage.ImportPath, "github.com/system-inc/adamic/internal/") {
 			continue
 		}
-		base := filepath.Base(listedPackage.Dir)
+		base := filepath.Base(listedPackage.Directory)
 		if base != selected {
 			continue
 		}
@@ -228,7 +228,7 @@ func checkCallTargetReaders(test *testing.T, selected string) {
 			}
 			files := []*ast.File{}
 			for _, name := range names {
-				file, parseFileError := parser.ParseFile(fileSet, filepath.Join(listedPackage.Dir, name), nil, 0)
+				file, parseFileError := parser.ParseFile(fileSet, filepath.Join(listedPackage.Directory, name), nil, 0)
 				if parseFileError != nil {
 					test.Fatal(parseFileError)
 				}
