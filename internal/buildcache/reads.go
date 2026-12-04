@@ -63,6 +63,19 @@ type readsFile struct {
 	Version string    `json:"version"`
 	Name    string    `json:"name"`
 	Sets    []readSet `json:"sets"`
+	// Retired names the older sets this file's product gave up because they read a product that read this one back, a
+	// ring no lookup uses and recordUnion would refuse the next set for (retireRing, #7hmjmvm): each is a setID, the file
+	// sorted by it and holding each once. A union (unionReads) leaves out of an older file's sets any a newer file retires,
+	// so a set a build copied in from the build cache's seed, which still holds it, never comes back; Loom's copy-in
+	// does the same when it merges this file into the cache (builder/copyin.go), and a binary from before the field
+	// reads it as an unknown one, the ring check then refusing as it did. An entry stays only while it did something: it
+	// dropped a set in the union this write read, it was made by this write, or it names no set in the file (withReads),
+	// so a seed that no longer holds the set lets it go, and a set recorded again under the same identity (recordUnion)
+	// takes it out at once.
+	Retired []string `json:"retired,omitempty"`
+	// applied is the entries of Retired that dropped a set while the file's places were read together (unionReads), and
+	// the ones this write made (retire): what withReads holds the file's Retired to. Never written.
+	applied map[string]bool
 }
 
 type readSet struct {
@@ -166,7 +179,10 @@ func readsAt(path string) (readsFile, error) {
 }
 
 // unionReads is newer's sets, then each of older's that reads entries none of newer's does: a set of the same entries
-// in both is the same set, valued later in newer, as recordReads keeps it.
+// in both is the same set, valued later in newer, as recordReads keeps it. A set newer retires (Retired) is left out of
+// older's, since newer is the later file and gave it up; older's own Retired joins newer's, less any a set of newer's
+// holds, which newer recorded after anyone retired it. Only newer's Retired drops a set: older's is about sets older
+// than older.
 func unionReads(newer, older readsFile) readsFile {
 	switch {
 	case older.Version == "":
@@ -174,13 +190,66 @@ func unionReads(newer, older readsFile) readsFile {
 	case newer.Version == "":
 		return older
 	}
-	union := readsFile{Version: newer.Version, Name: cmp.Or(newer.Name, older.Name), Sets: slices.Clone(newer.Sets)}
+	union := readsFile{Version: newer.Version, Name: cmp.Or(newer.Name, older.Name), Sets: slices.Clone(newer.Sets), applied: map[string]bool{}}
+	maps.Copy(union.applied, newer.applied)
+	maps.Copy(union.applied, older.applied)
+	held := map[string]bool{}
+	for _, set := range newer.Sets {
+		held[setID(set)] = true
+	}
+	union.Retired = slices.DeleteFunc(sortedRetired(newer.Retired, older.Retired), func(id string) bool { return held[id] })
 	for _, set := range older.Sets {
+		if id := setID(set); slices.Contains(newer.Retired, id) && !held[id] {
+			union.applied[id] = true
+			continue
+		}
 		if !slices.ContainsFunc(newer.Sets, func(kept readSet) bool { return sameEntries(kept.Entries, set.Entries) }) {
 			union.Sets = append(union.Sets, set)
 		}
 	}
 	return union
+}
+
+// setID is what makes a set the set it is, as a retirement names it: the sha256, in hex, of its key and its entries as
+// encoding/json writes them, each without insignificant space, joined by one space. It is Loom's readSetIdentity
+// (builder/copyin.go) hashed, which reads the same bytes out of the file, so each side's retirements name the sets the
+// other holds.
+func setID(set readSet) string {
+	key, _ := json.Marshal(set.Key)
+	entries, _ := json.Marshal(set.Entries)
+	sum := sha256.Sum256([]byte(string(key) + " " + string(entries)))
+	return hex.EncodeToString(sum[:])
+}
+
+// sortedRetired is the identities of every list, sorted, each once: the one order a file's Retired is written in, so two
+// writers that retire the same sets in another order write one file.
+func sortedRetired(lists ...[]string) []string {
+	all := slices.Concat(lists...)
+	slices.Sort(all)
+	return slices.Compact(all)
+}
+
+// retire drops from file every set whose identity is in ids, and records each id as retired by this write.
+func (file *readsFile) retire(ids map[string]bool) {
+	file.Sets = slices.DeleteFunc(file.Sets, func(set readSet) bool { return ids[setID(set)] })
+	if file.applied == nil {
+		file.applied = map[string]bool{}
+	}
+	for id := range ids {
+		file.Retired = append(file.Retired, id)
+		file.applied[id] = true
+	}
+}
+
+// settleRetired puts file's Retired in its written form: each identity once and in order, and only the ones that did
+// something (readsFile.Retired): one this write or the union it read applied, and none a set in the file holds, so a
+// set recorded again under an identity that was retired takes it out.
+func (file *readsFile) settleRetired() {
+	held := map[string]bool{}
+	for _, set := range file.Sets {
+		held[setID(set)] = true
+	}
+	file.Retired = slices.DeleteFunc(sortedRetired(file.Retired), func(id string) bool { return held[id] || !file.applied[id] })
 }
 
 // recordReads puts set first among nameKey's sets, replacing one that reads the same entries, unless that one is pinned
@@ -220,6 +289,7 @@ func withReads(cache, nameKey string, change func(file *readsFile) error) error 
 	}
 	file.Version = readsVersion
 	file.Sets = keptSetsOf(file.Sets, pinTree(cache))
+	file.settleRetired()
 	encoded, err := json.MarshalIndent(file, "", "\t")
 	if err != nil {
 		return err
