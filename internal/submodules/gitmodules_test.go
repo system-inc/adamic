@@ -110,7 +110,7 @@ func TestGitmodulesParseReadsGitsGrammar(test *testing.T) {
 		{
 			"a path cleaned",
 			"[submodule \"a\"]\n\tpath = ./libraries//typescript/\n",
-			[]Submodule{{Name: "a", Path: "libraries/typescript_go"}},
+			[]Submodule{{Name: "a", Path: "libraries/typescript"}},
 		},
 		{
 			"value escapes",

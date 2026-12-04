@@ -81,7 +81,7 @@ func TestEveryDuplicatedProductDeclarationAgrees(test *testing.T) {
 
 func TestProductDeclarationCensusRefusesWhatItShould(test *testing.T) {
 	test.Parallel()
-	const adamic = "{\n\tt.Parallel()\n\tbuildcache.Adamic(t)\n}"
+	const adamic = "{\n\tt.Parallel()\n\tbuild_cache.Adamic(t)\n}"
 	cases := []struct {
 		name    string
 		sources map[string]string // file -> body of its TestProduct_Adamic
@@ -90,16 +90,16 @@ func TestProductDeclarationCensusRefusesWhatItShould(test *testing.T) {
 		{"same body in two packages", map[string]string{"a/a_test.go": adamic, "b/b_test.go": adamic}, nil},
 		{"different arguments", map[string]string{
 			"a/a_test.go": adamic,
-			"b/b_test.go": "{\n\tt.Parallel()\n\tbuildcache.Adamic(t, \"-race\")\n}",
+			"b/b_test.go": "{\n\tt.Parallel()\n\tbuild_cache.Adamic(t, \"-race\")\n}",
 		}, []string{"a/a_test.go", "b/b_test.go"}},
 		{"different builder", map[string]string{
 			"a/a_test.go": adamic,
-			"b/b_test.go": "{\n\tt.Parallel()\n\tbuildcache.GoBuild(t, \"adamic\", \"./cmd/adamic\", []string{\"-race\"})\n}",
+			"b/b_test.go": "{\n\tt.Parallel()\n\tbuild_cache.GoBuild(t, \"adamic\", \"./cmd/adamic\", []string{\"-race\"})\n}",
 		}, []string{"a/a_test.go", "b/b_test.go"}},
 		{"extra statement", map[string]string{
 			"a/a_test.go": adamic,
 			"b/b_test.go": adamic,
-			"c/c_test.go": "{\n\tt.Parallel()\n\tbuildcache.Adamic(t)\n\tt.Setenv(\"GOFLAGS\", \"-race\")\n}",
+			"c/c_test.go": "{\n\tt.Parallel()\n\tbuild_cache.Adamic(t)\n\tt.Setenv(\"GOFLAGS\", \"-race\")\n}",
 		}, []string{"c/c_test.go"}},
 		{
 			"Parallel in one and not the other",
