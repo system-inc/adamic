@@ -2,7 +2,7 @@ package regexp
 
 import (
 	"fmt"
-	"github.com/system-inc/adamic/internal/unicodeproperties"
+	"github.com/system-inc/adamic/internal/unicode_properties"
 	"math/big"
 	"strconv"
 	"strings"
@@ -900,12 +900,12 @@ func (parser *parser) groupNameRune() (rune, error) {
 }
 
 func isRegExpIdentifierStart(character rune) bool {
-	property, _ := unicodeproperties.Lookup("ID_Start", false)
+	property, _ := unicode_properties.Lookup("ID_Start", false)
 	return character == '$' || character == '_' || property.Contains(character)
 }
 
 func isRegExpIdentifierPart(character rune) bool {
-	property, _ := unicodeproperties.Lookup("ID_Continue", false)
+	property, _ := unicode_properties.Lookup("ID_Continue", false)
 	return isRegExpIdentifierStart(character) ||
 		character == 0x200C ||
 		character == 0x200D ||

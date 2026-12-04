@@ -1,7 +1,7 @@
 package regexp
 
 import (
-	"github.com/system-inc/adamic/internal/unicodeproperties"
+	"github.com/system-inc/adamic/internal/unicode_properties"
 	"sort"
 	"testing"
 )
@@ -15,7 +15,7 @@ func TestSharedCanonicalize(test *testing.T) {
 		if index < len(simpleCaseFold) && simpleCaseFold[index][0] == character {
 			want = simpleCaseFold[index][1]
 		}
-		if got := unicodeproperties.CanonicalizeUnicode(character); got != want {
+		if got := unicode_properties.CanonicalizeUnicode(character); got != want {
 			test.Fatalf("Unicode U+%04X: shared=%X local=%X", character, got, want)
 		}
 		if character <= 0xffff {
@@ -27,7 +27,7 @@ func TestSharedCanonicalize(test *testing.T) {
 			if index < len(legacyUppercase) && legacyUppercase[index][0] == character {
 				want = legacyUppercase[index][1]
 			}
-			if got := rune(unicodeproperties.CanonicalizeLegacy(uint16(character))); got != want {
+			if got := rune(unicode_properties.CanonicalizeLegacy(uint16(character))); got != want {
 				test.Fatalf("legacy U+%04X: shared=%X local=%X", character, got, want)
 			}
 		}

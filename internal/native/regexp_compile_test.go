@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/unicodeproperties"
+	"github.com/system-inc/adamic/internal/unicode_properties"
 	cohere "github.com/system-inc/cohere/modules/unicode_properties"
 )
 
@@ -97,18 +97,18 @@ func runtimePropertyHarness(test *testing.T) string {
 	// strings its sequences, so that identity is the property's.
 	// A propertyIdentity is one property's storage: its Set, or for a property of strings its first sequence.
 	type propertyIdentity struct {
-		set       *unicodeproperties.Set
+		set       *unicode_properties.Set
 		sequences *string
 	}
 	names := map[propertyIdentity]string{}
 	rangeEntries, stringEntries := 0, 0
 	for _, alias := range aliases {
-		property, ok := unicodeproperties.Lookup(alias, true)
+		property, ok := unicode_properties.Lookup(alias, true)
 		if !ok {
 			test.Fatalf("Go provider rejected %q", alias)
 		}
 		key := propertyIdentity{set: property.Set}
-		if property.Kind == unicodeproperties.KindStrings {
+		if property.Kind == unicode_properties.KindStrings {
 			key = propertyIdentity{sequences: &property.Sequences[0]}
 		}
 		name, exists := names[key]
@@ -153,7 +153,7 @@ func runtimePropertyHarness(test *testing.T) string {
 				rangeCount,
 				texts,
 				len(property.Sequences),
-				property.Kind == unicodeproperties.KindStrings,
+				property.Kind == unicode_properties.KindStrings,
 			)
 		}
 		fmt.Fprintf(&rows, "{%s,%d,&%s},\n", cString(alias), len(alias), name)
@@ -175,7 +175,7 @@ func runtimePropertyHarness(test *testing.T) string {
 		invalid = append(invalid, alias+"!", " "+alias, alias+"\x00")
 	}
 	for _, alias := range invalid {
-		if _, ok := unicodeproperties.Lookup(alias, true); ok {
+		if _, ok := unicode_properties.Lookup(alias, true); ok {
 			test.Fatalf("negative property case unexpectedly valid: %q", alias)
 		}
 		fmt.Fprintf(&rows, "{%s,%d,NULL},\n", cString(alias), len(alias))

@@ -13,7 +13,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/stage1/cohere/css/oracles"
-	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
+	"github.com/system-inc/adamic/stage1/cohere/fork_answers"
 )
 
 // cssPrinterForkAnswers holds what cohere's Prettier fork answered for the printer's corpus, a recording for each mode
@@ -70,7 +70,7 @@ func cssPrinterForkGroup(test *testing.T, key string) string {
 
 // cssPrinterForkQuestion is what the fork is asked for a case, line, as the corpus escapes it: its text, under the
 // options print_library.mjs gives Prettier in mode, with the parser its ">C" or ">S" names.
-func cssPrinterForkQuestion(test *testing.T, mode, line string) forkanswers.Question {
+func cssPrinterForkQuestion(test *testing.T, mode, line string) fork_answers.Question {
 	test.Helper()
 	if len(line) < 2 || line[0] != '>' || (line[1] != 'C' && line[1] != 'S') {
 		test.Fatalf("the corpus's case %q names no parser", line)
@@ -101,25 +101,25 @@ func cssPrinterForkQuestion(test *testing.T, mode, line string) forkanswers.Ques
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	return forkanswers.Question{Options: string(encoded), Input: cssPrinterUnescaper.Replace(line[2:])}
+	return fork_answers.Question{Options: string(encoded), Input: cssPrinterUnescaper.Replace(line[2:])}
 }
 
 // cssPrinterForkAnswer is an answer line print_library.mjs printed for the fork, as the fork's answer: a JSON string is
 // the text it printed, and "error " is followed by its refusal, the error's name, message and location as JSON.
-func cssPrinterForkAnswer(line string) (forkanswers.Answer, error) {
+func cssPrinterForkAnswer(line string) (fork_answers.Answer, error) {
 	if refusal, refused := strings.CutPrefix(line, "error "); refused {
-		return forkanswers.Refusal(refusal), nil
+		return fork_answers.Refusal(refusal), nil
 	}
 	var text string
 	if decodeError := json.Unmarshal([]byte(line), &text); decodeError != nil {
-		return forkanswers.Answer{}, fmt.Errorf("print_library.mjs printed %q, neither a text nor an error", line)
+		return fork_answers.Answer{}, fmt.Errorf("print_library.mjs printed %q, neither a text nor an error", line)
 	}
-	return forkanswers.Printed(text), nil
+	return fork_answers.Printed(text), nil
 }
 
 // cssPrinterForkLine is a recorded answer as print_library.mjs prints it, so the fork's answers are compared with Go's
 // as npm Prettier's are (comparePrinterPrettier).
-func cssPrinterForkLine(answer forkanswers.Answer) (string, error) {
+func cssPrinterForkLine(answer fork_answers.Answer) (string, error) {
 	if answer.IsRefusal() {
 		return "error " + *answer.Error, nil
 	}
@@ -213,7 +213,7 @@ func cssPrinterForkAsked(
 	mode string,
 	corpus oracles.ParserCorpus,
 	expected string,
-) map[string]forkanswers.Question {
+) map[string]fork_answers.Question {
 	test.Helper()
 	goLines := strings.Split(strings.TrimSuffix(expected, "\n"), "\n")
 	if len(goLines) != len(corpus.Inputs)*2 || len(corpus.CaseKeys) != len(corpus.Inputs) {
@@ -231,7 +231,7 @@ func cssPrinterForkAsked(
 			gapInputs[gap.Input] = true
 		}
 	}
-	asked := map[string]forkanswers.Question{}
+	asked := map[string]fork_answers.Question{}
 	for index, key := range corpus.CaseKeys {
 		group := cssPrinterForkGroup(test, key)
 		if group == "" {
@@ -254,7 +254,7 @@ func cssPrinterForkAsked(
 func cssPrinterForkRecorded(test *testing.T, mode string, corpus oracles.ParserCorpus, expected string) []string {
 	test.Helper()
 	asked := cssPrinterForkAsked(test, mode, corpus, expected)
-	recording := forkanswers.Open(test, filepath.Join(cssPrinterForkAnswers, mode))
+	recording := fork_answers.Open(test, filepath.Join(cssPrinterForkAnswers, mode))
 	recording.RequireExactly(asked)
 	answers := make([]string, len(corpus.Inputs))
 	for index, key := range corpus.CaseKeys {
@@ -291,7 +291,7 @@ func cssPrinterRecordFork(
 	if bundles == "" {
 		test.Fatal("ADAMIC_RECORD_FORK records the fork's answers, and ADAMIC_FORK_BUNDLES names no bundles to ask")
 	}
-	recorder, recorderError := forkanswers.NewRecorder(directory, bundles)
+	recorder, recorderError := fork_answers.NewRecorder(directory, bundles)
 	if recorderError != nil {
 		test.Fatal(recorderError)
 	}

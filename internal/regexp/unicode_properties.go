@@ -2,7 +2,7 @@ package regexp
 
 import (
 	"fmt"
-	"github.com/system-inc/adamic/internal/unicodeproperties"
+	"github.com/system-inc/adamic/internal/unicode_properties"
 )
 
 // UnicodeProperties resolves every ECMAScript property using generated Unicode Character Database data.
@@ -10,7 +10,7 @@ import (
 type UnicodeProperties struct{}
 
 func (UnicodeProperties) Lookup(expression string) (PropertySet, error) {
-	property, ok := unicodeproperties.Lookup(expression, true)
+	property, ok := unicode_properties.Lookup(expression, true)
 	if !ok {
 		return PropertySet{}, fmt.Errorf("regexp: unknown Unicode property %q", expression)
 	}
