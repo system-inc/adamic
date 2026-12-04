@@ -24,9 +24,9 @@
 // LegacyEquivalents are the sets a character class has to close over.
 package unicodeproperties
 
-// tables.go (the properties of strings) and canonicalize_tables.go are generated
-// from the Unicode Character Database. TestVersionMatchesNode fails when the Node
-// the oracle runs has moved to a different Unicode version.
+// tables.go and its tables_*.go siblings (the properties of strings) and canonicalize_tables.go and its
+// canonicalize_tables_*.go siblings are generated from the Unicode Character Database. TestVersionMatchesNode
+// fails when the Node the oracle runs has moved to a different Unicode version.
 //go:generate go run ./generate_tables
 
 import (

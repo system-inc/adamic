@@ -2,6 +2,8 @@ package unicodeproperties
 
 import (
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,7 +15,15 @@ import (
 // cohere on a new Unicode leaves this red until they are regenerated from it.
 func TestGeneratedTablesVersion(test *testing.T) {
 	test.Parallel()
-	for _, name := range []string{"tables.go", "canonicalize_tables.go"} {
+	names, globError := filepath.Glob("*tables*.go")
+	if globError != nil {
+		test.Fatal(globError)
+	}
+	// tables.go, canonicalize_tables.go and each sibling the generator writes a table into.
+	if !slices.Contains(names, "tables.go") || !slices.Contains(names, "canonicalize_tables.go") {
+		test.Fatalf("generated tables: %v, want tables.go, canonicalize_tables.go and their siblings", names)
+	}
+	for _, name := range names {
 		contents, readError := os.ReadFile(name)
 		if readError != nil {
 			test.Fatal(readError)
