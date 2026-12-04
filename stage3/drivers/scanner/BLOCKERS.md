@@ -346,8 +346,8 @@ handling; it does not prove the integration conflict resolutions are sound.
 The scratch driver with explicit undefined arguments emits the same six ASCII
 tokens as Node (diff exit 0); an end+1 mutant is rejected (diff exit 1).
 No production compiler change or tracked source adaptation is proposed here.
-Evidence behind-optional-method-_, behind-required-method-_,
-behind-explicit-undefined-method-*, and behind-capture-ascii-38.diff.
+Evidence `behind-optional-method-*`, `behind-required-method-*`,
+`behind-explicit-undefined-method-*`, and behind-capture-ascii-38.diff.
 
 Further ordered discovery observations after the previous ten:
 
@@ -472,8 +472,8 @@ c1a9f239790e158cc4471aa6c9273ff678cb32e5890b3d4c95e077ee90c61b0f.
 Full baseline 106,367 passing, zero failures/pending/differences, 246.014s.
 The end+1 mutant is rejected (diff exit 1); comparison control exit 0.
 State mutants (callback start, JSX default, regexp key) all exit normally and
-differ from Node controls. Evidence native-current-_, native-state-mutants.json,
-native-lazy-text-_ and native-captured-marker-*.
+differ from Node controls. Evidence `native-current-*`, native-state-mutants.json,
+`native-lazy-text-*` and `native-captured-marker-*`.
 
 ## October 7: adaptation 85 guards function-body lexical locals
 
@@ -1016,7 +1016,7 @@ not proof that every real usage already compiles:
 | type assertion sites                     |          6231 | No closing feature established in this run                                   |
 | a function inside a function (a closure) |          5574 | codex/nested-functions; capture/generic cases remain to be encountered       |
 | the non-null assertion !                 |          1123 | No closing feature established in this run                                   |
-|                                          |               | =                                                                            | 110 | codex/taste-not-soundness |
+| `\|\|=`                                  |           110 | codex/taste-not-soundness                                                    |
 | a type predicate                         |           651 | No closing feature established in this run                                   |
 | explicit any                             |           210 | No closing feature established in this run                                   |
 | a namespace                              |            11 | codex/namespaces-tsc; its documented unsupported shapes remain               |
