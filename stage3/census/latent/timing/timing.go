@@ -11,7 +11,7 @@ type UnitTime struct {
 	File        string  `json:"file"`
 	Where       string  `json:"where"`
 	WallSeconds float64 `json:"wall_seconds"`
-	CPUSeconds  float64 `json:"cpu_seconds"`
+	CpuSeconds  float64 `json:"cpu_seconds"`
 }
 
 func NewUnitTimer(output io.Writer) *UnitTimer { return &UnitTimer{json.NewEncoder(output)} }
