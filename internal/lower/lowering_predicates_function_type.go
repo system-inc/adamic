@@ -300,7 +300,8 @@ func predicateArgumentsRunNothing(arguments []ir.Expression) bool {
 	for _, argument := range arguments {
 		walk(argument, func(node any) bool {
 			switch node.(type) {
-			case ir.Read, ir.NumberConstant, ir.StringConstant, ir.BooleanConstant, ir.Undefined, ir.IsUndefined, ir.Unary, ir.Binary, ir.Unwrap, ir.Defined, ir.MaybeOf, ir.Box, ir.Narrow, ir.TypeOf, ir.MakeClosure:
+			case ir.Read, ir.NumberConstant, ir.StringConstant, ir.BooleanConstant, ir.Undefined, ir.IsUndefined,
+				ir.Unary, ir.Binary, ir.Unwrap, ir.Defined, ir.MaybeOf, ir.Box, ir.Narrow, ir.TypeOf, ir.MakeClosure:
 			default:
 				quiet = false
 			}

@@ -16,8 +16,8 @@ import (
 // only where every read through it can produce a Union:
 //   - the target's non-nullish part is one dictionary type, held as ir.Record, whose one index signature is a string's
 //     of exactly unknown, with no named property, call or construct signature beside it: reads through it are Unions,
-//     and every use of one narrows it by its run-time tag. Any other value type keeps castIndexSignature's NotYet, since
-//     its reads are unboxed by a storage the value may not have;
+//     and every use of one narrows it by its run-time tag. Any other value type keeps castIndexSignature's NotYet,
+//     since its reads are unboxed by a storage the value may not have;
 //   - the source's non-nullish part is object, held as ir.Union. A source with fields of its own keeps #mft3zc6's
 //     storage rule's stop, unknown keeps its refusal, and a dictionary already held as a record is an upcast here;
 //   - undefined beside the object passes through only where the target keeps it, and null keeps the NotYet, since a

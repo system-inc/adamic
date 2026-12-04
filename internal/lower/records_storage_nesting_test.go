@@ -180,7 +180,8 @@ func TestRecordStorageComparesPromisesByWhatTheySettleTo(test *testing.T) {
 // it (J-jnkcqek, Compiler's question on #fzx0j5z). The thenable here lowers on its own: its then throws.
 func TestRecordStoragePromiseArmMeetsNoThenable(test *testing.T) {
 	test.Parallel()
-	thenable := "class Later implements PromiseLike<number> { then<A = number, B = never>(): PromiseLike<A | B> { throw new Error('unused'); } }\n" +
+	thenable := "class Later implements PromiseLike<number> { then<A = number, B = never>(): PromiseLike<A | B> { " +
+		"throw new Error('unused'); } }\n" +
 		"const thenable: PromiseLike<number> = new Later();\n"
 	for _, extension := range []string{".a", ".ts"} {
 		for _, row := range []struct {

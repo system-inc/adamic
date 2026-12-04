@@ -439,7 +439,8 @@ func (verifier *predicateVerifier) statements(
 					next = append(next, result...)
 				}
 			case ast.KindVariableStatement:
-				for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+				for _, declaration := range statement.AsVariableStatement().
+					DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
 					variable := declaration.AsVariableDeclaration()
 					if !ast.IsIdentifier(declaration.Name()) || variable.Initializer == nil {
 						return nil, predicateFailure(verifier.l, statement, "an unproven alias on this return path")

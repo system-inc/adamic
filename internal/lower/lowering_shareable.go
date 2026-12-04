@@ -46,7 +46,8 @@ func (lowering *lowering) shareableWith(
 			for _, member := range current.Types() {
 				child(member, "")
 			}
-		case flags&(checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsStringLike|checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsNever|checker.TypeFlagsVoid) != 0:
+		case flags&(checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsStringLike|
+			checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsNever|checker.TypeFlagsVoid) != 0:
 		case flags&checker.TypeFlagsObject == 0 || finder.template(current):
 			return name + " has a type the compiler cannot see the whole of"
 		case lowering.isLibraryType(current, "Map", "Set"):

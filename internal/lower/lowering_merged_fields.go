@@ -115,7 +115,8 @@ type classMemberSlot struct {
 // c01 on #86cmqrp). A string is immutable, so it's a leaf; a union may hold an object, so it isn't.
 func mergedLeaf(of ir.Type) bool {
 	switch of {
-	case ir.Number, ir.Boolean, ir.String, ir.MaybeNumber, ir.MaybeBoolean, ir.NullRepresentation, ir.UndefinedRepresentation:
+	case ir.Number, ir.Boolean, ir.String, ir.MaybeNumber, ir.MaybeBoolean, ir.NullRepresentation,
+		ir.UndefinedRepresentation:
 		return true
 	}
 	return false
@@ -217,7 +218,8 @@ func (lowering *lowering) reserveMergedFields(declaration *ast.Node, fields []ir
 func missingMergedSlot(class *ast.Node, name string, known bool) string {
 	if known {
 		return "accessing " + name + " from the interface merge of class " + class.Name().Text() +
-			", whose slot could hold a reference to another object, and a merged slot can't hold one yet, since a cycle through it would never be freed; declare " +
+			", whose slot could hold a reference to another object, and a merged slot can't hold one yet, since a " +
+			"cycle through it would never be freed; declare " +
 			name + " on class " + class.Name().Text() + " itself"
 	}
 	return "accessing " +

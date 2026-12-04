@@ -62,7 +62,8 @@ func (lowering *lowering) foreignDelegate(argument *ast.Node) (*ir.Delegate, boo
 	if len(protocols) == 0 {
 		return nil, true, lowering.notYet(
 			argument,
-			"an object of the program's own class handed to Apple without an Apple protocol it implements (write class "+
+			"an object of the program's own class handed to Apple without an Apple protocol it "+
+				"implements (write class "+
 				declaration.Name().Text()+
 				" implements WindowDelegate, or the protocol Apple takes)",
 		)

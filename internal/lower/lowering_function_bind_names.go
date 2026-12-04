@@ -97,7 +97,8 @@ func (lowering *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 		var receiver *ast.Node
 		var key *ast.Node
 		if node.Kind == ast.KindElementAccessExpression && ast.IsAssignmentTarget(node) {
-			receiver, key = node.AsElementAccessExpression().Expression, node.AsElementAccessExpression().ArgumentExpression
+			receiver, key =
+				node.AsElementAccessExpression().Expression, node.AsElementAccessExpression().ArgumentExpression
 		}
 		if node.Kind == ast.KindCallExpression {
 			call := node.AsCallExpression()

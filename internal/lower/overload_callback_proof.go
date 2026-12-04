@@ -345,7 +345,8 @@ func (proof *overloadCallbackProof) arrayUse(
 				return false
 			}
 			switch access.Parent.Kind {
-			case ast.KindParenthesizedExpression, ast.KindNonNullExpression, ast.KindAsExpression, ast.KindTypeAssertionExpression, ast.KindSatisfiesExpression:
+			case ast.KindParenthesizedExpression, ast.KindNonNullExpression, ast.KindAsExpression,
+				ast.KindTypeAssertionExpression, ast.KindSatisfiesExpression:
 				continue
 			}
 			break

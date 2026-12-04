@@ -185,7 +185,8 @@ func (lowering *lowering) firstLinkCatch(
 	run func() error,
 ) (stub ir.Panic, trapped bool, firstLinkCatchError error) {
 	// The lowering puts these back when it returns an error, but not when it panics.
-	outer, outerThis, outerIndex, outerClosures := lowering.function, lowering.this, lowering.functionIndex, lowering.closures
+	outer, outerThis, outerIndex, outerClosures :=
+		lowering.function, lowering.this, lowering.functionIndex, lowering.closures
 	defer func() {
 		recovered := recover()
 		if recovered == nil && firstLinkCatchError == nil {
@@ -195,7 +196,8 @@ func (lowering *lowering) firstLinkCatch(
 		if !stopped {
 			return
 		}
-		lowering.function, lowering.this, lowering.functionIndex, lowering.closures = outer, outerThis, outerIndex, outerClosures
+		lowering.function, lowering.this, lowering.functionIndex, lowering.closures =
+			outer, outerThis, outerIndex, outerClosures
 		stub, trapped, firstLinkCatchError = lowering.firstLinkRecord(row, unit), true, nil
 	}()
 	return ir.Panic{}, false, run()

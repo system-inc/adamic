@@ -64,7 +64,8 @@ func (lowering *lowering) reflectGet(node *ast.Node) (ir.Expression, bool, error
 	// Object(null) and Object(undefined) are a new empty object, which no backend's read sees: the
 	// node is only ever made for a value the checker proved is neither.
 	proven := lowering.checker.GetTypeAtLocation(value)
-	if proven.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 ||
+	if proven.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsNull|checker.TypeFlagsUndefined|
+		checker.TypeFlagsVoid) != 0 ||
 		lowering.includesNull(proven) ||
 		lowering.includesUndefined(proven) {
 		return nil, true, lowering.notYet(
@@ -280,7 +281,8 @@ var dynamicKeyedGetterPassing = []ast.Kind{
 // whose declared type isn't a primitive stand, since anywhere else it's converted.
 func (lowering *lowering) dynamicKeyedGetterExpression(node *ast.Node, bare bool) string {
 	switch node.Kind {
-	case ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword:
+	case ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindTrueKeyword,
+		ast.KindFalseKeyword, ast.KindNullKeyword:
 		return ""
 	case ast.KindParenthesizedExpression:
 		return lowering.dynamicKeyedGetterExpression(node.AsParenthesizedExpression().Expression, bare)
@@ -352,7 +354,8 @@ func dynamicKeyedPrimitive(declared *checker.Type) bool {
 		members = declared.Types()
 	}
 	for _, member := range members {
-		if member.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid) == 0 {
+		if member.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|
+			checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid) == 0 {
 			return false
 		}
 	}

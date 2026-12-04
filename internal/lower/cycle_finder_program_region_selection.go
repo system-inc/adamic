@@ -235,7 +235,8 @@ func (finder *cycleFinder) programScalarStorage(proven *checker.Type) bool {
 			}
 			return true
 		}
-		return value.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid|checker.TypeFlagsNever) != 0
+		return value.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|
+			checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid|checker.TypeFlagsNever) != 0
 	}
 	for _, argument := range finder.graphArguments(proven) {
 		if !scalar(argument) {

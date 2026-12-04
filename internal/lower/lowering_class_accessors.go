@@ -376,7 +376,8 @@ func (lowering *lowering) finishAccessors() error {
 		// emitter names a helper from its whole body (functionKey), so a path in the fallback made the
 		// dispatcher's C differ by the directory it was lowered from (#4gpbn7w's red on
 		// TestNativeAgreementLeanBuildIsBuildsBytes).
-		read.ViewContract, read.ViewTypeID, read.ViewReceiverTypeID, read.ViewWhere, read.ViewOrdinary = 0, 0, 0, "", false
+		read.ViewContract, read.ViewTypeID, read.ViewReceiverTypeID, read.ViewWhere, read.ViewOrdinary =
+			0, 0, 0, "", false
 		read.View, read.ViewType, read.ViewAllowed = "", "", nil
 		write.ViewReceiverTypeID = 0
 		key := fmt.Sprintf("%s%s:%d:%d:%#v:%#v", kind, name, of, site, read, write)

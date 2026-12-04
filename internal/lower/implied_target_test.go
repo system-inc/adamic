@@ -176,7 +176,8 @@ func TestImpliedTargetTupleCachesNil(test *testing.T) {
 	// Contextual tuple elements need not ask impliedTarget during the walk. Ask
 	// both explicitly to prove a nil target is cached rather than queried twice.
 	file := lowering.program.Files()[0]
-	literal := file.Statements.Nodes[0].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].AsVariableDeclaration().Initializer
+	literal := file.Statements.Nodes[0].AsVariableStatement().DeclarationList.
+		AsVariableDeclarationList().Declarations.Nodes[0].AsVariableDeclaration().Initializer
 	for _, element := range literal.AsArrayLiteralExpression().Elements.Nodes {
 		if lowering.impliedTarget(element) != nil {
 			test.Fatal("tuple unexpectedly acquired array element target")

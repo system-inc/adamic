@@ -81,9 +81,12 @@ const b = new GB();
 const swingAliasCases = "switch (kind) { case K.A: return `a ${n.a}`; default: return 'b'; }"
 
 // TestClosedKindLiteralKindBuildsStayOpen's types and annotated.
-const swingLiteralBuildTypes = "enum Kind { Block, Ident }\ninterface Node { readonly kind: Kind }\ninterface Block extends Node { readonly kind: Kind.Block; count: number }\ninterface Expr extends Node { text: string }\ninterface Ident extends Expr { readonly kind: Kind.Ident }\n" +
+const swingLiteralBuildTypes = "enum Kind { Block, Ident }\ninterface Node { readonly kind: Kind }\n" +
+	"interface Block extends Node { readonly kind: Kind.Block; count: number }\n" +
+	"interface Expr extends Node { text: string }\ninterface Ident extends Expr { readonly kind: Kind.Ident }\n" +
 	"function isBlock(node: Node): node is Block { return node.kind === Kind.Block; }\n" +
-	"function measure(body: Block | Expr): string { try { return String(isBlock(body) ? body.count.toFixed(1).length : body.text.length); } catch (error) { return 'threw'; } }\n" +
+	"function measure(body: Block | Expr): string { try { return String(isBlock(body) ? body.count.toFixed(1).length " +
+	": body.text.length); } catch (error) { return 'threw'; } }\n" +
 	"const block: Block = { kind: Kind.Block, count: 7 };\nconst ident: Ident = { kind: Kind.Ident, text: 'ab' };\n"
 const swingLiteralBuildAnnotated = "{ readonly kind: Kind.Block; readonly text: string }"
 
@@ -103,7 +106,8 @@ const swingConstructorNarrowing = "function isOpenBody(x: Body | Open): x is Bod
 	"console.log(show(body));\nconsole.log(show(open));\n"
 
 // TestKindSetClosedSourcesFitEveryKind's predicate.
-const swingFitPredicate = "function isSelected(n:Node):n is Ident|NumLit { return n.kind===K.Ident || n.kind===K.Num; }\n" +
+const swingFitPredicate = "function isSelected(n:Node):n is Ident|NumLit { return n.kind===K.Ident " +
+	"|| n.kind===K.Num; }\n" +
 	"function show(n:Body|Ex):string { if(isSelected(n)) { if(n.kind===K.Ident) return n.name; return n.text; } return 'other'; }\n"
 
 // TestKindSetUnionClaimFitsEverySource's base.
@@ -247,7 +251,11 @@ var enumTagSwingRows = []struct {
 	// TestKindPredicateWalkRefusals: the row's types + its source.
 	{
 		"TestKindPredicateWalkRefusals/wide_kind_call",
-		"enum K { A = 1, B = 2 }\nenum F { X = 1 }\ninterface A { readonly kind: K.A; readonly flag: F; readonly a: number }\ninterface B { readonly kind: K; readonly b: string }\ntype N = A | B;\nfunction numeric(): number { return 1; }\nconst wide: B = { kind: numeric(), b: 'wide' };\nfunction isA(n: N): n is A { return n.kind === K.A; }\n" +
+		"enum K { A = 1, B = 2 }\nenum F { X = 1 }\n" +
+			"interface A { readonly kind: K.A; readonly flag: F; readonly a: number }\n" +
+			"interface B { readonly kind: K; readonly b: string }\ntype N = A | B;\n" +
+			"function numeric(): number { return 1; }\nconst wide: B = { kind: numeric(), b: 'wide' };\n" +
+			"function isA(n: N): n is A { return n.kind === K.A; }\n" +
 			swingWalkShow,
 	},
 	{
@@ -264,7 +272,10 @@ var enumTagSwingRows = []struct {
 	},
 	{
 		"TestKindPredicateWalkRefusals/twin_layouts",
-		"enum K { A = 1, B = 2 }\nenum F { X = 1 }\ninterface A { readonly kind: K.A; readonly flag: F; readonly a: number }\ninterface B { readonly kind: K.A; readonly b: string }\ntype N = A | B;\nfunction isA(n: N): n is A { return n.kind === K.A; }\n" +
+		"enum K { A = 1, B = 2 }\nenum F { X = 1 }\n" +
+			"interface A { readonly kind: K.A; readonly flag: F; readonly a: number }\n" +
+			"interface B { readonly kind: K.A; readonly b: string }\ntype N = A | B;\n" +
+			"function isA(n: N): n is A { return n.kind === K.A; }\n" +
 			swingWalkShow,
 	},
 	{
@@ -272,7 +283,8 @@ var enumTagSwingRows = []struct {
 		kindPredicateTypes + "function isA(n: N) { return n.kind === K.A; }\n" + swingWalkShow,
 	},
 	{"TestKindPredicateWalkRefusals/overloaded", kindPredicateTypes +
-		"function isA(n: A): n is A;\nfunction isA(n: N): n is A;\nfunction isA(n: N): n is A { return n.kind === K.A; }\n" +
+		"function isA(n: A): n is A;\nfunction isA(n: N): n is A;\n" +
+		"function isA(n: N): n is A { return n.kind === K.A; }\n" +
 		swingWalkShow},
 	{"TestKindPredicateWalkRefusals/value_alias", kindPredicateTypes +
 		"function isAlpha(n: N): n is A { return n.kind === K.A; }\nconst isA = isAlpha;\n" +
@@ -515,7 +527,8 @@ var enumTagSwingRows = []struct {
 
 	// TestKindSetClosedSourcesFitEveryKind, its row that doesn't fit.
 	{"TestKindSetClosedSourcesFitEveryKind/one_does_not_fit", closedKindTypes +
-		"interface ExtraNum extends Ex { readonly kind:K.Num; readonly extra:number }\nconst numbered:ExtraNum={kind:K.Num,pos:2,extra:9,_expressionBrand:undefined};\n" +
+		"interface ExtraNum extends Ex { readonly kind:K.Num; readonly extra:number }\n" +
+		"const numbered:ExtraNum={kind:K.Num,pos:2,extra:9,_expressionBrand:undefined};\n" +
 		swingFitPredicate +
 		"console.log(show(body)); console.log(show(ident)); console.log(show(numbered));\n"},
 

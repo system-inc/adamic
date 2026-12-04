@@ -47,8 +47,10 @@ const neverRestTsc = "interface Node {\n" +
 	"\t\tfail(message ?? 'undefined', mark || assertIsDefined);\n" +
 	"\t}\n" +
 	"}\n" +
-	"function assertEachIsDefined<T extends Node>(value: readonly T[], message?: string, mark?: AnyFunction): asserts value is readonly T[];\n" +
-	"function assertEachIsDefined<T>(value: readonly T[], message?: string, mark?: AnyFunction): asserts value is readonly NonNullable<T>[];\n" +
+	"function assertEachIsDefined<T extends Node>(value: readonly T[], message?: string, mark?: AnyFunction): " +
+	"asserts value is readonly T[];\n" +
+	"function assertEachIsDefined<T>(value: readonly T[], message?: string, mark?: AnyFunction): asserts value is " +
+	"readonly NonNullable<T>[];\n" +
 	"function assertEachIsDefined<T>(value: readonly T[], message?: string, mark?: AnyFunction) {\n" +
 	"\tfor (const v of value) {\n" +
 	"\t\tassertIsDefined(v, message, mark || assertEachIsDefined);\n" +
@@ -320,7 +322,8 @@ func TestNeverRestMarkerOffListKeepsMainsStop(test *testing.T) {
 		{"a variable", neverRestOverloaded + optional + "const k: AnyFunction = f;\ng(f);\ng(k);\n", "10:24"},
 		{"a field", neverRestOverloaded + optional + "const o = { m: f };\ng(f);\ng(o.m);\n", "10:16"},
 		{"an ordinary slot", neverRestOverloaded +
-			"interface Node {\n\treadonly kind: number;\n}\nfunction visitAll(visit: (value: readonly Node[]) => void): void {\n\tvisit([]);\n}\n" +
+			"interface Node {\n\treadonly kind: number;\n}\n" +
+			"function visitAll(visit: (value: readonly Node[]) => void): void {\n\tvisit([]);\n}\n" +
 			optional +
 			"visitAll(f);\ng(f);\n", "16:10"},
 		{
@@ -470,7 +473,8 @@ const neverRestNamespace = "interface Node {\n" +
 	"\t\t\tfail(message ?? 'undefined', mark || assertIsDefined);\n" +
 	"\t\t}\n" +
 	"\t}\n" +
-	"\texport function assertEachIsDefined<T extends Node>(value: readonly T[], message?: string, mark?: AnyFunction): void;\n" +
+	"\texport function assertEachIsDefined<T extends Node>(value: readonly T[], message?: string, mark?: " +
+	"AnyFunction): void;\n" +
 	"\texport function assertEachIsDefined<T>(value: readonly T[], message?: string, mark?: AnyFunction): void;\n" +
 	"\texport function assertEachIsDefined<T>(value: readonly T[], message?: string, mark?: AnyFunction): void {\n" +
 	"\t\tfor (const v of value) {\n" +

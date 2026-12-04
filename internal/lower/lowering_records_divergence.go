@@ -57,7 +57,8 @@ func (lowering *lowering) recordDivergenceRefusal(node *ast.Node) error {
 			subjectType := lowering.checker.GetTypeAtLocation(other)
 			if (expression.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken ||
 				expression.OperatorToken.Kind == ast.KindExclamationEqualsEqualsToken) &&
-				subjectType.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike) != 0 &&
+				subjectType.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|
+					checker.TypeFlagsBooleanLike) != 0 &&
 				!lowering.includesUndefined(subjectType) {
 				return nil
 			}

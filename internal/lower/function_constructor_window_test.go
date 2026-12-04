@@ -269,7 +269,8 @@ func TestFunctionConstructorReorderedWindowConstructs(test *testing.T) {
 		)
 	}
 	body[writes[0]], body[writes[1]] = body[writes[1]], body[writes[0]]
-	if layFunctionConstructorWindowsError := built.layFunctionConstructorWindows(); layFunctionConstructorWindowsError != nil {
+	if layFunctionConstructorWindowsError :=
+		built.layFunctionConstructorWindows(); layFunctionConstructorWindowsError != nil {
 		test.Fatalf("laying the reordered window: %v", layFunctionConstructorWindowsError)
 	}
 	for _, field := range allocated().Fields {

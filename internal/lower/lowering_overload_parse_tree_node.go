@@ -9,7 +9,10 @@ import (
 // type, T | undefined, from an implementation typed wider, served per call. tsc's utilitiesPublic.ts
 // getParseTreeNode is the shape:
 //
-//	function getParseTreeNode<T extends Node>(node: T | undefined, nodeTest?: (node: Node) => node is T): T | undefined;
+//	function getParseTreeNode<T extends Node>(
+//	    node: T | undefined,
+//	    nodeTest?: (node: Node) => node is T,
+//	): T | undefined;
 //	function getParseTreeNode(node: Node | undefined, nodeTest?: (node: Node) => boolean): Node | undefined {
 //	    if (node === undefined || isParseTreeNode(node)) {
 //	        return node;

@@ -110,7 +110,8 @@ func predicateWholeRead(read, function *ast.Node) bool {
 	case ast.KindBinaryExpression:
 		binary := parent.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
-		case ast.KindEqualsToken, ast.KindAmpersandAmpersandEqualsToken, ast.KindBarBarEqualsToken, ast.KindQuestionQuestionEqualsToken:
+		case ast.KindEqualsToken, ast.KindAmpersandAmpersandEqualsToken, ast.KindBarBarEqualsToken,
+			ast.KindQuestionQuestionEqualsToken:
 			return binary.Right == node && !ast.IsDestructuringAssignment(parent)
 		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
 			return binary.Left == node || binary.Right == node

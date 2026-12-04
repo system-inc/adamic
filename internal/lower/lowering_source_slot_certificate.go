@@ -305,7 +305,8 @@ func (lowering *lowering) checkSourceSlotPending() error {
 // sourceSlotTargetWrapper says whether an expression of kind holds an assignment target as the same slot.
 func sourceSlotTargetWrapper(kind ast.Kind) bool {
 	switch kind {
-	case ast.KindParenthesizedExpression, ast.KindNonNullExpression, ast.KindAsExpression, ast.KindSatisfiesExpression, ast.KindTypeAssertionExpression:
+	case ast.KindParenthesizedExpression, ast.KindNonNullExpression, ast.KindAsExpression, ast.KindSatisfiesExpression,
+		ast.KindTypeAssertionExpression:
 		return true
 	}
 	return false
@@ -325,7 +326,8 @@ func (lowering *lowering) sourceSlotWrittenType(target *ast.Node) (*checker.Type
 	case parent.Kind == ast.KindBinaryExpression && parent.AsBinaryExpression().Left == held:
 		binary := parent.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
-		case ast.KindEqualsToken, ast.KindQuestionQuestionEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken:
+		case ast.KindEqualsToken, ast.KindQuestionQuestionEqualsToken, ast.KindBarBarEqualsToken,
+			ast.KindAmpersandAmpersandEqualsToken:
 			return lowering.checker.GetTypeAtLocation(binary.Right), true
 		}
 		if ast.IsCompoundAssignment(binary.OperatorToken.Kind) {
@@ -501,7 +503,9 @@ func (lowering *lowering) sourceSlotDeclared(slots map[string]*sourceSlot) error
 			return true
 		}
 		switch part.Kind {
-		case ast.KindPropertySignature, ast.KindPropertyDeclaration, ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment, ast.KindMethodSignature, ast.KindMethodDeclaration, ast.KindGetAccessor, ast.KindSetAccessor, ast.KindParameter:
+		case ast.KindPropertySignature, ast.KindPropertyDeclaration, ast.KindPropertyAssignment,
+			ast.KindShorthandPropertyAssignment, ast.KindMethodSignature, ast.KindMethodDeclaration,
+			ast.KindGetAccessor, ast.KindSetAccessor, ast.KindParameter:
 			if part.Kind == ast.KindParameter && !parameterProperty(part) {
 				break
 			}
@@ -643,7 +647,8 @@ func (lowering *lowering) sourceSlotGeneric(receiver *checker.Type) bool {
 		if member.Flags()&checker.TypeFlagsTypeParameter != 0 && !member.AsTypeParameter().IsThisType() {
 			return true
 		}
-		if member.Flags()&(checker.TypeFlagsIndexedAccess|checker.TypeFlagsConditional|checker.TypeFlagsSubstitution) != 0 {
+		if member.Flags()&(checker.TypeFlagsIndexedAccess|checker.TypeFlagsConditional|
+			checker.TypeFlagsSubstitution) != 0 {
 			return true
 		}
 	}

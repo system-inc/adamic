@@ -443,7 +443,8 @@ func TestKindUnionWriteReachesTypesNoDeclarationNames(test *testing.T) {
 		},
 		{
 			"return type",
-			"function build(): { readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string } { return " +
+			"function build(): { readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; " +
+				"flags: string } { return " +
 				kindUnionReachLie +
 				"; }\nconst odd = build();\nmark(odd);\n" +
 				kindUnionReachRead,
@@ -451,7 +452,8 @@ func TestKindUnionWriteReachesTypesNoDeclarationNames(test *testing.T) {
 		},
 		{
 			"parameter type",
-			"function take(odd: { readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string }): void { mark(odd); " +
+			"function take(odd: { readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: " +
+				"string }): void { mark(odd); " +
 				kindUnionReachRead +
 				"}\ntake(" +
 				kindUnionReachLie +
@@ -492,7 +494,8 @@ func TestKindUnionWriteReachesAGenericInstance(test *testing.T) {
 	judgeKindUnionReach(test, []kindUnionReachRow{
 		{
 			"generic instance",
-			"interface Kinded<F> extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags: F }\nconst odd: Kinded<string> = " +
+			"interface Kinded<F> extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags: F }\n" +
+				"const odd: Kinded<string> = " +
 				kindUnionReachLie +
 				";\nmark(odd);\n" +
 				kindUnionReachRead,
@@ -563,7 +566,10 @@ func TestKindUnionWriteReachOnLanguagesAttack(test *testing.T) {
 		// past a layout that holds no flags field.
 		{
 			"accessor class",
-			"class Lazy { readonly kind = SyntaxKind.ElementAccessExpression as const; readonly pos = 0; operand: Node = id; readonly index = 2; stored = 1; get flags(): number { return this.stored; } set flags(value: number) { console.log('set ' + String(value)); this.stored = value; } }\nconst odd = new Lazy();\nmark(odd);\n" +
+			"class Lazy { readonly kind = SyntaxKind.ElementAccessExpression as const; readonly pos = 0; operand: " +
+				"Node = id; readonly index = 2; stored = 1; get flags(): number { return this.stored; } set " +
+				"flags(value: number) { console.log('set ' + String(value)); this.stored = value; } }\n" +
+				"const odd = new Lazy();\nmark(odd);\n" +
 				kindUnionReachRead,
 			"holds no flags",
 		},
@@ -620,13 +626,16 @@ func TestKindUnionWriteReachesAClass(test *testing.T) {
 	judgeKindUnionReach(test, []kindUnionReachRow{
 		{
 			"honest",
-			"class Access implements ElementAccessExpression { readonly kind = SyntaxKind.ElementAccessExpression as const; readonly pos = 0; flags = 1; operand: Node = id; readonly index = 2; }\nconst odd = new Access();\nmark(odd);\n" +
+			"class Access implements ElementAccessExpression { readonly kind = SyntaxKind.ElementAccessExpression as " +
+				"const; readonly pos = 0; flags = 1; operand: Node = id; readonly index = 2; }\n" +
+				"const odd = new Access();\nmark(odd);\n" +
 				kindUnionReachRead,
 			"",
 		},
 		{
 			"lie",
-			"class Odd { readonly kind = SyntaxKind.ElementAccessExpression as const; readonly pos = 0; flags = 'x'; }\nconst odd = new Odd();\nmark(odd);\n" +
+			"class Odd { readonly kind = SyntaxKind.ElementAccessExpression as const; readonly pos = 0; flags = 'x'; " +
+				"}\nconst odd = new Odd();\nmark(odd);\n" +
 				kindUnionReachRead,
 			"a write of flags through a kind-checked cast's union, where ElementAccessExpression and Odd share kind SyntaxKind.ElementAccessExpression but declare flags as number and string",
 		},

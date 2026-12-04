@@ -500,7 +500,8 @@ function describe(start: N): string {
 		{"nv2", prefix + "\t{ const seen: unknown = node; return stray(seen); }" + end},
 		{"nv6", prefix + "\t{ const count: number = node; return \"count \" + String(count + 1); }" + end},
 		{"nv8", prefix +
-			"\t{ const other: { readonly label: string } = node; return \"label \" + String(other.label === undefined); }" +
+			"\t{ const other: { readonly label: string } = node; return \"label \" + " +
+			"String(other.label === undefined); }" +
 			end},
 		{"nv9", prefix + "\t{ const other: { readonly kind: string } = node; return other.kind.toUpperCase(); }" + end},
 	} {

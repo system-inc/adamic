@@ -20,13 +20,15 @@ func TestCheckedPredicateIntersectionTargetAgrees(test *testing.T) {
 		{
 			"compound",
 			intersectionExpression +
-				"type Comma = Expr & { readonly kind: 9; readonly operator: { readonly kind: 1 } };\nfunction isComma(n: Expr): n is Comma { return n.kind === 9 && n.operator.kind === 1; }\n" +
+				"type Comma = Expr & { readonly kind: 9; readonly operator: { readonly kind: 1 } };\n" +
+				"function isComma(n: Expr): n is Comma { return n.kind === 9 && n.operator.kind === 1; }\n" +
 				show +
 				"const e: Comma = { kind: 9, pos: 0, operator: { kind: 1 } };\nconst other: Expr = { kind: 3, pos: 0, operator: { kind: 1 } };\nshow(e);\nshow(other);\n",
 			"1\nno\n",
 		},
 		{"flat", intersectionExpression +
-			"type Comma = Expr & { readonly kind: 9 };\nfunction isComma(n: Expr): n is Comma { return n.kind === 9; }\n" +
+			"type Comma = Expr & { readonly kind: 9 };\n" +
+			"function isComma(n: Expr): n is Comma { return n.kind === 9; }\n" +
 			show +
 			"const e: Comma = { kind: 9, pos: 0, operator: { kind: 4 } };\nshow(e);\n", "4\n"},
 		{
@@ -116,14 +118,17 @@ func TestCheckedPredicateIntersectionTargetSyntheticSymbolsStop(test *testing.T)
 	for _, probe := range []struct{ name, source, stop string }{
 		{
 			"getter part",
-			"interface Token { readonly kind: number; readonly pos: number }\ntype Nine = Token & { get kind(): 9 };\nfunction isNine(n: { readonly kind: number }): n is Nine { return n.kind === 9; }\n" +
+			"interface Token { readonly kind: number; readonly pos: number }\n" +
+				"type Nine = Token & { get kind(): 9 };\n" +
+				"function isNine(n: { readonly kind: number }): n is Nine { return n.kind === 9; }\n" +
 				tail +
 				"class Getter { get kind(): 9 { return 9; } readonly pos: number = 3; }\nshow(new Getter());\nconst plain = { kind: 9, pos: 4 };\nshow(plain);\n",
 			"a checked field alias of an accessor",
 		},
 		{
 			"field and getter parts",
-			"type Nine = { readonly kind: 9; readonly pos: number } & { get kind(): 9 };\nfunction isNine(n: { readonly kind: number }): n is Nine { return n.kind === 9; }\n" +
+			"type Nine = { readonly kind: 9; readonly pos: number } & { get kind(): 9 };\n" +
+				"function isNine(n: { readonly kind: number }): n is Nine { return n.kind === 9; }\n" +
 				tail +
 				"const plain = { kind: 9, pos: 4 };\nshow(plain);\n",
 			"a checked field alias of an accessor",
@@ -193,7 +198,8 @@ func TestCheckedPredicateIntersectionTargetStorageParts(test *testing.T) {
 		{"nested getter part", intersectionExpression +
 			"type T = Expr & { readonly kind: 9; readonly operator: { get kind(): 1 } };\n" +
 			guard +
-			"function show(n: Expr): void { if (isT(n)) console.log(String(n.operator.kind)); else console.log('no'); }\n" +
+			"function show(n: Expr): void { if (isT(n)) console.log(String(n.operator.kind)); else " +
+			"console.log('no'); }\n" +
 			value +
 			"show(e);\n", "a checked field alias of an accessor"},
 		{
@@ -213,7 +219,9 @@ func TestCheckedPredicateIntersectionTargetStorageParts(test *testing.T) {
 		{
 			"generic part",
 			intersectionExpression +
-				"function isK<T>(n: Expr): n is Expr & T & { readonly kind: 9 } { return n.kind === 9; }\nfunction show<T>(n: Expr): void { if (isK<T>(n)) console.log(String(n.pos)); else console.log('no'); }\n" +
+				"function isK<T>(n: Expr): n is Expr & T & { readonly kind: 9 } { return n.kind === 9; }\n" +
+				"function show<T>(n: Expr): void { if (isK<T>(n)) console.log(String(n.pos)); else " +
+				"console.log('no'); }\n" +
 				value +
 				"show<{ readonly pos: number }>(e);\nshow<{ readonly kind: 8 }>(e);\n",
 			"which this body is lowered without knowing",

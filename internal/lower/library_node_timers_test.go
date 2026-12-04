@@ -79,12 +79,13 @@ setTimeout(() => { console.log('none'); });`)
 func TestNodeTimersStayLoud(test *testing.T) {
 	test.Parallel()
 	for source, want := range map[string]string{
-		"setTimeout((...names: string[]) => { console.log(names.join()); }, 1, 'a');":                                     "node:timers.setTimeout with a generic, this-typed or rest-parameter callback",
-		"const handle = setTimeout(() => {}, 1); handle.unref();":                                                         "node:timers.Timeout.unref",
-		"const handle = setTimeout(() => {}, 1); handle.refresh();":                                                       "node:timers.Timeout.refresh",
-		"const handle = setTimeout(() => {}, 1); const cleared = clearTimeout(handle);":                                   "node:timers.clearTimeout used as a value; call it as a statement",
-		"clearTimeout({ _onTimeout: 1 });":                                                                                "node:timers.clearTimeout of an object with an _onTimeout property, which Node unenrolls",
-		"class Holder { get _onTimeout(): number { return 1; } } const held: unknown = new Holder(); clearTimeout(held);": "node:timers.clearTimeout of a value that may be an object with an _onTimeout method or accessor, which Node reads",
+		"setTimeout((...names: string[]) => { console.log(names.join()); }, 1, 'a');":   "node:timers.setTimeout with a generic, this-typed or rest-parameter callback",
+		"const handle = setTimeout(() => {}, 1); handle.unref();":                       "node:timers.Timeout.unref",
+		"const handle = setTimeout(() => {}, 1); handle.refresh();":                     "node:timers.Timeout.refresh",
+		"const handle = setTimeout(() => {}, 1); const cleared = clearTimeout(handle);": "node:timers.clearTimeout used as a value; call it as a statement",
+		"clearTimeout({ _onTimeout: 1 });":                                              "node:timers.clearTimeout of an object with an _onTimeout property, which Node unenrolls",
+		"class Holder { get _onTimeout(): number { return 1; } } const held: unknown = new Holder(); " +
+			"clearTimeout(held);": "node:timers.clearTimeout of a value that may be an object with an _onTimeout method or accessor, which Node reads",
 	} {
 		test.Run(source, func(test *testing.T) {
 			test.Parallel()
@@ -187,20 +188,31 @@ func TestNodeTimerValuesNeedTheirView(test *testing.T) {
 	const clearView = "node:timers.clearTimeout value needs exactly (timeoutId: unknown) => void, not "
 	for source, want := range map[string]string{
 		// System's slot as rulings.md:314 had it before the ruling.
-		"interface Host { setTimeout?<A extends unknown[]>(callback: (...args: NoInfer<A>) => void, ms: number, ...args: A): unknown; }\nconst host: Host = { setTimeout };": setView,
+		"interface Host { setTimeout?<A extends unknown[]>(callback: (...args: NoInfer<A>) => void, ms: number, " +
+			"...args: A): unknown; }\nconst host: Host = { setTimeout };": setView,
 		// The two-parameter slot of head 2's first brief.
-		"interface Host { setTimeout(callback: () => void, ms: number): unknown; }\nconst host: Host = { setTimeout };":                                        setView,
-		"const required: (callback: (label?: unknown) => void, ms: number, label: unknown) => unknown = setTimeout;":                                           setView,
-		"const labelled: (callback: (label?: unknown) => void, ms: number, label?: string) => unknown = setTimeout;":                                           setView,
-		"const taking: (callback: (label: unknown) => void, ms: number, label?: unknown) => unknown = setTimeout;":                                             setView,
-		"const wide: (callback: (label?: unknown) => void, ms: number, label?: unknown, extra?: unknown) => unknown = setTimeout;":                             setView,
-		"interface Host { setTimeout(callback: (label?: unknown) => void, ms?: number, label?: unknown): unknown; }\nconst host: Host = { setTimeout };":       setView,
-		"interface Host { setTimeout(callback: (...names: unknown[]) => void, ms: number, label?: unknown): unknown; }\nconst host: Host = { setTimeout };":    setView,
-		"interface Host { setTimeout(callback: (label?: unknown) => void, ms: number, label?: unknown): NodeJS.Timeout; }\nconst host: Host = { setTimeout };": setView,
+		"interface Host { setTimeout(callback: () => void, ms: number): unknown; }\n" +
+			"const host: Host = { setTimeout };": setView,
+		"const required: (callback: (label?: unknown) => void, ms: number, " +
+			"label: unknown) => unknown = setTimeout;": setView,
+		"const labelled: (callback: (label?: unknown) => void, ms: number, " +
+			"label?: string) => unknown = setTimeout;": setView,
+		"const taking: (callback: (label: unknown) => void, ms: number, " +
+			"label?: unknown) => unknown = setTimeout;": setView,
+		"const wide: (callback: (label?: unknown) => void, ms: number, label?: unknown, " +
+			"extra?: unknown) => unknown = setTimeout;": setView,
+		"interface Host { setTimeout(callback: (label?: unknown) => void, ms?: number, label?: unknown): unknown; }\n" +
+			"const host: Host = { setTimeout };": setView,
+		"interface Host { setTimeout(callback: (...names: unknown[]) => void, ms: number, label?: unknown): unknown; " +
+			"}\nconst host: Host = { setTimeout };": setView,
+		"interface Host { setTimeout(callback: (label?: unknown) => void, ms: number, " +
+			"label?: unknown): NodeJS.Timeout; }\nconst host: Host = { setTimeout };": setView,
 		"const read = setTimeout;":   setView + "typeof setTimeout with no slot",
 		"const read = clearTimeout;": clearView + "(timeout: unknown) => void with no slot",
-		"interface Host { clearTimeout(timeoutId: NodeJS.Timeout): void; }\nconst host: Host = { clearTimeout };":                                                   clearView,
-		"class Holder { get _onTimeout(): number { return 1; } }\ninterface Host { clearTimeout(timeoutId: unknown): void; }\nconst host: Host = { clearTimeout };": "node:timers.clearTimeout value where the program declares an _onTimeout method or accessor, which Node reads",
+		"interface Host { clearTimeout(timeoutId: NodeJS.Timeout): void; }\n" +
+			"const host: Host = { clearTimeout };": clearView,
+		"class Holder { get _onTimeout(): number { return 1; } }\n" +
+			"interface Host { clearTimeout(timeoutId: unknown): void; }\nconst host: Host = { clearTimeout };": "node:timers.clearTimeout value where the program declares an _onTimeout method or accessor, which Node reads",
 	} {
 		test.Run(source, func(test *testing.T) {
 			test.Parallel()
@@ -237,13 +249,18 @@ func TestNodeTimerValueViewsNotYet(test *testing.T) {
 	const ruled = "type Ruled = (callback: (label?: unknown) => void, ms: number, label?: unknown) => unknown;\nconst ruled: Ruled = setTimeout;\n"
 	for source, want := range map[string]string{
 		ruled +
-			"type Spread = (...values: [callback: (label?: unknown) => void, ms: number, label: string]) => unknown;\nconst spread: Spread = ruled;\nspread(() => {}, 1, 'tuple');": "a tuple is held as an object",
+			"type Spread = (...values: [callback: (label?: unknown) => void, ms: number, " +
+			"label: string]) => unknown;\nconst spread: Spread = ruled;\nspread(() => {}, 1, 'tuple');": "a tuple is held as an object",
 		ruled +
-			"type Spread = (...values: [callback: (label?: unknown, extra?: unknown) => void, ms: number, label: string, extra: string]) => unknown;\nconst spread: Spread = ruled;\nspread(() => {}, 1, 'L', 'X');": "a tuple is held as an object",
+			"type Spread = (...values: [callback: (label?: unknown, extra?: unknown) => void, ms: number, " +
+			"label: string, extra: string]) => unknown;\nconst spread: Spread = ruled;\n" +
+			"spread(() => {}, 1, 'L', 'X');": "a tuple is held as an object",
 		ruled +
 			"const bound = ruled.bind(undefined, (x?: unknown) => console.log(String(x)));\nbound(1, 'bound');": "bind of a function that observes its argument count or collects rest arguments",
 		ruled +
-			"type Four = (callback: (label?: unknown, extra?: unknown) => void, ms: number, label: string, extra: string) => unknown;\nconst four: Four = ruled;\nconst bound = four.bind(undefined, () => {});\nbound(1, 'L', 'X');": "bind of a function that observes its argument count or collects rest arguments",
+			"type Four = (callback: (label?: unknown, extra?: unknown) => void, ms: number, label: string, " +
+			"extra: string) => unknown;\nconst four: Four = ruled;\n" +
+			"const bound = four.bind(undefined, () => {});\nbound(1, 'L', 'X');": "bind of a function that observes its argument count or collects rest arguments",
 	} {
 		test.Run(source, func(test *testing.T) {
 			test.Parallel()

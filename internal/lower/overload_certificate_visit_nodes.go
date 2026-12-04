@@ -11,8 +11,20 @@ import (
 // overload's own predicate in the statement right before the return. tsc's visitNodes overload 1 is the
 // shape, its body as 99-apple-visit-nodes-guard adapts it (stage3/adapt):
 //
-//	function visitNodes<TIn extends Node, TInArray extends NodeArray<TIn> | undefined, TOut extends Node>(nodes: TInArray, visitor: Visitor | undefined, test: (node: Node) => node is TOut, start?: number, count?: number): NodeArray<TOut> | (TInArray & undefined);
-//	function visitNodes(nodes: NodeArray<Node> | undefined, visitor: Visitor | undefined, test?: (node: Node) => boolean, start?: number, count?: number): NodeArray<Node> | undefined {
+//	function visitNodes<TIn extends Node, TInArray extends NodeArray<TIn> | undefined, TOut extends Node>(
+//	    nodes: TInArray,
+//	    visitor: Visitor | undefined,
+//	    test: (node: Node) => node is TOut,
+//	    start?: number,
+//	    count?: number,
+//	): NodeArray<TOut> | (TInArray & undefined);
+//	function visitNodes(
+//	    nodes: NodeArray<Node> | undefined,
+//	    visitor: Visitor | undefined,
+//	    test?: (node: Node) => boolean,
+//	    start?: number,
+//	    count?: number,
+//	): NodeArray<Node> | undefined {
 //	    if (nodes === undefined) {
 //	        return nodes;
 //	    }

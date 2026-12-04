@@ -63,7 +63,8 @@ func (lowering *lowering) overloadKindExtract(promised, produced *checker.Type) 
 		}
 		property := lowering.checker.GetPropertyOfType(member, "kind")
 		if property == nil ||
-			property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod|ast.SymbolFlagsOptional) != 0 {
+			property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod|
+				ast.SymbolFlagsOptional) != 0 {
 			return false
 		}
 		kind := lowering.checker.GetTypeOfSymbol(property)

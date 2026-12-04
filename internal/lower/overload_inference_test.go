@@ -28,10 +28,12 @@ func TestOverloadInferenceWitnesses(test *testing.T) {
 	second := checked.GetTypeAtLocation(union.TypeParameters()[1].Name())
 	unionResult := checked.GetReturnTypeOfSignature(checked.GetSignatureFromDeclaration(union))
 	text := checked.GetTypeAtLocation(
-		file.Statements.Nodes[2].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Name(),
+		file.Statements.Nodes[2].AsVariableStatement().DeclarationList.
+			AsVariableDeclarationList().Declarations.Nodes[0].Name(),
 	)
 	number := checked.GetTypeAtLocation(
-		file.Statements.Nodes[3].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Name(),
+		file.Statements.Nodes[3].AsVariableStatement().DeclarationList.
+			AsVariableDeclarationList().Declarations.Nodes[0].Name(),
 	)
 	// Not parallel: the subtests ask one checker, which answers one goroutine at a time, and the parent's
 	// deferred release would run before a parallel subtest asked it.

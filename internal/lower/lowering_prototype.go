@@ -491,7 +491,8 @@ func (lowering *lowering) memberOwnAnswer(member *checker.Type) string {
 	declaration := symbol.Declarations[0]
 	if declaration.Kind == ast.KindInterfaceDeclaration || declaration.Kind == ast.KindClassDeclaration {
 		switch symbol.Name {
-		case "Object", "IteratorYieldResult", "IteratorReturnResult", "Map", "ReadonlyMap", "Set", "ReadonlySet", "Array", "ReadonlyArray", "String", "Number", "Boolean":
+		case "Object", "IteratorYieldResult", "IteratorReturnResult", "Map", "ReadonlyMap", "Set", "ReadonlySet",
+			"Array", "ReadonlyArray", "String", "Number", "Boolean":
 			return ""
 		}
 		return "a library " + symbol.Name
@@ -617,7 +618,8 @@ func calleeSourceText(node *ast.Node) (string, bool) {
 		return node.Text(), true
 	case ast.KindThisKeyword:
 		return "this", true
-	case ast.KindParenthesizedExpression, ast.KindNonNullExpression, ast.KindAsExpression, ast.KindSatisfiesExpression, ast.KindTypeAssertionExpression:
+	case ast.KindParenthesizedExpression, ast.KindNonNullExpression, ast.KindAsExpression, ast.KindSatisfiesExpression,
+		ast.KindTypeAssertionExpression:
 		return calleeSourceText(node.Expression())
 	case ast.KindStringLiteral:
 		if strings.ContainsAny(node.Text(), "\"\\\n\r\u2028\u2029") {

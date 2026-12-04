@@ -383,7 +383,8 @@ func (lowering *lowering) inheritanceConstructor(index int, declaration *ast.Nod
 	}
 	lowering.result.Functions[initializer].Receiver = true
 	if constructor == nil && instance.base != nil {
-		lowering.result.Functions[initializer].RestElement = lowering.result.Functions[instance.base.initializer].RestElement
+		lowering.result.Functions[initializer].RestElement =
+			lowering.result.Functions[instance.base.initializer].RestElement
 		lowering.result.Functions[initializer].ForwardsArguments = instance.base.initializer + 1
 	}
 	// The layout contains inherited fields first, but only this class's initializers run here.

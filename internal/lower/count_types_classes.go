@@ -198,10 +198,10 @@ func (lowering *lowering) countTypeBudgetSpent(asks int, source, target *checker
 
 // countTypePrimitiveFlags are the type flags of the types countTypePrimitive counts, a union's members' (#wavembw).
 const countTypePrimitiveFlags = checker.TypeFlagsString | checker.TypeFlagsStringLiteral | checker.TypeFlagsNumber |
-	checker.TypeFlagsNumberLiteral | checker.TypeFlagsBigInt | checker.TypeFlagsBigIntLiteral | checker.TypeFlagsBoolean |
-	checker.TypeFlagsBooleanLiteral | checker.TypeFlagsESSymbol | checker.TypeFlagsUniqueESSymbol | checker.TypeFlagsEnum |
-	checker.TypeFlagsEnumLiteral | checker.TypeFlagsNull | checker.TypeFlagsUndefined | checker.TypeFlagsVoid |
-	checker.TypeFlagsNever
+	checker.TypeFlagsNumberLiteral | checker.TypeFlagsBigInt | checker.TypeFlagsBigIntLiteral |
+	checker.TypeFlagsBoolean | checker.TypeFlagsBooleanLiteral | checker.TypeFlagsESSymbol |
+	checker.TypeFlagsUniqueESSymbol | checker.TypeFlagsEnum | checker.TypeFlagsEnumLiteral | checker.TypeFlagsNull |
+	checker.TypeFlagsUndefined | checker.TypeFlagsVoid | checker.TypeFlagsNever
 
 // countTypePrimitive is whether a count target is a primitive: a string, number, bigint, boolean or symbol, a literal
 // or unique symbol of those, an enum or an enum member, null, undefined, void or never, or a union only of those. No
@@ -316,12 +316,14 @@ func countTypeClasses(
 // countTypeCacheFlags are object flags the checker sets as it caches what it worked out about a type, not what the
 // type is, so two identical types differ in them by what was asked of each first. The key reads past them, or it
 // would split the records it's for by what lowering happened to ask (#mh5kdde).
-const countTypeCacheFlags = checker.ObjectFlagsCouldContainTypeVariablesComputed | checker.ObjectFlagsCouldContainTypeVariables | checker.ObjectFlagsMembersResolved
+const countTypeCacheFlags = checker.ObjectFlagsCouldContainTypeVariablesComputed |
+	checker.ObjectFlagsCouldContainTypeVariables | checker.ObjectFlagsMembersResolved
 
 // countTypeObjectCacheFlags are an object type's own cache flags. On a union or intersection the same bits, and every
 // bit from IsGenericTypeComputed up, are caches or are worked out from the members, which the key names by id
 // (#mh5kdde).
-const countTypeObjectCacheFlags = checker.ObjectFlagsIdenticalBaseTypeCalculated | checker.ObjectFlagsIdenticalBaseTypeExists
+const countTypeObjectCacheFlags = checker.ObjectFlagsIdenticalBaseTypeCalculated |
+	checker.ObjectFlagsIdenticalBaseTypeExists
 
 // countTypeDiscriminantFlags are a property's check flags the checker sets as it caches whether it's a discriminant
 // (#mh5kdde).
@@ -366,7 +368,8 @@ func countTypeShape(typeChecker *checker.Checker, proven *checker.Type) string {
 	objectFlags := proven.ObjectFlags()
 	if flags&(checker.TypeFlagsObject|checker.TypeFlagsUnion|checker.TypeFlagsIntersection) == 0 ||
 		flags&checker.TypeFlagsObject != 0 &&
-			objectFlags&(checker.ObjectFlagsMapped|checker.ObjectFlagsReverseMapped|checker.ObjectFlagsEvolvingArray) != 0 {
+			objectFlags&(checker.ObjectFlagsMapped|checker.ObjectFlagsReverseMapped|
+				checker.ObjectFlagsEvolvingArray) != 0 {
 		return own
 	}
 	key := countTypeKey{}

@@ -28,16 +28,19 @@ const viewed: Weakly = strong;
 if (viewed.kind === 'v') console.log(viewed.v?.label ?? 'none');`, "Strong -> Weakly"},
 			{"p6", `const strong: { readonly item: Strong } = { item: make() };
 const viewed: { readonly item: Weakly } = strong;
-if (viewed.item.kind === 'v') console.log(viewed.item.v?.label ?? 'none');`, "{ readonly item: Strong } -> { readonly item: Weakly }"},
+if (viewed.item.kind === 'v') console.log(viewed.item.v?.label ?? 'none');`,
+				"{ readonly item: Strong } -> { readonly item: Weakly }"},
 			{"p7", `function read(x: Weakly): string { return x.kind === 'v' ? x.v?.label ?? 'none' : 'w'; }
 const viewed: (x: Strong) => string = read;
 console.log(viewed(make()));`, "(x: Weakly) => string -> (x: Strong) => string"},
 			{"p8", `const strong: readonly Strong[] = [make()];
 const viewed: readonly Weakly[] = strong;
-const item = viewed[0]; if (item !== undefined && item.kind === 'v') console.log(item.v?.label ?? 'none');`, "readonly Strong[] -> readonly Weakly[]"},
+const item = viewed[0]; if (item !== undefined && item.kind === 'v') console.log(item.v?.label ?? 'none');`,
+				"readonly Strong[] -> readonly Weakly[]"},
 			{"later_weak_member", `const strong: Strong = make();
 const viewed: { readonly kind: 'w'; readonly w: number } | { readonly kind: 'v'; readonly v: Weak<Box> } = strong;
-if (viewed.kind === 'v') console.log(viewed.v?.label ?? 'none');`, "Strong -> { readonly kind: 'w'; readonly w: number } | { readonly kind: 'v'; readonly v: Weak<Box> }"},
+if (viewed.kind === 'v') console.log(viewed.v?.label ?? 'none');`,
+				"Strong -> { readonly kind: 'w'; readonly w: number } | { readonly kind: 'v'; readonly v: Weak<Box> }"},
 			{
 				"whole_view_only",
 				`function makeWide(): { readonly kind: 'v' | 'w'; readonly v: Box } { return { kind: 'v', v: { label: 'label' } }; }
@@ -840,7 +843,9 @@ function see(value: typeof C | { readonly kind: 'w'; readonly w: number }): void
   if ('v' in view) console.log(view.v?.label ?? 'none');
 }
 see(C);
-`, ":6:88", `a typeof C | { readonly kind: "w"; readonly w: number; } seen as a { readonly v: Weak<Box>; } | { readonly kind: "w"; readonly w: number; }`},
+`,
+				":6:88", `a typeof C | { readonly kind: "w"; readonly w: number; } seen as a { readonly v: ` +
+					`Weak<Box>; } | { readonly kind: "w"; readonly w: number; }`},
 			{"r9", `import type { Weak } from 'adamic';
 interface Box { readonly label: string }
 const owner: Box = { label: 'label' };
@@ -849,7 +854,9 @@ function see(value: V | { readonly kind: 'w'; readonly w: number }): void {
   const view: { readonly [key: string]: Box | 'v' } | { readonly kind: 'w'; readonly w: number } = value;
 }
 see({ kind: 'v', a: owner });
-`, ":6:17", `a non-mutable unrestricted string signature, or numeric, symbol, patterned or callable dictionary storage`},
+`,
+				":6:17", `a non-mutable unrestricted string signature, or numeric, symbol, patterned or ` +
+					`callable dictionary storage`},
 			{"r10", `import type { Weak } from 'adamic';
 interface Box { readonly label: string }
 const owner: Box = { label: 'label' };
@@ -857,7 +864,9 @@ function see(value: readonly [Weak<Box>, Box] | { readonly kind: 'w' }): void {
   const view: readonly Weak<Box>[] | { readonly kind: 'w' } = value;
 }
 see([owner, owner]);
-`, ":5:63", `a { readonly kind: "w"; } | readonly [Weak<Box>, Box] seen as a readonly Weak<Box>[] | { readonly kind: "w"; }`},
+`,
+				":5:63", `a { readonly kind: "w"; } | readonly [Weak<Box>, Box] seen as a readonly Weak<Box>[] | { ` +
+					`readonly kind: "w"; }`},
 			{"r15", `import type { Weak } from 'adamic';
 interface Box { readonly label: string }
 const owner: Box = { label: 'label' };
@@ -876,7 +885,9 @@ function see(value: Getter | { readonly kind: 'w' }): void {
   const view: { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w' } = value;
 }
 see(new Getter());
-`, ":6:88", `a Getter | { readonly kind: "w"; } seen as a { readonly kind: "v"; readonly v: Weak<Box>; } | { readonly kind: "w"; }`},
+`,
+				":6:88", `a Getter | { readonly kind: "w"; } seen as a { readonly kind: "v"; readonly v: Weak<Box>; ` +
+					`} | { readonly kind: "w"; }`},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()

@@ -81,7 +81,8 @@ func (lowering *lowering) regexpServedHasTest(receiver *checker.Type) bool {
 // Only the library's RegExp itself is exempt. A union or intersection, a type parameter,
 // any and unknown do not prove that every value is typed by that library declaration.
 func regexpServedReceiverIsRegExp(receiver *checker.Type) bool {
-	if receiver.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection|checker.TypeFlagsInstantiable|checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
+	if receiver.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection|checker.TypeFlagsInstantiable|
+		checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
 		return false
 	}
 	symbol := receiver.Symbol()

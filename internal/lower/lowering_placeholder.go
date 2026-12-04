@@ -100,25 +100,31 @@ func (lowering *lowering) placeholderResetRefusal(target *ast.Node, local int) e
 		declaration != nil &&
 		declaration.Kind == ast.KindParameter &&
 		declaration.AsParameterDeclaration().Initializer == nil:
-		what, fix = "a parameter", "declare a local with let and assign the placeholder to it, or give the parameter a value of its type"
+		what, fix = "a parameter", "declare a local with let and assign the placeholder to it, or give the "+
+			"parameter a value of its type"
 	case !lowering.result.Locals[local].Captured &&
 		root != nil &&
 		root.Kind == ast.KindVariableDeclaration &&
 		root.Parent.Parent.Kind == ast.KindForOfStatement:
-		what, fix = "a for-of loop variable", "declare a local with let in the loop body and assign the placeholder to it, or give the loop variable a value of its type"
+		what, fix = "a for-of loop variable", "declare a local with let in the loop body and assign the placeholder "+
+			"to it, or give the loop variable a value of its type"
 	case !lowering.result.Locals[local].Captured &&
 		root != nil &&
 		root.Kind == ast.KindVariableDeclaration &&
 		root.Parent.Parent.Kind == ast.KindForInStatement:
-		what, fix = "a for-in loop variable", "declare a local with let in the loop body and assign the placeholder to it, or give the loop variable a value of its type"
+		what, fix = "a for-in loop variable", "declare a local with let in the loop body and assign the placeholder "+
+			"to it, or give the loop variable a value of its type"
 	case lowering.result.Locals[local].Function >= 0 &&
 		lowering.result.Functions[lowering.result.Locals[local].Function].Generator:
-		what, fix = "a local of a generator function", "give the local a value of its type, or hold the placeholder in a local of a function that isn't a generator"
+		what, fix = "a local of a generator function", "give the local a value of its type, or hold the placeholder "+
+			"in a local of a function that isn't a generator"
 	case lowering.result.Locals[local].Function >= 0 &&
 		lowering.result.Functions[lowering.result.Locals[local].Function].Async:
-		what, fix = "a local of an async function", "give the local a value of its type, or hold the placeholder in a local of a synchronous function"
+		what, fix = "a local of an async function", "give the local a value of its type, or hold the placeholder in "+
+			"a local of a synchronous function"
 	case lowering.result.Locals[local].Function < 0 && moduleAwaits(ast.GetSourceFileOfNode(target).AsNode()):
-		what, fix = "a block local of a module that awaits at its top level", "give the local a value of its type, or hold the placeholder in a top-level let"
+		what, fix = "a block local of a module that awaits at its top level", "give the local a value of its type, "+
+			"or hold the placeholder in a top-level let"
 	}
 	if what == "" {
 		return nil
@@ -292,7 +298,8 @@ func (lowering *lowering) placeholderSlotsCompared(answer placeholderSlotAnswer)
 		// Invariant: an answer is cached under the checker and program it was walked over, and the walk reads
 		// nothing else, so a fresh walk finds the same slots; a difference is a cache keyed wrong.
 		panic(
-			"placeholder slot comparison (#6xt6p1f): the cached answer for this checker and program isn't a fresh walk's; " +
+			"placeholder slot comparison (#6xt6p1f): the cached answer for this checker and program " +
+				"isn't a fresh walk's; " +
 				strings.Join(differences, "; "),
 		)
 	}

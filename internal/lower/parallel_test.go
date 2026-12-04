@@ -42,7 +42,8 @@ const bad: Readonly<{ field: Readonly<{ values: string[] }> }> = { field: { valu
 	variables := map[string]*ast.Node{}
 	program.Files()[0].AsNode().ForEachChild(func(node *ast.Node) bool {
 		if node.Kind == ast.KindVariableStatement {
-			for _, declaration := range node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+			for _, declaration := range node.AsVariableStatement().
+				DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
 				variables[declaration.Name().Text()] = declaration.Name()
 			}
 		}

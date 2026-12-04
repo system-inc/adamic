@@ -129,7 +129,9 @@ func graphUnknownWriters(node any, unknown map[int]string) {
 
 // graphReachScalar is every flag of a type no value of which holds anything: a string, a number, a
 // bigint, a boolean, an enum's member, their literals, undefined, null, void and never.
-const graphReachScalar = checker.TypeFlagsStringLike | checker.TypeFlagsNumberLike | checker.TypeFlagsBigIntLike | checker.TypeFlagsBooleanLike | checker.TypeFlagsEnumLike | checker.TypeFlagsUndefined | checker.TypeFlagsNull | checker.TypeFlagsVoid | checker.TypeFlagsNever
+const graphReachScalar = checker.TypeFlagsStringLike | checker.TypeFlagsNumberLike | checker.TypeFlagsBigIntLike |
+	checker.TypeFlagsBooleanLike | checker.TypeFlagsEnumLike | checker.TypeFlagsUndefined | checker.TypeFlagsNull |
+	checker.TypeFlagsVoid | checker.TypeFlagsNever
 
 // graphReachMethod is whether a property is a method a value can hold as a closure of its own: one an
 // interface, a type literal or an object literal declares. A class's is its prototype's.

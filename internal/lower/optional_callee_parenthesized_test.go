@@ -129,8 +129,10 @@ func TestParenthesizedOptionalCalleeStops(test *testing.T) {
 // Mutant: optionalCallee answering nil, and the rows lose their optional roads.
 func TestOptionalCalleeWithoutParenthesesAgrees(test *testing.T) {
 	test.Parallel()
-	const source = "interface Box { name: string | undefined; items: string[] | undefined; table: Map<string, number> | undefined }\n" +
-		"function show(box: Box): void {\n    console.log(String(box.name?.toUpperCase()));\n    console.log(String(box.items?.join(\",\")));\n    console.log(String(box.table?.get(\"k\")));\n}\n" +
+	const source = "interface Box { name: string | undefined; items: string[] | undefined; table: Map<string, " +
+		"number> | undefined }\n" +
+		"function show(box: Box): void {\n    console.log(String(box.name?.toUpperCase()));\n" +
+		"    console.log(String(box.items?.join(\",\")));\n    console.log(String(box.table?.get(\"k\")));\n}\n" +
 		"show({ name: \"entry\", items: [\"a\", \"b\"], table: new Map([[\"k\", 1]]) });\n" +
 		"show({ name: undefined, items: undefined, table: undefined });\n"
 	const stdout = "ENTRY\na,b\n1\nundefined\nundefined\nundefined\n"

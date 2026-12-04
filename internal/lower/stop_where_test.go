@@ -14,7 +14,8 @@ import (
 // checkAccessorSpreads stops at, at main.ts:10:14, inside copy: the shape that named only the file on tsc
 // (#nxb3xh1). body is the spread's function and the rest of the program.
 func stopWhereStatics(body string) string {
-	return "class Counter {\n    static start(): number {\n        return 1;\n    }\n}\ninterface Point {\n    readonly x: number;\n}\n" +
+	return "class Counter {\n    static start(): number {\n        return 1;\n    }\n}\ninterface Point {\n" +
+		"    readonly x: number;\n}\n" +
 		body
 }
 

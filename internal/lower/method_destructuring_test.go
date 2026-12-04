@@ -39,7 +39,8 @@ func TestMethodDestructuringFix(test *testing.T) {
 					probe.where +
 					" Adamic 0.1 refuses a method in object destructuring; call " +
 					probe.member +
-					" on its receiver or wrap that call in an arrow, since destructuring would lose this; if nothing that fills " +
+					" on its receiver or wrap that call in an arrow, since destructuring would lose this; " +
+					"if nothing that fills " +
 					probe.member +
 					" reads this, declare it as a function-typed property (" +
 					probe.member +
@@ -155,7 +156,8 @@ func TestMethodDestructuringProviderRefusals(test *testing.T) {
 			var refused *Refused
 			wantFix := "call " +
 				pin.member +
-				" on its receiver or wrap that call in an arrow, since destructuring would lose this; if nothing that fills " +
+				" on its receiver or wrap that call in an arrow, since destructuring would lose this; " +
+				"if nothing that fills " +
 				pin.member +
 				" reads this, declare it as a function-typed property (" +
 				pin.member +

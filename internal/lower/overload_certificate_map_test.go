@@ -141,7 +141,8 @@ console.log(` + "`expected string, got ${typeof actual}`" + `);
 func overloadCertificateMapBad(before, defaulted, body, set, after string) string {
 	return before +
 		`function bad(values: readonly string[], makeKey: (value: string) => string | undefined): Map<string, string>;
-function bad(values: readonly string[], makeKey: (value: string) => string | undefined, makeValue: (value: string) => string | number = ` +
+function bad(values: readonly string[], makeKey: (value: string) => string | undefined, ` +
+		`makeValue: (value: string) => string | number = ` +
 		defaulted +
 		`): Map<string, string | number> {
     const result = new Map<string, string | number>();
@@ -386,7 +387,9 @@ func TestOverloadCertificateMapPrototypeRewriteStaysRefused(test *testing.T) {
 	source := `Object.defineProperty(Map.prototype, "set", {
     value: function(this: Map<string, string | number>) { return this; },
 });
-` + overloadCertificateMapBad(overloadCertificateIdentity, "identity", "", "if (key !== undefined) result.set(key, makeValue(value));", "") + "const actual = bad([\"a\"], v => v).get(\"a\");\nconsole.log(`expected string, got ${typeof actual}`);\n"
+` + overloadCertificateMapBad(
+		overloadCertificateIdentity, "identity", "", "if (key !== undefined) result.set(key, makeValue(value));", "",
+	) + "const actual = bad([\"a\"], v => v).get(\"a\");\nconsole.log(`expected string, got ${typeof actual}`);\n"
 	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
 	if !errors.As(lowerSourceAsError, &refused) || refused.What != "Object.defineProperty" {

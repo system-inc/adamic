@@ -154,7 +154,8 @@ console.log(circle === undefined ? "none" : ` +
 	_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
 	var refused *Refused
 	if !errors.As(lowerSourceAsError, &refused) ||
-		refused.What != `an unproven predicate argument for parameter predicate (argument "test"): a parameter carries no proof of its claim` ||
+		refused.What != `an unproven predicate argument for parameter predicate (argument "test"): a parameter `+
+			`carries no proof of its claim` ||
 		!strings.HasPrefix(refused.Fix, "prove it with a named predicate") {
 		test.Fatalf(
 			"want predicateArguments' refusal of the parameter passed as find's callback in .a, naming the fix, got %v",
@@ -190,7 +191,8 @@ function isSquareish(x: Shape): x is Circle { return x.kind === "square"; }
 		test.Parallel()
 		source := predicateOverloadFind +
 			shapes +
-			"const checker = { test: isCircle }; checker.test = (x: Shape): x is Circle => true; const circle = find(shapes, checker.test);\n" +
+			"const checker = { test: isCircle }; checker.test = (x: Shape): x is Circle => true; const circle = " +
+			"find(shapes, checker.test);\n" +
 			show
 		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 		var refused *Refused

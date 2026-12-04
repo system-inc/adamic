@@ -86,7 +86,8 @@ func TestClosedKindFunctionConstructorNarrowing(test *testing.T) {
 		"console.log(show(body));\nconsole.log(show(open));\n"
 	for _, probe := range []struct{ name, source, stop string }{
 		{"unused", closedKindConstructorTypes + narrowing, "can't lower this outside a method"},
-		// called: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows' "TestClosedKindFunctionConstructorNarrowing/called".
+		// called: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows'
+		// "TestClosedKindFunctionConstructorNarrowing/called".
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()

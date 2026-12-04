@@ -113,7 +113,8 @@ func (lowering *lowering) overloadResultCheckable(promised *checker.Type, visite
 		}
 		return len(promised.Types()) > 0
 	}
-	if promised.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike) != 0 {
+	if promised.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|
+		checker.TypeFlagsBooleanLike) != 0 {
 		return true
 	}
 	if promised.Flags()&checker.TypeFlagsObject == 0 || lowering.isArrayType(promised) {

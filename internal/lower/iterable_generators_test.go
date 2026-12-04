@@ -49,7 +49,8 @@ func TestGeneratorIntoAnIterableParameterLowers(test *testing.T) {
 		// steppedSite's arm: a void TReturn is never read through the parameter's one for-of.
 		{
 			"a void TReturn",
-			"function* counted(limit: number): Generator<number, void, unknown> { for (let index = 0; index < limit; index++) { yield index * 10; } }\n" +
+			"function* counted(limit: number): Generator<number, void, unknown> { for (let index = 0; index < limit; " +
+				"index++) { yield index * 10; } }\n" +
 				iterableTotal +
 				"console.log(String(total(counted(3))));",
 		},
@@ -249,8 +250,10 @@ func TestGeneratorIntoAnIterableParameterStopsOnEveryOtherRoad(test *testing.T) 
 		// declaration, since generatorSignature admits only the seven present-slot representations S2c-2b's step holds.
 		{
 			"two generator functions both yielding boolean | undefined (S3c-2)",
-			"function* flags(limit: number): Generator<boolean | undefined, undefined, undefined> { for (let index = 0; index < limit; index++) { yield index === 1 ? undefined : index > 1; } }\n" +
-				"function* marks(limit: number): Generator<boolean | undefined, undefined, undefined> { for (let index = 0; index < limit; index++) { yield index === 0 ? undefined : true; } }\n" +
+			"function* flags(limit: number): Generator<boolean | undefined, undefined, undefined> { for (let index = " +
+				"0; index < limit; index++) { yield index === 1 ? undefined : index > 1; } }\n" +
+				"function* marks(limit: number): Generator<boolean | undefined, undefined, undefined> { for (let " +
+				"index = 0; index < limit; index++) { yield index === 0 ? undefined : true; } }\n" +
 				"function show(items: Iterable<boolean | undefined>): number { let count = 0; for (const value of items) { if (value === undefined) { count += 1; } } return count; }\nconsole.log(String(show(flags(3)) + show(marks(2))));",
 			"yielding boolean | undefined (each yielded value must be one present slot)",
 		},

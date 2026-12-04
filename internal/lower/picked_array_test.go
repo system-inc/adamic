@@ -17,13 +17,16 @@ func TestPickedArrayAgrees(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, stdout string }{
 		{"parameter", pickedArrayD +
-			"function collect(errors: Pick<D[], 'push'>, text: string): void { errors.push({ text }); }\nconst all: D[] = [];\ncollect(all, 'a');\ncollect(all, 'b');\n" +
+			"function collect(errors: Pick<D[], 'push'>, text: string): void { errors.push({ text }); }\n" +
+			"const all: D[] = [];\ncollect(all, 'a');\ncollect(all, 'b');\n" +
 			pickedArrayShow, "2b\n"},
 		{"generic parameter", pickedArrayD +
-			"function collect<T>(errors: Pick<T[], 'push'>, item: T): void { errors.push(item); }\nconst all: D[] = [];\ncollect(all, { text: 'a' });\n" +
+			"function collect<T>(errors: Pick<T[], 'push'>, item: T): void { errors.push(item); }\n" +
+			"const all: D[] = [];\ncollect(all, { text: 'a' });\n" +
 			pickedArrayShow, "1a\n"},
 		{"field", pickedArrayD +
-			"interface Sink { readonly errors: Pick<D[], 'push'> }\nconst all: D[] = [];\nconst sink: Sink = { errors: all };\nsink.errors.push({ text: 'f' });\n" +
+			"interface Sink { readonly errors: Pick<D[], 'push'> }\nconst all: D[] = [];\n" +
+			"const sink: Sink = { errors: all };\nsink.errors.push({ text: 'f' });\n" +
 			pickedArrayShow, "1f\n"},
 		{"local", pickedArrayD +
 			"const all: D[] = [];\nconst errors: Pick<D[], 'push'> = all;\nerrors.push({ text: 'l' });\n" +
@@ -32,13 +35,17 @@ func TestPickedArrayAgrees(test *testing.T) {
 			"const all: D[] = [];\nfunction sink(): Pick<D[], 'push'> { return all; }\nsink().push({ text: 'r' });\n" +
 			pickedArrayShow, "1r\n"},
 		{"array element", pickedArrayD +
-			"const all: D[] = [];\nconst sinks: Pick<D[], 'push'>[] = [all];\nconst first = sinks[0];\nif (first !== undefined) { first.push({ text: 'e' }); }\n" +
+			"const all: D[] = [];\nconst sinks: Pick<D[], 'push'>[] = [all];\nconst first = sinks[0];\n" +
+			"if (first !== undefined) { first.push({ text: 'e' }); }\n" +
 			pickedArrayShow, "1e\n"},
 		{"with undefined", pickedArrayD +
-			"const all: D[] = [];\nfunction collect(errors: Pick<D[], 'push'> | undefined): void { errors?.push({ text: 'u' }); }\ncollect(all);\ncollect(undefined);\n" +
+			"const all: D[] = [];\nfunction collect(errors: Pick<D[], 'push'> | undefined): void { errors?.push({ " +
+			"text: 'u' }); }\ncollect(all);\ncollect(undefined);\n" +
 			pickedArrayShow, "1u\n"},
 		{"push and pop", pickedArrayD +
-			"const all: D[] = [{ text: 'x' }];\nfunction take(stack: Pick<D[], 'push' | 'pop'>): void { stack.push({ text: 'y' }); stack.pop(); stack.push({ text: 'z' }); }\ntake(all);\n" +
+			"const all: D[] = [{ text: 'x' }];\n" +
+			"function take(stack: Pick<D[], 'push' | 'pop'>): void { stack.push({ text: 'y' }); stack.pop(); " +
+			"stack.push({ text: 'z' }); }\ntake(all);\n" +
 			pickedArrayShow, "2z\n"},
 		{
 			"readonly",

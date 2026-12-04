@@ -20,7 +20,8 @@ func TestInheritanceRefusesUnsoundOverrides(test *testing.T) {
 interface Dog extends Animal { readonly bark: () => string }
 class A { accept(value: Animal): string { return value.name; } }
 class B extends A { override accept(value: Dog): string { return value.bark(); } }
-console.log(new B().accept({ name: 'rex', bark: () => 'woof' }));`, "contravariant-override", "accept the base method's parameter type"},
+console.log(new B().accept({ name: 'rex', bark: () => 'woof' }));`,
+			"contravariant-override", "accept the base method's parameter type"},
 		{"mutable field narrowing", `interface Animal { readonly name: string }
 interface Dog extends Animal { readonly bark: () => string }
 class A { pet: Animal = { name: 'cat' }; }

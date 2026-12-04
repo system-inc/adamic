@@ -29,12 +29,14 @@ func TestAnyMemberRelationIsNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, want string }{
 		{"initializer", `function show(n: Loose): void { const h: HasText = n; console.log(h.text); }
-const w = { kind: 9, pos: 1, text: 5 }; show(w);`, "a member typed any (text) related to string at the initializer site"},
+const w = { kind: 9, pos: 1, text: 5 }; show(w);`,
+			"a member typed any (text) related to string at the initializer site"},
 		{"argument", `function read(h: HasText): void { console.log(h.text); }
 function show(n: Loose): void { read(n); }
 const w = { kind: 9, pos: 1, text: 5 }; show(w);`, "a member typed any (text) related to string at the argument site"},
 		{"return", `function asText(n: Loose): HasText { return n; }
-const w = { kind: 9, pos: 1, text: 5 }; console.log(asText(w).text);`, "a member typed any (text) related to string at the return site"},
+const w = { kind: 9, pos: 1, text: 5 }; console.log(asText(w).text);`,
+			"a member typed any (text) related to string at the return site"},
 		{
 			"object field",
 			`function show(n: Loose): void { const box: { readonly inner: HasText } = { inner: n }; console.log(box.inner.text); }
@@ -60,7 +62,8 @@ console.log(t[0] ?? "none");`, "a member typed any ([]) related to string at the
 		// A pruning rule's subtree (a type predicate's) beside it doesn't hide the recorded NotYet (Lower).
 		{"after a pruned sibling", `function isWord(x: unknown): x is string { return typeof x === "string"; }
 function show(n: Loose): void { const h: HasText = n; console.log(h.text); }
-const w = { kind: 9, pos: 1, text: 5 }; console.log(String(isWord(w))); show(w);`, "a member typed any (text) related to string at the initializer site"},
+const w = { kind: 9, pos: 1, text: 5 }; console.log(String(isWord(w))); show(w);`,
+			"a member typed any (text) related to string at the initializer site"},
 		{"library result stored first", `interface Visible { readonly visible: number; }
 function show(view: Visible): void { const e = Object.entries(view); const t: [string, number][] = e; console.log(String(t.length)); }
 show({ visible: 1 });`, "a member typed any ([][1]) related to number at the initializer site"},
@@ -79,7 +82,8 @@ show({ visible: 1 });`, "a member typed any ([][1]) related to number at the ini
 		{"cast then widened", `interface LitBox<T> { readonly kind: 9; readonly pos: number; readonly text: T; }
 type LitL = LitBox<any>;
 function show(n: Loose): void { if (n.kind === 9) { const l = n as LitL; const h: HasText = l; console.log(h.text); } }
-const w = { kind: 9, pos: 1, text: 5 }; show(w);`, "a member typed any (text) related to string at the initializer site"},
+const w = { kind: 9, pos: 1, text: 5 }; show(w);`,
+			"a member typed any (text) related to string at the initializer site"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
@@ -116,7 +120,9 @@ show([5]);`,
 		},
 		{"library's any element passed", `function count(ys: readonly string[]): number { return ys.length; }
 function show(x: unknown): void { if (Array.isArray(x)) { console.log(String(count(x))); } }
-show([5]);`, "main.ts:5:84: error TS2345: Argument of type 'readonly unknown[]' is not assignable to parameter of type 'readonly string[]'.\n  Type 'unknown' is not assignable to type 'string'."},
+show([5]);`,
+			"main.ts:5:84: error TS2345: Argument of type 'readonly unknown[]' is not assignable to parameter of " +
+				"type 'readonly string[]'.\n  Type 'unknown' is not assignable to type 'string'."},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()

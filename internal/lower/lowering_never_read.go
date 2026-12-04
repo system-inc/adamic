@@ -228,7 +228,8 @@ func (lowering *lowering) neverMakingAlong(
 			if enumTagContainsReference(lowering.checker, read, current.Node) {
 				return nil // A write of what holds the reference resets it to the declared type, which didn't hold.
 			}
-		case current.Flags&(ast.FlowFlagsCondition|ast.FlowFlagsSwitchClause|ast.FlowFlagsCall|ast.FlowFlagsArrayMutation) != 0:
+		case current.Flags&(ast.FlowFlagsCondition|ast.FlowFlagsSwitchClause|ast.FlowFlagsCall|
+			ast.FlowFlagsArrayMutation) != 0:
 		case current.Flags&ast.FlowFlagsLabel != 0 && current.Antecedents != nil && current.Antecedents.Next == nil:
 			current = current.Antecedents.Flow
 			continue

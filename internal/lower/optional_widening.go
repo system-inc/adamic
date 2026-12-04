@@ -111,7 +111,8 @@ type relationSite struct {
 // assignment used as a value publishes through its target too, so it's no one value either.
 func optionalValueItself(node *ast.Node) bool {
 	switch skipped := ast.SkipParentheses(node); skipped.Kind {
-	case ast.KindObjectLiteralExpression, ast.KindArrayLiteralExpression, ast.KindConditionalExpression, ast.KindArrowFunction:
+	case ast.KindObjectLiteralExpression, ast.KindArrayLiteralExpression, ast.KindConditionalExpression,
+		ast.KindArrowFunction:
 		return false
 	case ast.KindBinaryExpression:
 		return !ast.IsAssignmentOperator(skipped.AsBinaryExpression().OperatorToken.Kind)

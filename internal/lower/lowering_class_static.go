@@ -234,7 +234,8 @@ func (lowering *lowering) staticInstance(declaration *ast.Node) (*instance, erro
 		}
 		lowering.result.Functions = append(lowering.result.Functions, ir.Function{Name: metadata.Name + "_" + key})
 	}
-	outerInstance, outerType, outerNode, outerLocals := lowering.instance, lowering.classType, lowering.classNode, lowering.locals
+	outerInstance, outerType, outerNode, outerLocals :=
+		lowering.instance, lowering.classType, lowering.classNode, lowering.locals
 	outerSubstitution, outerMapper := lowering.substitution, lowering.typeMapper
 	lowering.instance, lowering.classType, lowering.classNode = lowered, lowering.checker.GetTypeOfSymbol(
 		symbol,
@@ -247,7 +248,8 @@ func (lowering *lowering) staticInstance(declaration *ast.Node) (*instance, erro
 		}
 	}
 	defer func() {
-		lowering.instance, lowering.classType, lowering.classNode, lowering.locals = outerInstance, outerType, outerNode, outerLocals
+		lowering.instance, lowering.classType, lowering.classNode, lowering.locals =
+			outerInstance, outerType, outerNode, outerLocals
 		lowering.substitution, lowering.typeMapper = outerSubstitution, outerMapper
 	}()
 	for _, member := range declaration.Members() {
@@ -368,7 +370,8 @@ func (lowering *lowering) staticDeclaration(declaration *ast.Node) ([]ir.Stateme
 		)
 		self := lowering.thisLocal(index)
 		lowering.result.Functions[index].Parameters = []int{self}
-		outerThis, outerFunction, outerIndex, outerLocals := lowering.this, lowering.function, lowering.functionIndex, lowering.locals
+		outerThis, outerFunction, outerIndex, outerLocals :=
+			lowering.this, lowering.function, lowering.functionIndex, lowering.locals
 		function := lowering.result.Functions[index]
 		lowering.this, lowering.function, lowering.functionIndex = self, &function, index
 		lowering.locals = map[*ast.Symbol]int{}
@@ -423,7 +426,8 @@ func (lowering *lowering) staticDeclaration(declaration *ast.Node) ([]ir.Stateme
 			}
 			available[member.Name().Text()] = true
 		}
-		lowering.this, lowering.function, lowering.functionIndex, lowering.locals = outerThis, outerFunction, outerIndex, outerLocals
+		lowering.this, lowering.function, lowering.functionIndex, lowering.locals =
+			outerThis, outerFunction, outerIndex, outerLocals
 		if initializerError != nil {
 			return nil, initializerError
 		}

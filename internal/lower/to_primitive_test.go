@@ -269,7 +269,8 @@ func TestToPrimitiveArrayJoinLetsGoInFinally(test *testing.T) {
 			named = program.Strings[text.Index]
 		}
 	}
-	if want := "converting an array of only numbers, booleans, null or undefined to a string is not yet lowered"; named != want {
+	if want := "converting an array of only numbers, booleans, null or undefined to a " +
+		"string is not yet lowered"; named != want {
 		test.Errorf("want the scalar stop %q, got %q", want, named)
 	}
 	entered, leaves, finallyLeaves := false, 0, 0

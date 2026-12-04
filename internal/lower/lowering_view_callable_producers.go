@@ -123,7 +123,8 @@ func (lowering *lowering) callableProducerViewRefusal(graph *allocationFlowGraph
 				members = []ir.ViewContractID{id}
 			}
 			for _, function := range reachingCallableProducers(graph, value) {
-				assignableMembers, exactMembers, compatible, known := map[ir.ViewContractID]bool{}, map[ir.ViewContractID]bool{}, false, false
+				assignableMembers, exactMembers, compatible, known :=
+					map[ir.ViewContractID]bool{}, map[ir.ViewContractID]bool{}, false, false
 				for _, producer := range lowering.closureRecords {
 					if producer.function != function {
 						continue

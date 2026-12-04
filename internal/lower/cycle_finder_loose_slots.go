@@ -170,7 +170,8 @@ func (finder *cycleFinder) looseCaughtRoad(node *ast.Node) {
 			return
 		}
 		finder.loose.caughtEvery = true
-	case ast.KindMethodDeclaration, ast.KindPropertyAssignment, ast.KindPropertyDeclaration, ast.KindShorthandPropertyAssignment:
+	case ast.KindMethodDeclaration, ast.KindPropertyAssignment, ast.KindPropertyDeclaration,
+		ast.KindShorthandPropertyAssignment:
 		// A then the program declares makes a thenable: awaiting it hands then a reject that can be called
 		// with anything, under any name, so it's a road the walk can't follow.
 		if name := node.Name(); name != nil &&
@@ -699,7 +700,8 @@ func (finder *cycleFinder) looseEntryStop(inits []looseInit) error {
 			declared.Name +
 			"', a variable a function value captures, of type " +
 			lowering.checker.TypeToString(lowering.localTypes[local]) +
-			", bound to whatever its callers or what it reads hand it, which can reach its own cell back through what a value held as unknown or object can be: " +
+			", bound to whatever its callers or what it reads hand it, which can reach its own cell back through " +
+			"what a value held as unknown or object can be: " +
 			looseStopWords
 		var stop error = &NotYet{Where: lowering.result.Source, What: what}
 		if node := lowering.localNodes[local]; node != nil {

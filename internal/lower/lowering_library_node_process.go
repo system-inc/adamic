@@ -274,7 +274,8 @@ func (lowering *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool,
 			path = lowering.nodeProcessPath(operand)
 		}
 		switch path {
-		case "process.nextTick", "performance.now", "performance.mark", "performance.measure", "performance.clearMarks", "performance.clearMeasures", "process.cwd", "process.memoryUsage":
+		case "process.nextTick", "performance.now", "performance.mark", "performance.measure", "performance.clearMarks",
+			"performance.clearMeasures", "process.cwd", "process.memoryUsage":
 			return ir.StringConstant{Index: lowering.constant("function")}, true, nil
 		}
 	}
@@ -452,7 +453,8 @@ func (lowering *lowering) nodeProcessMethodObservation(node *ast.Node) bool {
 		path = "performance." + node.Name().Text()
 	}
 	switch path {
-	case "process.nextTick", "process.cwd", "process.memoryUsage", "performance.now", "performance.mark", "performance.measure", "performance.clearMarks", "performance.clearMeasures":
+	case "process.nextTick", "process.cwd", "process.memoryUsage", "performance.now", "performance.mark",
+		"performance.measure", "performance.clearMarks", "performance.clearMeasures":
 		return true
 	}
 	return false

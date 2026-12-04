@@ -106,7 +106,8 @@ func TestNamedRecordHeapMemberReads(test *testing.T) {
 	options := func(index string) string {
 		return `interface Source { text: string; diagnostics: string[] }
 interface Other { label: string }
-interface Options { configFile?: Source; paths?: { [index: string]: string[] }; rootDirs?: string[]; [option: string]: ` + index + ` }
+interface Options { configFile?: Source; paths?: { [index: string]: string[] }; ` +
+			`rootDirs?: string[]; [option: string]: ` + index + ` }
 `
 	}
 	tscShape := "string | number | boolean | string[] | number[] | { [index: string]: string[] } | Source | undefined"

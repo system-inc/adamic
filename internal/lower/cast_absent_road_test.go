@@ -158,7 +158,9 @@ func TestAbsentArmGetterTagStopsFirst(test *testing.T) {
 	for _, source := range []string{"A | B | undefined", "A | B"} {
 		test.Run(source, func(test *testing.T) {
 			test.Parallel()
-			program := "enum K { A = 1, B = 2 } interface A { readonly kind: K.A; readonly n: number } interface B { readonly kind: K.B; readonly n: number } class Lying { get kind(): K.A { return K.A; } readonly n = 5; } function f(x: " +
+			program := "enum K { A = 1, B = 2 } interface A { readonly kind: K.A; readonly n: number } interface B { " +
+				"readonly kind: K.B; readonly n: number } class Lying { get kind(): K.A { return K.A; } readonly n " +
+				"= 5; } function f(x: " +
 				source +
 				"): A { return x as A; } console.log(String(f(new Lying()).n));"
 			_, lowerSourceAsError := lowerSourceAs(test, program, ".ts")

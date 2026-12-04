@@ -30,7 +30,8 @@ func TestOverloadKindExtractIntersectionIsNotYet(test *testing.T) {
 	_, lowerSourceAsError := lowerSourceAs(test, overloadKindExtractIntersectionSource(test), ".ts")
 	var notYet *NotYet
 	if !errors.As(lowerSourceAsError, &notYet) ||
-		notYet.What != "an overload result Extract over intersection members the implementation's result doesn't serve" ||
+		notYet.What != "an overload result Extract over intersection members the implementation's "+
+			"result doesn't serve" ||
 		!strings.HasSuffix(notYet.Where, "main.ts:110:12") {
 		test.Fatalf(
 			"want the call at main.ts:110:12 to the overload not yet lowered as an Extract over intersection members, got %v",

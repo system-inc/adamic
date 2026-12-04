@@ -226,7 +226,9 @@ func (lowering *lowering) overloadMapCertificate(implementation, overload *ast.N
 	}
 	for _, parameter := range declared {
 		if parameter.AsParameterDeclaration().DotDotDotToken != nil || !ast.IsIdentifier(parameter.Name()) {
-			return false // A rest parameter takes any count of arguments, so a position says nothing, and a pattern has no symbol to type.
+			// A rest parameter takes any count of arguments, so a position says nothing, and a pattern has no
+			// symbol to type.
+			return false
 		}
 	}
 	promised := lowering.concrete(

@@ -45,7 +45,8 @@ func stableImportFormRefusal(test *testing.T, name, what, position string) {
 			// fixture's route too, so dropping the edge cannot hide behind that gap.
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
-			reference := file.Statements.Nodes[0].AsImportEqualsDeclaration().ModuleReference.AsExternalModuleReference().Expression
+			reference := file.Statements.Nodes[0].AsImportEqualsDeclaration().
+				ModuleReference.AsExternalModuleReference().Expression
 			symbol := checked.GetSymbolAtLocation(reference)
 			if symbol == nil || len(symbol.Declarations) == 0 || symbol.Declarations[0].Kind != ast.KindSourceFile {
 				release()
@@ -121,7 +122,8 @@ func TestStableImportEqualsRouteBindings(test *testing.T) {
 		}
 		file := program.Files()[0]
 		checked, release := program.Checker(context.Background(), file)
-		reference := file.Statements.Nodes[0].AsImportEqualsDeclaration().ModuleReference.AsExternalModuleReference().Expression
+		reference := file.Statements.Nodes[0].AsImportEqualsDeclaration().
+			ModuleReference.AsExternalModuleReference().Expression
 		symbol := checked.GetSymbolAtLocation(reference)
 		if symbol == nil || len(symbol.Declarations) == 0 || symbol.Declarations[0].Kind != ast.KindSourceFile {
 			release()

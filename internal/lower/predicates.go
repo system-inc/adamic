@@ -183,7 +183,8 @@ func predicateBranch(path predicateFlowPath, expression *ast.Node, truth bool) p
 // An object view does not certify its current tag without an actual test.
 func (proof *predicateFlowProof) admittedValueProof() bool {
 	return proof.admitted != nil &&
-		proof.target.Flags()&(checker.TypeFlagsNumberLike|checker.TypeFlagsStringLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsUndefined) != 0
+		proof.target.Flags()&(checker.TypeFlagsNumberLike|checker.TypeFlagsStringLike|checker.TypeFlagsBooleanLike|
+			checker.TypeFlagsUndefined) != 0
 }
 
 func (proof *predicateFlowProof) normalReturn(node *ast.Node, path predicateFlowPath) error {

@@ -168,7 +168,8 @@ func (lowering *lowering) namespaceRefusal(node *ast.Node) error {
 			if lowering.namespaceMergedFunction(node.Name()) &&
 				ast.HasSyntacticModifier(member, ast.ModifierFlagsExport) {
 				if member.Kind == ast.KindVariableStatement {
-					for _, variable := range member.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+					for _, variable := range member.AsVariableStatement().DeclarationList.
+						AsVariableDeclarationList().Declarations.Nodes {
 						if variable.Name() != nil && callableNamespaceIntrinsic(variable.Name().Text()) {
 							return lowering.notYet(
 								variable,
@@ -181,8 +182,10 @@ func (lowering *lowering) namespaceRefusal(node *ast.Node) error {
 				}
 			}
 			switch member.Kind {
-			case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindEmptyStatement, ast.KindModuleDeclaration, ast.KindClassDeclaration, ast.KindEnumDeclaration:
-			case ast.KindExpressionStatement, ast.KindBlock, ast.KindIfStatement, ast.KindForStatement, ast.KindWhileStatement, ast.KindDoStatement, ast.KindForOfStatement, ast.KindSwitchStatement:
+			case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindEmptyStatement,
+				ast.KindModuleDeclaration, ast.KindClassDeclaration, ast.KindEnumDeclaration:
+			case ast.KindExpressionStatement, ast.KindBlock, ast.KindIfStatement, ast.KindForStatement,
+				ast.KindWhileStatement, ast.KindDoStatement, ast.KindForOfStatement, ast.KindSwitchStatement:
 				// Statement lowering keeps module evaluation order. Calls still pass preflight.
 			case ast.KindFunctionDeclaration:
 				if namespaceOwnThis(member) {

@@ -220,7 +220,9 @@ func init() { refusalRules.register(1300, "deleteRefusal", (*lowering).deleteRef
 
 func recordPrototypeName(name string) bool {
 	switch name {
-	case "constructor", "__defineGetter__", "__defineSetter__", "hasOwnProperty", "__lookupGetter__", "__lookupSetter__", "isPrototypeOf", "propertyIsEnumerable", "toString", "valueOf", "__proto__", "toLocaleString":
+	case "constructor", "__defineGetter__", "__defineSetter__", "hasOwnProperty", "__lookupGetter__",
+		"__lookupSetter__", "isPrototypeOf", "propertyIsEnumerable", "toString", "valueOf", "__proto__",
+		"toLocaleString":
 		return true
 	}
 	return false
@@ -794,7 +796,8 @@ func (lowering *lowering) recordObjectCallArguments(
 			return nil, true, lowering.notYet(node, "Object.defineProperty on a record whose result is used")
 		}
 		switch name {
-		case "defineProperty", "defineProperties", "getOwnPropertyDescriptor", "getOwnPropertyDescriptors", "getPrototypeOf", "setPrototypeOf", "create":
+		case "defineProperty", "defineProperties", "getOwnPropertyDescriptor", "getOwnPropertyDescriptors",
+			"getPrototypeOf", "setPrototypeOf", "create":
 			// Descriptors and prototypes on a record are refused as on any object (lowering_library_object.go, the
 			// Expandos row): an expando or prototype surgery, never a shape we'll build. Only C4's one
 			// define is admitted, above and in recordDefineStatement (Adamic's ruling on #3xq2xzc).
@@ -1249,7 +1252,8 @@ func (lowering *lowering) recordLiteralRead(node *ast.Node) error {
 		subjectType := lowering.checker.GetTypeAtLocation(other)
 		if (expression.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken ||
 			expression.OperatorToken.Kind == ast.KindExclamationEqualsEqualsToken) &&
-			subjectType.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike) != 0 &&
+			subjectType.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|
+				checker.TypeFlagsBooleanLike) != 0 &&
 			!lowering.includesUndefined(subjectType) {
 			return nil
 		}

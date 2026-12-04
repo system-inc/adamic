@@ -178,7 +178,8 @@ func TestFreshArrowReturningAHeldValueStaysRefused(test *testing.T) {
 func TestFreshArrowNullishOfACapturedValueStaysRefused(test *testing.T) {
 	test.Parallel()
 	source := arrowPets +
-		"function pick(n: number): { inner: Dog[] } | undefined { return n > 0 ? { inner: [new Dog(\"Rex\", \"woof\")] } : undefined; }\n" +
+		"function pick(n: number): { inner: Dog[] } | undefined { return n > 0 ? { inner: [new Dog(\"Rex\", " +
+		"\"woof\")] } : undefined; }\n" +
 		"const captured = pick(1);\n" +
 		"let get: () => { inner: Animal[] } = () => captured ?? { inner: [] };\n" +
 		"console.log(String(get().inner.length));\n"
@@ -236,7 +237,8 @@ func TestFreshArrowStashingItsResultStaysRefused(test *testing.T) {
 // alone lets it through.
 func TestFreshFunctionRecursingThroughItsNameStaysRefused(test *testing.T) {
 	test.Parallel()
-	source := "const count: (n: number) => { tag: string | undefined } = function self(n: number): { tag: string } {\n" +
+	source := "const count: (n: number) => { tag: string | undefined } = function self(n: " +
+		"number): { tag: string } {\n" +
 		"\treturn n > 0 ? self(n - 1) : { tag: \"a\" };\n" +
 		"};\n" +
 		"const seen = count(1);\n" +
@@ -259,7 +261,8 @@ func TestFreshFunctionRecursingThroughItsNameStaysRefused(test *testing.T) {
 func TestFreshArrowLiteralLendingItselfStaysRefused(test *testing.T) {
 	test.Parallel()
 	source := "const stash: { tag: string }[] = [];\n" +
-		"const make: () => { tag: string | undefined; keep(): void } = () => ({ tag: \"a\", keep(this: { tag: string }) { stash.push(this); } });\n" +
+		"const make: () => { tag: string | undefined; keep(): void } = () => ({ tag: \"a\", keep(this: { tag: string " +
+		"}) { stash.push(this); } });\n" +
 		"const seen = make();\n" +
 		"seen.keep();\n" +
 		"seen.tag = undefined;\n" +
@@ -358,7 +361,8 @@ func TestFreshFunctionStoringItselfStaysRefused(test *testing.T) {
 func TestFreshMapNullishOfALiteralStaysRefused(test *testing.T) {
 	test.Parallel()
 	source := arrowPets +
-		"const holders: { dogs: Dog[]; spare: undefined }[] = [{ dogs: [new Dog(\"Rex\", \"woof\")], spare: undefined }];\n" +
+		"const holders: { dogs: Dog[]; spare: undefined }[] = [{ dogs: [new Dog(\"Rex\", \"woof\")], " +
+		"spare: undefined }];\n" +
 		"const tags: { inner: Animal[] }[] = holders.map(h => h.spare ?? { inner: h.dogs });\n" +
 		"console.log(String(tags.length));\n"
 	for _, extension := range []string{".a", ".ts"} {

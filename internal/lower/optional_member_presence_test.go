@@ -103,7 +103,8 @@ func TestOptionalMemberPresenceLowers(test *testing.T) {
 		{
 			"through ?.",
 			"",
-			"function probe(h: H | undefined): string {\n\treturn h?.m ? 'has' : 'none';\n}\nconsole.log(probe(undefined));\n" +
+			"function probe(h: H | undefined): string {\n\treturn h?.m ? 'has' : 'none';\n}\n" +
+				"console.log(probe(undefined));\n" +
 				optionalPresenceCalls,
 			"m",
 			false,
@@ -537,7 +538,8 @@ func TestOptionalMemberPresenceThroughAGetterDispatcher(test *testing.T) {
 func TestOptionalMemberPresenceMethodOverAGetterIsTheCheckersRefusal(test *testing.T) {
 	test.Parallel()
 	source := optionalPresenceDeclared("readonly m?: () => number;") +
-		"class G {\n\treadonly n = 1;\n\tget m(): () => number {\n\t\treturn (): number => 7;\n\t}\n}\nclass B extends G {\n\tm(): number {\n\t\treturn 1;\n\t}\n}\n" +
+		"class G {\n\treadonly n = 1;\n\tget m(): () => number {\n\t\treturn (): number => 7;\n\t}\n}\n" +
+		"class B extends G {\n\tm(): number {\n\t\treturn 1;\n\t}\n}\n" +
 		optionalPresenceProbe +
 		"console.log(probe(new B()));\n"
 	_, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})

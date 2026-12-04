@@ -145,7 +145,9 @@ func (rules *workerEnvironmentRules) slot(node *ast.Node) error {
 			!ast.HasSyntacticModifier(node, ast.ModifierFlagsParameterPropertyModifier)
 	case ast.KindPropertyDeclaration, ast.KindPropertySignature, ast.KindBindingElement:
 		subjectType = rules.l.checker.GetTypeAtLocation(node)
-	case ast.KindFunctionDeclaration, ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration, ast.KindGetAccessor, ast.KindCallSignature, ast.KindConstructSignature, ast.KindFunctionType, ast.KindConstructorType:
+	case ast.KindFunctionDeclaration, ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration,
+		ast.KindGetAccessor, ast.KindCallSignature, ast.KindConstructSignature, ast.KindFunctionType,
+		ast.KindConstructorType:
 		if signature := rules.l.checker.GetSignatureFromDeclaration(node); signature != nil {
 			subjectType = rules.l.checker.GetReturnTypeOfSignature(signature)
 		}

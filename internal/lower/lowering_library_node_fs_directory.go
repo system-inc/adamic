@@ -68,7 +68,8 @@ func (lowering *lowering) nodeHostMember(node *ast.Node) (string, string) {
 					if owner != "realpathSync" {
 						member = owner + "." + member
 					}
-				case "isFile", "isDirectory", "isSymbolicLink", "isBlockDevice", "isCharacterDevice", "isFIFO", "isSocket", "name":
+				case "isFile", "isDirectory", "isSymbolicLink", "isBlockDevice", "isCharacterDevice", "isFIFO",
+					"isSocket", "name":
 					if owner != "Dirent" {
 						member = owner + "." + member
 					}

@@ -67,7 +67,8 @@ func (lowering *lowering) processPathPresent(node *ast.Node, path string) bool {
 		return false
 	}
 	declared := lowering.checker.GetTypeOfSymbol(symbol)
-	return declared.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsVoid|checker.TypeFlagsNever) == 0 &&
+	return declared.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|
+		checker.TypeFlagsVoid|checker.TypeFlagsNever) == 0 &&
 		lowering.checker.GetNonNullableType(declared) == declared
 }
 

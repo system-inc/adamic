@@ -258,7 +258,8 @@ func (lowering *lowering) generatorSignature(function *ir.Function, declaration 
 	of, known := lowering.representation(yielded)
 	switch {
 	case !known:
-	case of == ir.Number, of == ir.Boolean, of == ir.String, of == ir.Object, of == ir.Array, of == ir.Map, of == ir.Record:
+	case of == ir.Number, of == ir.Boolean, of == ir.String, of == ir.Object, of == ir.Array, of == ir.Map,
+		of == ir.Record:
 		function.Generator = true
 		function.Returns = ir.Generator
 		function.Yields = of

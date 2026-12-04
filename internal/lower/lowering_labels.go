@@ -17,7 +17,8 @@ func (lowering *lowering) labeled(node *ast.Node) ([]ir.Statement, error) {
 		target = target.AsLabeledStatement().Statement
 	}
 	switch target.Kind {
-	case ast.KindForStatement, ast.KindWhileStatement, ast.KindDoStatement, ast.KindForOfStatement, ast.KindForInStatement:
+	case ast.KindForStatement, ast.KindWhileStatement, ast.KindDoStatement, ast.KindForOfStatement,
+		ast.KindForInStatement:
 		labelIteration(body, name)
 	}
 	return []ir.Statement{ir.Labeled{Name: name, Body: body}}, nil

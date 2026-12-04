@@ -73,7 +73,8 @@ func TestClosedKindNarrowingLowers(test *testing.T) {
 			"function isIdent(n: Ident | Lit): n is Ident { return n.kind === K.Ident; }\n" +
 				"function show(x: Ident | Lit): string { return isIdent(x) ? `id ${x.name}` : 'literal'; }\n" +
 				"function text(x: Ident | Lit): string { return x.kind !== K.Ident ? x.text : 'id'; }\n" +
-				"const num: NumLit = { kind: K.Num, pos: 2, text: '1', _expressionBrand: undefined, _literalBrand: undefined };\n" +
+				"const num: NumLit = { kind: K.Num, pos: 2, text: '1', _expressionBrand: undefined, " +
+				"_literalBrand: undefined };\n" +
 				"console.log(show(ident));\nconsole.log(show(num));\nconsole.log(text(num));\nconsole.log(text(ident));\n",
 			"id x\nliteral\n1\nid\n",
 		},
@@ -81,15 +82,18 @@ func TestClosedKindNarrowingLowers(test *testing.T) {
 			"property-like tag",
 			"function isReturnTag(n: ReturnTag | PropLike): n is ReturnTag { return n.kind === K.Return; }\n" +
 				"function show(x: ReturnTag | PropLike): string { return isReturnTag(x) ? x.typeText : 'tag'; }\n" +
-				"function bracketed(x: ReturnTag | PropLike): string { return x.kind !== K.Return ? String(x.bracketed) : 'return'; }\n" +
+				"function bracketed(x: ReturnTag | PropLike): string { return x.kind !== K.Return ? " +
+				"String(x.bracketed) : 'return'; }\n" +
 				"const ret: ReturnTag = { kind: K.Return, pos: 3, tagName: 'returns', typeText: 'number' };\n" +
-				"const prop: PropTag = { kind: K.Prop, pos: 4, tagName: 'property', _declarationBrand: undefined, bracketed: true };\n" +
+				"const prop: PropTag = { kind: K.Prop, pos: 4, tagName: 'property', _declarationBrand: undefined, " +
+				"bracketed: true };\n" +
 				"console.log(show(ret));\nconsole.log(show(prop));\nconsole.log(bracketed(prop));\nconsole.log(bracketed(ret));\n",
 			"number\ntag\ntrue\nreturn\n",
 		},
 		{
 			"statement switch",
-			"function show(x: Ident | Stmt): string { switch (x.kind) { case K.Ident: return 'ident'; default: return `line ${x.line}`; } }\n" +
+			"function show(x: Ident | Stmt): string { switch (x.kind) { case K.Ident: return 'ident'; default: " +
+				"return `line ${x.line}`; } }\n" +
 				"const ifs: IfStmt = { kind: K.If, pos: 5, line: 7, test: 'x', _statementBrand: undefined };\n" +
 				"console.log(show(ident));\nconsole.log(show(ifs));\n",
 			"ident\nline 7\n",
@@ -202,9 +206,12 @@ func TestClosedKindGenericAndDecodedBuildsStayOpen(test *testing.T) {
 // Mutant m1 (build sites skipped) closes Node and Expr on the declared types alone, and every road lowers.
 func TestClosedKindLiteralKindBuildsStayOpen(test *testing.T) {
 	test.Parallel()
-	const types = "enum Kind { Block, Ident }\ninterface Node { readonly kind: Kind }\ninterface Block extends Node { readonly kind: Kind.Block; count: number }\ninterface Expr extends Node { text: string }\ninterface Ident extends Expr { readonly kind: Kind.Ident }\n" +
+	const types = "enum Kind { Block, Ident }\ninterface Node { readonly kind: Kind }\n" +
+		"interface Block extends Node { readonly kind: Kind.Block; count: number }\n" +
+		"interface Expr extends Node { text: string }\ninterface Ident extends Expr { readonly kind: Kind.Ident }\n" +
 		"function isBlock(node: Node): node is Block { return node.kind === Kind.Block; }\n" +
-		"function measure(body: Block | Expr): string { try { return String(isBlock(body) ? body.count.toFixed(1).length : body.text.length); } catch (error) { return 'threw'; } }\n" +
+		"function measure(body: Block | Expr): string { try { return String(isBlock(body) ? " +
+		"body.count.toFixed(1).length : body.text.length); } catch (error) { return 'threw'; } }\n" +
 		"const block: Block = { kind: Kind.Block, count: 7 };\nconst ident: Ident = { kind: Kind.Ident, text: 'ab' };\n"
 	const annotated = "{ readonly kind: Kind.Block; readonly text: string }"
 	for _, probe := range []struct{ name, source string }{
@@ -233,13 +240,20 @@ func TestClosedKindLiteralKindBuildsStayOpen(test *testing.T) {
 			"const lie = { kind: Kind.Block, text: 'xyz' } as Expr;\nconsole.log(measure(ident) + ' ' + measure(lie));\n",
 		},
 	} {
-		// annotated literal.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows' "TestClosedKindLiteralKindBuildsStayOpen/annotated_literal.ts".
-		// as const kind.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows' "TestClosedKindLiteralKindBuildsStayOpen/as_const_kind.ts".
-		// inline intersection.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows' "TestClosedKindLiteralKindBuildsStayOpen/inline_intersection.ts".
-		// return type.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows' "TestClosedKindLiteralKindBuildsStayOpen/return_type.ts".
-		// parameter type.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows' "TestClosedKindLiteralKindBuildsStayOpen/parameter_type.ts".
-		// widened kind.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows' "TestClosedKindLiteralKindBuildsStayOpen/widened_kind.ts".
-		// widened as.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows' "TestClosedKindLiteralKindBuildsStayOpen/widened_as.ts".
+		// annotated literal.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows'
+		// "TestClosedKindLiteralKindBuildsStayOpen/annotated_literal.ts".
+		// as const kind.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows'
+		// "TestClosedKindLiteralKindBuildsStayOpen/as_const_kind.ts".
+		// inline intersection.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows'
+		// "TestClosedKindLiteralKindBuildsStayOpen/inline_intersection.ts".
+		// return type.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows'
+		// "TestClosedKindLiteralKindBuildsStayOpen/return_type.ts".
+		// parameter type.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows'
+		// "TestClosedKindLiteralKindBuildsStayOpen/parameter_type.ts".
+		// widened kind.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows'
+		// "TestClosedKindLiteralKindBuildsStayOpen/widened_kind.ts".
+		// widened as.ts: the swing lifted its .ts refusal; its .ts side is enumTagSwingRows'
+		// "TestClosedKindLiteralKindBuildsStayOpen/widened_as.ts".
 		test.Run(probe.name+".a", func(test *testing.T) {
 			test.Parallel()
 			const want = "over Node, whose kind is an open numeric enum: a value of it can carry Kind.Block without Block's layout (rulings.md:142)"
@@ -332,8 +346,10 @@ func TestClosedKindRunTimeKindStaysOpen(test *testing.T) {
 		"function show(x: Body | Open): string { return isOpenBody(x) ? x.b : 'open'; }\n" +
 		"function kb(): K { return K.Ident; }\n"
 	for _, probe := range []struct{ name, source, stdout string }{
-		// class: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows' "TestClosedKindRunTimeKindStaysOpen/class".
-		// function: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows' "TestClosedKindRunTimeKindStaysOpen/function".
+		// class: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows'
+		// "TestClosedKindRunTimeKindStaysOpen/class".
+		// function: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows'
+		// "TestClosedKindRunTimeKindStaysOpen/function".
 		{
 			"control",
 			"const o: Open = { kind: K.Ident, pos: 0, n: 1 };\nconsole.log(show(body));\nconsole.log(show(o));\n",

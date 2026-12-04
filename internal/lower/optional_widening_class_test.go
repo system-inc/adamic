@@ -36,11 +36,14 @@ func TestOptionalWideningClassRefused(test *testing.T) {
 			"4:42",
 		},
 		{"mixin", base +
-			"function m(B: typeof Base) { return class extends B { y = 'w' } }\nconst D = m(Base);\nconst view: Base = new D();\n" +
+			"function m(B: typeof Base) { return class extends B { y = 'w' } }\nconst D = m(Base);\n" +
+			"const view: Base = new D();\n" +
 			site, fixed, "5:42"},
 		{
 			"opaque constructor",
-			"class Base { x: number; constructor(x: number) { this.x = x } }\nfunction m(B: new () => { x: number }) { return class extends B { z = 2 } }\nconst view: Base = new Base(1);\n" +
+			"class Base { x: number; constructor(x: number) { this.x = x } }\n" +
+				"function m(B: new () => { x: number }) { return class extends B { z = 2 } }\n" +
+				"const view: Base = new Base(1);\n" +
 				site,
 			fixed,
 			"4:42",
@@ -48,7 +51,8 @@ func TestOptionalWideningClassRefused(test *testing.T) {
 		{
 			"grandchild",
 			base +
-				"class Child extends Base {}\nclass Grandchild extends Child { y = 'w' }\nconst view: Base = new Grandchild();\n" +
+				"class Child extends Base {}\nclass Grandchild extends Child { y = 'w' }\n" +
+				"const view: Base = new Grandchild();\n" +
 				site,
 			"class Base { x = 1; y = 'w'; }\nclass Child extends Base {}\nclass Grandchild extends Child {}\nconst view: Base = new Grandchild();\nconst wider: { x: number; y: string } = view;\nconsole.log(typeof wider.y);\n",
 			"5:42",

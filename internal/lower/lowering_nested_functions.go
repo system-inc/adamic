@@ -79,7 +79,8 @@ func (lowering *lowering) nestedDeclarations(nodes []*ast.Node) ([]ir.Statement,
 		if node.Kind != ast.KindVariableStatement {
 			continue
 		}
-		for _, declaration := range node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+		for _, declaration := range node.AsVariableStatement().
+			DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
 			bound, preallocateNestedBindingsError := lowering.preallocateNestedBindings(declaration.Name())
 			if preallocateNestedBindingsError != nil {
 				return nil, preallocateNestedBindingsError

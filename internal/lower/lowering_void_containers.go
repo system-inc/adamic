@@ -444,7 +444,9 @@ func (lowering *lowering) holdsVoidWalk(subjectType *checker.Type, visited map[*
 		return false
 	case subjectType.Flags()&checker.TypeFlagsIntersection != 0:
 		for _, member := range subjectType.Types() {
-			if member.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsBigIntLike|checker.TypeFlagsESSymbolLike|checker.TypeFlagsVoid|checker.TypeFlagsUndefined) != 0 {
+			if member.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|
+				checker.TypeFlagsBigIntLike|checker.TypeFlagsESSymbolLike|checker.TypeFlagsVoid|
+				checker.TypeFlagsUndefined) != 0 {
 				return false
 			}
 		}

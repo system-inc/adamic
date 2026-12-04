@@ -10,8 +10,11 @@ import (
 
 // optionalTools is an interface with optional methods of each result and a field holding a function,
 // objects with and without them, receivers that may be missing, and an argument that counts itself.
-const optionalTools = "interface Tool {\n\treadonly name: string;\n\tsize?(): number;\n\tlabel?(prefix: string): string;\n\tready?: (() => boolean) | undefined;\n\tlog?(line: string): void;\n}\n" +
-	"const tools: Tool[] = [{ name: 'bare' }, { name: 'full', size: (): number => 2, label: (prefix: string): string => `${prefix}full`, ready: (): boolean => true, log: (line: string): void => {\n\tconsole.log(line);\n} }];\n" +
+const optionalTools = "interface Tool {\n\treadonly name: string;\n\tsize?(): number;\n" +
+	"\tlabel?(prefix: string): string;\n\tready?: (() => boolean) | undefined;\n\tlog?(line: string): void;\n}\n" +
+	"const tools: Tool[] = [{ name: 'bare' }, { name: 'full', size: (): number => 2, label: (prefix: string): string " +
+	"=> `${prefix}full`, ready: (): boolean => true, log: (line: string): void => {\n" +
+	"\tconsole.log(line);\n} }];\n" +
 	"function pick(index: number): Tool | undefined {\n\treturn tools[index];\n}\n" +
 	"function pickOrNull(index: number): Tool | null {\n\treturn tools[index] ?? null;\n}\n" +
 	"let notes = 0;\nfunction note(text: string): string {\n\tnotes += 1;\n\treturn text;\n}\n"

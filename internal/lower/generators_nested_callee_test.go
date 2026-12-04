@@ -32,7 +32,8 @@ var nestedCalleeFixtures = []string{
 // undefined, so a road the one-read rule or the view proof closes reaches lowering's stop rather than
 // the void rules'.
 func nestedCalleeHost(body string) string {
-	return "function host(): void {\nfunction* numbers(): Generator<number, undefined, undefined> { yield 1; yield 2; }\n" +
+	return "function host(): void {\nfunction* numbers(): Generator<number, undefined, undefined> { " +
+		"yield 1; yield 2; }\n" +
 		body +
 		"\n}\nhost();\n"
 }
@@ -74,7 +75,8 @@ func TestNestedIterableCalleeLowers(test *testing.T) {
 	for _, probe := range []struct{ name, source string }{
 		{
 			"a module generator into a nested callee",
-			"function* numbers(): Generator<number, undefined, undefined> { yield 1; yield 2; }\nfunction host(): void {\n" +
+			"function* numbers(): Generator<number, undefined, undefined> { yield 1; yield 2; }\n" +
+				"function host(): void {\n" +
 				nestedCalleeTotal +
 				"console.log(String(total(numbers())));\n}\nhost();\n",
 		},
@@ -159,7 +161,8 @@ func TestNestedIterableCalleeRoadsAreNotYet(test *testing.T) {
 	for _, probe := range []struct{ name, source, reason string }{
 		{
 			"road 1: the callee also passed as a callback",
-			"function apply(run: (items: Iterable<number>) => number, items: Iterable<number>): number { return run(items); }\n" +
+			"function apply(run: (items: Iterable<number>) => number, items: Iterable<number>): number { " +
+				"return run(items); }\n" +
 				nestedCalleeHost(
 					nestedCalleeTotal+
 						"const sizes = new Map<string, number>([[`a${String(1)}`, 1]]);\nconsole.log(String(total(numbers()) + apply(total, sizes.values())));",

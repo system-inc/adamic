@@ -249,7 +249,9 @@ func TestFirstLinkLiveLooseInitIsStillJudged(test *testing.T) {
 func firstLinkCatchBinding(name, tail string) string {
 	return "function " +
 		name +
-		"(): number {\n\ttry {\n\t\tconsole.log('try');\n\t} catch (e) {\n\t\tconst read = (): unknown => e;\n\t\tconst holder = { read };\n\t\tconst kept: unknown = holder;\n\t\tconsole.log(`${kept === undefined}`);\n\t}\n\treturn " +
+		"(): number {\n\ttry {\n\t\tconsole.log('try');\n\t} catch (e) {\n\t\tconst read = (): unknown => e;\n" +
+		"\t\tconst holder = { read };\n\t\tconst kept: unknown = holder;\n" +
+		"\t\tconsole.log(`${kept === undefined}`);\n\t}\n\treturn " +
 		tail +
 		";\n}\n"
 }
@@ -279,7 +281,9 @@ func TestFirstLinkLiveCatchBindingIsStillJudged(test *testing.T) {
 // while saved holds the callback: graphTypes' forwarded-frame refusal stops it (graph_types.go), "a nested callback
 // retains a cyclic parent environment through a forwarded frame", at the callback. tail ends make's return.
 func forwardedCycle(tail string) string {
-	return "function make(): number {\n\tlet saved: (() => number) | undefined = undefined;\n\tfunction read(): number {\n\t\treturn saved === undefined ? 0 : 1;\n\t}\n\tconst callback = (): number => read();\n\tsaved = callback;\n\treturn callback()" +
+	return "function make(): number {\n\tlet saved: (() => number) | undefined = undefined;\n" +
+		"\tfunction read(): number {\n\t\treturn saved === undefined ? 0 : 1;\n\t}\n" +
+		"\tconst callback = (): number => read();\n\tsaved = callback;\n\treturn callback()" +
 		tail +
 		";\n}\n"
 }

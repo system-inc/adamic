@@ -36,7 +36,8 @@ func TestTagPredicateOptionalFieldNamesItsReason(test *testing.T) {
 	_, lowerSourceError := lowerSource(test, string(optional))
 	var refused *Refused
 	if !errors.As(lowerSourceError, &refused) ||
-		refused.What != "a tag-proven predicate whose target has an optional field (jsDoc on Identifier) that the view can't check" {
+		refused.What != "a tag-proven predicate whose target has an optional field (jsDoc on Identifier) that "+
+			"the view can't check" {
 		test.Fatalf("want the optional field refused in .a, got %v", lowerSourceError)
 	}
 	// An asserts claim proven by its tag takes the same branch, in .a too: this row pinned the flow
@@ -46,7 +47,8 @@ func TestTagPredicateOptionalFieldNamesItsReason(test *testing.T) {
 		`type A = { readonly kind: 'a' }; type B = { readonly kind: 'b' }; type Claimed = { readonly kind: 'a'; readonly extra?: number }; function assertA(x: A | B): asserts x is Claimed { if (x.kind !== 'a') { throw new Error('bad'); } }`,
 	)
 	if !errors.As(lowerSourceError, &refused) ||
-		refused.What != "a tag-proven predicate whose target has an optional field (extra on Claimed) that the view can't check" {
+		refused.What != "a tag-proven predicate whose target has an optional field (extra on Claimed) that "+
+			"the view can't check" {
 		test.Fatalf("want the asserts claim's optional field named, got %v", lowerSourceError)
 	}
 }

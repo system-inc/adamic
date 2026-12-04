@@ -139,7 +139,8 @@ func (lowering *lowering) hostBindingStatement(statement *ast.Node) (bool, error
 		return true, hostBindingRowsError
 	}
 	var stop error
-	for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+	for _, declaration := range statement.AsVariableStatement().
+		DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
 		row := lowering.hostBindingRow(declaration)
 		if row == nil {
 			return false, nil
@@ -385,7 +386,8 @@ func (lowering *lowering) hostBindingViews() map[*ast.Symbol]*checker.Type {
 			if statement.Kind != ast.KindVariableStatement || !ambientDeclaration(statement) {
 				continue
 			}
-			for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+			for _, declaration := range statement.AsVariableStatement().
+				DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
 				row := lowering.hostBindingRow(declaration)
 				if row == nil || !lowering.hostBindingRouted(*row) {
 					continue
@@ -699,7 +701,8 @@ func (lowering *lowering) hostBindingGlobalThisRefusal(node *ast.Node) error {
 	name, known := "", false
 	switch target.Kind {
 	case ast.KindPropertyAccessExpression:
-		receiver, name, known = target.AsPropertyAccessExpression().Expression, target.AsPropertyAccessExpression().Name().Text(), true
+		receiver, name, known =
+			target.AsPropertyAccessExpression().Expression, target.AsPropertyAccessExpression().Name().Text(), true
 	case ast.KindElementAccessExpression:
 		receiver = target.AsElementAccessExpression().Expression
 		if key := lowering.checker.GetTypeAtLocation(

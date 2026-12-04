@@ -449,7 +449,8 @@ func (lowering *lowering) nodeArrayPositionProven(
 			return false
 		}
 		compared := lowering.checker.GetTypeAtLocation(right)
-		return compared.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) != 0 &&
+		return compared.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|
+			checker.TypeFlagsBooleanLiteral) != 0 &&
 			lowering.checker.IsTypeAssignableTo(compared, tag) &&
 			lowering.checker.IsTypeAssignableTo(tag, compared)
 	}
@@ -490,7 +491,8 @@ func (lowering *lowering) nodeArrayPositionProven(
 			return false
 		}
 		switch parent.Kind {
-		case ast.KindForStatement, ast.KindForInStatement, ast.KindForOfStatement, ast.KindWhileStatement, ast.KindDoStatement, ast.KindLabeledStatement:
+		case ast.KindForStatement, ast.KindForInStatement, ast.KindForOfStatement, ast.KindWhileStatement,
+			ast.KindDoStatement, ast.KindLabeledStatement:
 			return false
 		case ast.KindIfStatement:
 			if child == parent.AsIfStatement().ThenStatement && provenBy(parent.AsIfStatement().Expression) {

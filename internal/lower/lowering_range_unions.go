@@ -92,7 +92,8 @@ func (lowering *lowering) rangeFieldNamed(name string) bool {
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			switch node.Kind {
-			case ast.KindPropertySignature, ast.KindPropertyDeclaration, ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment, ast.KindGetAccessor:
+			case ast.KindPropertySignature, ast.KindPropertyDeclaration, ast.KindPropertyAssignment,
+				ast.KindShorthandPropertyAssignment, ast.KindGetAccessor:
 				lowering.noteRangeFieldDeclaration(node)
 			case ast.KindParameter:
 				if parameterProperty(node) {

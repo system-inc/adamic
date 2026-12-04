@@ -490,7 +490,8 @@ func (lowering *lowering) overloadCallbackAssigned(implementation *ast.Node, sym
 					break
 				}
 				switch target.Parent.Kind {
-				case ast.KindParenthesizedExpression, ast.KindNonNullExpression, ast.KindAsExpression, ast.KindSatisfiesExpression, ast.KindTypeAssertionExpression:
+				case ast.KindParenthesizedExpression, ast.KindNonNullExpression, ast.KindAsExpression,
+					ast.KindSatisfiesExpression, ast.KindTypeAssertionExpression:
 					continue
 				}
 				break

@@ -168,7 +168,8 @@ func (lowering *lowering) nodeClearTimeout(node *ast.Node, written []*ast.Node) 
 			)
 		}
 		opaque = opaque || !timeout &&
-			member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsNonPrimitive|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsIntersection) != 0
+			member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsNonPrimitive|checker.TypeFlagsUnknown|
+				checker.TypeFlagsTypeParameter|checker.TypeFlagsIntersection) != 0
 	}
 	// The run-time check reads an object's own fields and a record's keys by name. A method or an
 	// accessor named _onTimeout is neither, natively, though Node reads it (calling a getter), so where

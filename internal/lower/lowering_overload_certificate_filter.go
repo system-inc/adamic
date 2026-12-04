@@ -66,7 +66,8 @@ func (lowering *lowering) overloadFilterShapeOf(implementation *ast.Node) (overl
 	for _, parameter := range parameters {
 		declaration := parameter.AsParameterDeclaration()
 		if !ast.IsIdentifier(parameter.Name()) || declaration.Initializer != nil || declaration.DotDotDotToken != nil {
-			return shape, false // A default runs where the caller passed nothing, so the parameter isn't the caller's argument.
+			// A default runs where the caller passed nothing, so the parameter isn't the caller's argument.
+			return shape, false
 		}
 	}
 	array := lowering.valueSymbol(parameters[shape.array].Name())

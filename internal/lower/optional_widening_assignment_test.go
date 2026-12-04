@@ -315,7 +315,8 @@ func TestOptionalAssignmentHiddenFieldAndLogicalControls(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(operator+extension, func(test *testing.T) {
 				test.Parallel()
-				source := "interface L { a?: number }\nconst held = { a: 'x' }; const wide: {} = held; let t: {} = {};\nconst p: Partial<L> = (t " +
+				source := "interface L { a?: number }\n" +
+					"const held = { a: 'x' }; const wide: {} = held; let t: {} = {};\nconst p: Partial<L> = (t " +
 					operator +
 					" wide);\nconsole.log(String(p.a));\n"
 				_, lowerSourceAsError := lowerSourceAs(test, source, extension)

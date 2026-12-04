@@ -13,7 +13,8 @@ import (
 // Brandable primitives are string, number and boolean, plus void and undefined
 // for tsc's __String. Bigint and symbol aren't brandable yet by Adamic's ruling
 // on #yth65gz (Nov 10): their own and prototype names aren't in primitiveMember's inventory.
-const brandablePrimitiveFlags = checker.TypeFlagsStringLike | checker.TypeFlagsNumberLike | checker.TypeFlagsBooleanLike | checker.TypeFlagsVoid | checker.TypeFlagsUndefined
+const brandablePrimitiveFlags = checker.TypeFlagsStringLike | checker.TypeFlagsNumberLike |
+	checker.TypeFlagsBooleanLike | checker.TypeFlagsVoid | checker.TypeFlagsUndefined
 
 // phantomParts separates a primitive from the object views that give it a checker-only name.
 // Void is included because tsc's __String deliberately brands undefined through void.

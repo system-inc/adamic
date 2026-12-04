@@ -246,7 +246,8 @@ console.log(String(viewed!.value.thing.n));
 // of keepsNullishValue's list again, so both lies reach the guard or read past it.
 func TestKeepsNullishCastOverTheUntaggedArmIsChecked(test *testing.T) {
 	test.Parallel()
-	const types = "interface A { readonly a: number; readonly n: string } interface B { readonly b: string } interface C { readonly a: string; readonly c: number } " +
+	const types = "interface A { readonly a: number; readonly n: string } interface B { readonly b: string } " +
+		"interface C { readonly a: string; readonly c: number } " +
 		"function f(x: A | B | C | undefined): A | undefined { return x as A | undefined; } "
 	test.Run("honest", func(test *testing.T) {
 		test.Parallel()

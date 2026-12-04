@@ -70,7 +70,8 @@ func TestMissingBindingSymbolHasStructuredLocation(test *testing.T) {
 	file := program.Files()[0]
 	checker, release := program.Checker(context.Background(), file)
 	defer release()
-	pattern := file.Statements.Nodes[0].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Name()
+	pattern := file.Statements.Nodes[0].AsVariableStatement().DeclarationList.
+		AsVariableDeclarationList().Declarations.Nodes[0].Name()
 	lowering := &lowering{program: program, checker: checker, result: &ir.Program{}}
 	_, declareLocalError := lowering.declareLocal(pattern)
 	var notYet *NotYet

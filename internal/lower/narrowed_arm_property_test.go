@@ -179,22 +179,32 @@ func TestNarrowedArmPropertyRead(test *testing.T) {
 			"",
 		},
 		{"base class lie", inheritedTypes +
-			"class Base { readonly v: string = \"s\"; }\nclass Bin extends Base { readonly kind = 'b' as const; }\nfunction reset(m: M): void { m.n = new Bin(); }\n" +
+			"class Base { readonly v: string = \"s\"; }\nclass Bin extends Base { readonly kind = 'b' as const; }\n" +
+			"function reset(m: M): void { m.n = new Bin(); }\n" +
 			inheritedShow, "STOP", ""},
 		{"base class twin", inheritedTypes +
-			"class Base { readonly v: number = 5; }\nclass Bin extends Base { readonly kind = 'b' as const; }\nfunction reset(m: M): void { m.n = new Bin(); }\n" +
+			"class Base { readonly v: number = 5; }\nclass Bin extends Base { readonly kind = 'b' as const; }\n" +
+			"function reset(m: M): void { m.n = new Bin(); }\n" +
 			inheritedShow, "AGREE", ""},
 		{"extended interface lie", inheritedTypes +
-			"interface Base { readonly v: string }\ninterface Bin extends Base { readonly kind: 'b' }\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: \"s\" }); }\n" +
+			"interface Base { readonly v: string }\ninterface Bin extends Base { readonly kind: 'b' }\n" +
+			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
+			"function reset(m: M): void { m.n = make({ v: \"s\" }); }\n" +
 			inheritedShow, "ViewCopy", ""},
 		{"extended interface twin", inheritedTypes +
-			"interface Base { readonly v: number }\ninterface Bin extends Base { readonly kind: 'b' }\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: 5 }); }\n" +
+			"interface Base { readonly v: number }\ninterface Bin extends Base { readonly kind: 'b' }\n" +
+			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
+			"function reset(m: M): void { m.n = make({ v: 5 }); }\n" +
 			inheritedShow, "ViewCopy", ""},
 		{"intersection member lie", inheritedTypes +
-			"type Base = { readonly v: string };\ntype Bin = { readonly kind: 'b' } & Base;\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: \"s\" }); }\n" +
+			"type Base = { readonly v: string };\ntype Bin = { readonly kind: 'b' } & Base;\n" +
+			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
+			"function reset(m: M): void { m.n = make({ v: \"s\" }); }\n" +
 			inheritedShow, "ViewCopy", ""},
 		{"intersection member twin", inheritedTypes +
-			"type Base = { readonly v: number };\ntype Bin = { readonly kind: 'b' } & Base;\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: 5 }); }\n" +
+			"type Base = { readonly v: number };\ntype Bin = { readonly kind: 'b' } & Base;\n" +
+			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
+			"function reset(m: M): void { m.n = make({ v: 5 }); }\n" +
 			inheritedShow, "ViewCopy", ""},
 		{
 			"string held binding",

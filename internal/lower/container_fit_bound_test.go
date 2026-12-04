@@ -46,7 +46,8 @@ const containerFitBoundFakeMap = "const backing = new Map<string, number>([['a',
 // progress removed (containerPairGoes' walk.busy check) runs repeating to the cap.
 // Not parallel: it sets containerFitPairsJudged, a package-wide hook every container walk in the package counts into.
 func TestContainerFitBoundsGrowingGenerics(test *testing.T) {
-	const ownDeep = "interface Own<T> {\n\treadonly next: Own<Own<T>> | undefined;\n\treadonly m: Map<string, T>;\n}\n" +
+	const ownDeep = "interface Own<T> {\n\treadonly next: Own<Own<T>> | undefined;\n" +
+		"\treadonly m: Map<string, T>;\n}\n" +
 		"interface Deep<T> {\n\treadonly next: Deep<Deep<T>> | undefined;\n\treadonly m: ReadonlyMap<string, T>;\n}\n"
 	for _, probe := range []struct{ name, declarations, value, target, want string }{
 		{"reference", ownDeep, "Own<number>", "Deep<number>", containerFitDepthStop},
@@ -90,7 +91,8 @@ func TestContainerFitBoundsGrowingGenerics(test *testing.T) {
 		},
 		{
 			"node_predicate",
-			"interface Node {\n\treadonly kind: number;\n\treadonly parent: Node | undefined;\n\treadonly locals: ReadonlyMap<string, Node> | undefined;\n}\n" +
+			"interface Node {\n\treadonly kind: number;\n\treadonly parent: Node | undefined;\n" +
+				"\treadonly locals: ReadonlyMap<string, Node> | undefined;\n}\n" +
 				"interface Leaf extends Node {\n\treadonly kind: 1;\n}\n",
 			"(nodes: readonly Node[], test: (node: Node) => node is Leaf) => readonly Leaf[]",
 			"(nodes: readonly Node[], test: (node: Node) => node is Leaf) => readonly Node[]",
@@ -118,7 +120,8 @@ func TestContainerFitBoundsGrowingGenerics(test *testing.T) {
 				if statement.Kind != ast.KindVariableStatement {
 					continue
 				}
-				for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+				for _, declaration := range statement.AsVariableStatement().
+					DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
 					declared[declaration.Name().Text()] = checked.GetTypeAtLocation(declaration.Name())
 				}
 			}

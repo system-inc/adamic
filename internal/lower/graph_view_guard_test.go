@@ -100,7 +100,8 @@ func graphViewGuardLowering(test *testing.T) (*lowering, map[string]*checker.Typ
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		switch node.Kind {
-		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindTypeParameter, ast.KindClassDeclaration:
+		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindTypeParameter,
+			ast.KindClassDeclaration:
 			types[node.Name().Text()] = check.GetTypeAtLocation(node.Name())
 			nodes[node.Name().Text()] = node
 		}

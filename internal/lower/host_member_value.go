@@ -62,7 +62,8 @@ func hostMemberValueOther(held *ast.Node) string {
 		return "exported"
 	case ast.KindBinaryExpression:
 		switch parent.AsBinaryExpression().OperatorToken.Kind {
-		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken, ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken:
+		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken, ast.KindEqualsEqualsToken,
+			ast.KindExclamationEqualsToken:
 			return "compared"
 		}
 	}

@@ -612,7 +612,8 @@ func (lowering *lowering) overloadGuardedMembership(target *checker.Type) ([]str
 	fields := []string{}
 	for _, member := range members {
 		switch {
-		case member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike) != 0:
+		case member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsStringLike|
+			checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike) != 0:
 		case member.Flags()&checker.TypeFlagsObject != 0 &&
 			!isClassInstance(member) &&
 			lowering.fieldLiteral(member, "kind") != nil:

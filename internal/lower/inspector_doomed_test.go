@@ -209,11 +209,13 @@ func TestInspectorDoomedMemberValueHasPanic(test *testing.T) {
 		test.Fatalf("trap text: got %q want %q", got, want)
 	}
 	lowering.result.Main = []ir.Statement{ir.Evaluate{Value: value}}
-	if checkInspectorDoomedContractsError := lowering.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError != nil {
+	if checkInspectorDoomedContractsError :=
+		lowering.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError != nil {
 		test.Fatal(checkInspectorDoomedContractsError)
 	}
 	lowering.result.Main = nil
-	if checkInspectorDoomedContractsError := lowering.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError == nil ||
+	if checkInspectorDoomedContractsError :=
+		lowering.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError == nil ||
 		!strings.Contains(checkInspectorDoomedContractsError.Error(), "compiler bug: skipped inspector contract") {
 		test.Fatalf("lost trap must fail closed: %v", checkInspectorDoomedContractsError)
 	}
@@ -391,7 +393,8 @@ func TestInspectorDoomedBuiltNodesMatchCover(test *testing.T) {
 		test.Fatal("the outer call's cover walk missed its recorded callee property")
 	}
 	lowering.result.Main = []ir.Statement{ir.Evaluate{Value: value}}
-	if checkInspectorDoomedContractsError := lowering.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError != nil {
+	if checkInspectorDoomedContractsError :=
+		lowering.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError != nil {
 		test.Fatal(checkInspectorDoomedContractsError)
 	}
 }
@@ -411,7 +414,8 @@ func TestInspectorDoomedDirectMemberRequiresPanic(test *testing.T) {
 		test.Fatalf("direct member road: %v", propertyError)
 	}
 	lowering.result.Main = []ir.Statement{ir.Evaluate{Value: value}}
-	if checkInspectorDoomedContractsError := lowering.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError == nil ||
+	if checkInspectorDoomedContractsError :=
+		lowering.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError == nil ||
 		!strings.Contains(
 			checkInspectorDoomedContractsError.Error(),
 			"skipped inspector contract without its doomed-use Panic",

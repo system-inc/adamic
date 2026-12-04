@@ -866,7 +866,8 @@ func (lowering *lowering) propertyRead(node *ast.Node, lowered ir.Expression, na
 			"RegExp",
 		) {
 		switch name {
-		case "lastIndex", "source", "flags", "global", "ignoreCase", "multiline", "unicode", "sticky", "hasIndices", "unicodeSets", "dotAll":
+		case "lastIndex", "source", "flags", "global", "ignoreCase", "multiline", "unicode", "sticky", "hasIndices",
+			"unicodeSets", "dotAll":
 		default:
 			return nil, lowering.notYet(node, "a prototype property on a RegExp")
 		}

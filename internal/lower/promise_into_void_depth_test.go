@@ -71,7 +71,8 @@ func TestPromiseIntoVoidStopsPastItsBound(test *testing.T) {
 // from and answers nil. Mutant: seen dropped, and the walk runs to the bound and stops in its words.
 func TestPromiseIntoVoidEndsACycleWithoutTheBound(test *testing.T) {
 	test.Parallel()
-	const source = "interface ListA {\n\tnext: ListA | undefined;\n\trun: () => void;\n}\ninterface ListB {\n\tnext: ListB | undefined;\n\trun: () => void;\n}\n" +
+	const source = "interface ListA {\n\tnext: ListA | undefined;\n\trun: () => void;\n}\ninterface ListB {\n" +
+		"\tnext: ListB | undefined;\n\trun: () => void;\n}\n" +
 		"const a: ListA = { next: undefined, run: (): void => {} };\nconst b: ListB = a;\nb.run();\nconsole.log(String(b.next === undefined));\n"
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {

@@ -18,7 +18,8 @@ const refinementWorld = "interface Node { readonly kind: number; readonly pos: n
 	"const literal: StringLiteral = { kind: 2, pos: 0, text: 'literal' };\n"
 
 // isNamedDeclaration as tsc 6.0.3 writes it (utilitiesPublic.ts:946), and a reader of its true side.
-const refinementSite = "function isNamedDeclaration(node: Node): node is NamedDeclaration & { name: DeclarationName } { return !!(node as NamedDeclaration).name; }\n" +
+const refinementSite = "function isNamedDeclaration(node: Node): node is NamedDeclaration & { name: DeclarationName " +
+	"} { return !!(node as NamedDeclaration).name; }\n" +
 	"function show(n: Node): void { if (isNamedDeclaration(n)) console.log(n.name.text); else console.log('no'); }\n"
 
 // Language's r05 (#em1vyta, her J-8bgv5n0): a refined field whose reduced type still holds an intersection
@@ -31,7 +32,8 @@ const refinementReduced = "interface Node { readonly kind: number; readonly pos:
 	"interface Extra { readonly extra: string }\n" +
 	"interface Wide extends Declaration { readonly name?: (Identifier & Extra) | StringLiteral }\n" +
 	"interface Plain extends Declaration { readonly name?: Node }\n" +
-	"function isNamed(node: Node): node is Wide & { name: Identifier | StringLiteral } { return !!(node as Wide).name; }\n" +
+	"function isNamed(node: Node): node is Wide & { name: Identifier | StringLiteral } { return " +
+	"!!(node as Wide).name; }\n" +
 	"function show(n: Node): string { return isNamed(n) && n.name.kind === 1 ? n.name.extra.toUpperCase() : 'no'; }\n"
 
 // A branded base with refined parts takes ruling 9's road: the base's road at the call, each refined
@@ -41,7 +43,8 @@ const refinementReduced = "interface Node { readonly kind: number; readonly pos:
 // overload target'.
 func TestBrandedRefinementAgrees(test *testing.T) {
 	test.Parallel()
-	const declarations = "const named: NamedDeclaration = { kind: 40, pos: 0, _declarationBrand: undefined, name: id };\n" +
+	const declarations = "const named: NamedDeclaration = { kind: 40, pos: 0, _declarationBrand: " +
+		"undefined, name: id };\n" +
 		"const quoted: NamedDeclaration = { kind: 41, pos: 0, _declarationBrand: undefined, name: literal };\n" +
 		"const bare: NamedDeclaration = { kind: 42, pos: 0, _declarationBrand: undefined };\n"
 	for _, probe := range []struct{ name, source, stdout string }{
@@ -53,8 +56,10 @@ func TestBrandedRefinementAgrees(test *testing.T) {
 		{
 			"two refined fields",
 			refinementWorld + "interface Typed extends NamedDeclaration { readonly type?: Identifier }\n" +
-				"function isTyped(node: Node): node is Typed & { name: DeclarationName; type: Identifier } { const t = node as Typed; return t.name !== undefined && t.type !== undefined; }\n" +
-				"function show(n: Node): void { if (isTyped(n)) console.log(n.name.text + ':' + n.type.text); else console.log('no'); }\n" +
+				"function isTyped(node: Node): node is Typed & { name: DeclarationName; type: Identifier } { const t " +
+				"= node as Typed; return t.name !== undefined && t.type !== undefined; }\n" +
+				"function show(n: Node): void { if (isTyped(n)) console.log(n.name.text + ':' + n.type.text); else " +
+				"console.log('no'); }\n" +
 				"const both: Typed = { kind: 43, pos: 0, _declarationBrand: undefined, name: literal, type: id };\nconst half: Typed = { kind: 43, pos: 0, _declarationBrand: undefined, name: literal };\nshow(both);\nshow(half);\n",
 			"literal:id\nno\n",
 		},
@@ -67,8 +72,11 @@ func TestBrandedRefinementAgrees(test *testing.T) {
 		{
 			"in a loop",
 			refinementWorld +
-				"function isNamedDeclaration(node: Node): node is NamedDeclaration & { name: DeclarationName } { return !!(node as NamedDeclaration).name; }\n" +
-				"const all: Node[] = [{ kind: 40, pos: 0, _declarationBrand: undefined, name: id } as NamedDeclaration, id, { kind: 41, pos: 0, _declarationBrand: undefined, name: literal } as NamedDeclaration];\n" +
+				"function isNamedDeclaration(node: Node): node is NamedDeclaration & { name: DeclarationName } { " +
+				"return !!(node as NamedDeclaration).name; }\n" +
+				"const all: Node[] = [{ kind: 40, pos: 0, _declarationBrand: undefined, name: id } as " +
+				"NamedDeclaration, id, { kind: 41, pos: 0, _declarationBrand: undefined, name: literal } as " +
+				"NamedDeclaration];\n" +
 				"let index = 0;\nwhile (index < all.length) { const n = all[index]; if (n !== undefined && isNamedDeclaration(n)) console.log(n.name.text); index++; }\n",
 			"id\nliteral\n",
 		},
@@ -98,7 +106,8 @@ func TestBrandedRefinementAgrees(test *testing.T) {
 func TestBrandedRefinementLiesStop(test *testing.T) {
 	test.Parallel()
 	const loose = "interface Named extends Node { readonly name?: Node }\n"
-	const jsDocLink = "interface JSDocLink extends Node { readonly kind: 4; readonly name?: Identifier | MemberName }\n" +
+	const jsDocLink = "interface JSDocLink extends Node { readonly kind: 4; readonly name?: " +
+		"Identifier | MemberName }\n" +
 		"const member: MemberName = { kind: 3, pos: 0, left: id };\nconst link: JSDocLink = { kind: 4, pos: 0, name: member };\n"
 	for _, probe := range []struct{ name, source, stderr string }{
 		// tsc's own body reads the name through NamedDeclaration's view, which stops the lie there, before
@@ -112,7 +121,8 @@ func TestBrandedRefinementLiesStop(test *testing.T) {
 		{
 			"misnamed link at the call",
 			refinementWorld + loose + jsDocLink +
-				"function isNamed(node: Named): node is NamedDeclaration & { name: DeclarationName } { return node.name !== undefined; }\n" +
+				"function isNamed(node: Named): node is NamedDeclaration & { name: DeclarationName } { return " +
+				"node.name !== undefined; }\n" +
 				"function show(n: Named): void { if (isNamed(n)) console.log(n.name.text); else console.log('no'); }\nshow(link);\n",
 			"adamic: panic: predicate isNamed at ",
 		},
@@ -124,16 +134,20 @@ func TestBrandedRefinementLiesStop(test *testing.T) {
 				"readonly name?: Identifier",
 				1,
 			) + loose +
-				"function isNamed(node: Named): node is NamedDeclaration & { name: Identifier | StringLiteral } { return node.name !== undefined; }\n" +
-				"function show(n: Named): void { if (isNamed(n)) console.log(n.name.text); else console.log('no'); }\n" +
+				"function isNamed(node: Named): node is NamedDeclaration & { name: Identifier | StringLiteral } { " +
+				"return node.name !== undefined; }\n" +
+				"function show(n: Named): void { if (isNamed(n)) console.log(n.name.text); else " +
+				"console.log('no'); }\n" +
 				"const other: Named = { kind: 50, pos: 0, name: literal };\nshow(other);\n",
 			"adamic: panic: predicate isNamed at ",
 		},
 		{
 			"part narrower than the base",
 			refinementWorld + loose +
-				"function isNamed(node: Named): node is NamedDeclaration & { name: Identifier } { return node.name !== undefined; }\n" +
-				"function show(n: Named): void { if (isNamed(n)) console.log(n.name.text); else console.log('no'); }\n" +
+				"function isNamed(node: Named): node is NamedDeclaration & { name: Identifier } { return " +
+				"node.name !== undefined; }\n" +
+				"function show(n: Named): void { if (isNamed(n)) console.log(n.name.text); else " +
+				"console.log('no'); }\n" +
 				"const quoted: NamedDeclaration = { kind: 41, pos: 0, _declarationBrand: undefined, name: literal };\nshow(quoted);\n",
 			"adamic: panic: predicate isNamed at ",
 		},
@@ -147,8 +161,10 @@ func TestBrandedRefinementLiesStop(test *testing.T) {
 			"base field",
 			refinementWorld +
 				"interface Loose { readonly kind: number; readonly pos: number | string; readonly name?: Node }\n" +
-				"function isNamed(node: Loose): node is NamedDeclaration & { name: DeclarationName } { return node.name !== undefined; }\n" +
-				"function show(n: Loose): void { if (isNamed(n)) console.log(String(n.pos + 1)); else console.log('no'); }\n" +
+				"function isNamed(node: Loose): node is NamedDeclaration & { name: DeclarationName } { return " +
+				"node.name !== undefined; }\n" +
+				"function show(n: Loose): void { if (isNamed(n)) console.log(String(n.pos + 1)); else " +
+				"console.log('no'); }\n" +
 				"const raw = { kind: 40, pos: 'p', name: id };\nconst wrong: Loose = raw;\nshow(wrong);\n",
 			"adamic: panic: field read failed: n.pos is not a number",
 		},
@@ -171,7 +187,8 @@ func TestBrandedRefinementLiesStop(test *testing.T) {
 // test dropped (the two getter rows lower, or stop in other words); the no-check fallback dropped.
 func TestBrandedRefinementOutsideStays(test *testing.T) {
 	test.Parallel()
-	const getterShow = "function isNamedDeclaration(node: Node): node is NamedDeclaration & { name: DeclarationName } { return !!(node as NamedDeclaration).name; }\n" +
+	const getterShow = "function isNamedDeclaration(node: Node): node is NamedDeclaration & { name: DeclarationName " +
+		"} { return !!(node as NamedDeclaration).name; }\n" +
 		"function show(n: Node): void { if (isNamedDeclaration(n)) console.log(n.name.text); else console.log('no'); }\n"
 	for _, probe := range []struct{ name, source, stop string }{
 		{

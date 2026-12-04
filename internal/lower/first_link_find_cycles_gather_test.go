@@ -270,7 +270,8 @@ func TestFirstLinkLiveJsonReadIsStillJudged(test *testing.T) {
 // returns captures read, so read's cell reaches back through make's frame, which graphTypes refuses. Ending is
 // make's body past its await, which returns that closure.
 func cyclesGatherAsyncFrame(ending string) string {
-	return "async function make(seed: string): Promise<(n: number) => string> {\n    const text = `${seed}:held`;\n    const read = () => text;\n    await Promise.resolve();\n" +
+	return "async function make(seed: string): Promise<(n: number) => string> {\n    const text = `${seed}:held`;\n" +
+		"    const read = () => text;\n    await Promise.resolve();\n" +
 		ending +
 		"}\n"
 }
@@ -319,7 +320,9 @@ func TestFirstLinkLiveAsyncFrameCaptureIsStillJudged(test *testing.T) {
 // f's return.
 func cyclesGatherUntaggedView(before, tail string) string {
 	return graphReviewCycle +
-		"interface XLeaf { readonly v: number } interface YLeaf { readonly w: string } interface X { readonly x: XLeaf } interface Y { readonly y: YLeaf } interface A { readonly a: number; readonly inner: X } interface C { readonly c: number } interface B { readonly b: number; readonly inner: Y } " +
+		"interface XLeaf { readonly v: number } interface YLeaf { readonly w: string } interface X { readonly x: " +
+		"XLeaf } interface Y { readonly y: YLeaf } interface A { readonly a: number; readonly inner: X } " +
+		"interface C { readonly c: number } interface B { readonly b: number; readonly inner: Y } " +
 		"function f(u: A | B | C): X { const inner = (u as A).inner;" + before + " return inner; } " +
 		"console.log(String(f({ a: 1, inner: { x: { v: 4 } } }).x.v) + String(link.next === link)" + tail + ");\n"
 }

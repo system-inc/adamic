@@ -92,7 +92,8 @@ func (lowering *lowering) openEnumSlot(slot *checker.Type) bool {
 func enumPart(members []*checker.Type) []*checker.Type {
 	var part []*checker.Type
 	for _, member := range members {
-		if member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsStringLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsNull|checker.TypeFlagsUndefined) == 0 {
+		if member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsStringLike|checker.TypeFlagsBooleanLike|
+			checker.TypeFlagsNull|checker.TypeFlagsUndefined) == 0 {
 			part = append(part, member)
 		}
 	}

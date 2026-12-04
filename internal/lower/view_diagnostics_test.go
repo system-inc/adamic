@@ -193,7 +193,8 @@ console.log(String(viewed.value.thing.n));
 `
 	for _, probe := range []struct{ name, source, at string }{
 		{"u05.ts", head +
-			"class Klass { static readonly tag = 'I' as const; static readonly thing = new Thing(); }\nconst raw = { kind: 'Holder' as const, value: Klass };\n" +
+			"class Klass { static readonly tag = 'I' as const; static readonly thing = new Thing(); }\n" +
+			"const raw = { kind: 'Holder' as const, value: Klass };\n" +
 			tail, "9:20"},
 		{"plain.ts", head +
 			"const raw = { kind: 'Holder' as const, value: { tag: 'I' as const, thing: new Thing() } };\n" +

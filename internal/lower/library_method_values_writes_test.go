@@ -28,27 +28,33 @@ console.log(last.toUpperCase());`, "a delayed push writing a value that isn't th
 		{"k6 push a number", `const push = Array.prototype.push;
 const array = ["a", "b"];
 push.call(array, 5);
-console.log(String((array[2] ?? "").length));`, "a delayed push writing a value that isn't the receiver's element type"},
+console.log(String((array[2] ?? "").length));`,
+			"a delayed push writing a value that isn't the receiver's element type"},
 		{"k8 push through apply", `const push = Array.prototype.push;
 const array = ["a", "b"];
 push.apply(array, [5]);
-console.log(String((array[2] ?? "").length));`, "a delayed push writing a value that isn't the receiver's element type"},
+console.log(String((array[2] ?? "").length));`,
+			"a delayed push writing a value that isn't the receiver's element type"},
 		{"k5 fill", `const fill = Array.prototype.fill;
 const array = ["a", "b"];
 fill.call(array, 5);
-console.log(String((array[0] ?? "").length));`, "a delayed fill writing a value that isn't the receiver's element type"},
+console.log(String((array[0] ?? "").length));`,
+			"a delayed fill writing a value that isn't the receiver's element type"},
 		{"k4 splice", `const splice = Array.prototype.splice;
 const array = ["a", "b"];
 splice.apply(array, [0, 0, 5]);
-console.log(String((array[0] ?? "").length));`, "a delayed splice writing a value that isn't the receiver's element type"},
+console.log(String((array[0] ?? "").length));`,
+			"a delayed splice writing a value that isn't the receiver's element type"},
 		{"k3 concat an array", `const concat = Array.prototype.concat;
 const array = ["a", "b"];
 const combined: string[] = concat.apply(array, [[5]]);
-console.log(combined.join("|") + " " + String((combined[2] ?? "").length));`, "a delayed concat of an array whose elements aren't the receiver's element type"},
+console.log(combined.join("|") + " " + String((combined[2] ?? "").length));`,
+			"a delayed concat of an array whose elements aren't the receiver's element type"},
 		{"k7 concat a value", `const concat = Array.prototype.concat;
 const array = ["a", "b"];
 const combined: string[] = concat.call(array, 5);
-console.log(String((combined[2] ?? "").length));`, "a delayed concat of an array whose elements aren't the receiver's element type"},
+console.log(String((combined[2] ?? "").length));`,
+			"a delayed concat of an array whose elements aren't the receiver's element type"},
 		{"k9 unshift", `const unshift = Array.prototype.unshift;
 const array = ["a", "b"];
 unshift.call(array, 5);
@@ -208,7 +214,8 @@ func TestDelayedArrayWritesAreJudgedAsTheirDirectTwins(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			prefix := "const push = Array.prototype.push; const fill = Array.prototype.fill; const splice = Array.prototype.splice;\n" +
+			prefix := "const push = Array.prototype.push; const fill = Array.prototype.fill; const splice = " +
+				"Array.prototype.splice;\n" +
 				probe.declarations +
 				"\n"
 			_, delayed := lowerTypeScriptAssertionSource(test, prefix+probe.delayed+"\nconsole.log('ran');")
@@ -293,7 +300,8 @@ main();`, "whose own slot can't be read off the one it's written into"},
 		{"a function written in place", `const push = Array.prototype.push;
 const handlers: ((value: number) => string)[] = [];
 push.call(handlers, (value: number) => String(value));
-console.log(String(handlers.length));`, "a function written in place in a value written where the checker gives it no slot"},
+console.log(String(handlers.length));`,
+			"a function written in place in a value written where the checker gives it no slot"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()

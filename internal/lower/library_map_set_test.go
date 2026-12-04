@@ -26,7 +26,8 @@ const combined = new Set<number>().union(other);
 		{"dynamic thisArg", `function visit(value: number): void {}
 new Set<number>([1]).forEach(visit, { label: 'context' });`, "forEach thisArg with a callback other than an arrow"},
 		{"groupBy optional widening", `const values: number[] = [1];
-const groups = Map.groupBy(values, (value: number | undefined): number => 0);`, "Map.groupBy grouped elements held otherwise than the input's"},
+const groups = Map.groupBy(values, (value: number | undefined): number => 0);`,
+			"Map.groupBy grouped elements held otherwise than the input's"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()

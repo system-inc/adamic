@@ -155,11 +155,13 @@ func (lowering *lowering) instantiateFunctionSignature(
 
 	// Lower with this instantiation's meaning of each type parameter, and locals of its own, outside
 	// whatever function or closure called it.
-	outerSubstitution, outerLocals, outerClosures, outerTypeMapper := lowering.substitution, lowering.locals, lowering.closures, lowering.typeMapper
+	outerSubstitution, outerLocals, outerClosures, outerTypeMapper :=
+		lowering.substitution, lowering.locals, lowering.closures, lowering.typeMapper
 	lowering.substitution, lowering.closures = substitution, nil
 	// Validation may return before body lowering; restore the caller on every exit.
 	defer func() {
-		lowering.substitution, lowering.locals, lowering.closures, lowering.typeMapper = outerSubstitution, outerLocals, outerClosures, outerTypeMapper
+		lowering.substitution, lowering.locals, lowering.closures, lowering.typeMapper =
+			outerSubstitution, outerLocals, outerClosures, outerTypeMapper
 	}()
 	if owner >= 0 {
 		for proven, held := range outerSubstitution {
@@ -241,8 +243,8 @@ func (lowering *lowering) instanceTypes(
 	// one's binders. Only a binder some declared parameter holds inside an anonymous object's property
 	// (binderInAnonymousProperty), or one held beside only undefined, null or void, which a resolved
 	// undefined or void absorbs (binderBesideNullish, #hm6sc4z): reading every unread binder this way is
-	// #c0cn7x8's own head, which moves pins that stop on an unread T today. A binding read back above stays, and an unreadable mapper leaves
-	// the parameter unread.
+	// #c0cn7x8's own head, which moves pins that stop on an unread T today. A binding read back above stays, and an
+	// unreadable mapper leaves the parameter unread.
 	if resolved.Target() == target {
 		field := reflect.ValueOf(resolved).Elem().FieldByName("mapper")
 		if field.IsValid() && field.Kind() == reflect.Pointer && !field.IsNil() {
@@ -605,7 +607,8 @@ func (lowering *lowering) inferUnwrappedTypes(
 			checker.SignatureKindCall,
 		), lowering.checker.GetSignaturesOfType(instantiated, checker.SignatureKindCall)
 		if len(declaredSignatures) > 0 && len(instantiatedSignatures) > 0 {
-			declaredParameters, instantiatedParameters := declaredSignatures[0].Parameters(), instantiatedSignatures[0].Parameters()
+			declaredParameters, instantiatedParameters :=
+				declaredSignatures[0].Parameters(), instantiatedSignatures[0].Parameters()
 			for index := range declaredParameters {
 				if index < len(instantiatedParameters) {
 					lowering.inferTypes(

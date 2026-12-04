@@ -97,7 +97,8 @@ console.log(String(new Map(pairs()).size));`,
 		{"pairs held otherwise", `function* pairs(): Generator<[string, number], undefined, undefined> {
 	yield ["a" + "b", 1];
 }
-console.log(String(new Map<string, number | string>(pairs()).size));`, "new Map from pairs held otherwise than the Map's keys and values"},
+console.log(String(new Map<string, number | string>(pairs()).size));`,
+			"new Map from pairs held otherwise than the Map's keys and values"},
 		{
 			"a generator that isn't a call",
 			`function size(source: Generator<readonly [string, number], undefined, unknown>): number {

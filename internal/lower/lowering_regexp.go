@@ -383,7 +383,8 @@ func (lowering *lowering) regexRuntimeProperty(receiver *ast.Node, name string) 
 	switch {
 	case lowering.isLibraryType(proven, "RegExp"):
 		switch name {
-		case "lastIndex", "source", "flags", "global", "ignoreCase", "multiline", "unicode", "sticky", "hasIndices", "unicodeSets", "dotAll":
+		case "lastIndex", "source", "flags", "global", "ignoreCase", "multiline", "unicode", "sticky", "hasIndices",
+			"unicodeSets", "dotAll":
 			return true
 		}
 	case lowering.isLibraryType(proven, "RegExpExecArray", "RegExpMatchArray", "RegExpIndicesArray"):

@@ -80,7 +80,8 @@ func (lowering *lowering) enumerationReadTypesOf(proven *checker.Type, deep bool
 		}
 		flags := next.proven.Flags()
 		switch {
-		case flags&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsNonPrimitive|checker.TypeFlagsInstantiable) != 0:
+		case flags&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsNonPrimitive|
+			checker.TypeFlagsInstantiable) != 0:
 			return true, nil
 		case flags&checker.TypeFlagsUnion != 0:
 			// A union member is the type the value is, so it's read at the union's own depth. The union is

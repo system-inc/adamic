@@ -29,7 +29,8 @@ func functionConstructorProgram(constructor, extra, tail string) string {
 		extra +
 		"let NodeConstructor: (new (kind: number, pos: number, end: number) => Nd) | undefined;\n" +
 		"function createBaseNode(kind: number): Nd {\n" +
-		"    return new (NodeConstructor || (NodeConstructor = objectAllocator.getNodeConstructor()))(kind, -1, -1);\n" +
+		"    return new (NodeConstructor || (NodeConstructor = " +
+		"objectAllocator.getNodeConstructor()))(kind, -1, -1);\n" +
 		"}\n" +
 		"const first = createBaseNode(7);\n" +
 		"const second = createBaseNode(9);\n" +

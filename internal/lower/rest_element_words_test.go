@@ -47,7 +47,8 @@ func TestRestElementWords(test *testing.T) {
 					probe.where +
 					" stage 0 can't lower a (...items: (string | number)[]) => string seen as a " +
 					probe.view +
-					", whose rest's element string | number is held otherwise than the number the view hands it at parameter " +
+					", whose rest's element string | number is held otherwise than the number the view " +
+					"hands it at parameter " +
 					probe.position +
 					" (give the view's rest that element, ..." +
 					probe.restName +

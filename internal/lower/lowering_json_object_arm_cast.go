@@ -34,7 +34,8 @@ func (lowering *lowering) jsonObjectArmCast(source, target *checker.Type) *array
 		default:
 			switch member.Flags() {
 			case checker.TypeFlagsNull, checker.TypeFlagsString, checker.TypeFlagsStringLiteral,
-				checker.TypeFlagsNumber, checker.TypeFlagsNumberLiteral, checker.TypeFlagsBoolean, checker.TypeFlagsBooleanLiteral:
+				checker.TypeFlagsNumber, checker.TypeFlagsNumberLiteral, checker.TypeFlagsBoolean,
+				checker.TypeFlagsBooleanLiteral:
 			default:
 				return nil
 			}

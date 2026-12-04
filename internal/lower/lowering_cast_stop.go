@@ -107,7 +107,8 @@ func (lowering *lowering) castStop(node *ast.Node, cause castCause, source, targ
 		}
 		return refused(
 			"a cast from "+from+" to "+to+", which holds a primitive no view can check",
-			"compare the primitive's typeof first (`if (typeof value !== 'string') panic('why')`), or convert it (`String(value)`)"+
+			"compare the primitive's typeof first (`if (typeof value !== 'string') panic('why')`), or convert "+
+				"it (`String(value)`)"+
 				rule,
 		)
 	case castClassArguments:
@@ -183,7 +184,8 @@ func (lowering *lowering) castStop(node *ast.Node, cause castCause, source, targ
 				" to the tuple "+
 				to+
 				", whose length a check at the cast can't hold, since another alias of the array can still change it",
-			"build the tuple from the checked elements ([first, ...rest]), or keep the array and check its length where it's read"+
+			"build the tuple from the checked elements ([first, ...rest]), or keep the array and check its "+
+				"length where it's read"+
 				rule,
 		)
 	case castIndexSignature:
