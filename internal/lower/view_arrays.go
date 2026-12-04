@@ -391,12 +391,15 @@ func (l *lowering) checkViewArrays() error {
 		hasArrayView = hasArrayView || contract.Kind == ir.ViewArray && contract.ArrayReadonly
 	}
 
+	// Where the viewed set is Unknown, an array is still demanded unless every site it reaches is an object that
+	// never leaves the function that made it, which no view of a value from outside can hold (view_confined.go).
+	confined := newConfinedSites(program)
 	demanded := func(array ir.Expression) bool {
 		if len(program.ViewOrigins) == 0 || !hasArrayView {
 			return false
 		}
 		reaches := graph.ReachingAllocations(array)
-		if unknown || reaches.Unknown {
+		if reaches.Unknown || unknown && !confined.every(reaches.Sites) {
 			return true
 		}
 		for _, site := range reaches.Sites {
