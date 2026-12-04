@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"fmt"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/ir"
@@ -390,6 +391,9 @@ func (l *lowering) checkViewArrays() error {
 	for _, contract := range program.ViewContracts {
 		hasArrayView = hasArrayView || contract.Kind == ir.ViewArray && contract.ArrayReadonly
 	}
+	if ga8Road3 != nil {
+		ga8Road3.add(fmt.Sprintf("ARRAYS demand on %t, origins %d, contracts %d, program-wide unknown %t, tagged reads %d tested %d", hasArrayView, len(program.ViewOrigins), len(program.ViewContracts), unknown, len(l.narrowingOrigins.tags), len(l.narrowingOrigins.tested)))
+	}
 
 	demanded := func(array ir.Expression) bool {
 		if len(program.ViewOrigins) == 0 || !hasArrayView {
@@ -505,6 +509,10 @@ func (l *lowering) checkViewArrays() error {
 	}
 	var refused error
 	stop := func(where, member string) {
+		if ga8Road3 != nil && ga8Road3.skipArrays {
+			ga8Road3.add("ARRAYS stop at " + where + " through " + member)
+			return
+		}
 		if refused == nil {
 			refused = &NotYet{Where: where, What: "a checked view's array read through " + member + " (not checked yet)"}
 		}

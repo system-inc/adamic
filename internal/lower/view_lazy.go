@@ -254,6 +254,9 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 		if family == "" {
 			return true
 		}
+		if ga8Road3 != nil && demanded(receiver) {
+			l.ga8Road3Judged(program, graph, unknown, receiver, where, field, family)
+		}
 		if demanded(receiver) {
 			if mutableViewArrayContract(program, contract, map[ir.ViewContractID]bool{}) || contract == 0 && mutableArrayFields[field] {
 				refused = &NotYet{Where: where, What: "a checked view of mutable array field " + field}
