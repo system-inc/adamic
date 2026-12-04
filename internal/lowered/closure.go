@@ -32,9 +32,10 @@ type closurePackage struct {
 	Dir        string
 	Standard   bool
 	// Every file the package's build reads, by kind, as go list -json names them.
-	GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
-	Module                                                                     *closureModule
-	Error                                                                      *struct{ Err string }
+	GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
+	CxxFiles                                                         []string `json:"CXXFiles"`
+	Module                                                           *closureModule
+	Error                                                            *struct{ Err string }
 }
 
 // closureModule is the module go list reports a package in.
@@ -148,7 +149,7 @@ func closureOf(root string, packages []closurePackage) (closure, error) {
 			item.GoFiles,
 			item.CgoFiles,
 			item.CFiles,
-			item.CXXFiles,
+			item.CxxFiles,
 			item.HFiles,
 			item.SFiles,
 			item.SysoFiles,

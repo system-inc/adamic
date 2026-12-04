@@ -13,7 +13,7 @@
 //     this package's own files, which build the product. internal/native and internal/javascript are not in it, so a
 //     change confined to emit keeps the key;
 //   - the program's sources, by content, laid out as they sit beside the entry;
-//   - lower's options and load's (TSGo), every environment variable the closure reads that can shape the IR
+//   - lower's options and load's (TsGo), every environment variable the closure reads that can shape the IR
 //     (keyedEnvironment, held to the closure's source by TestEveryEnvironmentReadOfTheLoweringIsKeyed), and the working
 //     directory load resolves names against (load.go's os.Getwd);
 //   - the Go release and the system it targets, and `GOFLAGS`, whose tags choose the closure's files.
@@ -50,7 +50,7 @@ import (
 // links the typescript-go checker library (load.Program.EnableTSGo).
 type Options struct {
 	Lower lower.Options
-	TSGo  bool
+	TsGo  bool
 }
 
 // productName is the product's name. A change to what the product holds, or to how it's read, is a new name.
@@ -344,7 +344,7 @@ func loaded(directory string, read sources, options Options) (*load.Program, err
 			)
 		}
 	}
-	if options.TSGo {
+	if options.TsGo {
 		program.EnableTsGo()
 	}
 	return program, nil

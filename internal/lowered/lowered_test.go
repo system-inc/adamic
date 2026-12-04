@@ -75,7 +75,7 @@ func freshC(test *testing.T, entry string, options Options) string {
 	if loadError != nil {
 		test.Fatal(loadError)
 	}
-	if options.TSGo {
+	if options.TsGo {
 		program.EnableTsGo()
 	}
 	lowering, lowerWithOptionsError := lower.LowerWithOptions(context.Background(), program, options.Lower)
@@ -132,7 +132,7 @@ func keyOf(test *testing.T, inputs buildcache.Inputs) string {
 }
 
 // The same sources and options under the same environment key the same, and each input the lowering reads moves the
-// key alone: a byte of a source, each of lower's options and TSGo, each keyed variable, and the working directory.
+// key alone: a byte of a source, each of lower's options and TsGo, each keyed variable, and the working directory.
 func TestTheKeyMovesWithEachInputTheLoweringReads(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
@@ -166,7 +166,7 @@ func TestTheKeyMovesWithEachInputTheLoweringReads(test *testing.T) {
 		{"ProgramRegion", Options{Lower: lower.Options{ProgramRegion: true}}, quiet},
 		{"OwnershipQuery", Options{Lower: lower.Options{OwnershipQuery: true}}, quiet},
 		{"ModuleFormat", Options{Lower: lower.Options{ModuleFormat: lower.ModuleFormatCommonJsBundle}}, quiet},
-		{"TSGo", Options{TSGo: true}, quiet},
+		{"TsGo", Options{TsGo: true}, quiet},
 		{"ADAMIC_PROGRAM_REGION", Options{}, setting("ADAMIC_PROGRAM_REGION")},
 		{"ADAMIC_OWNERSHIP_QUERY", Options{}, setting("ADAMIC_OWNERSHIP_QUERY")},
 		{"GOFLAGS", Options{}, setting("GOFLAGS")},
