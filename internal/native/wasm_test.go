@@ -52,6 +52,7 @@ var wasiFixtures = []string{
 	"internal/oracle/testdata/closures_throw.a",
 	"internal/oracle/testdata/write_stdout_order.a",
 	"internal/oracle/testdata/write_stderr_order.a",
+	"internal/oracle/testdata/read_binary_files.a",
 }
 
 // wasiCompiler is the clang every WASI build in this file runs and keys its products by: the WASI SDK's, beside
@@ -148,7 +149,7 @@ func runWASIUnit(t *testing.T, unit int) {
 			module := filepath.Join(scratch, "main.wasm")
 			link(t, native_runtime.Options{Target: "wasm32-wasi"}, source, module)
 			working := repository
-			if strings.HasSuffix(fixture, "read_files.a") {
+			if strings.HasSuffix(fixture, "read_files.a") || strings.HasSuffix(fixture, "read_binary_files.a") {
 				working = filepath.Join(repository, "internal/oracle/testdata")
 			}
 			if strings.HasSuffix(fixture, "wasm/io.a") {

@@ -281,6 +281,7 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 	reflect.TypeFor[ir.StringCall]():               {class: graphFlowCannotHold, why: "a string, a number, a boolean, or split's array of strings (ir.go:1267)"},
 	reflect.TypeFor[ir.ArraySearch]():              {class: graphFlowCannotHold, why: "a number or a boolean (ir.go:1253)"},
 	reflect.TypeFor[ir.ReadTextFile]():             {class: graphFlowCannotHold, why: "{ kind, text } or { kind, message }, strings (ir.go:1280)"},
+	reflect.TypeFor[ir.ReadBinaryFile]():           {class: graphFlowCannotHold, why: "{ kind, bytes } or { kind, message }, a typed array of bytes and a string (ir.go:1288)"},
 	reflect.TypeFor[ir.ProgramArguments]():         {class: graphFlowCannotHold, why: "a new array of strings (ir.go:1281)"},
 	reflect.TypeFor[ir.Utf8Length]():               {class: graphFlowCannotHold, why: "a number (ir.go:1282)"},
 	reflect.TypeFor[ir.Utf8At]():                   {class: graphFlowCannotHold, why: "a number (ir.go:1283)"},

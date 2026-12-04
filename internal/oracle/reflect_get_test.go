@@ -510,6 +510,7 @@ decoded boolean: function true
 decode error: function true
 read: function true
 read error: function true
+read bytes: function true
 written: function true
 write error: function true
 listing: function true

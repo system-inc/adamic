@@ -420,7 +420,7 @@ func (p *parallelProof) call(node, owner *ast.Node, chain []string) error {
 	if p.l.isPreludeFunction(callee, "parallelMap") {
 		return p.l.checkParallelMap(node)
 	}
-	for _, name := range []string{"readTextFile", "writeTextFile", "readDirectory", "fileStatus", "programArguments"} {
+	for _, name := range []string{"readTextFile", "readBinaryFile", "writeTextFile", "readDirectory", "fileStatus", "programArguments"} {
 		if p.l.isPreludeFunction(callee, name) {
 			return p.effect(node, chain, "calls effectful "+name)
 		}

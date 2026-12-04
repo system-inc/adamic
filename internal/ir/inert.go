@@ -19,8 +19,8 @@ import (
 // run-time key read, which calls whichever getter its key names (DynamicKeyedProperty), an encoding,
 // which internal/flow takes to call back (JSONEncode), an object literal, whose spread runs its
 // source's getters (ObjectLiteral, SpreadGetters), a suspension (Await, Yield), and every host
-// operation (FileStatus, NodeFSFile, NodeHostCall, ProcessCall, ProgramArguments, ReadDirectory,
-// ReadTextFile, WriteTextFile).
+// operation (FileStatus, NodeFSFile, NodeHostCall, ProcessCall, ProgramArguments, ReadBinaryFile,
+// ReadDirectory, ReadTextFile, WriteTextFile).
 //
 // The proofs that ask it, worker/purity.go's for a Wasm build and native/reuse.go's, judge the
 // native program, so inert means natively: what the runtime runs for the node, given what lowering

@@ -125,6 +125,7 @@ var gobTypes = []any{
 	PromiseValue{},
 	Property{},
 	Read{},
+	ReadBinaryFile{},
 	ReadDirectory{},
 	ReadTextFile{},
 	RecordCall{},

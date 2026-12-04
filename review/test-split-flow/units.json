@@ -2741,7 +2741,7 @@
     "test": "TestFlowProgram____oracle_testdata_enum_tag_flow_admitted_a_31167aaae368",
     "program": "internal/oracle/testdata/enum_tag_flow_admitted.a",
     "path": "../oracle/testdata/enum_tag_flow_admitted.a",
-    "sha256": "17038aff2836ca914c0b12384dc71e76a9c15a49f19fb3b214918b7d7f25a1ab"
+    "sha256": "c51b02cd5279b7d628526594eb6d1b409e8da354faf84da156a7de70962b53dc"
   },
   {
     "package": "flow",
@@ -2749,7 +2749,7 @@
     "test": "TestFlowProgram____oracle_testdata_enum_tag_flow_typed_local_a_050c594086ec",
     "program": "internal/oracle/testdata/enum_tag_flow_typed_local.a",
     "path": "../oracle/testdata/enum_tag_flow_typed_local.a",
-    "sha256": "7f4133ee8f616238928d8a30fdd32bd8f8ef956e3963d15b61b522b9997573ae"
+    "sha256": "41d16580a5a6ce883da359ec8fa93737f79e2e29d80b7cbefa7bda30ab034590"
   },
   {
     "package": "flow",
@@ -3037,7 +3037,7 @@
     "test": "TestFlowProgram____oracle_testdata_function_bind_a_ee1d294d9fb5",
     "program": "internal/oracle/testdata/function_bind.a",
     "path": "../oracle/testdata/function_bind.a",
-    "sha256": "984e64fb17910995944d56052ffbb115ad4cd336dd59bebcafeddafe98c6dd3d"
+    "sha256": "a0f9bed49d14ce83edc0c445036d8400947f39a7383f454b942f56108bc4d446"
   },
   {
     "package": "flow",
@@ -6357,7 +6357,7 @@
     "test": "TestFlowProgram____oracle_testdata_node_fs_file_write_buffer_a_bab39c7b6026",
     "program": "internal/oracle/testdata/node_fs_file_write_buffer.a",
     "path": "../oracle/testdata/node_fs_file_write_buffer.a",
-    "sha256": "896c5ce89f01386c162bc588a2025c9657460e4f0511cabb6ea2dd44b4980172"
+    "sha256": "722ba826e91e77adf9979722a23b5326b51b809aa6ce1c0f820bb32eb4837b12"
   },
   {
     "package": "flow",
@@ -7622,6 +7622,14 @@
     "program": "internal/oracle/testdata/read_arguments.a",
     "path": "../oracle/testdata/read_arguments.a",
     "sha256": "cb0faeb12dadcee1536117bb6d7a29625e4f8cab80861c7d458a00f17064ae1e"
+  },
+  {
+    "package": "flow",
+    "family": "SingleAssignment",
+    "test": "TestFlowProgram____oracle_testdata_read_binary_files_a_b53441431b4d",
+    "program": "internal/oracle/testdata/read_binary_files.a",
+    "path": "../oracle/testdata/read_binary_files.a",
+    "sha256": "8d65f38070a493a8e0eddff77a112fd6f0a98b9870e53dc63ac1a56a25b6fa63"
   },
   {
     "package": "flow",
@@ -13821,7 +13829,7 @@
     "test": "TestFlowProgram____oracle_testdata_enum_tag_flow_admitted_a_31167aaae368",
     "program": "internal/oracle/testdata/enum_tag_flow_admitted.a",
     "path": "../oracle/testdata/enum_tag_flow_admitted.a",
-    "sha256": "17038aff2836ca914c0b12384dc71e76a9c15a49f19fb3b214918b7d7f25a1ab"
+    "sha256": "c51b02cd5279b7d628526594eb6d1b409e8da354faf84da156a7de70962b53dc"
   },
   {
     "package": "flow",
@@ -13829,7 +13837,7 @@
     "test": "TestFlowProgram____oracle_testdata_enum_tag_flow_typed_local_a_050c594086ec",
     "program": "internal/oracle/testdata/enum_tag_flow_typed_local.a",
     "path": "../oracle/testdata/enum_tag_flow_typed_local.a",
-    "sha256": "7f4133ee8f616238928d8a30fdd32bd8f8ef956e3963d15b61b522b9997573ae"
+    "sha256": "41d16580a5a6ce883da359ec8fa93737f79e2e29d80b7cbefa7bda30ab034590"
   },
   {
     "package": "flow",
@@ -14117,7 +14125,7 @@
     "test": "TestFlowProgram____oracle_testdata_function_bind_a_ee1d294d9fb5",
     "program": "internal/oracle/testdata/function_bind.a",
     "path": "../oracle/testdata/function_bind.a",
-    "sha256": "984e64fb17910995944d56052ffbb115ad4cd336dd59bebcafeddafe98c6dd3d"
+    "sha256": "a0f9bed49d14ce83edc0c445036d8400947f39a7383f454b942f56108bc4d446"
   },
   {
     "package": "flow",
@@ -17437,7 +17445,7 @@
     "test": "TestFlowProgram____oracle_testdata_node_fs_file_write_buffer_a_bab39c7b6026",
     "program": "internal/oracle/testdata/node_fs_file_write_buffer.a",
     "path": "../oracle/testdata/node_fs_file_write_buffer.a",
-    "sha256": "896c5ce89f01386c162bc588a2025c9657460e4f0511cabb6ea2dd44b4980172"
+    "sha256": "722ba826e91e77adf9979722a23b5326b51b809aa6ce1c0f820bb32eb4837b12"
   },
   {
     "package": "flow",
@@ -18702,6 +18710,14 @@
     "program": "internal/oracle/testdata/read_arguments.a",
     "path": "../oracle/testdata/read_arguments.a",
     "sha256": "cb0faeb12dadcee1536117bb6d7a29625e4f8cab80861c7d458a00f17064ae1e"
+  },
+  {
+    "package": "flow",
+    "family": "GraphPaths",
+    "test": "TestFlowProgram____oracle_testdata_read_binary_files_a_b53441431b4d",
+    "program": "internal/oracle/testdata/read_binary_files.a",
+    "path": "../oracle/testdata/read_binary_files.a",
+    "sha256": "8d65f38070a493a8e0eddff77a112fd6f0a98b9870e53dc63ac1a56a25b6fa63"
   },
   {
     "package": "flow",
@@ -24901,7 +24917,7 @@
     "test": "TestFlowProgram____oracle_testdata_enum_tag_flow_admitted_a_31167aaae368",
     "program": "internal/oracle/testdata/enum_tag_flow_admitted.a",
     "path": "../oracle/testdata/enum_tag_flow_admitted.a",
-    "sha256": "17038aff2836ca914c0b12384dc71e76a9c15a49f19fb3b214918b7d7f25a1ab"
+    "sha256": "c51b02cd5279b7d628526594eb6d1b409e8da354faf84da156a7de70962b53dc"
   },
   {
     "package": "flow",
@@ -24909,7 +24925,7 @@
     "test": "TestFlowProgram____oracle_testdata_enum_tag_flow_typed_local_a_050c594086ec",
     "program": "internal/oracle/testdata/enum_tag_flow_typed_local.a",
     "path": "../oracle/testdata/enum_tag_flow_typed_local.a",
-    "sha256": "7f4133ee8f616238928d8a30fdd32bd8f8ef956e3963d15b61b522b9997573ae"
+    "sha256": "41d16580a5a6ce883da359ec8fa93737f79e2e29d80b7cbefa7bda30ab034590"
   },
   {
     "package": "flow",
@@ -25197,7 +25213,7 @@
     "test": "TestFlowProgram____oracle_testdata_function_bind_a_ee1d294d9fb5",
     "program": "internal/oracle/testdata/function_bind.a",
     "path": "../oracle/testdata/function_bind.a",
-    "sha256": "984e64fb17910995944d56052ffbb115ad4cd336dd59bebcafeddafe98c6dd3d"
+    "sha256": "a0f9bed49d14ce83edc0c445036d8400947f39a7383f454b942f56108bc4d446"
   },
   {
     "package": "flow",
@@ -28517,7 +28533,7 @@
     "test": "TestFlowProgram____oracle_testdata_node_fs_file_write_buffer_a_bab39c7b6026",
     "program": "internal/oracle/testdata/node_fs_file_write_buffer.a",
     "path": "../oracle/testdata/node_fs_file_write_buffer.a",
-    "sha256": "896c5ce89f01386c162bc588a2025c9657460e4f0511cabb6ea2dd44b4980172"
+    "sha256": "722ba826e91e77adf9979722a23b5326b51b809aa6ce1c0f820bb32eb4837b12"
   },
   {
     "package": "flow",
@@ -29782,6 +29798,14 @@
     "program": "internal/oracle/testdata/read_arguments.a",
     "path": "../oracle/testdata/read_arguments.a",
     "sha256": "cb0faeb12dadcee1536117bb6d7a29625e4f8cab80861c7d458a00f17064ae1e"
+  },
+  {
+    "package": "flow",
+    "family": "Liveness",
+    "test": "TestFlowProgram____oracle_testdata_read_binary_files_a_b53441431b4d",
+    "program": "internal/oracle/testdata/read_binary_files.a",
+    "path": "../oracle/testdata/read_binary_files.a",
+    "sha256": "8d65f38070a493a8e0eddff77a112fd6f0a98b9870e53dc63ac1a56a25b6fa63"
   },
   {
     "package": "flow",
@@ -36157,7 +36181,7 @@
     "test": "TestFreshWrites____oracle_testdata_enum_tag_flow_admitted_a_31167aaae368",
     "program": "internal/oracle/testdata/enum_tag_flow_admitted.a",
     "path": "../oracle/testdata/enum_tag_flow_admitted.a",
-    "sha256": "17038aff2836ca914c0b12384dc71e76a9c15a49f19fb3b214918b7d7f25a1ab"
+    "sha256": "c51b02cd5279b7d628526594eb6d1b409e8da354faf84da156a7de70962b53dc"
   },
   {
     "package": "fresh",
@@ -36165,7 +36189,7 @@
     "test": "TestFreshWrites____oracle_testdata_enum_tag_flow_typed_local_a_050c594086ec",
     "program": "internal/oracle/testdata/enum_tag_flow_typed_local.a",
     "path": "../oracle/testdata/enum_tag_flow_typed_local.a",
-    "sha256": "7f4133ee8f616238928d8a30fdd32bd8f8ef956e3963d15b61b522b9997573ae"
+    "sha256": "41d16580a5a6ce883da359ec8fa93737f79e2e29d80b7cbefa7bda30ab034590"
   },
   {
     "package": "fresh",
@@ -36453,7 +36477,7 @@
     "test": "TestFreshWrites____oracle_testdata_function_bind_a_ee1d294d9fb5",
     "program": "internal/oracle/testdata/function_bind.a",
     "path": "../oracle/testdata/function_bind.a",
-    "sha256": "984e64fb17910995944d56052ffbb115ad4cd336dd59bebcafeddafe98c6dd3d"
+    "sha256": "a0f9bed49d14ce83edc0c445036d8400947f39a7383f454b942f56108bc4d446"
   },
   {
     "package": "fresh",
@@ -39949,7 +39973,7 @@
     "test": "TestFreshWrites____oracle_testdata_node_fs_file_write_buffer_a_bab39c7b6026",
     "program": "internal/oracle/testdata/node_fs_file_write_buffer.a",
     "path": "../oracle/testdata/node_fs_file_write_buffer.a",
-    "sha256": "896c5ce89f01386c162bc588a2025c9657460e4f0511cabb6ea2dd44b4980172"
+    "sha256": "722ba826e91e77adf9979722a23b5326b51b809aa6ce1c0f820bb32eb4837b12"
   },
   {
     "package": "fresh",
@@ -41230,6 +41254,14 @@
     "program": "internal/oracle/testdata/read_arguments.a",
     "path": "../oracle/testdata/read_arguments.a",
     "sha256": "cb0faeb12dadcee1536117bb6d7a29625e4f8cab80861c7d458a00f17064ae1e"
+  },
+  {
+    "package": "fresh",
+    "family": "Writes",
+    "test": "TestFreshWrites____oracle_testdata_read_binary_files_a_b53441431b4d",
+    "program": "internal/oracle/testdata/read_binary_files.a",
+    "path": "../oracle/testdata/read_binary_files.a",
+    "sha256": "8d65f38070a493a8e0eddff77a112fd6f0a98b9870e53dc63ac1a56a25b6fa63"
   },
   {
     "package": "fresh",

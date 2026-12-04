@@ -795,6 +795,8 @@ func (e *emitter) evaluate(expression ir.Expression) string {
 		return e.parallelMap(expression)
 	case ir.ReadTextFile:
 		return e.own(ir.Object, fmt.Sprintf("adamic_read_text_file(%s)", e.value(expression.Path)))
+	case ir.ReadBinaryFile:
+		return e.own(ir.Object, fmt.Sprintf("adamic_read_binary_file(%s)", e.value(expression.Path)))
 	case ir.ProgramArguments:
 		return e.own(ir.Array, "adamic_program_arguments()")
 	case ir.Utf8Length:
