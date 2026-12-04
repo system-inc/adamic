@@ -1,4 +1,4 @@
-// Run this command with go run ./stage3/drivers/scanner/build_metrics inside the integrated compiler checkout.
+// Run this command with go run ./stage3/drivers/scanner inside the integrated compiler checkout.
 // It measures the public native.Build API after emission and runtime preparation.
 package main
 

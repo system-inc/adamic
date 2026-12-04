@@ -107,7 +107,7 @@ To measure the emitted C without including TypeScript checking/lowering, run
 compiler. From that compiler checkout, run:
 
 ```sh
-go run ./stage3/drivers/scanner/build_metrics scanner.c NEW_METRICS_DIRECTORY 5 > build-metrics.log 2>&1
+go run ./stage3/drivers/scanner scanner.c NEW_METRICS_DIRECTORY 5 > build-metrics.log 2>&1
 ```
 
 Pass nproc instead of 5 on another box. The helper is a package main of its
