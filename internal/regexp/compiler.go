@@ -151,7 +151,7 @@ func (regexpCompiler *compiler) node(node Node, flags Flags, dir int) error {
 		choice := regexpCompiler.emit(instruction{
 			operation: operationRepeat,
 			x:         id,
-			minimum:   typed.Min,
+			minimum:   typed.Minimum,
 			maximum:   typed.Maximum,
 			greedy:    typed.Greedy,
 		})
@@ -179,7 +179,7 @@ func (regexpCompiler *compiler) node(node Node, flags Flags, dir int) error {
 		if nodeError := regexpCompiler.node(typed.Atom, flags, dir); nodeError != nil {
 			return nodeError
 		}
-		regexpCompiler.emit(instruction{operation: operationRepeatEnd, x: id, y: choice, minimum: typed.Min})
+		regexpCompiler.emit(instruction{operation: operationRepeatEnd, x: id, y: choice, minimum: typed.Minimum})
 		regexpCompiler.program.code[choice].y = len(regexpCompiler.program.code)
 	default:
 		return fmt.Errorf("regexp: unsupported syntax %T", typed)

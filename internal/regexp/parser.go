@@ -362,7 +362,7 @@ func (parser *parser) quantifier(atom Node) (Node, error) {
 		}
 	}
 	greedy := !parser.take('?')
-	return &Quantifier{Atom: atom, Min: minimum, Maximum: maximum, Greedy: greedy}, nil
+	return &Quantifier{Atom: atom, Minimum: minimum, Maximum: maximum, Greedy: greedy}, nil
 }
 
 func (parser *parser) escape(inClass bool) (Node, bool, error) {

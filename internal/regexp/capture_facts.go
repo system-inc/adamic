@@ -72,7 +72,7 @@ func CaptureFacts(pattern, flags string) (CaptureParticipation, error) {
 		case *Quantifier:
 			// Every iteration resets its enclosed captures. Only guarantees from the
 			// final iteration survive, and a zero minimum permits no iteration at all.
-			if typed.Min.Sign() > 0 {
+			if typed.Minimum.Sign() > 0 {
 				result = visit(typed.Atom)
 			}
 		case *Group:

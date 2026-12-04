@@ -286,8 +286,8 @@ func captureFactsOptionalMutant(test testing.TB) string {
 		nil,
 		[]buildcache.Mutation{{
 			File:   "internal/regexp/capture_facts.go",
-			Before: "if typed.Min.Sign() > 0 {",
-			After:  "if typed.Min.Sign() >= 0 {",
+			Before: "if typed.Minimum.Sign() > 0 {",
+			After:  "if typed.Minimum.Sign() >= 0 {",
 		}},
 	)
 }

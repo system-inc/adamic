@@ -57,11 +57,11 @@ const (
 type Dot struct{}
 
 // Quantifier applies arbitrary-precision ECMAScript integer bounds to Atom.
-// Max is nil for an unbounded quantifier.
+// Maximum is nil for an unbounded quantifier.
 type Quantifier struct {
-	Atom         Node
-	Min, Maximum *big.Int
-	Greedy       bool
+	Atom             Node
+	Minimum, Maximum *big.Int
+	Greedy           bool
 }
 
 // Group includes capturing, lookaround and ordinary non-capturing groups.
