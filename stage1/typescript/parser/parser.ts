@@ -1,28 +1,12 @@
 // Expression descent follows cohere/TypeScript/tsc/internal/parser/parser.go.
 import { panic, utf8Length } from 'adamic';
-import { Scanner } from '../scanner/scanner.ts';
-import { keywords, punctuators } from '../scanner/tokens.ts';
+import { Scanner, tokenText } from '../scanner/scanner.ts';
 import { Statements } from './statements.ts';
 import { Jsx } from './jsx.ts';
 import { ParseNode } from './nodes.ts';
 import { precedence, reservedKinds } from './grammar.ts';
 import { arrowAhead, typeArgumentsAhead, jsxArrowAhead } from './lookahead.ts';
 import type { ParserStateInterface } from './lookahead.ts';
-
-// tokenText is a token kind's spelling, as typescript-go's scanner.TokenToString gives it to a diagnostic.
-function tokenText(kind: string): string {
-    for(const [text, spelled] of punctuators) {
-        if(spelled === kind) {
-            return text;
-        }
-    }
-    for(const [text, spelled] of keywords) {
-        if(spelled === kind) {
-            return text;
-        }
-    }
-    return kind;
-}
 
 export class Parser {
     readonly scanner: Scanner;
