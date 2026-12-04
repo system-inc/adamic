@@ -4,7 +4,7 @@ diff --git a/cmd/adamic-meter/optional.go b/cmd/adamic-meter/optional.go
 @@ -317,9 +317,7 @@
  	// Resolve every declaration of a merged symbol. Never rewrite external libraries,
  	// required properties, live methods/accessors, inferred slots, or a narrower generic contract.
- 	for _, declaration := range symbol.Declarations {
+ 	for _, declaration := range symbol.Declarations() {
 -		if declaration.Kind != ast.KindPropertySignature &&
 -			declaration.Kind != ast.KindPropertyDeclaration &&
 -			declaration.Kind != ast.KindMethodSignature {
