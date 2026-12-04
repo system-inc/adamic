@@ -216,7 +216,8 @@ func TestMakeOverlayTextEditsNameAReshape(test *testing.T) {
 		{
 			"signature twice",
 			"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {",
-			"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {\n\treturn nil\n}\n\n" +
+			"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {\n" +
+				"\treturn nil\n}\n\n" +
 				"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {",
 			[]string{
 				`"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {" ` +

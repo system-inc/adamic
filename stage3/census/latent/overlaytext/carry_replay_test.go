@@ -36,15 +36,19 @@ func carryReplayBodyGaps(sources map[string][]byte) []string {
 		if parseFileError != nil {
 			return []string{fmt.Sprintf("%s: %v; %s", name, parseFileError, proof)}
 		}
-		if gap := carryReplayFileBodies(name, file, actual); gap != "" {
+		fingerprints, gap := carryReplayFileBodies(name, file)
+		if gap != "" {
 			return []string{gap + "; " + proof}
 		}
+		maps.Copy(actual, fingerprints)
 	}
 	return carryReplayBodyChanges(actual, proof)
 }
 
-// carryReplayFileBodies adds the fingerprint of each carried body file declares to actual, or says why it can't.
-func carryReplayFileBodies(name string, file *ast.File, actual map[string]string) string {
+// carryReplayFileBodies is the fingerprint of each carried body file declares, by its method's name, or says why it
+// can't fingerprint one.
+func carryReplayFileBodies(name string, file *ast.File) (map[string]string, string) {
+	fingerprints := map[string]string{}
 	for _, decl := range file.Decls {
 		method, ok := decl.(*ast.FuncDecl)
 		if !ok || method.Recv == nil || len(method.Recv.List) != 1 || method.Body == nil {
@@ -63,11 +67,11 @@ func carryReplayFileBodies(name string, file *ast.File, actual map[string]string
 		}
 		var body bytes.Buffer
 		if nodeError := format.Node(&body, token.NewFileSet(), method.Body); nodeError != nil {
-			return fmt.Sprintf("%s: %s: %v", name, method.Name.Name, nodeError)
+			return nil, fmt.Sprintf("%s: %s: %v", name, method.Name.Name, nodeError)
 		}
-		actual[method.Name.Name] = fmt.Sprintf("%x", sha256.Sum256(body.Bytes()))
+		fingerprints[method.Name.Name] = fmt.Sprintf("%x", sha256.Sum256(body.Bytes()))
 	}
-	return ""
+	return fingerprints, ""
 }
 
 // carryReplayBodyChanges is each carried body whose fingerprint isn't the one the replay was proven against.

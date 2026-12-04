@@ -36,10 +36,18 @@ func TestDeclaredFindsTheFileThatDeclares(test *testing.T) {
 		{"Lower", func() (string, error) { return Function(directory, "Lower") }, "lower.go"},
 		{"lowering", func() (string, error) { return Type(directory, "lowering") }, "lowering.go"},
 		{"a grouped type", func() (string, error) { return Type(directory, "other") }, "lowering.go"},
-		{"lowering.statement", func() (string, error) { return Method(directory, "lowering", "statement") }, "statements.go"},
+		{
+			"lowering.statement",
+			func() (string, error) { return Method(directory, "lowering", "statement") },
+			"statements.go",
+		},
 		{"walk.statement", func() (string, error) { return Method(directory, "walk", "statement") }, "walk.go"},
 		{"a generic receiver", func() (string, error) { return Method(directory, "box", "open") }, "generic.go"},
-		{"a plain function beside a method", func() (string, error) { return Function(directory, "twice") }, "twice.go"},
+		{
+			"a plain function beside a method",
+			func() (string, error) { return Function(directory, "twice") },
+			"twice.go",
+		},
 	} {
 		path, findError := row.find()
 		if findError != nil || filepath.Base(path) != row.want {
@@ -52,7 +60,11 @@ func TestDeclaredFindsTheFileThatDeclares(test *testing.T) {
 		want string
 	}{
 		{"nowhere", func() (string, error) { return Function(directory, "Lower2") }, "0 files declare func Lower2"},
-		{"a test file's", func() (string, error) { return Type(directory, "lowering2") }, "0 files declare type lowering2"},
+		{
+			"a test file's",
+			func() (string, error) { return Type(directory, "lowering2") },
+			"0 files declare type lowering2",
+		},
 		{
 			"a method nowhere",
 			func() (string, error) { return Method(directory, "other", "missing") },
