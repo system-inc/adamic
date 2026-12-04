@@ -104,13 +104,20 @@ function isJoinedIdentifier(run: string): boolean {
             return true;
         }
     }
-    // A run's parts are never empty, since each joiner sits between two of them.
-    for(const part of run.split(/[-&]/u)) {
-        if(part.length === 1) {
-            return true;
+    // A run's parts are never empty, since each joiner sits between two of them, so each part's length is counted
+    // up to the joiner or the run's end that closes it.
+    let partLength = 0;
+    for(const character of run) {
+        if(character === '-' || character === '&') {
+            if(partLength === 1) {
+                return true;
+            }
+            partLength = 0;
+            continue;
         }
+        partLength++;
     }
-    return false;
+    return partLength === 1;
 }
 
 // Reads: shouting.uppercaseTokens. A run of capitals joined by a hyphen or an ampersand is read whole before it is read
