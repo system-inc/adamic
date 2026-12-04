@@ -14,89 +14,13 @@
  * Where the port differs from the Go, and why:
  *
  *   - Offsets are UTF-16 indexes where the Go's are byte offsets (scan.ts says why both decide alike).
- *   - Go's Kind is an int enum with a String method; here it is the union of those strings.
  *   - The Go's methods check for a nil *Index, which a caller with no index passes. The port's Index is
  *     always one Build made, so it has no such check; a caller with no index has no Index to ask.
  */
 
+import { Directive } from './directive.ts';
 import { isSubject, parseDisable, parseEnable } from './directives.ts';
-import { buildLineIndex, scanComments, scanEnables } from './scan.ts';
-
-// suppression.go: Kind, the scope a directive covers. 'next-line' silences the line after the comment
-// (372 of 387 directives in cohere's corpus, so the form to get exactly right), 'same-line' the line
-// the comment sits on, and 'file' from the comment's own line to a matching enable, or to the end of
-// the file.
-export type Kind = 'next-line' | 'same-line' | 'file';
-
-// suppression.go: matchesRuleName resolves a comment's rule name against a registry rule name: exact
-// first, then plugin-qualified. The suffix has to fall on a `/` boundary, or `no-enum` would match
-// `consistency-no-enum` and a directive would silence rules its author never named.
-function matchesRuleName(named: string, ruleName: string): boolean {
-    if(named === ruleName) {
-        return true;
-    }
-    // strings.TrimSuffix(named, ruleName), and whether it trimmed anything.
-    if(named.endsWith(ruleName) && ruleName !== '') {
-        const prefix = named.slice(0, named.length - ruleName.length);
-        return prefix.endsWith('/');
-    }
-    return false;
-}
-
-// suppression.go: Directive, one suppression comment, resolved to the lines and rules it covers.
-export class Directive {
-    readonly kind: Kind;
-
-    // The rule names the comment named. Empty means it named none, which silences everything in its
-    // scope: a blanket.
-    readonly rules: readonly string[];
-
-    // The text after ` -- `, trimmed. '' means the author did not say why.
-    readonly reason: string;
-
-    // The zero-based line the comment starts on.
-    line = 0;
-
-    // The inclusive zero-based line span this directive covers.
-    startLine = 0;
-    endLine = 0;
-
-    // The comment's own range, so an unused directive can be reported where it sits.
-    pos = 0;
-    end = 0;
-
-    // The findings this directive actually withheld.
-    applied = 0;
-
-    constructor(kind: Kind, rules: readonly string[], reason: string) {
-        this.kind = kind;
-        this.rules = rules;
-        this.reason = reason;
-    }
-
-    // suppression.go: HasReason is whether the author said why.
-    hasReason(): boolean {
-        return this.reason !== '';
-    }
-
-    // suppression.go: Covers is whether this directive applies to ruleName on a zero-based line. One
-    // naming no rules covers every rule; one naming rules covers only those, matched by plugin-qualified
-    // suffix.
-    covers(ruleName: string, line: number): boolean {
-        if(line < this.startLine || line > this.endLine) {
-            return false;
-        }
-        if(this.rules.length === 0) {
-            return true;
-        }
-        for(const named of this.rules) {
-            if(matchesRuleName(named, ruleName)) {
-                return true;
-            }
-        }
-        return false;
-    }
-}
+import { buildLineIndex, scanComments, scanEnables, type EnableSpanInterface } from './scan.ts';
 
 // directive_subject.go: coversAFindingAboutADirective is ESLint's coverage of a column -1 finding, in
 // line terms, for rules that report on a directive comment itself: only a file-scope directive opened
@@ -117,7 +41,7 @@ function parseDirective(commentText: string): Directive | undefined {
 
 // suppression.go: RuleReference, one rule name a disable or enable comment names, with the comment's
 // range. Enables are included because ESLint checks them too.
-export interface RuleReference {
+export interface RuleReferenceInterface {
     readonly name: string;
     readonly pos: number;
     readonly end: number;
@@ -140,49 +64,29 @@ function namesIntersect(enableRules: readonly string[], blockRules: readonly str
 
 // suppression.go: resolveFileScopeEnds closes each file-scope directive at the enable comment that
 // matches it, by rule name, because blocks overlap in real code. An enable naming no rules closes every
-// open block.
-function resolveFileScopeEnds(
-    found: readonly Directive[],
-    sourceText: string,
-    lineOf: (offset: number) => number,
-): void {
-    let hasFileScope = false;
-    for(const candidate of found) {
-        if(candidate.kind === 'file') {
-            hasFileScope = true;
-            break;
-        }
-    }
-    if(!hasFileScope) {
-        return;
-    }
-
-    const enables = scanEnables(sourceText, lineOf);
-    for(const block of found) {
-        if(block.kind !== 'file') {
+// open block. The port answers for one block and build writes the answer: fileScopeEnd is the line the
+// block closes on, or fileEnd when no enable closes it.
+function fileScopeEnd(block: Directive, enables: readonly EnableSpanInterface[], fileEnd: number): number {
+    for(const enable of enables) {
+        if(enable.line <= block.line) {
             continue;
         }
-        for(const enable of enables) {
-            if(enable.line <= block.line) {
-                continue;
-            }
-            if(enable.rules.length === 0 || namesIntersect(enable.rules, block.rules)) {
-                block.endLine = enable.line;
-                break;
-            }
+        if(enable.rules.length === 0 || namesIntersect(enable.rules, block.rules)) {
+            return enable.line;
         }
     }
+    return fileEnd;
 }
 
 // suppression.go: Index, every directive in one file, ready to answer whether a finding is suppressed.
 export class Index {
     readonly #directives: readonly Directive[];
-    readonly #ruleReferences: readonly RuleReference[];
+    readonly #ruleReferences: readonly RuleReferenceInterface[];
     readonly #lineOf: (offset: number) => number;
 
     constructor(
         directives: readonly Directive[],
-        ruleReferences: readonly RuleReference[],
+        ruleReferences: readonly RuleReferenceInterface[],
         lineOf: (offset: number) => number,
     ) {
         this.#directives = directives;
@@ -192,7 +96,7 @@ export class Index {
 
     // suppression.go: RuleReferences, every rule name a disable or enable comment named, in source
     // order.
-    ruleReferences(): readonly RuleReference[] {
+    ruleReferences(): readonly RuleReferenceInterface[] {
         return this.#ruleReferences;
     }
 
@@ -258,7 +162,7 @@ export class Index {
 export function build(sourceText: string): Index {
     const lineOf = buildLineIndex(sourceText);
     const found: Directive[] = [];
-    const references: RuleReference[] = [];
+    const references: RuleReferenceInterface[] = [];
 
     for(const comment of scanComments(sourceText)) {
         const commentText = sourceText.slice(comment.pos, comment.end);
@@ -300,7 +204,23 @@ export function build(sourceText: string): Index {
         found.push(parsed);
     }
 
-    resolveFileScopeEnds(found, sourceText, lineOf);
+    // suppression.go: resolveFileScopeEnds, which scans for enables only in a file with a file-scope
+    // directive.
+    let hasFileScope = false;
+    for(const candidate of found) {
+        if(candidate.kind === 'file') {
+            hasFileScope = true;
+            break;
+        }
+    }
+    if(hasFileScope) {
+        const enables = scanEnables(sourceText, lineOf);
+        for(const block of found) {
+            if(block.kind === 'file') {
+                block.endLine = fileScopeEnd(block, enables, block.endLine);
+            }
+        }
+    }
 
     return new Index(found, references, lineOf);
 }

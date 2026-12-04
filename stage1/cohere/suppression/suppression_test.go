@@ -32,7 +32,7 @@ import (
 const repository = "../../.."
 
 // portFiles are the port and its driver.
-var portFiles = []string{"directives.ts", "scan.ts", "suppression.ts", "main.ts"}
+var portFiles = []string{"directive.ts", "directives.ts", "scan.ts", "suppression.ts", "main.ts"}
 
 // generatedSeed fixes the generated sources, so a failure names sources anyone can make again. Setting
 // COHERE_SUPPRESSION_SEED asks for others, and COHERE_SUPPRESSION_GENERATED for more or fewer of them.
@@ -114,7 +114,7 @@ var mutants = []mutant{
 	// A rule name matched by any suffix, not one on a `/`, so `no-enum` names `consistency-no-enum`.
 	{
 		name: "a suffix match off a / boundary",
-		file: "suppression.ts",
+		file: "directive.ts",
 		from: "return prefix.endsWith('/');",
 		to:   "return true;",
 	},

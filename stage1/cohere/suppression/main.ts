@@ -27,9 +27,10 @@
  */
 
 import { panic, programArguments, readTextFile } from 'adamic';
+import type { Directive } from './directive.ts';
 import { recognize, registerSubject } from './directives.ts';
 import { scanComments } from './scan.ts';
-import { build, type Directive, type Index } from './suppression.ts';
+import { build, type Index } from './suppression.ts';
 
 const hexDigits = '0123456789abcdef';
 

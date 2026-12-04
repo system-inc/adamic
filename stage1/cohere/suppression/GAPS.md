@@ -57,9 +57,9 @@ main.c: error: incompatible pointer types returning 'adamic_object *' (aka 'stru
         (Node prints true)
 ```
 
-An object or undefined (`Disable | undefined`, here) lowers and runs right.
+An object or undefined (`DisableInterface | undefined`, here) lowers and runs right.
 
-**Around it:** the Go's `ParseEnable` returns `(rules, found)`, and `splitDirective` `(rest, found)`; the natural ports return the list or undefined and the string or undefined, which this gap and mediaquery's refuse. They return an `Enable { rules }` and a `DirectiveRest { rest }` instead (directives.ts), and `Recognize` returns `''` for a comment that is no directive.
+**Around it:** the Go's `ParseEnable` returns `(rules, found)`, and `splitDirective` `(rest, found)`; the natural ports return the list or undefined and the string or undefined, which this gap and mediaquery's refuse. They return an `EnableInterface { rules }` and a `DirectiveRestInterface { rest }` instead (directives.ts), and `Recognize` returns `''` for a comment that is no directive.
 
 ## The other slices' gaps, met again
 

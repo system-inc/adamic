@@ -6,14 +6,14 @@
  * Where the port differs from the Go, and why:
  *
  *   - Go's multiple results are objects or undefined, since stage 0 doesn't lower a tuple as a value
- *     yet (gitignore's `GAPS.md`, gap 8): ParseDisable's (Disable, bool) is a Disable or undefined,
- *     ParseEnable's (rules, found) the rules or undefined, splitScope's three results a ScopeRead or
- *     undefined, and splitReason's two a RuleList.
+ *     yet (gitignore's `GAPS.md`, gap 8): ParseDisable's (Disable, bool) is a DisableInterface or
+ *     undefined, ParseEnable's (rules, found) the rules or undefined, splitScope's three results a
+ *     ScopeReadInterface or undefined, and splitReason's two a RuleListInterface.
  *   - Recognize's (scopeWord, honored) is the scope word, or '' where the comment isn't one. It would
  *     be undefined, but stage 0 writes `return undefined` from a function returning string | undefined
  *     as C that clang refuses (mediaquery's `GAPS.md`, gap 2). For the same reason, and gap 2 here for an
- *     array, splitDirective returns a DirectiveRest and ParseEnable an Enable, objects, which may be
- *     undefined, where the natural results are a string and a list.
+ *     array, splitDirective returns a DirectiveRestInterface and ParseEnable an EnableInterface,
+ *     objects, which may be undefined, where the natural results are a string and a list.
  *   - Go's Scope is an int enum; here it is the union of its names.
  *   - cohere 8e30b756 uses JavaScript whitespace for trimming and directive-word boundaries,
  *     matching ESLint. The same set is spelled out here over UTF-16 units.
@@ -36,12 +36,12 @@ const enableDirectives: readonly string[] = ['cohere-enable', 'verify-enable', '
 
 // directives.go: Scope, the span a disable directive covers: the line after the comment, the line the
 // comment sits on, or from the comment's own line to a matching enable, or to the end of the file.
-export type Scope = 'next-line' | 'same-line' | 'file';
+export type ScopeType = 'next-line' | 'same-line' | 'file';
 
 // directives.go: Disable, one parsed disable directive. rules empty means blanket; reason '' means
 // the author did not say why.
-export interface Disable {
-    readonly scope: Scope;
+export interface DisableInterface {
+    readonly scope: ScopeType;
     readonly rules: readonly string[];
     readonly reason: string;
 }
@@ -122,14 +122,14 @@ function stripCommentMarkers(commentText: string): string {
 }
 
 // directives.go: splitDirective's results: what follows an honored directive word.
-interface DirectiveRest {
+interface DirectiveRestInterface {
     readonly rest: string;
 }
 
 // directives.go: splitDirective finds an honored directive word at the start of the comment body. A
 // directive has to be the first thing in its comment to count, or every sentence that mentions one
 // becomes a suppression.
-function splitDirective(body: string): DirectiveRest | undefined {
+function splitDirective(body: string): DirectiveRestInterface | undefined {
     for(const candidate of disableDirectives) {
         if(body.startsWith(candidate)) {
             return { rest: body.slice(candidate.length) };
@@ -144,15 +144,15 @@ function endsWord(rest: string): boolean {
 }
 
 // directives.go: splitScope's results, the scope and what follows it, when the scope word is whole.
-interface ScopeRead {
-    readonly scope: Scope;
+interface ScopeReadInterface {
+    readonly scope: ScopeType;
     readonly remainder: string;
 }
 
 // directives.go: splitScope reads the scope suffix and returns what follows it. `-next-line` must be
 // tested before the bare form, or every next-line directive reads as a file-level disable; the cases
 // are written longest first so the ordering is visible.
-function splitScope(rest: string): ScopeRead | undefined {
+function splitScope(rest: string): ScopeReadInterface | undefined {
     if(rest.startsWith('-next-line')) {
         const remainder = rest.slice('-next-line'.length);
         return endsWord(remainder) ? { scope: 'next-line', remainder } : undefined;
@@ -170,14 +170,14 @@ function splitScope(rest: string): ScopeRead | undefined {
 }
 
 // directives.go: splitReason's results, the rule list and the reason after the first `--`.
-interface RuleList {
+interface RuleListInterface {
     readonly rules: string;
     readonly reason: string;
 }
 
 // directives.go: splitReason separates the rule list from the ` -- reason` that may follow it. A rule
 // name cannot contain `--`, so the first occurrence wins.
-function splitReason(rest: string): RuleList {
+function splitReason(rest: string): RuleListInterface {
     const index = rest.indexOf('--');
     if(index >= 0) {
         return { rules: trimWhitespace(rest.slice(0, index)), reason: trimWhitespace(rest.slice(index + 2)) };
@@ -210,7 +210,7 @@ function parseRuleNames(list: string): readonly string[] {
  * Everything after the directive word is optional. No rules means blanket. No reason means the author
  * did not say why, which is recorded rather than rejected.
  */
-export function parseDisable(commentText: string): Disable | undefined {
+export function parseDisable(commentText: string): DisableInterface | undefined {
     const body = trimWhitespace(stripCommentMarkers(commentText));
 
     const directive = splitDirective(body);
@@ -233,13 +233,13 @@ export function parseDisable(commentText: string): Disable | undefined {
 
 // directives.go: ParseEnable's results: the rule names an enable closes. No names closes every open
 // block.
-export interface Enable {
+export interface EnableInterface {
     readonly rules: readonly string[];
 }
 
 // directives.go: ParseEnable reads one comment's full source text as an enable directive, or gives
 // undefined for a comment that isn't one.
-export function parseEnable(commentText: string): Enable | undefined {
+export function parseEnable(commentText: string): EnableInterface | undefined {
     if(isLineComment(commentText)) {
         return undefined;
     }

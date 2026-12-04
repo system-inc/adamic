@@ -11,7 +11,7 @@
 import { parseEnable } from './directives.ts';
 
 // scan.go: commentSpan, one comment's range in a file.
-export interface CommentSpan {
+export interface CommentSpanInterface {
     readonly pos: number;
     readonly end: number;
 }
@@ -80,7 +80,7 @@ function skipRegularExpression(text: string, start: number): number {
     let index = start + 1;
     let inClass = false;
     while(index < text.length) {
-        switch(text[index]) {
+        switch(text[index] ?? '') {
             case '\\':
                 index += 2;
                 continue;
@@ -103,9 +103,17 @@ function skipRegularExpression(text: string, start: number): number {
     return index;
 }
 
-// scan.go: scanCode lexes code from index, appending every comment it passes, and returns where it
-// stopped: the end of the text, or, inside an interpolation, just past the `}` that closes the `${`.
-function scanCode(text: string, start: number, inInterpolation: boolean, comments: CommentSpan[]): number {
+// scan.go: scanCode's results: where the scan stopped, and every comment it passed, in source order.
+interface CodeScanInterface {
+    readonly end: number;
+    readonly comments: readonly CommentSpanInterface[];
+}
+
+// scan.go: scanCode lexes code from index, collecting every comment it passes, and returns where it
+// stopped: the end of the text, or, inside an interpolation, just past the `}` that closes the `${`. The
+// Go appends to its caller's list; the port returns its own, which the caller appends.
+function scanCode(text: string, start: number, inInterpolation: boolean): CodeScanInterface {
+    const comments: CommentSpanInterface[] = [];
     let index = start;
     // previousToken is the last significant character seen, the only way to tell a regular expression
     // from a division. An interpolation starts an expression, so it starts as the file does.
@@ -161,7 +169,11 @@ function scanCode(text: string, start: number, inInterpolation: boolean, comment
                     break;
                 }
                 if(inTemplate === '$' && text[index + 1] === '{') {
-                    index = scanCode(text, index + 2, true, comments);
+                    const interpolation = scanCode(text, index + 2, true);
+                    for(const comment of interpolation.comments) {
+                        comments.push(comment);
+                    }
+                    index = interpolation.end;
                     continue;
                 }
                 index++;
@@ -173,7 +185,7 @@ function scanCode(text: string, start: number, inInterpolation: boolean, comment
             previousToken = '/';
         }
         else if(character === '}' && inInterpolation && depth === 0) {
-            return index + 1;
+            return { end: index + 1, comments };
         }
         else {
             if(character === '{') {
@@ -189,27 +201,25 @@ function scanCode(text: string, start: number, inInterpolation: boolean, comment
         }
     }
 
-    return index;
+    return { end: index, comments };
 }
 
 // scan.go: scanComments finds every comment in a file, skipping string literals, template literals and
 // regular expressions rather than searching them, so source that writes a directive into a string
 // isn't read as one.
-export function scanComments(text: string): CommentSpan[] {
-    const comments: CommentSpan[] = [];
-    scanCode(text, 0, false, comments);
-    return comments;
+export function scanComments(text: string): readonly CommentSpanInterface[] {
+    return scanCode(text, 0, false).comments;
 }
 
 // scan.go: enableSpan, one enable directive, resolved to the line it sits on and the rules it names.
-export interface EnableSpan {
+export interface EnableSpanInterface {
     readonly line: number;
     readonly rules: readonly string[];
 }
 
 // scan.go: scanEnables finds the comments that close a block suppression.
-export function scanEnables(text: string, lineOf: (offset: number) => number): EnableSpan[] {
-    const found: EnableSpan[] = [];
+export function scanEnables(text: string, lineOf: (offset: number) => number): EnableSpanInterface[] {
+    const found: EnableSpanInterface[] = [];
 
     for(const comment of scanComments(text)) {
         const enable = parseEnable(text.slice(comment.pos, comment.end));
