@@ -7,53 +7,6 @@ import { Converter } from './convert.ts';
 import { collectComments } from './comments.ts';
 import { Postprocessor, mergeComments } from './postprocess.ts';
 import { dump, written } from './protocol.ts';
-export function answer(path: string, text: string): string {
-    if(text.includes('\ufffd')) {
-        return panic('ESTree cannot recover original UTF-8 bytes from replacement-decoded input');
-    }
-    const file = path.toLowerCase();
-    const babel = file.endsWith('.js') || file.endsWith('.mjs') || file.endsWith('.cjs') || file.endsWith('.jsx');
-    if(
-        !babel &&
-        !file.endsWith('.ts') &&
-        !file.endsWith('.mts') &&
-        !file.endsWith('.cts') &&
-        !file.endsWith('.a') &&
-        !file.endsWith('.tsx')
-    ) {
-        return panic('unrecognized ESTree source extension');
-    }
-    const convertedText = text.startsWith('#!') ? `//${text.slice(2)}` : text;
-    const jsx = babel || file.endsWith('.tsx');
-    const declaration = ['.d.ts', '.d.mts', '.d.cts'].some((suffix) => file.endsWith(suffix));
-    // Prettier reads a .ts or .tsx file as a module first, and as commonjs only when that throws (cohere's
-    // estree.ParseTypeScriptFrom). The module reading parses top-level statements in an await context, so a file with
-    // no import or export still reads `await\nx` as an await of x. A babel file keeps TypeScript's own detection,
-    // reparsed in an await context only when its imports and exports make it a module, and a declaration file is never
-    // reparsed.
-    let parser = new Parser(convertedText, path);
-    parser.jsx = jsx;
-    parser.awaitContext = !babel && !declaration;
-    let root = parser.file();
-    const detectedModule = !declaration && externalModule(parser.nodes, root);
-    if(babel && detectedModule) {
-        parser = new Parser(convertedText, path);
-        parser.jsx = jsx;
-        parser.awaitContext = true;
-        root = parser.file();
-    }
-    const reading = read(text, convertedText, babel, parser, root);
-    // Only a file that is a module because it was read as one, and that names await, reads otherwise as commonjs; any
-    // other refusal would come again the same way. A file refused both ways is refused with the module reading's
-    // refusal, the one Prettier reports.
-    if(reading.refusal === '' || babel || declaration || detectedModule || !text.includes('await')) {
-        return reading.refusal === '' ? reading.answer : panic(reading.refusal);
-    }
-    const commonJs = new Parser(convertedText, path);
-    commonJs.jsx = jsx;
-    const commonJsReading = read(text, convertedText, babel, commonJs, commonJs.file());
-    return commonJsReading.refusal === '' ? commonJsReading.answer : panic(reading.refusal);
-}
 
 // ReadingInterface is one reading of a file: its answer, or the refusal that stopped it, the other empty.
 interface ReadingInterface {
@@ -128,4 +81,54 @@ function read(text: string, convertedText: string, babel: boolean, parser: Parse
     }
     parts.push(`stripped ${written(processor.stripped.text())}\n`);
     return { refusal: '', answer: parts.join('') };
+}
+
+export function answer(path: string, text: string): string {
+    if(text.includes('\ufffd')) {
+        return panic('ESTree cannot recover original UTF-8 bytes from replacement-decoded input');
+    }
+    const file = path.toLowerCase();
+    const babel = file.endsWith('.js') || file.endsWith('.mjs') || file.endsWith('.cjs') || file.endsWith('.jsx');
+    if(
+        !babel &&
+        !file.endsWith('.ts') &&
+        !file.endsWith('.mts') &&
+        !file.endsWith('.cts') &&
+        !file.endsWith('.a') &&
+        !file.endsWith('.tsx')
+    ) {
+        return panic('unrecognized ESTree source extension');
+    }
+    const convertedText = text.startsWith('#!') ? `//${text.slice(2)}` : text;
+    const jsx = babel || file.endsWith('.tsx');
+    const declaration = ['.d.ts', '.d.mts', '.d.cts'].some((suffix) => file.endsWith(suffix));
+    /*
+     * Prettier reads a .ts or .tsx file as a module first, and as commonjs only when that throws (cohere's
+     * estree.ParseTypeScriptFrom). The module reading parses top-level statements in an await context, so a file with
+     * no import or export still reads `await\nx` as an await of x. A babel file keeps TypeScript's own detection,
+     * reparsed in an await context only when its imports and exports make it a module, and a declaration file is never
+     * reparsed.
+     */
+    let parser = new Parser(convertedText, path);
+    parser.jsx = jsx;
+    parser.awaitContext = !babel && !declaration;
+    let root = parser.file();
+    const detectedModule = !declaration && externalModule(parser.nodes, root);
+    if(babel && detectedModule) {
+        parser = new Parser(convertedText, path);
+        parser.jsx = jsx;
+        parser.awaitContext = true;
+        root = parser.file();
+    }
+    const reading = read(text, convertedText, babel, parser, root);
+    // Only a file that is a module because it was read as one, and that names await, reads otherwise as commonjs; any
+    // other refusal would come again the same way. A file refused both ways is refused with the module reading's
+    // refusal, the one Prettier reports.
+    if(reading.refusal === '' || babel || declaration || detectedModule || !text.includes('await')) {
+        return reading.refusal === '' ? reading.answer : panic(reading.refusal);
+    }
+    const commonJs = new Parser(convertedText, path);
+    commonJs.jsx = jsx;
+    const commonJsReading = read(text, convertedText, babel, commonJs, commonJs.file());
+    return commonJsReading.refusal === '' ? commonJsReading.answer : panic(reading.refusal);
 }
