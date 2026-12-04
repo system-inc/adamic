@@ -5,7 +5,7 @@ package main
 
 import (
 	"github.com/system-inc/cohere/internal/typescript_language/rule"
-	typescript "github.com/system-inc/cohere/internal/typescript_language/rules/typescript"
+	"github.com/system-inc/cohere/internal/typescript_language/rules/typescript"
 )
 
 func oracleNoWrapperObjectTypes(options any) rule.Bound {

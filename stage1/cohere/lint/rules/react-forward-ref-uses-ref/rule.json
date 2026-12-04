@@ -3,7 +3,7 @@
     "order": 11,
     "kinds": ["CallExpression"],
     "visit": "visit",
-    "oracle": "oracleForwardRefUsesRef",
+    "oracle": "oracleForwardRefUsesReference",
     "upstreamPackage": "react",
     "upstreamTest": "TestForwardRefUsesRef",
     "factory": "create",

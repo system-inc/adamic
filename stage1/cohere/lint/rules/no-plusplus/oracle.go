@@ -18,8 +18,11 @@ func oracleNoPlusplusOptions(fields []string) any {
 		return nil
 	}
 	var decoded rules.NoPlusplusOptions
-	if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-		panic(err)
+	if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
+		// Invariant: field 5 is JSON this package's tests wrote, and each key NoPlusplusOptions declares holds its type
+		// there: a captured row is json.Marshal of this type, the generated rows give AllowForLoopAfterthoughts a
+		// boolean, and the all rows' shared bag does not name it.
+		panic(decodeError)
 	}
 	return decoded
 }

@@ -14,8 +14,12 @@ func oracleConsistencyNoAbbreviatedIdentifier(options any) rule.Bound {
 func oracleConsistencyNoAbbreviatedIdentifierOptions(fields []string) any {
 	var options nexus.ConsistencyNoAbbreviatedIdentifierOptions
 	if len(fields) > 5 && fields[5] != "" && fields[5] != "null" {
-		if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &options); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, and each key
+			// ConsistencyNoAbbreviatedIdentifierOptions declares holds its type there: a captured row is json.Marshal
+			// of this type, no witness sidecar names this rule, and the all rows' shared bag names none of its four
+			// lists.
+			panic(decodeError)
 		}
 	}
 	return options

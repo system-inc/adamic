@@ -13,8 +13,11 @@ func oracleMaxDepth(options any) rule.Bound { return bindOracle(rules.MaxDepth, 
 func oracleMaxDepthOptions(fields []string) any {
 	settings := rules.DefaultMaxDepthSettings()
 	if len(fields) > 5 && fields[5] != "" && fields[5] != "null" {
-		if err := json.Unmarshal([]byte(fields[5]), &settings); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &settings); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, and each key MaxDepthSettings declares holds its
+			// type there: a captured row is json.Marshal of this type, no witness sidecar names this rule, and the all
+			// rows' shared bag names neither maximum nor disabled.
+			panic(decodeError)
 		}
 	}
 	return settings

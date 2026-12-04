@@ -20,8 +20,11 @@ func oracleBaseBoundaryNoGlobalContainerOptions(fields []string) any {
 	// Upstream declares schema [] and no options type. Decode supplied JSON
 	// rather than dropping it; the upstream listener deliberately ignores it.
 	var decoded json.RawMessage
-	if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-		panic(err)
+	if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
+		// Invariant: field 5 is JSON this package's tests wrote, a literal, a capture's json.Marshal of the options a
+		// rule ran with, or a sidecar decoded before its row was built, and a json.RawMessage takes any JSON, so this
+		// decode only proves the cell parses; no witness sidecar names this rule.
+		panic(decodeError)
 	}
 	return decoded
 }

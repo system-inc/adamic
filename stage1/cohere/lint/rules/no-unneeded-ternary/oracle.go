@@ -18,8 +18,11 @@ func oracleNoUnneededTernary(options any) rule.Bound {
 func oracleNoUnneededTernaryOptions(fields []string) any {
 	var decoded rules.NoUnneededTernaryOptions
 	if fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, and each key NoUnneededTernaryOptions declares
+			// holds its type there: a captured row is json.Marshal of this type, no witness sidecar names this rule,
+			// and the all rows' shared bag gives defaultAssignment a boolean.
+			panic(decodeError)
 		}
 	}
 	return decoded

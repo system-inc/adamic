@@ -13,8 +13,11 @@ func oracleEqeqeq(options any) rule.Bound { return bindOracle(rules.Eqeqeq, opti
 func oracleEqeqeqOptions(fields []string) any {
 	if len(fields) > 5 && fields[5] != "" && fields[5] != "null" {
 		options := rules.EqeqeqOptions{Mode: rules.EqeqeqMode(fields[2]), Null: rules.EqeqeqNullPolicy(fields[3])}
-		if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &options); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, and each key EqeqeqOptions declares holds its type
+			// there: a captured row is json.Marshal of this type, and the all rows' shared bag names neither mode nor
+			// null.
+			panic(decodeError)
 		}
 		return options
 	}

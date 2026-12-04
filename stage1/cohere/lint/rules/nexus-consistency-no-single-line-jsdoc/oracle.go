@@ -17,8 +17,11 @@ func oracleNexusConsistencyNoSingleLineJsdoc(options any) rule.Bound {
 func oracleNexusConsistencyNoSingleLineJsdocOptions(fields []string) any {
 	decoded := any(struct{}{})
 	if fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, a literal, a capture's json.Marshal of the options
+			// a rule ran with, or a sidecar decoded before its row was built, and decoding through a pointer to an
+			// interface takes any JSON, so this only proves the cell parses; no witness sidecar names this rule.
+			panic(decodeError)
 		}
 	}
 	return decoded

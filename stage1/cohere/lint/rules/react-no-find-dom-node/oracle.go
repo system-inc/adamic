@@ -8,5 +8,5 @@ import (
 	rules "github.com/system-inc/cohere/internal/typescript_language/rules/react"
 )
 
-func oracleNoFindDOMNode(options any) rule.Bound     { return bindOracle(rules.NoFindDomNode, options) }
-func oracleNoFindDOMNodeOptions(fields []string) any { return nil }
+func oracleNoFindDomNode(options any) rule.Bound     { return bindOracle(rules.NoFindDomNode, options) }
+func oracleNoFindDomNodeOptions(fields []string) any { return nil }

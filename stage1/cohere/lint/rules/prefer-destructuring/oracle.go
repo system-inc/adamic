@@ -21,8 +21,11 @@ func oraclePreferDestructuringOptions(fields []string) any {
 	}
 	if fields[5] != "" && fields[5] != "null" {
 		decoded = rules.PreferDestructuringOptions{}
-		if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, and each key PreferDestructuringOptions declares
+			// holds its type there: a captured row is json.Marshal of this type, the witness sidecar is one too, and
+			// the all rows' shared bag names none of its three.
+			panic(decodeError)
 		}
 	}
 	return decoded

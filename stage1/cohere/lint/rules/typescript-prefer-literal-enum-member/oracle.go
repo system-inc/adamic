@@ -6,7 +6,7 @@ package main
 import (
 	"encoding/json"
 	"github.com/system-inc/cohere/internal/typescript_language/rule"
-	typescript "github.com/system-inc/cohere/internal/typescript_language/rules/typescript"
+	"github.com/system-inc/cohere/internal/typescript_language/rules/typescript"
 )
 
 func oraclePreferLiteralEnumMember(options any) rule.Bound {
@@ -20,8 +20,11 @@ func oraclePreferLiteralEnumMemberOptions(fields []string) any {
 		return nil
 	}
 	var decoded typescript.PreferLiteralEnumMemberOptions
-	if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-		panic(err)
+	if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
+		// Invariant: field 5 is JSON this package's tests wrote, and each key PreferLiteralEnumMemberOptions declares
+		// holds its type there: a captured row is json.Marshal of this type, the generated row gives
+		// AllowBitwiseExpressions a boolean, and the all rows' shared bag does not name it.
+		panic(decodeError)
 	}
 	return decoded
 }

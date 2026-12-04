@@ -3,7 +3,7 @@
     "kinds": ["VariableDeclarationList"],
     "visit": "visit",
     "node": true,
-    "oracle": "oracleVarsOnTop",
+    "oracle": "oracleVarDeclarationsOnTop",
     "upstreamPackage": "core",
     "upstreamTest": "TestVariablesOnTop",
     "factory": "create",

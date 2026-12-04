@@ -8,5 +8,7 @@ import (
 	rules "github.com/system-inc/cohere/internal/typescript_language/rules/core"
 )
 
-func oracleNoVar(options any) rule.Bound     { return bindOracle(rules.NoVarDeclarations, options) }
-func oracleNoVarOptions(fields []string) any { return nil }
+func oracleNoVarDeclarations(options any) rule.Bound {
+	return bindOracle(rules.NoVarDeclarations, options)
+}
+func oracleNoVarDeclarationsOptions(fields []string) any { return nil }

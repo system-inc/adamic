@@ -16,8 +16,11 @@ func oracleNoBitwise(options any) rule.Bound { return bindOracle(rules.NoBitwise
 func oracleNoBitwiseOptions(fields []string) any {
 	var decoded rules.NoBitwiseOptions
 	if fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, and each key NoBitwiseOptions declares holds its
+			// type there: a captured row is json.Marshal of this type, the witness sidecar gives allow a list of
+			// strings, and the all rows' shared bag gives allow a list of strings and int32Hint a boolean.
+			panic(decodeError)
 		}
 	}
 	return decoded

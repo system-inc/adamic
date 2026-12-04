@@ -13,8 +13,11 @@ func oracleNoEmpty(options any) rule.Bound { return bindOracle(rules.NoEmpty, op
 func oracleNoEmptyOptions(fields []string) any {
 	if len(fields) > 5 && fields[5] != "" && fields[5] != "null" {
 		options := rules.NoEmptyOptions{AllowEmptyCatch: fields[4] == "true"}
-		if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &options); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, and each key NoEmptyOptions declares holds its
+			// type there: a captured row is json.Marshal of this type, the decoded-options test's row gives
+			// AllowEmptyCatch a boolean, and the all rows' shared bag does not name it.
+			panic(decodeError)
 		}
 		return options
 	}

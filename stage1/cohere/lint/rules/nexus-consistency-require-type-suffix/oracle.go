@@ -5,7 +5,7 @@ package main
 
 import (
 	"github.com/system-inc/cohere/internal/typescript_language/rule"
-	nexus "github.com/system-inc/cohere/internal/typescript_language/rules/nexus"
+	"github.com/system-inc/cohere/internal/typescript_language/rules/nexus"
 )
 
 func oracleConsistencyRequireTypeSuffix(options any) rule.Bound {

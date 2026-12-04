@@ -18,8 +18,12 @@ func oracleNoWarningComments(options any) rule.Bound {
 func oracleNoWarningCommentsOptions(fields []string) any {
 	var decoded rules.NoWarningCommentsOptions
 	if fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &decoded); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, and each key NoWarningCommentsOptions declares
+			// holds what it reads: terms and decoration are lists of strings in every row, and location is "anywhere"
+			// in the generated rows and the all rows' shared bag, or a capture's json.Marshal of
+			// NoWarningCommentsLocation, which writes what its decoder reads.
+			panic(decodeError)
 		}
 	}
 	return decoded

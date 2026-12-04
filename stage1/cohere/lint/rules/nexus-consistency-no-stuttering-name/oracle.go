@@ -14,8 +14,11 @@ func oracleNexusNoStutteringName(options any) rule.Bound {
 func oracleNexusNoStutteringNameOptions(fields []string) any {
 	var options nexus.ConsistencyNoStutteringNameOptions
 	if len(fields) > 5 && fields[5] != "" && fields[5] != "null" {
-		if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &options); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, and each key ConsistencyNoStutteringNameOptions
+			// declares holds its type there: a captured row is json.Marshal of this type, no witness sidecar names this
+			// rule, and the all rows' shared bag does not name genericNames.
+			panic(decodeError)
 		}
 	}
 	return options

@@ -3,7 +3,7 @@
     "order": 13,
     "kinds": ["CallExpression"],
     "visit": "visit",
-    "oracle": "oracleNoFindDOMNode",
+    "oracle": "oracleNoFindDomNode",
     "upstreamPackage": "react",
     "upstreamTest": "TestNoFindDomNode",
     "factory": "create",

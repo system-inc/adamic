@@ -8,7 +8,7 @@ import (
 	rules "github.com/system-inc/cohere/internal/typescript_language/rules/react"
 )
 
-func oracleForwardRefUsesRef(options any) rule.Bound {
+func oracleForwardRefUsesReference(options any) rule.Bound {
 	return bindOracle(rules.ForwardRefUsesReference, options)
 }
-func oracleForwardRefUsesRefOptions(fields []string) any { return nil }
+func oracleForwardRefUsesReferenceOptions(fields []string) any { return nil }

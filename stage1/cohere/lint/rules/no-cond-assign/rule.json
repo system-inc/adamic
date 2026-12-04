@@ -11,7 +11,7 @@
     "visit": "visit",
     "factory": "create",
     "class": "Rule",
-    "oracle": "oracleNoCondAssign",
+    "oracle": "oracleNoAssignmentInCondition",
     "upstreamPackage": "core",
     "upstreamTest": "TestNoCondAssign"
 }

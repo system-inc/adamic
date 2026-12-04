@@ -14,8 +14,11 @@ func oracleNoUnderscoreDangle(options any) rule.Bound {
 func oracleNoUnderscoreDangleOptions(fields []string) any {
 	var options rules.NoUnderscoreDangleOptions
 	if len(fields) > 5 && fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &options); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, and each key NoUnderscoreDangleOptions declares
+			// holds its type there: a captured row is json.Marshal of this type, the witness sidecar gives
+			// allowAfterThisConstructor a boolean, and the all rows' shared bag gives allow a list of strings.
+			panic(decodeError)
 		}
 	}
 	return options

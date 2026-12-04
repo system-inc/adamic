@@ -3,7 +3,7 @@
     "order": 4,
     "kinds": ["VariableStatement", "ForStatement", "ForInStatement", "ForOfStatement"],
     "visit": "visit",
-    "oracle": "oracleNoVar",
+    "oracle": "oracleNoVarDeclarations",
     "upstreamPackage": "core",
     "upstreamTest": "TestNoVariable",
     "factory": "create",

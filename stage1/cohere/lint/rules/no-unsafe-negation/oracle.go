@@ -14,8 +14,11 @@ func oracleNoUnsafeNegation(options any) rule.Bound {
 func oracleNoUnsafeNegationOptions(fields []string) any {
 	var options rules.NoUnsafeNegationOptions
 	if len(fields) > 5 && fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
-			panic(err)
+		if decodeError := json.Unmarshal([]byte(fields[5]), &options); decodeError != nil {
+			// Invariant: field 5 is JSON this package's tests wrote, and each key NoUnsafeNegationOptions declares
+			// holds its type there: a captured row is json.Marshal of this type, the witness sidecar gives
+			// enforceForOrderingRelations a boolean, and the all rows' shared bag does not name it.
+			panic(decodeError)
 		}
 	}
 	return options
