@@ -196,6 +196,31 @@ function frameworkScope(context: RuleContext, index: number): boolean {
     }
     return false;
 }
+// Reads as functionDestructuresReference: the key is asked, not the binding, so `{ ref: forwarded }` destructures
+// `ref` and `{ name: ref }` does not, and a rest element is no key at all.
+function destructuresReference(context: RuleContext, owner: number): boolean {
+    for(const parameter of context.node(owner).children) {
+        if(context.node(parameter).kind !== 'Parameter') {
+            continue;
+        }
+        const pattern = name(context, parameter);
+        if(pattern < 0 || context.node(pattern).kind !== 'ObjectBindingPattern') {
+            continue;
+        }
+        for(const element of context.node(pattern).children) {
+            const key = first(context, element);
+            if(
+                context.node(element).kind === 'BindingElement' &&
+                key >= 0 &&
+                context.node(key).kind === 'Identifier' &&
+                context.node(key).text === 'ref'
+            ) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
 // Reads as isReactReferencePropertyContext: an interface member, a shorthand key, or any name inside a function,
 // method, constructor or accessor whose parameter destructures the `ref` key. A binding element named `ref` is not
 // one by itself, so `const { ref } = row` is judged and `function Child({ ref })` is not.
@@ -224,31 +249,6 @@ function referenceProperty(context: RuleContext, index: number): boolean {
         }
         if(destructuresReference(context, cursor)) {
             return true;
-        }
-    }
-    return false;
-}
-// Reads as functionDestructuresReference: the key is asked, not the binding, so `{ ref: forwarded }` destructures
-// `ref` and `{ name: ref }` does not, and a rest element is no key at all.
-function destructuresReference(context: RuleContext, owner: number): boolean {
-    for(const parameter of context.node(owner).children) {
-        if(context.node(parameter).kind !== 'Parameter') {
-            continue;
-        }
-        const pattern = name(context, parameter);
-        if(pattern < 0 || context.node(pattern).kind !== 'ObjectBindingPattern') {
-            continue;
-        }
-        for(const element of context.node(pattern).children) {
-            const key = first(context, element);
-            if(
-                context.node(element).kind === 'BindingElement' &&
-                key >= 0 &&
-                context.node(key).kind === 'Identifier' &&
-                context.node(key).text === 'ref'
-            ) {
-                return true;
-            }
         }
     }
     return false;
