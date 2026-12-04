@@ -134,17 +134,17 @@ func TestMutantsReactJsxNoCommentTextnodesUnion(test *testing.T) {
 	}
 	functions := map[int]bool{}
 	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
+		function, ok := decl.(*ast.FuncDecl)
 		if !ok {
 			continue
 		}
-		suffix, ok := strings.CutPrefix(fn.Name.Name, "TestMutantsReactJsxNoCommentTextnodes_")
+		suffix, ok := strings.CutPrefix(function.Name.Name, "TestMutantsReactJsxNoCommentTextnodes_")
 		if !ok {
 			continue
 		}
 		number, parseError := strconv.Atoi(suffix)
 		if parseError != nil || suffix != fmt.Sprintf("%03d", number) || number < 0 || number >= len(slices) {
-			test.Fatalf("invalid shard function %s", fn.Name.Name)
+			test.Fatalf("invalid shard function %s", function.Name.Name)
 		}
 		functions[number] = true
 	}

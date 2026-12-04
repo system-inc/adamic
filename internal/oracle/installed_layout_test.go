@@ -465,7 +465,7 @@ static adamic_string *mutant_dirname(void) {
 // comparison goes red on them. The case probe isn't held: on the gate's case-sensitive file system it agrees (neither
 // the swapped image path nor _tsc in the working directory exists), and on a Mac's it doesn't. Recorded in
 // tsc_reads.mutant.md.
-func TestInstalledLayoutCwdMutantMovesTheReads(test *testing.T) {
+func TestInstalledLayoutWorkingDirectoryMutantMovesTheReads(test *testing.T) {
 	test.Parallel()
 	installedLayoutMutantMoves(
 		test,

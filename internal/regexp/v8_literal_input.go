@@ -37,11 +37,11 @@ func literalClassTestAgrees(tree *Pattern, refusal error, input string, properti
 	if !ok || class.Negated {
 		return false
 	}
-	expected, compileClassError := compileClass(class.Expr, tree.Flags, properties)
+	expected, compileClassError := compileClass(class.Expression, tree.Flags, properties)
 	if compileClassError != nil {
 		return false
 	}
-	actual, v8ClassError := v8Class(class.Expr, tree.Flags, properties)
+	actual, v8ClassError := v8Class(class.Expression, tree.Flags, properties)
 	if v8ClassError != nil {
 		return false
 	}

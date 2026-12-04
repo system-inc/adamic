@@ -49,7 +49,7 @@ type sliceRow struct {
 	GapSummary string `json:"gap_summary"`
 }
 type report struct {
-	Ref        string       `json:"ref"`
+	Reference  string       `json:"ref"`
 	Commit     string       `json:"commit"`
 	Cohere     string       `json:"cohere_commit"`
 	Packages   []packageRow `json:"packages"`
@@ -231,11 +231,11 @@ func measure(root, reference string, cache inventoryCache) (*report, error) {
 		}
 	}
 	result := &report{
-		Ref:     reference,
-		Commit:  strings.TrimSpace(string(commit)),
-		Cohere:  pin,
-		marks:   map[string]map[int]bool{},
-		partial: map[string]bool{},
+		Reference: reference,
+		Commit:    strings.TrimSpace(string(commit)),
+		Cohere:    pin,
+		marks:     map[string]map[int]bool{},
+		partial:   map[string]bool{},
 	}
 	evidence := map[string][]string{}
 	known := map[string]bool{}
@@ -370,11 +370,11 @@ func (result *report) finish() {
 func union(reports []*report) (*report, error) {
 	first := reports[0]
 	result := &report{
-		Ref:     "main + pending evidence union (not a merge)",
-		Commit:  first.Commit,
-		Cohere:  first.Cohere,
-		marks:   map[string]map[int]bool{},
-		partial: map[string]bool{},
+		Reference: "main + pending evidence union (not a merge)",
+		Commit:    first.Commit,
+		Cohere:    first.Cohere,
+		marks:     map[string]map[int]bool{},
+		partial:   map[string]bool{},
 	}
 	rows := map[string]*packageRow{}
 	for _, report := range reports {
@@ -401,7 +401,7 @@ func union(reports []*report) (*report, error) {
 				rows[row.Package] = saved
 			}
 			for _, evidence := range row.Evidence {
-				saved.Evidence = appendUnique(saved.Evidence, report.Ref+":"+evidence)
+				saved.Evidence = appendUnique(saved.Evidence, report.Reference+":"+evidence)
 			}
 		}
 	}
@@ -533,7 +533,7 @@ func main() {
 func reportText(reports []*report, integrated []string) (string, error) {
 	var text bytes.Buffer
 	for _, report := range reports {
-		fmt.Fprintf(&text, "\n%s %s | cohere %s\n", report.Ref, report.Commit, report.Cohere)
+		fmt.Fprintf(&text, "\n%s %s | cohere %s\n", report.Reference, report.Commit, report.Cohere)
 		var rows strings.Builder
 		rows.WriteString("GO LINES\tPORTED\tSTATUS\tPACKAGE\tEVIDENCE\n")
 		for _, row := range report.Packages {
@@ -545,10 +545,10 @@ func reportText(reports []*report, integrated []string) (string, error) {
 		}
 		writer := tabwriter.NewWriter(&text, 0, 4, 2, ' ', 0)
 		if _, writeError := writer.Write([]byte(rows.String())); writeError != nil {
-			return "", fmt.Errorf("aligning the packages of %s: %w", report.Ref, writeError)
+			return "", fmt.Errorf("aligning the packages of %s: %w", report.Reference, writeError)
 		}
 		if flushError := writer.Flush(); flushError != nil {
-			return "", fmt.Errorf("aligning the packages of %s: %w", report.Ref, flushError)
+			return "", fmt.Errorf("aligning the packages of %s: %w", report.Reference, flushError)
 		}
 		fmt.Fprintf(
 			&text,

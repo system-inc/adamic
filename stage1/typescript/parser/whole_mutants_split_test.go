@@ -314,7 +314,7 @@ func TestWholeMutantsRejectsSurvivor(test *testing.T) {
 	for _, variable := range environment {
 		if strings.HasPrefix(variable, "ADAMIC_TEST_SHARD=") ||
 			strings.HasPrefix(variable, "ADAMIC_WHOLE_MUTANT_SURVIVOR=") ||
-			strings.HasPrefix(variable, wholeMutantsCaseChildEnv+"=") {
+			strings.HasPrefix(variable, wholeMutantsCaseChildEnvironment+"=") {
 			continue
 		}
 		command.Env = append(command.Env, variable)
@@ -322,7 +322,7 @@ func TestWholeMutantsRejectsSurvivor(test *testing.T) {
 	command.Env = append(
 		command.Env,
 		"ADAMIC_WHOLE_MUTANT_SURVIVOR=keyof becomes readonly",
-		wholeMutantsCaseChildEnv+"=1",
+		wholeMutantsCaseChildEnvironment+"=1",
 	)
 	// Read through childguard.Capture for wholeMutantCommandContext's reason, stdout then stderr.
 	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)

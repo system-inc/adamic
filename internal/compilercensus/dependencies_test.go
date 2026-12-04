@@ -138,7 +138,7 @@ func TestDependenciesCoverTheDeclaredMap(test *testing.T) {
 // cmd/adamic names the compiler as a whole path, and only another command (a hyphen) and a possessive are left out, so
 // every launch spelling still names it. Mutant: the hyphen or the possessive dropped, red at their rows; the old bound,
 // which took both for the compiler, red at the first two.
-func TestCmdAdamicIsTheCompilerOnlyAsAWholePath(test *testing.T) {
+func TestCommandAdamicIsTheCompilerOnlyAsAWholePath(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct {
 		source string

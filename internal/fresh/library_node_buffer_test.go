@@ -34,7 +34,7 @@ func TestNodeBufferHashUpdateKeepsAlias(test *testing.T) {
 
 // Buffer.allocUnsafe makes a Buffer of its own, as Buffer.from does: a known operation, so it adds no
 // unknown write, and a fresh object's field holds what it makes without closing a cycle.
-func TestNodeBufferAllocUnsafeIsFresh(test *testing.T) {
+func TestNodeBufferAllocationUnsafeIsFresh(test *testing.T) {
 	test.Parallel()
 	program := &ir.Program{
 		Locals: []ir.Local{{Type: ir.Object, Function: -1}, {Type: ir.Uint8Array, Function: -1}},

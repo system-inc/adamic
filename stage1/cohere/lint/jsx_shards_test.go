@@ -123,14 +123,14 @@ func jsxStableCaseKeys(test *testing.T, paths []string) map[string]string {
 					test.Fatal(parseFileError)
 				}
 				for _, declaration := range parsed.Decls {
-					fn, ok := declaration.(*ast.FuncDecl)
-					if !ok || fn.Recv != nil || !strings.HasPrefix(fn.Name.Name, "Test") {
+					function, ok := declaration.(*ast.FuncDecl)
+					if !ok || function.Recv != nil || !strings.HasPrefix(function.Name.Name, "Test") {
 						continue
 					}
-					if _, exists := declarations[fn.Name.Name]; exists {
-						test.Fatalf("ambiguous upstream test %s", fn.Name.Name)
+					if _, exists := declarations[function.Name.Name]; exists {
+						test.Fatalf("ambiguous upstream test %s", function.Name.Name)
 					}
-					declarations[fn.Name.Name] = filepath.ToSlash(filepath.Join(relative, filepath.Base(file)))
+					declarations[function.Name.Name] = filepath.ToSlash(filepath.Join(relative, filepath.Base(file)))
 				}
 			}
 			packages[descriptor.UpstreamPackage] = declarations
@@ -730,9 +730,9 @@ func TestJsxLintTreesUnion(test *testing.T) {
 	}
 	entries := map[string]bool{}
 	for _, declaration := range declarations.Decls {
-		fn, ok := declaration.(*ast.FuncDecl)
-		if ok && strings.HasPrefix(fn.Name.Name, "TestJsxLintTrees_") {
-			entries[fn.Name.Name] = true
+		function, ok := declaration.(*ast.FuncDecl)
+		if ok && strings.HasPrefix(function.Name.Name, "TestJsxLintTrees_") {
+			entries[function.Name.Name] = true
 		}
 	}
 	if len(entries) != testJsxLintTreesShards {

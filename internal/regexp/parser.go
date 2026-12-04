@@ -362,7 +362,7 @@ func (parser *parser) quantifier(atom Node) (Node, error) {
 		}
 	}
 	greedy := !parser.take('?')
-	return &Quantifier{Atom: atom, Min: minimum, Max: maximum, Greedy: greedy}, nil
+	return &Quantifier{Atom: atom, Min: minimum, Maximum: maximum, Greedy: greedy}, nil
 }
 
 func (parser *parser) escape(inClass bool) (Node, bool, error) {
@@ -559,7 +559,7 @@ func (parser *parser) finishClass(neg bool, expression ClassExpression) (Node, e
 	if neg && classMayContainStrings(expression) {
 		return nil, parser.fail("cannot negate a class containing strings")
 	}
-	return &CharacterClass{Negated: neg, Expr: expression}, nil
+	return &CharacterClass{Negated: neg, Expression: expression}, nil
 }
 func (parser *parser) classSetOperand() (ClassExpression, error) {
 	if parser.flags.UnicodeSets && parser.peek() == '[' {
@@ -573,9 +573,9 @@ func (parser *parser) classSetOperand() (ClassExpression, error) {
 			panic(fmt.Sprintf("regexp: characterClass returned %T", node))
 		}
 		if class.Negated {
-			return &ClassNegation{Operand: class.Expr}, nil
+			return &ClassNegation{Operand: class.Expression}, nil
 		}
-		return class.Expr, nil
+		return class.Expression, nil
 	}
 	if parser.flags.UnicodeSets && parser.match("\\q{") {
 		parser.position += 3

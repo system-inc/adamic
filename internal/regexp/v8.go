@@ -39,7 +39,7 @@ func v8Divergence(tree *Pattern, properties PropertyProvider) error {
 			parserFlags = groupFlags
 			return visit(node.Body, groupFlags)
 		case *CharacterClass:
-			set, compileClassError := compileClass(node.Expr, flags, properties)
+			set, compileClassError := compileClass(node.Expression, flags, properties)
 			if compileClassError != nil {
 				return compileClassError
 			}
@@ -49,7 +49,7 @@ func v8Divergence(tree *Pattern, properties PropertyProvider) error {
 			if !unicodeMode(flags) && flags.IgnoreCase && !tree.Flags.IgnoreCase && legacyAlternative && node.Negated {
 				actualFlags := flags
 				actualFlags.IgnoreCase = false
-				actual, compileClassError := compileClass(node.Expr, actualFlags, properties)
+				actual, compileClassError := compileClass(node.Expression, actualFlags, properties)
 				if compileClassError != nil {
 					return compileClassError
 				}
@@ -73,7 +73,7 @@ func v8Divergence(tree *Pattern, properties PropertyProvider) error {
 						"22.2.2.7 CompileAtom and 22.2.6.11 RegExp.prototype [ Symbol.replace ] / AdvanceStringIndex",
 					}
 				}
-				actual, v8ClassError := v8Class(node.Expr, parserFlags, properties)
+				actual, v8ClassError := v8Class(node.Expression, parserFlags, properties)
 				if v8ClassError != nil {
 					return v8ClassError
 				}
@@ -97,8 +97,8 @@ func v8Divergence(tree *Pattern, properties PropertyProvider) error {
 				}
 			} else if flags.Unicode &&
 				parserFlags.IgnoreCase != flags.IgnoreCase &&
-				classWordEscape(node.Expr, !parserFlags.IgnoreCase) {
-				actual, v8UnicodeClassError := v8UnicodeClass(node.Expr, flags, parserFlags, properties)
+				classWordEscape(node.Expression, !parserFlags.IgnoreCase) {
+				actual, v8UnicodeClassError := v8UnicodeClass(node.Expression, flags, parserFlags, properties)
 				if v8UnicodeClassError != nil {
 					return v8UnicodeClassError
 				}

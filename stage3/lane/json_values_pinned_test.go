@@ -83,7 +83,7 @@ func pinnedSample(source, pin, path string) ([]byte, error) {
 }
 
 // A replace ref in the source never changes what the pin's sample reads: pinnedSample reads the pin's own blob.
-func TestJsonValues52PinnedSampleIgnoresAReplaceRef(test *testing.T) {
+func TestJsonValues52PinnedSampleIgnoresAReplaceReference(test *testing.T) {
 	test.Parallel()
 	source := test.TempDir()
 	git := func(arguments ...string) string {

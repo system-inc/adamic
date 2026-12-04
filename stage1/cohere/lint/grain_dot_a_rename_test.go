@@ -360,10 +360,10 @@ func dotARenameUnion(test *testing.T) {
 	}
 	names := map[string]bool{}
 	for _, declaration := range file.Decls {
-		if fn, ok := declaration.(*ast.FuncDecl); ok &&
-			strings.HasPrefix(fn.Name.Name, "TestDotARename_") &&
-			fn.Name.Name != "TestDotARename_Setup" {
-			names[fn.Name.Name] = true
+		if function, ok := declaration.(*ast.FuncDecl); ok &&
+			strings.HasPrefix(function.Name.Name, "TestDotARename_") &&
+			function.Name.Name != "TestDotARename_Setup" {
+			names[function.Name.Name] = true
 		}
 	}
 	if len(names) != testDotARenameShards {

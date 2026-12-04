@@ -26,7 +26,7 @@ func init() {
 	}
 }
 
-func TestGraphReviewCwd(test *testing.T) {
+func TestGraphReviewWorkingDirectory(test *testing.T) {
 	test.Parallel()
 	graphOracleWitness(test, "internal/oracle/testdata/review/agree/cwd.a")
 }

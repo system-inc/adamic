@@ -385,7 +385,7 @@ func TestHostRuntimeMutantExecutableIdentity(test *testing.T) {
 	runHostRuntimeMutant(test, 9)
 }
 
-func TestHostRuntimeMutantCwd(test *testing.T) {
+func TestHostRuntimeMutantWorkingDirectory(test *testing.T) {
 	test.Parallel()
 	runHostRuntimeMutant(test, 10)
 }

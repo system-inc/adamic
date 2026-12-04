@@ -407,22 +407,22 @@ func grainVerifyChildren(test *testing.T, family, helper string, children int) {
 			test.Fatal(parseFileError)
 		}
 		for _, decl := range tree.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
+			function, ok := decl.(*ast.FuncDecl)
 			if !ok {
 				continue
 			}
-			suffix, ok := strings.CutPrefix(fn.Name.Name, family+"_")
+			suffix, ok := strings.CutPrefix(function.Name.Name, family+"_")
 			if !ok {
 				continue
 			}
 			index, parseError := strconv.Atoi(suffix)
 			if parseError != nil || len(suffix) != 3 || index < 0 || index >= children || seen[index] {
-				test.Fatalf("invalid child %s", fn.Name.Name)
+				test.Fatalf("invalid child %s", function.Name.Name)
 			}
-			if len(fn.Body.List) != 2 {
-				test.Fatalf("invalid child body %s", fn.Name.Name)
+			if len(function.Body.List) != 2 {
+				test.Fatalf("invalid child body %s", function.Name.Name)
 			}
-			parallel, ok := fn.Body.List[0].(*ast.ExprStmt)
+			parallel, ok := function.Body.List[0].(*ast.ExprStmt)
 			if !ok {
 				test.Fatal("missing t.Parallel")
 			}
@@ -434,7 +434,7 @@ func grainVerifyChildren(test *testing.T, family, helper string, children int) {
 			if !ok || selector.Sel.Name != "Parallel" {
 				test.Fatal("parallel must be first")
 			}
-			statement, ok := fn.Body.List[1].(*ast.ExprStmt)
+			statement, ok := function.Body.List[1].(*ast.ExprStmt)
 			if !ok {
 				test.Fatal("invalid dispatch")
 			}

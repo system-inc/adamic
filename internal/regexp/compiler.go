@@ -80,7 +80,7 @@ func (regexpCompiler *compiler) node(node Node, flags Flags, dir int) error {
 		base.set = set
 		regexpCompiler.emit(base)
 	case *CharacterClass:
-		set, compileClassError := compileClass(typed.Expr, flags, regexpCompiler.properties)
+		set, compileClassError := compileClass(typed.Expression, flags, regexpCompiler.properties)
 		if compileClassError != nil {
 			return compileClassError
 		}
@@ -152,7 +152,7 @@ func (regexpCompiler *compiler) node(node Node, flags Flags, dir int) error {
 			operation: operationRepeat,
 			x:         id,
 			minimum:   typed.Min,
-			maximum:   typed.Max,
+			maximum:   typed.Maximum,
 			greedy:    typed.Greedy,
 		})
 		var collect func(Node)

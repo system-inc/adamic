@@ -130,13 +130,13 @@ func jsxMutantsRun(test *testing.T, shard int) {
 // jsxMutantsPrepared is what a shard runs: the oracle, the control and mutant binaries, and the mutant's source.
 type jsxMutantsPrepared struct{ Oracle, Control, Binary, Mutant string }
 
-const jsxMutantsPreparedEnv = "ADAMIC_JSX_MUTANTS_PREPARED"
+const jsxMutantsPreparedEnvironment = "ADAMIC_JSX_MUTANTS_PREPARED"
 
 // jsxMutantsPrepare fetches a shard's products. The planted-proof child is handed its parent's instead, so the child's
 // fetch never runs on the parent's own-work clock.
 func jsxMutantsPrepare(test *testing.T, shard int) jsxMutantsPrepared {
 	test.Helper()
-	if descriptor := os.Getenv(jsxMutantsPreparedEnv); descriptor != "" {
+	if descriptor := os.Getenv(jsxMutantsPreparedEnvironment); descriptor != "" {
 		data, readError := os.ReadFile(descriptor)
 		if readError != nil {
 			test.Fatal(readError)
@@ -213,7 +213,7 @@ func jsxMutantsPlantedProof(test *testing.T, shard int, prepared jsxMutantsPrepa
 		if !strings.HasPrefix(entry, "ADAMIC_TEST_SHARD=") &&
 			!strings.HasPrefix(entry, "ADAMIC_JSX_MUTANTS_PLANTED_SURVIVOR=") &&
 			!strings.HasPrefix(entry, "ADAMIC_JSX_MUTANTS_PROOF_CHILD=") &&
-			!strings.HasPrefix(entry, jsxMutantsPreparedEnv+"=") {
+			!strings.HasPrefix(entry, jsxMutantsPreparedEnvironment+"=") {
 			command.Env = append(command.Env, entry)
 		}
 	}
@@ -221,7 +221,7 @@ func jsxMutantsPlantedProof(test *testing.T, shard int, prepared jsxMutantsPrepa
 		command.Env,
 		"ADAMIC_JSX_MUTANTS_PLANTED_SURVIVOR=type argument comma",
 		"ADAMIC_JSX_MUTANTS_PROOF_CHILD=1",
-		jsxMutantsPreparedEnv+"="+descriptor,
+		jsxMutantsPreparedEnvironment+"="+descriptor,
 	)
 	// Read through childguard.Capture for jsxMutantsCommand's reason, stdout then stderr.
 	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)

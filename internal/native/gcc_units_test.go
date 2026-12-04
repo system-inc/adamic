@@ -647,11 +647,11 @@ func TestGccRuntimeWeakCollection(test *testing.T) {
 	checkGccRuntimeUnit(test, "weak_collection.c")
 }
 
-func TestProduct_GccRuntimeNodeCwdWasi(test *testing.T) {
+func TestProduct_GccRuntimeNodeWorkingDirectoryWasi(test *testing.T) {
 	test.Parallel()
 	gccRuntimeUnit(test, "node_cwd_wasi.c")
 }
-func TestGccRuntimeNodeCwdWasi(test *testing.T) {
+func TestGccRuntimeNodeWorkingDirectoryWasi(test *testing.T) {
 	test.Parallel()
 	checkGccRuntimeUnit(test, "node_cwd_wasi.c")
 }
