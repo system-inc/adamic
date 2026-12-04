@@ -83,7 +83,7 @@ func gccInvariantProduct(test *testing.T, kind string) string {
 	}
 	inputs := buildcache.Inputs{Name: "gcc-invariant-" + kind, Files: []string{
 		"go.mod",
-		"bridge/tsgo/tsgo.h",
+		"bridge/typescript_go/tsgo.h",
 		"internal/native_runtime/c",
 		"internal/native/gcc_invariants_test.go",
 		"internal/native/native.go",

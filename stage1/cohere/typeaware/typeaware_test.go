@@ -149,7 +149,7 @@ func (typeawareHarness *harness) archive(sanitize bool) string {
 			typeawareHarness.test,
 			"",
 			"checker-asan.a",
-			"./bridge/tsgo/archive",
+			"./bridge/typescript_go/archive",
 			[]string{"-buildmode=c-archive"},
 			checkerSanitized...,
 		)
@@ -158,7 +158,7 @@ func (typeawareHarness *harness) archive(sanitize bool) string {
 		typeawareHarness.test,
 		"",
 		"checker.a",
-		"./bridge/tsgo/archive",
+		"./bridge/typescript_go/archive",
 		[]string{"-buildmode=c-archive"},
 	)
 }

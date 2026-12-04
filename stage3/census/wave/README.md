@@ -75,7 +75,7 @@ product stores. The restricted workers share the read-only TypeScript source,
 npm install, Go build cache and keyed stage3 product store. A cached adapted tree
 or census binary is reused when the corresponding input patches match. Each
 cached binary carries its dependencies from `go list -deps` with the same
-overlay as the build, so an imported package such as `bridge/tsgo/spec` can
+overlay as the build, so an imported package such as `bridge/typescript_go/spec` can
 invalidate reuse. An adapter change needs its own adapted tree. The store can restore a tree when
 different patch lists yield the same apply key. The runner measures apply and
 build wall times by variant and prints the peak RSS for each whole and

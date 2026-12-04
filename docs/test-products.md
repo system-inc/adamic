@@ -16,7 +16,7 @@ func TestProduct_TsgoChecker(t *testing.T) {
 func tsgoChecker(t testing.TB) string {
 	return buildcache.Product(t, buildcache.Inputs{
 		Name: "tsgo-checker",
-		Files: []string{"bridge/tsgo/checker", "go.mod", "go.sum"},
+		Files: []string{"bridge/typescript_go/checker", "go.mod", "go.sum"},
 		Flags: []string{"-trimpath", "GOFLAGS=" + os.Getenv("GOFLAGS")},
 		Toolchain: []string{runtime.Version()},
 	}, func(directory string) error {

@@ -234,7 +234,7 @@ func TestGoLookingForItsCachedTestMainIsNoTreeRead(test *testing.T) {
 		testMain := "/28/28079cc4cf0088b656dc5dcec5353d6596c309cc5a5d1e4eea57b8c285139d88-d"
 		classes = append(classes, []classed{
 			facts.classifyPath(filepath.Join(root, "cmd/adamic", cache+testMain), readAbsent),
-			facts.classifyPath(filepath.Join(root, "bridge/tsgo", cache+testMain), readAbsent),
+			facts.classifyPath(filepath.Join(root, "bridge/typescript_go", cache+testMain), readAbsent),
 		})
 		if found := facts.classifyPath(
 			filepath.Join(root, "cmd/adamic", cache+"-not", testMain),

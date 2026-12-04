@@ -8,11 +8,11 @@ env = dict(os.environ, GOMAXPROCS='4', ADAMIC_UNIT_BUDGET='1', ADAMIC_BUILD_CACH
 env.pop('ADAMIC_TSGO_CORPUS',None); env.pop('ADAMIC_TEST_SHARD',None)
 results=[]
 def run(label,file,old,new,test,reason,extra=None,expected=None):
- source=root/'bridge/tsgo'/file
+ source=root/'bridge/typescript_go'/file
  text=source.read_text(); assert text.count(old)==1,(label,text.count(old))
  replacement=work/(label+'.go'); replacement.write_text(text.replace(old,new))
  overlay=work/(label+'.json'); overlay.write_text(json.dumps({'Replace':{str(source):str(replacement)}}))
- command=['go','test','-overlay',str(overlay),'./bridge/tsgo','-run',test,'-count=1','-json','-timeout=90s']
+ command=['go','test','-overlay',str(overlay),'./bridge/typescript_go','-run',test,'-count=1','-json','-timeout=90s']
  e=env.copy(); e.update(extra or {})
  log=out/(label+'.jsonl')
  with log.open('w') as stream: process=subprocess.run(command,cwd=root,env=e,stdout=stream,stderr=subprocess.STDOUT)

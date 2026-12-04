@@ -10,14 +10,14 @@ def product(name):
  return str(max(matches,key=lambda p:p.stat().st_mtime))
 scratch=Path('/workspace/bridge-main-union'); scratch.mkdir(exist_ok=True)
 results=[]
-for mode,roots in [('sample',[root/'bridge/tsgo/testdata/sample.ts']),('corpus',[Path('/workspace/test-split-typescript/src/compiler')/name for name in ['checker.ts','parser.ts','types.ts','utilities.ts']])]:
+for mode,roots in [('sample',[root/'bridge/typescript_go/testdata/sample.ts']),('corpus',[Path('/workspace/test-split-typescript/src/compiler')/name for name in ['checker.ts','parser.ts','types.ts','utilities.ts']])]:
  parts=[]
  for path in roots:
   data=path.read_bytes(); count=min(400,len(data))
   parts.append(''.join(str(path)+'\t'+str(i*len(data)//count)+'\n' for i in range(count)))
  def answers(name,manifest,label):
   path=scratch/(label+'.tsv'); path.write_text(manifest)
-  command=[product(name),str(root/'bridge/tsgo/testdata/tsconfig.json'),str(path),*[str(p) for p in roots]]
+  command=[product(name),str(root/'bridge/typescript_go/testdata/tsconfig.json'),str(path),*[str(p) for p in roots]]
   with (out/('union-'+label+'-'+name+'.stderr')).open('w') as log:
    result=subprocess.run(command,cwd=root,stdout=subprocess.PIPE,stderr=log)
   assert result.returncode==0

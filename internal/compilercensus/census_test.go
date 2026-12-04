@@ -46,7 +46,7 @@ var compilerSites = map[string]string{
 	"cmd/adamic/command_guards_test.go:TestVersionNamesCommitGoAndClang":                                      "runs clang --version only, to read the line adamic --version should print; compiles nothing",
 	"stage1/cohere/cssnumbers/shards_test.go:numbersClangToolchain":                                           "checks clang runs before naming it in a key; compiles nothing",
 	"stage1/cohere/cssstrings/shards_test.go:stringsClangToolchain":                                           "checks clang runs before naming it in a key; compiles nothing",
-	"bridge/tsgo/products_test.go:buildBridgeProduct":                                                         "bridge's own C test driver, compiled from the repository by relative names with its compilation directory named \".\"",
+	"bridge/typescript_go/products_test.go:buildBridgeProduct":                                                "bridge's own C test driver, compiled from the repository by relative names with its compilation directory named \".\"",
 	"cloud/reports/decode-ascii/build.go:run":                                                                 "a report tool run by hand, never a product",
 	"cmd/adamic-gate/resume.go:executionIdentity":                                                             "asks clang for its resource directory, to name the machine; compiles nothing",
 	"cmd/adamic-test262/cache.go:resolveTools":                                                                "resolves the clang test262's runner runs and its own cache is keyed by; compiles nothing",

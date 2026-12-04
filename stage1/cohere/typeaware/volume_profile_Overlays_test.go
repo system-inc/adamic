@@ -91,7 +91,7 @@ func TestVolumeProfileOverlays_002(test *testing.T) {
 	runVolumeProfileOverlayShard(test, 2)
 }
 
-// volumeProfileOverlayBinary is bridge/tsgo/checker's test binary with change planted in facts.go, a product
+// volumeProfileOverlayBinary is bridge/typescript_go/checker's test binary with change planted in facts.go, a product
 // (buildcache.GoTestMutated) built ahead by TestProduct_ProfileOverlay*, and the directory go test would run it in.
 func volumeProfileOverlayBinary(test *testing.T, change volumeProfileOverlayChange) (binary, directory string) {
 	test.Helper()
@@ -99,9 +99,9 @@ func volumeProfileOverlayBinary(test *testing.T, change volumeProfileOverlayChan
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	binary = buildcache.GoTestMutated(test, "", "checker-"+change.name+".test", "./bridge/tsgo/checker", nil,
-		[]buildcache.Mutation{{File: "bridge/tsgo/checker/program.go", Before: change.from, After: change.to}})
-	return binary, filepath.Join(repository, "bridge/tsgo/checker")
+	binary = buildcache.GoTestMutated(test, "", "checker-"+change.name+".test", "./bridge/typescript_go/checker", nil,
+		[]buildcache.Mutation{{File: "bridge/typescript_go/checker/program.go", Before: change.from, After: change.to}})
+	return binary, filepath.Join(repository, "bridge/typescript_go/checker")
 }
 
 func runVolumeProfileOverlayShard(test *testing.T, shard int) {

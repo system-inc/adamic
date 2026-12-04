@@ -14,7 +14,7 @@ The original TestBridge measured 397 seconds in Loom's supplied measurement. It 
 
 Measurements use GOMAXPROCS=4 on Linux amd64. nproc reports 5; cgroup cpu.max is 400000 100000, a four-CPU quota. Go is 1.27.1, clang is 20.1.8, Node is 24.19.0. cloud/setup.sh succeeded; its timing lines are in bridge-main-setup.log. The initial sanitized archive build was included in TestBridgeAbi's 45.65-second test elapsed time. The table uses complete go test invocation wall time, including lazy builds, with a new empty ADAMIC_BUILD_CACHE_DIR for each row. Go's dependency and toolchain caches were prepared by setup. No parallel measurements ran on the instance.
 
-Each row ran go test ./bridge/tsgo -run '^<test>$' -count=1 -json -timeout=90s with ADAMIC_UNIT_BUDGET=1. Compiler rows also set ADAMIC_TSGO_CORPUS to the clean TypeScript 6.0.3 checkout at 050880ce59e30b356b686bd3144efe24f875ebc8. Budget enforcement begins before product setup. Other machines only log the budget; subprocesses retain a five-minute hang guard.
+Each row ran go test ./bridge/typescript_go -run '^<test>$' -count=1 -json -timeout=90s with ADAMIC_UNIT_BUDGET=1. Compiler rows also set ADAMIC_TSGO_CORPUS to the clean TypeScript 6.0.3 checkout at 050880ce59e30b356b686bd3144efe24f875ebc8. Budget enforcement begins before product setup. Other machines only log the budget; subprocesses retain a five-minute hang guard.
 
 | Test | Mode | Invocation seconds | Test seconds |
 |---|---|---:|---:|

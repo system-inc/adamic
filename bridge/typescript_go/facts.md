@@ -76,7 +76,7 @@ until release begins. `query_ns` sums native adapter intervals, including exact
 lookup, Go checker work/serialization, C copies, UTF-8 decoding and output frees.
 Type resolution remains lazy and its cost belongs to the query that requests it.
 
-`bridge/tsgo/cost` is a direct Go baseline for the identical `Inspect` work. It
+`bridge/typescript_go/cost` is a direct Go baseline for the identical `Inspect` work. It
 intentionally shares that implementation to measure adapter costs. It is not
 the findings oracle. The production cohere oracle has its own loader and invokes
 the six unchanged rules; it imports no bridge code.

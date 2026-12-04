@@ -55,7 +55,7 @@ func gccRuntimeProduct(test *testing.T, name, mutant string) string {
 		Files: []string{
 			"go.mod",
 			"internal/native_runtime/c",
-			"bridge/tsgo/tsgo.h",
+			"bridge/typescript_go/tsgo.h",
 			"internal/native/gcc_runtime_test.go",
 			"internal/native/gcc_units_test.go",
 			"internal/native/gcc_invariants_test.go",
@@ -254,7 +254,7 @@ func gccAuditRuntimeInputs(
 	if runtimeInputsError != nil {
 		return nil, nil, "", "", runtimeInputsError
 	}
-	header, readError := os.ReadFile("../../bridge/tsgo/tsgo.h")
+	header, readError := os.ReadFile("../../bridge/typescript_go/tsgo.h")
 	if readError != nil {
 		return nil, nil, "", "", readError
 	}

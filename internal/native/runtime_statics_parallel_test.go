@@ -436,7 +436,7 @@ func staticsRaceLibrary(test *testing.T, mutantFile, old, changed string) (strin
 			test.Fatal(writeError)
 		}
 	}
-	header, readError := os.ReadFile("../../bridge/tsgo/tsgo.h")
+	header, readError := os.ReadFile("../../bridge/typescript_go/tsgo.h")
 	if readError != nil {
 		test.Fatal(readError)
 	}

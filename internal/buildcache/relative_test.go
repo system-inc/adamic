@@ -747,13 +747,12 @@ func TestVouchingIsALookupAtTheCorpusSize(test *testing.T) {
 }
 
 // places resolves each product directory a process holds once, not once per key: a test that keys many products while
-// holding many (bridge/tsgo's BridgeInputProofs, home-6's dry run, Oct 11) spent its 10 minutes resolving them again
-// for every key, a stat per path element, each a stop under a trace. The fixed directories resolve once too (Cloud, Oct
-// 17: tsprinter's NPM tests lstat'ed /home 32,600 times each). Mutants: product directories resolved on every call; the
-// home directory resolved on every call.
-// The cache and the output are directories that exist, since one that doesn't resolves again until it does
-// (TestADirectoryResolvedBeforeItExistsResolvesOnceItDoes).
-// Not parallel: it adds to productDirectories, which every key in the process reads, and sets the cache's variables.
+// holding many (bridge/typescript_go's BridgeInputProofs, home-6's dry run, Oct 11) spent its 10 minutes resolving them
+// again for every key, a stat per path element, each a stop under a trace. The fixed directories resolve once too
+// (Cloud, Oct 17: tsprinter's NPM tests lstat'ed /home 32,600 times each). Mutants: product directories resolved on
+// every call; the home directory resolved on every call. The cache and the output are directories that exist, since one
+// that doesn't resolves again until it does (TestADirectoryResolvedBeforeItExistsResolvesOnceItDoes). Not parallel: it
+// adds to productDirectories, which every key in the process reads, and sets the cache's variables.
 func TestPlacesResolveAProductDirectoryOnce(test *testing.T) {
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
 	test.Setenv("ADAMIC_BUILD_OUTPUT_DIR", test.TempDir())

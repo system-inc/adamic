@@ -743,13 +743,13 @@ func toolsPlacesOf(tools, home string) []string {
 // maps so a product directory's kept failure can never stand for a root of the same path (Tests' should on
 // cb285d2e33). places runs for every name, flag and tool of every key a
 // process computes, and a resolution is a stat per path element, each one a stop under a trace and a record in the BPF
-// tracer's ring (home-6's dry run, Oct 11: bridge/tsgo's BridgeInputProofs spent its whole 10 minutes resolving
-// product directories for the keys it checks; Cloud, Oct 17: one of tsprinter's NPM tests lstat'ed /home and the home
-// directory 32,600 times each, 94% of its 127,613 stats repeats, and Adam's ring overflowed). Each resolves once, keyed
-// by its path as given, so a variable that names another directory resolves that one; sync.Map makes the memo safe for
-// the keys a process computes at once. A symlink retargeted mid-process can't matter: these are the process's own
-// roots, the repository and home before it starts and the cache and output from its environment, set before it keys
-// anything, and a product directory stays where the process located it.
+// tracer's ring (home-6's dry run, Oct 11: bridge/typescript_go's BridgeInputProofs spent its whole 10 minutes
+// resolving product directories for the keys it checks; Cloud, Oct 17: one of tsprinter's NPM tests lstat'ed /home and
+// the home directory 32,600 times each, 94% of its 127,613 stats repeats, and Adam's ring overflowed). Each resolves
+// once, keyed by its path as given, so a variable that names another directory resolves that one; sync.Map makes the
+// memo safe for the keys a process computes at once. A symlink retargeted mid-process can't matter: these are the
+// process's own roots, the repository and home before it starts and the cache and output from its environment, set
+// before it keys anything, and a product directory stays where the process located it.
 var rootResolutions, directoryResolutions sync.Map
 
 // resolvedOnce is one of the process's own roots resolved, kept only when it worked: a root resolved before it exists

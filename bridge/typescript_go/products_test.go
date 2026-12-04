@@ -61,7 +61,7 @@ func bridgeProductInputs(test testing.TB, repository, name string) buildcache.In
 			reproducible +
 			"; -overlay; -o=<product>",
 		"asan: CC=clang CGO_CFLAGS=-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all",
-		"clang -std=c11 -Wall -Wextra -Werror -pedantic -O1 -g -fsanitize=address,undefined -ffile-compilation-dir=. -I bridge/tsgo -lpthread -ldl -lm, by relative names from <repository>",
+		"clang -std=c11 -Wall -Wextra -Werror -pedantic -O1 -g -fsanitize=address,undefined -ffile-compilation-dir=. -I bridge/typescript_go -lpthread -ldl -lm, by relative names from <repository>",
 		"native build --tsgo <archive>; --sanitize; --count",
 		"repository=" + repository,
 	}, Toolchain: []string{runtime.Version(), buildcache.Tool("go", "version"), buildcache.CompilerReport("clang")}}
@@ -167,9 +167,9 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 		"-deps",
 		"-test",
 		"-json",
-		"./bridge/tsgo",
-		"./bridge/tsgo/archive",
-		"./bridge/tsgo/oracle",
+		"./bridge/typescript_go",
+		"./bridge/typescript_go/archive",
+		"./bridge/typescript_go/oracle",
 		"./cmd/adamic",
 	)
 	data, outputError := command.Output()
@@ -178,9 +178,9 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	external := map[string]string{}
-	files := map[string]bool{"go.mod": true, "go.work": true, "bridge/tsgo/products_test.go": true,
-		"bridge/tsgo/testdata/api.c": true, "bridge/tsgo/testdata/queries.a": true,
-		"bridge/tsgo/testdata/region.a": true, "bridge/tsgo/tsgo.h": true}
+	files := map[string]bool{"go.mod": true, "go.work": true, "bridge/typescript_go/products_test.go": true,
+		"bridge/typescript_go/testdata/api.c": true, "bridge/typescript_go/testdata/queries.a": true,
+		"bridge/typescript_go/testdata/region.a": true, "bridge/typescript_go/tsgo.h": true}
 	for {
 		var dependency struct {
 			Directory                                                        string `json:"Dir"`
@@ -410,22 +410,22 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 		)
 		mutants := map[string][3]string{
 			"length.a": {
-				"bridge/tsgo/archive/main.go",
+				"bridge/typescript_go/archive/main.go",
 				"result._type = buffer(answer.Type)",
 				"result._type = buffer(answer.Type)\n\tresult._type.length++",
 			},
 			"stale.a": {
-				"bridge/tsgo/archive/main.go",
+				"bridge/typescript_go/archive/main.go",
 				"delete(programs.live, uint64(handle))",
 				"// Mutant: retain the released program in the live registry.",
 			},
 			"wrong.a": {
-				"bridge/tsgo/checker/program.go",
+				"bridge/typescript_go/checker/program.go",
 				"Type: typeChecker.TypeToString(typeChecker.GetTypeAtLocation(node))",
 				"Type: typeChecker.TypeToString(typeChecker.GetTypeAtLocation(source.AsNode()))",
 			},
 			"leak.a": {
-				"bridge/tsgo/archive/boundary.c",
+				"bridge/typescript_go/archive/boundary.c",
 				"free(buffer->data);",
 				"/* Mutant: abandon the C output allocation. */",
 			},
@@ -439,7 +439,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 		} else if name != "tsgo.a" && name != "tsgo-asan.a" {
 			return fmt.Errorf("unknown archive: %s", name)
 		}
-		osCommand := command("go", append(arguments, "./bridge/tsgo/archive")...)
+		osCommand := command("go", append(arguments, "./bridge/typescript_go/archive")...)
 		if name == "tsgo-asan.a" {
 			osCommand.Env = append(
 				osCommand.Env,
@@ -452,7 +452,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 	if name == "stage0" || name == "oracle" {
 		packagePath := "./cmd/adamic"
 		if name == "oracle" {
-			packagePath = "./bridge/tsgo/oracle"
+			packagePath = "./bridge/typescript_go/oracle"
 		}
 		return run(command(
 			"go",
@@ -478,7 +478,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 				replacement,
 				"-o",
 				destination,
-				"./bridge/tsgo",
+				"./bridge/typescript_go",
 			)...))
 		}
 		return run(command("go", append(
@@ -512,8 +512,8 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 			"-fsanitize=address,undefined",
 			"-ffile-compilation-dir=.",
 			"-I",
-			"bridge/tsgo",
-			"bridge/tsgo/testdata/api.c",
+			"bridge/typescript_go",
+			"bridge/typescript_go/testdata/api.c",
 			archive,
 			"-lpthread",
 			"-ldl",
@@ -540,7 +540,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 	archive := bridgeProduct(test, repository, binary.archive)
 	arguments := []string{
 		"build",
-		filepath.Join(repository, "bridge/tsgo/testdata", binary.fixture),
+		filepath.Join(repository, "bridge/typescript_go/testdata", binary.fixture),
 		"-o",
 		destination,
 		"--tsgo",

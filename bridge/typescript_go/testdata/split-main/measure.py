@@ -4,7 +4,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[4]
 evidence = root/'review/compiler/test-split-bridge-main'; evidence.mkdir(parents=True,exist_ok=True)
 logs = Path('/workspace/bridge-main-leaves'); logs.mkdir(exist_ok=True)
-text = (root/'bridge/tsgo/registered_units_test.go').read_text()
+text = (root/'bridge/typescript_go/registered_units_test.go').read_text()
 units = re.findall(r'\{"(TestBridge\w+)", "([^"]+)", "([^"]*)",', text)
 assert len(units) == 36
 jobs = [(name, 'corpus' if file and file != 'sample.ts' else 'sample') for name, _, file in units]
@@ -21,7 +21,7 @@ for name, mode in jobs:
   cache = Path('/workspace/bridge-main-cold')/(name+'-'+mode)
   if cache.exists(): shutil.rmtree(cache)
   env['ADAMIC_BUILD_CACHE_DIR'] = str(cache)
- command = ['go','test','./bridge/tsgo','-run','^'+name+'$','-count=1','-json','-timeout=90s']
+ command = ['go','test','./bridge/typescript_go','-run','^'+name+'$','-count=1','-json','-timeout=90s']
  log = logs/(name+'-'+mode+('-cold' if cold else '')+'.jsonl')
  start = time.monotonic()
  with log.open('w') as output: run = subprocess.run(command,cwd=root,env=env,stdout=output,stderr=subprocess.STDOUT)

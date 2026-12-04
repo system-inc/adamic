@@ -33,7 +33,7 @@ collection makes total CPU exceed wall time. Native leaf samples also exposed
 retain/release, frame decoding, numeric formatting and allocation.
 
 Then scratch generated C was instrumented at six outermost functions using
-[the phase tool](../../../bridge/tsgo/profile/native_phases.py), without editing
+[the phase tool](../../../bridge/typescript_go/profile/native_phases.py), without editing
 the compiler. Recursive walks count only their outermost invocation. Both runs
 also enabled Go CPU/allocation profiling and C input/call/output clocks. The
 following wall intervals do not overlap; the residual is subtraction, not a

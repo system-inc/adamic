@@ -31,7 +31,7 @@ func checkBridgeProductInput(test *testing.T, name string) {
 			test.Fatal(writeError)
 		}
 	}
-	recipe := filepath.Join(root, "bridge/tsgo/products_test.go")
+	recipe := filepath.Join(root, "bridge/typescript_go/products_test.go")
 	if createDirectoryError := os.MkdirAll(filepath.Dir(recipe), 0o700); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}

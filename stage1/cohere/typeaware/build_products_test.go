@@ -63,9 +63,10 @@ func typeAwareOracle(harness *harness, kind string) string {
 	return typeAwareOverlayOracle(harness, "oracle", virtual, source)
 }
 
-// sixFactsCostGo is ./bridge/tsgo/cost, the facts' cost measured straight on the checker, a buildcache.GoBuild product.
+// sixFactsCostGo is ./bridge/typescript_go/cost, the facts' cost measured straight on the checker, a buildcache.GoBuild
+// product.
 func sixFactsCostGo(harness *harness) string {
-	return buildcache.GoBuild(harness.test, "direct-cost", "./bridge/tsgo/cost", nil)
+	return buildcache.GoBuild(harness.test, "direct-cost", "./bridge/typescript_go/cost", nil)
 }
 
 func typeAwareNativeProduct(harness *harness, name, entry string, sanitize bool) string {

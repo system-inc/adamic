@@ -13,7 +13,7 @@ pinned production cohere rules, under their default options:
 
 The additive `tsgo_inspect` API returns facts, never findings. Its exact selector,
 framing, stable program-local identities and ownership are in
-[the protocol](../../../bridge/tsgo/facts.md). Native Adamic decides every rule
+[the protocol](../../../bridge/typescript_go/facts.md). Native Adamic decides every rule
 predicate, message, span and fix. One program loads all roots. Each file is
 parsed once by the merged Adamic TypeScript parser, indexed for parents, and
 walked once for all six rule visitors. Go cohere independently loads its program

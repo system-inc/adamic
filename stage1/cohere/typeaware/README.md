@@ -15,7 +15,7 @@ expression itself would see the numeric result and hide an unsafe operand.
 After setup and sourcing its printed environment:
 
 ```sh
-go build -buildmode=c-archive -o /tmp/tsgo.a ./bridge/tsgo/archive
+go build -buildmode=c-archive -o /tmp/tsgo.a ./bridge/typescript_go/archive
 go build -o /tmp/adamic ./cmd/adamic
 /tmp/adamic build stage1/cohere/typeaware/main.ts -o /tmp/typeaware --tsgo /tmp/tsgo.a
 /tmp/typeaware /path/tsconfig.json /path/manifest
@@ -110,7 +110,7 @@ bytes and fix bytes, not only counts. Table-source extraction is followed by an
 independent Go parse filter: nonsource message strings and intentionally broken
 fixtures are excluded and counted explicitly.
 
-The added fact API and ownership are documented in [facts.md](../../../bridge/tsgo/facts.md).
+The added fact API and ownership are documented in [facts.md](../../../bridge/typescript_go/facts.md).
 The six-rule measurements and mutant evidence are in [SIX_RULE_REPORT.md](SIX_RULE_REPORT.md).
 The older [REPORT.md](REPORT.md) remains evidence for the first rule.
 
@@ -130,7 +130,7 @@ Go CPU samples, native leaf addresses, C input/call/output intervals and Go
 allocation counts distinguish rendering/serialization from crossing overhead.
 [PROFILE_REPORT.md](PROFILE_REPORT.md) records before/after numbers, source pins,
 mutants, regressions and why the measured result did not justify batching.
-Native phase and leaf tools live in `bridge/tsgo/profile/`; normal builds do not
+Native phase and leaf tools live in `bridge/typescript_go/profile/`; normal builds do not
 instrument native phases. Earlier six-rule measurements remain in
 [SIX_RULE_REPORT.md](SIX_RULE_REPORT.md).
 
@@ -174,7 +174,7 @@ files are read as TypeScript with the compiler's non-TS-extension option.
 [Volume report](VOLUME_REPORT.md) records selection counts, byte comparisons,
 sanitizer and mutant evidence, timings, exact commands and limits. The additional
 compiler questions and their ownership are in
-[facts.md](../../../bridge/tsgo/facts.md). The fixed suite accepts default rule
+[facts.md](../../../bridge/typescript_go/facts.md). The fixed suite accepts default rule
 options and uses the original strict configs for both measured corpora. It explicitly
 refuses `noImplicitThis: false` until those special diagnostic variants are ported.
 
@@ -188,6 +188,6 @@ defaults and diagnostic protocol are unchanged.
 
 [Volume profile report](VOLUME_PROFILE_REPORT.md) records disjoint phase costs,
 bridge overhead, before/after/Go measurements, byte comparisons and mutants.
-`bridge/tsgo/profile/volume_phases.py` instruments scratch generated C only;
+`bridge/typescript_go/profile/volume_phases.py` instruments scratch generated C only;
 `volume_bench.py --before /path/unchanged-native` measures an unchanged baseline
 alongside the current native binary and independent production Go oracle.

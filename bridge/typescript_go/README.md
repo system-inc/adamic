@@ -7,9 +7,9 @@ JSON protocol sits between a query and the checker.
 From the repository root, after `bash cloud/setup.sh` and sourcing its tool environment:
 
 ```sh
-go build -buildmode=c-archive -o /tmp/tsgo.a ./bridge/tsgo/archive
+go build -buildmode=c-archive -o /tmp/tsgo.a ./bridge/typescript_go/archive
 go build -o /tmp/adamic ./cmd/adamic
-/tmp/adamic build bridge/tsgo/testdata/queries.a -o /tmp/queries --tsgo /tmp/tsgo.a
+/tmp/adamic build bridge/typescript_go/testdata/queries.a -o /tmp/queries --tsgo /tmp/tsgo.a
 ```
 
 An Adamic program imports these declarations from `adamic`:
@@ -52,7 +52,7 @@ the rule predicate. See [the type-aware lint driver](../../stage1/cohere/typeawa
 
 ## C contract
 
-Use `bridge/tsgo/tsgo.h`, rather than cgo's generated implementation header.
+Use `bridge/typescript_go/tsgo.h`, rather than cgo's generated implementation header.
 The public ABI contains program creation, query, release, output-buffer free and
 query-result free. Strings carry UTF-8 byte lengths and have no terminator.
 The header states every input's and output's owner. Input views are copied in C
@@ -86,7 +86,7 @@ checker bridge until stage 3, not a collector added to Adamic's own memory model
 The test logs must be redirected to files:
 
 ```sh
-go test -v -count=1 -timeout 30m ./bridge/tsgo > /tmp/tsgo-smoke.log 2>&1
+go test -v -count=1 -timeout 30m ./bridge/typescript_go > /tmp/tsgo-smoke.log 2>&1
 ```
 
 The default corpus queries every byte of the UTF-8 sample file, including an
@@ -95,7 +95,7 @@ fetch TypeScript 6.0.3 separately from the typescript-go submodule:
 
 ```sh
 git clone --depth 1 --branch v6.0.3 https://github.com/microsoft/TypeScript.git /tmp/tsgo-typescript
-ADAMIC_TSGO_CORPUS=/tmp/tsgo-typescript go test -v -count=1 -timeout 30m ./bridge/tsgo > /tmp/tsgo-corpus.log 2>&1
+ADAMIC_TSGO_CORPUS=/tmp/tsgo-typescript go test -v -count=1 -timeout 30m ./bridge/typescript_go > /tmp/tsgo-corpus.log 2>&1
 ```
 
 The pinned TypeScript commit is `050880ce59e30b356b686bd3144efe24f875ebc8`.
@@ -112,8 +112,8 @@ The tests build both an ordinary archive and one with an instrumented C boundary
 
 ```sh
 CC=clang CGO_CFLAGS='-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all' \
-  go build -buildmode=c-archive -o /tmp/tsgo-asan.a ./bridge/tsgo/archive
-/tmp/adamic build bridge/tsgo/testdata/queries.a -o /tmp/queries-asan \
+  go build -buildmode=c-archive -o /tmp/tsgo-asan.a ./bridge/typescript_go/archive
+/tmp/adamic build bridge/typescript_go/testdata/queries.a -o /tmp/queries-asan \
   --tsgo /tmp/tsgo-asan.a --sanitize
 ```
 

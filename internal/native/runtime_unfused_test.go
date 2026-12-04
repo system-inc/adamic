@@ -33,7 +33,7 @@ func runtimeUnfusedProduct(test *testing.T, profile string) string {
 		Files: []string{
 			"go.mod",
 			"internal/native_runtime/c",
-			"bridge/tsgo/tsgo.h",
+			"bridge/typescript_go/tsgo.h",
 			"internal/native/gcc_runtime_test.go",
 			"internal/native/runtime_unfused_test.go",
 			"internal/native/native.go",

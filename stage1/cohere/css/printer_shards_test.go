@@ -50,7 +50,7 @@ func cssPrinterProduct(test *testing.T, variant int) cssExecutable {
 				"stage1/cohere/cssstrings",
 				"stage1/cohere/cssnumbers",
 				"internal",
-				"bridge/tsgo",
+				"bridge/typescript_go",
 				"cohere/policy",
 				"cohere/internal",
 				"cohere/rule_runner",

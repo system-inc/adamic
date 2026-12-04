@@ -1,4 +1,4 @@
-// Build with go build -buildmode=c-archive -o /path/tsgo.a ./bridge/tsgo/archive.
+// Build with go build -buildmode=c-archive -o /path/tsgo.a ./bridge/typescript_go/archive.
 package main
 
 /*

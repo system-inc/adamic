@@ -57,10 +57,10 @@ var modes = []string{"fresh", "cold", "warm", "warm-main"}
 
 func main() {
 	// By default the three products the first cut gates on (@system_adamic, Oct 9): stage 0, the checker archive and
-	// the oracle, as bridge/tsgo builds them. -packages "" -run "" takes every TestProduct_ in the repository.
+	// the oracle, as bridge/typescript_go builds them. -packages "" -run "" takes every TestProduct_ in the repository.
 	packagesFlag := flag.String(
 		"packages",
-		"./bridge/tsgo",
+		"./bridge/typescript_go",
 		"comma-separated package directories; empty means every package declaring a TestProduct_",
 	)
 	runFlag := flag.String(

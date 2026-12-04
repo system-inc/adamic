@@ -7,8 +7,8 @@ import (
 	"github.com/system-inc/adamic/internal/buildcache"
 )
 
-// A checkerMutant is the checker archive (./bridge/tsgo/archive as a c-archive) with one change planted, which a
-// mutant check links its native binary against. Each is a buildcache.GoBuildInMutated product keyed by its change and
+// A checkerMutant is the checker archive (./bridge/typescript_go/archive as a c-archive) with one change planted, which
+// a mutant check links its native binary against. Each is a buildcache.GoBuildInMutated product keyed by its change and
 // built ahead by its TestProduct_CheckerMutant declaration below, so a check runs no go. Until landable-16 each check
 // ran its own go build -overlay, which a runner refuses (landable-15: seventeen of them, all in this table).
 type checkerMutant struct {
@@ -18,9 +18,9 @@ type checkerMutant struct {
 }
 
 const (
-	checkerFacts   = "bridge/tsgo/checker/program.go"
-	checkerProgram = "bridge/tsgo/checker/program.go"
-	checkerArchive = "bridge/tsgo/archive/main.go"
+	checkerFacts   = "bridge/typescript_go/checker/program.go"
+	checkerProgram = "bridge/typescript_go/checker/program.go"
+	checkerArchive = "bridge/typescript_go/archive/main.go"
 )
 
 // A malformed frame replaces the answer the archive hands back with value, so the native decoder must refuse it.
@@ -115,7 +115,7 @@ func checkerMutantArchive(test *testing.T, name string) string {
 			test,
 			"",
 			name+"-checker.a",
-			"./bridge/tsgo/archive",
+			"./bridge/typescript_go/archive",
 			[]string{"-buildmode=c-archive"},
 			[]buildcache.Mutation{mutant.Mutation},
 			environment...,
@@ -135,7 +135,7 @@ func plantedCheckerArchive(test *testing.T, output string, mutation buildcache.M
 		test,
 		"",
 		output,
-		"./bridge/tsgo/archive",
+		"./bridge/typescript_go/archive",
 		[]string{"-buildmode=c-archive"},
 		[]buildcache.Mutation{mutation},
 	)

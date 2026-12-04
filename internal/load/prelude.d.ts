@@ -5,7 +5,7 @@
 declare module 'adamic' {
     export function parallelMap<T, R>(items: readonly T[], work: (item: T, index: number) => R): R[];
     // External checker library. Native build requires --tsgo <archive>; JavaScript is refused.
-    // Paths and positions follow bridge/tsgo/tsgo.h. Release each handle exactly once.
+    // Paths and positions follow bridge/typescript_go/tsgo.h. Release each handle exactly once.
     export function tsgoProgram(tsconfig: string, files: readonly string[]): number;
     export function tsgoQuery(
         program: number,
@@ -20,7 +20,7 @@ declare module 'adamic' {
         byteEnd: number,
         nodeKind: string,
     ): string;
-    // Length-framed checker facts. Questions and schema: bridge/tsgo/facts.md.
+    // Length-framed checker facts. Questions and schema: bridge/typescript_go/facts.md.
     export function tsgoInspect(
         program: number,
         file: string,

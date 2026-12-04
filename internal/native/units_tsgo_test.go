@@ -19,12 +19,12 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-// tsgoArchive is the checker archive (./bridge/tsgo/archive as a c-archive), a product built ahead by
+// tsgoArchive is the checker archive (./bridge/typescript_go/archive as a c-archive), a product built ahead by
 // TestProduct_TsGoArchive. The units used to read it from ADAMIC_CLANG_TSGO_ARCHIVE, which only Workshop's env.sh
 // set, so on a runner both skipped (landable-15: internal/native's skip census).
 func tsgoArchive(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoBuild(test, "tsgo.a", "./bridge/tsgo/archive", []string{"-buildmode=c-archive"})
+	return buildcache.GoBuild(test, "tsgo.a", "./bridge/typescript_go/archive", []string{"-buildmode=c-archive"})
 }
 
 // TestProduct_TsGoArchive builds the checker archive the split units link, so the tree build builds it ahead.
@@ -106,7 +106,7 @@ func splitTsGoBaseline(test *testing.T, source, archive string) string {
 	}
 	directory := buildcache.Product(test, buildcache.Inputs{
 		Name:  "split-tsgo-baseline",
-		Files: []string{"internal/native", "internal/native_runtime", "bridge/tsgo"},
+		Files: []string{"internal/native", "internal/native_runtime", "bridge/typescript_go"},
 		Flags: []string{
 			fmt.Sprintf("source=%x", sha256.Sum256([]byte(source))),
 			fmt.Sprintf("archive=%x", sha256.Sum256(archiveBytes)),
@@ -154,7 +154,7 @@ func splitTsGoSplit(test *testing.T, source, archive string) string {
 	}
 	directory := buildcache.Product(test, buildcache.Inputs{
 		Name:  "split-tsgo-split",
-		Files: []string{"internal/native", "internal/native_runtime", "bridge/tsgo"},
+		Files: []string{"internal/native", "internal/native_runtime", "bridge/typescript_go"},
 		Flags: []string{
 			fmt.Sprintf("source=%x", sha256.Sum256([]byte(source))),
 			fmt.Sprintf("archive=%x", sha256.Sum256(archiveBytes)),

@@ -98,10 +98,10 @@ func (run *bridgeRun) product(name string) string {
 	return bridgeProduct(run.test, run.repository, name)
 }
 func (run *bridgeRun) sample() string {
-	return filepath.Join(run.repository, "bridge/tsgo/testdata/sample.ts")
+	return filepath.Join(run.repository, "bridge/typescript_go/testdata/sample.ts")
 }
 func (run *bridgeRun) configuration() string {
-	return filepath.Join(run.repository, "bridge/tsgo/testdata/tsconfig.json")
+	return filepath.Join(run.repository, "bridge/typescript_go/testdata/tsconfig.json")
 }
 func (run *bridgeRun) command(binary string, arguments ...string) *exec.Cmd {
 	command := exec.CommandContext(run.timeoutContext, binary, arguments...)
@@ -135,7 +135,7 @@ func bridgeRoots(repository string) []string {
 		}
 		return roots
 	}
-	return []string{filepath.Join(repository, "bridge/tsgo/testdata/sample.ts")}
+	return []string{filepath.Join(repository, "bridge/typescript_go/testdata/sample.ts")}
 }
 func bridgePositions(text []byte) []int {
 	count := min(400, len(text))
@@ -226,7 +226,7 @@ func bridgeOutputFree(run *bridgeRun, _ string, _ int) {
 	bridgeExpectedFailure(run, "output-free", "leak-driver", "check", "LeakSanitizer: detected memory leaks")
 }
 func bridgeUnlinked(run *bridgeRun, mode string, _ int) {
-	arguments := []string{mode, filepath.Join(run.repository, "bridge/tsgo/testdata/queries.a")}
+	arguments := []string{mode, filepath.Join(run.repository, "bridge/typescript_go/testdata/queries.a")}
 	if mode == "build" {
 		arguments = append(arguments, "-o", filepath.Join(run.scratch, "unlinked"))
 	}
@@ -274,7 +274,7 @@ func bridgeLinkage(run *bridgeRun, _ string, _ int) {
 		"-test.v",
 		"-test.timeout=5m",
 	)
-	command.Dir = filepath.Join(run.repository, "bridge/tsgo")
+	command.Dir = filepath.Join(run.repository, "bridge/typescript_go")
 	output, runError := run.run("linkage-mutant", command)
 	if runError == nil || !bytes.Contains(output, []byte("lowering accepted an unlinked checker call")) {
 		run.test.Fatalf("linkage mutant escaped refusal test: %v\n%s", runError, output)

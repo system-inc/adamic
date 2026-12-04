@@ -73,7 +73,7 @@
             "internal/ir",
             "internal/flow",
             "cmd/adamic",
-            "bridge/tsgo/archive"
+            "bridge/typescript_go/archive"
         ],
         "internal/bounded_run": [
             "internal/load",
@@ -352,7 +352,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "bridge/tsgo": [
+        "bridge/typescript_go": [
             "internal/load",
             "internal/lower",
             "internal/native",

@@ -61,14 +61,14 @@ func volumeProfileStage0(harness *harness) string {
 }
 
 // typeAwareCompilerFiles are the sources a volume product's compilers are built from: stage 0 (./cmd/adamic) and the
-// checker archive (./bridge/tsgo/archive), each module file that pins what they import from outside the tree, and the
-// rule packages cohere's oracle reads.
+// checker archive (./bridge/typescript_go/archive), each module file that pins what they import from outside the tree,
+// and the rule packages cohere's oracle reads.
 var typeAwareCompilerFiles = []string{
 	"go.mod",
 	"go.work",
 	"cmd/adamic",
 	"internal",
-	"bridge/tsgo",
+	"bridge/typescript_go",
 	"cohere/go.mod",
 	"cohere/go.sum",
 	"cohere/internal",
@@ -179,7 +179,7 @@ func volumeProfileNativeInputs(
 			"--tsgo",
 			"go build " + reproducible + " ./cmd/adamic",
 			"archive=" + archiveName,
-			"go build " + reproducible + " -buildmode=c-archive ./bridge/tsgo/archive",
+			"go build " + reproducible + " -buildmode=c-archive ./bridge/typescript_go/archive",
 			archiveFlags,
 			fmt.Sprintf("sanitize=%t", sanitize),
 			"ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT"),

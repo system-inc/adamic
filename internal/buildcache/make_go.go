@@ -32,7 +32,8 @@ func ReproducibleGoFlags() []string {
 // without -trimpath and an empty build ID a cgo product differs between two checkout paths in Go's build ID alone
 // (measured Oct 9). Without -buildvcs=false every binary built in the repository stamps the commit (vcs.revision, 40
 // hex), which the key leaves out on purpose, so two commits with the same inputs shared a key and differed in those
-// bytes: floor1's audit rebuild of bridge/tsgo/oracle called it poisoning (Oct 9 04:52Z, same size, other bytes).
+// bytes: floor1's audit rebuild of bridge/typescript_go/oracle called it poisoning (Oct 9 04:52Z, same size, other
+// bytes).
 func reproducible(arguments []string) []string {
 	kept := ReproducibleGoFlags()
 	for _, argument := range arguments {

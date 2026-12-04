@@ -295,7 +295,7 @@ func numbersClangToolchain(test *testing.T) string {
 }
 
 // numbersNativeInputs keys the native binary native.Build makes from c: the compiler, whose native.Build links more
-// than internal/native (internal/ir, internal/flow, internal/toolchain, bridge/tsgo), and c by content.
+// than internal/native (internal/ir, internal/flow, internal/toolchain, bridge/typescript_go), and c by content.
 func numbersNativeInputs(name, cFile string, options native_runtime.Options, clang string) numbersInputs {
 	return numbersInputs{
 		Name:      name,

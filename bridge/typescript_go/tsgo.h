@@ -43,7 +43,7 @@ int tsgo_query(tsgo_handle handle, tsgo_view file, uint64_t position, tsgo_resul
  * same ownership as every other output. Flags are pinned to this checker.
  * No rule predicate is applied by the bridge. */
 int tsgo_type_parts(tsgo_handle handle, tsgo_view file, uint64_t start, uint64_t end, tsgo_view kind, tsgo_buffer *parts, tsgo_buffer *error);
-/* Native type-aware rule facts, schema version 1, documented in bridge/tsgo/facts.md.
+/* Native type-aware rule facts, schema version 1, documented in bridge/typescript_go/facts.md.
  * Exact node selection and buffer ownership are identical to tsgo_type_parts.
  * question is borrowed UTF-8 with an explicit byte length. Supported questions:
  * raw-type, type (constrained), base-type (constrained and literal-widened),

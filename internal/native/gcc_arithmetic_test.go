@@ -36,7 +36,7 @@ func gccArithmeticProduct(test *testing.T) string {
 		Name: "gcc-arithmetic",
 		Files: []string{
 			"go.mod",
-			"bridge/tsgo/tsgo.h",
+			"bridge/typescript_go/tsgo.h",
 			"internal/native/gcc_arithmetic_test.go",
 			"internal/native/contract_test.go",
 			"internal/native/native.go",

@@ -65,8 +65,8 @@ type symbol names, binder scope locals, call return types, property types,
 contextual types, symbol declaration origins, type declaration origins, property
 value-declaration metadata, call signature counts, callback parameter types,
 apparent types, base types and the noImplicitThis option. Shapes omit display
-names until a message needs them. See [facts.md](../../../bridge/tsgo/facts.md)
-and [tsgo.h](../../../bridge/tsgo/tsgo.h) for framing and ownership.
+names until a message needs them. See [facts.md](../../../bridge/typescript_go/facts.md)
+and [tsgo.h](../../../bridge/typescript_go/tsgo.h) for framing and ownership.
 
 Adamic performs generic assignment recursion, destructuring, scope comparisons,
 completion analysis, nullish tests, enum overlap, unsafe assertions, exhaustive
