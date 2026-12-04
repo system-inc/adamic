@@ -242,10 +242,10 @@ func (runner *programRunner) judgeProgram(record *entry, index int, still []stri
 	return stale, nil
 }
 
-// ruled says a run that disagrees with Node passes as a ruled exception: a negative witness, a run-time stop or a
-// backend divergence.
+// ruled says a run that disagrees with Node passes as a ruled exception: a negative witness, a run-time stop, a
+// backend divergence, or, in the delta, a held stop.
 func (record entry) ruled() bool {
-	return record.NegativeWitness || record.RuledRuntimeStop || record.RuledBackendDivergence
+	return record.NegativeWitness || record.RuledRuntimeStop || record.RuledBackendDivergence || record.HeldStop
 }
 
 // disagrees says a judged run neither agrees with Node nor passes as a ruled exception. Whether it is charged or void

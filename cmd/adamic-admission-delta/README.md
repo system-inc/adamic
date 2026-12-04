@@ -414,7 +414,8 @@ listed run-time stop or a ruled backend divergence, each exactly as ruled, or it
 disagrees. Two more judgments then count apart what would otherwise disagree:
 
 - `checked-stop`: a both-stop, where the JavaScript backend and native have the
-  same exit, stdout and stderr, the exit is 70, and Node exits 0, at a path
+  same exit, stdout and stderr, the exit is 70, that stdout is the start of
+  Node's, and Node exits 0, at a path
   `cloud/admission-corpus/held-stops.json` lists, with the backends' stderr the
   row's byte for byte. Each row is a ruling and the pin of the stop's words:
   `{"path", "stderr", "hatch", "test"}`. `stderr` writes the checkout the run
@@ -429,7 +430,13 @@ disagrees. Two more judgments then count apart what would otherwise disagree:
   hatch or its test is refused, and `TestHeldStopListHoldsItsRows` holds every
   row's hatch line, ruling and test to the tree. A both-stop with no row, or with
   a stderr that differs from its row's, disagrees. `--held-stops` names another
-  list; a missing file is an empty one.
+  list; a missing file is an empty one. The delta reads the same list by the
+  same function (`heldStopList.holds`), so the daily and the gate judge a stop
+  by one rule (#ga8cxre): a newly accepted program that disagrees, and that no
+  other ruling passes, passes the delta as a held stop exactly when it would be
+  a checked stop here. It's counted in `held_stops` and `held_stop_paths`, set
+  as `held_stop` on its entry, said on stderr as `held stops passed: N`, and its
+  `admitted` line reads `a held stop`.
 - `pending`: a program beside a pending sidecar, its name without its extension
   plus `.pending`, whose message is `awaits #<task>: <reason>`. The sidecar
   excuses the program only while that task is open, and the run is sealed and
