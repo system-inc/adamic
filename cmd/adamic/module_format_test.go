@@ -55,7 +55,7 @@ func TestModuleFormatParsing(test *testing.T) {
 // A plain commonjs is refused by name, in c, js and build alike: it would read as a CommonJS module a file each, and
 // the declaration Adamic builds is one bundled image (Adamic's ruling on #0ta3dk9), so the message says what it isn't
 // and to write commonjs-bundle. Mutant: "commonjs" taken out of moduleFormatRefusals, and each row prints the usage.
-func TestModuleFormatCommonJsisRefusedByName(test *testing.T) {
+func TestModuleFormatCommonJsIsRefusedByName(test *testing.T) {
 	test.Parallel()
 	want := moduleFormatRefusals["commonjs"] + "\n"
 	if !strings.Contains(want, "one bundled image") || !strings.Contains(want, "--module-format commonjs-bundle") {

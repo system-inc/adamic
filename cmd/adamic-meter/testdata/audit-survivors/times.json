@@ -80,7 +80,7 @@
     "wall_seconds": 2.073
   },
   {
-    "label": "TestJsonisMachineReadable",
+    "label": "TestJsonIsMachineReadable",
     "command": [
       "go",
       "test",
@@ -90,7 +90,7 @@
       "90s",
       "-v",
       "-run",
-      "^(TestJsonisMachineReadable)$"
+      "^(TestJsonIsMachineReadable)$"
     ],
     "exit": 0,
     "wall_seconds": 2.077

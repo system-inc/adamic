@@ -22,7 +22,7 @@
     "github.com/system-inc/adamic/cmd/adamic-meter::TestAdaptUndefinedReturnsPreservesNodeAndDisk/.a.ts": 0.97,
     "github.com/system-inc/adamic/cmd/adamic-meter::TestAdaptUndefinedReturnsPreservesNodeAndDisk/.ts": 0.85,
     "github.com/system-inc/adamic/cmd/adamic-meter::TestFixtureCorpusCountsEveryDiagnosticKind": 0.76,
-    "github.com/system-inc/adamic/cmd/adamic-meter::TestJsonisMachineReadable": 0.38,
+    "github.com/system-inc/adamic/cmd/adamic-meter::TestJsonIsMachineReadable": 0.38,
     "github.com/system-inc/adamic/cmd/adamic-meter::TestNormalizeDropsIncidentalDetails": 0,
     "github.com/system-inc/adamic/cmd/adamic-meter::TestOptionalAdaptationContextualDeclarations": 0,
     "github.com/system-inc/adamic/cmd/adamic-meter::TestOptionalAdaptationContextualDeclarations/interface_A_{kind:_'a';p?:_string};_interface_B_{kind:'b';p?:_string};_function_f(p:_string_|_undefined):_A_|_B_{return_{kind:'a',p};}": 0.89,
