@@ -19,6 +19,8 @@
     "files": [
         "../../../../internal/load/prelude_node.d.ts",
         "../../../../internal/load/prelude.d.ts",
+        "../../../../internal/load/projects/regexp_library.d.ts",
+        "../../../../internal/load/projects/node/host_axioms.d.ts",
         "../../../../bench/copy.ts",
         "../../../../bench/graph.ts",
         "../../../../bench/holdout/knucleotide.a",
@@ -174,7 +176,6 @@
         "../../../../internal/oracle/testdata/node_error_stack_trace_limit_refused/alias.a",
         "../../../../internal/oracle/testdata/node_error_stack_trace_limit_refused/compound.a",
         "../../../../internal/oracle/testdata/node_error_stack_trace_limit_refused/constructor_value.a",
-        "../../../../internal/oracle/testdata/node_error_stack_trace_limit_refused/delete.a",
         "../../../../internal/oracle/testdata/node_error_stack_trace_limit_refused/element.a",
         "../../../../internal/oracle/testdata/node_error_stack_trace_limit_refused/increment.a",
         "../../../../internal/oracle/testdata/node_error_stack_trace_limit_refused/optional.a",
