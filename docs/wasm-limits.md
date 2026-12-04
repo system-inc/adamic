@@ -73,7 +73,7 @@ Windows'. The `code` string is the portable answer and agrees on every host. A p
 Linux's number, and one that branches on it should branch on `code`.
 
 Held by: `TestWasiErrnoIsNodesOnLinux`, which holds every mapped number to Node's own `os.constants.errno` and
-`util.getSystemErrorName` on Linux and fails anywhere else, and `TestWASIEmptySymlinkAgreesWithNode`, which prints the
+`util.getSystemErrorName` on Linux and fails anywhere else, and `TestWasiEmptySymlinkAgreesWithNode`, which prints the
 runtime's mapped number rather than one of its own.
 
 ## The engine's own stack

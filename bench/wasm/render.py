@@ -119,7 +119,7 @@ for path in sorted(RESULTS.glob('oracle-*.json')):
     if 'PASS' in data:
         name = path.stem[len('oracle-'):]
         lines.append(f"| {name} | {data['PASS']} | {data['FAIL']} | {data['SKIP']} | {data['exit']} |")
-lines += ['', 'The existing `TestWASIOracleCatchesMutants` and `TestWASIRunnerCatchesMutants` passed: '
+lines += ['', 'The existing `TestWasiOracleCatchesMutants` and `TestWASIRunnerCatchesMutants` passed: '
     'a changed output byte and exit 23 each triggered their intended disagreement. The benchmark '
     'also changed `Kenneth Lane Thompson` to `Kenneth Lane Thompson!` in emitted JS, appended '
     '`process.exitCode = 23`, and appended a stderr write, independently. Each compiled/executed '

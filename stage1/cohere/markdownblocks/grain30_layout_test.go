@@ -453,7 +453,7 @@ func TestMarkdownHtmlBlockLayout_010(test *testing.T) {
 func TestMarkdownHtmlBlockLayoutUnion(test *testing.T) {
 	test.Parallel()
 	all, _ := blockCorpus(test, markdownLayoutProductRoot(test), "whitespace")
-	grainUnion(test, all, 11, "TestMarkdownHTMLBlockLayout", "runGrainLayout")
+	grainUnion(test, all, 11, "TestMarkdownHtmlBlockLayout", "runGrainLayout")
 }
 
 func TestMarkdownRootLayout_000(test *testing.T) { test.Parallel(); runGrainLayout(test, "root", 0) }

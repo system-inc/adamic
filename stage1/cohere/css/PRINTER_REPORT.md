@@ -109,7 +109,7 @@ Every test writes to a log file directly, never a pipe. Commands run:
 
 ```sh
 ADAMIC_CSS_LIBRARY=/tmp/adamic-css-library ADAMIC_CSS_PRINTER_LIBRARY=/tmp/adamic-css-printer-library go test -v -count=1 -timeout=30m ./stage1/cohere/css
-ADAMIC_CSS_FIXTURES=/tmp/adamic-css-prettier ADAMIC_CSS_PRINTER_LIBRARY=/tmp/adamic-css-printer-library go test -v -count=1 -timeout=30m ./stage1/cohere/css -run '^TestCSSPrinterAgreesWithGo$'
+ADAMIC_CSS_FIXTURES=/tmp/adamic-css-prettier ADAMIC_CSS_PRINTER_LIBRARY=/tmp/adamic-css-printer-library go test -v -count=1 -timeout=30m ./stage1/cohere/css -run '^TestCssPrinterAgreesWithGo$'
 go test -count=1 -timeout=30m ./internal/oracle -run '^TestNativeAgreesWithNode$/internal/oracle/testdata/regexp'
 go test -count=1 ./internal/regexp
 ADAMIC_CSSSTRINGS_LIBRARY=/tmp/adamic-css-printer-library ADAMIC_CSSNUMBERS_LIBRARY=/tmp/adamic-css-printer-library go test -count=1 -timeout=30m ./stage1/cohere/cssstrings ./stage1/cohere/cssnumbers

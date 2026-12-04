@@ -35,13 +35,13 @@ func enumerateNumbers(test *testing.T) numbersCorpus {
 	return numbersCorpus{texts: corpus.Texts, paths: corpus.Paths, raw: corpus.Raw}
 }
 
-// TestCSSNumbers builds each input once before the parallel units. ADAMIC_TEST_SHARD=i/n
+// TestCssNumbers builds each input once before the parallel units. ADAMIC_TEST_SHARD=i/n
 // (zero-based i) selects units whose stable ordinal modulo n equals i; unset runs all.
 // Stable shard-NNN names use the same zero-based ordinals for direct -run selection.
 // No corpus is sampled: batch ranges, raw files, mutants and throughput sides form the census.
-// TestCSSNumbers_NNN are top-level parallel units. ADAMIC_TEST_SHARD=i/n
+// TestCssNumbers_NNN are top-level parallel units. ADAMIC_TEST_SHARD=i/n
 // selects stable ordinals modulo n locally; unset runs every unit. The gate uses
-// -run '^TestCSSNumbers_NNN$'. Every original side and sanitizer/leak check stays.
+// -run '^TestCssNumbers_NNN$'. Every original side and sanitizer/leak check stays.
 // Contiguous ranges are fixed by the pinned cohere commit (corpusfiles.CohereCommit)
 // and the generated grammar in enumerateNumbers.
 
@@ -250,7 +250,7 @@ func runCssNumbersShard(test *testing.T, ordinal int) {
 	numbersPrepareUnitProducts(test, unit)
 	timer := time.AfterFunc(
 		90*time.Second,
-		func() { panic(fmt.Sprintf("cooked TestCSSNumbers_%03d: case deadline exceeded 90s", ordinal)) },
+		func() { panic(fmt.Sprintf("cooked TestCssNumbers_%03d: case deadline exceeded 90s", ordinal)) },
 	)
 	defer timer.Stop()
 	started := time.Now()

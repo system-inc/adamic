@@ -26,7 +26,7 @@ The physical totals below are this checkout's measured totals. Markdown's existi
 | Markdown `TestMarkdownQuoteLayout`          |             9 |                               3 |
 | Markdown `TestMarkdownTableLayout`          |             9 |                               3 |
 | Markdown `TestMarkdownCodeBlockLayout`      |             9 |                               3 |
-| Markdown `TestMarkdownHTMLBlockLayout`      |             9 |                               3 |
+| Markdown `TestMarkdownHtmlBlockLayout`      |             9 |                               3 |
 | Markdown `TestMarkdownWhitespaceLayout`     |             9 |                               3 |
 | Markdown `TestMarkdownLeafComposition`      |             9 |                               3 |
 | Markdown `TestMarkdownRootLayout`           |             9 |                               3 |

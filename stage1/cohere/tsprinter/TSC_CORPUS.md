@@ -7,7 +7,7 @@ The integration exclusion was absent at branch creation. No `internal/` implemen
 
 ## Every original disagreement
 
-[TestTSCCorpusAgreement](tsc_corpus_test.go) runs the existing Go selectors against only the
+[TestTscCorpusAgreement](tsc_corpus_test.go) runs the existing Go selectors against only the
 300 tracked files under `stage3/drivers/tsc/corpus`, then compares every selected fragment on
 Node, sanitized native and the JavaScript backend. It reports all differences, rather than stopping
 at the first. The baseline Node audit found **seven differences: two NotYet answers, five differing
@@ -119,7 +119,7 @@ clang 0.196s; build 42.233s; cache 42.336s; complete 42.364s. `nproc`: **5**, CP
 
 Commands and retained log paths:
 
-- Focused audit: `go test -v -count=1 -run '^TestTSCCorpusAgreement$' ./stage1/cohere/tsprinter`;
+- Focused audit: `go test -v -count=1 -run '^TestTscCorpusAgreement$' ./stage1/cohere/tsprinter`;
   `/tmp/tsprinter-tsc-before.log` records all seven initial failures;
   `/tmp/tsprinter-tsc-focus.log` records the repaired pass, 63.962s.
 - Parser regressions: `go test -v -count=1 -run 'TestGeneratedExpressionsAgree|TestCompilerExpressionsAgree|TestYieldLookaheadAgrees' ./stage1/typescript/parser`;

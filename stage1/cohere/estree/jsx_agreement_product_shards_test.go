@@ -18,16 +18,16 @@ const testJsxAgreementShards = 32
 func jsxAgreementIds() []string { return miscIds("stage1/cohere/estree/jsx_test.go:jsx", jsxCases()) }
 
 // The original selector checks the live union; actual case work is in top-level shards.
-func TestJSXAgreement(test *testing.T) {
+func TestJsxAgreement(test *testing.T) {
 	test.Parallel()
-	estreeTopUnion(test, "TestJSXAgreement", testJsxAgreementShards, jsxAgreementIds())
+	estreeTopUnion(test, "TestJsxAgreement", testJsxAgreementShards, jsxAgreementIds())
 }
 
 func jsxAgreementShard(test *testing.T, shard int) {
 	test.Helper()
 	cases, ids := jsxCases(), jsxAgreementIds()
 	indexes := estreeScopedIndexes(test, testJsxAgreementShards, ids, shard)
-	if estreeScopedProof(test, "TestJSXAgreement", ids, indexes) || len(indexes) == 0 {
+	if estreeScopedProof(test, "TestJsxAgreement", ids, indexes) || len(indexes) == 0 {
 		return
 	}
 	// scalarEdgePrepare uses sync.Once and the declared shared Product recipes.
@@ -94,7 +94,7 @@ func TestJsxAgreementPlantedDisagreement(test *testing.T) {
 	expected := miscShard(ids[len(ids)-1], testJsxAgreementShards)
 	failures := 0
 	for shard := range testJsxAgreementShards {
-		name := fmt.Sprintf("TestJSXAgreement_%03d", shard)
+		name := fmt.Sprintf("TestJsxAgreement_%03d", shard)
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 		command := threePortCommand(timeoutContext, os.Args[0], "-test.run=^"+name+"$", "-test.timeout=90s", "-test.v")
 		for _, entry := range os.Environ() {
@@ -103,7 +103,7 @@ func TestJsxAgreementPlantedDisagreement(test *testing.T) {
 				command.Env = append(command.Env, entry)
 			}
 		}
-		command.Env = append(command.Env, "ADAMIC_ESTREE_TOP_PROOF=TestJSXAgreement")
+		command.Env = append(command.Env, "ADAMIC_ESTREE_TOP_PROOF=TestJsxAgreement")
 		// Read through childguard.Capture for threePortCommand's reason, stdout then stderr.
 		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 		output := append(stdout, stderr...)
@@ -126,5 +126,5 @@ func TestJsxAgreementPlantedDisagreement(test *testing.T) {
 	if failures != 1 {
 		test.Fatalf("planted disagreement caught by %d shards, want one", failures)
 	}
-	test.Logf("planted case %s caught only by TestJSXAgreement_%03d", ids[len(ids)-1], expected)
+	test.Logf("planted case %s caught only by TestJsxAgreement_%03d", ids[len(ids)-1], expected)
 }

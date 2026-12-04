@@ -39,7 +39,7 @@ func expressionGateShard(test *testing.T, number int) {
 	if number < len(plan.Shards) {
 		shard = units.Unit(test, number)
 		// npm and embedded Prettier never read Adamic's output: a shard's answers are theirs over its cases, so they
-		// are products built ahead (TestProduct_TSPrinterExpressionsNPM_ and _Embedded_), as statements' are, and the
+		// are products built ahead (TestProduct_TsPrinterExpressionsNpm_ and _Embedded_), as statements' are, and the
 		// shard compares their bytes as it compared the live runs. The two live passes were at least 55% of this
 		// family's ~1,292 CPU seconds a run (test audit).
 		libraryHash := oracles.StatementDirectoryHash(test, library)

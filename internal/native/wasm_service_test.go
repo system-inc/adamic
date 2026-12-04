@@ -529,7 +529,7 @@ func TestWasiServiceNativeAgrees_7(test *testing.T) {
 	nativePart(test, 7)
 }
 
-// serviceAgreementParts are the parts this file's TestWASIServiceNativeAgrees_<n> tests run, each test's n, which must
+// serviceAgreementParts are the parts this file's TestWasiServiceNativeAgrees_<n> tests run, each test's n, which must
 // be the part its nativePart call names.
 func serviceAgreementParts(test *testing.T) []int {
 	test.Helper()
@@ -544,7 +544,7 @@ func serviceAgreementParts(test *testing.T) []int {
 		if !ok {
 			continue
 		}
-		suffix, found := strings.CutPrefix(function.Name.Name, "TestWASIServiceNativeAgrees_")
+		suffix, found := strings.CutPrefix(function.Name.Name, "TestWasiServiceNativeAgrees_")
 		if !found {
 			continue
 		}
@@ -576,12 +576,12 @@ func TestWasiServicePartsTile(test *testing.T) {
 	test.Parallel()
 	parts := serviceAgreementParts(test)
 	if len(parts) != len(serviceParts) {
-		test.Fatalf("%d parts, and %d TestWASIServiceNativeAgrees_ tests run them", len(serviceParts), len(parts))
+		test.Fatalf("%d parts, and %d TestWasiServiceNativeAgrees_ tests run them", len(serviceParts), len(parts))
 	}
 	for index, part := range parts {
 		if part != index {
 			test.Fatalf(
-				"TestWASIServiceNativeAgrees_ tests run parts %v, want 0 to %d once each",
+				"TestWasiServiceNativeAgrees_ tests run parts %v, want 0 to %d once each",
 				parts,
 				len(serviceParts)-1,
 			)

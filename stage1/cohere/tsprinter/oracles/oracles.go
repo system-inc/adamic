@@ -1226,7 +1226,7 @@ func mutantOracleBinary(test *testing.T, change Mutation) string {
 	arguments, filters := mutantOracleRequest(test, change)
 	return goTestOracle(
 		test,
-		"TestProduct_TSPrinterMutantOracle_*",
+		"TestProduct_TsPrinterMutantOracle_*",
 		"oracle",
 		"./internal/format/javascript",
 		arguments,

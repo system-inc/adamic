@@ -113,7 +113,7 @@ export ADAMIC_CSS_FIXTURES=/tmp/adamic-css-prettier
 export ADAMIC_CSS_LIBRARY=/tmp/adamic-css-library
 export ADAMIC_CSS_PRINTER_LIBRARY=/tmp/adamic-css-printer-library
 
-go test -v -count=1 -timeout=30m ./stage1/cohere/css -run '^(TestCompositionMatchesGo|TestCSSPrinterAgreesWithGo)$'
+go test -v -count=1 -timeout=30m ./stage1/cohere/css -run '^(TestCompositionMatchesGo|TestCssPrinterAgreesWithGo)$'
 go test -v -count=1 -timeout=30m ./stage1/cohere/css -run '^(TestClosed.*RegexGap|TestTheCanonicalRangeChecksCanFail|TestEachGapStandsWhereGapsMdSaysItDoes)$'
 go test -v -count=1 -timeout=30m ./stage1/cohere/css -run '^(TestThePortParsesAsGoCohereDoes|TestCSSPrinterBoundaryProofs)$'
 go test -v -count=1 -timeout=30m ./stage1/cohere/css -run '^TestComposedMemoryChecksCanFail_'

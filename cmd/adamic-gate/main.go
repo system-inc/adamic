@@ -321,7 +321,7 @@ func children(packagePath, parent string) ([]string, error) {
 			return paths, globError
 		}
 	}
-	if strings.HasSuffix(packagePath, "/stage1/cohere/css") && parent == "TestCSSPrinterAgreesWithGo" {
+	if strings.HasSuffix(packagePath, "/stage1/cohere/css") && parent == "TestCssPrinterAgreesWithGo" {
 		return literalChildren("stage1/cohere/css/print_test.go", parent)
 	}
 	if strings.HasSuffix(packagePath, "/stage1/cohere/lint") {

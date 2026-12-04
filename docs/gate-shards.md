@@ -40,7 +40,7 @@ the following audited parents have independently selectable, enumerable children
 - `stage1/cohere/typeaware`: the 15 literal `changes` rows of `TestVolumeAgreementAndMutants`.
 - `internal/native`: `TestNormalizeMatchesNode` and `TestStringIndexMatchesNode`.
 - `stage1/cohere/lint`: `TestMutants` and `TestVolumeMutants`.
-- `stage1/cohere/css`: the two modes of `TestCSSPrinterAgreesWithGo`, including each mode's nested mutants.
+- `stage1/cohere/css`: the two modes of `TestCssPrinterAgreesWithGo`, including each mode's nested mutants.
 
 The first two fixture lists come from literal rows in the checked-in test AST, with every
 named input checked on disk. Globbing all oracle testdata would incorrectly include helpers

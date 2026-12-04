@@ -196,7 +196,7 @@ func tscAgreementRun(test *testing.T, number int) {
 	if products.sanitized == "" {
 		test.Fatal("shared printer preparation failed")
 	}
-	test.Logf("TestTSCCorpusAgreement (setup): %.3fs", time.Since(setupStart).Seconds())
+	test.Logf("TestTscCorpusAgreement (setup): %.3fs", time.Since(setupStart).Seconds())
 	// The case-work deadline starts after all shared products are ready. The
 	// invocation's go test -timeout 90s still bounds setup and cases together.
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 60*time.Second)
@@ -369,7 +369,7 @@ func TestTscCorpusAgreement_PlantedDisagreement(test *testing.T) {
 				test.Fatalf("wrong owner: %v", expressionDisagreementError)
 			}
 			test.Logf(
-				"planted disagreement caught by TestTSCCorpusAgreement_%03d: %v",
+				"planted disagreement caught by TestTscCorpusAgreement_%03d: %v",
 				index,
 				expressionDisagreementError,
 			)
