@@ -78,7 +78,8 @@ export class RuleContext {
     readonly allowCatch: boolean;
     readonly root: number;
     // hasTypeChecker stands for Go's Context.TypeChecker. Stage 1 builds no program and no checker until
-    // #45rq89s gives it one, so a rule Go runs only with a checker takes Go's own no-checker branch (GAPS.md 6).
+    // #45rq89s gives it one, so a rule Go runs only with a checker takes Go's own no-checker branch
+    // (`GAPS.md`, gap 6).
     readonly hasTypeChecker: boolean = false;
     // lineStarts is built on the first line() a rule asks for, since most files need none.
     lineStarts: number[] | undefined = undefined;

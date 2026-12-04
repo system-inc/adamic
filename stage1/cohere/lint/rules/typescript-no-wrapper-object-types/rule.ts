@@ -10,7 +10,7 @@ export class Rule {
     // A wrapper is fixed to its primitive, except in an implements clause, where only an object type fits.
     visit(node: ParseNode, index: number): void {
         // Go's rule returns no listeners without a type checker (no_wrapper_object_types.go), and stage 1 has
-        // none, so the rule reports nothing here (GAPS.md 6). Below is what Go does with a checker, except its
+        // none, so the rule reports nothing here (`GAPS.md`, gap 6). Below is what Go does with a checker, except its
         // shadow test: Go asks scope.IsGlobalName whether the name is the global wrapper, which needs the
         // checker and is not ported yet: it has to be ported before this branch is ever taken.
         if(!this.context.hasTypeChecker) {
