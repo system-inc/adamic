@@ -139,13 +139,13 @@ func TestViewDiagnosticAnyField(test *testing.T) {
 	receiver := ir.Read{Of: ir.Object}
 	read := ir.Property{
 		Object: receiver, Name: "value", Of: ir.Object,
-		ViewTypeID: 1, ViewReceiverTypeID: 2, ViewWhere: "any.ts:1:1",
+		ViewTypeId: 1, ViewReceiverTypeId: 2, ViewWhere: "any.ts:1:1",
 	}
 	program := &ir.Program{
 		Locals:            []ir.Local{{Type: ir.Object}},
 		ViewOrigins:       []ir.Expression{receiver},
 		ViewContracts:     []ir.ViewContract{{Kind: ir.ViewUnknown, Name: "any", Unsupported: "any"}},
-		ViewContractTypes: map[int]ir.ViewContractID{1: 1},
+		ViewContractTypes: map[int]ir.ViewContractId{1: 1},
 		CheckedFields:     map[string]bool{ir.CheckedFieldKey(2, "value"): true},
 		Main:              []ir.Statement{ir.Evaluate{Value: read}},
 	}
@@ -225,13 +225,13 @@ func TestViewDiagnosticClassInstanceReceiverKeepsRefusal(test *testing.T) {
 	receiver := ir.Read{Of: ir.Object}
 	read := ir.Property{
 		Object: receiver, Name: "value", Of: ir.Object,
-		ViewTypeID: 3, ViewReceiverTypeID: 2, ViewWhere: "receiver.ts:1:1",
+		ViewTypeId: 3, ViewReceiverTypeId: 2, ViewWhere: "receiver.ts:1:1",
 	}
 	program := &ir.Program{
 		Locals:            []ir.Local{{Type: ir.Object}},
 		ViewOrigins:       []ir.Expression{receiver},
 		ViewContracts:     []ir.ViewContract{{Kind: ir.ViewUnknown, Name: "Thing", Unsupported: "nominal class"}},
-		ViewContractTypes: map[int]ir.ViewContractID{2: 1},
+		ViewContractTypes: map[int]ir.ViewContractId{2: 1},
 		CheckedFields:     map[string]bool{ir.CheckedFieldKey(2, "value"): true},
 		Main:              []ir.Statement{ir.Evaluate{Value: read}},
 	}

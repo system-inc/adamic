@@ -14,12 +14,12 @@ func (javascriptEmitter *emitter) logicalAssignment(expression ir.LogicalAssignm
 		target, right = javascriptEmitter.variable(write.Local), javascriptEmitter.value(write.Value)
 	case ir.SetProperty:
 		if expression.Key == nil &&
-			javascriptEmitter.program.CheckedField(write.ViewReceiverTypeID, write.Name) &&
+			javascriptEmitter.program.CheckedField(write.ViewReceiverTypeId, write.Name) &&
 			!write.Define &&
 			!write.Uninitialized {
 			return javascriptEmitter.viewedLogicalAssignment(expression, write)
 		}
-		if javascriptEmitter.program.StaticsAdmittedReceiver(write.ViewReceiverTypeID) {
+		if javascriptEmitter.program.StaticsAdmittedReceiver(write.ViewReceiverTypeId) {
 			return javascriptEmitter.guardedLogicalAssignment(expression, write)
 		}
 		target, right = javascriptEmitter.value(write.Object), javascriptEmitter.value(write.Value)

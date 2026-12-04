@@ -165,13 +165,13 @@ relabel(labelled);`, ".ts")
 	})
 }
 
-// viewWriteProducers are the functions that make a SetProperty with a ViewReceiverTypeID, each through
+// viewWriteProducers are the functions that make a SetProperty with a ViewReceiverTypeId, each through
 // viewWriteReceiverTypeID, which the walk has to see or it proved nothing about them.
 var viewWriteProducers = []string{"increment", "fieldStore", "updateProperty", "logicalAssignment"}
 
-// Every SetProperty a view may check takes its ViewReceiverTypeID from viewWriteReceiverTypeID, so
+// Every SetProperty a view may check takes its ViewReceiverTypeId from viewWriteReceiverTypeID, so
 // checkSlotWrites sees every write to an optional field (Lower's ruling, Nov 2). The test reads
-// this package's source: an ir.SetProperty literal that sets ViewReceiverTypeID sets it to a call of the
+// this package's source: an ir.SetProperty literal that sets ViewReceiverTypeId sets it to a call of the
 // helper, so a sixth producer can't skip it. Mutant: updateProperty given l.viewReceiverTypeID directly,
 // and it's named here.
 func TestViewWriteReceiverHoldsEveryWrite(test *testing.T) {
@@ -206,7 +206,7 @@ func TestViewWriteReceiverHoldsEveryWrite(test *testing.T) {
 					if !isField {
 						continue
 					}
-					if key, isKey := field.Key.(*ast.Ident); !isKey || key.Name != "ViewReceiverTypeID" {
+					if key, isKey := field.Key.(*ast.Ident); !isKey || key.Name != "ViewReceiverTypeId" {
 						continue
 					}
 					producers[function.Name.Name] = true
@@ -226,13 +226,13 @@ func TestViewWriteReceiverHoldsEveryWrite(test *testing.T) {
 	sort.Strings(skipped)
 	if len(skipped) > 0 {
 		test.Errorf(
-			"a SetProperty takes its ViewReceiverTypeID from something other than viewWriteReceiverTypeID, so a write to an optional field through a checked view can lower unjudged; give it the helper's:\n%s",
+			"a SetProperty takes its ViewReceiverTypeId from something other than viewWriteReceiverTypeID, so a write to an optional field through a checked view can lower unjudged; give it the helper's:\n%s",
 			strings.Join(skipped, "\n"),
 		)
 	}
 	for _, name := range viewWriteProducers {
 		if !producers[name] {
-			test.Errorf("the walk never saw %s make a SetProperty with a ViewReceiverTypeID", name)
+			test.Errorf("the walk never saw %s make a SetProperty with a ViewReceiverTypeId", name)
 		}
 	}
 }

@@ -89,7 +89,7 @@ func TestHostRealpathMutantUnresolvedInput(test *testing.T) {
 	test.Parallel()
 	realpathMutant(test, "paths.a", func(program *ir.Program, _ string) string {
 		mutateStringExpressions(reflect.ValueOf(program).Elem(), func(value ir.Expression) ir.Expression {
-			if call, ok := value.(ir.NodeFSFile); ok && call.Operation == "host_realpath" {
+			if call, ok := value.(ir.NodeFsFile); ok && call.Operation == "host_realpath" {
 				return call.Arguments[0]
 			}
 			return value

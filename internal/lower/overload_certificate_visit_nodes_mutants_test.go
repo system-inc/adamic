@@ -150,7 +150,7 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"MembershipOnly",
 		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
-		"\tif !elementContractCheckable(lowering.result, id, map[ir.ViewContractID]bool{}) ||\n\t\t!overloadGuardedMembershipOnly(lowering.result, id, map[ir.ViewContractID]bool{}) {\n\t\treturn false, nil\n",
+		"\tif !elementContractCheckable(lowering.result, id, map[ir.ViewContractId]bool{}) ||\n\t\t!overloadGuardedMembershipOnly(lowering.result, id, map[ir.ViewContractId]bool{}) {\n\t\treturn false, nil\n",
 		"\tif id != 0 || true {\n\t\treturn false, nil\n",
 		"TestVisitNodesCertificateLowers",
 		nil,
@@ -213,8 +213,8 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"GetterNamed",
 		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
-		"\t\tif name := overloadGuardedContractReads(\n\t\t\tlowering.result,\n\t\t\tread.contract,\n\t\t\towned,\n\t\t\tmap[ir.ViewContractID]bool{},\n\t\t); name != \"\" {\n",
-		"\t\tif name := overloadGuardedContractReads(lowering.result, read.contract, owned, map[ir.ViewContractID]bool{}); false && name != \"\" {\n",
+		"\t\tif name := overloadGuardedContractReads(\n\t\t\tlowering.result,\n\t\t\tread.contract,\n\t\t\towned,\n\t\t\tmap[ir.ViewContractId]bool{},\n\t\t); name != \"\" {\n",
+		"\t\tif name := overloadGuardedContractReads(lowering.result, read.contract, owned, map[ir.ViewContractId]bool{}); false && name != \"\" {\n",
 		"TestVisitNodesReadsWholeContractGetterStops",
 		[]string{"an_object_literal_getter"},
 		true,
@@ -235,8 +235,8 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"FieldlessMatch",
 		"internal/lower/lowering_overload_certificate_visit_nodes_reads.go",
-		"\t\tif fieldless := overloadGuardedFieldless(lowering.result, id, map[ir.ViewContractID]bool{}); fieldless != \"\" {\n",
-		"\t\tif fieldless := overloadGuardedFieldless(lowering.result, id, map[ir.ViewContractID]bool{}); false && fieldless != \"\" {\n",
+		"\t\tif fieldless := overloadGuardedFieldless(lowering.result, id, map[ir.ViewContractId]bool{}); fieldless != \"\" {\n",
+		"\t\tif fieldless := overloadGuardedFieldless(lowering.result, id, map[ir.ViewContractId]bool{}); false && fieldless != \"\" {\n",
 		"TestVisitNodesReadsFieldlessMemberStops",
 		nil,
 		true,

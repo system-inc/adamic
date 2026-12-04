@@ -73,7 +73,7 @@ func TestJsonStringifyShorthandWrongBindingMutant(test *testing.T) {
 		if !isCoalesce {
 			test.Fatalf("report returns %T, not a coalesce", returned.Value)
 		}
-		stringified, isStringify := coalesced.Value.(ir.JSONStringify)
+		stringified, isStringify := coalesced.Value.(ir.JsonStringify)
 		if !isStringify {
 			test.Fatalf("report coalesces %T, not JSON.stringify", coalesced.Value)
 		}

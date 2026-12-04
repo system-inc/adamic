@@ -28,9 +28,9 @@ import (
 // Mutates: visits is the caller's count of the contracts entered, which each one the walk enters adds to.
 func referenceViewContractNames(
 	contracts []ir.ViewContract,
-	id ir.ViewContractID,
+	id ir.ViewContractId,
 	names map[string]bool,
-	seen map[ir.ViewContractID]bool,
+	seen map[ir.ViewContractId]bool,
 	visits *int64,
 ) {
 	if id == 0 || int(id) > len(contracts) || seen[id] {
@@ -63,7 +63,7 @@ func referenceViewLie(lowering *lowering, view viewSource, visits *int64) viewLi
 	if view.source != nil {
 		source = lowering.checker.GetNonNullableType(lowering.concrete(view.source))
 	}
-	contracts := map[string]ir.ViewContractID{}
+	contracts := map[string]ir.ViewContractId{}
 	if id := lowering.result.ViewContractTypes[int(view.target.Id())]; id != 0 {
 		for _, field := range lowering.result.ViewContracts[id-1].Fields {
 			contracts[field.Name] = field.Contract
@@ -89,7 +89,7 @@ func referenceViewLie(lowering *lowering, view viewSource, visits *int64) viewLi
 				lowering.result.ViewContracts,
 				contracts[property.Name],
 				lie.liedInside,
-				map[ir.ViewContractID]bool{},
+				map[ir.ViewContractId]bool{},
 				visits,
 			)
 		} else {
@@ -97,7 +97,7 @@ func referenceViewLie(lowering *lowering, view viewSource, visits *int64) viewLi
 				lowering.result.ViewContracts,
 				contracts[property.Name],
 				lie.honest,
-				map[ir.ViewContractID]bool{},
+				map[ir.ViewContractId]bool{},
 				visits,
 			)
 		}
@@ -137,7 +137,7 @@ func viewLieDifference(got, want viewLie) string {
 
 // memoizedViewContractNames is contractNames' names for id, read from its components as viewLie takes them, without
 // counting a step.
-func memoizedViewContractNames(contractNames *viewContractNames, id ir.ViewContractID) map[string]bool {
+func memoizedViewContractNames(contractNames *viewContractNames, id ir.ViewContractId) map[string]bool {
 	names := map[string]bool{}
 	if id == 0 || int(id) > len(contractNames.component) {
 		return names
@@ -151,9 +151,9 @@ func memoizedViewContractNames(contractNames *viewContractNames, id ir.ViewContr
 // viewContractNamesDifference holds contractNames to the walk for every id of contracts, and 0 and two past the
 // last besides, which name none. It says the first id whose names differ, or "".
 func viewContractNamesDifference(contracts []ir.ViewContract, contractNames *viewContractNames) string {
-	for id := ir.ViewContractID(0); int(id) <= len(contracts)+2; id++ {
+	for id := ir.ViewContractId(0); int(id) <= len(contracts)+2; id++ {
 		want := map[string]bool{}
-		referenceViewContractNames(contracts, id, want, map[ir.ViewContractID]bool{}, nil)
+		referenceViewContractNames(contracts, id, want, map[ir.ViewContractId]bool{}, nil)
 		if difference := viewNamesDifference(
 			fmt.Sprintf("contract %d of %d", id, len(contracts)),
 			memoizedViewContractNames(contractNames, id),
@@ -257,11 +257,11 @@ func (comparison *viewContractNamesComparison) lowerSource(test *testing.T, sour
 }
 
 // viewContractNamesHolder is the contract of contracts holding a field named field, or 0.
-func viewContractNamesHolder(contracts []ir.ViewContract, field string) ir.ViewContractID {
+func viewContractNamesHolder(contracts []ir.ViewContract, field string) ir.ViewContractId {
 	for index, contract := range contracts {
 		for _, held := range contract.Fields {
 			if held.Name == field {
-				return ir.ViewContractID(index + 1)
+				return ir.ViewContractId(index + 1)
 			}
 		}
 	}
@@ -275,7 +275,7 @@ func viewContractNamesHolder(contracts []ir.ViewContract, field string) ir.ViewC
 // when it was first finished, and the cycle row goes red: B, finished inside A's search, misses aName and toB.
 func TestViewContractNamesAgreeWithTheWalk(test *testing.T) {
 	test.Parallel()
-	field := func(name string, contract ir.ViewContractID) ir.ViewFieldContract {
+	field := func(name string, contract ir.ViewContractId) ir.ViewFieldContract {
 		return ir.ViewFieldContract{Name: name, Contract: contract}
 	}
 	for _, row := range []struct {
@@ -296,7 +296,7 @@ func TestViewContractNamesAgreeWithTheWalk(test *testing.T) {
 			{Name: "Bottom", Fields: []ir.ViewFieldContract{field("depth", 0)}},
 		}},
 		{"members", []ir.ViewContract{
-			{Name: "X | Y", Members: []ir.ViewContractID{2, 3}},
+			{Name: "X | Y", Members: []ir.ViewContractId{2, 3}},
 			{Name: "X", Fields: []ir.ViewFieldContract{field("x", 0)}},
 			{Name: "Y", Fields: []ir.ViewFieldContract{field("y", 0), field("back", 1)}},
 		}},
@@ -308,7 +308,7 @@ func TestViewContractNamesAgreeWithTheWalk(test *testing.T) {
 		}},
 		{"none", []ir.ViewContract{
 			{Name: "A", Fields: []ir.ViewFieldContract{field("a", 0), field("far", 9)}},
-			{Name: "B", Fields: []ir.ViewFieldContract{field("b", 3)}, Members: []ir.ViewContractID{0, 7}},
+			{Name: "B", Fields: []ir.ViewFieldContract{field("b", 3)}, Members: []ir.ViewContractId{0, 7}},
 			{Name: "C"},
 		}},
 		{"empty", nil},
@@ -373,8 +373,8 @@ func TestViewContractNamesKeepEveryLieOfWrittenPrograms(test *testing.T) {
 			"toB",
 		), viewContractNamesHolder(record.contracts, "toA")
 		reachedFromA, reachedFromB := map[string]bool{}, map[string]bool{}
-		referenceViewContractNames(record.contracts, holdsB, reachedFromA, map[ir.ViewContractID]bool{}, nil)
-		referenceViewContractNames(record.contracts, holdsA, reachedFromB, map[ir.ViewContractID]bool{}, nil)
+		referenceViewContractNames(record.contracts, holdsB, reachedFromA, map[ir.ViewContractId]bool{}, nil)
+		referenceViewContractNames(record.contracts, holdsA, reachedFromB, map[ir.ViewContractId]bool{}, nil)
 		if holdsA == 0 || holdsB == 0 || !reachedFromA["toA"] || !reachedFromB["toB"] {
 			test.Fatalf(
 				"A's contract %d reaches %v and B's %d reaches %v, not a cycle through both",
@@ -398,7 +398,7 @@ func TestViewContractNamesKeepEveryLieOfWrittenPrograms(test *testing.T) {
 		if left == 0 || right == 0 {
 			test.Fatalf("Left's contract %d and Right's %d, want both", left, right)
 		}
-		bottom := func(id ir.ViewContractID) ir.ViewContractID {
+		bottom := func(id ir.ViewContractId) ir.ViewContractId {
 			for _, held := range record.contracts[id-1].Fields {
 				if held.Name == "bottom" {
 					return held.Contract

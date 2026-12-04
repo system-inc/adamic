@@ -125,7 +125,7 @@ func TestTagPredicateOptionalFieldIsCheckedAtTheRead(test *testing.T) {
 					reads++
 					if read.View != "" &&
 						read.ViewContract > 0 &&
-						program.CheckedField(read.ViewReceiverTypeID, read.Name) {
+						program.CheckedField(read.ViewReceiverTypeId, read.Name) {
 						checked++
 					}
 				}

@@ -432,12 +432,12 @@ var irSpecFields = map[string]irFieldPolicy{
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"ArrayReduce.InitialTypeID": {
+	"ArrayReduce.InitialTypeId": {
 		"int",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"ArrayReduce.ArrayTypeID": {
+	"ArrayReduce.ArrayTypeId": {
 		"int",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
@@ -754,7 +754,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
 	"BoundaryParameter.Schema": {
-		"*JSONDecodeSchema",
+		"*JsonDecodeSchema",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
@@ -893,7 +893,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"CallClosure.ArgumentTypeIDs": {
+	"CallClosure.ArgumentTypeIds": {
 		"[]int",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
@@ -924,7 +924,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
 	"CheckedCast.ViewContract": {
-		"ViewContractID",
+		"ViewContractId",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
@@ -1584,7 +1584,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
 	"FunctionBoundary.Return": {
-		"*JSONDecodeSchema",
+		"*JsonDecodeSchema",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
@@ -1768,173 +1768,173 @@ var irSpecFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecode.Text": {
+	"JsonDecode.Text": {
 		"Expression",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONDecode.Schema": {
-		"JSONDecodeSchema",
+	"JsonDecode.Schema": {
+		"JsonDecodeSchema",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONDecodeField.Name": {
+	"JsonDecodeField.Name": {
 		"string",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecodeField.NameUnits": {
+	"JsonDecodeField.NameUnits": {
 		"[]uint16",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONDecodeField.Node": {
+	"JsonDecodeField.Node": {
 		"int",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecodeField.Optional": {
+	"JsonDecodeField.Optional": {
 		"bool",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecodeNode.Kind": {
+	"JsonDecodeNode.Kind": {
 		"string",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecodeNode.Of": {
+	"JsonDecodeNode.Of": {
 		"Type",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecodeNode.Expected": {
+	"JsonDecodeNode.Expected": {
 		"string",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecodeNode.Literal": {
+	"JsonDecodeNode.Literal": {
 		"string",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecodeNode.LiteralUnits": {
+	"JsonDecodeNode.LiteralUnits": {
 		"[]uint16",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONDecodeNode.NumberText": {
+	"JsonDecodeNode.NumberText": {
 		"string",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecodeNode.Number": {
+	"JsonDecodeNode.Number": {
 		"float64",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecodeNode.Boolean": {
+	"JsonDecodeNode.Boolean": {
 		"bool",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecodeNode.Children": {
+	"JsonDecodeNode.Children": {
 		"[]int",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONDecodeNode.Fields": {
-		"[]JSONDecodeField",
+	"JsonDecodeNode.Fields": {
+		"[]JsonDecodeField",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONDecodeNode.DiscriminantUnits": {
+	"JsonDecodeNode.DiscriminantUnits": {
 		"[]uint16",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONDecodeNode.Discriminant": {
+	"JsonDecodeNode.Discriminant": {
 		"string",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONDecodeSchema.Nodes": {
-		"[]JSONDecodeNode",
+	"JsonDecodeSchema.Nodes": {
+		"[]JsonDecodeNode",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONDecodeSchema.Root": {
+	"JsonDecodeSchema.Root": {
 		"int",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONEncode.Value": {
+	"JsonEncode.Value": {
 		"Expression",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONEncode.Schema": {
-		"JSONDecodeSchema",
+	"JsonEncode.Schema": {
+		"JsonDecodeSchema",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONField.Name": {
+	"JsonField.Name": {
 		"int",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONField.Slot": {
+	"JsonField.Slot": {
 		"int",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONField.Schema": {
-		"*JSONSchema",
+	"JsonField.Schema": {
+		"*JsonSchema",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONSchema.Kind": {
+	"JsonSchema.Kind": {
 		"string",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"JSONSchema.Element": {
-		"*JSONSchema",
+	"JsonSchema.Element": {
+		"*JsonSchema",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONSchema.Fields": {
-		"[]JSONField",
+	"JsonSchema.Fields": {
+		"[]JsonField",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONStringify.Value": {
+	"JsonStringify.Value": {
 		"Expression",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONStringify.Schema": {
-		"*JSONSchema",
+	"JsonStringify.Schema": {
+		"*JsonSchema",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONStringify.Replacer": {
+	"JsonStringify.Replacer": {
 		"Expression",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONStringify.ReplacerSchema": {
-		"*JSONSchema",
+	"JsonStringify.ReplacerSchema": {
+		"*JsonSchema",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONStringify.Space": {
+	"JsonStringify.Space": {
 		"Expression",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"JSONStringify.SpaceSchema": {
-		"*JSONSchema",
+	"JsonStringify.SpaceSchema": {
+		"*JsonSchema",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
@@ -2528,22 +2528,22 @@ var irSpecFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"NodeFSFile.Operation": {
+	"NodeFsFile.Operation": {
 		"string",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"NodeFSFile.Arguments": {
+	"NodeFsFile.Arguments": {
 		"[]Expression",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
-	"NodeFSFile.Of": {
+	"NodeFsFile.Of": {
 		"Type",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"NodeFSFile.CallbackType": {
+	"NodeFsFile.CallbackType": {
 		"int",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
@@ -3004,7 +3004,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
 	"Program.ViewContractTypes": {
-		"SortedMap[int, ViewContractID]",
+		"SortedMap[int, ViewContractId]",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
@@ -3299,16 +3299,16 @@ var irSpecFields = map[string]irFieldPolicy{
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
 	"Property.ViewContract": {
-		"ViewContractID",
+		"ViewContractId",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"Property.ViewTypeID": {
+	"Property.ViewTypeId": {
 		"int",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"Property.ViewReceiverTypeID": {
+	"Property.ViewReceiverTypeId": {
 		"int",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
@@ -3833,7 +3833,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"SetProperty.ViewReceiverTypeID": {
+	"SetProperty.ViewReceiverTypeId": {
 		"int",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
@@ -4209,7 +4209,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
 	"ViewContract.ObjectPresent": {
-		"ViewContractID",
+		"ViewContractId",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
@@ -4219,11 +4219,11 @@ var irSpecFields = map[string]irFieldPolicy{
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
 	"ViewContract.Payload": {
-		"ViewContractID",
+		"ViewContractId",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"ViewContract.PayloadTypeID": {
+	"ViewContract.PayloadTypeId": {
 		"int",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
@@ -4284,12 +4284,12 @@ var irSpecFields = map[string]irFieldPolicy{
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
 	"ViewContract.Members": {
-		"[]ViewContractID",
+		"[]ViewContractId",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
 	"ViewContract.Key": {
-		"ViewContractID",
+		"ViewContractId",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
@@ -4304,7 +4304,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
 	"ViewContract.Element": {
-		"ViewContractID",
+		"ViewContractId",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
@@ -4329,12 +4329,12 @@ var irSpecFields = map[string]irFieldPolicy{
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
 	"ViewContract.TupleRest": {
-		"ViewContractID",
+		"ViewContractId",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
 	"ViewContract.Tuple": {
-		"[]ViewContractID",
+		"[]ViewContractId",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
@@ -4349,12 +4349,12 @@ var irSpecFields = map[string]irFieldPolicy{
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
 	"ViewContract.Parameters": {
-		"[]ViewContractID",
+		"[]ViewContractId",
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
 	"ViewContract.Result": {
-		"ViewContractID",
+		"ViewContractId",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
@@ -4384,7 +4384,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
 	"ViewElement.Contract": {
-		"ViewContractID",
+		"ViewContractId",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
@@ -4434,7 +4434,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
 	"ViewElementCheck.Contract": {
-		"ViewContractID",
+		"ViewContractId",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
@@ -4469,7 +4469,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
 	"ViewFieldContract.Contract": {
-		"ViewContractID",
+		"ViewContractId",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},

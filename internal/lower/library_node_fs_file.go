@@ -9,7 +9,7 @@ import (
 // dateNowCall is Date.now(), as a direct call and as the body of its function value
 // (library_function_values.go).
 func dateNowCall() ir.Expression {
-	return ir.NodeFSFile{Operation: "time_now", Of: ir.Number}
+	return ir.NodeFsFile{Operation: "time_now", Of: ir.Number}
 }
 
 // A Stats' fields wasm32-wasi has an answer for are registered as any member is: Node's own numbers

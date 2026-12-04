@@ -1,8 +1,8 @@
 package ir
 
-// JSONNull occurs only inside stringify's input, until null has a general representation.
-type JSONNull struct{}
+// JsonNull occurs only inside stringify's input, until null has a general representation.
+type JsonNull struct{}
 
-func (JSONNull) Type() Type { return Object }
+func (JsonNull) Type() Type { return Object }
 
-func (JSONNull) node() {}
+func (JsonNull) node() {}

@@ -70,7 +70,7 @@ func (lowering *lowering) nodeWatchCall(node *ast.Node) (ir.Expression, error) {
 	if nodeWatchCallbackError != nil {
 		return nil, nodeWatchCallbackError
 	}
-	return ir.NodeFSFile{
+	return ir.NodeFsFile{
 		Operation: "host_watch",
 		Arguments: []ir.Expression{path, persistent, recursive, listener},
 		Of:        ir.Object,
@@ -243,7 +243,7 @@ func (lowering *lowering) nodeWatchOn(node *ast.Node) (ir.Expression, error) {
 	if nodeWatchCallbackError != nil {
 		return nil, nodeWatchCallbackError
 	}
-	return ir.NodeFSFile{Operation: "host_watch_on", Arguments: []ir.Expression{receiver, listener}, Of: ir.Object}, nil
+	return ir.NodeFsFile{Operation: "host_watch_on", Arguments: []ir.Expression{receiver, listener}, Of: ir.Object}, nil
 }
 
 // nodeWatchUseRefusal is the refusal visitor's view of an FSWatcher's close and on: called through

@@ -769,7 +769,7 @@ func (nativeEmitter *emitter) prepareObjectMetadata() {
 			if expression.Readiness != "" || expression.View != "" {
 				needs.readiness[expression.Name] = true
 			}
-		case ir.JSONStringify:
+		case ir.JsonStringify:
 			// json_objects.c reads every slot of what it prints by the byte its last write left.
 			needs.fieldTypes = needs.fieldTypes || jsonStringifiesReferences(expression)
 		default:

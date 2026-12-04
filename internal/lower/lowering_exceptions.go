@@ -326,7 +326,7 @@ func (lowering *lowering) throwsOut(statements []ir.Statement) bool {
 				node.Operation == "measure"
 		case ir.NodeHostCall:
 			found = found || node.Throws
-		case ir.NodeFSFile:
+		case ir.NodeFsFile:
 			found = found || node.MayThrow()
 		case ir.NodeBufferCall:
 			found = found || node.MayThrow()

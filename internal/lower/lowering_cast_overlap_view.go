@@ -111,9 +111,9 @@ func (lowering *lowering) viewCastEnumSlots(node *ast.Node, source, target *chec
 	// whether it crossed an unbuilt field. Its in and out are the first walk's, since neither reads a contract.
 	walk = newViewCastSlotWalk()
 	lowering.walkViewCastSlots(walk, source, target, viewCastPath{readonly: true, contract: root})
-	reached := map[ir.ViewContractID]bool{}
-	var reach func(ir.ViewContractID)
-	reach = func(id ir.ViewContractID) {
+	reached := map[ir.ViewContractId]bool{}
+	var reach func(ir.ViewContractId)
+	reach = func(id ir.ViewContractId) {
 		if id == 0 || reached[id] {
 			return
 		}
@@ -170,7 +170,7 @@ func newViewCastSlotWalk() *viewCastSlotWalk {
 // contract isn't built (behind), which nothing below it undoes.
 type viewCastPath struct {
 	readonly bool
-	contract ir.ViewContractID
+	contract ir.ViewContractId
 	behind   bool
 }
 
@@ -318,7 +318,7 @@ func (lowering *lowering) walkViewCastFields(
 
 // viewCastFieldContract is the contract holder, an object contract, gives its field name, or 0 where holder is
 // 0, isn't an object contract, or has no such field.
-func (lowering *lowering) viewCastFieldContract(holder ir.ViewContractID, name string) ir.ViewContractID {
+func (lowering *lowering) viewCastFieldContract(holder ir.ViewContractId, name string) ir.ViewContractId {
 	if holder == 0 {
 		return 0
 	}
@@ -353,7 +353,7 @@ func (lowering *lowering) viewCastOpenEnum(source, slot *checker.Type) bool {
 
 // viewCastSlotChecked is whether a contract reached from the view's checks the slot as a literal field: its
 // holder's contract is an object one with the field, and the field's contract a scalar with literals allowed.
-func (lowering *lowering) viewCastSlotChecked(slot viewCastSlot, reached map[ir.ViewContractID]bool) bool {
+func (lowering *lowering) viewCastSlotChecked(slot viewCastSlot, reached map[ir.ViewContractId]bool) bool {
 	id := lowering.result.ViewContractTypes[int(slot.holder.Id())]
 	if id == 0 || !reached[id] {
 		return false

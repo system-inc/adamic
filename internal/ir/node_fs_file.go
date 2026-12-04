@@ -1,6 +1,6 @@
 package ir
 
-// NodeFSFile is a host operation. Arguments are evaluated in order and borrowed
+// NodeFsFile is a host operation. Arguments are evaluated in order and borrowed
 // during the call; watchFile, fs.watch and FSWatcher.on additionally retain their
 // listener until cancellation, close or loop shutdown (RetainsListener). Results are owned.
 // fs.watch's result is an FSWatcher host object the runtime also holds while it's open.
@@ -16,14 +16,14 @@ package ir
 // called with, all of which the timer provider retains until the timeout fires or is cleared, and
 // CallbackType is the checker's id of the callback's type, whose layout its thunk packs those extra
 // arguments by. Its result is the Timeout. clear_timeout's one argument is any value.
-type NodeFSFile struct {
+type NodeFsFile struct {
 	Operation    string
 	Arguments    []Expression
 	Of           Type
 	CallbackType int
 }
 
-func (call NodeFSFile) Type() Type { return call.Of }
+func (call NodeFsFile) Type() Type { return call.Of }
 
 // HostForwardStop is the whole run-time NotYet, keyless, setTimeout's value stops in when it's called
 // with more arguments than its callback, delay and label (Adamic's ruling on #995spev, Nov 13 05:48Z),
@@ -33,14 +33,14 @@ const HostForwardStop = "a host function called with more arguments than it forw
 
 // RetainsListener reports whether the host keeps a function value it's handed past the call and
 // calls it later from the loop: the scheduler must run, and what the listener reaches escapes.
-func (call NodeFSFile) RetainsListener() bool {
+func (call NodeFsFile) RetainsListener() bool {
 	return call.Operation == "host_watch_file" ||
 		call.Operation == "host_watch" ||
 		call.Operation == "host_watch_on" ||
 		call.Operation == "set_timeout"
 }
 
-func (call NodeFSFile) MayThrow() bool {
+func (call NodeFsFile) MayThrow() bool {
 	switch call.Operation {
 	case "host_stdout_columns", "host_stdout_is_tty", "host_stdout_write", "host_env", "host_platform", "host_env_set",
 		"host_env_delete", "exists", "is_file", "is_directory", "is_symbolic_link", "date_new", "date_now", "date_time",
@@ -56,4 +56,4 @@ func (call NodeFSFile) MayThrow() bool {
 	return true
 }
 
-func (NodeFSFile) node() {}
+func (NodeFsFile) node() {}

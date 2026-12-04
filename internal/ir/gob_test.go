@@ -341,7 +341,7 @@ func TestEveryFloatAProgramHoldsReadsBackByItsBits(test *testing.T) {
 	})
 	if holders < 4 {
 		test.Fatalf(
-			"found %d float fields; NumberConstant, CounterGuard, ViewLiteral and JSONDecodeNode hold one each",
+			"found %d float fields; NumberConstant, CounterGuard, ViewLiteral and JsonDecodeNode hold one each",
 			holders,
 		)
 	}

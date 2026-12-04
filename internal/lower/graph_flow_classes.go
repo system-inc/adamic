@@ -536,15 +536,15 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 		class: graphFlowCannotHold,
 		why:   "the collator's own compare, which captures its locale and never the program's (library_intl.go:20)",
 	},
-	reflect.TypeFor[ir.JSONEncode](): {
+	reflect.TypeFor[ir.JsonEncode](): {
 		class: graphFlowCannotHold,
 		why:   "a string (library_json_encode.go:9)",
 	},
-	reflect.TypeFor[ir.JSONStringify](): {
+	reflect.TypeFor[ir.JsonStringify](): {
 		class: graphFlowCannotHold,
 		why:   "a string (library_json_stringify.go:24)",
 	},
-	reflect.TypeFor[ir.JSONNull](): {
+	reflect.TypeFor[ir.JsonNull](): {
 		class: graphFlowCannotHold,
 		why:   "a null constant inside stringify's input (library_json_stringify.go:29)",
 	},
@@ -603,7 +603,7 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 		class: graphFlowElsewhere,
 		why:   "a new iterator holding its collection (library_map_set.go:3), linked to it in the cycle proof (graph_types.go:401), which the runtime plans itself: adamic_collection_iterator adopts the iterator, its state and its closure whenever its collection is a graph member (runtime map_set.c:178-199), as adamic_map_entries adopts a graph map's pairs; fresh_refused's map_iterator and set_iterator are its witnesses",
 	},
-	reflect.TypeFor[ir.JSONDecode](): {
+	reflect.TypeFor[ir.JsonDecode](): {
 		class: graphFlowStops,
 		why:   "a decoded tree the runtime makes outside every region (library_json_decode.go:42), whose type can be a graph type",
 	},
@@ -619,7 +619,7 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 		class: graphFlowStops,
 		why:   "a dynamic-shape read, which graphAdoptionBoundary refuses in a graph program (graph_types.go:475) before this stop is read",
 	},
-	reflect.TypeFor[ir.NodeFSFile](): {
+	reflect.TypeFor[ir.NodeFsFile](): {
 		class: graphFlowStops,
 		why:   "a host result made outside the plan (node_fs_file.go:3); one that's a string, a number or a boolean is no graph value",
 	},

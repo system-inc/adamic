@@ -11,7 +11,7 @@ import (
 // property is readonly. Optional and union fields retain every array arm's rule.
 //
 // Mutates: seen is the walk's contracts already met, shared through its recursion so each is read once.
-func mutableViewArrayContract(program *ir.Program, id ir.ViewContractID, seen map[ir.ViewContractID]bool) bool {
+func mutableViewArrayContract(program *ir.Program, id ir.ViewContractId, seen map[ir.ViewContractId]bool) bool {
 	if id <= 0 || int(id) > len(program.ViewContracts) || seen[id] {
 		return false
 	}
@@ -97,7 +97,7 @@ type viewElementKey struct {
 //
 // Mutates: seen is the walk's contracts already met, shared through its recursion so a contract that holds itself
 // ends.
-func elementContractCheckable(program *ir.Program, id ir.ViewContractID, seen map[ir.ViewContractID]bool) bool {
+func elementContractCheckable(program *ir.Program, id ir.ViewContractId, seen map[ir.ViewContractId]bool) bool {
 	if id <= 0 || int(id) > len(program.ViewContracts) {
 		return false
 	}

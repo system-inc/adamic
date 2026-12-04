@@ -169,7 +169,7 @@ func inspectorDoomedOracleMutant(test *testing.T, mode string) string {
 	case "Axiom":
 		changes = []buildcache.Mutation{{
 			File:   "internal/lower/lowering_library_node_commonjs.go",
-			Before: "effects.Body = append(\n\t\t\teffects.Body,\n\t\t\tir.Evaluate{Value: ir.NodeFSFile{Operation: \"host_inspector_unavailable\", Of: ir.Number}},\n\t\t)",
+			Before: "effects.Body = append(\n\t\t\teffects.Body,\n\t\t\tir.Evaluate{Value: ir.NodeFsFile{Operation: \"host_inspector_unavailable\", Of: ir.Number}},\n\t\t)",
 			After:  "// mutant: the no-inspector require returns its placeholder",
 		}}
 	case "ReadDropOracle":

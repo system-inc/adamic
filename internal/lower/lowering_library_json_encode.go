@@ -61,7 +61,7 @@ func (lowering *lowering) encodeJson(node *ast.Node) (ir.Expression, bool, error
 		copied: lowering.concrete(lowering.checker.GetTypeAtLocation(arguments[0])),
 		reader: "encodeJson",
 	})
-	encoded := ir.JSONEncode{Value: fit(value, schema.Nodes[schema.Root].Of), Schema: schema}
+	encoded := ir.JsonEncode{Value: fit(value, schema.Nodes[schema.Root].Of), Schema: schema}
 	lowering.recordWholeViewArrayUse(node, encoded.Value)
 	return encoded, true, nil
 }

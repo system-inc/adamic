@@ -40,16 +40,16 @@ func (lowering *lowering) untaggedCallableShape(target *checker.Type) bool {
 func (lowering *lowering) prepareUntaggedCallableMember(
 	node *ast.Node,
 	target *checker.Type,
-) (ir.ViewContractID, error) {
+) (ir.ViewContractId, error) {
 	if !lowering.untaggedCallableShape(target) {
 		return 0, lowering.notYet(node, "an untagged callable member without a fixed scalar signature")
 	}
 	if lowering.result.ViewContractTypes == nil {
-		lowering.result.ViewContractTypes = map[int]ir.ViewContractID{}
+		lowering.result.ViewContractTypes = map[int]ir.ViewContractId{}
 	}
 	id := lowering.result.ViewContractTypes[int(target.Id())]
 	if id == 0 {
-		id = ir.ViewContractID(len(lowering.result.ViewContracts) + 1)
+		id = ir.ViewContractId(len(lowering.result.ViewContracts) + 1)
 		lowering.result.ViewContracts = append(lowering.result.ViewContracts, ir.ViewContract{})
 		lowering.result.ViewContractTypes[int(target.Id())] = id
 	}
@@ -79,7 +79,7 @@ func (lowering *lowering) prepareUntaggedCallableMember(
 	}
 	lowering.result.ViewContracts[id-1] = contract
 	if lowering.untaggedCallableTargets == nil {
-		lowering.untaggedCallableTargets = map[ir.ViewContractID]*checker.Type{}
+		lowering.untaggedCallableTargets = map[ir.ViewContractId]*checker.Type{}
 	}
 	lowering.untaggedCallableTargets[id] = target
 	return id, nil

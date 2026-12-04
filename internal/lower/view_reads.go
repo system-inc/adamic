@@ -85,9 +85,9 @@ func viewReadOf(program *ir.Program, expression ir.Expression) viewRead {
 			}
 		}
 		return viewReadsNoField
-	case ir.BoundMethod, ir.JSONEncode:
+	case ir.BoundMethod, ir.JsonEncode:
 		return viewReadNotYet
-	case ir.JSONStringify:
+	case ir.JsonStringify:
 		if read.Value != nil && read.Value.Type() == ir.Array {
 			return viewReadNotYet
 		}
@@ -111,10 +111,10 @@ func viewReadOf(program *ir.Program, expression ir.Expression) viewRead {
 		ir.Defined, ir.Effects, ir.ErrorToString, ir.FileStatus, ir.GeneratorDone, ir.GeneratorNext, ir.HasAccessor,
 		ir.HasOwn, ir.HasProperty, ir.InstanceOf, ir.IntlCollatorCompareValue, ir.IntlCollatorNew,
 		ir.IsCollectionIterator, ir.IsGenerator, ir.IsMapOrSet, ir.IsNull, ir.IsRegExpGroups, ir.IsUndefined,
-		ir.ObjectTag, ir.IterableOf, ir.IteratorNext, ir.JSONDecode, ir.JoinEnter, ir.FunctionLength, ir.Length,
+		ir.ObjectTag, ir.IterableOf, ir.IteratorNext, ir.JsonDecode, ir.JoinEnter, ir.FunctionLength, ir.Length,
 		ir.Logical, ir.LogicalAssignment, ir.MakeError, ir.MapClear, ir.MapDelete, ir.MapEntries, ir.MapForEach,
 		ir.MapGet, ir.MapHas, ir.MapKeys, ir.MapNew, ir.MapSet, ir.MapSize, ir.MapValues, ir.MathCall, ir.MaybeOf,
-		ir.MaybeToString, ir.Narrow, ir.NodeBufferCall, ir.NodeFSFile, ir.NodeHostCall, ir.NumberCall, ir.NumberFormat,
+		ir.MaybeToString, ir.Narrow, ir.NodeBufferCall, ir.NodeFsFile, ir.NodeHostCall, ir.NumberCall, ir.NumberFormat,
 		ir.NumberToString, ir.ObjectKeys, ir.OwnFunction, ir.ParallelMap, ir.PhantomMember, ir.PlaceholderUse,
 		ir.ProcessCall, ir.PromiseValue, ir.ReadDirectory, ir.ReadTextFile, ir.RecordCall, ir.RecordCoalesce,
 		ir.RecordLiteral, ir.RecordStorage, ir.RegExpCall, ir.RegExpGroup, ir.RegExpNew, ir.RegExpProperty, ir.SetAdd,

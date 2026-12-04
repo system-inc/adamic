@@ -210,7 +210,7 @@ Old:
 				if targets.Unknown {
 					// A spread argument is its array, the operand followed here like any other, and its id is 0.
 					for index, argument := range node.Arguments {
-						if index >= len(node.ArgumentTypeIDs) || mayHold(node.ArgumentTypeIDs[index]) {
+						if index >= len(node.ArgumentTypeIds) || mayHold(node.ArgumentTypeIds[index]) {
 							quietly = append(quietly, argument)
 						}
 					}

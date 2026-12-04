@@ -63,7 +63,7 @@ func (lowering *lowering) libraryNumber(node *ast.Node) (ir.Expression, error) {
 			member == "node:fs.StatsBase.mtime" ||
 			member == "node:fs.StatsBase.ctime" ||
 			member == "node:fs.StatsBase.birthtime" {
-			return ir.NodeFSFile{Operation: "date_time", Arguments: []ir.Expression{value}, Of: ir.Number}, nil
+			return ir.NodeFsFile{Operation: "date_time", Arguments: []ir.Expression{value}, Of: ir.Number}, nil
 		}
 		return lowering.censusNumberObject(node, value)
 	case ir.Union:

@@ -29,7 +29,7 @@ func TestNodeStdoutColumnsReadAdmission(test *testing.T) {
 			test.Fatal(lowerSourceError)
 		}
 	}
-	if (ir.NodeFSFile{Operation: "host_stdout_columns", Of: ir.MaybeNumber}).MayThrow() {
+	if (ir.NodeFsFile{Operation: "host_stdout_columns", Of: ir.MaybeNumber}).MayThrow() {
 		test.Fatal("columns read throws")
 	}
 }

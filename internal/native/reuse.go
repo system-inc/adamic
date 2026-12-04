@@ -246,7 +246,7 @@ func reachesGlobal(program *ir.Program, expression ir.Expression, global int, se
 	case ir.CallClosure, ir.MakeClosure, ir.ArrayMap, ir.ArrayVisit, ir.ArrayReduce, ir.ArrayFrom, ir.ArraySort,
 		ir.MapForEach:
 		return true
-	case ir.JSONEncode, ir.FileStatus, ir.NodeFSFile, ir.NodeHostCall, ir.ProcessCall, ir.ProgramArguments,
+	case ir.JsonEncode, ir.FileStatus, ir.NodeFsFile, ir.NodeHostCall, ir.ProcessCall, ir.ProgramArguments,
 		ir.ReadDirectory, ir.ReadTextFile, ir.WriteTextFile:
 		// An encoding reads its value's fields, since lowering refuses one that bears a getter, and a
 		// host operation runs nothing of the program's: neither can name a global.

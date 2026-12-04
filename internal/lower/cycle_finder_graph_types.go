@@ -962,7 +962,7 @@ func (finder *cycleFinder) graphAdoptionBoundary() error {
 				reason = "a dynamic-shape object in a graph program"
 				site = finder.l.graphDynamicSite
 			}
-		case ir.JSONDecode:
+		case ir.JsonDecode:
 			decodes = decodes || jsonSchemaNests(value.Schema)
 		}
 		return true

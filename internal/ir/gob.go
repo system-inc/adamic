@@ -39,7 +39,7 @@ func RegisterGob() {
 type (
 	counterGuardFields   CounterGuard
 	viewLiteralFields    ViewLiteral
-	jsonDecodeNodeFields JSONDecodeNode
+	jsonDecodeNodeFields JsonDecodeNode
 )
 
 // floatBits is a struct's fields, as gob writes them, with its floats' IEEE bits beside them. gob writes every element

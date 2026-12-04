@@ -173,7 +173,7 @@ func accessorReachReads(program *ir.Program, name string) (int, int) {
 		case ir.Property:
 			if expression.Name == name &&
 				expression.View != "" &&
-				program.CheckedField(expression.ViewReceiverTypeID, name) {
+				program.CheckedField(expression.ViewReceiverTypeId, name) {
 				viewed++
 			}
 		case ir.Call:

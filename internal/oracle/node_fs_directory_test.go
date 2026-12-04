@@ -170,7 +170,7 @@ func TestNodeFileSystemDirectoryMutants(test *testing.T) {
 			}
 			if one.name == "realpath native" {
 				mutateStringExpressions(reflect.ValueOf(program).Elem(), func(value ir.Expression) ir.Expression {
-					if call, ok := value.(ir.NodeFSFile); ok && call.Operation == "host_realpath" {
+					if call, ok := value.(ir.NodeFsFile); ok && call.Operation == "host_realpath" {
 						changed = true
 						return ir.NodeHostCall{
 							Module:    "node:fs",

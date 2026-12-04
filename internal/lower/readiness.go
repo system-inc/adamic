@@ -317,7 +317,7 @@ func readinessStatement(
 				node = expression
 			case ir.Property:
 				if !expression.Unset && (!program.CheckedRead(expression) || expression.Method &&
-					!certifiedUntaggedCallableRead(program, program.ViewContractTypes[expression.ViewTypeID])) {
+					!certifiedUntaggedCallableRead(program, program.ViewContractTypes[expression.ViewTypeId])) {
 					expression.View = ""
 					expression.ViewType = ""
 					expression.ViewAllowed = nil
@@ -450,9 +450,9 @@ func assertionVarList(list *ast.Node) bool {
 // emittedViewContract is the contract a checked read hands emission: its declared type's, once lowering knows the
 // type, otherwise the one the read was built with. Readiness writes it and unemittableCheckedViewRead reads it, so a
 // read is judged by the contract emission will see, whichever of them runs first.
-func emittedViewContract(program *ir.Program, read ir.Property) ir.ViewContractID {
-	if read.ViewTypeID != 0 {
-		return program.ViewContractTypes[read.ViewTypeID]
+func emittedViewContract(program *ir.Program, read ir.Property) ir.ViewContractId {
+	if read.ViewTypeId != 0 {
+		return program.ViewContractTypes[read.ViewTypeId]
 	}
 	return read.ViewContract
 }

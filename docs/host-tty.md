@@ -5,7 +5,7 @@ host axioms. A plain property read is bound by the Node library symbol. Native
 and WASI call `isatty(1)`: a terminal gives true, every other result gives
 undefined. JavaScript reads Node's member directly. Writes, deletes, optional
 chains, stdin and stderr remain NotYet with a repair. The stream is not a value.
-The host read is a NodeFSFile operation, so forcing it into Wasm is impure.
+The host read is a NodeFsFile operation, so forcing it into Wasm is impure.
 
 `process.stdout.columns` is `number | undefined`. The native cache is
 initialized on stdout's first use. Its first ioctl may leave it undefined;

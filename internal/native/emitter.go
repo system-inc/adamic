@@ -442,7 +442,7 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 		return nativeEmitter.processCall(expression)
 	case ir.NodeHostCall:
 		return nativeEmitter.nodeHostCall(expression)
-	case ir.NodeFSFile:
+	case ir.NodeFsFile:
 		return nativeEmitter.nodeFSFile(expression)
 	case ir.NodeBufferCall:
 		return nativeEmitter.nodeBufferCall(expression)
@@ -1660,13 +1660,13 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 			ir.Number,
 			fmt.Sprintf("(double)%s->length", nativeEmitter.value(expression.Array)),
 		)
-	case ir.JSONEncode:
+	case ir.JsonEncode:
 		return nativeEmitter.jsonEncode(expression)
-	case ir.JSONDecode:
+	case ir.JsonDecode:
 		return nativeEmitter.jsonDecode(expression)
-	case ir.JSONStringify:
+	case ir.JsonStringify:
 		return nativeEmitter.jsonStringify(expression)
-	case ir.JSONNull:
+	case ir.JsonNull:
 		return "NULL"
 	case ir.MathCall:
 		return nativeEmitter.mathCall(expression)

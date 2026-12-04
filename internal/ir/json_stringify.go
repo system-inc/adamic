@@ -1,14 +1,14 @@
 package ir
 
-type JSONStringify struct {
+type JsonStringify struct {
 	Value          Expression
-	Schema         *JSONSchema
+	Schema         *JsonSchema
 	Replacer       Expression
-	ReplacerSchema *JSONSchema
+	ReplacerSchema *JsonSchema
 	Space          Expression
-	SpaceSchema    *JSONSchema
+	SpaceSchema    *JsonSchema
 }
 
-func (JSONStringify) Type() Type { return String }
+func (JsonStringify) Type() Type { return String }
 
-func (JSONStringify) node() {}
+func (JsonStringify) node() {}

@@ -32,7 +32,7 @@ watchPresent('.', false, (eventName, relativeFileName) => { console.log(eventNam
 func watchOperations(program *ir.Program) map[string]int {
 	operations := map[string]int{}
 	visit := func(node any) bool {
-		if call, ok := node.(ir.NodeFSFile); ok {
+		if call, ok := node.(ir.NodeFsFile); ok {
 			operations[call.Operation]++
 		}
 		return true

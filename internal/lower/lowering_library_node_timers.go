@@ -126,7 +126,7 @@ func (lowering *lowering) nodeSetTimeout(node *ast.Node, written []*ast.Node) (i
 		}
 		arguments = append(arguments, value)
 	}
-	return ir.NodeFSFile{
+	return ir.NodeFsFile{
 		Operation:    "set_timeout",
 		Arguments:    arguments,
 		Of:           ir.Object,
@@ -182,7 +182,7 @@ func (lowering *lowering) nodeClearTimeout(node *ast.Node, written []*ast.Node) 
 	if expressionError != nil {
 		return nil, expressionError
 	}
-	return ir.NodeFSFile{Operation: "clear_timeout", Arguments: []ir.Expression{value}, Of: ir.Number}, nil
+	return ir.NodeFsFile{Operation: "clear_timeout", Arguments: []ir.Expression{value}, Of: ir.Number}, nil
 }
 
 // declaresTimeoutMember says whether the program declares a method, getter or setter named _onTimeout,
@@ -425,7 +425,7 @@ func (lowering *lowering) nodeTimerClosure(node *ast.Node, name string) ir.Expre
 		timer := parameter("timer", ir.Union)
 		function.SourceLength = 1
 		function.Body = []ir.Statement{ir.Evaluate{
-			Value: ir.NodeFSFile{Operation: "clear_timeout", Arguments: []ir.Expression{timer}, Of: ir.Number},
+			Value: ir.NodeFsFile{Operation: "clear_timeout", Arguments: []ir.Expression{timer}, Of: ir.Number},
 		}}
 	} else {
 		callback := parameter("callback", ir.Closure)
@@ -440,7 +440,7 @@ func (lowering *lowering) nodeTimerClosure(node *ast.Node, name string) ir.Expre
 		forwards := ir.NumberConstant{Value: nodeSetTimeoutForwards}
 		set := func(arguments ...ir.Expression) ir.Statement {
 			return ir.Return{
-				Value: fit(ir.NodeFSFile{Operation: "set_timeout", Arguments: arguments, Of: ir.Object}, ir.Union),
+				Value: fit(ir.NodeFsFile{Operation: "set_timeout", Arguments: arguments, Of: ir.Object}, ir.Union),
 			}
 		}
 		function.SourceLength = 2

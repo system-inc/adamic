@@ -6,7 +6,7 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-func (javascriptEmitter *emitter) jsonDescriptor(schema ir.JSONDecodeSchema) string {
+func (javascriptEmitter *emitter) jsonDescriptor(schema ir.JsonDecodeSchema) string {
 	descriptor, encodeError := json.Marshal(schema)
 	if encodeError != nil {
 		// Invariant: a schema encodes only strings, integers, booleans and lists of them, its float kept out of the
@@ -26,7 +26,7 @@ func (javascriptEmitter *emitter) jsonDescriptor(schema ir.JSONDecodeSchema) str
 	return name
 }
 
-func (javascriptEmitter *emitter) jsonDecode(expression ir.JSONDecode) string {
+func (javascriptEmitter *emitter) jsonDecode(expression ir.JsonDecode) string {
 	return "decodeJson(" +
 		javascriptEmitter.value(expression.Text) +
 		", " +

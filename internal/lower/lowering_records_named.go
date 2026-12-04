@@ -282,7 +282,7 @@ func (lowering *lowering) recordReadSlotView(
 		}
 		return nil, viewContractError
 	}
-	if !elementContractCheckable(lowering.result, id, map[ir.ViewContractID]bool{}) {
+	if !elementContractCheckable(lowering.result, id, map[ir.ViewContractId]bool{}) {
 		return nil, lowering.notYet(node, recordSlotArrayStop)
 	}
 	array := lowering.recordCheckedHeapRead(node, read, here, declared, to)

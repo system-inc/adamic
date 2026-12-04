@@ -1,11 +1,11 @@
 package ir
 
-// JSONEncode writes the declared data graph, never the value's hidden runtime fields.
-type JSONEncode struct {
+// JsonEncode writes the declared data graph, never the value's hidden runtime fields.
+type JsonEncode struct {
 	Value  Expression
-	Schema JSONDecodeSchema
+	Schema JsonDecodeSchema
 }
 
-func (JSONEncode) Type() Type { return String }
+func (JsonEncode) Type() Type { return String }
 
-func (JSONEncode) node() {}
+func (JsonEncode) node() {}

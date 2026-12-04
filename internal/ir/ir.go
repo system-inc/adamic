@@ -441,9 +441,9 @@ type (
 		// what it writes into), or 0 when nothing recorded one.
 		Site   int
 		Define bool // class field initialization defines an own data property
-		// ViewReceiverTypeID is the checker type of the write's static receiver, as Property's is of a read's, so a
+		// ViewReceiverTypeId is the checker type of the write's static receiver, as Property's is of a read's, so a
 		// write through a checked view is checked and boxed under the same CheckedFieldKey its read is.
-		ViewReceiverTypeID int
+		ViewReceiverTypeId int
 	}
 
 	// Return leaves the function, with Value unless it returns void.

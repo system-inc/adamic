@@ -82,7 +82,7 @@ type sourceSlotPendingStop struct {
 // PhantomMember reads a primitive, and the regexp kinds a regexp's result; SetProperty is a write, judged
 // at view; Labeled names a label. The kinds that read an object without naming a field are judged
 // elsewhere: CheckedCast tests a tag at run time, ObjectCall's values and entries are checked or scalar
-// only and its assign is a copy (checkViewCopies), JSONStringify and JSONEncode are
+// only and its assign is a copy (checkViewCopies), JsonStringify and JsonEncode are
 // sourceSlotWholeReads', and the record and map kinds read records and maps, which no fixed object is.
 var sourceSlotNamedKinds = map[reflect.Type]bool{
 	reflect.TypeOf(ir.DynamicProperty{}): true,
@@ -402,7 +402,7 @@ func (lowering *lowering) certifySourceSlots() error {
 			refused = slot.writes[0].stop
 			return false
 		}
-		if read.ViewTypeID == 0 {
+		if read.ViewTypeId == 0 {
 			// A read lowering made as a check of its own (a predicate's tag test, a speculation's field
 			// check) carries its view. One with neither names no type to hold the slot to.
 			if read.View == "" {
@@ -410,7 +410,7 @@ func (lowering *lowering) certifySourceSlots() error {
 			}
 			return true
 		}
-		declared := lowering.viewTypes[read.ViewTypeID]
+		declared := lowering.viewTypes[read.ViewTypeId]
 		if declared == nil || declared.Flags()&checker.TypeFlagsInstantiable != 0 {
 			refused = slot.writes[0].stop
 			return false
@@ -418,13 +418,13 @@ func (lowering *lowering) certifySourceSlots() error {
 		if lowering.sourceSlotHeld(declared, slot) {
 			return true
 		}
-		if read.ViewReceiverTypeID == 0 {
+		if read.ViewReceiverTypeId == 0 {
 			refused = slot.writes[0].stop
 			return false
 		}
 		// Through markCheckedField, as every key lowering adds is, so a view made after this asks the
 		// accesses of its name again (viewWalkIndexed).
-		lowering.markCheckedField(ir.CheckedFieldKey(read.ViewReceiverTypeID, read.Name), read.Name, false)
+		lowering.markCheckedField(ir.CheckedFieldKey(read.ViewReceiverTypeId, read.Name), read.Name, false)
 		if _, seen := failing[declared]; !seen {
 			failing[declared] = slot.writes[0]
 			declaredTypes = append(declaredTypes, declared)

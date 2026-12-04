@@ -105,7 +105,7 @@ func (lowering *lowering) nodeProcessEnvironmentMutation(node *ast.Node) (ir.Exp
 	if nodeEnvironmentKeyError != nil {
 		return nil, true, nodeEnvironmentKeyError
 	}
-	call := ir.NodeFSFile{Operation: operation, Arguments: []ir.Expression{key}, Of: ir.Boolean}
+	call := ir.NodeFsFile{Operation: operation, Arguments: []ir.Expression{key}, Of: ir.Boolean}
 	if assigned != nil {
 		value, expressionError := lowering.expression(assigned)
 		if expressionError != nil {

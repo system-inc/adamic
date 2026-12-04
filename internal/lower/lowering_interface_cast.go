@@ -380,9 +380,9 @@ func (lowering *lowering) viewSchema(node *ast.Node, source, target *checker.Typ
 	// every type it reaches before any key is registered.
 	type registration struct{ key, name string }
 	var registrations []registration
-	seen := map[ir.ViewContractID]bool{}
-	var visit func(ir.ViewContractID)
-	visit = func(id ir.ViewContractID) {
+	seen := map[ir.ViewContractId]bool{}
+	var visit func(ir.ViewContractId)
+	visit = func(id ir.ViewContractId) {
 		if id == 0 || seen[id] {
 			return
 		}

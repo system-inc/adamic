@@ -8,7 +8,7 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-func (nativeEmitter *emitter) nodeFSFile(call ir.NodeFSFile) string {
+func (nativeEmitter *emitter) nodeFSFile(call ir.NodeFsFile) string {
 	if call.Operation == "set_timeout" || call.Operation == "clear_timeout" {
 		return nativeEmitter.nodeTimer(call)
 	}
@@ -96,7 +96,7 @@ func (nativeEmitter *emitter) nodeFSFile(call ir.NodeFSFile) string {
 // runtime a reference as the heap value it is, which the runtime tells a Timeout by its shape. A union
 // is a reference (unknown and NodeJS.Timeout | boolean are), a Timeout in it the object itself. Every
 // other representation, a number, a boolean or a maybe of one, can't hold a Timeout, and goes as `NULL`.
-func (nativeEmitter *emitter) nodeTimer(call ir.NodeFSFile) string {
+func (nativeEmitter *emitter) nodeTimer(call ir.NodeFsFile) string {
 	if include := "#include \"timers.h\""; !slices.Contains(nativeEmitter.declarations, include) {
 		nativeEmitter.declarations = append(nativeEmitter.declarations, include)
 	}
@@ -140,7 +140,7 @@ func (nativeEmitter *emitter) nodeTimer(call ir.NodeFSFile) string {
 // packed by the program's layout for the callback's function type, as a call through the function
 // value packs them, padding the optional slots past them, and the result let go as a void call's
 // is. A throw leaves adamic_thrown set for the provider's uncaught path, with nothing to let go.
-func (nativeEmitter *emitter) timerInvoke(call ir.NodeFSFile) string {
+func (nativeEmitter *emitter) timerInvoke(call ir.NodeFsFile) string {
 	through := ir.CallClosure{Closure: call.Arguments[0], FunctionType: call.CallbackType}
 	count := len(call.Arguments) - 2
 	slots := []string{}

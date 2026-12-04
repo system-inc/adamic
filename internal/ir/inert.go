@@ -12,7 +12,7 @@ var inertExpressions = func() map[string]bool {
 		ArrayPush ArrayReverse ArraySearch ArraySlice ArraySplice Binary BooleanConstant BooleanToString Box CharCodeAt
 		CheckedCast ClosureSelf Coalesce CodePoints CollectionIterator Comma Conditional Defined Effects ErrorToString
 		GeneratorDone HasAccessor HasOwn HasProperty InstanceOf IsCollectionIterator IsGenerator IsMapOrSet IsNull IsRegExpGroups IsUndefined
-		IterableOf JSONDecode JSONNull JoinEnter JoinLeave FunctionLength Length LibraryGlobal Logical LogicalAssignment MakeClosure
+		IterableOf JsonDecode JsonNull JoinEnter JoinLeave FunctionLength Length LibraryGlobal Logical LogicalAssignment MakeClosure
 		MakeError MapClear MapDelete MapEntries MapGet MapHas MapKeys MapNew MapSet MapSize MapValues MathCall MaybeOf
 		Narrow NodeBufferCall Null NumberCall NumberConstant NumberFormat NumberToString ObjectKeys ObjectTag OwnFunction PhantomMember PlaceholderUse PromiseValue Property Read RecordCall RecordCoalesce RecordLiteral
 		RecordStorage RegExpGroup RegExpNew RegExpProperty SetAdd SetNew SetValues StringCall StringConstant
@@ -54,13 +54,13 @@ var inertExpressions = func() map[string]bool {
 		// dynamic_property); a getter by a run-time key is DynamicKeyedProperty's keyed_getter, off
 		// this list.
 		"DynamicProperty",
-		// JSONStringify: toJSON and getters. Natively an object reference's fields are its slots, read
+		// JsonStringify: toJSON and getters. Natively an object reference's fields are its slots, read
 		// by runtime/json_objects.c, which calls no accessor and stops at a class's toJSON method or an
 		// own toJSON field; a class's getters are its prototype's, which Node leaves too. Lowering
 		// stops a reference that can reach a toJSON member or an object literal's own getter
 		// (lower/library_json_stringify.go's jsonReach), a literal with a method or a toJSON key
 		// (:105, :136), a record that may hold a toJSON (:219) and a replacer function (:33).
-		"JSONStringify",
+		"JsonStringify",
 		// ObjectCall: assign's setters and getters, and entries' getters. Natively every method reads or
 		// writes slots and calls no accessor (runtime/library_object.c: adamic_object_values at :123,
 		// adamic_object_assign at :156). Lowering refuses keys, values and entries wherever a getter or
@@ -89,9 +89,9 @@ var inertExpressions = func() map[string]bool {
 // loops that call a callback, ArrayMap, ArrayVisit, ArrayReduce, ArrayFrom, ArraySort, MapForEach,
 // ParallelMap), a generator's step (GeneratorNext), a pattern's replacement callback (RegExpCall), a
 // run-time key read, which calls whichever getter its key names (DynamicKeyedProperty), an encoding,
-// which internal/flow takes to call back (JSONEncode), an object literal, whose spread runs its
+// which internal/flow takes to call back (JsonEncode), an object literal, whose spread runs its
 // source's getters (ObjectLiteral, SpreadGetters), a suspension (Await, Yield), and every host
-// operation (FileStatus, NodeFSFile, NodeHostCall, ProcessCall, ProgramArguments, ReadDirectory,
+// operation (FileStatus, NodeFsFile, NodeHostCall, ProcessCall, ProgramArguments, ReadDirectory,
 // ReadTextFile, WriteTextFile).
 //
 // The proofs that ask it, worker/purity.go's for a Wasm build and native/reuse.go's, judge the

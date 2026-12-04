@@ -8,7 +8,7 @@ import "github.com/system-inc/adamic/internal/ir"
 // independently owned Stats/Date objects or primitive values. A Stats' four Dates are
 // independently owned too, and a read of its birthtime (ir.StatsFieldOperations) hands out
 // the Date the Stats holds, as a read of the field would.
-func (analysis *analysis) nodeFileSystemFile(expression ir.NodeFSFile) value {
+func (analysis *analysis) nodeFileSystemFile(expression ir.NodeFsFile) value {
 	held := []value{}
 	for _, argument := range expression.Arguments {
 		operand := analysis.value(argument)

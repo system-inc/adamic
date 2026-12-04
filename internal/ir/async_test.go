@@ -22,7 +22,7 @@ func TestHasPromisesInExpressions(test *testing.T) {
 
 func TestWatchFileRunsTheLoopWithoutPromises(test *testing.T) {
 	test.Parallel()
-	watch := NodeFSFile{Operation: "host_watch_file", Of: Number}
+	watch := NodeFsFile{Operation: "host_watch_file", Of: Number}
 	for _, program := range []*Program{
 		{Main: []Statement{Evaluate{Value: watch}}},
 		{Functions: []Function{{Body: []Statement{Evaluate{Value: watch}}}}},
@@ -32,7 +32,7 @@ func TestWatchFileRunsTheLoopWithoutPromises(test *testing.T) {
 		}
 	}
 	if (&Program{
-		Main: []Statement{Evaluate{Value: NodeFSFile{Operation: "host_unwatch_file", Of: Number}}},
+		Main: []Statement{Evaluate{Value: NodeFsFile{Operation: "host_unwatch_file", Of: Number}}},
 	}).HasPromises() {
 		test.Fatal("cancellation alone must not create loop work")
 	}
@@ -41,7 +41,7 @@ func TestWatchFileRunsTheLoopWithoutPromises(test *testing.T) {
 func TestWatchRunsTheLoopWithoutPromises(test *testing.T) {
 	test.Parallel()
 	for _, operation := range []string{"host_watch", "host_watch_on"} {
-		watch := NodeFSFile{Operation: operation, Of: Object}
+		watch := NodeFsFile{Operation: operation, Of: Object}
 		for _, program := range []*Program{
 			{Main: []Statement{Evaluate{Value: watch}}},
 			{Functions: []Function{{Body: []Statement{Evaluate{Value: watch}}}}},

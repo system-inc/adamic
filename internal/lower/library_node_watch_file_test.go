@@ -24,7 +24,7 @@ func TestNodeWatchFilePollingForms(test *testing.T) {
 	}
 	operations := map[string]int{}
 	walk(program.Main, func(node any) bool {
-		if call, ok := node.(ir.NodeFSFile); ok {
+		if call, ok := node.(ir.NodeFsFile); ok {
 			operations[call.Operation]++
 		}
 		return true
@@ -179,7 +179,7 @@ func TestNodeWatchFileOptionalInterval(test *testing.T) {
 			}
 			found := false
 			visit := func(node any) bool {
-				if call, ok := node.(ir.NodeFSFile); ok && call.Operation == "host_watch_file" {
+				if call, ok := node.(ir.NodeFsFile); ok && call.Operation == "host_watch_file" {
 					found = true
 					if call.Arguments[2].Type() != ir.MaybeNumber || !call.MayThrow() {
 						test.Fatalf("optional interval must stay optional and throwing: %+v", call)

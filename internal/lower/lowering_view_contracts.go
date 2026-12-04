@@ -8,8 +8,8 @@ import (
 )
 
 // Family adapters build child descriptors through the shared lazy builder.
-type viewContractBuilder func(*checker.Type) (ir.ViewContractID, error)
-type viewContractHook func(*lowering, *ast.Node, *checker.Type, viewContractBuilder) (ir.ViewContractID, error)
+type viewContractBuilder func(*checker.Type) (ir.ViewContractId, error)
+type viewContractHook func(*lowering, *ast.Node, *checker.Type, viewContractBuilder) (ir.ViewContractId, error)
 
 // Reserved for the array adapter carried by compiler/views-v4.
 // This base routes array descriptors through unionAggregateContract first.
@@ -19,15 +19,15 @@ var viewArrayContractHook viewContractHook
 // Current callable obligations are recorded lazily before strict construction.
 var viewCallableContractHook viewContractHook
 
-func (lowering *lowering) strictViewContract(node *ast.Node, target *checker.Type) (ir.ViewContractID, error) {
+func (lowering *lowering) strictViewContract(node *ast.Node, target *checker.Type) (ir.ViewContractId, error) {
 	if lowering.result.ViewContractTypes == nil {
-		lowering.result.ViewContractTypes = map[int]ir.ViewContractID{}
+		lowering.result.ViewContractTypes = map[int]ir.ViewContractId{}
 	}
 	if id := lowering.result.ViewContractTypes[int(target.Id())]; id != 0 {
 		return id, nil
 	}
 	if target.Flags()&checker.TypeFlagsUndefined != 0 || lowering.phantomUndefined(target) {
-		id := ir.ViewContractID(len(lowering.result.ViewContracts) + 1)
+		id := ir.ViewContractId(len(lowering.result.ViewContracts) + 1)
 		lowering.result.ViewContracts = append(
 			lowering.result.ViewContracts,
 			ir.ViewContract{Kind: ir.ViewUndefined, Name: "undefined", Undefined: true, Of: ir.Object},
@@ -36,7 +36,7 @@ func (lowering *lowering) strictViewContract(node *ast.Node, target *checker.Typ
 		return id, nil
 	}
 	if target.Flags()&checker.TypeFlagsNull != 0 {
-		id := ir.ViewContractID(len(lowering.result.ViewContracts) + 1)
+		id := ir.ViewContractId(len(lowering.result.ViewContracts) + 1)
 		lowering.result.ViewContracts = append(
 			lowering.result.ViewContracts,
 			ir.ViewContract{Kind: ir.ViewNull, Name: "null", Null: true, Of: ir.Object},
@@ -45,7 +45,7 @@ func (lowering *lowering) strictViewContract(node *ast.Node, target *checker.Typ
 		return id, nil
 	}
 	if target.Flags()&checker.TypeFlagsNonPrimitive != 0 {
-		id := ir.ViewContractID(len(lowering.result.ViewContracts) + 1)
+		id := ir.ViewContractId(len(lowering.result.ViewContracts) + 1)
 		lowering.result.ViewContractTypes[int(target.Id())] = id
 		lowering.result.ViewContracts = append(
 			lowering.result.ViewContracts,
@@ -53,7 +53,7 @@ func (lowering *lowering) strictViewContract(node *ast.Node, target *checker.Typ
 		)
 		return id, nil
 	}
-	build := func(child *checker.Type) (ir.ViewContractID, error) { return lowering.viewContract(node, child) }
+	build := func(child *checker.Type) (ir.ViewContractId, error) { return lowering.viewContract(node, child) }
 	// Retain the strict adapter boundary for the array lane on compiler/views-v4.
 	if target.Flags()&checker.TypeFlagsObject != 0 && (lowering.isArrayType(target) || checker.IsTupleType(target)) {
 		if viewArrayContractHook == nil {
@@ -111,7 +111,7 @@ func (lowering *lowering) strictViewContract(node *ast.Node, target *checker.Typ
 		contract.Kind = ir.ViewObject
 	}
 
-	id := ir.ViewContractID(len(lowering.result.ViewContracts) + 1)
+	id := ir.ViewContractId(len(lowering.result.ViewContracts) + 1)
 	lowering.result.ViewContracts = append(lowering.result.ViewContracts, contract)
 	lowering.result.ViewContractTypes[int(target.Id())] = id
 

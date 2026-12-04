@@ -14,7 +14,7 @@ func internMixedUnionViewContract(
 	node *ast.Node,
 	target *checker.Type,
 	build viewContractBuilder,
-) (id ir.ViewContractID, internMixedUnionViewContractError error) {
+) (id ir.ViewContractId, internMixedUnionViewContractError error) {
 	if target.Flags()&checker.TypeFlagsUnion == 0 {
 		return 0, lowering.notYet(node, "a mixed union contract for a non-union type")
 	}
@@ -26,13 +26,13 @@ func internMixedUnionViewContract(
 		return 0, lowering.notYet(node, "a checked union without a recursive member builder")
 	}
 	if lowering.result.ViewContractTypes == nil {
-		lowering.result.ViewContractTypes = map[int]ir.ViewContractID{}
+		lowering.result.ViewContractTypes = map[int]ir.ViewContractId{}
 	}
 	if cached := lowering.result.ViewContractTypes[int(target.Id())]; cached != 0 {
 		return cached, nil
 	}
 	start := len(lowering.result.ViewContracts)
-	id = ir.ViewContractID(start + 1)
+	id = ir.ViewContractId(start + 1)
 	contract := ir.ViewContract{Kind: ir.ViewUnion, Name: lowering.checker.TypeToString(target), Of: of}
 	lowering.result.ViewContracts = append(lowering.result.ViewContracts, contract)
 	lowering.result.ViewContractTypes[int(target.Id())] = id
@@ -49,7 +49,7 @@ func internMixedUnionViewContract(
 		id = 0
 	}()
 	for _, member := range target.Types() {
-		var child ir.ViewContractID
+		var child ir.ViewContractId
 		child, internMixedUnionViewContractError = build(member)
 		if internMixedUnionViewContractError != nil {
 			return 0, internMixedUnionViewContractError

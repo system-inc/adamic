@@ -14,7 +14,7 @@ import (
 func TestAProgramIsTheSameBytesEveryTimeGobWritesIt(test *testing.T) {
 	test.Parallel()
 	program := Program{
-		ViewContractTypes:      SortedMap[int, ViewContractID]{},
+		ViewContractTypes:      SortedMap[int, ViewContractId]{},
 		UninitializedFields:    SortedMap[string, bool]{},
 		CheckedFields:          SortedMap[string, bool]{},
 		MethodTargets:          SortedMap[int, []int]{},
@@ -25,7 +25,7 @@ func TestAProgramIsTheSameBytesEveryTimeGobWritesIt(test *testing.T) {
 	function := Function{OptionalParameters: SortedMap[int, bool]{}}
 	for index := range 16 {
 		name := string(rune('a' + index))
-		program.ViewContractTypes[index] = ViewContractID(index + 1)
+		program.ViewContractTypes[index] = ViewContractId(index + 1)
 		program.UninitializedFields[name], program.CheckedFields[name] = true, index%2 == 0
 		program.MethodTargets[index], program.FunctionTypeTargets[index] = []int{index, index + 1}, []int{index}
 		program.StructuralMethodThunks[index] = true

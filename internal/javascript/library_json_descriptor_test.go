@@ -10,14 +10,14 @@ import (
 
 func TestJsonDescriptorsBuiltOnce(test *testing.T) {
 	test.Parallel()
-	number := ir.JSONDecodeSchema{Nodes: []ir.JSONDecodeNode{{Kind: "number", Of: ir.Number, Expected: "number"}}}
-	text := ir.JSONDecodeSchema{Nodes: []ir.JSONDecodeNode{{Kind: "string", Of: ir.String, Expected: "string"}}}
+	number := ir.JsonDecodeSchema{Nodes: []ir.JsonDecodeNode{{Kind: "number", Of: ir.Number, Expected: "number"}}}
+	text := ir.JsonDecodeSchema{Nodes: []ir.JsonDecodeNode{{Kind: "string", Of: ir.String, Expected: "string"}}}
 	program := &ir.Program{Source: "schemas.a", Strings: []string{"3", "text"}, Main: []ir.Statement{
-		ir.WriteLine{Value: ir.JSONEncode{Value: ir.NumberConstant{Value: 3}, Schema: number}},
-		ir.WriteLine{Value: ir.JSONDecode{Text: ir.StringConstant{Index: 0}, Schema: number}},
-		ir.WriteLine{Value: ir.JSONEncode{Value: ir.NumberConstant{Value: 4}, Schema: number}},
-		ir.WriteLine{Value: ir.JSONEncode{Value: ir.StringConstant{Index: 1}, Schema: text}},
-		ir.WriteLine{Value: ir.JSONDecode{Text: ir.StringConstant{Index: 1}, Schema: text}},
+		ir.WriteLine{Value: ir.JsonEncode{Value: ir.NumberConstant{Value: 3}, Schema: number}},
+		ir.WriteLine{Value: ir.JsonDecode{Text: ir.StringConstant{Index: 0}, Schema: number}},
+		ir.WriteLine{Value: ir.JsonEncode{Value: ir.NumberConstant{Value: 4}, Schema: number}},
+		ir.WriteLine{Value: ir.JsonEncode{Value: ir.StringConstant{Index: 1}, Schema: text}},
+		ir.WriteLine{Value: ir.JsonDecode{Text: ir.StringConstant{Index: 1}, Schema: text}},
 	}}
 	// A platform witness checks object identity across decode/encode calls.
 	runtime := "const seen=new Set(); const visit=(v,s)=>{const before=seen.has(s);seen.add(s);return before?'same':'new';}; export const decodeJson=visit,encodeJson=visit; export const fileStatus=()=>{},panic=()=>{},programArguments=()=>{},readDirectory=()=>{},readTextFile=()=>{},utf8At=()=>{},utf8Length=()=>{},writeTextFile=()=>{};"

@@ -12,7 +12,7 @@ func TestViewUnionDiscriminantOverlaps(test *testing.T) {
 	}
 	root := ViewContract{
 		Kind:    ViewUnion,
-		Members: []ViewContractID{1, 2},
+		Members: []ViewContractId{1, 2},
 		Fields:  []ViewFieldContract{{Name: "kind", Contract: 3}},
 	}
 	if ViewUnionHasDiscriminant(contracts, root) {

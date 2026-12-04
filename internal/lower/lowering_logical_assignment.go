@@ -133,7 +133,7 @@ func (lowering *lowering) logicalAssignment(node *ast.Node) (ir.Expression, erro
 				Value:              fit(right, of),
 				Nullish:            lowering.fieldNullish(binary.Right, fit(right, of)),
 				Site:               lowering.writeSite(access.Expression),
-				ViewReceiverTypeID: lowering.viewWriteReceiverTypeID(target, access.Expression, assignment.KeyNames...),
+				ViewReceiverTypeId: lowering.viewWriteReceiverTypeID(target, access.Expression, assignment.KeyNames...),
 			}
 		} else {
 			return nil, lowering.notYet(target, "a logical assignment to this member")

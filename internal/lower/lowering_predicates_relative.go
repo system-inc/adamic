@@ -240,10 +240,10 @@ func (lowering *lowering) relativePredicateMembership(
 			ViewType:           lowering.checker.TypeToString(field.declared),
 			ViewWhere:          lowering.program.Where(site),
 			ViewAllowed:        lowering.viewLiterals(field.declared),
-			ViewReceiverTypeID: lowering.viewFieldReceiverTypeID(nil, concreteTarget),
-			ViewTypeID:         lowering.viewTypeId(field.declared),
+			ViewReceiverTypeId: lowering.viewFieldReceiverTypeID(nil, concreteTarget),
+			ViewTypeId:         lowering.viewTypeId(field.declared),
 		}
-		read.ViewContract = lowering.result.ViewContractTypes[read.ViewTypeID]
+		read.ViewContract = lowering.result.ViewContractTypes[read.ViewTypeId]
 		if !lowering.result.CheckedRead(read) {
 			return nil, nil, true, lowering.notYet(
 				node,

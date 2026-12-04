@@ -52,9 +52,9 @@ func TestNodeFileSystemFileOperationsAreKnown(test *testing.T) {
 		test.Run(operation, func(test *testing.T) {
 			test.Parallel()
 			// A nested host expression also checks that arguments are walked.
-			program := &ir.Program{Main: []ir.Statement{ir.Evaluate{Value: ir.NodeFSFile{
+			program := &ir.Program{Main: []ir.Statement{ir.Evaluate{Value: ir.NodeFsFile{
 				Operation: operation, Of: result,
-				Arguments: []ir.Expression{ir.NodeFSFile{Operation: "date_new", Of: ir.Object}},
+				Arguments: []ir.Expression{ir.NodeFsFile{Operation: "date_new", Of: ir.Object}},
 			}}}}
 			for _, write := range fresh.ProveWrites(program) {
 				if write.Kind == fresh.WriteUnknown {
@@ -69,7 +69,7 @@ func TestNodeFileSystemFileOperandsStillJudgeWrites(test *testing.T) {
 	test.Parallel()
 	closes := ir.ArrayPush{Array: ir.Property{Object: ir.Read{Local: 0, Of: ir.Object}, Name: "nodes", Of: ir.Array},
 		Value: ir.Read{Local: 0, Of: ir.Object}, Element: ir.Object, Site: 2}
-	program := regexTreeProgram(ir.NodeFSFile{Operation: "write", Of: ir.Number, Arguments: []ir.Expression{closes}})
+	program := regexTreeProgram(ir.NodeFsFile{Operation: "write", Of: ir.Number, Arguments: []ir.Expression{closes}})
 	program.Main = []ir.Statement{
 		ir.Declare{
 			Local: 1,
@@ -89,7 +89,7 @@ func TestNodeFileSystemFileOperandsStillJudgeWrites(test *testing.T) {
 func TestNodeFileSystemFileDoesNotEscapeBorrowedObjects(test *testing.T) {
 	test.Parallel()
 	for _, operation := range []string{"is_file", "date_time", "utimes_dates"} {
-		program := regexTreeProgram(ir.NodeFSFile{
+		program := regexTreeProgram(ir.NodeFsFile{
 			Operation: operation,
 			Of:        ir.Number,
 			Arguments: []ir.Expression{ir.Read{Local: 0, Of: ir.Object}},
@@ -107,7 +107,7 @@ func TestNodeFileSystemFileResultsAreFresh(test *testing.T) {
 		program := &ir.Program{
 			Locals: []ir.Local{{Type: ir.Object, Function: 0}, {Type: ir.Object, Function: 0}},
 			Functions: []ir.Function{{Name: "hostResult", Closure: true, Parameters: []int{0}, Body: []ir.Statement{
-				ir.Declare{Local: 1, Value: ir.NodeFSFile{Operation: operation, Of: ir.Object}},
+				ir.Declare{Local: 1, Value: ir.NodeFsFile{Operation: operation, Of: ir.Object}},
 				ir.SetProperty{
 					Object: ir.Read{Local: 1, Of: ir.Object},
 					Name:   "saved",
@@ -131,7 +131,7 @@ func TestWatchFileRetainedOperandsEscape(test *testing.T) {
 			Locals: []ir.Local{{Type: ir.Object, Function: 0}, {Type: ir.Object, Function: 0}},
 			Functions: []ir.Function{{Name: "retain", Closure: true, Parameters: []int{0}, Body: []ir.Statement{
 				ir.Declare{Local: 1, Value: ir.ObjectLiteral{}},
-				ir.Evaluate{Value: ir.NodeFSFile{
+				ir.Evaluate{Value: ir.NodeFsFile{
 					Operation: operation,
 					Of:        ir.Number,
 					Arguments: []ir.Expression{ir.Read{Local: 1, Of: ir.Object}},
@@ -161,7 +161,7 @@ func TestWatchRetainedOperandsEscape(test *testing.T) {
 			Locals: []ir.Local{{Type: ir.Object, Function: 0}, {Type: ir.Object, Function: 0}},
 			Functions: []ir.Function{{Name: "retain", Closure: true, Parameters: []int{0}, Body: []ir.Statement{
 				ir.Declare{Local: 1, Value: ir.ObjectLiteral{}},
-				ir.Evaluate{Value: ir.NodeFSFile{
+				ir.Evaluate{Value: ir.NodeFsFile{
 					Operation: operation,
 					Of:        ir.Object,
 					Arguments: []ir.Expression{ir.Read{Local: 1, Of: ir.Object}},

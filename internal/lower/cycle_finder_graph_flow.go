@@ -232,7 +232,7 @@ func (finder *cycleFinder) graphFlows() error {
 				if targets.Unknown {
 					// A spread argument is its array, the operand followed here like any other, and its id is 0.
 					for index, argument := range node.Arguments {
-						if index >= len(node.ArgumentTypeIDs) || mayHold(node.ArgumentTypeIDs[index]) {
+						if index >= len(node.ArgumentTypeIds) || mayHold(node.ArgumentTypeIds[index]) {
 							quietly = append(quietly, argument)
 						}
 					}
@@ -249,10 +249,10 @@ func (finder *cycleFinder) graphFlows() error {
 				// The callback is handed Initial as its first accumulator and the array itself; its
 				// elements were planned where they were stored.
 				if program.ClosureTargets(node).Unknown {
-					if mayHold(node.InitialTypeID) {
+					if mayHold(node.InitialTypeId) {
 						quietly = append(quietly, node.Initial)
 					}
-					if mayHold(node.ArrayTypeID) {
+					if mayHold(node.ArrayTypeId) {
 						quietly = append(quietly, node.Array)
 					}
 				}

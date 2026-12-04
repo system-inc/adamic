@@ -13,7 +13,7 @@ func buildUnionReadContract(
 	node *ast.Node,
 	target *checker.Type,
 	build viewContractBuilder,
-) (ir.ViewContractID, error) {
+) (ir.ViewContractId, error) {
 	if of, known := lowering.representation(target); known && of == ir.Closure {
 		return lowering.prepareUntaggedCallableUnionRead(node, target)
 	}
@@ -31,7 +31,7 @@ func buildUnionReadContract(
 			contract.Unsupported = "array element contract: " + child.Name
 		}
 	}
-	if mutableViewArrayContract(lowering.result, id, map[ir.ViewContractID]bool{}) {
+	if mutableViewArrayContract(lowering.result, id, map[ir.ViewContractId]bool{}) {
 		contract.Unsupported = "mutable array"
 	}
 	if contract.Of == ir.Object {
@@ -65,11 +65,11 @@ func buildUnionReadContract(
 
 // Union members need an element/position graph even before array consumers
 // land. No standalone array consumer or dictionary adapter is registered here.
-func (lowering *lowering) unionAggregateContract(node *ast.Node, target *checker.Type) (ir.ViewContractID, error) {
+func (lowering *lowering) unionAggregateContract(node *ast.Node, target *checker.Type) (ir.ViewContractId, error) {
 	if id := lowering.result.ViewContractTypes[int(target.Id())]; id != 0 {
 		return id, nil
 	}
-	id := ir.ViewContractID(len(lowering.result.ViewContracts) + 1)
+	id := ir.ViewContractId(len(lowering.result.ViewContracts) + 1)
 	contract := ir.ViewContract{Name: lowering.checker.TypeToString(target)}
 	lowering.result.ViewContractTypes[int(target.Id())] = id
 	lowering.result.ViewContracts = append(lowering.result.ViewContracts, contract)
@@ -115,7 +115,7 @@ func (lowering *lowering) unionAggregateContract(node *ast.Node, target *checker
 			return 0, viewContractError
 		}
 		contract.Element = child
-		if contract.ArrayReadonly && elementContractCheckable(lowering.result, child, map[ir.ViewContractID]bool{}) {
+		if contract.ArrayReadonly && elementContractCheckable(lowering.result, child, map[ir.ViewContractId]bool{}) {
 			contract.Unsupported = ""
 		}
 	}

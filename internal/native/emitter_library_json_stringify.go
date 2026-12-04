@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-func (nativeEmitter *emitter) jsonSchema(schema *ir.JSONSchema) string {
+func (nativeEmitter *emitter) jsonSchema(schema *ir.JsonSchema) string {
 	if schema == nil {
 		return "NULL"
 	}
@@ -53,7 +53,7 @@ func (nativeEmitter *emitter) jsonSchema(schema *ir.JSONSchema) string {
 
 // jsonReferences reports whether a schema reaches an object reference, which only json_objects.c's
 // provider can describe.
-func jsonReferences(schema *ir.JSONSchema) bool {
+func jsonReferences(schema *ir.JsonSchema) bool {
 	if schema == nil {
 		return false
 	}
@@ -70,7 +70,7 @@ func jsonReferences(schema *ir.JSONSchema) bool {
 
 // jsonStringifiesReferences reports whether a call may print an object reference, so that the call
 // takes the provider and every object in the program records its slots' representation bytes.
-func jsonStringifiesReferences(expression ir.JSONStringify) bool {
+func jsonStringifiesReferences(expression ir.JsonStringify) bool {
 	return jsonReferences(expression.Schema) ||
 		jsonReferences(expression.ReplacerSchema) ||
 		jsonReferences(expression.SpaceSchema)
@@ -90,7 +90,7 @@ func (nativeEmitter *emitter) jsonSlot(expression ir.Expression) string {
 	}
 	return borrowed(expression.Type(), value)
 }
-func (nativeEmitter *emitter) jsonStringify(expression ir.JSONStringify) string {
+func (nativeEmitter *emitter) jsonStringify(expression ir.JsonStringify) string {
 	nativeEmitter.declarations = append(nativeEmitter.declarations, `#include "json_stringify.h"`)
 	schema := nativeEmitter.jsonSchema(expression.Schema)
 	value := nativeEmitter.jsonSlot(expression.Value)

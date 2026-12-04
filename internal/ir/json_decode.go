@@ -1,10 +1,10 @@
 package ir
 
-type JSONDecode struct {
+type JsonDecode struct {
 	Text   Expression
-	Schema JSONDecodeSchema
+	Schema JsonDecodeSchema
 }
 
-func (JSONDecode) Type() Type { return Object }
+func (JsonDecode) Type() Type { return Object }
 
-func (JSONDecode) node() {}
+func (JsonDecode) node() {}

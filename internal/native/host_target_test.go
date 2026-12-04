@@ -123,12 +123,12 @@ func TestWasiRefusesStatsFieldsByName(test *testing.T) {
 			if field == "birthtime" {
 				of = ir.Object
 			}
-			stat := ir.NodeFSFile{
+			stat := ir.NodeFsFile{
 				Operation: "stat",
 				Arguments: []ir.Expression{ir.StringConstant{Index: 0}, ir.BooleanConstant{Value: true}},
 				Of:        ir.Object,
 			}
-			read := ir.NodeFSFile{Operation: operation, Arguments: []ir.Expression{stat}, Of: of}
+			read := ir.NodeFsFile{Operation: operation, Arguments: []ir.Expression{stat}, Of: of}
 			program := &ir.Program{
 				Source:  "stats.ts",
 				Strings: []string{"."},

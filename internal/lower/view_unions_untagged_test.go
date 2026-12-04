@@ -9,7 +9,7 @@ import (
 func TestUntaggedViewMemberTags(test *testing.T) {
 	test.Parallel()
 	contracts := []ir.ViewContract{
-		{Kind: ir.ViewUnion, Name: "Left | Right", Of: ir.Object, Members: []ir.ViewContractID{2, 3}},
+		{Kind: ir.ViewUnion, Name: "Left | Right", Of: ir.Object, Members: []ir.ViewContractId{2, 3}},
 		{
 			Kind:   ir.ViewObject,
 			Name:   "Left",
@@ -57,7 +57,7 @@ func TestUntaggedViewMemberTags(test *testing.T) {
 func TestUntaggedViewStructuralFallback(test *testing.T) {
 	test.Parallel()
 	contracts := []ir.ViewContract{
-		{Kind: ir.ViewUnion, Name: "Left | Right", Members: []ir.ViewContractID{2, 3}},
+		{Kind: ir.ViewUnion, Name: "Left | Right", Members: []ir.ViewContractId{2, 3}},
 		{Kind: ir.ViewObject, Of: ir.Object},
 		{Kind: ir.ViewObject, Of: ir.Object},
 	}

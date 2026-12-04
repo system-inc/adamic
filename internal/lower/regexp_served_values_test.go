@@ -55,10 +55,10 @@ func TestRegExpServedPresenceKeepsHostFrontiers(test *testing.T) {
 	}{
 		{"regexp", ir.RegExpNew{}, false, 0},
 		{"object", ir.ObjectLiteral{GraphTypes: []int{-1}}, false, 1},
-		{"host", ir.NodeFSFile{Operation: "stat", Of: ir.Object}, true, 0},
+		{"host", ir.NodeFsFile{Operation: "stat", Of: ir.Object}, true, 0},
 		{"mixed_host", ir.Conditional{
 			WhenTrue: ir.RegExpNew{},
-			WhenNot:  ir.NodeFSFile{Operation: "stat", Of: ir.Object},
+			WhenNot:  ir.NodeFsFile{Operation: "stat", Of: ir.Object},
 			Of:       ir.Object,
 		}, true, 0},
 	} {

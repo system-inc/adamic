@@ -359,8 +359,8 @@ func (lowering *lowering) mergedComputedRead(node *ast.Node) (ir.Expression, boo
 		View:               mergedFieldView(node, class),
 		ViewType:           lowering.checker.TypeToString(declared),
 		ViewWhere:          lowering.program.Where(node),
-		ViewTypeID:         int(declared.Id()),
+		ViewTypeId:         int(declared.Id()),
 		ViewContract:       lowering.result.ViewContractTypes[int(declared.Id())],
-		ViewReceiverTypeID: int(lowering.checker.GetTypeAtLocation(access.Expression).Id()),
+		ViewReceiverTypeId: int(lowering.checker.GetTypeAtLocation(access.Expression).Id()),
 	}, true, nil
 }

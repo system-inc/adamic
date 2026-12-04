@@ -71,7 +71,7 @@ func (lowering *lowering) nodeHost(node *ast.Node) (ir.Expression, bool, error) 
 		}
 		arguments = append(arguments, value)
 	}
-	return ir.NodeFSFile{Operation: operation, Arguments: arguments, Of: of}, true, nil
+	return ir.NodeFsFile{Operation: operation, Arguments: arguments, Of: of}, true, nil
 }
 
 func init() {
@@ -98,7 +98,7 @@ func (lowering *lowering) nodePlatformRead(node *ast.Node) (ir.Expression, bool,
 	if nodePlatformReadRefusalError := lowering.nodePlatformReadRefusal(node); nodePlatformReadRefusalError != nil {
 		return nil, true, nodePlatformReadRefusalError
 	}
-	return ir.NodeFSFile{Operation: "host_platform", Of: ir.String}, true, nil
+	return ir.NodeFsFile{Operation: "host_platform", Of: ir.String}, true, nil
 }
 
 // nodePlatformReadRefusal names every use of process.platform but a plain read: a write, a delete,
@@ -238,7 +238,7 @@ func (lowering *lowering) nodeEnvironmentRead(node *ast.Node) (ir.Expression, bo
 	if nodeEnvironmentKeyError != nil {
 		return nil, true, nodeEnvironmentKeyError
 	}
-	return ir.NodeFSFile{Operation: "host_env", Arguments: []ir.Expression{name}, Of: ir.String}, true, nil
+	return ir.NodeFsFile{Operation: "host_env", Arguments: []ir.Expression{name}, Of: ir.String}, true, nil
 }
 
 // One key conversion for reads, string assignments and deletes.
@@ -379,7 +379,7 @@ func (lowering *lowering) nodeRealpathCall(node *ast.Node) (ir.Expression, bool,
 			"node:fs.realpathSync.native with a non-string path (Buffer and URL paths aren't bound yet)",
 		)
 	}
-	return ir.NodeFSFile{Operation: "host_realpath", Arguments: []ir.Expression{value}, Of: ir.String}, true, nil
+	return ir.NodeFsFile{Operation: "host_realpath", Arguments: []ir.Expression{value}, Of: ir.String}, true, nil
 }
 
 // Use the ordinary global forwarder initialization: one owned closure per program,
@@ -428,7 +428,7 @@ func (lowering *lowering) nodeRealpathValue(node *ast.Node) (ir.Expression, bool
 	}
 	index, parameter := len(lowering.result.Functions), len(lowering.result.Locals)
 	lowering.result.Locals = append(lowering.result.Locals, ir.Local{Name: "path", Type: ir.String, Function: index})
-	result := ir.Expression(ir.NodeFSFile{
+	result := ir.Expression(ir.NodeFsFile{
 		Operation: "host_realpath",
 		Arguments: []ir.Expression{ir.Read{Local: parameter, Of: ir.String}},
 		Of:        ir.String,
@@ -571,7 +571,7 @@ func (lowering *lowering) nodeStdoutWrite(node *ast.Node) (ir.Expression, bool, 
 			"node:process.Process.stdout.write with a non-string argument other than a Uint8Array",
 		)
 	}
-	return ir.NodeFSFile{Operation: "host_stdout_write", Arguments: []ir.Expression{value}, Of: ir.Number}, true, nil
+	return ir.NodeFsFile{Operation: "host_stdout_write", Arguments: []ir.Expression{value}, Of: ir.Number}, true, nil
 }
 
 // Only stdout's library member is bound. Streams remain opaque values.
@@ -632,9 +632,9 @@ func (lowering *lowering) nodeStdoutIsTtyRead(node *ast.Node) (ir.Expression, bo
 		return nil, true, nodeStdoutIsTtyRefusalError
 	}
 	if lowering.nodeStdoutColumnsMember(node) {
-		return ir.NodeFSFile{Operation: "host_stdout_columns", Of: ir.MaybeNumber}, true, nil
+		return ir.NodeFsFile{Operation: "host_stdout_columns", Of: ir.MaybeNumber}, true, nil
 	}
-	return ir.NodeFSFile{Operation: "host_stdout_is_tty", Of: ir.MaybeBoolean}, true, nil
+	return ir.NodeFsFile{Operation: "host_stdout_is_tty", Of: ir.MaybeBoolean}, true, nil
 }
 
 // The scanner sees the receiver, each property name and the call separately.
@@ -853,7 +853,7 @@ func (lowering *lowering) nodeWatchFile(node *ast.Node) (ir.Expression, bool, er
 	if name == "node:fs.unwatchFile" {
 		operation = "host_unwatch_file"
 	}
-	return ir.NodeFSFile{Operation: operation, Arguments: arguments, Of: ir.Number}, true, nil
+	return ir.NodeFsFile{Operation: operation, Arguments: arguments, Of: ir.Number}, true, nil
 }
 func init() { RegisterNodeLibraryMembers("node:fs.watchFile", "node:fs.unwatchFile") }
 

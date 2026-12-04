@@ -90,7 +90,7 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		switch call := expression.(type) {
 		case ir.RegExpCall:
 			regexCallbacks = regexCallbacks || call.Replacement != nil
-		case ir.NodeFSFile:
+		case ir.NodeFsFile:
 			nodeHost = nodeHost ||
 				strings.HasPrefix(call.Operation, "host_") ||
 				call.Operation == "mkdtemp" ||

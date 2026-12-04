@@ -25,7 +25,7 @@ func (nativeEmitter *emitter) logicalAssignment(expression ir.LogicalAssignment)
 			key = nativeEmitter.snapshot(ir.String, nativeEmitter.value(expression.Key)) + "->bytes"
 		}
 		storage, right = write.Value.Type(), write.Value
-		viewed = expression.Key == nil && nativeEmitter.program.CheckedField(write.ViewReceiverTypeID, write.Name)
+		viewed = expression.Key == nil && nativeEmitter.program.CheckedField(write.ViewReceiverTypeId, write.Name)
 		if viewed {
 			read, isProperty := expression.Read.(ir.Property)
 			if !isProperty || read.View == "" {

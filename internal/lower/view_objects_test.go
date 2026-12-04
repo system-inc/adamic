@@ -107,7 +107,7 @@ console.log(String(raw.child.other));
 	inspect := func(node any) bool {
 		if read, ok := node.(ir.Property); ok && read.Name == "child" {
 			reads++
-			if key := ir.CheckedFieldKey(read.ViewReceiverTypeID, read.Name); !program.CheckedFields[key] {
+			if key := ir.CheckedFieldKey(read.ViewReceiverTypeId, read.Name); !program.CheckedFields[key] {
 				test.Errorf(
 					"raw.child, read at a type Box's declaration of child doesn't fit, isn't checked: no %q in CheckedFields",
 					key,

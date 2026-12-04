@@ -566,7 +566,7 @@ func (lowering *lowering) lowerBody(
 
 // Descriptor construction must not intern boundary-only literals into codegen's
 // string table. The same builder runs against a private table and reports no errors.
-func (lowering *lowering) boundarySchema(node *ast.Node, proven *checker.Type) *ir.JSONDecodeSchema {
+func (lowering *lowering) boundarySchema(node *ast.Node, proven *checker.Type) *ir.JsonDecodeSchema {
 	schema, jsonDecodeSchemaError := lowering.jsonDecodeSchema(
 		node,
 		proven,

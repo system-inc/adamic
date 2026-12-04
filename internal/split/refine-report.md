@@ -4,7 +4,7 @@ Panic is a call abort, not an impurity for this boundary: the JavaScript bridge
 handles AdamicPanic and the Wasm host handles exit 70 by discarding the instance.
 Both answer 500 and preserve the panic message. This includes Coalesce.Panic and
 compiler-inserted checks; recursive traversal still examines the panic message's
-operands for I/O. JSONDecode was already recognized and remains pure; JSONEncode
+operands for I/O. JsonDecode was already recognized and remains pure; JsonEncode
 is now recognized too. Their results depend on arguments, with no I/O. Unknown
 operations remain impure and include their IR name in the reason. Signature,
 parameter mutation, crossing-cost and entry-point rules are unchanged.
@@ -25,7 +25,7 @@ Before, running go run ./cmd/adamic-split workers/compute/handler.a:
 
 ```text
 json javascript signature: parameter 3 not crossable
-error javascript impure: unknown operation JSONEncode
+error javascript impure: unknown operation JsonEncode
 invalid javascript impure: calls error
 integer javascript too small to cross
 skuValid wasm entry
@@ -37,7 +37,7 @@ quote javascript signature: parameter 1 not crossable
 asciiToken javascript too small to cross
 topWords javascript signature: return not crossable
 closure javascript too small to cross
-handle javascript impure: unknown operation JSONEncode
+handle javascript impure: unknown operation JsonEncode
 ```
 
 After, running the same command and source:
@@ -115,8 +115,8 @@ and was restored. Summary: /tmp/workers-split-refine-mutants.log.
 | Unknown expression accepted as pure           | TestUnknownOperationIsImpure: futureOperation must be named in reason       |
 | Panic marked impure again                     | TestFixtures/panic_decode.a: checked becomes impure                         |
 | Coalescing panic marked impure again          | TestFixtures/panic_decode.a: numberAt and summarize regress                 |
-| JSONDecode removed from recognized operations | TestFixtures/panic_decode.a: decodeSummary regresses                        |
-| JSONEncode removed from recognized operations | TestFixtures/compute_json.a in integration witness: encodeSummary regresses |
+| JsonDecode removed from recognized operations | TestFixtures/panic_decode.a: decodeSummary regresses                        |
+| JsonEncode removed from recognized operations | TestFixtures/compute_json.a in integration witness: encodeSummary regresses |
 
 Setup: go ready 0s; clang/node/submodules ready 1s; cache warm and total
 128s; nproc 5. Log: /tmp/workers-split-refine-setup.log.

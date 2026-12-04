@@ -79,7 +79,7 @@ func (lowering *lowering) jsonSchemaCallRefusal(node *ast.Node) error {
 
 func init() { refusalRules.register(1500, "jsonSchemaCallRefusal", (*lowering).jsonSchemaCallRefusal) }
 
-func (lowering *lowering) jsonSchemaCallType(node *ast.Node) (ir.JSONDecodeSchema, error) {
+func (lowering *lowering) jsonSchemaCallType(node *ast.Node) (ir.JsonDecodeSchema, error) {
 	mode := jsonSchemaDecode
 	if lowering.isPreludeFunction(node.AsCallExpression().Expression, "encodeJson") {
 		mode = jsonSchemaEncode
@@ -87,12 +87,12 @@ func (lowering *lowering) jsonSchemaCallType(node *ast.Node) (ir.JSONDecodeSchem
 	return lowering.jsonSchemaType(node, mode)
 }
 
-func (lowering *lowering) decodeJsonType(node *ast.Node) (ir.JSONDecodeSchema, error) {
+func (lowering *lowering) decodeJsonType(node *ast.Node) (ir.JsonDecodeSchema, error) {
 	return lowering.jsonSchemaType(node, jsonSchemaDecode)
 }
 
-func (lowering *lowering) jsonSchemaType(node *ast.Node, mode jsonSchemaMode) (ir.JSONDecodeSchema, error) {
-	schema := ir.JSONDecodeSchema{}
+func (lowering *lowering) jsonSchemaType(node *ast.Node, mode jsonSchemaMode) (ir.JsonDecodeSchema, error) {
+	schema := ir.JsonDecodeSchema{}
 	call := node.AsCallExpression()
 	operation, argument := mode.functionName(), "text"
 	if mode == jsonSchemaEncode {
@@ -139,8 +139,8 @@ func (lowering *lowering) jsonDecodeSchema(
 	rootType *checker.Type,
 	mode jsonSchemaMode,
 	intern func(string) int,
-) (ir.JSONDecodeSchema, error) {
-	schema := ir.JSONDecodeSchema{}
+) (ir.JsonDecodeSchema, error) {
+	schema := ir.JsonDecodeSchema{}
 	operation := mode.functionName()
 	seen := map[*checker.Type]int{}
 	var visit func(*checker.Type) (int, error)
@@ -169,8 +169,8 @@ func (lowering *lowering) jsonDecodeSchema(
 		}
 		index := len(schema.Nodes)
 		seen[subjectType] = index
-		schema.Nodes = append(schema.Nodes, ir.JSONDecodeNode{})
-		decodeNode := ir.JSONDecodeNode{Expected: lowering.typeString(subjectType)}
+		schema.Nodes = append(schema.Nodes, ir.JsonDecodeNode{})
+		decodeNode := ir.JsonDecodeNode{Expected: lowering.typeString(subjectType)}
 		flags := subjectType.Flags()
 		var literal ir.Expression
 		var of ir.Type
@@ -302,7 +302,7 @@ func (lowering *lowering) jsonDecodeSchema(
 					}
 					decodeNode.Fields = append(
 						decodeNode.Fields,
-						ir.JSONDecodeField{Name: strconv.Itoa(index), Node: child},
+						ir.JsonDecodeField{Name: strconv.Itoa(index), Node: child},
 					)
 				}
 			} else if lowering.isArrayType(subjectType) {
@@ -339,7 +339,7 @@ func (lowering *lowering) jsonDecodeSchema(
 					if visitError != nil {
 						return 0, visitError
 					}
-					decodeNode.Fields = append(decodeNode.Fields, ir.JSONDecodeField{
+					decodeNode.Fields = append(decodeNode.Fields, ir.JsonDecodeField{
 						Name:      field.Name,
 						NameUnits: ir.JsonLiteralUnits(field.Name),
 						Node:      child,
@@ -379,7 +379,7 @@ func (lowering *lowering) decodeJson(node *ast.Node) (ir.Expression, bool, error
 			lowering.checker.GetTypeFromTypeNode(node.AsCallExpression().TypeArguments.Nodes[0]),
 		)
 	}
-	return ir.JSONDecode{Text: text, Schema: schema}, true, nil
+	return ir.JsonDecode{Text: text, Schema: schema}, true, nil
 }
 
 // jsonSchemaNests reports whether a decoded value can hold a container: an object, array or tuple
@@ -387,7 +387,7 @@ func (lowering *lowering) decodeJson(node *ast.Node) (ir.Expression, bool, error
 // nothing a cycle could return through, so a graph member may hold it from inside its region; one
 // that does is made by the runtime with no graph plan, and a later write can close a cycle through
 // it outside every region (graphAdoptionBoundary).
-func jsonSchemaNests(schema ir.JSONDecodeSchema) bool {
+func jsonSchemaNests(schema ir.JsonDecodeSchema) bool {
 	var container func(index int, seen map[int]bool) bool
 	container = func(index int, seen map[int]bool) bool {
 		if index < 0 || index >= len(schema.Nodes) || seen[index] {

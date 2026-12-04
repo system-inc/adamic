@@ -247,7 +247,7 @@ func TestGraphFlowSteps(test *testing.T) {
 		{"a string can't hold a graph value", ir.StringCall{Method: "split"}, graphFlowStep{}},
 		{"an iterator's result stops", ir.IteratorNext{}, graphFlowStep{stop: true}},
 		{"a collection's iterator is the runtime's to plan", ir.CollectionIterator{}, graphFlowStep{}},
-		{"a decoded tree stops", ir.JSONDecode{}, graphFlowStep{stop: true}},
+		{"a decoded tree stops", ir.JsonDecode{}, graphFlowStep{stop: true}},
 		{"a host object stops", ir.NodeHostCall{Returns: ir.Object}, graphFlowStep{stop: true}},
 		{"a host string holds no graph value", ir.NodeHostCall{Returns: ir.String}, graphFlowStep{}},
 		{

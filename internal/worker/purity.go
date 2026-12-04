@@ -56,7 +56,7 @@ func CheckPure(program *ir.Program, function int, capabilities map[ir.SourcePosi
 				return fmt.Errorf("calls console")
 			case ir.ReadTextFile, ir.WriteTextFile, ir.ReadDirectory, ir.FileStatus, ir.ProgramArguments:
 				return fmt.Errorf("calls adamic I/O (%T)", node)
-			case ir.NodeFSFile:
+			case ir.NodeFsFile:
 				return fmt.Errorf("impure: host operation %s", node.Operation)
 			case ir.NodeHostCall:
 				return fmt.Errorf("impure: host operation %s.%s", node.Module, node.Member)
@@ -122,7 +122,7 @@ func CheckPure(program *ir.Program, function int, capabilities map[ir.SourcePosi
 				if node.Replacement != nil {
 					return fmt.Errorf("calls an unbounded function value")
 				}
-			case ir.JSONEncode:
+			case ir.JsonEncode:
 				// Lowering refuses an operand that bears a getter, so the encoding reads the
 				// value's fields and runs nothing of the program's.
 			default:

@@ -43,13 +43,13 @@ func nodeProcessEnvironmentRuntime(test *testing.T, shard int) {
 	key := ir.StringConstant{Index: 0}
 	for _, index := range []int{1, 2, 3} {
 		program.Main = append(program.Main,
-			ir.Evaluate{Value: ir.NodeFSFile{
+			ir.Evaluate{Value: ir.NodeFsFile{
 				Operation: "host_env_set",
 				Arguments: []ir.Expression{key, ir.StringConstant{Index: index}},
 				Of:        ir.String,
 			}},
 			ir.WriteLine{Stream: ir.Stdout, Value: ir.Coalesce{
-				Value:    ir.NodeFSFile{Operation: "host_env", Arguments: []ir.Expression{key}, Of: ir.String},
+				Value:    ir.NodeFsFile{Operation: "host_env", Arguments: []ir.Expression{key}, Of: ir.String},
 				Fallback: ir.StringConstant{Index: 4},
 				Of:       ir.String,
 			}},
@@ -57,10 +57,10 @@ func nodeProcessEnvironmentRuntime(test *testing.T, shard int) {
 	}
 	program.Main = append(program.Main,
 		ir.WriteLine{Stream: ir.Stdout, Value: ir.BooleanToString{
-			Value: ir.NodeFSFile{Operation: "host_env_delete", Arguments: []ir.Expression{key}, Of: ir.Boolean},
+			Value: ir.NodeFsFile{Operation: "host_env_delete", Arguments: []ir.Expression{key}, Of: ir.Boolean},
 		}},
 		ir.WriteLine{Stream: ir.Stdout, Value: ir.Coalesce{
-			Value:    ir.NodeFSFile{Operation: "host_env", Arguments: []ir.Expression{key}, Of: ir.String},
+			Value:    ir.NodeFsFile{Operation: "host_env", Arguments: []ir.Expression{key}, Of: ir.String},
 			Fallback: ir.StringConstant{Index: 4},
 			Of:       ir.String,
 		}},

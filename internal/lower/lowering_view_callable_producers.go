@@ -100,7 +100,7 @@ func reachingCallableProducers(graph *allocationFlowGraph, expression ir.Express
 // A known assignable producer with an incompatible calling convention is valid TypeScript but
 // cannot satisfy this adapter. Diagnose that at the demanded read, before C or JS.
 func (lowering *lowering) callableProducerViewRefusal(graph *allocationFlowGraph, read ir.Property) error {
-	root := lowering.result.ViewContractTypes[read.ViewTypeID]
+	root := lowering.result.ViewContractTypes[read.ViewTypeId]
 	if root == 0 {
 		return nil
 	}
@@ -108,9 +108,9 @@ func (lowering *lowering) callableProducerViewRefusal(graph *allocationFlowGraph
 	if contract.Kind != ir.ViewCallable && contract.Kind != ir.ViewUnion {
 		return nil
 	}
-	active := map[ir.ViewContractID]bool{}
-	var inspect func(ir.ViewContractID, ir.Expression) error
-	inspect = func(id ir.ViewContractID, value ir.Expression) error {
+	active := map[ir.ViewContractId]bool{}
+	var inspect func(ir.ViewContractId, ir.Expression) error
+	inspect = func(id ir.ViewContractId, value ir.Expression) error {
 		if id == 0 || active[id] {
 			return nil
 		}
@@ -120,11 +120,11 @@ func (lowering *lowering) callableProducerViewRefusal(graph *allocationFlowGraph
 		if contract.Kind == ir.ViewCallable || contract.Kind == ir.ViewUnion && contract.Of == ir.Closure {
 			members := contract.Members
 			if contract.Kind == ir.ViewCallable {
-				members = []ir.ViewContractID{id}
+				members = []ir.ViewContractId{id}
 			}
 			for _, function := range reachingCallableProducers(graph, value) {
 				assignableMembers, exactMembers, compatible, known :=
-					map[ir.ViewContractID]bool{}, map[ir.ViewContractID]bool{}, false, false
+					map[ir.ViewContractId]bool{}, map[ir.ViewContractId]bool{}, false, false
 				for _, producer := range lowering.closureRecords {
 					if producer.function != function {
 						continue
@@ -209,7 +209,7 @@ func (lowering *lowering) callableProducerViewRefusal(graph *allocationFlowGraph
 // A certificate cannot choose between multiple logically assignable union arms,
 // unless the producer's type is identical to exactly one of them, which carries it.
 // Shared member contracts stay conservative if any containing union is ambiguous.
-func (lowering *lowering) uniquelyAssignableCallable(producer *checker.Type, member ir.ViewContractID) bool {
+func (lowering *lowering) uniquelyAssignableCallable(producer *checker.Type, member ir.ViewContractId) bool {
 	for _, union := range lowering.result.ViewContracts {
 		if union.Kind != ir.ViewUnion || union.Of != ir.Closure {
 			continue
@@ -221,7 +221,7 @@ func (lowering *lowering) uniquelyAssignableCallable(producer *checker.Type, mem
 		if !contains {
 			continue
 		}
-		matches, exacts, exact := 0, 0, ir.ViewContractID(0)
+		matches, exacts, exact := 0, 0, ir.ViewContractId(0)
 		for _, child := range union.Members {
 			if target := lowering.untaggedCallableTargets[child]; target != nil &&
 				lowering.checker.IsTypeAssignableTo(producer, target) {
@@ -246,7 +246,7 @@ func (lowering *lowering) uniquelyAssignableCallable(producer *checker.Type, mem
 
 // allCallableTargets says whether every member names its checker callable target, so assignability to none of them
 // is a proof that the producer fits none and not a member the lowering never recorded.
-func (lowering *lowering) allCallableTargets(members []ir.ViewContractID) bool {
+func (lowering *lowering) allCallableTargets(members []ir.ViewContractId) bool {
 	for _, member := range members {
 		if lowering.untaggedCallableTargets[member] == nil {
 			return false

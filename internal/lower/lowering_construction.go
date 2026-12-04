@@ -142,7 +142,7 @@ func (lowering *lowering) constructionIndexWrite(target, valueNode *ast.Node) ([
 
 // A const initialized by one factory return has a closed physical layout. This
 // proves JSON's descriptor, not the values of reserved or unset fields.
-func (lowering *lowering) constructionJson(node *ast.Node) (*ir.JSONSchema, bool) {
+func (lowering *lowering) constructionJson(node *ast.Node) (*ir.JsonSchema, bool) {
 	if !ast.IsIdentifier(node) {
 		return nil, false
 	}
@@ -197,14 +197,14 @@ func (lowering *lowering) constructionJson(node *ast.Node) (*ir.JSONSchema, bool
 			names = append(names, field.Name)
 		}
 	}
-	schema := &ir.JSONSchema{Kind: "object"}
+	schema := &ir.JsonSchema{Kind: "object"}
 	for index, name := range names {
 		field := lowering.checker.GetPropertyOfType(target, name)
 		held, _ := lowering.representation(lowering.checker.GetTypeOfSymbol(field))
 		kind := map[ir.Type]string{ir.Number: "number", ir.Boolean: "boolean", ir.String: "string"}[held]
 		schema.Fields = append(
 			schema.Fields,
-			ir.JSONField{Name: lowering.constant(name), Slot: index, Schema: &ir.JSONSchema{Kind: kind}},
+			ir.JsonField{Name: lowering.constant(name), Slot: index, Schema: &ir.JsonSchema{Kind: kind}},
 		)
 	}
 	return schema, true

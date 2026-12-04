@@ -11,7 +11,7 @@ import "github.com/system-inc/adamic/internal/ir"
 //
 // Lower's roads, by the IR each lowers to: a spread is an ObjectLiteral's or a RecordLiteral's Spread;
 // Object.keys, values, entries and assign are an ObjectCall or an ObjectKeys, and so is a for-in, whose keys
-// are an ObjectKeys or a record's forInKeys; JSON.stringify is a JSONStringify and encodeJson a JSONEncode; `in`
+// are an ObjectKeys or a record's forInKeys; JSON.stringify is a JsonStringify and encodeJson a JsonEncode; `in`
 // is a HasProperty; === is a Binary; ?. is a Property's Optional or a CallClosure's; a compound write is a
 // Property read and a SetProperty, each classed where it is (checkRangeUnionReads walks SetProperty, a
 // statement, beside the table); a record value is a RecordLiteral's entry or a RecordCall's argument, and a Map
@@ -76,10 +76,10 @@ func rangeUnionOf(expression ir.Expression) rangeUnion {
 	}
 	switch expression.(type) {
 	case ir.ArrayIsArray, ir.CheckedCast, ir.DynamicKeyedProperty, ir.DynamicProperty, ir.ErrorToString,
-		ir.IsCollectionIterator, ir.IsGenerator, ir.IsMapOrSet, ir.IsRegExpGroups, ir.JSONStringify, ir.ObjectTag,
+		ir.IsCollectionIterator, ir.IsGenerator, ir.IsMapOrSet, ir.IsRegExpGroups, ir.JsonStringify, ir.ObjectTag,
 		ir.OwnFunction, ir.TypeOf, ir.UnionToString, ir.UnknownKind, ir.ViewElement:
 		return rangeUnionDispatches
-	case ir.BoundMethod, ir.HasAccessor, ir.HasOwn, ir.InstanceOf, ir.JSONEncode, ir.ObjectKeys,
+	case ir.BoundMethod, ir.HasAccessor, ir.HasOwn, ir.InstanceOf, ir.JsonEncode, ir.ObjectKeys,
 		ir.Property, ir.RecordStorage:
 		return rangeUnionStops
 	case ir.ArrayConcat, ir.ArrayFill, ir.ArrayFrom, ir.ArrayIndex, ir.ArrayJoin, ir.ArrayLiteral, ir.ArrayMap,
@@ -88,9 +88,9 @@ func rangeUnionOf(expression ir.Expression) rangeUnion {
 		ir.CallClosure, ir.CharCodeAt, ir.Coalesce, ir.CodePoints, ir.CollectionIterator, ir.Comma, ir.Concat,
 		ir.Conditional, ir.Defined, ir.Effects, ir.FileStatus, ir.FunctionLength, ir.GeneratorDone, ir.GeneratorNext,
 		ir.IntlCollatorCompareValue, ir.IntlCollatorNew, ir.IsNull, ir.IsUndefined, ir.IterableOf, ir.IteratorNext,
-		ir.JSONDecode, ir.JoinEnter, ir.Length, ir.Logical, ir.LogicalAssignment, ir.MakeError, ir.MapClear,
+		ir.JsonDecode, ir.JoinEnter, ir.Length, ir.Logical, ir.LogicalAssignment, ir.MakeError, ir.MapClear,
 		ir.MapDelete, ir.MapEntries, ir.MapForEach, ir.MapGet, ir.MapHas, ir.MapKeys, ir.MapNew, ir.MapSet,
-		ir.MapSize, ir.MapValues, ir.MathCall, ir.MaybeOf, ir.MaybeToString, ir.NodeBufferCall, ir.NodeFSFile,
+		ir.MapSize, ir.MapValues, ir.MathCall, ir.MaybeOf, ir.MaybeToString, ir.NodeBufferCall, ir.NodeFsFile,
 		ir.NodeHostCall, ir.NumberCall, ir.NumberFormat, ir.NumberToString, ir.ParallelMap, ir.PhantomMember,
 		ir.PlaceholderUse, ir.ProcessCall, ir.PromiseValue, ir.ReadDirectory, ir.ReadTextFile, ir.RecordCall,
 		ir.RecordCoalesce, ir.RegExpCall, ir.RegExpGroup, ir.RegExpNew, ir.RegExpProperty, ir.SetAdd, ir.SetNew,
@@ -131,7 +131,7 @@ func rangeUnionStopped(expression ir.Expression) []ir.Expression {
 		return []ir.Expression{stopping.Object}
 	case ir.InstanceOf:
 		return []ir.Expression{stopping.Value}
-	case ir.JSONEncode:
+	case ir.JsonEncode:
 		return []ir.Expression{stopping.Value}
 	case ir.ObjectKeys:
 		return []ir.Expression{stopping.Object}
@@ -166,7 +166,7 @@ func rangeUnionRoad(expression ir.Expression) string {
 		return "an accessor test"
 	case ir.InstanceOf:
 		return "an instanceof test"
-	case ir.JSONEncode:
+	case ir.JsonEncode:
 		return "encodeJson"
 	case ir.BoundMethod:
 		return "a bound method"

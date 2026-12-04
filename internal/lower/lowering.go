@@ -165,7 +165,7 @@ type lowering struct {
 	// (lowering_view_widened.go).
 	viewSources []viewSource
 	viewTypes   map[int]*checker.Type
-	// argumentTypes is, at the number an ArgumentTypeIDs, InitialTypeID or ArrayTypeID names less one, an
+	// argumentTypes is, at the number an ArgumentTypeIds, InitialTypeId or ArrayTypeId names less one, an
 	// argument's checker type and the slot it's passed into, so graphFlows can judge an argument handed to
 	// a function value whose targets are Unknown (argumentTypeID, #x490w4a).
 	argumentTypes [][]*checker.Type
@@ -344,7 +344,7 @@ type lowering struct {
 	asyncPayloadFailures []error
 
 	// V2 retains exact logical producer types for union member certification.
-	untaggedCallableTargets map[ir.ViewContractID]*checker.Type
+	untaggedCallableTargets map[ir.ViewContractId]*checker.Type
 	// elementKey is which element reads a checked view's element check is built for (view_arrays.go).
 	// Nil, in a lowering a test builds by hand, checks every read.
 	elementKey *viewElementKey

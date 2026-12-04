@@ -48,7 +48,7 @@ const overloadGuardedReadWords = "an element read, in a program with a NodeArray
 // refuseOverloadGuardedGetters judges once every accessor in the program is known.
 type overloadGuardedFullRead struct {
 	node     *ast.Node
-	contract ir.ViewContractID
+	contract ir.ViewContractId
 	element  string
 }
 
@@ -60,8 +60,8 @@ type overloadGuardedFullRead struct {
 //
 // Mutates: seen is the walk's set of contracts already asked, shared with every call it makes so a recursive
 // contract is asked once.
-func overloadGuardedFieldless(program *ir.Program, id ir.ViewContractID, seen map[ir.ViewContractID]bool) string {
-	fieldless := func(id ir.ViewContractID) bool {
+func overloadGuardedFieldless(program *ir.Program, id ir.ViewContractId, seen map[ir.ViewContractId]bool) string {
+	fieldless := func(id ir.ViewContractId) bool {
 		if id <= 0 || int(id) > len(program.ViewContracts) {
 			return false
 		}
@@ -101,9 +101,9 @@ func overloadGuardedFieldless(program *ir.Program, id ir.ViewContractID, seen ma
 // contract is asked once.
 func overloadGuardedContractReads(
 	program *ir.Program,
-	id ir.ViewContractID,
+	id ir.ViewContractId,
 	owned map[string]bool,
-	seen map[ir.ViewContractID]bool,
+	seen map[ir.ViewContractId]bool,
 ) string {
 	if id <= 0 || int(id) > len(program.ViewContracts) || seen[id] {
 		return ""
@@ -135,7 +135,7 @@ func overloadGuardedContractReads(
 //
 // Mutates: seen is the walk's set of contracts already asked, shared with every call it makes so a recursive
 // contract is asked once.
-func overloadGuardedMembershipOnly(program *ir.Program, id ir.ViewContractID, seen map[ir.ViewContractID]bool) bool {
+func overloadGuardedMembershipOnly(program *ir.Program, id ir.ViewContractId, seen map[ir.ViewContractId]bool) bool {
 	if id <= 0 || int(id) > len(program.ViewContracts) || seen[id] {
 		return false
 	}

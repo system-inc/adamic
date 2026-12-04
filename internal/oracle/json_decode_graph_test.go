@@ -20,7 +20,7 @@ import (
 // decode is NotYet in a graph program, and only there: the boundary runs only when the program seeds
 // a graph region (graph_types.go's graphTypes returns before it when nothing seeds).
 //
-// Mutant: drop the ir.JSONDecode case from graphAdoptionBoundary, and the first two cases lower;
+// Mutant: drop the ir.JsonDecode case from graphAdoptionBoundary, and the first two cases lower;
 // the first then leaks by the counted build (the probe's 45 of 51).
 const jsonDecodeGraphTree = `import { decodeJson } from 'adamic';
 interface Tree {

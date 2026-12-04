@@ -91,10 +91,10 @@ func TestCheckedViewV2WrongFamilyMutant(test *testing.T) {
 			test.Fatal(difference)
 		}
 	}
-	wrong := ir.ViewContractID(0)
+	wrong := ir.ViewContractId(0)
 	for index, viewContract := range program.ViewContracts {
 		if viewContract.Kind == ir.ViewObject && viewContract.Name == "Receiver" {
-			wrong = ir.ViewContractID(index + 1)
+			wrong = ir.ViewContractId(index + 1)
 		}
 	}
 	if wrong == 0 {
@@ -104,7 +104,7 @@ func TestCheckedViewV2WrongFamilyMutant(test *testing.T) {
 	for index := range program.ViewContracts {
 		if program.ViewContracts[index].Kind == ir.ViewUnion && program.ViewContracts[index].Of == ir.Closure {
 			program.ViewContracts[index].Of = ir.Object
-			program.ViewContracts[index].Members = []ir.ViewContractID{wrong}
+			program.ViewContracts[index].Members = []ir.ViewContractId{wrong}
 			changed++
 		}
 	}

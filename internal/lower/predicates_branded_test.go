@@ -873,10 +873,10 @@ console.log(nameOf(b));
 	inspect := func(node any) bool {
 		if read, ok := node.(ir.Property); ok && read.Name == "name" {
 			reads++
-			if program.CheckedField(read.ViewReceiverTypeID, read.Name) {
+			if program.CheckedField(read.ViewReceiverTypeId, read.Name) {
 				test.Errorf(
 					"x.name through TypeElement & ClassElement is a checked read of receiver %d",
-					read.ViewReceiverTypeID,
+					read.ViewReceiverTypeId,
 				)
 			}
 		}
@@ -926,7 +926,7 @@ function show(n: Node): void { if (isTypeElementLie(n)) { console.log(nameOf(n))
 			inspect := func(node any) bool {
 				if read, ok := node.(ir.Property); ok && read.Name == "name" {
 					reads++
-					if !program.CheckedField(read.ViewReceiverTypeID, read.Name) {
+					if !program.CheckedField(read.ViewReceiverTypeId, read.Name) {
 						test.Errorf("x.name through %s isn't a checked read", order)
 					}
 				}
@@ -1028,13 +1028,13 @@ const mv: Mut = v; show(mv);`, "name", "w\n", false},
 			inspect := func(node any) bool {
 				if read, ok := node.(ir.Property); ok && read.Name == probe.field {
 					reads++
-					if !program.CheckedField(read.ViewReceiverTypeID, read.Name) {
+					if !program.CheckedField(read.ViewReceiverTypeId, read.Name) {
 						test.Errorf("x.%s's read isn't checked through the branded supertype's view", probe.field)
 					}
 				}
 				if write, ok := node.(ir.SetProperty); ok && write.Name == probe.field {
 					writes++
-					if program.CheckedField(write.ViewReceiverTypeID, write.Name) {
+					if program.CheckedField(write.ViewReceiverTypeId, write.Name) {
 						test.Errorf("the write of x.%s is routed to the branded supertype's checked write", probe.field)
 					}
 				}

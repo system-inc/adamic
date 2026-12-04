@@ -17,7 +17,7 @@ type Program struct {
 	ViewLegacyNullArrays bool // Legacy nullable-pointer slots have no distinct null tag.
 	ViewArrayCasts       []ViewArrayCast
 	ViewContracts        []ViewContract
-	ViewContractTypes    SortedMap[int, ViewContractID]
+	ViewContractTypes    SortedMap[int, ViewContractId]
 	// PlaceholderSources records source-slot provenance during lowering, keyed by declaration.
 	PlaceholderSources SortedMap[string, string]
 	PlaceholderViews   SortedMap[string, string]
@@ -231,9 +231,9 @@ func (program *Program) CheckedRead(read Property) bool {
 		return true
 	}
 	if read.NotRecord {
-		return program.CheckedFields[CheckedFieldKey(read.ViewReceiverTypeID, read.Name)]
+		return program.CheckedFields[CheckedFieldKey(read.ViewReceiverTypeId, read.Name)]
 	}
-	return program.CheckedField(read.ViewReceiverTypeID, read.Name)
+	return program.CheckedField(read.ViewReceiverTypeId, read.Name)
 }
 
 // StaticsAdmittedReceiver is whether a write's static receiver, receiverTypeId, is an object a class

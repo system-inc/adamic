@@ -46,7 +46,7 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 					return nil, true, lowering.notYet(node, "toISOString: Date toISOString with arguments")
 				}
 				value, expressionError := lowering.expression(receiver)
-				return ir.NodeFSFile{
+				return ir.NodeFsFile{
 					Operation: "date_iso_string",
 					Arguments: []ir.Expression{value},
 					Of:        ir.String,
@@ -56,7 +56,7 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 				return nil, true, lowering.notYet(node, memberName+": Date getTime/valueOf with arguments")
 			}
 			value, expressionError := lowering.expression(receiver)
-			return ir.NodeFSFile{
+			return ir.NodeFsFile{
 				Operation: "date_time",
 				Arguments: []ir.Expression{value},
 				Of:        ir.Number,
@@ -520,7 +520,7 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 			)
 		}
 	}
-	return ir.NodeFSFile{Operation: operation, Arguments: arguments, Of: of}, true, nil
+	return ir.NodeFsFile{Operation: operation, Arguments: arguments, Of: of}, true, nil
 }
 
 // Node declarations are separate from the bundled library used by libraryMember.
@@ -554,7 +554,7 @@ func (lowering *lowering) nodeFileSystemFileDate(node *ast.Node) (ir.Expression,
 	}
 	if created.Arguments == nil || len(created.Arguments.Nodes) == 0 {
 		// new Date() is the current time, read from the host clock as Date.now reads it.
-		return ir.NodeFSFile{Operation: "date_now", Of: ir.Object}, true, nil
+		return ir.NodeFsFile{Operation: "date_now", Of: ir.Object}, true, nil
 	}
 	if len(created.Arguments.Nodes) != 1 {
 		return nil, true, lowering.notYet(node, "Date construction other than a numeric timestamp in the fs file host")
@@ -566,7 +566,7 @@ func (lowering *lowering) nodeFileSystemFileDate(node *ast.Node) (ir.Expression,
 	if value.Type() != ir.Number {
 		return nil, true, lowering.notYet(node, "Date construction other than a numeric timestamp in the fs file host")
 	}
-	return ir.NodeFSFile{Operation: "date_new", Arguments: []ir.Expression{value}, Of: ir.Object}, true, nil
+	return ir.NodeFsFile{Operation: "date_new", Arguments: []ir.Expression{value}, Of: ir.Object}, true, nil
 }
 
 // These native intrinsics inspect options synchronously and never write or
@@ -659,7 +659,7 @@ func (lowering *lowering) nodeStatsFieldRead(node *ast.Node) (ir.Expression, boo
 	if field == "birthtime" {
 		of = ir.Object
 	}
-	return ir.NodeFSFile{
+	return ir.NodeFsFile{
 		Operation: ir.StatsFieldOperations[field],
 		Arguments: []ir.Expression{receiver},
 		Of:        of,

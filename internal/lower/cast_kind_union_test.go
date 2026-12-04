@@ -340,7 +340,7 @@ console.log(String(access.flags) + ' ' + String(built.flags));
 	inspect := func(node any) bool {
 		if write, ok := node.(ir.SetProperty); ok && write.Name == "flags" {
 			writes++
-			if !program.CheckedField(write.ViewReceiverTypeID, write.Name) {
+			if !program.CheckedField(write.ViewReceiverTypeId, write.Name) {
 				test.Error("the narrowed write of flags isn't a checked write")
 			}
 		}

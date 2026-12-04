@@ -32,7 +32,7 @@ func TestProcessEnvironmentPrototypeKeysMatchNode(test *testing.T) {
 
 func TestProcessEnvironmentHostReadCannotThrow(test *testing.T) {
 	test.Parallel()
-	if (NodeFSFile{Operation: "host_env", Of: String}).MayThrow() {
+	if (NodeFsFile{Operation: "host_env", Of: String}).MayThrow() {
 		test.Fatal("missing values are undefined; inherited keys panic, not throw")
 	}
 }

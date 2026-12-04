@@ -115,7 +115,7 @@ func (javascriptEmitter *emitter) staticViewWrite(
 	object, value string,
 	write func(object, value string) string,
 ) string {
-	if !javascriptEmitter.program.StaticsAdmittedReceiver(statement.ViewReceiverTypeID) {
+	if !javascriptEmitter.program.StaticsAdmittedReceiver(statement.ViewReceiverTypeId) {
 		return write(object, value)
 	}
 	held, assigned := javascriptEmitter.temporary(), javascriptEmitter.temporary()

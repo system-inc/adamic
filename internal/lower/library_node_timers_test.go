@@ -13,7 +13,7 @@ import (
 func timerOperations(program *ir.Program) (map[string]int, [][]ir.Type) {
 	operations, extras := map[string]int{}, [][]ir.Type{}
 	visit := func(node any) bool {
-		if call, ok := node.(ir.NodeFSFile); ok &&
+		if call, ok := node.(ir.NodeFsFile); ok &&
 			(call.Operation == "set_timeout" || call.Operation == "clear_timeout") {
 			operations[call.Operation]++
 			if call.Operation == "set_timeout" {

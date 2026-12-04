@@ -3,9 +3,9 @@ package ir
 // Property reads a field. Of is its type. Optional is ?., which is undefined when Object is: a
 // number field read that way is number | undefined.
 type Property struct {
-	ViewContract       ViewContractID
-	ViewTypeID         int
-	ViewReceiverTypeID int
+	ViewContract       ViewContractId
+	ViewTypeId         int
+	ViewReceiverTypeId int
 	ViewWhere          string
 	ViewOrdinary       bool
 

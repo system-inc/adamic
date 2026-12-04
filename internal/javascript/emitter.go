@@ -291,7 +291,7 @@ func (javascriptEmitter *emitter) statement(at *ir.Statement) {
 		}
 		javascriptEmitter.line("panic(%s);", javascriptEmitter.value(statement.Message))
 	case ir.SetProperty:
-		if javascriptEmitter.program.CheckedField(statement.ViewReceiverTypeID, statement.Name) &&
+		if javascriptEmitter.program.CheckedField(statement.ViewReceiverTypeId, statement.Name) &&
 			!statement.Define &&
 			!statement.Uninitialized {
 			javascriptEmitter.line("%s;", javascriptEmitter.checkedViewWrite(
@@ -682,7 +682,7 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 		}
 	case ir.NodeHostCall:
 		return javascriptEmitter.nodeHostCall(expression)
-	case ir.NodeFSFile:
+	case ir.NodeFsFile:
 		return javascriptEmitter.nodeFileSystemFile(expression)
 	case ir.Await:
 		return "(await " + javascriptEmitter.value(expression.Value) + ")"
@@ -1098,11 +1098,11 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 			return javascriptEmitter.value(expression.Value) + "?.length"
 		}
 		return javascriptEmitter.value(expression.Value) + ".length"
-	case ir.JSONEncode:
+	case ir.JsonEncode:
 		return javascriptEmitter.jsonEncode(expression)
-	case ir.JSONDecode:
+	case ir.JsonDecode:
 		return javascriptEmitter.jsonDecode(expression)
-	case ir.JSONStringify:
+	case ir.JsonStringify:
 		value := javascriptEmitter.value(expression.Value)
 		replacer, space := "undefined", "undefined"
 		if expression.Replacer != nil {
@@ -1112,7 +1112,7 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 			space = javascriptEmitter.value(expression.Space)
 		}
 		return "adamicJSONStringify(" + value + ", " + replacer + ", " + space + ")"
-	case ir.JSONNull:
+	case ir.JsonNull:
 		return "null"
 	case ir.MathCall:
 		if expression.Spread != nil {
@@ -1856,7 +1856,7 @@ func (javascriptEmitter *emitter) allocateEnvironment(cells []int) {
 	}
 }
 
-func (javascriptEmitter *emitter) nodeFileSystemFile(call ir.NodeFSFile) string {
+func (javascriptEmitter *emitter) nodeFileSystemFile(call ir.NodeFsFile) string {
 	arguments := make([]string, len(call.Arguments))
 	for index, argument := range call.Arguments {
 		arguments[index] = javascriptEmitter.value(argument)

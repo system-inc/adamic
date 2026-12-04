@@ -32,7 +32,7 @@ func (nativeEmitter *emitter) viewUntaggedObjectUnion(property ir.Property, obje
 // It runs after the receiver and the value are evaluated, before the write, as the JavaScript
 // backend's staticViewWrite does.
 func (nativeEmitter *emitter) staticViewWrite(statement ir.SetProperty, object string) {
-	if !nativeEmitter.program.StaticsAdmittedReceiver(statement.ViewReceiverTypeID) {
+	if !nativeEmitter.program.StaticsAdmittedReceiver(statement.ViewReceiverTypeId) {
 		return
 	}
 	nativeEmitter.declarations = append(nativeEmitter.declarations, "#include \"view_unions_untagged.h\"")
@@ -181,7 +181,7 @@ func (nativeEmitter *emitter) viewUntaggedContracts() (string, int) {
 		}
 		callable := "NULL"
 		if kind == ir.ViewCallable {
-			callable = nativeEmitter.unionCallableExpected(ir.Property{ViewContract: ir.ViewContractID(index + 1)})
+			callable = nativeEmitter.unionCallableExpected(ir.Property{ViewContract: ir.ViewContractId(index + 1)})
 		}
 		contractProducers, contractProducerCount := producers, len(producerRows)
 		if contract.ProducerCertified {

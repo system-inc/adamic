@@ -361,5 +361,5 @@ func TestStdoutColumnsRefusesWasi(test *testing.T) {
 	}
 }
 
-// No type is widened for the crossing: CheckPure rejects NodeFSFile before a
+// No type is widened for the crossing: CheckPure rejects NodeFsFile before a
 // Wasm Worker build, and standalone `WASI` emission has the named target refusal.

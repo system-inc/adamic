@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-func (nativeEmitter *emitter) jsonDecode(expression ir.JSONDecode) string {
+func (nativeEmitter *emitter) jsonDecode(expression ir.JsonDecode) string {
 	nativeEmitter.declarations = append(nativeEmitter.declarations, `#include "json_decode.h"`)
 	name := nativeEmitter.jsonDecodeSchema(expression.Schema)
 	return nativeEmitter.own(
@@ -16,12 +16,12 @@ func (nativeEmitter *emitter) jsonDecode(expression ir.JSONDecode) string {
 }
 
 // Preserve the decoder's existing C descriptor layout.
-func (nativeEmitter *emitter) jsonDecodeSchema(schema ir.JSONDecodeSchema) string {
+func (nativeEmitter *emitter) jsonDecodeSchema(schema ir.JsonDecodeSchema) string {
 	return nativeEmitter.jsonDataSchema(schema, false)
 }
 
 // Both C descriptor views are emitted from the same checker-built schema graph.
-func (nativeEmitter *emitter) jsonDataSchema(schema ir.JSONDecodeSchema, encode bool) string {
+func (nativeEmitter *emitter) jsonDataSchema(schema ir.JsonDecodeSchema, encode bool) string {
 	prefix, fieldConst := "adamic_decode", "const "
 	if encode {
 		prefix, fieldConst = "adamic_encode", ""
@@ -109,7 +109,7 @@ func (nativeEmitter *emitter) jsonDataSchema(schema ir.JSONDecodeSchema, encode 
 func hasJsonDecode(program *ir.Program) bool {
 	found := false
 	walkExpressions(program, func(expression ir.Expression) {
-		if _, ok := expression.(ir.JSONDecode); ok {
+		if _, ok := expression.(ir.JsonDecode); ok {
 			found = true
 		}
 	})

@@ -22,7 +22,7 @@ func StringLengthMayThrow(node Node) bool {
 		return len(node.Parts) > 1
 	case StringCall:
 		return node.MayThrow()
-	case ArrayJoin, JSONEncode, JSONStringify:
+	case ArrayJoin, JsonEncode, JsonStringify:
 		return true
 	case RegExpCall:
 		return node.Method == "replace" || node.Method == "replaceAll"

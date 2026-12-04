@@ -11,7 +11,7 @@ import (
 // UntaggedViewMember retains the selected contract for later checked reads.
 // Tags only filter candidates. A successful tag never certifies other fields.
 type UntaggedViewMember struct {
-	Contract ir.ViewContractID
+	Contract ir.ViewContractId
 	Tags     []UntaggedViewTag
 }
 
@@ -22,8 +22,8 @@ type UntaggedViewTag struct {
 
 // UntaggedViewMembers plans an already interned object union at a read. It does
 // not admit casts or certify a deferred member. Shared dispatch owns those jobs.
-func UntaggedViewMembers(contracts []ir.ViewContract, union ir.ViewContractID) ([]UntaggedViewMember, error) {
-	lookup := func(id ir.ViewContractID) (ir.ViewContract, error) {
+func UntaggedViewMembers(contracts []ir.ViewContract, union ir.ViewContractId) ([]UntaggedViewMember, error) {
+	lookup := func(id ir.ViewContractId) (ir.ViewContract, error) {
 		if id <= 0 || int(id) > len(contracts) {
 			return ir.ViewContract{}, fmt.Errorf("unavailable checked-view contract %d", id)
 		}
@@ -77,9 +77,9 @@ func UntaggedViewMembers(contracts []ir.ViewContract, union ir.ViewContractID) (
 // members defer unread descendants. Field-only membership needs a complete,
 // recursive plain-data contract; unavailable adapters remain named obligations.
 func (lowering *lowering) supportsUntaggedRead(root ir.ViewContract) bool {
-	seen := map[ir.ViewContractID]bool{}
-	var supported func(ir.ViewContractID) bool
-	supported = func(id ir.ViewContractID) bool {
+	seen := map[ir.ViewContractId]bool{}
+	var supported func(ir.ViewContractId) bool
+	supported = func(id ir.ViewContractId) bool {
 		if id <= 0 || int(id) > len(lowering.result.ViewContracts) {
 			return false
 		}
@@ -199,10 +199,10 @@ func (lowering *lowering) completeUntaggedRecursiveContracts() {
 func (lowering *lowering) prepareUntaggedCallableUnionRead(
 	node *ast.Node,
 	target *checker.Type,
-) (ir.ViewContractID, error) {
+) (ir.ViewContractId, error) {
 	id := lowering.result.ViewContractTypes[int(target.Id())]
 	if id == 0 {
-		id = ir.ViewContractID(len(lowering.result.ViewContracts) + 1)
+		id = ir.ViewContractId(len(lowering.result.ViewContracts) + 1)
 		lowering.result.ViewContracts = append(lowering.result.ViewContracts, ir.ViewContract{})
 		lowering.result.ViewContractTypes[int(target.Id())] = id
 	}
@@ -216,7 +216,7 @@ func (lowering *lowering) prepareUntaggedCallableUnionRead(
 			return 0, prepareUntaggedCallableMemberError
 		}
 		if lowering.untaggedCallableTargets == nil {
-			lowering.untaggedCallableTargets = map[ir.ViewContractID]*checker.Type{}
+			lowering.untaggedCallableTargets = map[ir.ViewContractId]*checker.Type{}
 		}
 		lowering.untaggedCallableTargets[child] = member
 		lowering.result.ViewContracts[child-1].Unsupported = ""
@@ -302,7 +302,7 @@ func (lowering *lowering) certifyUntaggedCallableProducers() {
 		}
 	}
 }
-func certifiedUntaggedCallableRead(program *ir.Program, id ir.ViewContractID) bool {
+func certifiedUntaggedCallableRead(program *ir.Program, id ir.ViewContractId) bool {
 	if id <= 0 || int(id) > len(program.ViewContracts) {
 		return false
 	}

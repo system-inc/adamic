@@ -39,7 +39,7 @@ func TestNodeRealpathNativeForms(test *testing.T) {
 			}
 		})
 	}
-	if !(ir.NodeFSFile{Operation: "host_realpath"}).MayThrow() {
+	if !(ir.NodeFsFile{Operation: "host_realpath"}).MayThrow() {
 		test.Fatal("realpath must throw")
 	}
 }

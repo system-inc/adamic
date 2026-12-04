@@ -187,7 +187,7 @@ type futureOperation struct{ ir.Node }
 func (futureOperation) Type() ir.Type { return ir.Number }
 func TestUnknownOperationIsImpure(test *testing.T) {
 	test.Parallel()
-	number := &ir.JSONDecodeSchema{Root: 0, Nodes: []ir.JSONDecodeNode{{Kind: "number", Of: ir.Number}}}
+	number := &ir.JsonDecodeSchema{Root: 0, Nodes: []ir.JsonDecodeNode{{Kind: "number", Of: ir.Number}}}
 	program := &ir.Program{Functions: []ir.Function{{
 		Name:     "future",
 		Returns:  ir.Number,

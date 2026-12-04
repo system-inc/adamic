@@ -67,11 +67,11 @@ func TestOptionalCheckedReadsReachOnlyWhatEmissionCanSay(test *testing.T) {
 			read.View = "declaration.name"
 			read.ViewWhere = "fixture.ts:1:1"
 			read.ViewType = testCase.contract.Name
-			read.ViewTypeID = 7
-			read.ViewReceiverTypeID = 3
+			read.ViewTypeId = 7
+			read.ViewReceiverTypeId = 3
 			program := &ir.Program{
 				ViewContracts:     []ir.ViewContract{testCase.contract},
-				ViewContractTypes: map[int]ir.ViewContractID{7: 1},
+				ViewContractTypes: map[int]ir.ViewContractId{7: 1},
 				CheckedFields:     map[string]bool{ir.CheckedFieldKey(3, "name"): true},
 				Main:              []ir.Statement{ir.Evaluate{Value: read}},
 			}

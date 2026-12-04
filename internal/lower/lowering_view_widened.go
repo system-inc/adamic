@@ -162,7 +162,7 @@ func (lowering *lowering) checkViewWidenedReads() error {
 		case ir.Property:
 			// A widened read this pass checked takes a value out of one that may be viewed, as a view member's
 			// checked read does, so what it reads is weighed as inside a viewed value.
-			if (lowering.result.CheckedFields[ir.CheckedFieldKey(value.ViewReceiverTypeID, value.Name)] ||
+			if (lowering.result.CheckedFields[ir.CheckedFieldKey(value.ViewReceiverTypeId, value.Name)] ||
 				lowering.result.WidenedReads[ir.WidenedReadKey(value)]) && viewAggregate(value) {
 				return viewedFieldSite
 			}
@@ -207,7 +207,7 @@ func (lowering *lowering) checkViewWidenedReads() error {
 			viewReadOf(lowering.result, read) != viewReadNotYet {
 			return true
 		}
-		field := lowering.viewTypes[read.ViewTypeID]
+		field := lowering.viewTypes[read.ViewTypeId]
 		reaches := entered.ReachingAllocations(read.Object)
 		inside := reaches.Unknown || slices.Contains(reaches.Sites, viewedFieldSite)
 		demanded := inside && !viewVouched(lies, read.Name, field, true, lowering.checker) ||
@@ -351,7 +351,7 @@ func (lowering *lowering) checkViewWidenedReads() error {
 
 // widenedThrough names the type a widened read is made through, for its message.
 func (lowering *lowering) widenedThrough(read ir.Property) string {
-	if receiver := lowering.viewTypes[read.ViewReceiverTypeID]; receiver != nil {
+	if receiver := lowering.viewTypes[read.ViewReceiverTypeId]; receiver != nil {
 		return "type " + lowering.checker.TypeToString(receiver)
 	}
 	return "an unnamed type"
@@ -487,7 +487,7 @@ func (lowering *lowering) viewLie(view viewSource, contractNames *viewContractNa
 	if view.source != nil {
 		source = lowering.checker.GetNonNullableType(lowering.concrete(view.source))
 	}
-	contracts := map[string]ir.ViewContractID{}
+	contracts := map[string]ir.ViewContractId{}
 	if id := lowering.result.ViewContractTypes[int(view.target.Id())]; id != 0 {
 		for _, field := range lowering.result.ViewContracts[id-1].Fields {
 			contracts[field.Name] = field.Contract
@@ -630,7 +630,7 @@ func newViewContractNames(contracts []ir.ViewContract) *viewContractNames {
 }
 
 // viewContractEdge is edges with the contract id names, by its index, unless id names none.
-func viewContractEdge(edges []int, id ir.ViewContractID, count int) []int {
+func viewContractEdge(edges []int, id ir.ViewContractId, count int) []int {
 	if id == 0 || int(id) > count {
 		return edges
 	}

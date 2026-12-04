@@ -11,13 +11,13 @@ type SourcePosition struct {
 // An entry with no Schema means the type cannot be described as boundary data.
 type FunctionBoundary struct {
 	Parameters []BoundaryParameter
-	Return     *JSONDecodeSchema
+	Return     *JsonDecodeSchema
 }
 
 // BoundaryParameter is a value entry so absent schemas are nil struct fields,
 // like FunctionBoundary.Return, rather than nil pointer-slice elements gob rejects.
 type BoundaryParameter struct {
-	Schema *JSONDecodeSchema
+	Schema *JsonDecodeSchema
 }
 
 // BoundaryStringTable interns metadata literals once per program, independently

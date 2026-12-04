@@ -69,7 +69,7 @@ func TestKindUnionWriteLowers(test *testing.T) {
 			inspect := func(node any) bool {
 				if write, ok := node.(ir.SetProperty); ok && (write.Name == "flags" || write.Name == "operand") {
 					writes++
-					if !program.CheckedField(write.ViewReceiverTypeID, write.Name) {
+					if !program.CheckedField(write.ViewReceiverTypeId, write.Name) {
 						test.Errorf("the write of %s through the union isn't a checked write", write.Name)
 					}
 				}

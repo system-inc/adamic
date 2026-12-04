@@ -1,13 +1,13 @@
 package ir
 
-// JSONDecodeSchema is a graph, so recursive data types need no runtime type expansion.
+// JsonDecodeSchema is a graph, so recursive data types need no runtime type expansion.
 // Only the type descriptor is shared with Node; its parser and validator are independent.
-type JSONDecodeSchema struct {
-	Nodes []JSONDecodeNode `json:"nodes"`
+type JsonDecodeSchema struct {
+	Nodes []JsonDecodeNode `json:"nodes"`
 	Root  int              `json:"root"`
 }
 
-type JSONDecodeField struct {
+type JsonDecodeField struct {
 	Name      string   `json:"name"`
 	NameUnits []uint16 `json:"nameUnits,omitempty"`
 	Node      int      `json:"node"`

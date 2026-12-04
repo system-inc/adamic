@@ -3248,7 +3248,7 @@ func (lowering *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 			lowering.concrete(lowering.optionalChainOperandType(node.AsCallExpression().Expression)).Id(),
 		),
 		Returns:         returns,
-		ArgumentTypeIDs: lowering.argumentTypeIds(node.AsCallExpression().Arguments.Nodes),
+		ArgumentTypeIds: lowering.argumentTypeIds(node.AsCallExpression().Arguments.Nodes),
 	}
 	if len(spread) != 0 {
 		// Read last, from the arguments as they're packed (spreadPackFit's conversions among them), and

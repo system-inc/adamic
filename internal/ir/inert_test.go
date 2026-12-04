@@ -27,7 +27,7 @@ func TestInertFailsClosedOnAMadeUpExpression(test *testing.T) {
 		Yield{},
 		DynamicKeyedProperty{},
 		ReadTextFile{},
-		NodeFSFile{},
+		NodeFsFile{},
 	} {
 		if Inert(expression) {
 			test.Errorf("%T is inert, but it runs program code or reaches the host", expression)

@@ -132,7 +132,7 @@ func canThrow(program *ir.Program, instruction *Instruction, lengths bool) bool 
 			if _, ok := value.Interface().(ir.ParallelMap); ok && program.ClosuresMayThrow {
 				throws = true
 			}
-			if call, ok := value.Interface().(ir.NodeFSFile); ok && call.MayThrow() {
+			if call, ok := value.Interface().(ir.NodeFsFile); ok && call.MayThrow() {
 				throws = true
 			}
 			if call, ok := value.Interface().(ir.NodeBufferCall); ok && call.MayThrow() {

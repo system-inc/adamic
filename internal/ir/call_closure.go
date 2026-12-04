@@ -12,11 +12,11 @@ type CallClosure struct {
 	FunctionType int
 	Returns      Type
 
-	// ArgumentTypeIDs is lowering's number for each argument's checker types, in order, or 0 where
+	// ArgumentTypeIds is lowering's number for each argument's checker types, in order, or 0 where
 	// it named none, a spread's among them: what the cycle finder judges an argument to a function
 	// value whose targets are Unknown by (lower's graphFlows, #x490w4a). Shorter than Arguments
 	// where a call was made without it.
-	ArgumentTypeIDs []int
+	ArgumentTypeIds []int
 
 	// Packs is what each argument of a call with a Spread packs, in order: a fixed one as it's held, a
 	// spread's elements as they're held, and 0 for an empty array literal's spread, which packs

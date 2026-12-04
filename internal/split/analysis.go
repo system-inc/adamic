@@ -307,7 +307,7 @@ func (analysis *analysis) origins(value ir.Expression) roots {
 			add(result, analysis.origins(node.Arguments[0]))
 		}
 	case ir.TypedArrayNew, ir.ArrayLiteral, ir.ObjectLiteral, ir.MapNew, ir.SetNew, ir.ArraySlice, ir.ArrayConcat,
-		ir.ArrayMap, ir.ArrayFrom, ir.ArraySplice, ir.JSONDecode, ir.RegExpNew, ir.ObjectKeys:
+		ir.ArrayMap, ir.ArrayFrom, ir.ArraySplice, ir.JsonDecode, ir.RegExpNew, ir.ObjectKeys:
 		// Allocated containers have their own identity at the binding. Their shared
 		// fields and elements are tracked separately by contained.
 
@@ -471,7 +471,7 @@ func (analysis *analysis) scalarArray(value ir.Expression, seen map[int]bool) bo
 	return false
 }
 
-func (analysis *analysis) schema(value ir.Expression) (*ir.JSONDecodeSchema, int) {
+func (analysis *analysis) schema(value ir.Expression) (*ir.JsonDecodeSchema, int) {
 	switch node := value.(type) {
 	case ir.Read:
 		for _, function := range analysis.program.Functions {
@@ -568,7 +568,7 @@ func (analysis *analysis) contained(value ir.Expression) roots {
 	case ir.TypedArrayNew:
 		// Length allocation and FromArray scalar copies share no source storage.
 		return result
-	case ir.JSONDecode, ir.ObjectKeys, ir.RegExpNew:
+	case ir.JsonDecode, ir.ObjectKeys, ir.RegExpNew:
 		return result
 	default:
 		// Every other expression holds what its operands hold, gathered below.

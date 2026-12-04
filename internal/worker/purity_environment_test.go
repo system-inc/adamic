@@ -53,8 +53,8 @@ func TestCheckPureRefusesEnvironmentHostIr(test *testing.T) {
 		name  string
 		value ir.Expression
 	}{
-		{"file set", ir.NodeFSFile{Operation: "host_env_set", Of: ir.String}},
-		{"file delete", ir.NodeFSFile{Operation: "host_env_delete", Of: ir.Boolean}},
+		{"file set", ir.NodeFsFile{Operation: "host_env_set", Of: ir.String}},
+		{"file delete", ir.NodeFsFile{Operation: "host_env_delete", Of: ir.Boolean}},
 		{"host set", ir.NodeHostCall{Module: "node:process", Member: "envSet", Returns: ir.String}},
 		{"host delete", ir.NodeHostCall{Module: "node:process", Member: "envDelete", Returns: ir.Boolean}},
 		{"process host value", ir.ProcessCall{Operation: "performance", Of: ir.Object}},

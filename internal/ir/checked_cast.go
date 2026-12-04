@@ -4,7 +4,7 @@ package ir
 // members: the discriminant Field must hold one of Allowed, or the program panics with Message,
 // in both backends (docs/0.1.md, decision 5).
 type CheckedCast struct {
-	ViewContract ViewContractID
+	ViewContract ViewContractId
 
 	CheckedFields bool
 	Value         Expression

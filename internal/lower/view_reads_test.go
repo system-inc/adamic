@@ -34,7 +34,7 @@ type viewReadExample struct {
 var viewChecks = []viewReadExample{
 	{ir.ViewElement{}, "checks an element against its declared contract at the read"},
 	{
-		ir.Property{ViewReceiverTypeID: 1, Name: "text"},
+		ir.Property{ViewReceiverTypeId: 1, Name: "text"},
 		"a field a view checks under its receiver's type: emitted through the view's check (checkLazyViewReads, unemittableCheckedViewRead)",
 	},
 	{ir.CheckedCast{}, "reads the discriminant through the cast's own check"},
@@ -61,7 +61,7 @@ var viewNotYet = []viewReadExample{
 		ir.ObjectCall{Method: "entries", Arguments: []ir.Expression{ir.Read{Of: ir.Array}}},
 		"Object.entries reads an array's elements whole",
 	},
-	{ir.JSONStringify{Value: ir.Read{Of: ir.Array}}, "JSON.stringify reads an array's elements whole"},
+	{ir.JsonStringify{Value: ir.Read{Of: ir.Array}}, "JSON.stringify reads an array's elements whole"},
 	{ir.CollectionIterator{Collection: ir.Read{Of: ir.Array}}, "a stored array iterator has no checked handout"},
 	{ir.ArrayConcat{}, "an array road whose element handouts are not checked yet"},
 	{ir.ArrayFill{}, "an array road whose element handouts are not checked yet"},
@@ -77,13 +77,13 @@ var viewNotYet = []viewReadExample{
 	{ir.ArraySplice{}, "an array road whose element handouts are not checked yet"},
 	{ir.BoundMethod{}, "reads its method through raw dispatch; its registered receiver read refuses viewed reach"},
 	{
-		ir.Property{ViewReceiverTypeID: 2, Name: "text"},
+		ir.Property{ViewReceiverTypeId: 2, Name: "text"},
 		"a field read through a receiver type no view checks it under (checkViewWidenedReads)",
 	},
 	{ir.ObjectLiteral{Spread: ir.Read{}}, "copies its spread source's fields whole (checkViewCopies)"},
 	{ir.ObjectCall{Method: "assign"}, "copies each source's fields whole (checkViewCopies)"},
 	{
-		ir.JSONEncode{},
+		ir.JsonEncode{},
 		"reads every field of the value and of what it holds, by its schema (checkViewWidenedReads' whole-value readers)",
 	},
 }
@@ -139,9 +139,9 @@ var viewNoField = []viewReadExample{
 	{ir.IsMapOrSet{}, "tests a view's object's heap kind"},
 	{ir.IsNull{}, "tests a reference"},
 	{ir.IsUndefined{}, "tests a reference"},
-	{ir.JSONDecode{}, "parses a string"},
+	{ir.JsonDecode{}, "parses a string"},
 	{
-		ir.JSONStringify{},
+		ir.JsonStringify{},
 		"a scalar or an array of scalars, or an object reference, whose fields json_objects.c reads by the allocation's own representation bytes, never a type's claim (view_widened_held_json.ts agrees with Node in TestViewWidenedRoadsHeld)",
 	},
 	{ir.JoinEnter{}, "compares the array's identity with the arrays being joined"},
@@ -166,7 +166,7 @@ var viewNoField = []viewReadExample{
 	{ir.MaybeToString{}, "a new string"},
 	{ir.Narrow{}, "the value itself, as one member of its union"},
 	{ir.NodeBufferCall{}, "a host operation on buffers, strings and numbers"},
-	{ir.NodeFSFile{}, "a host operation on strings, numbers and host-made handles, which no view admits"},
+	{ir.NodeFsFile{}, "a host operation on strings, numbers and host-made handles, which no view admits"},
 	{ir.NodeHostCall{}, "a host operation on strings and numbers"},
 	{ir.NumberCall{}, "a function of numbers and strings"},
 	{ir.NumberFormat{}, "a new string"},

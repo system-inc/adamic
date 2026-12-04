@@ -723,7 +723,7 @@ func TestReachSystemSetOnceIsBothLiterals(test *testing.T) {
 // functionReferenceFields must name every IR field that can hold a function, or a function some node
 // names would be taken for one that never runs and its writes dropped. A field can hold one only if
 // it holds an integer: of any width, signed or not, the ir package's own named integer types (Type,
-// ViewContractID, ViewKind) among them, or a slice, array, pointer or map of one, as key or value.
+// ViewContractId, ViewKind) among them, or a slice, array, pointer or map of one, as key or value.
 // The structs statements and expressions hold are local_uses.go's localFields' to classify, and
 // TestFunctionFieldTablesAgree holds this table to it, so here such a field is asked about when its
 // name says it may hold a function. Every other struct a program holds, read from Program by its
@@ -796,7 +796,7 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(test *testing.T) {
 		"ViewContract.ObjectPresent":        contractId,
 		"ViewContract.RepresentationMask":   "a mask of a callable union's members",
 		"ViewContract.Payload":              contractId,
-		"ViewContract.PayloadTypeID":        typeId,
+		"ViewContract.PayloadTypeId":        typeId,
 		"ViewContract.NominalClass":         "a class's erased identity, as Class.Definition",
 		"ViewContract.Kind":                 "a view's kind",
 		"ViewContract.Of":                   irType,

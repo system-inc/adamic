@@ -169,7 +169,7 @@ var DynamicKeyedStatsFieldNames = []string{
 	"birthtime",
 }
 
-// StatsFieldOperations are the NodeFSFile operations a static read of each of
+// StatsFieldOperations are the NodeFsFile operations a static read of each of
 // DynamicKeyedStatsFieldNames lowers to: natively adamic_fs_file_<operation>, which reads the slot,
 // and which wasm32-wasi's build refuses by that name (internal/native's wasiHostRefusals).
 var StatsFieldOperations = map[string]string{

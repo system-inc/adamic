@@ -25,7 +25,7 @@ func containsPromise(value reflect.Value) bool {
 		return false
 	}
 	if value.CanInterface() {
-		if call, ok := value.Interface().(NodeFSFile); ok && call.RetainsListener() {
+		if call, ok := value.Interface().(NodeFsFile); ok && call.RetainsListener() {
 			return true
 		}
 		if expression, ok := value.Interface().(Expression); ok && expression.Type() == Promise {

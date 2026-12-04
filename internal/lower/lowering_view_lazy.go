@@ -11,7 +11,7 @@ import (
 
 // Unsupported contracts are descriptors, never certificates. Their users must
 // refuse at a demanded read. Cast admission does not inspect their payloads.
-func (lowering *lowering) viewContract(node *ast.Node, target *checker.Type) (ir.ViewContractID, error) {
+func (lowering *lowering) viewContract(node *ast.Node, target *checker.Type) (ir.ViewContractId, error) {
 	// Every ViewContractTypes key is the id of a type asked here, so a view's walk can name each
 	// contract's types (viewSchema, #5d9y3rs).
 	if lowering.viewContractTargets == nil {
@@ -19,7 +19,7 @@ func (lowering *lowering) viewContract(node *ast.Node, target *checker.Type) (ir
 	}
 	lowering.viewContractTargets[int(target.Id())] = target
 	if lowering.result.ViewContractTypes == nil {
-		lowering.result.ViewContractTypes = map[int]ir.ViewContractID{}
+		lowering.result.ViewContractTypes = map[int]ir.ViewContractId{}
 	}
 	if id := lowering.result.ViewContractTypes[int(target.Id())]; id != 0 {
 		return id, nil
@@ -32,7 +32,7 @@ func (lowering *lowering) viewContract(node *ast.Node, target *checker.Type) (ir
 			lowering,
 			node,
 			target,
-			func(child *checker.Type) (ir.ViewContractID, error) { return lowering.viewContract(node, child) },
+			func(child *checker.Type) (ir.ViewContractId, error) { return lowering.viewContract(node, child) },
 		)
 	}
 	if lowering.isArrayType(target) || checker.IsTupleType(target) {
@@ -60,7 +60,7 @@ func (lowering *lowering) viewContract(node *ast.Node, target *checker.Type) (ir
 // unsupportedViewContract writes target's descriptor for family and gives its id. A failing family
 // adapter may have reserved target's recursive id already, with a contract it never finished, so the
 // descriptor takes that id and no later lookup of target finds the half-built one.
-func (lowering *lowering) unsupportedViewContract(target *checker.Type, family string) ir.ViewContractID {
+func (lowering *lowering) unsupportedViewContract(target *checker.Type, family string) ir.ViewContractId {
 	id := lowering.result.ViewContractTypes[int(target.Id())]
 	descriptor := ir.ViewContract{
 		Kind:        ir.ViewUnknown,
@@ -68,7 +68,7 @@ func (lowering *lowering) unsupportedViewContract(target *checker.Type, family s
 		Unsupported: family,
 	}
 	if id == 0 {
-		id = ir.ViewContractID(len(lowering.result.ViewContracts) + 1)
+		id = ir.ViewContractId(len(lowering.result.ViewContracts) + 1)
 		lowering.result.ViewContracts = append(lowering.result.ViewContracts, descriptor)
 		lowering.result.ViewContractTypes[int(target.Id())] = id
 	} else {
@@ -87,7 +87,7 @@ const unbuiltFieldFamily = "field contract not built: "
 // never its place, so a demanded read of the field is NotYet in words of its own and the object
 // keeps its contract. Only a NotYet is the field's to hold; any other error is the object's, given
 // back.
-func (lowering *lowering) unbuiltFieldContract(field *checker.Type, buildError error) (ir.ViewContractID, error) {
+func (lowering *lowering) unbuiltFieldContract(field *checker.Type, buildError error) (ir.ViewContractId, error) {
 	var notYet *NotYet
 	if !errors.As(buildError, &notYet) {
 		return 0, buildError
@@ -203,7 +203,7 @@ func (lowering *lowering) judgeCheckedViewReads(only func(ir.Property) bool) err
 	mutableArrayFields := map[string]bool{}
 	for _, descriptor := range program.ViewContracts {
 		for _, field := range descriptor.Fields {
-			if mutableViewArrayContract(program, field.Contract, map[ir.ViewContractID]bool{}) {
+			if mutableViewArrayContract(program, field.Contract, map[ir.ViewContractId]bool{}) {
 				mutableArrayFields[field.Name] = true
 			}
 			if family := program.ViewContracts[field.Contract-1].Unsupported; family != "" {
@@ -230,10 +230,10 @@ func (lowering *lowering) judgeCheckedViewReads(only func(ir.Property) bool) err
 		// its slot may take (#rgrtt32). A widened judgment (only) judges reads alone.
 		if write, isWrite := node.(ir.SetProperty); isWrite {
 			if only == nil &&
-				write.ViewReceiverTypeID != 0 &&
-				program.CheckedField(write.ViewReceiverTypeID, write.Name) {
+				write.ViewReceiverTypeId != 0 &&
+				program.CheckedField(write.ViewReceiverTypeId, write.Name) {
 				if why, unbuilt := strings.CutPrefix(
-					viewFieldFamily(program, write.ViewReceiverTypeID, write.Name, unsupportedFields),
+					viewFieldFamily(program, write.ViewReceiverTypeId, write.Name, unsupportedFields),
 					unbuiltFieldFamily,
 				); unbuilt && demanded(write.Object) {
 					refused = &NotYet{Where: lowering.writeSiteWhere(
@@ -265,8 +265,8 @@ func (lowering *lowering) judgeCheckedViewReads(only func(ir.Property) bool) err
 				refused = callableProducerViewRefusalError
 				return false
 			}
-			receiver, typeId, field, where = read.Object, read.ViewTypeID, read.Name, read.ViewWhere
-			receiverTypeId = read.ViewReceiverTypeID
+			receiver, typeId, field, where = read.Object, read.ViewTypeId, read.Name, read.ViewWhere
+			receiverTypeId = read.ViewReceiverTypeId
 
 		default:
 			return true
@@ -287,7 +287,7 @@ func (lowering *lowering) judgeCheckedViewReads(only func(ir.Property) bool) err
 			return true
 		}
 		if demanded(receiver) {
-			if mutableViewArrayContract(program, contract, map[ir.ViewContractID]bool{}) ||
+			if mutableViewArrayContract(program, contract, map[ir.ViewContractId]bool{}) ||
 				contract == 0 && mutableArrayFields[field] {
 				refused = &NotYet{Where: where, What: "a checked view of mutable array field " + field}
 				return false

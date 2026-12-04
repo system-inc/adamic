@@ -5,7 +5,7 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-func (nativeEmitter *emitter) jsonEncode(expression ir.JSONEncode) string {
+func (nativeEmitter *emitter) jsonEncode(expression ir.JsonEncode) string {
 	nativeEmitter.declarations = append(nativeEmitter.declarations, `#include "json_encode.h"`)
 	schema := nativeEmitter.jsonDataSchema(expression.Schema, true)
 	value := nativeEmitter.jsonSlot(expression.Value)

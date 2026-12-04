@@ -500,9 +500,9 @@ func TestStableClassIdentity(test *testing.T) {
 func TestStableSchemaIdentity(test *testing.T) {
 	test.Parallel()
 	first, second := &emitter{program: &ir.Program{}}, &emitter{program: &ir.Program{}}
-	schema := &ir.JSONSchema{Kind: "string"}
+	schema := &ir.JsonSchema{Kind: "string"}
 	want := first.jsonSchema(schema)
-	second.jsonSchema(&ir.JSONSchema{Kind: "number"})
+	second.jsonSchema(&ir.JsonSchema{Kind: "number"})
 	if second.jsonSchema(schema) != want {
 		test.Fatal("preceding schema moved identity")
 	}
@@ -666,10 +666,10 @@ console.log(last(4).toString()); console.log((await middle(5)).toString());`
 func TestStableDecoderAndCallableDescriptors(test *testing.T) {
 	test.Parallel()
 	first, second := &emitter{program: &ir.Program{}}, &emitter{program: &ir.Program{}}
-	schema := ir.JSONDecodeSchema{Nodes: []ir.JSONDecodeNode{{Kind: "string", Of: ir.String, Expected: "string"}}}
+	schema := ir.JsonDecodeSchema{Nodes: []ir.JsonDecodeNode{{Kind: "string", Of: ir.String, Expected: "string"}}}
 	want := first.jsonDecodeSchema(schema)
 	second.temporaries = 19
-	second.jsonDecodeSchema(ir.JSONDecodeSchema{Nodes: []ir.JSONDecodeNode{{Kind: "number", Of: ir.Number}}})
+	second.jsonDecodeSchema(ir.JsonDecodeSchema{Nodes: []ir.JsonDecodeNode{{Kind: "number", Of: ir.Number}}})
 	if second.jsonDecodeSchema(schema) != want {
 		test.Fatal("preceding decoder changed descriptor identity")
 	}

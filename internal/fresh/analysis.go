@@ -412,7 +412,7 @@ func (analysis *analysis) value(expression ir.Expression) value {
 		return value{}
 	case ir.PromiseValue:
 		return analysis.call([]value{analysis.value(expression.Value)}, ir.Promise)
-	case ir.NumberConstant, ir.BooleanConstant, ir.StringConstant, ir.Undefined, ir.JSONNull, ir.Null:
+	case ir.NumberConstant, ir.BooleanConstant, ir.StringConstant, ir.Undefined, ir.JsonNull, ir.Null:
 		return value{}
 	case ir.Read:
 		declared := analysis.proof.program.Locals[expression.Local]
@@ -510,10 +510,10 @@ func (analysis *analysis) value(expression ir.Expression) value {
 			return outsideValue()
 		}
 		return value{}
-	case ir.JSONEncode:
+	case ir.JsonEncode:
 		analysis.value(expression.Value)
 		return value{}
-	case ir.JSONStringify:
+	case ir.JsonStringify:
 		// Lowering excludes toJSON and replacer callbacks; serialization only reads values.
 		analysis.value(expression.Value)
 		analysis.value(expression.Replacer)
@@ -709,7 +709,7 @@ func (analysis *analysis) value(expression ir.Expression) value {
 		return analysis.fresh(elementKey, value{})
 	case ir.ProgramArguments:
 		return analysis.fresh(elementKey, value{})
-	case ir.JSONDecode:
+	case ir.JsonDecode:
 		analysis.value(expression.Text)
 		// The decoded graph is fresh, but nesting is conservatively treated as outside.
 		return outsideValue()
@@ -793,7 +793,7 @@ func (analysis *analysis) value(expression ir.Expression) value {
 		return analysis.call(analysis.operands(expression), expression.Type())
 	case ir.NodeHostCall:
 		return analysis.call(analysis.operands(expression), expression.Type())
-	case ir.NodeFSFile:
+	case ir.NodeFsFile:
 		return analysis.nodeFileSystemFile(expression)
 	case ir.FileStatus:
 		analysis.value(expression.Path)

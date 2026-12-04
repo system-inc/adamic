@@ -2,7 +2,7 @@ package lower
 
 import "github.com/microsoft/TypeScript/tsc/shim/ast"
 
-// viewWriteReceiverTypeID is a field write's ViewReceiverTypeID, the one way a SetProperty gets one, so
+// viewWriteReceiverTypeID is a field write's ViewReceiverTypeId, the one way a SetProperty gets one, so
 // every write a view may check is seen here (TestViewWriteReceiverHoldsEveryWrite holds the producers to
 // it). A write to a field its receiver declares optional is kept for checkSlotWrites: target is the write,
 // receiver its object, and names the fields it may write, one by name or a computed key's.

@@ -211,13 +211,13 @@ func (lowering *lowering) overloadGuardedElementCheck(node, source *ast.Node) (*
 	); overloadGuardedInhabitedError != nil {
 		return nil, overloadGuardedInhabitedError
 	}
-	if !elementContractCheckable(lowering.result, id, map[ir.ViewContractID]bool{}) {
+	if !elementContractCheckable(lowering.result, id, map[ir.ViewContractId]bool{}) {
 		return nil, lowering.notYet(
 			node,
 			overloadGuardedReadWords+"at "+lowering.checker.TypeToString(element)+", whose contract can't be checked",
 		)
 	}
-	if !overloadGuardedMembershipOnly(lowering.result, id, map[ir.ViewContractID]bool{}) {
+	if !overloadGuardedMembershipOnly(lowering.result, id, map[ir.ViewContractId]bool{}) {
 		if accessor := lowering.overloadGuardedAccessor(id); accessor != "" {
 			return nil, lowering.notYet(node, overloadGuardedReadWords+
 				"at "+
@@ -225,7 +225,7 @@ func (lowering *lowering) overloadGuardedElementCheck(node, source *ast.Node) (*
 				", whose full contract reads an accessor, "+
 				accessor)
 		}
-		if fieldless := overloadGuardedFieldless(lowering.result, id, map[ir.ViewContractID]bool{}); fieldless != "" {
+		if fieldless := overloadGuardedFieldless(lowering.result, id, map[ir.ViewContractId]bool{}); fieldless != "" {
 			return nil, lowering.notYet(node, overloadGuardedReadWords+
 				"at "+
 				lowering.checker.TypeToString(element)+
@@ -257,22 +257,22 @@ func (lowering *lowering) overloadGuardedElementCheck(node, source *ast.Node) (*
 func (lowering *lowering) overloadGuardedInhabited(
 	node *ast.Node,
 	element *checker.Type,
-	id ir.ViewContractID,
-) (ir.ViewContractID, error) {
+	id ir.ViewContractId,
+) (ir.ViewContractId, error) {
 	if element.Flags()&checker.TypeFlagsUnion == 0 ||
 		id <= 0 ||
 		int(id) > len(lowering.result.ViewContracts) ||
 		lowering.result.ViewContracts[id-1].Kind != ir.ViewUnion {
 		return id, nil
 	}
-	types := map[ir.ViewContractID][]*checker.Type{}
+	types := map[ir.ViewContractId][]*checker.Type{}
 	for typeId, contract := range lowering.result.ViewContractTypes {
 		if target := lowering.viewContractTargets[typeId]; target != nil {
 			types[contract] = append(types[contract], target)
 		}
 	}
 	union := lowering.result.ViewContracts[id-1]
-	var kept []ir.ViewContractID
+	var kept []ir.ViewContractId
 	for _, member := range union.Members {
 		never := len(types[member]) != 0
 		for _, target := range types[member] {
@@ -293,21 +293,21 @@ func (lowering *lowering) overloadGuardedInhabited(
 	}
 	union.Members = kept
 	lowering.result.ViewContracts = append(lowering.result.ViewContracts, union)
-	return ir.ViewContractID(len(lowering.result.ViewContracts)), nil
+	return ir.ViewContractId(len(lowering.result.ViewContracts)), nil
 }
 
 // overloadGuardedAccessor names the first accessor a type of contract id's graph declares, Type.name, or ""
 // when none does: a field the contract reads that is an accessor, or a getter on a class's prototype, either
 // of which a whole-contract check could run. The graph is the contract, its fields' contracts and its union
 // members', each mapped back to the types viewContract built it for.
-func (lowering *lowering) overloadGuardedAccessor(id ir.ViewContractID) string {
-	types := map[ir.ViewContractID][]int{}
+func (lowering *lowering) overloadGuardedAccessor(id ir.ViewContractId) string {
+	types := map[ir.ViewContractId][]int{}
 	for typeId, contract := range lowering.result.ViewContractTypes {
 		types[contract] = append(types[contract], typeId)
 	}
-	seen := map[ir.ViewContractID]bool{}
-	var walk func(id ir.ViewContractID) string
-	walk = func(id ir.ViewContractID) string {
+	seen := map[ir.ViewContractId]bool{}
+	var walk func(id ir.ViewContractId) string
+	walk = func(id ir.ViewContractId) string {
 		if id <= 0 || int(id) > len(lowering.result.ViewContracts) || seen[id] {
 			return ""
 		}
@@ -351,7 +351,7 @@ func (lowering *lowering) refuseOverloadGuardedGetters(owned map[string]bool) er
 			lowering.result,
 			read.contract,
 			owned,
-			map[ir.ViewContractID]bool{},
+			map[ir.ViewContractId]bool{},
 		); name != "" {
 			return lowering.notYet(read.node, overloadGuardedReadWords+
 				"at "+
@@ -392,8 +392,8 @@ func (lowering *lowering) overloadGuardedReadsServe(node *ast.Node, target *chec
 		}
 		return false, viewContractError
 	}
-	if !elementContractCheckable(lowering.result, id, map[ir.ViewContractID]bool{}) ||
-		!overloadGuardedMembershipOnly(lowering.result, id, map[ir.ViewContractID]bool{}) {
+	if !elementContractCheckable(lowering.result, id, map[ir.ViewContractId]bool{}) ||
+		!overloadGuardedMembershipOnly(lowering.result, id, map[ir.ViewContractId]bool{}) {
 		return false, nil
 	}
 	for _, claim := range lowering.overloadGuardedReadKeyOf().claims {

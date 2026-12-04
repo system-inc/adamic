@@ -413,7 +413,7 @@ func (nativeEmitter *emitter) writeProperty(statement ir.SetProperty, receiver, 
 	if nativeEmitter.fieldTypesNeeded() {
 		cache = nativeEmitter.cache()
 	}
-	if nativeEmitter.program.CheckedField(statement.ViewReceiverTypeID, statement.Name) {
+	if nativeEmitter.program.CheckedField(statement.ViewReceiverTypeId, statement.Name) {
 		expected := statement.DeclaredType
 		if expected == "" {
 			expected = map[ir.Type]string{
@@ -455,7 +455,7 @@ func (nativeEmitter *emitter) writeProperty(statement ir.SetProperty, receiver, 
 			nativeEmitter.writeFieldSlot(object, statement.Name, statement.Class),
 		)
 	}
-	converted := nativeEmitter.program.CheckedField(statement.ViewReceiverTypeID, statement.Name) &&
+	converted := nativeEmitter.program.CheckedField(statement.ViewReceiverTypeId, statement.Name) &&
 		statement.Value.Type() <= ir.Boolean
 	if converted {
 		nativeEmitter.line("if (adamic_object_field_type(%s, adamic_slot_index(%s, %s)) == 10) {", object, object, slot)

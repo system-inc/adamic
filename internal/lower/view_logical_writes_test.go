@@ -19,13 +19,13 @@ func viewLogicalWrite(key ir.Expression, absent bool) *lowering {
 			Object:             object,
 			Name:               "count",
 			Value:              ir.NumberConstant{Value: 7},
-			ViewReceiverTypeID: 7,
+			ViewReceiverTypeId: 7,
 		},
 	}
 	if key != nil {
 		assignment.Key, assignment.KeyNames = key, []string{"count"}
 		assignment.Read = ir.Property{Object: object, Of: ir.Number, Absent: true}
-		assignment.Write = ir.SetProperty{Object: object, Value: ir.NumberConstant{Value: 7}, ViewReceiverTypeID: 7}
+		assignment.Write = ir.SetProperty{Object: object, Value: ir.NumberConstant{Value: 7}, ViewReceiverTypeId: 7}
 	}
 	return &lowering{result: &ir.Program{
 		Source:        "main.a",

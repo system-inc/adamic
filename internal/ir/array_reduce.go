@@ -9,10 +9,10 @@ type ArrayReduce struct {
 	Array, Callback, Initial Expression
 	Element, Result          Type
 
-	// InitialTypeID and ArrayTypeID are lowering's numbers for Initial's checker types and Array's, or
+	// InitialTypeId and ArrayTypeId are lowering's numbers for Initial's checker types and Array's, or
 	// 0 where it named none: what the cycle finder judges a callback whose targets are Unknown is
 	// handed by (lower's graphFlows, #x490w4a).
-	InitialTypeID, ArrayTypeID int
+	InitialTypeId, ArrayTypeId int
 }
 
 func (reduce ArrayReduce) Type() Type { return reduce.Result }

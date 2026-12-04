@@ -123,14 +123,14 @@ func TestGraphFlowScalarArgumentsUnplanned(test *testing.T) {
 	// callee, which only ClosureTargets may answer (internal/ir's TestCallTargetReadersLower).
 	for _, call := range unknownClosureCalls(program) {
 		visits++
-		if len(call.ArgumentTypeIDs) != len(call.Arguments) {
+		if len(call.ArgumentTypeIds) != len(call.Arguments) {
 			test.Fatalf(
 				"a call with %d arguments names %d argument types",
 				len(call.Arguments),
-				len(call.ArgumentTypeIDs),
+				len(call.ArgumentTypeIds),
 			)
 		}
-		for position, id := range call.ArgumentTypeIDs {
+		for position, id := range call.ArgumentTypeIds {
 			if id == 0 {
 				test.Errorf("argument %d of visitor.visit names no type", position)
 			}
@@ -237,12 +237,12 @@ console.log(String(fold((acc: Node[], n: Node): Node[] => (n === b ? acc : n.nex
 			walk(function.Body, func(node any) bool {
 				if reduce, isReduce := node.(ir.ArrayReduce); isReduce {
 					reduces++
-					if reduce.InitialTypeID == 0 || reduce.ArrayTypeID == 0 {
+					if reduce.InitialTypeId == 0 || reduce.ArrayTypeId == 0 {
 						test.Errorf(
 							"%s: Initial is numbered %d and Array %d, want both named",
 							call,
-							reduce.InitialTypeID,
-							reduce.ArrayTypeID,
+							reduce.InitialTypeId,
+							reduce.ArrayTypeId,
 						)
 					}
 					if literal, isLiteral := reduce.Initial.(ir.ArrayLiteral); isLiteral {

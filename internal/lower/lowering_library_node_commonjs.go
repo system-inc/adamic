@@ -176,14 +176,14 @@ func (lowering *lowering) nodeCommonJsRequireValue(node *ast.Node) (ir.Expressio
 	if nodeInspectorRequireThrows(call) {
 		effects.Body = append(
 			effects.Body,
-			ir.Evaluate{Value: ir.NodeFSFile{Operation: "host_inspector_unavailable", Of: ir.Number}},
+			ir.Evaluate{Value: ir.NodeFsFile{Operation: "host_inspector_unavailable", Of: ir.Number}},
 		)
 		return effects, true, nil
 	}
 	if argument := nodeCommonJsRequireArgument(
 		call,
 	); argument.Kind == ast.KindStringLiteral || argument.Kind == ast.KindNoSubstitutionTemplateLiteral {
-		missing := ir.NodeFSFile{
+		missing := ir.NodeFsFile{
 			Operation: "host_require_missing",
 			Arguments: []ir.Expression{ir.StringConstant{Index: lowering.constant(argument.Text())}},
 			Of:        ir.Number,

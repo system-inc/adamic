@@ -376,10 +376,10 @@ func (lowering *lowering) finishAccessors() error {
 		// emitter names a helper from its whole body (functionKey), so a path in the fallback made the
 		// dispatcher's C differ by the directory it was lowered from (#4gpbn7w's red on
 		// TestNativeAgreementLeanBuildIsBuildsBytes).
-		read.ViewContract, read.ViewTypeID, read.ViewReceiverTypeID, read.ViewWhere, read.ViewOrdinary =
+		read.ViewContract, read.ViewTypeId, read.ViewReceiverTypeId, read.ViewWhere, read.ViewOrdinary =
 			0, 0, 0, "", false
 		read.View, read.ViewType, read.ViewAllowed = "", "", nil
-		write.ViewReceiverTypeID = 0
+		write.ViewReceiverTypeId = 0
 		key := fmt.Sprintf("%s%s:%d:%d:%#v:%#v", kind, name, of, site, read, write)
 		if index, exists := dispatchers[key]; exists {
 			return index
@@ -551,7 +551,7 @@ func (lowering *lowering) finishAccessors() error {
 					// earlier at refuseReachedContractGetters whenever a getter of its name is reached
 					// (TestAPredicateCheckedKindReadWithAGetterStopsAtItsContract).
 					if expression.View != "" &&
-						lowering.result.CheckedField(expression.ViewReceiverTypeID, expression.Name) {
+						lowering.result.CheckedField(expression.ViewReceiverTypeId, expression.Name) {
 						failure = &NotYet{
 							Where: expression.ViewWhere,
 							What:  "a checked view read whose receiver may own an accessor of the same name",
@@ -610,7 +610,7 @@ func (lowering *lowering) finishAccessors() error {
 					reach.owner(reach.graph.ReachingAllocations(originalWrite.Object), expression.Name) {
 					// As a read: the fallback store drops the checked write's conversion. The write is
 					// located at its receiver when lowering recorded its site (lowering_fresh.go's writeSite).
-					if lowering.result.CheckedField(expression.ViewReceiverTypeID, expression.Name) {
+					if lowering.result.CheckedField(expression.ViewReceiverTypeId, expression.Name) {
 						failure = &NotYet{
 							Where: lowering.writeSiteWhere(expression.Site),
 							What: "a checked view write of " +

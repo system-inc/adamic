@@ -275,7 +275,7 @@ func (lowering *lowering) checkViewArrays() error {
 		if contract.Kind == ir.ViewArray &&
 			contract.ArrayReadonly &&
 			contract.Unsupported == "array element contract" &&
-			elementContractCheckable(program, contract.Element, map[ir.ViewContractID]bool{}) {
+			elementContractCheckable(program, contract.Element, map[ir.ViewContractId]bool{}) {
 			program.ViewContracts[index].Unsupported = ""
 		}
 	}
@@ -443,7 +443,7 @@ func (lowering *lowering) checkViewArrays() error {
 				// and so is road B's keyed read (overloadGuardedElementCheck), so only a contract no load can
 				// check, or storage that can't tell its nullish values apart, stops it.
 				if program.ViewLegacyNullArrays ||
-					!elementContractCheckable(program, node.Contract, map[ir.ViewContractID]bool{}) {
+					!elementContractCheckable(program, node.Contract, map[ir.ViewContractId]bool{}) {
 					stop(node.Where, road.member)
 				}
 				return node
@@ -500,11 +500,11 @@ func (lowering *lowering) checkViewArrays() error {
 					stop(program.Source, "concat")
 				}
 			}
-		case ir.JSONEncode:
+		case ir.JsonEncode:
 			whole = true
 			array = node.Value
 			road.member = "JSON.stringify"
-		case ir.JSONStringify:
+		case ir.JsonStringify:
 			whole = true
 			array = node.Value
 			road.member = "JSON.stringify"
@@ -557,7 +557,7 @@ func (lowering *lowering) checkViewArrays() error {
 		if check != nil && check.Certified {
 			// Road B's keyed handout is checked whatever the array reaches, as a Certified index read is above.
 			if program.ViewLegacyNullArrays ||
-				!elementContractCheckable(program, check.Contract, map[ir.ViewContractID]bool{}) {
+				!elementContractCheckable(program, check.Contract, map[ir.ViewContractId]bool{}) {
 				stop(check.Where, road.member)
 			}
 			return node
@@ -624,7 +624,7 @@ func (lowering *lowering) checkViewArrays() error {
 		if check != nil &&
 			needed &&
 			check.Contract != 0 &&
-			!elementContractCheckable(program, check.Contract, map[ir.ViewContractID]bool{}) {
+			!elementContractCheckable(program, check.Contract, map[ir.ViewContractId]bool{}) {
 			stop(check.Where, road.member)
 		}
 		// Unknown elements admit anything, but still need a storage-aware load

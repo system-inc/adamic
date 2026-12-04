@@ -53,15 +53,15 @@ func parserConstructionProgram(fixture string) *ir.Program {
 		print(keys(node))
 		print(ir.ArrayJoin{Array: ir.ObjectKeys{Object: node}, Separator: text(","), Element: ir.String})
 		print(boolText(ir.HasOwn{Object: node, Key: text("beta")}))
-		schema := &ir.JSONSchema{Kind: "object"}
+		schema := &ir.JsonSchema{Kind: "object"}
 		for index, field := range fields {
 			name := text(field.Name).Index
 			schema.Fields = append(
 				schema.Fields,
-				ir.JSONField{Name: name, Slot: index, Schema: &ir.JSONSchema{Kind: "number"}},
+				ir.JsonField{Name: name, Slot: index, Schema: &ir.JsonSchema{Kind: "number"}},
 			)
 		}
-		print(ir.JSONStringify{Value: node, Schema: schema})
+		print(ir.JsonStringify{Value: node, Schema: schema})
 		return program
 	}
 	program.Locals = []ir.Local{{Name: "nodes", Type: ir.Array, Function: -1}}
@@ -101,9 +101,9 @@ func parserConstructionProgram(fixture string) *ir.Program {
 		print(keys(nodes))
 		print(boolText(ir.ArrayIsArray{Value: ir.Box{Value: nodes}}))
 	case "node-array-json.a":
-		print(ir.JSONStringify{
+		print(ir.JsonStringify{
 			Value:  nodes,
-			Schema: &ir.JSONSchema{Kind: "array", Element: &ir.JSONSchema{Kind: "number"}},
+			Schema: &ir.JsonSchema{Kind: "array", Element: &ir.JsonSchema{Kind: "number"}},
 		})
 	case "node-array-length.a":
 		print(ir.NumberToString{Value: ir.Length{Array: nodes}})

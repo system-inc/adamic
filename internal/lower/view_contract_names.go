@@ -21,7 +21,7 @@ type viewContractNames struct {
 // contracts, which add no name.
 //
 // Mutates: components is the caller's set of components, which this adds the contract's to.
-func (contractNames *viewContractNames) take(id ir.ViewContractID, components map[int]bool) {
+func (contractNames *viewContractNames) take(id ir.ViewContractId, components map[int]bool) {
 	if id == 0 || int(id) > len(contractNames.component) {
 		return
 	}

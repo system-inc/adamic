@@ -27,7 +27,7 @@ func TestStatAtimeSelfCycleRemainsUnproven(test *testing.T) {
 	program := &ir.Program{
 		Locals: []ir.Local{{Type: ir.Object, Function: -1}, {Type: ir.Object, Function: -1}},
 		Main: []ir.Statement{
-			ir.Declare{Local: 0, Value: ir.NodeFSFile{Operation: "stat", Of: ir.Object}},
+			ir.Declare{Local: 0, Value: ir.NodeFsFile{Operation: "stat", Of: ir.Object}},
 			ir.Declare{
 				Local: 1,
 				Value: ir.Property{Object: ir.Read{Local: 0, Of: ir.Object}, Name: "atime", Of: ir.Object},

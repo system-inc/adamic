@@ -92,7 +92,7 @@ func TestJsonStringifyOracleCatchesKeyOrder(test *testing.T) {
 	if !isCoalesce {
 		test.Fatalf("want the printed value to coalesce, got %#v", line.Value)
 	}
-	call, isStringify := coalesce.Value.(ir.JSONStringify)
+	call, isStringify := coalesce.Value.(ir.JsonStringify)
 	if !isStringify {
 		test.Fatalf("want JSON.stringify coalesced, got %#v", coalesce.Value)
 	}

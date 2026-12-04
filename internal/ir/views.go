@@ -13,11 +13,11 @@ func CheckedFieldKey(receiverTypeId int, name string) string {
 // reads that share a key, two lowerings of one source read or two reads with no place, are both checked, which only
 // adds checks.
 func WidenedReadKey(read Property) string {
-	return CheckedFieldKey(read.ViewReceiverTypeID, read.Name) + "@" + read.ViewWhere
+	return CheckedFieldKey(read.ViewReceiverTypeId, read.Name) + "@" + read.ViewWhere
 }
 
-// ViewContractID is one-based; zero means no available semantic certificate.
-type ViewContractID int
+// ViewContractId is one-based; zero means no available semantic certificate.
+type ViewContractId int
 
 type ViewKind uint8
 
@@ -47,11 +47,11 @@ type ViewContract struct {
 	// recursion; deeper and deferred fields keep their own checked reads.
 	IntersectionBounded bool
 	// ObjectPresent retains the canonical descriptor behind optional copies.
-	ObjectPresent ViewContractID
+	ObjectPresent ViewContractId
 	// RepresentationMask preserves members of a boxed callable signature union.
 	RepresentationMask uint16
-	Payload            ViewContractID
-	PayloadTypeID      int
+	Payload            ViewContractId
+	PayloadTypeId      int
 
 	// Unsupported records the member family that must fail at a demanded read.
 	Unsupported string
@@ -67,22 +67,22 @@ type ViewContract struct {
 	Of            Type
 	Allowed       []ViewLiteral
 	Fields        []ViewFieldContract
-	Members       []ViewContractID
-	Key           ViewContractID
+	Members       []ViewContractId
+	Key           ViewContractId
 	MapReadonly   bool
 	ArrayReadonly bool
-	Element       ViewContractID
+	Element       ViewContractId
 	TupleUnion    bool // Disjoint tuple arity alternatives, carried only by tuple plans.
 	FixedTuple    bool
 	TupleVariable bool // Only tuple plans may carry an arity interval.
 	TupleMinimum  int
-	TupleRest     ViewContractID
-	Tuple         []ViewContractID
+	TupleRest     ViewContractId
+	Tuple         []ViewContractId
 	Functions     []int
 	// ProducerCertified requires immutable code identity in Functions, even when empty.
 	ProducerCertified bool
-	Parameters        []ViewContractID
-	Result            ViewContractID
+	Parameters        []ViewContractId
+	Result            ViewContractId
 	// DiscardResult certifies an erased zero-argument marker; it cannot supply a valued result.
 	DiscardResult bool
 	// StaticsAdmitted lets a class constructor stand for this object (#s03ndgw): no field it names is
@@ -97,7 +97,7 @@ type ViewContract struct {
 
 type ViewFieldContract struct {
 	Name     string
-	Contract ViewContractID
+	Contract ViewContractId
 	Optional bool
 	Readonly bool
 }

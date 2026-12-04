@@ -31,7 +31,7 @@ func (lowering *lowering) checkViewLogicalWrites() error {
 			names = assignment.KeyNames
 		}
 		for _, name := range names {
-			if lowering.result.CheckedField(write.ViewReceiverTypeID, name) {
+			if lowering.result.CheckedField(write.ViewReceiverTypeId, name) {
 				// A write without a recorded site is refused all the same, at its read's place or the program's.
 				where := lowering.result.Source
 				if isProperty && read.ViewWhere != "" {

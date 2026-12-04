@@ -1245,7 +1245,7 @@ func (lowering *lowering) viewedField(node *ast.Node, property ir.Property) ir.P
 	var receiver *ast.Node
 	if node.Kind == ast.KindPropertyAccessExpression {
 		receiver = node.AsPropertyAccessExpression().Expression
-		property.ViewReceiverTypeID = lowering.viewFieldReceiverTypeID(
+		property.ViewReceiverTypeId = lowering.viewFieldReceiverTypeID(
 			node,
 			lowering.checker.GetTypeAtLocation(receiver),
 		)
@@ -1259,8 +1259,8 @@ func (lowering *lowering) viewedField(node *ast.Node, property ir.Property) ir.P
 			// A field read the checker narrowed, as a predicate narrows its argument (lowering_view_widened.go).
 			lowering.narrowedFields = append(lowering.narrowedFields, narrowed)
 		}
-		property.ViewTypeID = lowering.viewTypeId(declared)
-		property.ViewContract = lowering.result.ViewContractTypes[property.ViewTypeID]
+		property.ViewTypeId = lowering.viewTypeId(declared)
+		property.ViewContract = lowering.result.ViewContractTypes[property.ViewTypeId]
 		property.ViewType = lowering.checker.TypeToString(declared)
 		property.ViewAllowed = lowering.viewLiterals(declared)
 	}
@@ -2534,8 +2534,8 @@ func (lowering *lowering) arrayReduce(
 		Result:        result,
 		CallbackType:  callbackType,
 		ElementCheck:  check,
-		InitialTypeID: initialTypeId,
-		ArrayTypeID:   arrayTypeId,
+		InitialTypeId: initialTypeId,
+		ArrayTypeId:   arrayTypeId,
 	}, true, viewArrayElementCheckError
 }
 
@@ -3103,9 +3103,9 @@ func (lowering *lowering) elementAccess(node *ast.Node) (ir.Expression, error) {
 	if position, parseError := strconv.Atoi(index.Text()); parseError == nil {
 		elements := lowering.typeArguments(receiver)
 		if position >= 0 && position < len(elements) {
-			property.ViewTypeID = lowering.viewTypeId(elements[position])
-			property.ViewContract = lowering.result.ViewContractTypes[property.ViewTypeID]
-			property.ViewReceiverTypeID = lowering.viewFieldReceiverTypeID(node, receiver)
+			property.ViewTypeId = lowering.viewTypeId(elements[position])
+			property.ViewContract = lowering.result.ViewContractTypes[property.ViewTypeId]
+			property.ViewReceiverTypeId = lowering.viewFieldReceiverTypeID(node, receiver)
 			property.ViewType = lowering.checker.TypeToString(elements[position])
 			property.ViewAllowed = lowering.viewLiterals(elements[position])
 			property.View = sourceExpression(node)

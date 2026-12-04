@@ -51,7 +51,7 @@ func TestMixedUnionContractGraph(test *testing.T) {
 				lowering,
 				node,
 				target,
-				func(member *checker.Type) (ir.ViewContractID, error) { return lowering.viewContract(node, member) },
+				func(member *checker.Type) (ir.ViewContractId, error) { return lowering.viewContract(node, member) },
 			)
 			if internMixedUnionViewContractError != nil {
 				test.Fatal(internMixedUnionViewContractError)
@@ -83,7 +83,7 @@ func TestMixedUnionContractFailureDoesNotCertifyRetry(test *testing.T) {
 	node := lowering.program.Files()[0].Statements.Nodes[0]
 	sentinel := errors.New("member unsupported")
 	calls := 0
-	build := func(member *checker.Type) (ir.ViewContractID, error) {
+	build := func(member *checker.Type) (ir.ViewContractId, error) {
 		calls++
 		if calls == 2 {
 			return 0, sentinel
@@ -101,7 +101,7 @@ func TestMixedUnionContractFailureDoesNotCertifyRetry(test *testing.T) {
 		lowering,
 		node,
 		target,
-		func(member *checker.Type) (ir.ViewContractID, error) { return lowering.viewContract(node, member) },
+		func(member *checker.Type) (ir.ViewContractId, error) { return lowering.viewContract(node, member) },
 	)
 	if internMixedUnionViewContractError != nil ||
 		id == 0 ||
@@ -118,12 +118,12 @@ func TestMixedUnionContractUnknownMemberFails(test *testing.T) {
 	for _, kind := range []ir.ViewKind{ir.ViewUnknown, ir.ViewScalar} {
 		id, internMixedUnionViewContractError := internMixedUnionViewContract(lowering, node, target, func(
 			member *checker.Type,
-		) (ir.ViewContractID, error) {
+		) (ir.ViewContractId, error) {
 			if kind == ir.ViewScalar {
 				return 0, nil
 			}
 			lowering.result.ViewContracts = append(lowering.result.ViewContracts, ir.ViewContract{Kind: kind})
-			return ir.ViewContractID(len(lowering.result.ViewContracts)), nil
+			return ir.ViewContractId(len(lowering.result.ViewContracts)), nil
 		})
 		if internMixedUnionViewContractError == nil || id != 0 || len(lowering.result.ViewContracts) != 0 {
 			test.Fatal("unavailable member certified")
@@ -143,7 +143,7 @@ func TestMixedUnionContractRecursiveMember(test *testing.T) {
 		lowering,
 		node,
 		target,
-		func(member *checker.Type) (ir.ViewContractID, error) { return lowering.viewContract(node, member) },
+		func(member *checker.Type) (ir.ViewContractId, error) { return lowering.viewContract(node, member) },
 	)
 	if internMixedUnionViewContractError != nil {
 		test.Fatal(internMixedUnionViewContractError)
@@ -175,7 +175,7 @@ func TestMixedUnionContractPhantomBrandUsesPrimitiveBase(test *testing.T) {
 		lowering,
 		node,
 		target,
-		func(member *checker.Type) (ir.ViewContractID, error) { return lowering.viewContract(node, member) },
+		func(member *checker.Type) (ir.ViewContractId, error) { return lowering.viewContract(node, member) },
 	)
 	if internMixedUnionViewContractError != nil || id == 0 {
 		test.Fatalf("approved phantom base refused: %v", internMixedUnionViewContractError)
