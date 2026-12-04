@@ -1,7 +1,7 @@
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
 import type { RuleContext } from '../../context.ts';
 import { abbreviation } from './abbreviation_vocabulary.a';
-import { betweenToken, emit, foreign, last, name, parent } from './helpers.a';
+import { betweenToken, emit, first, foreign, last, name, parent } from './helpers.a';
 
 function binding(context: RuleContext, index: number): number {
     const node = context.node(index);
@@ -196,36 +196,58 @@ function frameworkScope(context: RuleContext, index: number): boolean {
     }
     return false;
 }
+// Reads as isReactReferencePropertyContext: an interface member, a shorthand key, or any name inside a function,
+// method, constructor or accessor whose parameter destructures the `ref` key. A binding element named `ref` is not
+// one by itself, so `const { ref } = row` is judged and `function Child({ ref })` is not.
 function referenceProperty(context: RuleContext, index: number): boolean {
     const owner = parent(context, index);
     if(owner < 0) {
         return false;
     }
     const kind = context.node(owner).kind;
-    if(
-        kind === 'PropertySignature' ||
-        kind === 'ShorthandPropertyAssignment' ||
-        (kind === 'BindingElement' && binding(context, owner) === index)
-    ) {
+    if((kind === 'PropertySignature' && name(context, owner) === index) || kind === 'ShorthandPropertyAssignment') {
         return true;
     }
     for(let cursor = owner; cursor >= 0; cursor = parent(context, cursor)) {
-        if(!['FunctionDeclaration', 'FunctionExpression', 'ArrowFunction'].includes(context.node(cursor).kind)) {
+        if(
+            ![
+                'FunctionDeclaration',
+                'FunctionExpression',
+                'ArrowFunction',
+                'MethodDeclaration',
+                'Constructor',
+                'GetAccessor',
+                'SetAccessor',
+            ].includes(context.node(cursor).kind)
+        ) {
             continue;
         }
-        for(const parameter of context.node(cursor).children) {
-            if(context.node(parameter).kind !== 'Parameter') {
-                continue;
-            }
-            const pattern = name(context, parameter);
-            if(pattern < 0 || context.node(pattern).kind !== 'ObjectBindingPattern') {
-                continue;
-            }
-            for(const element of context.node(pattern).children) {
-                const bound = binding(context, element);
-                if(bound >= 0 && context.node(bound).kind === 'Identifier' && context.node(bound).text === 'ref') {
-                    return true;
-                }
+        if(destructuresReference(context, cursor)) {
+            return true;
+        }
+    }
+    return false;
+}
+// Reads as functionDestructuresReference: the key is asked, not the binding, so `{ ref: forwarded }` destructures
+// `ref` and `{ name: ref }` does not, and a rest element is no key at all.
+function destructuresReference(context: RuleContext, owner: number): boolean {
+    for(const parameter of context.node(owner).children) {
+        if(context.node(parameter).kind !== 'Parameter') {
+            continue;
+        }
+        const pattern = name(context, parameter);
+        if(pattern < 0 || context.node(pattern).kind !== 'ObjectBindingPattern') {
+            continue;
+        }
+        for(const element of context.node(pattern).children) {
+            const key = first(context, element);
+            if(
+                context.node(element).kind === 'BindingElement' &&
+                key >= 0 &&
+                context.node(key).kind === 'Identifier' &&
+                context.node(key).text === 'ref'
+            ) {
+                return true;
             }
         }
     }

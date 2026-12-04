@@ -6,9 +6,10 @@ import { Word } from './word.a';
 export class Policy {
     readonly allowed: Set<string> = new Set<string>();
     readonly whole: Map<string, Word> = new Map<string, Word>();
-    readonly early: Word[] = [];
+    // Reads as Load's prefixByAbbreviation and longestPrefix: every prefix entry, early or late, by its word.
+    readonly prefix: Map<string, Word> = new Map<string, Word>();
+    readonly longestPrefix: number;
     readonly suffix: Word[] = [];
-    readonly late: Word[] = [];
     readonly segment: Word[] = [];
     // Reads as Load's keyword terms: the spellings in which a segment word means a language's keyword.
     readonly keywordTermSpellings: Map<string, string[]> = new Map<string, string[]>();
@@ -16,24 +17,24 @@ export class Policy {
         for(const text of allowedNames) {
             this.allowed.add(text);
         }
+        let longestPrefix = 0;
         for(const entry of vocabulary) {
             const item = new Word(entry);
             if(entry[3] !== '') {
                 this.whole.set(item.word, item);
             }
-            if(entry[4] === 'early') {
-                this.early.push(item);
+            if(entry[4] !== '') {
+                this.prefix.set(item.word, item);
+                longestPrefix = Math.max(longestPrefix, item.word.length);
             }
             if(entry[6] === 'true') {
                 this.suffix.push(item);
-            }
-            if(entry[4] === 'late') {
-                this.late.push(item);
             }
             if(entry[10] === 'true') {
                 this.segment.push(item);
             }
         }
+        this.longestPrefix = longestPrefix;
         for(const term of keywordTerms) {
             const word = term[0] ?? panic('keyword term');
             // Load refuses a keyword term on any but an advice-style segment, since a rename would rewrite the keyword.

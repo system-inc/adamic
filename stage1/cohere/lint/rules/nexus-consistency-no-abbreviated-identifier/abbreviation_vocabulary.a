@@ -18,16 +18,35 @@ function useAdvice(names: readonly string[]): string {
 const policy = new Policy();
 const millisecondWord = /([a-z])Ms((?![\s\S])|[A-Z])/u;
 
-// Reads as internal/text_rules/abbreviation's beginsWithPrefix: the abbreviation, then an ASCII capital.
-function prefixMatches(word: string, text: string): boolean {
-    const next = text.slice(word.length, word.length + 1);
-    return text.startsWith(word) && next !== '' && next >= 'A' && next <= 'Z';
-}
 function asciiUppercase(character: string): boolean {
     return character >= 'A' && character <= 'Z';
 }
 function asciiLowercase(character: string): boolean {
     return character >= 'a' && character <= 'z';
+}
+// Reads as abbreviation.containsAsciiUppercase. A code unit of a non-ASCII character is never A to Z.
+function containsAsciiUppercase(text: string): boolean {
+    for(let index = 0; index < text.length; index++) {
+        if(asciiUppercase(text.charAt(index))) {
+            return true;
+        }
+    }
+    return false;
+}
+// Reads as abbreviation.Vocabulary.prefixEntry: the entry whose `^<word>[A-Z]` the name matches. A word is letters a
+// to z, so it is the name's whole leading lowercase run, ended by a capital, and at most one entry is that run.
+function prefixEntry(text: string): Word | undefined {
+    for(let index = 0; index < text.length && index <= policy.longestPrefix; index++) {
+        const character = text.charAt(index);
+        if(asciiLowercase(character)) {
+            continue;
+        }
+        if(index === 0 || !asciiUppercase(character)) {
+            return undefined;
+        }
+        return policy.prefix.get(text.slice(0, index));
+    }
+    return undefined;
 }
 // Reads as abbreviation.opensKeywordTerm: text opens with a spelling that ends at a word boundary, so `VarScoped`
 // opens `VarScopedDeclarations` and not `VarScopedness`.
@@ -122,7 +141,8 @@ function prefixFinding(text: string, item: Word): Abbreviation {
     ]);
 }
 // Reads as abbreviation.Vocabulary.Find and nexus.findAbbreviation: whole, early prefix, suffix,
-// late prefix, then segment. The strict-binding adjustment applies only to a whole name.
+// late prefix, then segment. The strict-binding adjustment applies only to a whole name. Past the whole word every
+// form needs an ASCII capital, so a name with none finds nothing, and both prefix phases read one looked-up entry.
 export function abbreviation(text: string, binds: boolean): Abbreviation | undefined {
     if(policy.allowed.has(text)) {
         return undefined;
@@ -144,18 +164,19 @@ export function abbreviation(text: string, binds: boolean): Abbreviation | undef
             return new Abbreviation('whole', whole.word, 'abbreviatedIdentifier', ['name', text, 'advice', advice]);
         }
     }
-    for(const item of policy.early) {
-        if(!prefixMatches(item.word, text)) {
-            continue;
-        }
+    if(!containsAsciiUppercase(text)) {
+        return undefined;
+    }
+    const prefix = prefixEntry(text);
+    if(prefix !== undefined && prefix.entry[4] === 'early') {
         let allowed = false;
         for(const segment of allowedSegments) {
-            if(text.includes(segment) && segment.toLowerCase().includes(item.word)) {
+            if(text.includes(segment) && segment.toLowerCase().includes(prefix.word)) {
                 allowed = true;
             }
         }
         if(!allowed) {
-            return prefixFinding(text, item);
+            return prefixFinding(text, prefix);
         }
     }
     for(const item of policy.suffix) {
@@ -185,10 +206,8 @@ export function abbreviation(text: string, binds: boolean): Abbreviation | undef
             ]);
         }
     }
-    for(const item of policy.late) {
-        if(prefixMatches(item.word, text)) {
-            return prefixFinding(text, item);
-        }
+    if(prefix !== undefined && prefix.entry[4] === 'late') {
+        return prefixFinding(text, prefix);
     }
     for(const segment of allowedSegments) {
         if(text.includes(segment)) {
