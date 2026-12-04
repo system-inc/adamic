@@ -13,7 +13,7 @@ import (
 // Hold ext itself to filepath.Ext, including bare names and empty inputs.
 func TestExtAgreesWithGo(test *testing.T) {
 	test.Parallel()
-	ctx := formatfilesDeadline(test, "ext agreement")
+	deadlineContext := formatfilesDeadline(test, "ext agreement")
 	cases := []struct {
 		name, path string
 	}{
@@ -56,7 +56,7 @@ func TestExtAgreesWithGo(test *testing.T) {
 		if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
-		result := formatfilesNode(test, ctx, path, inputs...)
+		result := formatfilesNode(test, deadlineContext, path, inputs...)
 		if result.exitCode != 0 || len(result.stderr) != 0 {
 			test.Fatalf("Node: exit %d, stderr %q", result.exitCode, result.stderr)
 		}

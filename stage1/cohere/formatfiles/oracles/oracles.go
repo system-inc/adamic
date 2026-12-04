@@ -43,11 +43,11 @@ func stockOracle(test *testing.T, arguments []string) string {
 	test.Helper()
 	const output = "formatfiles.test-owner-v1"
 	const module = "cohere"
-	const pkg = "./internal/format/format_files"
+	const packagePath = "./internal/format/format_files"
 	if producer {
-		return buildcache.GoTest(test, module, output, pkg, arguments)
+		return buildcache.GoTest(test, module, output, packagePath, arguments)
 	}
-	inputs, goTestInputsError := buildcache.GoTestInputs(module, output, pkg, arguments, nil)
+	inputs, goTestInputsError := buildcache.GoTestInputs(module, output, packagePath, arguments, nil)
 	if goTestInputsError != nil {
 		test.Fatal(goTestInputsError)
 	}

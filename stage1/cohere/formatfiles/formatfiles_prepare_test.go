@@ -259,17 +259,19 @@ func init() {
 	if source == "" {
 		return
 	}
-	contents, err := os.ReadFile(source)
-	if err == nil {
-		err = native.Build(
-			string(contents),
-			os.Getenv("ADAMIC_FORMATFILES_NATIVE_OUTPUT"),
-			native_runtime.Options{Sanitize: os.Getenv("ADAMIC_FORMATFILES_NATIVE_SANITIZE") == "true"},
-		)
-	}
-	if err != nil {
+	contents, readError := os.ReadFile(source)
+	if readError != nil {
 		// Ignored: exit 1 already reports the failure to the parent, and stderr is the only place left to say why.
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, readError)
+		os.Exit(1)
+	}
+	if buildError := native.Build(
+		string(contents),
+		os.Getenv("ADAMIC_FORMATFILES_NATIVE_OUTPUT"),
+		native_runtime.Options{Sanitize: os.Getenv("ADAMIC_FORMATFILES_NATIVE_SANITIZE") == "true"},
+	); buildError != nil {
+		// Ignored: exit 1 already reports the failure to the parent, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, buildError)
 		os.Exit(1)
 	}
 	os.Exit(0)

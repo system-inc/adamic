@@ -16,7 +16,7 @@ func formatfilesCheckShard(test *testing.T, selected int) {
 		test.Skip("another shard selected")
 	}
 	shared := formatfilesPrepareShard(test, selected)
-	ctx := formatfilesDeadline(test, "shard")
+	deadlineContext := formatfilesDeadline(test, "shard")
 	casesPath, goAnswers := shared.casesPath, shared.answers
 	shards := shared.parts
 	portSource, program, binary := shared.port.source, shared.port.program, shared.port.binary
@@ -26,10 +26,16 @@ func formatfilesCheckShard(test *testing.T, selected int) {
 	for index, part := range shards {
 		checks[index] = append(checks[index], func(test *testing.T) {
 			casesPath, goAnswers := formatfilesCaseFile(test, part), part.answers
-			nodeRun := formatfilesNode(test, ctx, filepath.Join(portSource, "main.ts"), casesPath)
-			nativeRun := formatfilesExecute(test, ctx, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary, casesPath)
+			nodeRun := formatfilesNode(test, deadlineContext, filepath.Join(portSource, "main.ts"), casesPath)
+			nativeRun := formatfilesExecute(
+				test,
+				deadlineContext,
+				[]string{"ASAN_OPTIONS=detect_leaks=0"},
+				binary,
+				casesPath,
+			)
 			sanitized := binary
-			backendRun := formatfilesNode(test, ctx, shared.port.javascript, casesPath)
+			backendRun := formatfilesNode(test, deadlineContext, shared.port.javascript, casesPath)
 			for _, side := range []struct {
 				name string
 				run  run
@@ -42,7 +48,7 @@ func formatfilesCheckShard(test *testing.T, selected int) {
 				}
 			}
 			agreed := !test.Failed()
-			if leaked := formatfilesLeaks(test, ctx, program, sanitized, casesPath); leaked != "" {
+			if leaked := formatfilesLeaks(test, deadlineContext, program, sanitized, casesPath); leaked != "" {
 				test.Errorf("leaks:\n%s", leaked)
 			}
 
@@ -104,8 +110,14 @@ func formatfilesCheckShard(test *testing.T, selected int) {
 				run  run
 			}{{
 				"natively",
-				formatfilesExecute(test, ctx, []string{"ASAN_OPTIONS=detect_leaks=0"}, mutatedBinary, casesPath),
-			}, {"on Node", formatfilesNode(test, ctx, filepath.Join(mutated, "main.ts"), casesPath)}} {
+				formatfilesExecute(
+					test,
+					deadlineContext,
+					[]string{"ASAN_OPTIONS=detect_leaks=0"},
+					mutatedBinary,
+					casesPath,
+				),
+			}, {"on Node", formatfilesNode(test, deadlineContext, filepath.Join(mutated, "main.ts"), casesPath)}} {
 				if side.run.exitCode != 0 {
 					test.Errorf(
 						"%s the mutant exits %d (stderr %q); it must be caught by its answers, not by failing",
