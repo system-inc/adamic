@@ -32,6 +32,14 @@ const (
 		"move the line numbers and bytes those tests pin"
 )
 
+// nodeNamespaceRule is the one rule off on the compiler fixtures that isn't style by cohere's metadata: its category
+// is import. It's off by purpose, in a block of its own whose reason says nodeNamespaceReason (Adamic's ruling, Dec 3,
+// #h2c34ad), so the style block stays held to style alone.
+const (
+	nodeNamespaceRule   = "nexus/import-require-node-namespace"
+	nodeNamespaceReason = "how a program names a Node module is a construct the lowering meets"
+)
+
 // styleRuleTypes are the ported rules the override may turn off, each with the meta.type its upstream gives it, read
 // from the versions cohere ports (internal/typescript_language/option_schema/schemas.json's generatedFrom at cohere
 // aba50ec7a): eslint 10.8.1's lib/rules for a core rule, @typescript-eslint/eslint-plugin 8.71.0's dist/rules for a
@@ -103,9 +111,10 @@ type cohereOverride struct {
 	Reason string                     `json:"reason"`
 }
 
-// checkCompilerFixturesOverride holds Cohere.jsonc's compiler fixtures override to its fence: one block gives the
-// ruling's reason, its files are exactly compilerFixtureDirectories, each written as the whole directory, no file
-// outside them falls under it, and every rule it names is turned off and is a style rule by cohere's metadata.
+// checkCompilerFixturesOverride holds Cohere.jsonc's compiler fixtures overrides to their fence. One block gives the
+// ruling's reason, and every rule it names is off and is a style rule by cohere's metadata. One more gives
+// nodeNamespaceReason and turns off nodeNamespaceRule alone. Each one's files are exactly compilerFixtureDirectories,
+// each written as the whole directory, and no file outside them falls under either.
 func checkCompilerFixturesOverride(root string, settings []byte) []string {
 	cleaned := jsoncTrailingComma.ReplaceAll(jsoncComment.ReplaceAll(settings, nil), []byte("$1"))
 	var document struct {
@@ -114,23 +123,48 @@ func checkCompilerFixturesOverride(root string, settings []byte) []string {
 	if unmarshalError := json.Unmarshal(cleaned, &document); unmarshalError != nil {
 		return []string{fmt.Sprintf("Cohere.jsonc doesn't parse: %v", unmarshalError)}
 	}
-	var fixtures []cohereOverride
-	for _, override := range document.Overrides {
-		if strings.Contains(override.Reason, compilerFixturesReason) {
-			fixtures = append(fixtures, override)
+	problems := []string{}
+	style, missing := overrideGiving(document.Overrides, compilerFixturesReason, "the compiler fixtures' reason")
+	if missing != "" {
+		problems = append(problems, missing)
+	} else {
+		if !strings.Contains(style.Reason, compilerFixturesChoice) {
+			problems = append(problems, "the compiler fixtures override's reason doesn't say why it was chosen over a "+
+				"comment on each line")
+		}
+		problems = append(problems, fixtureFilesProblems(root, style.Files)...)
+		problems = append(problems, fixtureRulesProblems(style.Rules)...)
+	}
+	purpose, missing := overrideGiving(document.Overrides, nodeNamespaceReason, "the Node namespace reason")
+	if missing != "" {
+		return append(problems, missing)
+	}
+	problems = append(problems, fixtureFilesProblems(root, purpose.Files)...)
+	for name, setting := range purpose.Rules {
+		if name != nodeNamespaceRule || !bytes.Equal(bytes.TrimSpace(setting), []byte(`"off"`)) {
+			problems = append(problems, fmt.Sprintf("the Node namespace override sets %s to %s, where it turns off "+
+				"%s alone", name, setting, nodeNamespaceRule))
 		}
 	}
-	if len(fixtures) != 1 {
-		return []string{fmt.Sprintf("%d overrides give the compiler fixtures' reason, where one should", len(fixtures))}
+	if _, named := purpose.Rules[nodeNamespaceRule]; !named {
+		problems = append(problems, fmt.Sprintf("the Node namespace override doesn't name %s", nodeNamespaceRule))
 	}
-	override := fixtures[0]
-	problems := []string{}
-	if !strings.Contains(override.Reason, compilerFixturesChoice) {
-		problems = append(problems, "the compiler fixtures override's reason doesn't say why it was chosen over a "+
-			"comment on each line")
+	return problems
+}
+
+// overrideGiving returns the one override whose reason contains reason, or a problem naming how many do when that
+// isn't one.
+func overrideGiving(overrides []cohereOverride, reason, described string) (cohereOverride, string) {
+	var giving []cohereOverride
+	for _, override := range overrides {
+		if strings.Contains(override.Reason, reason) {
+			giving = append(giving, override)
+		}
 	}
-	problems = append(problems, fixtureFilesProblems(root, override.Files)...)
-	return append(problems, fixtureRulesProblems(override.Rules)...)
+	if len(giving) != 1 {
+		return cohereOverride{}, fmt.Sprintf("%d overrides give %s, where one should", len(giving), described)
+	}
+	return giving[0], ""
 }
 
 // fixtureFilesProblems reports a files list that isn't exactly compilerFixtureDirectories, each as "<directory>/**",
@@ -276,8 +310,9 @@ func TestCohereCompilerFixturesOverrideIsFenced(test *testing.T) {
 }
 
 // TestCohereCompilerFixturesOverrideCheckCanFail plants each way the fence breaks, a directory the list doesn't
-// name, a wide glob reaching a file outside the list, a listed directory the override drops, a rule set to warn, and
-// rules that aren't style, and requires each to be reported, while the sound entries beside them aren't.
+// name, a wide glob reaching a file outside the list, a listed directory the override drops, a rule set to warn,
+// rules that aren't style in the style block, and a second rule in the Node namespace block, and requires each to be
+// reported, while the sound entries beside them aren't.
 func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -298,6 +333,10 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 	if marshalError != nil {
 		test.Fatal(marshalError)
 	}
+	purposeReason, purposeMarshalError := json.Marshal(nodeNamespaceReason + ".")
+	if purposeMarshalError != nil {
+		test.Fatal(purposeMarshalError)
+	}
 	settings := `{
     // a comment, as Cohere.jsonc may hold
     "overrides": [
@@ -316,7 +355,13 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
                 "adamic/no-unchecked-cast": "off",
                 "nexus/correctness-no-caller-data-mutation": "off",
                 "@typescript-eslint/dot-notation": "warn",
+                "` + nodeNamespaceRule + `": "off",
             },
+        },
+        {
+            "files": ["internal/load/testdata/**", "internal/lower/testdata/**", "internal/oracle/testdata/**"],
+            "reason": ` + string(purposeReason) + `,
+            "rules": {"` + nodeNamespaceRule + `": "off", "no-debugger": "off"},
         },
     ],
 }`
@@ -330,6 +375,8 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 		"adamic/no-unchecked-cast isn't a style rule",
 		"nexus/correctness-no-caller-data-mutation isn't a style rule",
 		"@typescript-eslint/dot-notation is set to \"warn\"",
+		nodeNamespaceRule + " isn't a style rule",
+		"the Node namespace override sets no-debugger to \"off\"",
 	} {
 		if !strings.Contains(problems, want) {
 			test.Errorf("a broken fence went unreported: want %q in:\n%s", want, problems)

@@ -138,5 +138,12 @@
                 "yoda": "off",
             },
         },
+        {
+            "files": ["internal/load/testdata/**", "internal/lower/testdata/**", "internal/oracle/testdata/**"],
+            "reason": "Compiler fixtures, the same three directories, with nexus/import-require-node-namespace off by purpose rather than by the style metadata, which gives it the import category: how a program names a Node module is a construct the lowering meets, so rewriting a fixture's import changes what it tests (Adamic's ruling, Dec 3, #h2c34ad). cloud/cohere_fixtures_test.go holds it as the one rule off on these files outside the style list.",
+            "rules": {
+                "nexus/import-require-node-namespace": "off",
+            },
+        },
     ],
 }
