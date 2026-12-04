@@ -1,6 +1,6 @@
 # narrowedNeverReadGap's mutants (#v59xyph)
 
-Each is one edit to internal/lower/narrowed_nullish.go, applied alone, then the named test run with -v.
+Each is one edit to internal/lower/lowering_narrowed_nullish.go, applied alone, then the named test run with -v.
 
 ## 1. The rule unregistered
 

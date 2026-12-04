@@ -1,6 +1,6 @@
 # Mutants for a new collator's compare read as a value (#9tw2b9z)
 
-Each lowering mutant is one exact line edit in internal/lower/library_intl.go, run on a Linux box
+Each lowering mutant is one exact line edit in internal/lower/lowering_library_intl.go, run on a Linux box
 against the test it names, then put back from a saved copy. The oracle rows run with
 `ADAMIC_GATE_UNCACHED=1`. The oracle's test is internal/oracle/library_intl_compare_value_test.go, and
 the lower tests are in internal/lower/library_intl_test.go.

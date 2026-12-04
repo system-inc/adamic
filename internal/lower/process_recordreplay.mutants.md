@@ -1,14 +1,14 @@
 # process.recordreplay's absent-member road: mutants
 
 process.recordreplay reads as undefined on every target, a member Node's process doesn't have (#b7phwab, Adamic on
-#b5w3ycg, Nov 7 2026), through the road browser already took (host_binding_absent_members.go, rule 70, and the
+#b5w3ycg, Nov 7 2026), through the road browser already took (lowering_host_binding_absent_members.go, rule 70, and the
 fold in library_node_process.go). Each mutant is one edit, applied alone, then reverted. Run
 `go test ./internal/lower -run 'TestProcessRecordReplay|TestHostBindingProcess' -count=1 -v` and
 `go test ./internal/oracle -run 'TestProcessRecordReplayAgreesWithNode' -count=1 -v`: the named tests go red. All three
 were run on Loom's door in job J-cm3b2dz at 7ccad5b5 (Nov 14, 2026), and the tree read clean after:
 
 - (a) red: native, sanitized and JavaScript printed "true\nboolean\n" against Node's "false\nundefined\n".
-- (b) red: the reads stopped at process.go's "process.recordreplay as a value" not yet again.
+- (b) red: the reads stopped at lowering_process.go's "process.recordreplay as a value" not yet again.
 - (c) red, but only on wording: Language's view write still stops with the view check gone, at "a namespace object
   used as a value". That stop already guards the attack; the view check is what names recordreplay in it.
 
@@ -35,7 +35,7 @@ TestHostBindingProcessReads goes red with them, since the fold is shared.
 
 ## b. recordreplay dropped from the absent members
 
-File: internal/lower/host_bindings.go, hostBindingAbsentMembers.
+File: internal/lower/lowering_host_bindings.go, hostBindingAbsentMembers.
 
 Old:
 
@@ -50,13 +50,13 @@ New:
 ```
 
 Expected: TestProcessRecordReplayReadsUndefined goes red on every row: the fold no longer matches, and the read
-stops at process.go's not yet, "process.recordreplay as a value (use its supported process operation directly)".
+stops at lowering_process.go's not yet, "process.recordreplay as a value (use its supported process operation directly)".
 The run-time key message loses its "or process.recordreplay", so the `const k` rows of
 TestProcessRecordReplayRoadsStop and TestHostBindingProcessBrowserRoadsStop go red too.
 
 ## c. The view check names only browser again
 
-File: internal/lower/host_binding_absent_members.go, hostBindingAbsentMemberRefusal's view check.
+File: internal/lower/lowering_host_binding_absent_members.go, hostBindingAbsentMemberRefusal's view check.
 
 Old:
 

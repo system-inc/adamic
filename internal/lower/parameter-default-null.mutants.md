@@ -1,6 +1,6 @@
 # Mutant for the parameter default's undefined test
 
-Applied to internal/lower/functions.go. Replace
+Applied to internal/lower/lowering_functions.go. Replace
 
     	prologue = append(prologue, ir.Declare{Local: parameter.local, Value: ir.Conditional{
     		Condition: ir.IsUndefined{Value: incoming},

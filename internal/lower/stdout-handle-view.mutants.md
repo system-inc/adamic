@@ -7,7 +7,7 @@ lower and agree.
 
 ## The view check off
 
-internal/lower/stdout_handle_view.go, `stdoutHandleView`. Old:
+internal/lower/lowering_stdout_handle_view.go, `stdoutHandleView`. Old:
 
 ```go
 	seen := []*checker.Type{lowering.checker.GetTypeAtLocation(node)}

@@ -10,7 +10,7 @@ and `TestOverloadParseTreeNodeBareClaimLieStopsAtTheCall` (rule 3, checkable), `
 
 ## 1. Rule 3's Refused dropped: a bare claim with no check is erased
 
-File: internal/lower/overload_parse_tree_node.go
+File: internal/lower/lowering_overload_parse_tree_node.go
 
 Old:
 
@@ -36,7 +36,7 @@ bodies and the comma row stay green.
 
 ## 2. Proof (a) accepts a parameter returned after a write: the write test dropped
 
-File: internal/lower/overload_parse_tree_node.go
+File: internal/lower/lowering_overload_parse_tree_node.go
 
 Old:
 
@@ -61,7 +61,7 @@ nestedWrites) and every other pin: tsc's own `return node` comes before its firs
 
 ## 3. valueSymbol's shorthand arm dropped: a shorthand write read as the property
 
-File: internal/lower/locals.go
+File: internal/lower/lowering_locals.go
 
 Old:
 

@@ -33,7 +33,7 @@ checked_view_keyed.a stays green: its stop is the view's, made when the cast low
 
 ## (b) the index-signature loop never fires
 
-internal/lower/element_access_fields.go, finiteElementWrite. Old:
+internal/lower/lowering_element_access_fields.go, finiteElementWrite. Old:
 
 ```go
 		if len(lowering.checker.GetIndexInfosOfType(alternative)) != 0 {
@@ -56,7 +56,7 @@ signature (so the union has none) reaches finiteElementWrite with one.
 
 ## (c) the readonly check dropped
 
-internal/lower/element_access_fields.go, finiteElementWrite. Old:
+internal/lower/lowering_element_access_fields.go, finiteElementWrite. Old:
 
 ```go
 		if lowering.checker.IsReadonlySymbol(field) {
@@ -70,7 +70,7 @@ Red: `TestFiniteKeyedWriteStops/readonly_constructor.a` lowers.
 
 ## (d) the panic past the last key test dropped
 
-internal/lower/element_access_fields.go, finiteElementWrite. Old:
+internal/lower/lowering_element_access_fields.go, finiteElementWrite. Old:
 
 ```go
 	chain := []ir.Statement{
@@ -112,7 +112,7 @@ is its own, no longer a twin.
 
 ## (i) the indexed walk's keyed branch dropped
 
-internal/lower/view_sites.go, viewWalkIndexed. Old:
+internal/lower/lowering_view_sites.go, viewWalkIndexed. Old:
 
 ```go
 			if refused := lowering.judgeViewKeyedWrite(part); refused != nil {
@@ -129,7 +129,7 @@ it never judges a keyed write (J-n775cs5, at 0024d8e3 on Home).
 
 ## (f) the absent-optional judgment dropped
 
-internal/lower/element_access_fields.go, finiteElementWrite. Old:
+internal/lower/lowering_element_access_fields.go, finiteElementWrite. Old:
 
 ```go
 		if absentOptionalFieldWriteError := lowering.absentOptionalFieldWrite(
@@ -150,7 +150,7 @@ absent_optional_named.a, stops: the other half of Adamic's condition.
 
 ## (g) the keyed placeholder's stop dropped
 
-internal/lower/assignments.go, the assignment statement. Old:
+internal/lower/lowering_assignments.go, the assignment statement. Old:
 
 ```go
 	if lowering.uninitializedInitializer(binary.Right) &&
@@ -172,7 +172,7 @@ where its named twin, `slots.left = undefined!`, is a placeholder reset with set
 
 ## (h) each named field's slot judgment dropped
 
-internal/lower/element_access_fields.go, finiteElementWrite. Old:
+internal/lower/lowering_element_access_fields.go, finiteElementWrite. Old:
 
 ```go
 		if refuseInSlotError := lowering.refuseInSlot(valueNode, slot); refuseInSlotError != nil {

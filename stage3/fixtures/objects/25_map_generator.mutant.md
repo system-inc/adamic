@@ -14,7 +14,7 @@ Result with the mutant: exit 1, red in objects on exactly 25_map_generator.a/sta
 
 What moved: mapIterator is a generic top-level `function*`, which now lowers once per instantiation, where it's called, so rule 2500 no longer stops it at 3:1. The spread instantiates it at number, and its body lowers as far as its for-of over `iter`, an `Iterable<T>` the body can't step until the erased view is built (S2b), and stops there, at 4:21, NotYet, "for...of over an object". The census reason names that construct. The fixture is unchanged, and the record still checks the outcome and the exact text.
 
-Mutant: loweredGenerator in internal/lower/generators.go refuses type parameters again (`len(node.TypeParameters()) == 0 &&` put back), on top of this change; the change's status.json stays.
+Mutant: loweredGenerator in internal/lower/lowering_generators.go refuses type parameters again (`len(node.TypeParameters()) == 0 &&` put back), on top of this change; the change's status.json stays.
 Command: GOFLAGS=-buildvcs=false go test -count=1 -v ./stage3/fixtures -run 'TestFixturesObjects$'
 Result with the mutant: exit 1, red in objects on exactly 25_map_generator.a/stage0, back at 3:1, rule 2500's generator stop. Restored, checked with cmp, the same command passes (darwin/arm64).
 
@@ -22,7 +22,7 @@ Then rule 2500 is deleted (#qk8rztp, Lower's open question 7): generator forms n
 
 ## S2b-1b: a for-of over an Iterable<T> slot is a view (#qk8rztp)
 
-What moved: mapIterator's for-of over `iter` lowers as a view, proven after lowering to be handed only a collection's iterator (internal/lower/iterable_views.go). The body no longer stops at 4:21. The spread hands it an array, `[1, 2, 3]`, which stops where it goes into `Iterable<number>`, at 8:29, NotYet, "an array going where a plain object type is held" (shape_fit.go). The census reason names that construct. The fixture is unchanged. The argument's stop fires while the call is lowered, so it comes before the view's proof, which runs after lowering and would stop the same program at 4:21 ("a view over an iterable of unproven origin"). This record was written by reading, before any run; TestTscMapIteratorOverAnArrayStops (internal/lower) holds the same stop.
+What moved: mapIterator's for-of over `iter` lowers as a view, proven after lowering to be handed only a collection's iterator (internal/lower/lowering_iterable_views.go). The body no longer stops at 4:21. The spread hands it an array, `[1, 2, 3]`, which stops where it goes into `Iterable<number>`, at 8:29, NotYet, "an array going where a plain object type is held" (shape_fit.go). The census reason names that construct. The fixture is unchanged. The argument's stop fires while the call is lowered, so it comes before the view's proof, which runs after lowering and would stop the same program at 4:21 ("a view over an iterable of unproven origin"). This record was written by reading, before any run; TestTscMapIteratorOverAnArrayStops (internal/lower) holds the same stop.
 
 Mutant: forOf's view arm skipped (`false && isView`, internal/lower/object.go), on top of this change; the change's status.json stays.
 Command: GOFLAGS=-buildvcs=false go test -count=1 -v ./stage3/fixtures -run 'TestFixturesObjects$'

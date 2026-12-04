@@ -17,7 +17,7 @@ reading that overload 2's calls need.
 
 ## m3. The freshness test dropped: every const that doesn't hold an element is fresh
 
-File: internal/lower/overload_certificate_filter.go
+File: internal/lower/lowering_overload_certificate_filter.go
 
 Old:
 
@@ -42,7 +42,7 @@ and "m2 written parameter" stay green.
 
 ## m3name. The freshness test widened: a const initialized to a name is fresh
 
-File: internal/lower/overload_certificate_filter.go
+File: internal/lower/lowering_overload_certificate_filter.go
 
 Old:
 
@@ -63,7 +63,7 @@ held by the freshness test alone. Every pin and the other negatives stay green.
 
 ## m4. The parameter's reads unjudged: overloadFilterParameterRead answers true
 
-File: internal/lower/overload_certificate_filter.go
+File: internal/lower/lowering_overload_certificate_filter.go
 
 Old:
 

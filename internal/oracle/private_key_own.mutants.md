@@ -1,6 +1,6 @@
 # Mutant for #a0xw8mg's private-key stop
 
-**P1, the rule dropped.** `privateKeyHazard` (internal/lower/private_key.go) answers "" before reading the key,
+**P1, the rule dropped.** `privateKeyHazard` (internal/lower/lowering_private_key.go) answers "" before reading the key,
 so no own-key or presence test stops for a key that may spell a private slot's native name.
 
 Must turn red:

@@ -1,7 +1,7 @@
 # Weak heap read mutants (#gshbgts)
 
 A weak field read beside records reads a class instance or an Error that reaches the weak type by name, with Node's
-`[[Get]]` meaning, inside `weak_field_read` (internal/lower/weak_field_heaps.go): an own field, else the prototype
+`[[Get]]` meaning, inside `weak_field_read` (internal/lower/lowering_weak_field_heaps.go): an own field, else the prototype
 chain's getter called on every read, else undefined. Each row undoes one half of that, and its pin in
 TestWeakReadHeapsAgreeWithNode, held to Node on both backends, goes red. Each row is in the machine form
 `cloud/gates/mutants-red.sh` runs by its name, `internal/oracle/records-weak-heaps.mutants.md:<row>`: its patch applies at

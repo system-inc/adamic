@@ -23,7 +23,7 @@ function is lowered, before the flow graph the mutant changes is built.
 
 ## M-b. ClosureTargets ignoring Direct
 
-File: internal/ir/call_targets.go, ClosureTargets.
+File: internal/ir/program_call_targets.go, ClosureTargets.
 Old: `		if call.Direct > 0 {`
 New: `		if false && call.Direct > 0 {`
 Run: as M-a.

@@ -8,7 +8,7 @@ intersection member that isn't an Extract). Set 1's pins in overload_kind_extrac
 
 ## 1. The .ts test dropped: the gap is named in .a too
 
-File: internal/lower/census_small.go
+File: internal/lower/lowering_census_small.go
 
 Old:
 

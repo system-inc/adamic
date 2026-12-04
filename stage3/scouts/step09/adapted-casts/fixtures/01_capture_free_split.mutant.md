@@ -1,6 +1,6 @@
 Mutant evidence for adapted-casts fixture 01's stage-0 record in status.json.
 
-What moved: castProof admits `<string>.split(<RegExp literal>[, limit]) as string[]` when the literal has no capturing group, named or unnamed (#b5w3ycg slice 1, internal/lower/cast_split.go). Fixture 01 (tsc's emitter.ts:4105) splits on `/\r\n?|\n/`, which has none, so its stage-0 record moves from Refused at the cast to Compiles, and its first line, the refusal's a-check header, goes. The body after the old header is unchanged, so body_sha256 stays 37faa7c3.
+What moved: castProof admits `<string>.split(<RegExp literal>[, limit]) as string[]` when the literal has no capturing group, named or unnamed (#b5w3ycg slice 1, internal/lower/lowering_cast_split.go). Fixture 01 (tsc's emitter.ts:4105) splits on `/\r\n?|\n/`, which has none, so its stage-0 record moves from Refused at the cast to Compiles, and its first line, the refusal's a-check header, goes. The body after the old header is unchanged, so body_sha256 stays 37faa7c3.
 
 Natively built with `adamic build` and run, its stdout and stderr are byte for byte Node's (oracle/node.mjs), the record's node stdout, exit 0 on both.
 

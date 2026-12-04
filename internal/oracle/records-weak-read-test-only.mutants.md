@@ -2,7 +2,7 @@
 
 A weak field read beside records takes the record's key unheld only when its value is consumed by a test:
 truthinessOnly's positions, or `===` and `!==` against a literal `null` or the global `undefined`
-(nullishComparisonOnly, internal/lower/method_presence.go). Each row widens one of those positions past the ruling,
+(nullishComparisonOnly, internal/lower/lowering_method_presence.go). Each row widens one of those positions past the ruling,
 and its pin in TestWeakReadTestOnlyKeepsOtherConsumersNotYet, which wants today's NotYet, goes red because the read now
 lowers. Each row is in the machine form `cloud/gates/mutants-red.sh` runs by its name,
 `internal/oracle/records-weak-read-test-only.mutants.md:<row>`: its patch applies at the head, and its Red test goes red.

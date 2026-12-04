@@ -107,7 +107,7 @@ Road 1's TS pins go red too, since an omitted argument arrives as undefined.
 
 ## 2n. A value that reaches no allocation taken as known
 
-File: internal/lower/shape_flow.go, reachingAllocations.
+File: internal/lower/allocation_flow_graph_shape.go, reachingAllocations.
 
 Old:
 
@@ -382,7 +382,7 @@ as 368e1506 did before this road.
 Road 7 takes an early, valueless cell for no source, which is true only while a read before its assignment stops.
 This takes that stop away from a captured preallocated cell.
 
-File: internal/lower/locals.go, checked.
+File: internal/lower/lowering_locals.go, checked.
 
 Old:
 

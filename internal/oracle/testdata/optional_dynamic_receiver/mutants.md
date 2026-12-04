@@ -4,7 +4,7 @@ Each mutant replaces one exact line, checked to occur once, runs `go test -run T
 ./internal/oracle/`, and is put back from a copy of the head file. A red counts only beside the same pin green
 at head.
 
-- M1, the null arm dropped from the condition. In internal/lower/nullable_objects.go's optionalDynamicProperty,
+- M1, the null arm dropped from the condition. In internal/lower/lowering_nullable_objects.go's optionalDynamicProperty,
   `missing := ir.Binary{Operator: ir.Or, Left: ir.IsNull{Value: held}, Right: ir.IsUndefined{Value: held}}`
   becomes `missing := ir.IsUndefined{Value: held}`. Red: TestOptionalDynamicReceiverAgreesWithNode's
   null_receiver.ts and null_only.ts, at `show(null)` on both backends, and unknown_field.ts on the JavaScript

@@ -4,7 +4,7 @@ Each is one edit, applied alone, then the named test run with -v.
 
 ## 1. The between started at the last narrowing
 
-In internal/lower/never_read.go, old:
+In internal/lower/lowering_never_read.go, old:
 
 ```go
 	case lowering.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed):
@@ -23,7 +23,7 @@ yet, at narrowedNeverReadGap.
 
 ## 2. The test for what can write the place dropped
 
-In internal/lower/never_read.go, old:
+In internal/lower/lowering_never_read.go, old:
 
 ```go
 	case lowering.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed):
@@ -39,7 +39,7 @@ Expected: TestNeverReadAcrossAWriteIsNotYet goes red at nv1, nv3 and nv5, each l
 
 ## 3. narrowedNeverReadGap unregistered, the earliest narrowing alone
 
-In internal/lower/narrowed_nullish.go, old:
+In internal/lower/lowering_narrowed_nullish.go, old:
 
 ```go
 	refusalRules.register(3340, "narrowedNeverReadGap", (*lowering).narrowedNeverReadGap)
@@ -52,11 +52,11 @@ New:
 ```
 
 Expected: TestNeverReadAcrossAWriteIsNotYet stays green on every row, nv2 and nv6 to nv9 stopping at the
-same read as never_read.go's not yet. TestNeverReadOfACallWrittenLetIsNotYet goes red on its words alone,
+same read as lowering_never_read.go's not yet. TestNeverReadOfACallWrittenLetIsNotYet goes red on its words alone,
 and TestRefusalRulesRunInOrder misses 3340.
 
 Measured beside it (#p6vawef, not a pin): a numeric enum let a closure writes between two checks, nv2's road
-with E { A, B } for N, lowers again, to enum_never.go's trap, since never_read.go leaves an enum's never read
+with E { A, B } for N, lowers again, to lowering_enum_never.go's trap, since lowering_never_read.go leaves an enum's never read
 to it. Run with B, the call puts A back, and both backends stop at exit 70 ("unreachable value 0") where
 Node prints seen 0. So narrowedNeverReadGap still holds a road the earliest narrowing doesn't: the enum
 trap isn't judged by what runs between. The same shape through a property (holder.e) stops that way on
@@ -73,7 +73,7 @@ yet, at narrowedNeverReadGap, and both switch rows at their scrutinee. Measured 
 
 ## 5. An element read always counted as code
 
-In internal/lower/narrowed_nullish.go, elementReadRunsNothing returns false.
+In internal/lower/lowering_narrowed_nullish.go, elementReadRunsNothing returns false.
 
 Expected: TestEnumNeverWithNothingBetweenTraps goes red at index, .a and .ts: the later checks' values[0]
 reads count as code between the earliest narrowing and the read, and a name a number spells stops then.

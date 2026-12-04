@@ -1,4 +1,4 @@
-# Mutants for a slot's enum part (#snypn8c c2, Adamic's ruling), internal/lower/enums.go
+# Mutants for a slot's enum part (#snypn8c c2, Adamic's ruling), internal/lower/lowering_enums.go
 
 Each is one exact, unique line replaced in `openEnumSlot`, run on a house box, then put back.
 

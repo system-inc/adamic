@@ -66,7 +66,7 @@ holding `b`; Memory's 5 of 15 at main). The guard reds as in 1, and on TestGraph
 
 ## 4. The Coalesce join adopted: groupBy's bucket ?? [] planned as the join, not its arm
 
-File: internal/native/emit_branches.go, the end of coalesce.
+File: internal/native/emitter_branches.go, the end of coalesce.
 
 Old:
 
@@ -157,7 +157,7 @@ follow yet", at sortedByName, whose result is demanded, rather than leaking.
 
 ## 8. The values or entries array retained before its adoption
 
-File: internal/native/emit_records.go, the end of the values and entries case.
+File: internal/native/emitter_records.go, the end of the values and entries case.
 
 Old:
 
@@ -182,7 +182,7 @@ fails with "compiler bug: graph adoption needs a new allocation" as well.
 
 ## 9. Entries pairs left counted
 
-File: internal/native/emit_records.go, inside the entries walk.
+File: internal/native/emitter_records.go, inside the entries walk.
 
 Old:
 

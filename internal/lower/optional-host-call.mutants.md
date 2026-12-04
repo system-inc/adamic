@@ -38,7 +38,7 @@ their own receivers and stay green: they are no longer unguarded witnesses.
 
 ## (b) An unguarded member put in the table
 
-In internal/lower/optional_host_call.go, add this one entry to the fourteen
+In internal/lower/lowering_optional_host_call.go, add this one entry to the fourteen
 StatsBase/Dirent members in optionalHostCallGuarded:
 
 ```go

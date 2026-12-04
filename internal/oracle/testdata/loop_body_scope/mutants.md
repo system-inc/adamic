@@ -4,7 +4,7 @@ Each is one exact edit, run by hand with `go test ./internal/oracle -run TestLoo
 
 ## 1. The loop scope dropped
 
-In `internal/native/emit_ownership.go`, `iteration` emits the body one level in and nothing else, so what the body owns joins the statement's list again:
+In `internal/native/emitter_ownership.go`, `iteration` emits the body one level in and nothing else, so what the body owns joins the statement's list again:
 
 ```
 -func (nativeEmitter *emitter) iteration(body func(leave func())) {
@@ -19,7 +19,7 @@ Expected: every program fails to build. The pack is declared inside the loop's b
 
 ### 1b. The scope kept, its end-of-iteration release dropped
 
-In `internal/native/emit_ownership.go`, `iteration`:
+In `internal/native/emitter_ownership.go`, `iteration`:
 
 ```
  	body(leave)
@@ -31,7 +31,7 @@ Expected: the C builds and the output agrees, and the leak check reports every i
 
 ### 1c. No release before a break
 
-In `internal/native/emit_arrays.go`, `arrayVisit`, the default case (some, every, findIndex):
+In `internal/native/emitter_arrays.go`, `arrayVisit`, the default case (some, every, findIndex):
 
 ```
  			nativeEmitter.line("\t%s = %s;", result, value)
@@ -45,7 +45,7 @@ Expected: search.a alone leaks, the pack of the iteration that settles `some`, `
 
 ### 1d. No release before find's break
 
-In `internal/native/emit_arrays.go`, `arrayVisit`, find's case, the `leave()` after its result is written:
+In `internal/native/emitter_arrays.go`, `arrayVisit`, find's case, the `leave()` after its result is written:
 
 ```
  			nativeEmitter.indent++
@@ -60,7 +60,7 @@ Run: 1c and 1d each red through Loom's door, J-z0g4wq2 at d7722bee on azure-f109
 
 ## 2. copyRest retains every slot
 
-In `internal/native/arguments_length.go`, `restHoldsAlike`:
+In `internal/native/emitter_arguments_length.go`, `restHoldsAlike`:
 
 ```
 -	return element.IsReference() && slot.IsReference() || element == slot

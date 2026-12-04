@@ -17,7 +17,7 @@ edit the walk and the gate certificate A shares, so they are A's mutants 2 and 1
 
 ## 1. The identity proof skipped: any default stands for the identity
 
-File: internal/lower/overload_certificate_map.go
+File: internal/lower/lowering_overload_certificate_map.go
 
 Old:
 
@@ -39,7 +39,7 @@ implementation's Map<string, string | number> in another representation than Map
 
 ## 2. The mapped overload's default exclusion dropped: a present mapper means the default can't run
 
-File: internal/lower/overload_certificate_map.go
+File: internal/lower/lowering_overload_certificate_map.go
 
 Old:
 
@@ -98,7 +98,7 @@ pins and the negatives stay green. A's comma, spread and tagged template rows re
 
 ## 5. The remainder read dropped: overload 4's V2 is bottom again
 
-File: internal/lower/census_small.go
+File: internal/lower/lowering_census_small.go
 
 Old:
 

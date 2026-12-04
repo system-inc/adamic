@@ -1,14 +1,14 @@
 # Road P: mutants
 
 Road P (#p2n17c4, rulings.md:117 applied to the right of an &&) admits a presence test on the right of an && that is
-tested for truthiness alone, recursively (truthinessOnly in method_presence.go), and lowers a method's test there to a
+tested for truthiness alone, recursively (truthinessOnly in lowering_method_presence.go), and lowers a method's test there to a
 boolean (methodPresenceAndRight). Each mutant is one edit, applied alone, then reverted. Run
 `go test ./internal/lower -run '^TestRoadP' -count=1 -v` and
 `go test ./internal/oracle -run '^TestRoadPAgreesWithNode$' -count=1 -v`. None has been run yet.
 
 ## 1. The recursion taken back to one level
 
-File: internal/lower/method_presence.go, truthinessOnly.
+File: internal/lower/lowering_method_presence.go, truthinessOnly.
 
 Old:
 
@@ -28,7 +28,7 @@ rows stop in both forms, as a method read as a value. Only an && directly in an 
 
 ## 2. Any && operand taken as tested alone
 
-File: internal/lower/method_presence.go, truthinessOnly.
+File: internal/lower/lowering_method_presence.go, truthinessOnly.
 
 Old:
 
@@ -48,7 +48,7 @@ aren't refused as a method read as a value.
 
 ## 3. The method's test on the right answering false
 
-File: internal/lower/method_presence.go, methodPresenceAndRight.
+File: internal/lower/lowering_method_presence.go, methodPresenceAndRight.
 
 Old:
 
@@ -67,7 +67,7 @@ abcd falsef and a--- falsef.
 
 ## 4. presenceConsumer widened to every right of &&
 
-File: internal/lower/method_presence.go, presenceConsumer. methodPresenceAndRight asks truthinessOnly of the && itself
+File: internal/lower/lowering_method_presence.go, presenceConsumer. methodPresenceAndRight asks truthinessOnly of the && itself
 (Lower's should), so a position added to presenceConsumer can't make an && whose value is read lower to a boolean.
 
 Old:

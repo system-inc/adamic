@@ -1,7 +1,7 @@
 # Merged member slot mutant
 
 On Linux, a Go overlay removed the call to `reserveMergedFields` in
-`internal/lower/class_inheritance.go`, leaving `f` off the instance layout.
+`internal/lower/lowering_class_inheritance.go`, leaving `f` off the instance layout.
 The overlay affected only that test run.
 
 `go test -overlay <overlay.json> ./internal/oracle -run '^TestMergedMemberSlot$/^write$' -count=1 -v`
@@ -35,7 +35,7 @@ adamic: panic: field read failed: <write>.b is not initialized; expected number,
 ## Merged reference slots (Language's c01 on #86cmqrp, Memory's road)
 
 A merged member whose representation can point onward gets no slot (`mergedLeaf` in
-internal/lower/merged_fields.go), because a class with an Absent slot is built down constructionFields,
+internal/lower/lowering_merged_fields.go), because a class with an Absent slot is built down constructionFields,
 whose object is never adopted into a graph region, so a cycle through the slot would never be freed.
 
 | Mutant             | Edit                                                                     | Red test and failure                                                                                                                                   |

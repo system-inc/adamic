@@ -70,7 +70,7 @@ default rows (a write, a closure, a loop body that isn't pushes, a default), the
 
 ## 3. valueSymbol's shorthand arm dropped: a shorthand property's name read as the property
 
-File: internal/lower/locals.go
+File: internal/lower/lowering_locals.go
 
 Old:
 

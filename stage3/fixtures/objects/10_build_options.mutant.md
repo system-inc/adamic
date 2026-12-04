@@ -2,7 +2,7 @@ Mutant evidence for objects fixture 10's stage-0 record in status.json.
 
 What moved: in .a, a write through a key that isn't one literal into a record with declared properties is refused when a declared property it can land under can't take the value (#npqr3sx, Adamic's ruling on #bq3fvdt). 10_build_options.a is tsc's commandLineParser.ts:2971 cut to .a: `result[name] = convertToOptionValueWithAbsolutePaths(...)` writes a CompilerOptionsValue (string | boolean | undefined) into CompilerOptions, which declares tscBuild?: boolean. So its stop at 25:13 moves from the NotYet "an unrestricted dictionary write that can violate named property tscBuild" to this rule's Refused. The fixture is unchanged. tsc's real file is .ts, where the read's run-time check is the stop.
 
-Mutant: declaredKeyWrite returns nil at its first line (internal/lower/records_declared_keys.go), on top of this change; the change's status.json stays.
+Mutant: declaredKeyWrite returns nil at its first line (internal/lower/lowering_records_declared_keys.go), on top of this change; the change's status.json stays.
 Command: GOFLAGS=-buildvcs=false go test -p 1 -count=1 -v -run '^TestFixturesObjects$' ./stage3/fixtures
 Result with the mutant: exit 1, red in objects on exactly 10_build_options.a/stage0, back at the old NotYet. Restored, the same command passes. Run on Golem (Linux x86_64, go1.27.1) at compiler/record-declared-keys-15 00421ed5, whose records_declared_keys.go differs from this change only by a view-site helper the mutant doesn't touch:
 

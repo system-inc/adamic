@@ -1,6 +1,6 @@
 # constantRecords' region refusal, and its mutant (#j2qkavx)
 
-constantRecords (internal/native/constant_tables.go) batches a run of closed records of one layout into a static table and one noinline loop, now in functions as well as in module initialization. Region placement is emitter state, not on the IR, so it refuses whenever `nativeEmitter.inRegion` or `nativeEmitter.regionLiteralDepth` is set (Emit's ruling on #j2qkavx).
+constantRecords (internal/native/emitter_constant_tables.go) batches a run of closed records of one layout into a static table and one noinline loop, now in functions as well as in module initialization. Region placement is emitter state, not on the IR, so it refuses whenever `nativeEmitter.inRegion` or `nativeEmitter.regionLiteralDepth` is set (Emit's ruling on #j2qkavx).
 
 Measured through `ahra loom job` J-0zy1hq2 at 55dfd948e6bac4eab97b7cad1583e8c31999dfe0, on a rented machine. The edit was applied once (perl counts the substitution and refuses otherwise), the test ran, and the file was restored from a saved copy.
 

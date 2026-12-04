@@ -1,7 +1,7 @@
 # Mutants of splice with a spread among its items (#p1qw4kf)
 
 The test is internal/oracle/splice_spread_test.go, `TestSpliceSpread`. Each mutant is one exact line of
-`internal/lower/array_call_arguments.go` or `internal/lower/object.go` replaced, run alone with the unmutated head
+`internal/lower/lowering_array_call_arguments.go` or `internal/lower/object.go` replaced, run alone with the unmutated head
 beside it, then put back byte for byte. They were run on Loom's J-08zxgw8 (F64, at ab14a158): unmutated, all six
 programs pass; mutated, each goes red on exactly the programs named below, on release, sanitized and the JavaScript
 backend alike, and every other program stays green.
