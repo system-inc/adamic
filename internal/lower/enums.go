@@ -853,7 +853,8 @@ func (l *lowering) enumSwitchCovered(node *ast.Node) bool {
 // declared type, once per pair, so every read or write narrowed to the member is a checked one: a value whose kind
 // says the member while its layout is another's stops there. A member the view can't hold (a getter, a callable
 // field, a whole-object copy) stays NotYet in the view's own words. The view is registered narrowing, as a
-// predicate's is.
+// predicate's is. Its value enters it at node, each site's read, so every site over a pair is recorded, the first
+// and each after it, and what each read lowers to is the view's origin (narrowing_view_origins.go, #ga8cxre).
 func (l *lowering) narrowedCheckedViews(node *ast.Node, declared, observed *checker.Type) error {
 	members := []*checker.Type{observed}
 	if observed.Flags()&checker.TypeFlagsUnion != 0 {
@@ -867,19 +868,24 @@ func (l *lowering) narrowedCheckedViews(node *ast.Node, declared, observed *chec
 			continue
 		}
 		key := narrowedCheckedViewKey{declared, member}
-		if l.narrowedCheckedViewsDone[key] {
-			continue
+		if !l.narrowedCheckedViewsDone[key] {
+			// view appends its own entry first and may append nested contracts' after it, so the entry to
+			// mark is the one at the length before the call, as relativeView marks it.
+			views, origins := len(l.viewSources), len(l.result.ViewOrigins)
+			if _, err := l.view(node, nil, declared, member); err != nil {
+				// Never kept: a first-link lowering goes on past a stop, and a second site over this pair must
+				// stop at its own node, in its own unit, not echo the first site's (Compiler's should).
+				return err
+			}
+			l.viewSources[views].narrows = true
+			l.narrowedCheckedViewsDone[key] = true
+			// view appends its own origin last, the nil of a view with no value, so that's the view's slot. Where
+			// it isn't one view appended, the view keeps no slot, and its nil stays Unknown.
+			if slot := len(l.result.ViewOrigins) - 1; slot >= origins && l.result.ViewOrigins[slot] == nil {
+				l.narrowingSlot(key, slot)
+			}
 		}
-		// view appends its own entry first and may append nested contracts' after it, so the entry to
-		// mark is the one at the length before the call, as relativeView marks it.
-		views := len(l.viewSources)
-		if _, err := l.view(node, nil, declared, member); err != nil {
-			// Never kept: a first-link lowering goes on past a stop, and a second site over this pair must
-			// stop at its own node, in its own unit, not echo the first site's (Compiler's should).
-			return err
-		}
-		l.viewSources[views].narrows = true
-		l.narrowedCheckedViewsDone[key] = true
+		l.narrowingSite(node, key)
 	}
 	return nil
 }

@@ -504,9 +504,10 @@ func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop f
 	if source.Flags()&checker.TypeFlagsUnion == 0 {
 
 		// A proof's view is no view: neither its origin nor its contract's getters outlive it.
-		origins, getters := len(l.result.ViewOrigins), len(l.contractGetters)
+		origins, narrowings, getters := len(l.result.ViewOrigins), len(l.result.ViewNarrowings), len(l.contractGetters)
 		defer func() {
 			l.result.ViewOrigins = l.result.ViewOrigins[:origins]
+			l.result.ViewNarrowings = l.result.ViewNarrowings[:narrowings]
 			l.contractGetters = l.contractGetters[:getters]
 		}()
 		if checked, err := l.interfaceCast(node, ir.Read{Of: ir.Object}, source, target); checked != nil || err != nil {
