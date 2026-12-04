@@ -1,8 +1,7 @@
 diff --git a/cmd/adamic-meter/returns.go b/cmd/adamic-meter/returns.go
-index c70c352a..bcde5ab1 100644
 --- a/cmd/adamic-meter/returns.go
 +++ b/cmd/adamic-meter/returns.go
-@@ -51,7 +51,7 @@ func returnAdaptations(paths []string, overlay map[string]string, before error)
+@@ -52,7 +52,7 @@
  			name += ".ts"
  		}
  		file := files[name]
@@ -10,4 +9,4 @@ index c70c352a..bcde5ab1 100644
 +		if file == nil {
  			continue
  		}
- 		line, _ := strconv.Atoi(match[2])
+ 		line, lineError := strconv.Atoi(match[2])
