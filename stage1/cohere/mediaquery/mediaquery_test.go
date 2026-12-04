@@ -55,16 +55,16 @@ var mutants = []mutant{
 	{
 		name: "a feature value's sourceIndex not counting the colon",
 		file: "parsers.ts",
-		from: "mediaFeatureValueBefore.length + i + 1 + indexLocal,",
-		to:   "mediaFeatureValueBefore.length + i + indexLocal,",
+		from: "mediaFeatureValueBefore.length + characterIndex + 1 + indexLocal,",
+		to:   "mediaFeatureValueBefore.length + characterIndex + indexLocal,",
 	},
 	// A quote escaped with a backslash closes the string anyway, so the colon inside it splits the
 	// feature.
 	{
 		name: "an escaped quote closing a string",
 		file: "parsers.ts",
-		from: "(i === 0 || stringNormalized[i - 1] !== '\\\\')",
-		to:   "(i === 0 || stringNormalized[i - 1] !== '\\\\' || true)",
+		from: "(characterIndex === 0 || stringNormalized[characterIndex - 1] !== '\\\\')",
+		to:   "(characterIndex === 0 || stringNormalized[characterIndex - 1] !== '\\\\' || true)",
 	},
 	// Reviewer R's round six: a closing quote ends a string whatever quote opened it, so in
 	// ({'a"b'}:x) the double quote closes the single-quoted string and the colon after it splits nothing.

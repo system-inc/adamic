@@ -10,14 +10,15 @@
  *     decisions: every test on a character is against ASCII or whitespace, all of it in the Basic
  *     Multilingual Plane. The test converts the Go's byte offsets to UTF-16 indexes with cohere's own
  *     utf16OffsetsOf, as cohere's oracle test does before comparing with the library.
- *   - Failures. The Go's (value, error) is a Result, since 0.1 has no exceptions and no multiple results.
+ *   - Failures. The Go's (value, error) is a ResultType, since 0.1 has no exceptions and no multiple
+ *     results.
  *     The messages are the Go's.
  *   - The declarations come callee first, as the gitignore port's do: stage 0 takes a call to a function
  *     declared further down for a void one (gitignore's `GAPS.md`, gap 3).
  *   - The lists of nodes are readonly and grow by copying (appended), where the Go appends to a slice:
  *     a node keeps its children's list, so a mutable one could be made to hold its own node.
- *   - The Go's (int, string) from matchUrlStart is a UrlStart, since stage 0 doesn't lower a tuple as a
- *     value yet (gitignore's `GAPS.md`, gap 8).
+ *   - The Go's (int, string) from matchUrlStart is a UrlStartInterface, since stage 0 doesn't lower a
+ *     tuple as a value yet (gitignore's `GAPS.md`, gap 8).
  */
 
 import { panic } from 'adamic';
@@ -26,7 +27,7 @@ import { newContainer, newNode } from './nodes.ts';
 import { leadingWhitespace, startsWithWhitespace, trailingWhitespace, trim } from './whitespace.ts';
 
 // What a parse gives: its value, or the Go's error message.
-export type Result<Value> =
+export type ResultType<Value> =
     { readonly kind: 'Ok'; readonly value: Value } | { readonly kind: 'Error'; readonly message: string };
 
 // parsers.go: errorReadingMode, the TypeError V8 throws on modesEntered[lastModeIndex].mode with
@@ -53,13 +54,13 @@ function appended(list: readonly MediaNode[], node: MediaNode): readonly MediaNo
     return [...list, node];
 }
 
-function modeAt(list: readonly Mode[], index: number): Mode {
+function modeAt(list: readonly ModeInterface[], index: number): ModeInterface {
     return list[index] ?? panic(`index out of range [${index}] with length ${list.length}`);
 }
 
 // parsers.go: mode, one entry of modesEntered. character is the quote a string mode was entered with,
 // '' for none (the Go's 0).
-interface Mode {
+interface ModeInterface {
     readonly mode: string;
     readonly isCalculationEnabled: boolean;
     readonly character: string;
@@ -76,8 +77,8 @@ interface Mode {
  * @return {Array} an array of Nodes, the first element being a media feature,
  *    the secont - its value (may be missing)
  */
-function parseMediaFeature(text: string, index: number): Result<readonly MediaNode[]> {
-    const modesEntered: Mode[] = [{ mode: 'normal', isCalculationEnabled: false, character: '' }];
+function parseMediaFeature(text: string, index: number): ResultType<readonly MediaNode[]> {
+    const modesEntered: ModeInterface[] = [{ mode: 'normal', isCalculationEnabled: false, character: '' }];
     let result: readonly MediaNode[] = [];
     let lastModeIndex = 0;
     let mediaFeature = '';
@@ -92,8 +93,8 @@ function parseMediaFeature(text: string, index: number): Result<readonly MediaNo
         indexLocal++;
     }
 
-    for(let i = 0; i < stringNormalized.length; i++) {
-        const character = stringNormalized[i] ?? panic(`index ${i} out of range`);
+    for(let characterIndex = 0; characterIndex < stringNormalized.length; characterIndex++) {
+        const character = stringNormalized[characterIndex] ?? panic(`index ${characterIndex} out of range`);
 
         // If entering/exiting a string
         if(character === "'" || character === '"') {
@@ -105,7 +106,7 @@ function parseMediaFeature(text: string, index: number): Result<readonly MediaNo
             else if(
                 current.mode === 'string' &&
                 current.character === character &&
-                (i === 0 || stringNormalized[i - 1] !== '\\')
+                (characterIndex === 0 || stringNormalized[characterIndex - 1] !== '\\')
             ) {
                 modesEntered.pop();
                 lastModeIndex--;
@@ -131,7 +132,7 @@ function parseMediaFeature(text: string, index: number): Result<readonly MediaNo
         // If a : is met outside of a string, function call or interpolation, than
         // this : separates a media feature and a value
         if(modeAt(modesEntered, lastModeIndex).mode === 'normal' && character === ':') {
-            const mediaFeatureValueString = stringNormalized.slice(i + 1);
+            const mediaFeatureValueString = stringNormalized.slice(characterIndex + 1);
             const mediaFeatureValueBefore = leadingWhitespace(mediaFeatureValueString);
             mediaFeatureValue = newNode(
                 trailingWhitespace(mediaFeatureValueString),
@@ -139,10 +140,10 @@ function parseMediaFeature(text: string, index: number): Result<readonly MediaNo
                 'value',
                 trim(mediaFeatureValueString),
                 // +1 for the colon
-                mediaFeatureValueBefore.length + i + 1 + indexLocal,
+                mediaFeatureValueBefore.length + characterIndex + 1 + indexLocal,
             );
             // The Go sets colon's before below, once the feature's after is known.
-            colon = newNode(mediaFeatureValueBefore, '', 'colon', ':', i + indexLocal);
+            colon = newNode(mediaFeatureValueBefore, '', 'colon', ':', characterIndex + indexLocal);
             break;
         }
 
@@ -182,7 +183,7 @@ function parseMediaFeature(text: string, index: number): Result<readonly MediaNo
  * MediaNode has, so a MediaNode can be seen as one, and a mutable nodes field could then be given the
  * node itself, a cycle stage 0 refuses (adamic/cycle-capable; gap 4 in `GAPS.md`).
  */
-interface MediaQueryElement {
+interface MediaQueryElementInterface {
     before: string;
     after: string;
     value: string;
@@ -200,7 +201,7 @@ interface MediaQueryElement {
  *
  * @return {Array} an array of Nodes and Containers
  */
-function parseMediaQuery(text: string, index: number): Result<readonly MediaNode[]> {
+function parseMediaQuery(text: string, index: number): ResultType<readonly MediaNode[]> {
     let result: readonly MediaNode[] = [];
 
     // How many timies the parser entered parens/curly braces
@@ -209,16 +210,22 @@ function parseMediaQuery(text: string, index: number): Result<readonly MediaNode
     // ('element' hereafter) started
     let insideSomeValue = false;
 
-    const resetNode = (): MediaQueryElement => ({ before: '', after: '', value: '', type: '', sourceIndex: 0 });
+    const resetNode = (): MediaQueryElementInterface => ({
+        before: '',
+        after: '',
+        value: '',
+        type: '',
+        sourceIndex: 0,
+    });
 
     let node = resetNode();
     let elementNodes: readonly MediaNode[] | undefined;
 
-    for(let i = 0; i < text.length; i++) {
-        const character = text[i] ?? panic(`index ${i} out of range`);
+    for(let characterIndex = 0; characterIndex < text.length; characterIndex++) {
+        const character = text[characterIndex] ?? panic(`index ${characterIndex} out of range`);
         // If not yet entered any element
         if(!insideSomeValue) {
-            if(startsWithWhitespace(text, i)) {
+            if(startsWithWhitespace(text, characterIndex)) {
                 // A whitespace
                 // Don't form 'after' yet; will do it later
                 node.before += character;
@@ -231,7 +238,7 @@ function parseMediaQuery(text: string, index: number): Result<readonly MediaNode
                     localLevel++;
                 }
                 node.value = character;
-                node.sourceIndex = index + i;
+                node.sourceIndex = index + characterIndex;
                 insideSomeValue = true;
             }
         }
@@ -255,7 +262,7 @@ function parseMediaQuery(text: string, index: number): Result<readonly MediaNode
         if(
             insideSomeValue &&
             localLevel === 0 &&
-            (character === ')' || i === text.length - 1 || startsWithWhitespace(text, i + 1))
+            (character === ')' || characterIndex === text.length - 1 || startsWithWhitespace(text, characterIndex + 1))
         ) {
             if(node.value === 'not' || node.value === 'only' || node.value === 'and') {
                 node.type = 'keyword';
@@ -285,17 +292,17 @@ function parseMediaQuery(text: string, index: number): Result<readonly MediaNode
 
     // Now process the result array - to specify undefined types of the nodes
     // and specify the `after` prop
-    for(let i = 0; i < result.length; i++) {
-        const current = nodeAt(result, i);
-        if(i > 0) {
-            nodeAt(result, i - 1).after = current.before;
+    for(let nodeIndex = 0; nodeIndex < result.length; nodeIndex++) {
+        const current = nodeAt(result, nodeIndex);
+        if(nodeIndex > 0) {
+            nodeAt(result, nodeIndex - 1).after = current.before;
         }
 
         // Node types. Might not be set because contains interpolation/function
         // calls or fully consists of them
         if(current.type === '') {
-            if(i > 0) {
-                const previous = nodeAt(result, i - 1);
+            if(nodeIndex > 0) {
+                const previous = nodeAt(result, nodeIndex - 1);
                 // only `and` can follow an expression
                 if(previous.type === 'media-feature-expression') {
                     current.type = 'keyword';
@@ -315,10 +322,10 @@ function parseMediaQuery(text: string, index: number): Result<readonly MediaNode
                 if(previous.type === 'media-type') {
                     // if it is the last element - it might be an expression
                     // or 'and' depending on what is after it
-                    if(i + 1 >= result.length) {
+                    if(nodeIndex + 1 >= result.length) {
                         current.type = 'media-feature-expression';
                     }
-                    else if(nodeAt(result, i + 1).type === 'media-feature-expression') {
+                    else if(nodeAt(result, nodeIndex + 1).type === 'media-feature-expression') {
                         current.type = 'keyword';
                     }
                     else {
@@ -327,40 +334,40 @@ function parseMediaQuery(text: string, index: number): Result<readonly MediaNode
                 }
             }
 
-            if(i === 0) {
+            if(nodeIndex === 0) {
                 // `screen`, `fn( ... )`, `#{ ... }`. Not an expression, since then
                 // its type would have been set by now
-                if(i + 1 >= result.length) {
+                if(nodeIndex + 1 >= result.length) {
                     current.type = 'media-type';
                     continue;
                 }
 
                 // `screen and` or `#{...} (max-width: 10px)`
-                const next = nodeAt(result, i + 1);
+                const next = nodeAt(result, nodeIndex + 1);
                 if(next.type === 'media-feature-expression' || next.type === 'keyword') {
                     current.type = 'media-type';
                     continue;
                 }
-                if(i + 2 < result.length) {
+                if(nodeIndex + 2 < result.length) {
                     // `screen and (color) ...`
-                    if(nodeAt(result, i + 2).type === 'media-feature-expression') {
+                    if(nodeAt(result, nodeIndex + 2).type === 'media-feature-expression') {
                         current.type = 'media-type';
                         next.type = 'keyword';
                         continue;
                     }
                     // `only screen and ...`
-                    if(nodeAt(result, i + 2).type === 'keyword') {
+                    if(nodeAt(result, nodeIndex + 2).type === 'keyword') {
                         current.type = 'keyword';
                         next.type = 'media-type';
                         continue;
                     }
                 }
-                if(i + 3 < result.length) {
+                if(nodeIndex + 3 < result.length) {
                     // `screen and (color) ...`
-                    if(nodeAt(result, i + 3).type === 'media-feature-expression') {
+                    if(nodeAt(result, nodeIndex + 3).type === 'media-feature-expression') {
                         current.type = 'keyword';
                         next.type = 'media-type';
-                        nodeAt(result, i + 2).type = 'keyword';
+                        nodeAt(result, nodeIndex + 2).type = 'keyword';
                         continue;
                     }
                 }
@@ -372,13 +379,13 @@ function parseMediaQuery(text: string, index: number): Result<readonly MediaNode
 
 // parsers.go: matchUrlStart's two results, the match's length (0 for no match, since a match is at least
 // four characters long) and its first group.
-interface UrlStart {
+interface UrlStartInterface {
     readonly length: number;
     readonly before: string;
 }
 
 // parsers.go: matchUrlStart, `/^(\s*)url\s*\(/.exec(string)`.
-function matchUrlStart(text: string): UrlStart {
+function matchUrlStart(text: string): UrlStartInterface {
     const before = leadingWhitespace(text);
     const rest = text.slice(before.length);
     if(!rest.startsWith('url')) {
@@ -401,7 +408,7 @@ function matchUrlStart(text: string): UrlStart {
  *
  * @return {Array} an array of Nodes/Containers
  */
-export function parseMediaList(text: string): Result<readonly MediaNode[]> {
+export function parseMediaList(text: string): ResultType<readonly MediaNode[]> {
     let result: readonly MediaNode[] = [];
     let interimIndex = 0;
     let levelLocal = 0;
@@ -409,39 +416,39 @@ export function parseMediaList(text: string): Result<readonly MediaNode[]> {
     // Check for a `url(...)` part (if it is contents of an @import rule)
     const urlStart = matchUrlStart(text);
     if(urlStart.length > 0) {
-        let i = urlStart.length;
+        let characterIndex = urlStart.length;
         let parenthesesLevel = 1;
         while(parenthesesLevel > 0) {
             // string[i] past the end is undefined, and the loop never ends.
-            if(i >= text.length) {
+            if(characterIndex >= text.length) {
                 return { kind: 'Error', message: errorUnclosedUrl };
             }
-            const character = text[i];
+            const character = text[characterIndex];
             if(character === '(') {
                 parenthesesLevel++;
             }
             if(character === ')') {
                 parenthesesLevel--;
             }
-            i++;
+            characterIndex++;
         }
         // result.unshift into an empty result.
         result = appended(
             result,
             newNode(
-                leadingWhitespace(text.slice(i)),
+                leadingWhitespace(text.slice(characterIndex)),
                 urlStart.before,
                 'url',
-                trim(text.slice(0, i)),
+                trim(text.slice(0, characterIndex)),
                 urlStart.before.length,
             ),
         );
-        interimIndex = i;
+        interimIndex = characterIndex;
     }
 
     // Start processing the media query list
-    for(let i = interimIndex; i < text.length; i++) {
-        const character = text[i];
+    for(let characterIndex = interimIndex; characterIndex < text.length; characterIndex++) {
+        const character = text[characterIndex];
 
         // Dividing the media query list into comma-separated media queries
         // Only count commas that are outside of any parens
@@ -453,7 +460,7 @@ export function parseMediaList(text: string): Result<readonly MediaNode[]> {
             levelLocal--;
         }
         if(levelLocal === 0 && character === ',') {
-            const mediaQueryString = text.slice(interimIndex, i);
+            const mediaQueryString = text.slice(interimIndex, characterIndex);
             const spaceBefore = leadingWhitespace(mediaQueryString);
             const parsed = parseMediaQuery(mediaQueryString, interimIndex);
             if(parsed.kind === 'Error') {
@@ -470,7 +477,7 @@ export function parseMediaList(text: string): Result<readonly MediaNode[]> {
                     parsed.value,
                 ),
             );
-            interimIndex = i + 1;
+            interimIndex = characterIndex + 1;
         }
     }
 

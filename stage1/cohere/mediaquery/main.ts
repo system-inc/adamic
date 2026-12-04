@@ -67,20 +67,23 @@ function quote(text: string): string {
     return `${quoted}${text.slice(runStart)}"`;
 }
 
-// render writes a node and its children at depth.
-function render(node: MediaNode, depth: number, lines: string[]): void {
+// render is the lines of a node and its children at depth.
+function render(node: MediaNode, depth: number): string[] {
     const type = node.type === '' ? '<undefined>' : node.type;
     let line = `${'  '.repeat(depth)}${type} ${quote(node.value)} @${node.sourceIndex} before=${quote(node.before)} after=${quote(node.after)}`;
     const children = node.nodes;
     if(children !== undefined) {
         line += ` nodes=${children.length}`;
     }
-    lines.push(line);
+    const rendered = [line];
     if(children !== undefined) {
         for(const child of children) {
-            render(child, depth + 1, lines);
+            for(const childLine of render(child, depth + 1)) {
+                rendered.push(childLine);
+            }
         }
     }
+    return rendered;
 }
 
 // unescape reads a case's escapes.
@@ -152,9 +155,7 @@ for(let index = 0; index < lines.length; index++) {
         console.log(`error ${parsed.message}`);
         continue;
     }
-    const rendered: string[] = [];
-    render(parsed.value, 0, rendered);
-    console.log(rendered.join('\n'));
+    console.log(render(parsed.value, 0).join('\n'));
 }
 if(countOnly) {
     console.log(`${parsedCount} of ${lines.length} cases parsed, ${nodeCount} nodes`);

@@ -10,7 +10,7 @@
 
 import type { MediaNode } from './nodes.ts';
 import { newContainer } from './nodes.ts';
-import { parseMediaList, type Result } from './parsers.ts';
+import { parseMediaList, type ResultType } from './parsers.ts';
 import { trim } from './whitespace.ts';
 
 /**
@@ -31,7 +31,7 @@ import { trim } from './whitespace.ts';
  * printing.Syntax, and Prettier catches it and prints the params as they are. sourceIndex is in UTF-16
  * units, the library's own, where the Go's is in bytes.
  */
-export function parse(params: string): Result<MediaNode> {
+export function parse(params: string): ResultType<MediaNode> {
     const nodes = parseMediaList(params);
     if(nodes.kind === 'Error') {
         return nodes;

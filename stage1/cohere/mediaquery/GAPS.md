@@ -155,7 +155,7 @@ A rule that let a local mutable array be handed to a `readonly` slot as its last
 Two of gitignore's open gaps (stream P is closing them) shaped this port too, and are marked where they did:
 
 - **gitignore gap 3, a call to a function declared later**: parsers.ts is ordered callee first (`parseMediaFeature`, `parseMediaQuery`, `matchUrlStart`, `parseMediaList`), which happens to be the Go's order already.
-- **gitignore gap 8, a tuple as a value**: the Go's `matchUrlStart` returns `(int, string)`, and the port returns a `UrlStart { length, before }`.
+- **gitignore gap 8, a tuple as a value**: the Go's `matchUrlStart` returns `(int, string)`, and the port returns a `UrlStartInterface { length, before }`.
 
 ## A bug in Go cohere, found by the port
 
@@ -179,7 +179,7 @@ cohere's own oracle test didn't see it, because none of its non-ASCII fixtures p
 
 ## What lowered as written
 
-A class whose fields are written after it's made (the post-pass retypes nodes in place, and the colon gets its `before` once the feature's `after` is known), a recursive class (`MediaNode.nodes`), `readonly MediaNode[] | undefined` as a field, a generic `Result<Value>` union with `return parsed` passing an error through, `string | undefined` and `number | undefined` parameters with `??` defaults, a closure returning an object literal (the Go's `resetNode`), an array of interface objects pushed and popped as a stack, `break` out of a `for` from inside an `if`, `continue` in a long `if` chain, and the string library the parser leans on: `slice`, `startsWith`, `endsWith`, `trim` and `charCodeAt` over non-ASCII whitespace, and `text[index]` compared with one-character literals.
+A class whose fields are written after it's made (the post-pass retypes nodes in place, and the colon gets its `before` once the feature's `after` is known), a recursive class (`MediaNode.nodes`), `readonly MediaNode[] | undefined` as a field, a generic `ResultType<Value>` union with `return parsed` passing an error through, `string | undefined` and `number | undefined` parameters with `??` defaults, a closure returning an object literal (the Go's `resetNode`), an array of interface objects pushed and popped as a stack, `break` out of a `for` from inside an `if`, `continue` in a long `if` chain, and the string library the parser leans on: `slice`, `startsWith`, `endsWith`, `trim` and `charCodeAt` over non-ASCII whitespace, and `text[index]` compared with one-character literals.
 
 `trim` is worth a word: the Go writes its own, since Go has no `String.prototype.trim`; the port calls stage 0's, so the test holds stage 0's trim to Node's on every JavaScript whitespace character (U+FEFF, U+3000, U+2028 and the rest are among the generated pieces), and the U+FEFF mutant shows the cases reach it.
 
