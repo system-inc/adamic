@@ -11,28 +11,34 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-// regexpLibraryHeader opens regexp_library.d.ts, saying what writes it and why it exists.
-const regexpLibraryHeader = `// Written by internal/load/projects (go run ./internal/load/projects) from Load's
-// corrections to TypeScript's bundled library, in internal/load/regexp_library.go, and held to them by
-// TestTheRootProjectsAreLoadsOwn: change a correction there and run the generator, never edit this.
-//
-// Load's checker reads the corrected library in place of the published one. Each correction that widens what a
-// program may write is declared here as an overload of the member it corrects, under the name of the file it
-// corrects, so tsc in the projects accepts what Load's checker accepts: a later declaration's overloads are tried
-// first.
+// regexpLibraryHeader opens regexp_library.d.ts, saying what writes it and why it exists. Each header is a block
+// comment, the form cohere's nexus/consistency-no-long-line-comment asks of a comment past four lines, so cohere
+// leaves the written file alone.
+const regexpLibraryHeader = `/*
+ * Written by internal/load/projects (go run ./internal/load/projects) from Load's
+ * corrections to TypeScript's bundled library, in internal/load/regexp_library.go, and held to them by
+ * TestTheRootProjectsAreLoadsOwn: change a correction there and run the generator, never edit this.
+ *
+ * Load's checker reads the corrected library in place of the published one. Each correction that widens what a
+ * program may write is declared here as an overload of the member it corrects, under the name of the file it
+ * corrects, so tsc in the projects accepts what Load's checker accepts: a later declaration's overloads are tried
+ * first.
+ */
 `
 
 // hostAxiomHeader opens host_axioms.d.ts, saying what writes it and why it exists.
-const hostAxiomHeader = `// Written by internal/load/projects (go run ./internal/load/projects) from Load's
-// corrections to @types/node, in internal/load/host_axioms.json, and held to them by TestTheRootProjectsAreLoadsOwn:
-// change a correction there and run the generator, never edit this.
-//
-// Load's checker reads the corrected declarations in place of the published ones. Each correction that widens what a
-// program may pass is declared here as an overload of the global function it corrects, under the file and line it
-// corrects, so tsc in the Node project accepts what Load's checker accepts. A correction that makes a member optional
-// isn't declared: TypeScript requires every declaration of a member to agree on whether it's optional, and the
-// published member, always present, accepts what the optional one does but for a delete of it or a test of a
-// method's presence that never calls it (TS2790, TS2774), which expected_diagnostics.json would list.
+const hostAxiomHeader = `/*
+ * Written by internal/load/projects (go run ./internal/load/projects) from Load's
+ * corrections to @types/node, in internal/load/host_axioms.json, and held to them by TestTheRootProjectsAreLoadsOwn:
+ * change a correction there and run the generator, never edit this.
+ *
+ * Load's checker reads the corrected declarations in place of the published ones. Each correction that widens what a
+ * program may pass is declared here as an overload of the global function it corrects, under the file and line it
+ * corrects, so tsc in the Node project accepts what Load's checker accepts. A correction that makes a member optional
+ * isn't declared: TypeScript requires every declaration of a member to agree on whether it's optional, and the
+ * published member, always present, accepts what the optional one does but for a delete of it or a test of a
+ * method's presence that never calls it (TS2790, TS2774), which expected_diagnostics.json would list.
+ */
 `
 
 // libraryInterface is a top-level interface's first line in a bundled library file, its name and type parameters,
