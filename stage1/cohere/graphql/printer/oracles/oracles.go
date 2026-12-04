@@ -278,18 +278,18 @@ func printerGeneratedSum(test *testing.T, file string) string {
 	}
 	entry.once.Do(func() {
 		var data []byte
-		if data, entry.err = os.ReadFile(file); entry.err == nil {
+		if data, entry.readError = os.ReadFile(file); entry.readError == nil {
 			entry.sum = fmt.Sprintf("%x", sha256.Sum256(data))
 		}
 	})
-	if entry.err != nil {
-		test.Fatal(entry.err)
+	if entry.readError != nil {
+		test.Fatal(entry.readError)
 	}
 	return entry.sum
 }
 
 type printerGeneratedSumOnce struct {
-	once sync.Once
-	sum  string
-	err  error
+	once      sync.Once
+	sum       string
+	readError error
 }

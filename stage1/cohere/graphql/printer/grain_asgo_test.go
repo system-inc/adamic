@@ -232,10 +232,10 @@ type printerAsGoJob struct {
 	leakReport             bool
 }
 type printerAsGoResult struct {
-	job  printerAsGoJob
-	run  run
-	err  error
-	wall time.Duration
+	job          printerAsGoJob
+	run          run
+	captureError error
+	wall         time.Duration
 }
 
 func printerAsGoRun(callerContext context.Context, job printerAsGoJob) printerAsGoResult {
@@ -289,13 +289,13 @@ func TestPrinterAsGoRunReadsPastADescendant(test *testing.T) {
 		timeoutContext,
 		printerAsGoJob{"descendant", "/bin/sh", []string{"-c", "sleep 30 & printf ok; printf warned >&2"}, nil, false},
 	)
-	if result.err != nil ||
+	if result.captureError != nil ||
 		string(result.run.stdout) != "ok" ||
 		string(result.run.stderr) != "warned" ||
 		result.run.exitCode != 0 {
 		test.Fatalf(
 			"err %v, exit %d, stdout %q, stderr %q",
-			result.err,
+			result.captureError,
 			result.run.exitCode,
 			result.run.stdout,
 			result.run.stderr,
@@ -464,8 +464,8 @@ func printerAsGoUnit(test *testing.T, unit int) {
 			for range jobs {
 				result := <-results
 				test.Logf("%s wall %.3fs", result.job.name, result.wall.Seconds())
-				if result.err != nil {
-					test.Errorf("%s: %v", result.job.name, result.err)
+				if result.captureError != nil {
+					test.Errorf("%s: %v", result.job.name, result.captureError)
 					continue
 				}
 				if result.job.leakReport {
