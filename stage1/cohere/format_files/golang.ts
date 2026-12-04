@@ -1,7 +1,7 @@
 // What the formatfiles Go reaches for in Go's standard library and has no JavaScript twin, written here
-// as Go answers it: strings.ToLower, the order sort.Strings and Go's map printing put strings in, and
-// path/filepath's Ext and Rel for the absolute, slash-separated paths a walk on Linux makes. Clean, Dir
-// and Base come from the gitignore slice's path.ts.
+// as Go answers it: strings.ToLower, and path/filepath's Ext and Rel for the absolute, slash-separated
+// paths a walk on Linux makes. Clean, Dir and Base come from the gitignore slice's path.ts, and the order
+// sort.Strings and Go's map printing put strings in from its strings.ts.
 
 import { clean } from '../gitignore/path.ts';
 
@@ -18,29 +18,6 @@ export function goToLower(text: string): string {
         lowered += character === 'İ' ? 'i' : character.toLowerCase();
     }
     return lowered;
-}
-
-// compareCodePoints orders two strings as Go's sort.Strings does, by their UTF-8 bytes, which is their
-// code points' order. JavaScript's < compares UTF-16 units, and a supplementary character's high
-// surrogate (U+D800 to U+DBFF) sorts before U+E000 to U+FFFF there, after them in UTF-8.
-export function compareCodePoints(left: string, right: string): number {
-    let leftIndex = 0;
-    let rightIndex = 0;
-    while(leftIndex < left.length && rightIndex < right.length) {
-        const leftPoint = left.codePointAt(leftIndex) ?? 0;
-        const rightPoint = right.codePointAt(rightIndex) ?? 0;
-        if(leftPoint !== rightPoint) {
-            return leftPoint < rightPoint ? -1 : 1;
-        }
-        leftIndex += leftPoint > 0xffff ? 2 : 1;
-        rightIndex += rightPoint > 0xffff ? 2 : 1;
-    }
-    const leftDone = leftIndex >= left.length;
-    const rightDone = rightIndex >= right.length;
-    if(leftDone && rightDone) {
-        return 0;
-    }
-    return leftDone ? -1 : 1;
 }
 
 // filepath.Ext: the suffix from the final dot of the last element, or '' when it has none.

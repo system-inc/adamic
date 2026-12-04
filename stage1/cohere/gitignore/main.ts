@@ -3,7 +3,8 @@
  * every query of every tree and every pattern list in it, and matches every glob, in the words git
  * check-ignore --verbose --non-matching uses, so its output can be held byte for byte to Go cohere's and
  * to git's. Each answer line is `<ignored> <file>:<line>:<pattern><TAB><path>`, with `::` for a path no
- * rule decided, and `<ignored>` 1 or 0.
+ * rule decided, and `<ignored>` 1 or 0. A tree's answers open with `index<TAB><file><TAB><fallback>`, the
+ * index its matcher read or looked for and why it read no tracked path from it, empty when it did.
  *
  * 	node oracle/node.mjs stage1/cohere/gitignore/main.ts stage1/cohere/gitignore/sample-cases.txt
  */
@@ -59,6 +60,8 @@ for(const tree of asked.trees) {
         console.log(`error ${shown(created.error.message, tree)}`);
         continue;
     }
+    // The index the matcher read or looked for, and why it read no tracked path from it, '' when it did.
+    console.log(`index\t${shown(created.value.indexFile(), tree)}\t${shown(created.value.indexFallback(), tree)}`);
     for(const query of tree.queries) {
         const answer = created.value.ignoredPath(query.path, query.isDirectory);
         if(answer.kind === 'Error') {

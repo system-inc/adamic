@@ -16,6 +16,8 @@
 package gitignore
 
 import (
+	"crypto/sha1"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -162,6 +164,12 @@ func adamicAnswer(cases adamicCases) string {
 			fmt.Fprintf(&output, "error %s\n", shown(err))
 			continue
 		}
+		// The index the matcher read or looked for, and why it read no tracked path from it, "" when it did.
+		fallback := ""
+		if matcher.IndexFallback() != nil {
+			fallback = strings.ReplaceAll(matcher.IndexFallback().Error(), root, adamicRoot)
+		}
+		fmt.Fprintf(&output, "index\t%s\t%s\n", strings.ReplaceAll(matcher.IndexFile(), root, adamicRoot), fallback)
 		for _, query := range tree.Queries {
 			ignored, source, err := matcher.IgnoredPath(query.Path, query.IsDirectory)
 			if err != nil {
@@ -397,6 +405,88 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 	writeTree(t, pointerless, map[string]string{".git": "not a pointer\n", ".gitignore": "*.log\n", "a.log": "", "b.go": ""})
 	cases.Trees = append(cases.Trees, adamicDescribe(t, "a .git file naming no git directory", pointerless, adamicWalk(t, pointerless), ""))
 
+	// Indexes git wrote, read in process (cohere 37c35a174): at versions 2, 3 and 4, in a SHA-1 and a SHA-256
+	// repository, and with index.skipHash's checksum of zeros. adamicIndexedRepository says what each tracks.
+	for _, plan := range []struct {
+		name, directory, objectFormat, configuration string
+		version                                       int
+		skipHash                                      bool
+	}{
+		{name: "an index at version 2", directory: "version-2", objectFormat: "sha1", version: 2},
+		{name: "an index at version 3", directory: "version-3", objectFormat: "sha1", version: 3},
+		{name: "an index at version 4", directory: "version-4", objectFormat: "sha1", version: 4},
+		{name: "a SHA-256 index at version 2", directory: "sha256-version-2", objectFormat: "sha256", version: 2},
+		// The object format in a config git reads as cohere does, though no git writes it so: a section in
+		// capitals with its key on the same line, and a quoted value before a comment.
+		{
+			name: "a SHA-256 index at version 4", directory: "sha256-version-4", objectFormat: "sha256", version: 4,
+			configuration: "[core]\n\trepositoryformatversion = 1\n[EXTENSIONS] objectFormat = \"sha256\" ; set by hand\n",
+		},
+		{name: "an index with no checksum", directory: "skip-hash", objectFormat: "sha1", version: 2, skipHash: true},
+	} {
+		root := filepath.Join(scratch, "index", plan.directory)
+		adamicIndexedRepository(t, request, root, plan.objectFormat, plan.version, plan.skipHash)
+		if plan.configuration != "" {
+			writeTree(t, root, map[string]string{".git/config": plan.configuration})
+		}
+		cases.Trees = append(cases.Trees, adamicDescribe(t, plan.name, root, adamicEveryPath(t, root), "run"))
+	}
+
+	// Indexes cohere's reader falls back from, deciding by the ignore files alone and saying why: a split index, a
+	// sparse one, and three git never writes, a checksum cut short, a required extension git does not know, and a
+	// version past 4, the last two with their checksums made again, so each holds the one fault. git is asked
+	// without its index, which is how cohere reads them.
+	split := filepath.Join(scratch, "index", "split")
+	adamicIndexedRepository(t, request, split, "sha1", 2, false)
+	adamicGitIn(t, request, split, "update-index", "--split-index")
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a split index", split, adamicEveryPath(t, split), "no-index"))
+
+	// Every file tracked, so the sparse checkout leaves nothing of its own outside the cone.
+	sparse := filepath.Join(scratch, "index", "sparse")
+	writeTree(t, sparse, map[string]string{".gitignore": "*.log\n", "inside/a.log": "", "inside/b.go": "", "outside/c.log": "", "outside/d.go": ""})
+	adamicGitIn(t, request, sparse, "init", "--quiet")
+	adamicGitIn(t, request, sparse, "update-index", "--add", "--", ".gitignore", "inside/a.log", "inside/b.go", "outside/c.log", "outside/d.go")
+	adamicGitIn(t, request, sparse, "commit", "--quiet", "-m", "first")
+	adamicGitIn(t, request, sparse, "sparse-checkout", "init", "--cone", "--sparse-index")
+	adamicGitIn(t, request, sparse, "sparse-checkout", "set", "inside")
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a sparse index", sparse, adamicEveryPath(t, sparse), "no-index"))
+
+	for _, fault := range []struct {
+		name, directory string
+		damage          func(contents []byte) []byte
+	}{
+		{name: "an index whose checksum does not match", directory: "checksum", damage: func(contents []byte) []byte {
+			contents[len(contents)-1] ^= 0xff
+			return contents
+		}},
+		{name: "an index holding a required extension git does not know", directory: "extension", damage: func(contents []byte) []byte {
+			body := contents[: len(contents)-sha1.Size : len(contents)-sha1.Size]
+			return adamicChecksummed(append(body, "abcd\x00\x00\x00\x00"...))
+		}},
+		{name: "an index at version 5", directory: "version-5", damage: func(contents []byte) []byte {
+			binary.BigEndian.PutUint32(contents[4:8], 5)
+			return adamicChecksummed(contents[: len(contents)-sha1.Size : len(contents)-sha1.Size])
+		}},
+	} {
+		root := filepath.Join(scratch, "index", fault.directory)
+		adamicIndexedRepository(t, request, root, "sha1", 2, false)
+		indexPath := filepath.Join(root, ".git", "index")
+		contents, err := os.ReadFile(indexPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(indexPath, fault.damage(contents), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cases.Trees = append(cases.Trees, adamicDescribe(t, fault.name, root, adamicEveryPath(t, root), "no-index"))
+	}
+
+	// An object format git writes no index in, which git refuses to read the repository in.
+	unknownFormat := filepath.Join(scratch, "index", "unknown-format")
+	adamicIndexedRepository(t, request, unknownFormat, "sha1", 2, false)
+	writeTree(t, unknownFormat, map[string]string{".git/config": "[core]\n\trepositoryformatversion = 1\n[extensions]\n\tobjectFormat = sha512\n"})
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "an index in an object format git does not write", unknownFormat, adamicEveryPath(t, unknownFormat), ""))
+
 	// cohere's TestTheMatcherAgreesWithGitOnGeneratedTrees, with its generator (adamicGenerateTree) and a
 	// fixed seed.
 	random := rand.New(rand.NewSource(request.Seed))
@@ -529,6 +619,71 @@ func adamicGitIn(t *testing.T, request adamicRequest, directory string, argument
 	return string(output)
 }
 
+// adamicGitInput is adamicGitIn with input on git's standard input.
+func adamicGitInput(t *testing.T, request adamicRequest, directory string, input string, arguments ...string) string {
+	t.Helper()
+	command := exec.Command(request.Git, arguments...)
+	command.Dir = directory
+	command.Env = append(append([]string(nil), request.GitEnvironment...), "HOME="+directory)
+	command.Stdin = strings.NewReader(input)
+	output, err := command.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %s in %s: %v\n%s", strings.Join(arguments, " "), directory, err, output)
+	}
+	return string(output)
+}
+
+// adamicIndexedFiles is the tree an indexed repository holds, and adamicIndexedTracked the paths its index tracks:
+// files a pattern excludes, as `git add -f` tracks them, beside their untracked neighbors; a file inside a directory
+// a pattern excludes, beside one that isn't tracked and a directory holding nothing tracked; a path with a space and
+// one outside ASCII; and four paths under one long directory, whose shared prefix is what version 4 compresses.
+var adamicIndexedFiles = map[string]string{
+	".gitignore": "*.log\nbuild/\n!keep.log\n", "main.go": "package main\n", "debug.log": "", "forced.log": "",
+	"keep.log": "", "build/kept.go": "", "build/loose.go": "", "build/deep/inner.go": "", "build/deep/loose.go": "",
+	"build/cache/blob": "", "path with space.log": "", "\u540d\u524d.log": "", "intended.log": "", "conflicted.log": "",
+	"shared/prefix/with/a/long/directory/name/alpha.log": "", "shared/prefix/with/a/long/directory/name/beta.log": "",
+	"shared/prefix/with/a/long/directory/name/gamma.go": "", "shared/prefix/with/a/long/directory/other.log": "",
+}
+
+var adamicIndexedTracked = []string{
+	".gitignore", "main.go", "forced.log", "keep.log", "build/kept.go", "build/deep/inner.go", "path with space.log",
+	"\u540d\u524d.log", "shared/prefix/with/a/long/directory/name/alpha.log", "shared/prefix/with/a/long/directory/name/gamma.go",
+	"shared/prefix/with/a/long/directory/other.log",
+}
+
+// adamicIndexedRepository writes adamicIndexedFiles into root, makes it a repository in objectFormat, tracks
+// adamicIndexedTracked with git update-index, which reads each path literally, and writes the index at version.
+// From version 3 the index also holds what makes git write that version, the extended flags of an intent-to-add
+// entry and a skip-worktree one, and a path in conflict at three stages, which is tracked once. skipHash writes the
+// index with index.skipHash, whose checksum is zeros.
+func adamicIndexedRepository(t *testing.T, request adamicRequest, root string, objectFormat string, version int, skipHash bool) {
+	t.Helper()
+	writeTree(t, root, adamicIndexedFiles)
+	adamicGitIn(t, request, root, "init", "--quiet", "--object-format="+objectFormat)
+	var writing []string
+	if skipHash {
+		writing = []string{"-c", "index.skipHash=true"}
+	}
+	adamicGitIn(t, request, root, append(append(append([]string(nil), writing...), "update-index", "--add", "--"), adamicIndexedTracked...)...)
+	if version >= 3 {
+		blob := strings.TrimSpace(adamicGitIn(t, request, root, "hash-object", "-w", "main.go"))
+		var stages strings.Builder
+		for stage := 1; stage <= 3; stage++ {
+			fmt.Fprintf(&stages, "100644 %s %d\tconflicted.log\n", blob, stage)
+		}
+		adamicGitInput(t, request, root, stages.String(), "update-index", "--index-info")
+		adamicGitIn(t, request, root, "add", "--intent-to-add", "--force", "intended.log")
+		adamicGitIn(t, request, root, "update-index", "--skip-worktree", "build/kept.go")
+	}
+	adamicGitIn(t, request, root, append(append([]string(nil), writing...), "update-index", "--index-version", strconv.Itoa(version))...)
+}
+
+// adamicChecksummed is an index's body with the SHA-1 checksum git writes after it.
+func adamicChecksummed(body []byte) []byte {
+	sum := sha1.Sum(body)
+	return append(body, sum[:]...)
+}
+
 // adamicMakeQueries makes each queried path that is not there yet, a directory or an empty file, so
 // git is asked about what the query says.
 func adamicMakeQueries(t *testing.T, root string, queries []adamicQuery) {
@@ -607,6 +762,39 @@ func adamicWalk(t *testing.T, root string) []adamicQuery {
 		}
 	}
 	walk(matcher, "")
+	return queries
+}
+
+// adamicEveryPath is every path below root, in the walk's order, outside `.git` and any repository nested in it:
+// adamicWalk's paths, and those below a directory a rule excludes, where the index may track a path the walk would
+// not ask about.
+func adamicEveryPath(t *testing.T, root string) []adamicQuery {
+	t.Helper()
+	var queries []adamicQuery
+	err := filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
+		if err != nil || full == root {
+			return err
+		}
+		if entry.Name() == ".git" {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		relative, err := filepath.Rel(root, full)
+		if err != nil {
+			return err
+		}
+		isDirectory := entry.Type()&fs.ModeType == fs.ModeDir
+		if isDirectory && adamicNestedRepository(full) {
+			return filepath.SkipDir
+		}
+		queries = append(queries, adamicQuery{filepath.ToSlash(relative), isDirectory})
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("%s: %v", root, err)
+	}
 	return queries
 }
 

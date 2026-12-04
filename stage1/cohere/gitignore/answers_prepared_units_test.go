@@ -32,10 +32,10 @@ import (
 // ADAMIC_TEST_SHARD=i/n runs shard numbers congruent to i modulo n; unset runs all.
 // Sixteen comparison buckets leave headroom as the live repository grows. Real-tree
 // queries use repository-relative paths and directory mode, never walk positions.
-// The remaining twelve units are the fixed port mutants, each checked on its part of
+// The remaining fourteen units are the fixed port mutants, each checked on its part of
 // the live corpus (portMutantCases), preserving their native and Node witnesses and
 // Git comparisons.
-const testThePortAnswersAsGoCohereAndGitDoShards = 28
+const testThePortAnswersAsGoCohereAndGitDoShards = 30
 const portComparisonShards = 16
 
 // portLargestTree is the oracle's name for the tree holding an ignore file of exactly 100 MiB, asked about
@@ -541,7 +541,7 @@ func preparePortAnswerInputs(test *testing.T) {
 		gitAnswers := map[string][]string{}
 		realAnswers := map[string]map[query]string{}
 		for _, tr := range asked.Trees {
-			if tr.Git != "run" {
+			if !asksGit(tr) {
 				continue
 			}
 			answers := portGitCheckIgnore(test, tr)
@@ -639,7 +639,7 @@ func runPortAnswerShard(test *testing.T, index int) {
 	}
 	gitAnswers := map[string][]string{}
 	for _, tr := range subset.Trees {
-		if tr.Git == "run" {
+		if asksGit(tr) {
 			if strings.HasPrefix(tr.Name, "real ") {
 				for _, query := range tr.Queries {
 					answer, ok := portShared.realAnswers[tr.Name][query]
@@ -906,6 +906,16 @@ func TestThePortAnswersAsGoCohereAndGitDo_026(test *testing.T) {
 func TestThePortAnswersAsGoCohereAndGitDo_027(test *testing.T) {
 	test.Parallel()
 	runPortAnswerShard(test, 27)
+}
+
+func TestThePortAnswersAsGoCohereAndGitDo_028(test *testing.T) {
+	test.Parallel()
+	runPortAnswerShard(test, 28)
+}
+
+func TestThePortAnswersAsGoCohereAndGitDo_029(test *testing.T) {
+	test.Parallel()
+	runPortAnswerShard(test, 29)
 }
 
 // The mutant parts split a corpus with the 100 MiB ignore file's tree and one without it, every case in exactly

@@ -35,6 +35,7 @@ var portFiles = []string{
 	"position_set.ts",
 	"glob.ts",
 	"strings.ts",
+	"sha.ts",
 	"source.ts",
 	"rule.ts",
 	"gitignore.ts",
@@ -70,6 +71,12 @@ type tree struct {
 	Queries  []query  `json:"queries"`
 	Git      string   `json:"git"`
 	Expected []string `json:"expected"`
+}
+
+// asksGit says whether git check-ignore is run on a tree: "run" with its index, as cohere reads it, and
+// "no-index" without, for an index cohere falls back from.
+func asksGit(tree tree) bool {
+	return tree.Git == "run" || tree.Git == "no-index"
 }
 
 type entry struct {
@@ -127,7 +134,7 @@ func againstGit(asked cases, gitAnswers map[string][]string, output string) agre
 	for _, tree := range asked.Trees {
 		var gits []string
 		switch tree.Git {
-		case "run":
+		case "run", "no-index":
 			gits = gitAnswers[tree.Name]
 		case "script":
 			gits = tree.Expected
@@ -288,6 +295,25 @@ var mutants = []mutant{
 
 		seenByGit: true,
 	},
+	// Version 4's paths rebuilt without the prefix each shares with the one before: a path is only its
+	// suffix, the length its flags give no longer matches, and the index is refused as one git never wrote.
+	{
+		name: "version 4's prefix dropped",
+		file: "tracked_index.ts",
+		from: "name = previous.slice(0, previous.length - removed);",
+		to:   "name = previous.slice(0, 0);",
+
+		seenByGit: true,
+	},
+	// An index read whatever its checksum says, so one cut short is taken for what it tracks.
+	{
+		name: "the checksum unchecked",
+		file: "tracked_index.ts",
+		from: "if(!checksumMatches(contents, body, hashSize)) {",
+		to:   "if(false && !checksumMatches(contents, body, hashSize)) {",
+
+		seenByGit: true,
+	},
 }
 
 // largest says whether to ask about an ignore file of exactly 100 MiB, which makes every cases file
@@ -368,7 +394,7 @@ func casesFile(test *testing.T, directory string, asked cases) string {
 }
 
 // answersByTree splits main.ts's output into each tree's answer lines, and the glob lines under
-// "globs".
+// "globs". A tree's index line is no answer to a path, so git has none to hold it to.
 func answersByTree(output string) map[string][]string {
 	answers := map[string][]string{}
 	current := ""
@@ -380,6 +406,8 @@ func answersByTree(output string) map[string][]string {
 			current = line
 		case strings.HasPrefix(line, "glob "):
 			answers["globs"] = append(answers["globs"], line)
+		case strings.HasPrefix(line, "index\t"):
+			continue
 		default:
 			answers[current] = append(answers[current], line)
 		}

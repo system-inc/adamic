@@ -238,6 +238,7 @@ func formatfilesNativeInputs(source string, mutant *mutant, sanitize bool) build
 			"stage1/cohere/gitignore/position_set.ts",
 			"stage1/cohere/gitignore/glob.ts",
 			"stage1/cohere/gitignore/strings.ts",
+			"stage1/cohere/gitignore/sha.ts",
 			"stage1/cohere/gitignore/source.ts",
 			"stage1/cohere/gitignore/rule.ts",
 			"stage1/cohere/gitignore/gitignore.ts",

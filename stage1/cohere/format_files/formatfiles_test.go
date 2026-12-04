@@ -29,6 +29,7 @@ var gitignoreFiles = []string{
 	"position_set.ts",
 	"glob.ts",
 	"strings.ts",
+	"sha.ts",
 	"source.ts",
 	"rule.ts",
 	"gitignore.ts",

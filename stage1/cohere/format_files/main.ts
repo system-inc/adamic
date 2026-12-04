@@ -27,6 +27,7 @@
  */
 
 import { panic, programArguments, readTextFile } from 'adamic';
+import { compareCodePoints } from '../gitignore/strings.ts';
 import {
     enumerate,
     hasOwnRepository,
@@ -35,7 +36,7 @@ import {
     repositoryBoundaryBetween,
     type ResolutionInterface,
 } from './enumerate.ts';
-import { compareCodePoints, ext, goToLower } from './golang.ts';
+import { ext, goToLower } from './golang.ts';
 
 const hexDigits = '0123456789abcdef';
 

@@ -27,7 +27,7 @@ import { base, dir, join } from './path.ts';
 import type { Rule } from './rule.ts';
 import { type VerdictType, zeroSource } from './source.ts';
 import { cutPrefix } from './strings.ts';
-import { excludeFileOf } from './tracked_index.ts';
+import { excludeFileOf, noIndexText, readRepositoryIndex, type TrackedIndex } from './tracked_index.ts';
 
 /*
  * gitignore.go: Matcher. It is one directory's view of a repository's ignore rules: those of every
@@ -36,7 +36,11 @@ import { excludeFileOf } from './tracked_index.ts';
  *
  * files are the rule lists of each `.gitignore` from the root down, root first. exclude is
  * info/exclude's. excludedBy is the rule that excluded this directory or one above it. It decides every
- * path below.
+ * path below that the index does not track.
+ *
+ * index is every path the repository's index tracks, shared by every matcher enter makes, and undefined
+ * when it was not read. indexFile is the index read or looked for, '' for a root with no `.git`, and
+ * indexFallback is why no tracked path was read from it, '' when they were.
  */
 export class Matcher {
     readonly #tree: WorkingTreeInterface;
@@ -44,6 +48,9 @@ export class Matcher {
     #files: (readonly Rule[])[];
     #exclude: readonly Rule[];
     #excludedBy: Rule | undefined;
+    readonly #index: TrackedIndex | undefined;
+    readonly #indexFile: string;
+    readonly #indexFallback: string;
 
     constructor(
         tree: WorkingTreeInterface,
@@ -51,12 +58,18 @@ export class Matcher {
         files: (readonly Rule[])[],
         exclude: readonly Rule[],
         excludedBy: Rule | undefined,
+        index: TrackedIndex | undefined,
+        indexFile: string,
+        indexFallback: string,
     ) {
         this.#tree = tree;
         this.#directory = directory;
         this.#files = files;
         this.#exclude = exclude;
         this.#excludedBy = excludedBy;
+        this.#index = index;
+        this.#indexFile = indexFile;
+        this.#indexFallback = indexFallback;
     }
 
     // gitignore.go: (*Matcher).Root, the repository root the matcher reads.
@@ -68,6 +81,19 @@ export class Matcher {
     // for the root itself.
     directory(): string {
         return this.#directory;
+    }
+
+    // gitignore.go: (*Matcher).IndexFile, the repository's index the matcher read or looked for, '' for a
+    // root holding no `.git`, whose matcher never looks for one.
+    indexFile(): string {
+        return this.#indexFile;
+    }
+
+    // gitignore.go: (*Matcher).IndexFallback, why the matcher read no tracked paths from the repository's
+    // index, after one of tracked_index.ts's Err texts, and '' when it read them, where the Go's is nil. A
+    // matcher that fell back decides by the ignore files alone.
+    indexFallback(): string {
+        return this.#indexFallback;
     }
 
     // gitignore.go: (*Matcher).Excluded. It reports whether this directory, or one above it, is excluded,
@@ -104,7 +130,16 @@ export class Matcher {
 
         // The Go copies the matcher and cuts its files' capacity, so appending copies them: the copy here
         // is a new Matcher over a copy of the list.
-        const entered = new Matcher(this.#tree, this.#directory, this.#files.slice(), this.#exclude, this.#excludedBy);
+        const entered = new Matcher(
+            this.#tree,
+            this.#directory,
+            this.#files.slice(),
+            this.#exclude,
+            this.#excludedBy,
+            this.#index,
+            this.#indexFile,
+            this.#indexFallback,
+        );
         for(const name of remainder.split('/')) {
             const child = joinRelative(entered.#directory, name);
             if(lstat(this.#tree, joinRelative(child, '.git')) !== undefined) {
@@ -200,8 +235,9 @@ export class Matcher {
     }
 }
 
-// gitignore.go: New. It reads a repository's root `.gitignore` and, when it holds a `.git` of either
-// kind, its info/exclude: a worktree's is the one it shares with its main checkout (excludeFileOf).
+// gitignore.go: New. It reads a repository's root `.gitignore`, its info/exclude, and its index, when it
+// holds a `.git` of either kind: a worktree's info/exclude is the one it shares with its main checkout
+// (excludeFileOf). An index it cannot read is a fallback, said by indexFallback, never an error.
 export function newMatcher(tree: WorkingTreeInterface): ResultType<Matcher> {
     const files: (readonly Rule[])[] = [];
     const rules = readTreeFile(tree, '');
@@ -212,12 +248,17 @@ export function newMatcher(tree: WorkingTreeInterface): ResultType<Matcher> {
 
     const git = stat(tree, '.git');
     if(git === undefined) {
-        return { kind: 'Ok', value: new Matcher(tree, '', files, [], undefined) };
+        const fallback = `${noIndexText}: ${tree.disk} holds no .git`;
+        return { kind: 'Ok', value: new Matcher(tree, '', files, [], undefined, undefined, '', fallback) };
     }
     const marker = join(tree.disk, '.git');
+    const read = readRepositoryIndex(marker, git.kind === 'Directory');
     const [excludePath, excludeName] = excludeFileOf(marker, git.kind === 'Directory');
     if(excludePath === '') {
-        return { kind: 'Ok', value: new Matcher(tree, '', files, [], undefined) };
+        return {
+            kind: 'Ok',
+            value: new Matcher(tree, '', files, [], undefined, read.index, read.file, read.fallback),
+        };
     }
     // info/exclude lives outside the tree, so a symbolic link to it is followed, as git follows it. A `.git`
     // directory's is read from the tree, where it is one of the entries; a `.git` file's from the disk.
@@ -229,5 +270,8 @@ export function newMatcher(tree: WorkingTreeInterface): ResultType<Matcher> {
     if(parsed.kind === 'Error') {
         return parsed;
     }
-    return { kind: 'Ok', value: new Matcher(tree, '', files, parsed.value, undefined) };
+    return {
+        kind: 'Ok',
+        value: new Matcher(tree, '', files, parsed.value, undefined, read.index, read.file, read.fallback),
+    };
 }
