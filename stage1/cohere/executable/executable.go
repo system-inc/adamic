@@ -20,7 +20,7 @@ func Write(path string, data []byte) error {
 			os.Remove(temporary)
 		}
 	}()
-	err := func() error {
+	publishError := func() error {
 		syscall.ForkLock.Lock()
 		defer syscall.ForkLock.Unlock()
 		file, temporaryFileError := os.CreateTemp(filepath.Dir(path), ".executable-*")
@@ -40,8 +40,8 @@ func Write(path string, data []byte) error {
 		}
 		return file.Close()
 	}()
-	if err != nil {
-		return err
+	if publishError != nil {
+		return publishError
 	}
 	return os.Rename(temporary, path)
 }

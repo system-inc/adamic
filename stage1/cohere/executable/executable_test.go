@@ -44,8 +44,8 @@ func TestWriteLeavesNoWritableDescriptorForSiblingForksToExec(test *testing.T) {
 		<-ready
 	}
 	for program := 0; program < 200; program++ {
-		if err := timeoutContext.Err(); err != nil {
-			test.Fatal("fork stress deadline", err)
+		if deadlineError := timeoutContext.Err(); deadlineError != nil {
+			test.Fatal("fork stress deadline", deadlineError)
 		}
 		path := filepath.Join(dir, "compiler")
 		if writeError := Write(path, []byte("#!/bin/sh\necho ready\n")); writeError != nil {
@@ -59,7 +59,7 @@ func TestWriteLeavesNoWritableDescriptorForSiblingForksToExec(test *testing.T) {
 	cancel()
 	forks.Wait()
 	close(failures)
-	for err := range failures {
-		test.Errorf("fork pressure failed: %v", err)
+	for forkError := range failures {
+		test.Errorf("fork pressure failed: %v", forkError)
 	}
 }
