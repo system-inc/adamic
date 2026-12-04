@@ -122,8 +122,8 @@ func volumeAgreementIds(shard int) []string {
 	return keys
 }
 func volumeAgreementSurvived(got, want result) error {
-	if got.err != nil {
-		return fmt.Errorf("mutant execution: %w %s", got.err, got.stderr)
+	if got.runError != nil {
+		return fmt.Errorf("mutant execution: %w %s", got.runError, got.stderr)
 	}
 	if len(got.stderr) != 0 {
 		return fmt.Errorf("mutant execution: %s", got.stderr)
@@ -403,7 +403,7 @@ func runVolumeAgreementShard(test *testing.T, shard int) {
 		}
 	}()
 	harness := volumeGuardPreparationHarness(test)
-	harness.ctx = timeoutContext
+	harness.deadlineContext = timeoutContext
 	configuration := filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
 	manifest := volumeAgreementManifest(harness)
 	sort.Strings(keys)
@@ -429,10 +429,10 @@ func runVolumeAgreementShard(test *testing.T, shard int) {
 				"released-handle",
 				exec.Command(products["released-handle-native"], configuration, probe),
 			)
-			if exit, ok := got.err.(*exec.ExitError); !ok ||
+			if exit, ok := got.runError.(*exec.ExitError); !ok ||
 				exit.ExitCode() != 70 ||
 				string(got.stderr) != "adamic: panic: invalid or released checker handle\n" {
-				test.Fatalf("released program escaped: %v %s", got.err, got.stderr)
+				test.Fatalf("released program escaped: %v %s", got.runError, got.stderr)
 			}
 			volumeGuardMust(
 				harness,

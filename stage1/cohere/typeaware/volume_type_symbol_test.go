@@ -174,8 +174,8 @@ func TestVolumeTypeSymbolUnion(test *testing.T) {
 }
 
 func typeSymbolSurvived(observed, truth result) error {
-	if observed.err != nil {
-		return fmt.Errorf("mutant execution: %w %s", observed.err, observed.stderr)
+	if observed.runError != nil {
+		return fmt.Errorf("mutant execution: %w %s", observed.runError, observed.stderr)
 	}
 	if len(observed.stderr) != 0 {
 		return fmt.Errorf("mutant execution: %s", observed.stderr)

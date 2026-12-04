@@ -117,8 +117,8 @@ func typeAwarePlantedPlan(test *testing.T) *typeAwarePlan {
 				if index == 1 && os.Getenv("ADAMIC_TYPEAWARE_TOP_PLANTED") == "1" {
 					got[0] = 'X'
 				}
-				if err := sixOutputError(harness.t.Name(), want, got, nil); err != nil {
-					harness.t.Fatal(err)
+				if outputError := sixOutputError(harness.t.Name(), want, got, nil); outputError != nil {
+					harness.t.Fatal(outputError)
 				}
 			}},
 		)

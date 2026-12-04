@@ -68,10 +68,10 @@ func TestInspectRequestRefusals(test *testing.T) {
 	released := typeawareHarness.build(stage0, "released-name", releasedEntry, normal, false)
 	add("released-name", func(harness *harness) {
 		stale := harness.run("released-name-run", exec.Command(released, configuration, probe))
-		if code, ok := stale.err.(*exec.ExitError); !ok ||
+		if code, ok := stale.runError.(*exec.ExitError); !ok ||
 			code.ExitCode() != 70 ||
 			!bytes.Contains(stale.stderr, []byte("invalid or released checker handle")) {
-			harness.t.Fatalf("released name escaped: %v %s", stale.err, stale.stderr)
+			harness.t.Fatalf("released name escaped: %v %s", stale.runError, stale.stderr)
 		}
 		harness.t.Log("released type-name query: panic 70, invalid or released checker handle")
 	})
@@ -82,10 +82,10 @@ func TestInspectRequestRefusals(test *testing.T) {
 		arguments := []string{configuration, probe, "0", "2", change.kind, change.question, "2"}
 		add(change.name+"/refused", func(harness *harness) {
 			got := harness.run(change.name+"-refused", exec.Command(binary, arguments...))
-			if code, ok := got.err.(*exec.ExitError); !ok ||
+			if code, ok := got.runError.(*exec.ExitError); !ok ||
 				code.ExitCode() != 70 ||
 				!bytes.Contains(got.stderr, []byte(change.message)) {
-				harness.t.Fatalf("%s escaped: %v %s", change.name, got.err, got.stderr)
+				harness.t.Fatalf("%s escaped: %v %s", change.name, got.runError, got.stderr)
 			}
 		})
 		// The guard mutant's native is a product over its checker mutant archive (TestProduct_Inspect<Name>Native),

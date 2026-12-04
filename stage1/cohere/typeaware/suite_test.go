@@ -334,7 +334,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			"inspect-unlinked.ts",
 			"import {tsgoInspect} from 'adamic'; console.log(tsgoInspect(1,'x',0,1,'Identifier','type'));\n",
 		), "-o", filepath.Join(directory, "unlinked")))
-		if refusal.err == nil || !bytes.Contains(refusal.stderr, []byte("unlinked typescript-go library call")) {
+		if refusal.runError == nil || !bytes.Contains(refusal.stderr, []byte("unlinked typescript-go library call")) {
 			test.Fatal("inspect accepted without bridge")
 		}
 	})
@@ -370,10 +370,10 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		test := harness.t
 		released := typeAwareBuild(harness, stage0, "released-inspect", releasedEntry, normal(harness), false)
 		got := harness.run("released-inspect-run", exec.Command(released, configuration, probe))
-		if code, ok := got.err.(*exec.ExitError); !ok ||
+		if code, ok := got.runError.(*exec.ExitError); !ok ||
 			code.ExitCode() != 70 ||
 			!bytes.Contains(got.stderr, []byte("invalid or released checker handle")) {
-			test.Fatalf("released inspect escaped: %v %s", got.err, got.stderr)
+			test.Fatalf("released inspect escaped: %v %s", got.runError, got.stderr)
 		}
 	})
 
@@ -391,7 +391,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		length, cases := generated.witnessRun(harness, "facts-length-asan")
 		got := harness.run("facts-length-run", exec.Command(length, configuration, cases))
 		if !generated.mutants["facts-length-asan"].dies(got) {
-			test.Fatalf("facts length mutant escaped ASan: %v %s", got.err, got.stderr)
+			test.Fatalf("facts length mutant escaped ASan: %v %s", got.runError, got.stderr)
 		}
 		test.Log("facts UTF-8 length + 1: AddressSanitizer heap-buffer-overflow")
 	})
@@ -408,7 +408,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			malformed, cases := generated.witnessRun(harness, change.name+"-bad")
 			result := harness.run(change.name+"-bad-run", exec.Command(malformed, configuration, cases))
 			if !generated.mutants[change.name+"-bad"].dies(result) {
-				test.Fatalf("%s malformed facts escaped: %v %s", change.name, result.err, result.stderr)
+				test.Fatalf("%s malformed facts escaped: %v %s", change.name, result.runError, result.stderr)
 			}
 			test.Logf("%s: panic 70, %s", change.name, change.message)
 		})
@@ -438,7 +438,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	declarationEnd := declaration + strings.Index(costSource[declaration:], "{}") + 2
 	call := strings.Index(costSource, "\naccept(x)")
 	callEnd := call + 1 + len("accept(x)")
-	arg := call + 1 + len("accept(")
+	argumentStart := call + 1 + len("accept(")
 	nullable := strings.Index(costSource, "\nnullable ===")
 	base := strings.Index(costSource, "\nnr + nr;")
 	cases := []struct {
@@ -454,11 +454,11 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		},
 		{"declarations", "ClassDeclaration", "declarations", declaration, declarationEnd},
 		{"signature", "CallExpression", "signature", call, callEnd},
-		{"raw-type", "Identifier", "raw-type", arg, arg + 1},
+		{"raw-type", "Identifier", "raw-type", argumentStart, argumentStart + 1},
 		{"nullable", "Identifier", "type", nullable, nullable + 1 + len("nullable")},
 		{"union", "Identifier", "base-type", base, base + 1 + len("nr")},
 		{"signature-shape", "CallExpression", "signature-shape", call, callEnd},
-		{"raw-shape", "Identifier", "raw-shape", arg, arg + 1},
+		{"raw-shape", "Identifier", "raw-shape", argumentStart, argumentStart + 1},
 		{"type-shape", "Identifier", "type-shape", nullable, nullable + 1 + len("nullable")},
 		{"options", "SourceFile", "options", 0, len(costSource)},
 	}
@@ -705,10 +705,10 @@ func TestFactsDecoderGuards(test *testing.T) {
 	}
 	for _, mutant := range cases {
 		got := harness.run(mutant.name, exec.Command(binary, mutant.payload))
-		if code, ok := got.err.(*exec.ExitError); !ok ||
+		if code, ok := got.runError.(*exec.ExitError); !ok ||
 			code.ExitCode() != 70 ||
 			!bytes.Contains(got.stderr, []byte(mutant.message)) {
-			test.Fatalf("%s escaped: %v %s", mutant.name, got.err, got.stderr)
+			test.Fatalf("%s escaped: %v %s", mutant.name, got.runError, got.stderr)
 		}
 		test.Logf("wire mutant %s: panic 70, %s", mutant.name, mutant.message)
 	}
@@ -888,7 +888,7 @@ func sixMutants(typeawareHarness *harness, repository string) map[string]sixMuta
 			func() string { return harness.mutantNative("facts-length", entry, lengthArchive, true) },
 		)
 	}, dies: func(result result) bool {
-		return result.err != nil && bytes.Contains(result.stderr, []byte("AddressSanitizer: heap-buffer-overflow"))
+		return result.runError != nil && bytes.Contains(result.stderr, []byte("AddressSanitizer: heap-buffer-overflow"))
 	}}
 	for _, change := range []struct{ name, message string }{
 		{"facts-empty", "invalid checker facts frame"},
@@ -905,7 +905,7 @@ func sixMutants(typeawareHarness *harness, repository string) map[string]sixMuta
 				false,
 			)
 		}, dies: func(result result) bool {
-			code, ok := result.err.(*exec.ExitError)
+			code, ok := result.runError.(*exec.ExitError)
 			return ok && code.ExitCode() == 70 && bytes.Contains(result.stderr, []byte(change.message))
 		}}
 	}

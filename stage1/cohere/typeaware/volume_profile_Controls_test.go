@@ -87,10 +87,10 @@ var typeAwareCompilerFiles = []string{
 // a rule's evidence/ moved all five keys (#xfvshc6).
 func typeAwareTrackedTypeScript(repository string, roots ...string) ([]string, error) {
 	var files []string
-	var err error
+	var walkError error
 	buildcache.Keying(func() {
 		for _, root := range roots {
-			err = filepath.WalkDir(filepath.Join(
+			walkError = filepath.WalkDir(filepath.Join(
 				repository,
 				root,
 			), func(path string, entry fs.DirEntry, pathError error) error {
@@ -115,12 +115,12 @@ func typeAwareTrackedTypeScript(repository string, roots ...string) ([]string, e
 				}
 				return nil
 			})
-			if err != nil {
+			if walkError != nil {
 				return
 			}
 		}
 	})
-	return files, err
+	return files, walkError
 }
 
 // typeAwareCompilerKey is inputs keyed also by a volume product's compilers' sources, the TypeScript it compiles, the

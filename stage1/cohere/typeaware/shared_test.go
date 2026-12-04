@@ -21,9 +21,9 @@ var productDirectory string
 var products sync.Map
 
 type product struct {
-	once  sync.Once
-	value string
-	err   error
+	once       sync.Once
+	value      string
+	buildError error
 }
 
 // Not parallel: package-wide build product directory.
@@ -54,12 +54,12 @@ func sharedProduct(key string, build func(string) (string, error)) (string, erro
 	entry.once.Do(func() {
 		directory, temporaryDirectoryError := os.MkdirTemp(productDirectory, "product-")
 		if temporaryDirectoryError != nil {
-			entry.err = temporaryDirectoryError
+			entry.buildError = temporaryDirectoryError
 			return
 		}
-		entry.value, entry.err = build(directory)
+		entry.value, entry.buildError = build(directory)
 	})
-	return entry.value, entry.err
+	return entry.value, entry.buildError
 }
 
 // Shared commands write their logs beside the product. Failed builders return

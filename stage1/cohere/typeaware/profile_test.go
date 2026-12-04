@@ -97,10 +97,10 @@ func TestShadowIndexMissingBinding_000(test *testing.T) {
 			manifest,
 		),
 	)
-	if code, ok := got.err.(*exec.ExitError); !ok ||
+	if code, ok := got.runError.(*exec.ExitError); !ok ||
 		code.ExitCode() != 70 ||
 		!bytes.Contains(got.stderr, []byte("missing binding index")) {
-		test.Fatalf("missing binding index was not refused: %v %s", got.err, got.stderr)
+		test.Fatalf("missing binding index was not refused: %v %s", got.runError, got.stderr)
 	}
 	test.Log("omitted binding key: compiled mutant panics 70, missing binding index; cooked=false")
 }

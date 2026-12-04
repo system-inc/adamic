@@ -149,11 +149,11 @@ func runVolumeProfileOverlayShard(test *testing.T, shard int) {
 					result.elapsed.Seconds(),
 				)
 			}
-			if result.err == nil || !bytes.Contains(result.stdout, []byte("exact index changed compiler node")) {
+			if result.runError == nil || !bytes.Contains(result.stdout, []byte("exact index changed compiler node")) {
 				test.Fatalf(
 					"%s not caught by AST identity: %v %s %s",
 					change.name,
-					result.err,
+					result.runError,
 					result.stdout,
 					result.stderr,
 				)

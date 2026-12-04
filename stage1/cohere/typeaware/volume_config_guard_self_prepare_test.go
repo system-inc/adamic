@@ -68,7 +68,7 @@ func volumeGuardInputs(callerContext context.Context, name string, sanitize bool
 	}
 }
 func volumeGuardNative(guardHarness *volumeGuardHarness, stage0, name, entry, archive string, sanitize bool) string {
-	inputs := volumeGuardInputs(guardHarness.ctx, name, sanitize)
+	inputs := volumeGuardInputs(guardHarness.deadlineContext, name, sanitize)
 	// Include the exact archive and compiler bytes, including mutant products.
 	for _, path := range []string{stage0, archive} {
 		data, readError := os.ReadFile(path)
@@ -79,8 +79,8 @@ func volumeGuardNative(guardHarness *volumeGuardHarness, stage0, name, entry, ar
 	}
 	directory := buildcache.Product(guardHarness.t, inputs, func(directory string) error {
 		builder := &volumeGuardHarness{
-			harness: &harness{t: guardHarness.t, repository: guardHarness.repository, directory: directory},
-			ctx:     guardHarness.ctx,
+			harness:         &harness{t: guardHarness.t, repository: guardHarness.repository, directory: directory},
+			deadlineContext: guardHarness.deadlineContext,
 		}
 		arguments := []string{"build", entry, "-o", filepath.Join(directory, "native"), "--tsgo", archive}
 		if sanitize {
@@ -97,7 +97,7 @@ type volumeGuardProducts struct{ repository, binary, mutant, oracle, asan string
 // Each harness carries its shard's deadline, after shared preparation completes.
 type volumeGuardHarness struct {
 	*harness
-	ctx context.Context
+	deadlineContext context.Context
 }
 
 var volumeGuardShared struct {
@@ -168,19 +168,19 @@ func runVolumeConfigGuardShard(test *testing.T, shard int) {
 		products.oracle, products.asan
 	buckets, _ := volumeGuardBuckets()
 
-	ctx, cancel := volumeGuardUnitContext(test.Name())
+	unitContext, cancel := volumeGuardUnitContext(test.Name())
 	defer cancel()
 	started := time.Now()
 	defer func() {
 		elapsed := time.Since(started)
-		test.Logf("shard-%03d elapsed_s=%.6f cooked=%t", shard, elapsed.Seconds(), ctx.Err() != nil)
-		if ctx.Err() != nil {
+		test.Logf("shard-%03d elapsed_s=%.6f cooked=%t", shard, elapsed.Seconds(), unitContext.Err() != nil)
+		if unitContext.Err() != nil {
 			test.Error("cooked: shard exceeded 90s (over budget)")
 		}
 	}()
 	harness := &volumeGuardHarness{
-		harness: &harness{t: test, repository: repository, directory: test.TempDir()},
-		ctx:     ctx,
+		harness:     &harness{t: test, repository: repository, directory: test.TempDir()},
+		unitContext: unitContext,
 	}
 	if shard == 0 {
 		source := harness.write("this.ts", "function f(){const x=this.m;const y:number=this;return x;} export {};\n")
@@ -193,11 +193,11 @@ func runVolumeConfigGuardShard(test *testing.T, shard int) {
 		message := []byte(
 			"adamic: panic: volume suite requires noImplicitThis; implicit-this messages are not yet ported\n",
 		)
-		if code, ok := observed.err.(*exec.ExitError); !ok ||
+		if code, ok := observed.runError.(*exec.ExitError); !ok ||
 			code.ExitCode() != 70 ||
 			!bytes.Equal(observed.stderr, message) ||
 			len(observed.stdout) != 0 {
-			test.Fatalf("unsupported this mode escaped: %v %s", observed.err, observed.stderr)
+			test.Fatalf("unsupported this mode escaped: %v %s", observed.runError, observed.stderr)
 		}
 		observed = volumeGuardMust(harness, "strict-this-run", exec.Command(mutant, configuration, manifest))
 		if len(observed.stderr) != 0 || !bytes.Contains(observed.stdout, []byte("findings ")) {
@@ -264,8 +264,8 @@ func volumeGuardPreparationHarness(test *testing.T) *volumeGuardHarness {
 		test.Fatal(absolutePathError)
 	}
 	return &volumeGuardHarness{
-		harness: &harness{t: test, repository: repository, directory: test.TempDir()},
-		ctx:     context.Background(),
+		harness:         &harness{t: test, repository: repository, directory: test.TempDir()},
+		deadlineContext: context.Background(),
 	}
 }
 
@@ -275,11 +275,11 @@ func volumeGuardProduct(harness *volumeGuardHarness, name string) string {
 	switch name {
 	case "stage0":
 		directory := buildcache.Product(harness.t, volumeGuardInputs(
-			harness.ctx,
+			harness.deadlineContext,
 			name,
 			false,
 		), func(directory string) error {
-			command, cancel := volumeGuardCommand(harness.ctx, "go", append(
+			command, cancel := volumeGuardCommand(harness.deadlineContext, "go", append(
 				append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
 				"-o",
 				filepath.Join(directory, "adamic"),
@@ -473,7 +473,7 @@ func volumeGuardCommand(parent context.Context, name string, arguments ...string
 // Mutates: harness its run counter, which numbers each command's log files so no two runs write the same ones.
 func volumeGuardRun(harness *volumeGuardHarness, name string, original *exec.Cmd) result {
 	harness.t.Helper()
-	command, cancel := volumeGuardCommand(harness.ctx, original.Path, original.Args[1:]...)
+	command, cancel := volumeGuardCommand(harness.deadlineContext, original.Path, original.Args[1:]...)
 	defer cancel()
 	command.Dir, command.Env, command.Stdin = original.Dir, original.Env, original.Stdin
 	harness.next++
@@ -510,8 +510,8 @@ func volumeGuardRun(harness *volumeGuardHarness, name string, original *exec.Cmd
 	if readError != nil {
 		harness.t.Fatal(readError)
 	}
-	observed := result{stdout: stdout, stderr: stderr, elapsed: elapsed, err: runError}
-	if harness.ctx.Err() != nil {
+	observed := result{stdout: stdout, stderr: stderr, elapsed: elapsed, runError: runError}
+	if harness.deadlineContext.Err() != nil {
 		harness.t.Fatalf("%s cooked: child deadline exceeded (over budget)", name)
 	}
 	return observed
@@ -519,8 +519,8 @@ func volumeGuardRun(harness *volumeGuardHarness, name string, original *exec.Cmd
 func volumeGuardMust(harness *volumeGuardHarness, name string, command *exec.Cmd) result {
 	harness.t.Helper()
 	observed := volumeGuardRun(harness, name, command)
-	if observed.err != nil {
-		harness.t.Fatalf("%s: %v\n%s\n%s", name, observed.err, observed.stdout, observed.stderr)
+	if observed.runError != nil {
+		harness.t.Fatalf("%s: %v\n%s\n%s", name, observed.runError, observed.stdout, observed.stderr)
 	}
 	return observed
 }

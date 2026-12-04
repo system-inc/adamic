@@ -56,7 +56,7 @@ func pinnedFixtureFiles(test *testing.T, repository string, names []string) {
 type result struct {
 	stdout, stderr []byte
 	elapsed        time.Duration
-	err            error
+	runError       error
 }
 type harness struct {
 	t                     *testing.T
@@ -122,8 +122,8 @@ func (typeawareHarness *harness) run(name string, command *exec.Cmd) result {
 func (typeawareHarness *harness) must(name string, command *exec.Cmd) result {
 	typeawareHarness.t.Helper()
 	result := typeawareHarness.run(name, command)
-	if result.err != nil {
-		typeawareHarness.t.Fatalf("%s: %v\n%s\n%s", name, result.err, result.stdout, result.stderr)
+	if result.runError != nil {
+		typeawareHarness.t.Fatalf("%s: %v\n%s\n%s", name, result.runError, result.stdout, result.stderr)
 	}
 	return result
 }
@@ -200,19 +200,19 @@ func (typeawareHarness *harness) lowered(entry, name string) string {
 	typeawareHarness.t.Helper()
 	build := func(_ string) (string, error) { return typeawareHarness.lowerToC(entry, name) }
 	var source string
-	var err error
+	var loweredError error
 	if strings.HasPrefix(entry, typeawareHarness.repository+string(os.PathSeparator)) {
 		key, keyError := typeAwareLoweredKey(typeawareHarness.repository, entry)
 		if keyError != nil {
 			typeawareHarness.t.Fatal(keyError)
 		}
-		source, err = cachedTypeAwareProduct(key, build)
+		source, loweredError = cachedTypeAwareProduct(key, build)
 	} else {
 		// Generated mutants belong to their check; scratch paths cannot be gate products.
-		source, err = build("")
+		source, loweredError = build("")
 	}
-	if err != nil {
-		typeawareHarness.t.Fatal(err)
+	if loweredError != nil {
+		typeawareHarness.t.Fatal(loweredError)
 	}
 	return source
 }
@@ -722,7 +722,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			"unlinked",
 			exec.Command(stage0, "build", entry, "-o", filepath.Join(directory, "unlinked")),
 		)
-		if refusal.err == nil || !bytes.Contains(refusal.stderr, []byte("unlinked typescript-go library call")) {
+		if refusal.runError == nil || !bytes.Contains(refusal.stderr, []byte("unlinked typescript-go library call")) {
 			test.Fatal("unlinked type-parts call was accepted")
 		}
 	})
@@ -739,7 +739,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			"parts-unlinked",
 			exec.Command(stage0, "build", partsOnly, "-o", filepath.Join(directory, "parts-unlinked")),
 		)
-		if refusal.err == nil || !bytes.Contains(refusal.stderr, []byte("unlinked typescript-go library call")) {
+		if refusal.runError == nil || !bytes.Contains(refusal.stderr, []byte("unlinked typescript-go library call")) {
 			test.Fatal("unlinked type-parts call was accepted")
 		}
 	})
@@ -772,10 +772,10 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		test := harness.t
 		released := typeAwareBuild(harness, stage0, "released", releasedEntry, normal(harness), false)
 		stale := harness.run("released-run", exec.Command(released, configuration, probe))
-		if code, ok := stale.err.(*exec.ExitError); !ok ||
+		if code, ok := stale.runError.(*exec.ExitError); !ok ||
 			code.ExitCode() != 70 ||
 			string(stale.stderr) != "adamic: panic: invalid or released checker handle\n" {
-			test.Fatalf("released query escaped: %v %s", stale.err, stale.stderr)
+			test.Fatalf("released query escaped: %v %s", stale.runError, stale.stderr)
 		}
 		test.Log("released program queried: native panic 70 with invalid or released checker handle")
 	})
@@ -814,10 +814,10 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 				false,
 			)
 			got := harness.run(change.name+"-run", exec.Command(malformed, configuration, manifest))
-			if code, ok := got.err.(*exec.ExitError); !ok ||
+			if code, ok := got.runError.(*exec.ExitError); !ok ||
 				code.ExitCode() != 70 ||
 				!bytes.Contains(got.stderr, []byte(change.message)) {
-				test.Fatalf("%s escaped: %v %s", change.name, got.err, got.stderr)
+				test.Fatalf("%s escaped: %v %s", change.name, got.runError, got.stderr)
 			}
 			test.Logf("%s mutant: panic 70, %s", change.name, change.message)
 		})
@@ -836,10 +836,10 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		test := harness.t
 		bad := typeAwareBadKindNative(harness, "bad-kind", normal(harness))
 		got := harness.run("bad-kind-run", exec.Command(bad, configuration, probe, "2"))
-		if code, ok := got.err.(*exec.ExitError); !ok ||
+		if code, ok := got.runError.(*exec.ExitError); !ok ||
 			code.ExitCode() != 70 ||
 			!bytes.Contains(got.stderr, []byte("no exact Identifier node")) {
-			test.Fatalf("exact lookup mismatch escaped: %v %s", got.err, got.stderr)
+			test.Fatalf("exact lookup mismatch escaped: %v %s", got.runError, got.stderr)
 		}
 	})
 	expected = append(expected, []string{"mutant/ignored-kind"}...)

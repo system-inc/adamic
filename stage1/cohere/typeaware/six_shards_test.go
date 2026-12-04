@@ -248,8 +248,9 @@ func (typeawareHarness *harness) sixCompare(name, oracle, binary, configuration,
 	arguments := []string{configuration, roots, "--files", selected}
 	want := typeawareHarness.must(name+"-go", exec.Command(oracle, arguments...))
 	got := typeawareHarness.must(name+"-native", exec.Command(binary, arguments...))
-	if err := sixOutputError(typeawareHarness.t.Name(), want.stdout, got.stdout, got.stderr); err != nil {
-		typeawareHarness.t.Fatal(err)
+	outputError := sixOutputError(typeawareHarness.t.Name(), want.stdout, got.stdout, got.stderr)
+	if outputError != nil {
+		typeawareHarness.t.Fatal(outputError)
 	}
 	if sixFindingUnionError := sixFindingUnion(want.stdout, paths); sixFindingUnionError != nil {
 		typeawareHarness.t.Fatalf("shard %s oracle case union: %v", typeawareHarness.t.Name(), sixFindingUnionError)
@@ -325,8 +326,8 @@ func TestSixShardPlantedDisagreement(test *testing.T) {
 					if id == "planted/case-5" {
 						got[0] = 'X'
 					}
-					if err := sixOutputError(harness.t.Name(), want, got, nil); err != nil {
-						harness.t.Fatal(err)
+					if outputError := sixOutputError(harness.t.Name(), want, got, nil); outputError != nil {
+						harness.t.Fatal(outputError)
 					}
 				}
 			}})

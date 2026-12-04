@@ -160,8 +160,9 @@ func volumeAgreementCorpusUnion(test *testing.T, kind string, groups int) {
 			volumeAgreementCheckerPartCount,
 		)
 	}
-	if err := volumeAgreementPartsError(volumeAgreementCheckerParts, volumeAgreementOracleSubjects(test)); err != nil {
-		test.Fatal(err)
+	partsError := volumeAgreementPartsError(volumeAgreementCheckerParts, volumeAgreementOracleSubjects(test))
+	if partsError != nil {
+		test.Fatal(partsError)
 	}
 	for _, mode := range []string{"plain", "asan"} {
 		seen := map[string]int{}
@@ -277,7 +278,7 @@ func volumeAgreementCorpusCompare(
 		}
 	}()
 	harness := volumeGuardPreparationHarness(test)
-	harness.ctx = timeoutContext
+	harness.deadlineContext = timeoutContext
 	manifest := harness.write(fmt.Sprintf("%s-%s-%s.manifest", kind, mode, label), strings.Join(paths, "\n")+"\n")
 	var allPaths []string
 	for _, file := range files {
@@ -314,8 +315,8 @@ func TestVolumeAgreementCheckerPartsUnion(test *testing.T) {
 	if len(subjects) != 16 {
 		test.Fatalf("oracle_volume.go names %d subjects, want 16: %q", len(subjects), subjects)
 	}
-	if err := volumeAgreementPartsError(volumeAgreementCheckerParts, subjects); err != nil {
-		test.Fatal(err)
+	if partsError := volumeAgreementPartsError(volumeAgreementCheckerParts, subjects); partsError != nil {
+		test.Fatal(partsError)
 	}
 	for index := range volumeAgreementCheckerParts {
 		dropped := append(
