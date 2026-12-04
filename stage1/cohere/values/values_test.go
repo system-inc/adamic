@@ -328,6 +328,7 @@ func TestThePortParsesAsGoCohereDoes(test *testing.T) {
 type portRequest struct {
 	Answers   string `json:"answers"`
 	Cases     string `json:"cases"`
+	Fixtures  string `json:"fixtures"`
 	Generated int    `json:"generated"`
 	Seed      int64  `json:"seed"`
 }
@@ -349,10 +350,20 @@ func askedCases(test *testing.T) (string, string) {
 			test.Fatal(parseError)
 		}
 	}
+	fixtures, absolutePathError := filepath.Abs(filepath.Join("testdata", "values_fixtures.json"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	directory := test.TempDir()
 	casesPath := filepath.Join(directory, "cases.txt")
 	answersPath := filepath.Join(directory, "answers.txt")
-	cohereSide(test, portRequest{Answers: answersPath, Cases: casesPath, Generated: generated, Seed: seed})
+	cohereSide(test, portRequest{
+		Answers:   answersPath,
+		Cases:     casesPath,
+		Fixtures:  fixtures,
+		Generated: generated,
+		Seed:      seed,
+	})
 	answers, readError := os.ReadFile(answersPath)
 	if readError != nil {
 		test.Fatal(readError)
