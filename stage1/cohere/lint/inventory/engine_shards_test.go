@@ -183,7 +183,7 @@ func TestInventoryEngineShardAssignment(test *testing.T) {
 }
 
 func inventoryEngineRun(test *testing.T, binary, directory, name string) ([]byte, error) {
-	command, ctx, cancel := inventoryEngineTestCommand(
+	command, commandContext, cancel := inventoryEngineTestCommand(
 		test,
 		binary,
 		"-test.run=^"+regexp.QuoteMeta(name)+"$",
@@ -193,7 +193,7 @@ func inventoryEngineRun(test *testing.T, binary, directory, name string) ([]byte
 	)
 	defer cancel()
 	command.Dir = directory
-	return inventoryEngineOutput(ctx, command)
+	return inventoryEngineOutput(commandContext, command)
 }
 
 func inventoryEngineSelector(value string) (func(int) bool, error) {

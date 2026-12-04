@@ -52,15 +52,15 @@ func inventoryEngineTestCommand(
 	if deadline, ok := test.Deadline(); ok {
 		parent, cancelParent = context.WithDeadline(parent, deadline.Add(-time.Second))
 	}
-	command, ctx, cancel := inventoryEngineCommand(parent, name, arguments...)
-	return command, ctx, func() { cancel(); cancelParent() }
+	command, commandContext, cancel := inventoryEngineCommand(parent, name, arguments...)
+	return command, commandContext, func() { cancel(); cancelParent() }
 }
 
 // inventoryEngineOutput reads a case's output through childguard.Capture, to its end with no timer deciding when:
 // exec's own copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a
-// second after the case exited, so a case that had finished could fail its shard under load (#n3gk22h's shape). ctx,
-// the command's own deadline, still ends a hung case, and the deadlines above are unchanged. It returns stdout, then
-// stderr; the callers log the output or look for a line anywhere in it.
+// second after the case exited, so a case that had finished could fail its shard under load (#n3gk22h's shape).
+// callerContext, the command's own deadline, still ends a hung case, and the deadlines above are unchanged. It returns
+// stdout, then stderr; the callers log the output or look for a line anywhere in it.
 func inventoryEngineOutput(callerContext context.Context, command *exec.Cmd) ([]byte, error) {
 	stdout, stderr, captureError := childguard.Capture(callerContext, command)
 	return append(stdout, stderr...), captureError
