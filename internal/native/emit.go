@@ -278,18 +278,36 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		bodies.WriteString(emitter.requestABI(handler))
 	}
 
+	// One prototype per C name, as the bodies above are written once per name: the library helpers a
+	// call site each makes (charAt, substring) are several IR functions under one stable name, and a
+	// split build reads every static prototype as a definition, so a second one is a duplicate.
+	prototypes := map[string]string{}
 	for index := range program.Functions {
 		for _, inRegion := range emitter.regionVariants(index) {
 			emitter.inRegion = inRegion
+			var name, prototype string
 			if program.Functions[index].Closure {
 				shape := "adamic_code_function"
 				if program.PackedCountNeeded(index) {
 					shape = "adamic_counted_code_function"
 				}
-				fmt.Fprintf(&builder, "static %s %s;\n", shape, emitter.functionName(index))
+				name = emitter.functionName(index)
+				prototype = fmt.Sprintf("static %s %s;\n", shape, name)
 			} else {
-				fmt.Fprintf(&builder, "static %s;\n", emitter.signature(index))
+				name = emitter.functionName(index)
+				if inRegion {
+					name = emitter.regionFunctionName(index)
+				}
+				prototype = fmt.Sprintf("static %s;\n", emitter.signature(index))
 			}
+			if previous, found := prototypes[name]; found {
+				if previous != prototype {
+					panic("native: conflicting prototypes for stable symbol " + name)
+				}
+				continue
+			}
+			prototypes[name] = prototype
+			builder.WriteString(prototype)
 		}
 	}
 	emitter.inRegion = false
