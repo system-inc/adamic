@@ -9,6 +9,7 @@ import { allowedUppercaseTokens, shoutedTwoLetterWords } from './policy_data.a';
 import { shoutingMessage } from './messages.a';
 import { sourceOffset, byteSlice } from './offsets.a';
 import { CommentBodySpan } from './comment_body_span.a';
+import { TextSpan } from './text_span.a';
 
 // Reads: cohere internal/shouting/shouting.go, isShoutedToken.
 function isShoutedToken(token: string): boolean {
@@ -19,16 +20,6 @@ function isShoutedToken(token: string): boolean {
         return false;
     }
     return token.length === 2 ? shoutedTwoLetterWords.includes(token) : accepts(vowel, token);
-}
-
-// A token's or a run's place in a text, from its start to the unit after its end.
-class TextSpan {
-    readonly start: number;
-    readonly end: number;
-    constructor(start: number, end: number) {
-        this.start = start;
-        this.end = end;
-    }
 }
 
 // Reads: shouting.isAsciiWordCharacter, a word character to the `\b` of a Go regular expression. No UTF-16 unit of a
@@ -53,7 +44,7 @@ function nextUppercaseToken(text: string, from: number): TextSpan | undefined {
         const start = index;
         let holdsLowercase = false;
         while(index < text.length && isAsciiWordCharacter(text.charCodeAt(index))) {
-            holdsLowercase = holdsLowercase || isAsciiLowercase(text.charCodeAt(index));
+            holdsLowercase ||= isAsciiLowercase(text.charCodeAt(index));
             index++;
         }
         const first = text.charCodeAt(start);
@@ -82,7 +73,7 @@ function nextUppercaseRun(text: string, from: number): TextSpan | undefined {
         let partEnd = end + 1;
         let holdsLowercase = false;
         while(partEnd < text.length && isAsciiWordCharacter(text.charCodeAt(partEnd))) {
-            holdsLowercase = holdsLowercase || isAsciiLowercase(text.charCodeAt(partEnd));
+            holdsLowercase ||= isAsciiLowercase(text.charCodeAt(partEnd));
             partEnd++;
         }
         if(partEnd === end + 1 || holdsLowercase) {
