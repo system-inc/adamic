@@ -6,7 +6,7 @@ root = Path(__file__).resolve().parents[3]
 mutants = [
  ('untyped-brace-assignment','emitter_outline.go','if local.braced {','if false && local.braced {','TestInitializerBraceLiteralsCrossChunks'),
  ('split-argument-buffer','emitter_outline.go','token.text == "[" && index > 0','token.text == "unused_array_token" && index > 0','TestInitializerAggregateBuffers'),
- ('missing-auxiliary-type','emitter_outline.go','"adamic_view_union_value", ','','TestInitializerAuxiliaryValueTypes'),
+ ('missing-auxiliary-type','emitter_outline.go',' "adamic_view_union_value",','','TestInitializerAuxiliaryValueTypes'),
  ('missing-value-type','emitter_outline.go','"adamic_typed_array", ','','TestInitializerEveryValueType'),
  ('split-control-flow','emitter_outline.go','case "if", "for", "while", "do", "goto", "return":','case "unused_control_token":','TestInitializerFlatBoundaries'),
  ('unbounded-chunks','emitter_outline.go','const initializerChunkStatements = 128','const initializerChunkStatements = 1000000','TestInitializerUnitOwnership'),
