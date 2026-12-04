@@ -30,7 +30,7 @@ var readingCases = []readingCase{
 	// it reads as a script, as Go reads it.
 	{"await;", "Go"},
 	{"{await;}", "Go"},
-	{"await in\nx;", "Go"},
+	{"await\nin\nx;", "Go"},
 	{"await: x;", "NotYet LabeledStatement"},
 	// A binding named await is the binder's to refuse, so the module reading holds.
 	{"var await = 1;", "Go"},
