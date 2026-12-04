@@ -29,35 +29,35 @@ func TestProduct_MarkdownblocksLeafDocLayout(test *testing.T) {
 	test.Parallel()
 	LeafCompositionGoProduct(test, productRoot(test), "adamic_markdown_doclayout", "document_go.go")
 }
-func TestProduct_MarkdownblocksQuote_lists(test *testing.T) {
+func TestProduct_MarkdownblocksQuoteLists(test *testing.T) {
 	test.Parallel()
 	QuoteLayoutGoProducts(test, productRoot(test), "lists")
 }
-func TestProduct_MarkdownblocksQuote_layout(test *testing.T) {
+func TestProduct_MarkdownblocksQuoteLayout(test *testing.T) {
 	test.Parallel()
 	QuoteLayoutGoProducts(test, productRoot(test), "layout")
 }
-func TestProduct_MarkdownblocksStructure_adamic_markdown_lists(test *testing.T) {
+func TestProduct_MarkdownblocksStructureAdamicMarkdownLists(test *testing.T) {
 	test.Parallel()
 	StructureLayoutGoProducts(test, productRoot(test), "adamic_markdown_lists")
 }
-func TestProduct_MarkdownblocksStructure_adamic_markdown_doclayout(test *testing.T) {
+func TestProduct_MarkdownblocksStructureAdamicMarkdownDoclayout(test *testing.T) {
 	test.Parallel()
 	StructureLayoutGoProducts(test, productRoot(test), "adamic_markdown_doclayout")
 }
-func TestProduct_MarkdownblocksTable_list(test *testing.T) {
+func TestProduct_MarkdownblocksTableList(test *testing.T) {
 	test.Parallel()
 	TableLayoutGoProducts(test, productRoot(test), "list")
 }
-func TestProduct_MarkdownblocksTable_document(test *testing.T) {
+func TestProduct_MarkdownblocksTableDocument(test *testing.T) {
 	test.Parallel()
 	TableLayoutGoProducts(test, productRoot(test), "document")
 }
-func TestProduct_MarkdownblocksWhitespace_lists(test *testing.T) {
+func TestProduct_MarkdownblocksWhitespaceLists(test *testing.T) {
 	test.Parallel()
 	WhitespaceLayoutGoProducts(test, test.Context(), productRoot(test), "lists")
 }
-func TestProduct_MarkdownblocksWhitespace_layout(test *testing.T) {
+func TestProduct_MarkdownblocksWhitespaceLayout(test *testing.T) {
 	test.Parallel()
 	WhitespaceLayoutGoProducts(test, test.Context(), productRoot(test), "layout")
 }
@@ -99,19 +99,19 @@ func TestProduct_MarkdownMalformedEventsGo(test *testing.T) {
 	MalformedEventsGoOracle(test)
 }
 
-func TestProduct_GrainMarkdown_path_go(test *testing.T) { test.Parallel(); GrainGoOracle(test, "path") }
+func TestProduct_GrainMarkdownPathGo(test *testing.T) { test.Parallel(); GrainGoOracle(test, "path") }
 
-func TestProduct_GrainMarkdown_mdast_go(test *testing.T) {
+func TestProduct_GrainMarkdownMdastGo(test *testing.T) {
 	test.Parallel()
 	GrainGoOracle(test, "mdast")
 }
 
-func TestProduct_GrainMarkdown_decode_go(test *testing.T) {
+func TestProduct_GrainMarkdownDecodeGo(test *testing.T) {
 	test.Parallel()
 	GrainGoOracle(test, "decode")
 }
 
-func TestProduct_GrainMarkdown_width_go(test *testing.T) {
+func TestProduct_GrainMarkdownWidthGo(test *testing.T) {
 	test.Parallel()
 	GrainGoOracle(test, "width")
 }

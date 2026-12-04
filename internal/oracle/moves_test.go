@@ -42,25 +42,25 @@ func init() {
 }
 
 // Each build is an independent unit; both thread modes use its one binary.
-func TestMovesAgreesWithNode_asan(test *testing.T) {
+func TestMovesAgreesWithNodeAsan(test *testing.T) {
 	test.Parallel()
 
 	moveNativeVariant(test, "asan")
 }
 
-func TestMovesAgreesWithNode_release(test *testing.T) {
+func TestMovesAgreesWithNodeRelease(test *testing.T) {
 	test.Parallel()
 
 	moveNativeVariant(test, "release")
 }
 
-func TestMovesAgreesWithNode_asan_slabs(test *testing.T) {
+func TestMovesAgreesWithNodeAsanSlabs(test *testing.T) {
 	test.Parallel()
 
 	moveNativeVariant(test, "asan_slabs")
 }
 
-func TestMovesAgreesWithNode_tsan(test *testing.T) {
+func TestMovesAgreesWithNodeTsan(test *testing.T) {
 	test.Parallel()
 
 	if runtime.GOOS != "linux" {
@@ -73,7 +73,7 @@ func TestMovesAgreesWithNode_tsan(test *testing.T) {
 // where parallelMap runs its single-thread path (docs/wasm-limits.md). Its run's 2,048 closed records
 // go through constantRecords' table, so clang compiles it in seconds: as 2,048 inline allocations it
 // took 104 s at -Oz for wasm32, and no unit could hold it (#j2qkavx).
-func TestMovesAgreesWithNode_wasm32(test *testing.T) {
+func TestMovesAgreesWithNodeWasm32(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
@@ -304,13 +304,13 @@ func moveBinary(test *testing.T, build string) string {
 	return filepath.Join(directory, "program")
 }
 
-func TestProduct_MovesNative_asan(test *testing.T)    { test.Parallel(); moveBinary(test, "asan") }
-func TestProduct_MovesNative_release(test *testing.T) { test.Parallel(); moveBinary(test, "release") }
-func TestProduct_MovesNative_asan_slabs(test *testing.T) {
+func TestProduct_MovesNativeAsan(test *testing.T)    { test.Parallel(); moveBinary(test, "asan") }
+func TestProduct_MovesNativeRelease(test *testing.T) { test.Parallel(); moveBinary(test, "release") }
+func TestProduct_MovesNativeAsanSlabs(test *testing.T) {
 	test.Parallel()
 	moveBinary(test, "asan_slabs")
 }
-func TestProduct_MovesNative_tsan(test *testing.T) {
+func TestProduct_MovesNativeTsan(test *testing.T) {
 	test.Parallel()
 	if runtime.GOOS != "linux" {
 		test.Skip("Linux TSan")

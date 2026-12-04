@@ -286,127 +286,127 @@ func parallelFixtureUnit(test *testing.T, path, build, threads string, attempt i
 	checkParallelVariantUnit(test, program, oracle, build, threads, attempt)
 }
 
-func TestParallelNative_fresh(test *testing.T) {
+func TestParallelNativeFresh(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/fresh.a", "", "", -1)
 }
 
-func TestParallelNative_global_capture(test *testing.T) {
+func TestParallelNativeGlobalCapture(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/global_capture.a", "", "", -1)
 }
 
-func TestParallelNative_identity(test *testing.T) {
+func TestParallelNativeIdentity(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/identity.a", "", "", -1)
 }
 
-func TestParallelNative_large(test *testing.T) {
+func TestParallelNativeLarge(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/large.a", "", "", -1)
 }
 
-func TestParallelNative_map_capture(test *testing.T) {
+func TestParallelNativeMapCapture(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/map_capture.a", "", "", -1)
 }
 
-func TestParallelNative_nested(test *testing.T) {
+func TestParallelNativeNested(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/nested.a", "", "", -1)
 }
 
-func TestParallelNative_numbers(test *testing.T) {
+func TestParallelNativeNumbers(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/numbers.a", "", "", -1)
 }
 
-func TestParallelNative_readonly_forms(test *testing.T) {
+func TestParallelNativeReadonlyForms(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/readonly_forms.a", "", "", -1)
 }
 
-func TestParallelNative_readonly_function(test *testing.T) {
+func TestParallelNativeReadonlyFunction(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/readonly_function.a", "", "", -1)
 }
 
-func TestParallelNative_records(test *testing.T) {
+func TestParallelNativeRecords(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/records.a", "", "", -1)
 }
 
-func TestParallelNative_recursive_tree(test *testing.T) {
+func TestParallelNativeRecursiveTree(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/recursive_tree.a", "", "", -1)
 }
 
-func TestParallelNative_strings(test *testing.T) {
+func TestParallelNativeStrings(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/strings.a", "", "", -1)
 }
 
-func TestParallelNative_throw_middle(test *testing.T) {
+func TestParallelNativeThrowMiddle(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "internal/oracle/testdata/concurrency/accepted/throw_middle.a", "", "", -1)
 }
 
-func TestParallelBenchmark_asan_One_0(test *testing.T) {
+func TestParallelBenchmarkAsanOne0(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "asan", "1", 0)
 }
 
-func TestParallelBenchmark_asan_Default_0(test *testing.T) {
+func TestParallelBenchmarkAsanDefault0(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "asan", "", 0)
 }
 
-func TestParallelBenchmark_release_One_0(test *testing.T) {
+func TestParallelBenchmarkReleaseOne0(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "release", "1", 0)
 }
 
-func TestParallelBenchmark_release_Default_0(test *testing.T) {
+func TestParallelBenchmarkReleaseDefault0(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "release", "", 0)
 }
 
-func TestParallelBenchmark_asan_slabs_One_0(test *testing.T) {
+func TestParallelBenchmarkAsanSlabsOne0(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "asan_slabs", "1", 0)
 }
 
-func TestParallelBenchmark_asan_slabs_Default_0(test *testing.T) {
+func TestParallelBenchmarkAsanSlabsDefault0(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "asan_slabs", "", 0)
 }
 
-func TestParallelBenchmark_tsan_One_0(test *testing.T) {
+func TestParallelBenchmarkTsanOne0(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "tsan", "1", 0)
 }
 
-func TestParallelBenchmark_tsan_One_1(test *testing.T) {
+func TestParallelBenchmarkTsanOne1(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "tsan", "1", 1)
 }
 
-func TestParallelBenchmark_tsan_One_2(test *testing.T) {
+func TestParallelBenchmarkTsanOne2(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "tsan", "1", 2)
 }
 
-func TestParallelBenchmark_tsan_Default_0(test *testing.T) {
+func TestParallelBenchmarkTsanDefault0(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "tsan", "", 0)
 }
 
-func TestParallelBenchmark_tsan_Default_1(test *testing.T) {
+func TestParallelBenchmarkTsanDefault1(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "tsan", "", 1)
 }
 
-func TestParallelBenchmark_tsan_Default_2(test *testing.T) {
+func TestParallelBenchmarkTsanDefault2(test *testing.T) {
 	test.Parallel()
 	parallelFixtureUnit(test, "bench/parallel_files.a", "tsan", "", 2)
 }

@@ -139,300 +139,300 @@ func BenchmarkOwnershipQueryLowering(benchmark *testing.B) {
 }
 
 // Fixtures each own a bounded unit; no admission shortcut is enabled in production.
-func TestOwnershipAgreement_concurrency_accepted_fresh(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedFresh(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/fresh.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_global_capture(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedGlobalCapture(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/global_capture.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_graph_regions_per_task(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedGraphRegionsPerTask(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/graph_regions_per_task.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_identity(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedIdentity(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/identity.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_large(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedLarge(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/large.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_map_capture(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedMapCapture(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/map_capture.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_nested(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedNested(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/nested.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_numbers(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedNumbers(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/numbers.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_readonly_forms(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedReadonlyForms(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/readonly_forms.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_readonly_function(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedReadonlyFunction(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/readonly_function.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_records(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedRecords(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/records.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_recursive_tree(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedRecursiveTree(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/recursive_tree.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_strings(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedStrings(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/strings.a")
 }
-func TestOwnershipAgreement_concurrency_accepted_throw_middle(test *testing.T) {
+func TestOwnershipAgreementConcurrencyAcceptedThrowMiddle(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/accepted/throw_middle.a")
 }
-func TestOwnershipAgreement_concurrency_refused_async(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedAsync(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/async.a")
 }
-func TestOwnershipAgreement_concurrency_refused_await(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedAwait(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/await.a")
 }
-func TestOwnershipAgreement_concurrency_refused_capture_write(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedCaptureWrite(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/capture_write.a")
 }
-func TestOwnershipAgreement_concurrency_refused_captured_let(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedCapturedLet(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/captured_let.a")
 }
-func TestOwnershipAgreement_concurrency_refused_class_mutable(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedClassMutable(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/class_mutable.a")
 }
-func TestOwnershipAgreement_concurrency_refused_console(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedConsole(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/console.a")
 }
-func TestOwnershipAgreement_concurrency_refused_date(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedDate(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/date.a")
 }
-func TestOwnershipAgreement_concurrency_refused_directory(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedDirectory(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/directory.a")
 }
-func TestOwnershipAgreement_concurrency_refused_dispatch(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedDispatch(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/dispatch.a")
 }
-func TestOwnershipAgreement_concurrency_refused_file_read(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedFileRead(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/file_read.a")
 }
-func TestOwnershipAgreement_concurrency_refused_file_write(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedFileWrite(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/file_write.a")
 }
-func TestOwnershipAgreement_concurrency_refused_fresh_alias(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedFreshAlias(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/fresh_alias.a")
 }
-func TestOwnershipAgreement_concurrency_refused_global_write(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedGlobalWrite(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/global_write.a")
 }
-func TestOwnershipAgreement_concurrency_refused_graph_region(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedGraphRegion(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/graph_region.a")
 }
-func TestOwnershipAgreement_concurrency_refused_hidden_subclass(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedHiddenSubclass(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/hidden_subclass.a")
 }
-func TestOwnershipAgreement_concurrency_refused_item_write(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedItemWrite(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/item_write.a")
 }
-func TestOwnershipAgreement_concurrency_refused_map_field(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedMapField(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/map_field.a")
 }
-func TestOwnershipAgreement_concurrency_refused_mapped_map(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedMappedMap(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/mapped_map.a")
 }
-func TestOwnershipAgreement_concurrency_refused_mutable_array(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedMutableArray(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/mutable_array.a")
 }
-func TestOwnershipAgreement_concurrency_refused_mutable_field(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedMutableField(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/mutable_field.a")
 }
-func TestOwnershipAgreement_concurrency_refused_mutable_set(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedMutableSet(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/mutable_set.a")
 }
-func TestOwnershipAgreement_concurrency_refused_nested_array(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedNestedArray(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/nested_array.a")
 }
-func TestOwnershipAgreement_concurrency_refused_process(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedProcess(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/process.a")
 }
-func TestOwnershipAgreement_concurrency_refused_random(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedRandom(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/random.a")
 }
-func TestOwnershipAgreement_concurrency_refused_reassigned_parameter(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedReassignedParameter(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/reassigned_parameter.a")
 }
-func TestOwnershipAgreement_concurrency_refused_union_mutable(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedUnionMutable(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/union_mutable.a")
 }
-func TestOwnershipAgreement_concurrency_refused_unknown_call(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedUnknownCall(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/unknown_call.a")
 }
-func TestOwnershipAgreement_concurrency_refused_unknown_type(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedUnknownType(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/unknown_type.a")
 }
-func TestOwnershipAgreement_concurrency_refused_weak(test *testing.T) {
+func TestOwnershipAgreementConcurrencyRefusedWeak(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/concurrency/refused/weak.a")
 }
-func TestOwnershipAgreement_moves_accepted_cleanup(test *testing.T) {
+func TestOwnershipAgreementMovesAcceptedCleanup(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/accepted/cleanup.a")
 }
 
-func TestOwnershipAgreement_moves_refused_after(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedAfter(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/after.a")
 }
-func TestOwnershipAgreement_moves_refused_alias(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedAlias(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/alias.a")
 }
-func TestOwnershipAgreement_moves_refused_array_capture(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedArrayCapture(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/array_capture.a")
 }
-func TestOwnershipAgreement_moves_refused_array_owner(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedArrayOwner(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/array_owner.a")
 }
-func TestOwnershipAgreement_moves_refused_async(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedAsync(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/async.a")
 }
-func TestOwnershipAgreement_moves_refused_bare_return(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedBareReturn(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/bare_return.a")
 }
-func TestOwnershipAgreement_moves_refused_callback_closure(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedCallbackClosure(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/callback_closure.a")
 }
-func TestOwnershipAgreement_moves_refused_capture(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedCapture(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/capture.a")
 }
-func TestOwnershipAgreement_moves_refused_closure(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedClosure(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/closure.a")
 }
-func TestOwnershipAgreement_moves_refused_cross_block(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedCrossBlock(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/cross_block.a")
 }
-func TestOwnershipAgreement_moves_refused_default_parameter(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedDefaultParameter(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/default_parameter.a")
 }
-func TestOwnershipAgreement_moves_refused_escape(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedEscape(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/escape.a")
 }
-func TestOwnershipAgreement_moves_refused_expression_work(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedExpressionWork(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/expression_work.a")
 }
-func TestOwnershipAgreement_moves_refused_field_store(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedFieldStore(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/field_store.a")
 }
-func TestOwnershipAgreement_moves_refused_global(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedGlobal(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/global.a")
 }
-func TestOwnershipAgreement_moves_refused_helper(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedHelper(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/helper.a")
 }
-func TestOwnershipAgreement_moves_refused_item_destructure(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedItemDestructure(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/item_destructure.a")
 }
-func TestOwnershipAgreement_moves_refused_let_owner(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedLetOwner(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/let_owner.a")
 }
-func TestOwnershipAgreement_moves_refused_main_block(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedMainBlock(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/main_block.a")
 }
-func TestOwnershipAgreement_moves_refused_nested(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedNested(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/nested.a")
 }
-func TestOwnershipAgreement_moves_refused_nested_arrays(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedNestedArrays(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/nested_arrays.a")
 }
-func TestOwnershipAgreement_moves_refused_nested_call(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedNestedCall(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/nested_call.a")
 }
-func TestOwnershipAgreement_moves_refused_nested_map(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedNestedMap(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/nested_map.a")
 }
-func TestOwnershipAgreement_moves_refused_nested_race(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedNestedRace(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/nested_race.a")
 }
-func TestOwnershipAgreement_moves_refused_overlap(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedOverlap(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/overlap.a")
 }
-func TestOwnershipAgreement_moves_refused_race_alias(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedRaceAlias(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/race_alias.a")
 }
-func TestOwnershipAgreement_moves_refused_rebind(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedRebind(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/rebind.a")
 }
-func TestOwnershipAgreement_moves_refused_result(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedResult(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/result.a")
 }
-func TestOwnershipAgreement_moves_refused_spread(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedSpread(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/spread.a")
 }
-func TestOwnershipAgreement_moves_refused_unknown(test *testing.T) {
+func TestOwnershipAgreementMovesRefusedUnknown(test *testing.T) {
 	test.Parallel()
 	ownershipAgreement(test, "../oracle/testdata/moves/refused/unknown.a")
 }

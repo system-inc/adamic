@@ -141,71 +141,71 @@ func plantedCheckerArchive(test *testing.T, output string, mutation buildcache.M
 	)
 }
 
-func TestProduct_checker_mutant_wrong_kind(test *testing.T) {
+func TestProduct_CheckerMutantWrongKind(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "wrong-kind")
 }
-func TestProduct_checker_mutant_unknown_question(test *testing.T) {
+func TestProduct_CheckerMutantUnknownQuestion(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "unknown-question")
 }
-func TestProduct_checker_mutant_declaration_source(test *testing.T) {
+func TestProduct_CheckerMutantDeclarationSource(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "declaration-source")
 }
-func TestProduct_checker_mutant_type_name(test *testing.T) {
+func TestProduct_CheckerMutantTypeName(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "type-name")
 }
-func TestProduct_checker_mutant_raw_shape_constraint(test *testing.T) {
+func TestProduct_CheckerMutantRawShapeConstraint(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "raw-shape-constraint")
 }
-func TestProduct_checker_mutant_assignability_direction(test *testing.T) {
+func TestProduct_CheckerMutantAssignabilityDirection(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "assignability-direction")
 }
-func TestProduct_checker_mutant_resolved_signature(test *testing.T) {
+func TestProduct_CheckerMutantResolvedSignature(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "resolved-signature")
 }
-func TestProduct_checker_mutant_retained_handle(test *testing.T) {
+func TestProduct_CheckerMutantRetainedHandle(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "retained-handle")
 }
-func TestProduct_checker_mutant_facts_length(test *testing.T) {
+func TestProduct_CheckerMutantFactsLength(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "facts-length")
 }
-func TestProduct_checker_mutant_facts_empty_bad(test *testing.T) {
+func TestProduct_CheckerMutantFactsEmptyBad(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "facts-empty-bad")
 }
-func TestProduct_checker_mutant_facts_integer_bad(test *testing.T) {
+func TestProduct_CheckerMutantFactsIntegerBad(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "facts-integer-bad")
 }
-func TestProduct_checker_mutant_facts_length_bad(test *testing.T) {
+func TestProduct_CheckerMutantFactsLengthBad(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "facts-length-bad")
 }
-func TestProduct_checker_mutant_facts_version_bad(test *testing.T) {
+func TestProduct_CheckerMutantFactsVersionBad(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "facts-version-bad")
 }
-func TestProduct_checker_mutant_empty_frame(test *testing.T) {
+func TestProduct_CheckerMutantEmptyFrame(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "empty-frame")
 }
-func TestProduct_checker_mutant_missing_header(test *testing.T) {
+func TestProduct_CheckerMutantMissingHeader(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "missing-header")
 }
-func TestProduct_checker_mutant_bad_length(test *testing.T) {
+func TestProduct_CheckerMutantBadLength(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "bad-length")
 }
-func TestProduct_checker_mutant_ignored_kind(test *testing.T) {
+func TestProduct_CheckerMutantIgnoredKind(test *testing.T) {
 	test.Parallel()
 	checkerMutantArchive(test, "ignored-kind")
 }

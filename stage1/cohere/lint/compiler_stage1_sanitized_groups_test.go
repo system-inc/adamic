@@ -564,372 +564,372 @@ func TestCompilerAndStage1AgreeSanitizedPlantedDisagreement(test *testing.T) {
 	)
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_adamic_no_type_predicate(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedAdamicNoTypePredicate(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "adamic-no-type-predicate")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_base_boundary_no_global_container(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedBaseBoundaryNoGlobalContainer(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "base-boundary-no-global-container")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_base_consistency_no_console(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedBaseConsistencyNoConsole(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "base-consistency-no-console")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_base_consistency_no_hand_built_declared_error(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedBaseConsistencyNoHandBuiltDeclaredError(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "base-consistency-no-hand-built-declared-error")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_base_consistency_require_pagination_argument_name(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedBaseConsistencyRequirePaginationArgumentName(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "base-consistency-require-pagination-argument-name")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_eqeqeq(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedEqeqeq(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "eqeqeq")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_max_classes_per_file(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedMaxClassesPerFile(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "max-classes-per-file")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_max_depth(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedMaxDepth(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "max-depth")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_max_nested_callbacks(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedMaxNestedCallbacks(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "max-nested-callbacks")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_nexus_consistency_no_abbreviated_identifier(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNexusConsistencyNoAbbreviatedIdentifier(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "nexus-consistency-no-abbreviated-identifier")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_nexus_consistency_no_ambiguous_identifier(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNexusConsistencyNoAmbiguousIdentifier(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "nexus-consistency-no-ambiguous-identifier")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_nexus_consistency_no_enum(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNexusConsistencyNoEnum(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "nexus-consistency-no-enum")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_nexus_consistency_no_for_in(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNexusConsistencyNoForIn(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "nexus-consistency-no-for-in")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_nexus_consistency_no_long_line_comment(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNexusConsistencyNoLongLineComment(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "nexus-consistency-no-long-line-comment")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_nexus_consistency_no_multiline_arrow_function(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNexusConsistencyNoMultilineArrowFunction(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "nexus-consistency-no-multiline-arrow-function")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_nexus_consistency_no_shouting(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNexusConsistencyNoShouting(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "nexus-consistency-no-shouting")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_nexus_consistency_no_single_line_jsdoc(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNexusConsistencyNoSingleLineJsdoc(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "nexus-consistency-no-single-line-jsdoc")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_nexus_consistency_no_stuttering_name(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNexusConsistencyNoStutteringName(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "nexus-consistency-no-stuttering-name")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_nexus_consistency_require_type_suffix(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNexusConsistencyRequireTypeSuffix(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "nexus-consistency-require-type-suffix")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_await_in_loop(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoAwaitInLoop(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-await-in-loop")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_bitwise(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoBitwise(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-bitwise")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_caller(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoCaller(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-caller")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_continue(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoContinue(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-continue")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_debugger(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoDebugger(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-debugger")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_div_regex(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoDivRegex(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-div-regex")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_duplicate_case(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoDuplicateCase(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-duplicate-case")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_empty(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoEmpty(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-empty")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_empty_character_class(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoEmptyCharacterClass(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-empty-character-class")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_empty_pattern(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoEmptyPattern(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-empty-pattern")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_empty_static_block(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoEmptyStaticBlock(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-empty-static-block")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_ex_assign(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoExAssign(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-ex-assign")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_iterator(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoIterator(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-iterator")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_labels(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoLabels(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-labels")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_multi_assign(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoMultiAssign(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-multi-assign")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_negated_condition(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoNegatedCondition(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-negated-condition")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_new(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoNew(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-new")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_octal_escape(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoOctalEscape(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-octal-escape")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_plusplus(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoPlusplus(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-plusplus")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_proto(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoProto(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-proto")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_return_assign(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoReturnAssign(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-return-assign")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_script_url(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoScriptUrl(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-script-url")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_self_compare(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoSelfCompare(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-self-compare")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_sequences(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoSequences(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-sequences")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_sparse_arrays(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoSparseArrays(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-sparse-arrays")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_template_curly_in_string(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoTemplateCurlyInString(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-template-curly-in-string")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_underscore_dangle(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUnderscoreDangle(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-underscore-dangle")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_unexpected_multiline(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUnexpectedMultiline(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-unexpected-multiline")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_unneeded_ternary(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUnneededTernary(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-unneeded-ternary")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_unsafe_finally(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUnsafeFinally(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-unsafe-finally")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_unsafe_negation(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUnsafeNegation(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-unsafe-negation")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_unsafe_optional_chaining(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUnsafeOptionalChaining(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-unsafe-optional-chaining")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_unused_private_class_members(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUnusedPrivateClassMembers(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-unused-private-class-members")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_useless_catch(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUselessCatch(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-useless-catch")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_useless_concat(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUselessConcat(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-useless-concat")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_useless_constructor(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUselessConstructor(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-useless-constructor")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_var(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoVar(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-var")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_warning_comments(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoWarningComments(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-warning-comments")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_with(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoWith(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-with")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_prefer_destructuring(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedPreferDestructuring(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "prefer-destructuring")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_prefer_template(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedPreferTemplate(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "prefer-template")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_react_forward_ref_uses_ref(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedReactForwardRefUsesRef(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "react-forward-ref-uses-ref")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_react_jsx_no_comment_textnodes(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedReactJsxNoCommentTextnodes(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "react-jsx-no-comment-textnodes")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_react_no_find_dom_node(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedReactNoFindDomNode(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "react-no-find-dom-node")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_react_no_is_mounted(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedReactNoIsMounted(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "react-no-is-mounted")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_react_no_redundant_should_component_update(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedReactNoRedundantShouldComponentUpdate(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "react-no-redundant-should-component-update")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_require_yield(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedRequireYield(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "require-yield")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_typescript_adjacent_overload_signatures(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedTypescriptAdjacentOverloadSignatures(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "typescript-adjacent-overload-signatures")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_typescript_init_declarations(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedTypescriptInitDeclarations(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "typescript-init-declarations")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_typescript_method_signature_style(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedTypescriptMethodSignatureStyle(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "typescript-method-signature-style")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_typescript_no_this_alias(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedTypescriptNoThisAlias(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "typescript-no-this-alias")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_typescript_no_wrapper_object_types(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedTypescriptNoWrapperObjectTypes(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "typescript-no-wrapper-object-types")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_typescript_prefer_literal_enum_member(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedTypescriptPreferLiteralEnumMember(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "typescript-prefer-literal-enum-member")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_unicode_bom(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedUnicodeBom(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "unicode-bom")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_vars_on_top(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedVarsOnTop(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "vars-on-top")
 }
@@ -1118,7 +1118,7 @@ func TestCompilerAndStage1Agree_6564_25(test *testing.T) {
 	compilerAgreementSubShard(test, 6564, 25)
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_cond_assign(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoCondAssign(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-cond-assign")
 }
@@ -1128,12 +1128,12 @@ func TestCompilerAndStage1Agree_6564_26(test *testing.T) {
 	compilerAgreementSubShard(test, 6564, 26)
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_extra_bind(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoExtraBind(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-extra-bind")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_unused_labels(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUnusedLabels(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-unused-labels")
 }
@@ -1143,12 +1143,12 @@ func TestCompilerAndStage1Agree_6564_27(test *testing.T) {
 	compilerAgreementSubShard(test, 6564, 27)
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_no_useless_rename(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoUselessRename(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-useless-rename")
 }
 
-func TestCompilerAndStage1Agree_CheckerSanitized_default_param_last(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedDefaultParamLast(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "default-param-last")
 }

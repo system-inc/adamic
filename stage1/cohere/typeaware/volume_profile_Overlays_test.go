@@ -170,17 +170,17 @@ func runVolumeProfileOverlayShard(test *testing.T, shard int) {
 	}
 }
 
-func TestProduct_profile_overlay_index_kind(test *testing.T) {
+func TestProduct_ProfileOverlayIndexKind(test *testing.T) {
 	test.Parallel()
 	volumeProfileOverlayBinary(test, volumeProfileOverlayChanges()[0])
 }
 
-func TestProduct_profile_overlay_root_kind(test *testing.T) {
+func TestProduct_ProfileOverlayRootKind(test *testing.T) {
 	test.Parallel()
 	volumeProfileOverlayBinary(test, volumeProfileOverlayChanges()[1])
 }
 
-func TestProduct_profile_overlay_index_end(test *testing.T) {
+func TestProduct_ProfileOverlayIndexEnd(test *testing.T) {
 	test.Parallel()
 	volumeProfileOverlayBinary(test, volumeProfileOverlayChanges()[2])
 }

@@ -28,32 +28,32 @@ func init() {
 
 // Each path a numeric enum's never value reaches, pinned to its exact output on both backends: a test of its own, since
 // the six as subtests of one were 25.4 s of its own on Cloud, each a check, a lowering and a sanitized build.
-func TestNumericEnumNeverPathsPinned_if(test *testing.T) {
+func TestNumericEnumNeverPathsPinnedIf(test *testing.T) {
 	test.Parallel()
 	numericEnumNeverPathPinned(test, "if")
 }
 
-func TestNumericEnumNeverPathsPinned_field(test *testing.T) {
+func TestNumericEnumNeverPathsPinnedField(test *testing.T) {
 	test.Parallel()
 	numericEnumNeverPathPinned(test, "field")
 }
 
-func TestNumericEnumNeverPathsPinned_update(test *testing.T) {
+func TestNumericEnumNeverPathsPinnedUpdate(test *testing.T) {
 	test.Parallel()
 	numericEnumNeverPathPinned(test, "update")
 }
 
-func TestNumericEnumNeverPathsPinned_implicit(test *testing.T) {
+func TestNumericEnumNeverPathsPinnedImplicit(test *testing.T) {
 	test.Parallel()
 	numericEnumNeverPathPinned(test, "implicit")
 }
 
-func TestNumericEnumNeverPathsPinned_return(test *testing.T) {
+func TestNumericEnumNeverPathsPinnedReturn(test *testing.T) {
 	test.Parallel()
 	numericEnumNeverPathPinned(test, "return")
 }
 
-func TestNumericEnumNeverPathsPinned_index(test *testing.T) {
+func TestNumericEnumNeverPathsPinnedIndex(test *testing.T) {
 	test.Parallel()
 	numericEnumNeverPathPinned(test, "index")
 }

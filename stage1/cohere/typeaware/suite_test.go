@@ -1052,55 +1052,55 @@ func sixWitnessProduct(test *testing.T, name string) {
 	harness := &harness{t: test, repository: repository, directory: directory, parallel: true, sharedSetup: true}
 	corpus.witnesses(harness, name, func() string { return corpus.mutants[name].build(harness) })
 }
-func TestProduct_six_witnesses_wrong_node(test *testing.T) {
+func TestProduct_SixWitnessesWrongNode(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "wrong-node")
 }
-func TestProduct_six_witnesses_last_declaration(test *testing.T) {
+func TestProduct_SixWitnessesLastDeclaration(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "last-declaration")
 }
-func TestProduct_six_witnesses_nullable_default(test *testing.T) {
+func TestProduct_SixWitnessesNullableDefault(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "nullable-default")
 }
-func TestProduct_six_witnesses_union_members(test *testing.T) {
+func TestProduct_SixWitnessesUnionMembers(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "union-members")
 }
-func TestProduct_six_witnesses_type_name(test *testing.T) {
+func TestProduct_SixWitnessesTypeName(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "type-name")
 }
-func TestProduct_six_witnesses_raw_shape_constraint(test *testing.T) {
+func TestProduct_SixWitnessesRawShapeConstraint(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "raw-shape-constraint")
 }
-func TestProduct_six_witnesses_assignability_direction(test *testing.T) {
+func TestProduct_SixWitnessesAssignabilityDirection(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "assignability-direction")
 }
-func TestProduct_six_witnesses_resolved_signature(test *testing.T) {
+func TestProduct_SixWitnessesResolvedSignature(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "resolved-signature")
 }
-func TestProduct_six_witnesses_facts_length_asan(test *testing.T) {
+func TestProduct_SixWitnessesFactsLengthAsan(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "facts-length-asan")
 }
-func TestProduct_six_witnesses_facts_empty_bad(test *testing.T) {
+func TestProduct_SixWitnessesFactsEmptyBad(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "facts-empty-bad")
 }
-func TestProduct_six_witnesses_facts_integer_bad(test *testing.T) {
+func TestProduct_SixWitnessesFactsIntegerBad(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "facts-integer-bad")
 }
-func TestProduct_six_witnesses_facts_length_bad(test *testing.T) {
+func TestProduct_SixWitnessesFactsLengthBad(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "facts-length-bad")
 }
-func TestProduct_six_witnesses_facts_version_bad(test *testing.T) {
+func TestProduct_SixWitnessesFactsVersionBad(test *testing.T) {
 	test.Parallel()
 	sixWitnessProduct(test, "facts-version-bad")
 }
@@ -1118,51 +1118,51 @@ func sixMutantNativeProduct(test *testing.T, name string) {
 	}
 	mutant.build(harness)
 }
-func TestProduct_six_wrong_node_native(test *testing.T) {
+func TestProduct_SixWrongNodeNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "wrong-node")
 }
-func TestProduct_six_last_declaration_native(test *testing.T) {
+func TestProduct_SixLastDeclarationNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "last-declaration")
 }
-func TestProduct_six_nullable_default_native(test *testing.T) {
+func TestProduct_SixNullableDefaultNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "nullable-default")
 }
-func TestProduct_six_union_members_native(test *testing.T) {
+func TestProduct_SixUnionMembersNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "union-members")
 }
-func TestProduct_six_type_name_native(test *testing.T) {
+func TestProduct_SixTypeNameNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "type-name")
 }
-func TestProduct_six_raw_shape_constraint_native(test *testing.T) {
+func TestProduct_SixRawShapeConstraintNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "raw-shape-constraint")
 }
-func TestProduct_six_assignability_direction_native(test *testing.T) {
+func TestProduct_SixAssignabilityDirectionNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "assignability-direction")
 }
-func TestProduct_six_resolved_signature_native(test *testing.T) {
+func TestProduct_SixResolvedSignatureNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "resolved-signature")
 }
-func TestProduct_six_facts_empty_bad_native(test *testing.T) {
+func TestProduct_SixFactsEmptyBadNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "facts-empty-bad")
 }
-func TestProduct_six_facts_integer_bad_native(test *testing.T) {
+func TestProduct_SixFactsIntegerBadNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "facts-integer-bad")
 }
-func TestProduct_six_facts_length_bad_native(test *testing.T) {
+func TestProduct_SixFactsLengthBadNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "facts-length-bad")
 }
-func TestProduct_six_facts_version_bad_native(test *testing.T) {
+func TestProduct_SixFactsVersionBadNative(test *testing.T) {
 	test.Parallel()
 	sixMutantNativeProduct(test, "facts-version-bad")
 }

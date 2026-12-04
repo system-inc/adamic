@@ -46,11 +46,11 @@ func TestProduct_CompleteSuggestionGoOracle(test *testing.T) {
 		))
 	})
 }
-func TestProduct_jsx_parser(test *testing.T) {
+func TestProduct_JsxParser(test *testing.T) {
 	test.Parallel()
 	timed(test, func() { requireOracleExecutable(test, jsxParserOracle(test), "--jsx-kinds") })
 }
-func TestProduct_jsx_membership(test *testing.T) {
+func TestProduct_JsxMembership(test *testing.T) {
 	test.Parallel()
 	timed(test, func() { requireMembershipOracle(test, jsxMembershipOracle(test)) })
 }

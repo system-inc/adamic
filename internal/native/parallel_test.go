@@ -665,112 +665,112 @@ func parallelTSan(test *testing.T) bool {
 	return parallelTSanProbe.available
 }
 
-func TestParallelMutant_view_parent_units(test *testing.T) {
+func TestParallelMutantViewParentUnits(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "view_parent_units")
 }
 
-func TestParallelMutant_view_owner_count(test *testing.T) {
+func TestParallelMutantViewOwnerCount(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "view_owner_count")
 }
 
-func TestParallelMutant_ascii_character_write(test *testing.T) {
+func TestParallelMutantAsciiCharacterWrite(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "ascii_character_write")
 }
 
-func TestParallelMutant_skip_items_share(test *testing.T) {
+func TestParallelMutantSkipItemsShare(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "skip_items_share")
 }
 
-func TestParallelMutant_shared_cursor_id(test *testing.T) {
+func TestParallelMutantSharedCursorId(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "shared_cursor_id")
 }
 
-func TestParallelMutant_shared_cursor_write(test *testing.T) {
+func TestParallelMutantSharedCursorWrite(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "shared_cursor_write")
 }
 
-func TestParallelMutant_lazy_cache(test *testing.T) {
+func TestParallelMutantLazyCache(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "lazy_cache")
 }
 
-func TestParallelMutant_plain_shared_count(test *testing.T) {
+func TestParallelMutantPlainSharedCount(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "plain_shared_count")
 }
 
-func TestParallelMutant_field_cache(test *testing.T) {
+func TestParallelMutantFieldCache(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "field_cache")
 }
 
-func TestParallelMutant_remote_free(test *testing.T) {
+func TestParallelMutantRemoteFree(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "remote_free")
 }
 
-func TestParallelMutant_result_order(test *testing.T) {
+func TestParallelMutantResultOrder(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "result_order")
 }
 
-func TestParallelMutant_reused_graph(test *testing.T) {
+func TestParallelMutantReusedGraph(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "reused_graph")
 }
 
-func TestParallelMutant_oversized_slot(test *testing.T) {
+func TestParallelMutantOversizedSlot(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "oversized_slot")
 }
 
-func TestParallelMutant_fixed_grain(test *testing.T) {
+func TestParallelMutantFixedGrain(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "fixed_grain")
 }
 
-func TestParallelMutant_eager_strings(test *testing.T) {
+func TestParallelMutantEagerStrings(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "eager_strings")
 }
 
-func TestParallelMutant_for_in_keys_shared(test *testing.T) {
+func TestParallelMutantForInKeysShared(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "for_in_keys_shared")
 }
 
-func TestParallelMutant_one_worker(test *testing.T) {
+func TestParallelMutantOneWorker(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "one_worker")
 }
 
-func TestParallelMap_numbers_asan(test *testing.T) {
+func TestParallelMapNumbersAsan(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "numbers", native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelMap_numbers_asan_slabs(test *testing.T) {
+func TestParallelMapNumbersAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "numbers", native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelMap_numbers_count(test *testing.T) {
+func TestParallelMapNumbersCount(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "numbers", native_runtime.Options{Count: true})
 }
 
-func TestParallelMap_numbers_release(test *testing.T) {
+func TestParallelMapNumbersRelease(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "numbers", native_runtime.Options{})
 }
 
-func TestParallelMap_numbers_tsan(test *testing.T) {
+func TestParallelMapNumbersTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")
@@ -778,27 +778,27 @@ func TestParallelMap_numbers_tsan(test *testing.T) {
 	parallelMapMode(test, "numbers", native_runtime.Options{ThreadSanitize: true})
 }
 
-func TestParallelMap_strings_asan(test *testing.T) {
+func TestParallelMapStringsAsan(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "strings", native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelMap_strings_asan_slabs(test *testing.T) {
+func TestParallelMapStringsAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "strings", native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelMap_strings_count(test *testing.T) {
+func TestParallelMapStringsCount(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "strings", native_runtime.Options{Count: true})
 }
 
-func TestParallelMap_strings_release(test *testing.T) {
+func TestParallelMapStringsRelease(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "strings", native_runtime.Options{})
 }
 
-func TestParallelMap_strings_tsan(test *testing.T) {
+func TestParallelMapStringsTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")
@@ -806,27 +806,27 @@ func TestParallelMap_strings_tsan(test *testing.T) {
 	parallelMapMode(test, "strings", native_runtime.Options{ThreadSanitize: true})
 }
 
-func TestParallelMap_objects_asan(test *testing.T) {
+func TestParallelMapObjectsAsan(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "objects", native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelMap_objects_asan_slabs(test *testing.T) {
+func TestParallelMapObjectsAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "objects", native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelMap_objects_count(test *testing.T) {
+func TestParallelMapObjectsCount(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "objects", native_runtime.Options{Count: true})
 }
 
-func TestParallelMap_objects_release(test *testing.T) {
+func TestParallelMapObjectsRelease(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "objects", native_runtime.Options{})
 }
 
-func TestParallelMap_objects_tsan(test *testing.T) {
+func TestParallelMapObjectsTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")
@@ -834,27 +834,27 @@ func TestParallelMap_objects_tsan(test *testing.T) {
 	parallelMapMode(test, "objects", native_runtime.Options{ThreadSanitize: true})
 }
 
-func TestParallelMap_map_asan(test *testing.T) {
+func TestParallelMapMapAsan(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "map", native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelMap_map_asan_slabs(test *testing.T) {
+func TestParallelMapMapAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "map", native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelMap_map_count(test *testing.T) {
+func TestParallelMapMapCount(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "map", native_runtime.Options{Count: true})
 }
 
-func TestParallelMap_map_release(test *testing.T) {
+func TestParallelMapMapRelease(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "map", native_runtime.Options{})
 }
 
-func TestParallelMap_map_tsan(test *testing.T) {
+func TestParallelMapMapTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")
@@ -862,27 +862,27 @@ func TestParallelMap_map_tsan(test *testing.T) {
 	parallelMapMode(test, "map", native_runtime.Options{ThreadSanitize: true})
 }
 
-func TestParallelMap_fresh_asan(test *testing.T) {
+func TestParallelMapFreshAsan(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "fresh", native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelMap_fresh_asan_slabs(test *testing.T) {
+func TestParallelMapFreshAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "fresh", native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelMap_fresh_count(test *testing.T) {
+func TestParallelMapFreshCount(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "fresh", native_runtime.Options{Count: true})
 }
 
-func TestParallelMap_fresh_release(test *testing.T) {
+func TestParallelMapFreshRelease(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "fresh", native_runtime.Options{})
 }
 
-func TestParallelMap_fresh_tsan(test *testing.T) {
+func TestParallelMapFreshTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")
@@ -890,27 +890,27 @@ func TestParallelMap_fresh_tsan(test *testing.T) {
 	parallelMapMode(test, "fresh", native_runtime.Options{ThreadSanitize: true})
 }
 
-func TestParallelMap_nested_asan(test *testing.T) {
+func TestParallelMapNestedAsan(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "nested", native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelMap_nested_asan_slabs(test *testing.T) {
+func TestParallelMapNestedAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "nested", native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelMap_nested_count(test *testing.T) {
+func TestParallelMapNestedCount(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "nested", native_runtime.Options{Count: true})
 }
 
-func TestParallelMap_nested_release(test *testing.T) {
+func TestParallelMapNestedRelease(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "nested", native_runtime.Options{})
 }
 
-func TestParallelMap_nested_tsan(test *testing.T) {
+func TestParallelMapNestedTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")
@@ -918,27 +918,27 @@ func TestParallelMap_nested_tsan(test *testing.T) {
 	parallelMapMode(test, "nested", native_runtime.Options{ThreadSanitize: true})
 }
 
-func TestParallelMap_exception_asan(test *testing.T) {
+func TestParallelMapExceptionAsan(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "exception", native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelMap_exception_asan_slabs(test *testing.T) {
+func TestParallelMapExceptionAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "exception", native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelMap_exception_count(test *testing.T) {
+func TestParallelMapExceptionCount(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "exception", native_runtime.Options{Count: true})
 }
 
-func TestParallelMap_exception_release(test *testing.T) {
+func TestParallelMapExceptionRelease(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "exception", native_runtime.Options{})
 }
 
-func TestParallelMap_exception_tsan(test *testing.T) {
+func TestParallelMapExceptionTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")
@@ -946,27 +946,27 @@ func TestParallelMap_exception_tsan(test *testing.T) {
 	parallelMapMode(test, "exception", native_runtime.Options{ThreadSanitize: true})
 }
 
-func TestParallelMap_nested_exception_asan(test *testing.T) {
+func TestParallelMapNestedExceptionAsan(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "nested_exception", native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelMap_nested_exception_asan_slabs(test *testing.T) {
+func TestParallelMapNestedExceptionAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "nested_exception", native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelMap_nested_exception_count(test *testing.T) {
+func TestParallelMapNestedExceptionCount(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "nested_exception", native_runtime.Options{Count: true})
 }
 
-func TestParallelMap_nested_exception_release(test *testing.T) {
+func TestParallelMapNestedExceptionRelease(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "nested_exception", native_runtime.Options{})
 }
 
-func TestParallelMap_nested_exception_tsan(test *testing.T) {
+func TestParallelMapNestedExceptionTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")
@@ -974,27 +974,27 @@ func TestParallelMap_nested_exception_tsan(test *testing.T) {
 	parallelMapMode(test, "nested_exception", native_runtime.Options{ThreadSanitize: true})
 }
 
-func TestParallelMap_million_asan(test *testing.T) {
+func TestParallelMapMillionAsan(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "million", native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelMap_million_asan_slabs(test *testing.T) {
+func TestParallelMapMillionAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "million", native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelMap_million_count(test *testing.T) {
+func TestParallelMapMillionCount(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "million", native_runtime.Options{Count: true})
 }
 
-func TestParallelMap_million_release(test *testing.T) {
+func TestParallelMapMillionRelease(test *testing.T) {
 	test.Parallel()
 	parallelMapMode(test, "million", native_runtime.Options{})
 }
 
-func TestParallelMap_million_tsan(test *testing.T) {
+func TestParallelMapMillionTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")
@@ -1002,7 +1002,7 @@ func TestParallelMap_million_tsan(test *testing.T) {
 	parallelMapMode(test, "million", native_runtime.Options{ThreadSanitize: true})
 }
 
-func TestParallelMutant_fixture_shared_counter(test *testing.T) {
+func TestParallelMutantFixtureSharedCounter(test *testing.T) {
 	test.Parallel()
 	parallelCheckMutant(test, "fixture_shared_counter")
 }

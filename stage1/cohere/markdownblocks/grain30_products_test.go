@@ -298,62 +298,62 @@ func grainUnion(test *testing.T, inputs []auditInput, children int, family, help
 	}
 }
 
-func TestProduct_GrainMarkdown_path_lowered(test *testing.T) {
+func TestProduct_GrainMarkdownPathLowered(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "path", "lowered")
 }
 
-func TestProduct_GrainMarkdown_path_sanitized(test *testing.T) {
+func TestProduct_GrainMarkdownPathSanitized(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "path", "sanitized")
 }
 
-func TestProduct_GrainMarkdown_path_release(test *testing.T) {
+func TestProduct_GrainMarkdownPathRelease(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "path", "release")
 }
 
-func TestProduct_GrainMarkdown_mdast_lowered(test *testing.T) {
+func TestProduct_GrainMarkdownMdastLowered(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "mdast", "lowered")
 }
 
-func TestProduct_GrainMarkdown_mdast_sanitized(test *testing.T) {
+func TestProduct_GrainMarkdownMdastSanitized(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "mdast", "sanitized")
 }
 
-func TestProduct_GrainMarkdown_mdast_release(test *testing.T) {
+func TestProduct_GrainMarkdownMdastRelease(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "mdast", "release")
 }
 
-func TestProduct_GrainMarkdown_decode_lowered(test *testing.T) {
+func TestProduct_GrainMarkdownDecodeLowered(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "decode", "lowered")
 }
 
-func TestProduct_GrainMarkdown_decode_sanitized(test *testing.T) {
+func TestProduct_GrainMarkdownDecodeSanitized(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "decode", "sanitized")
 }
 
-func TestProduct_GrainMarkdown_decode_release(test *testing.T) {
+func TestProduct_GrainMarkdownDecodeRelease(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "decode", "release")
 }
 
-func TestProduct_GrainMarkdown_width_lowered(test *testing.T) {
+func TestProduct_GrainMarkdownWidthLowered(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "width", "lowered")
 }
 
-func TestProduct_GrainMarkdown_width_sanitized(test *testing.T) {
+func TestProduct_GrainMarkdownWidthSanitized(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "width", "sanitized")
 }
 
-func TestProduct_GrainMarkdown_width_release(test *testing.T) {
+func TestProduct_GrainMarkdownWidthRelease(test *testing.T) {
 	test.Parallel()
 	grainProduct(test, "width", "release")
 }

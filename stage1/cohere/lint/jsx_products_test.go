@@ -13,17 +13,17 @@ func TestProduct_LintFindsJsxParser(test *testing.T) {
 	jsxParserOracle(test)
 }
 
-func TestProduct_jsx_tree_lowered(test *testing.T) {
+func TestProduct_JsxTreeLowered(test *testing.T) {
 	test.Parallel()
 	requireLintArtifacts(test, jsxTreeLowered(test, jsxParserEntry(test)), "program.c")
 }
 
-func TestProduct_jsx_tree_native(test *testing.T) {
+func TestProduct_JsxTreeNative(test *testing.T) {
 	test.Parallel()
 	requireLintExecutable(test, jsxTreeNative(test, jsxParserEntry(test), true))
 }
 
-func TestProduct_jsx_tree_setup(test *testing.T) {
+func TestProduct_JsxTreeSetup(test *testing.T) {
 	test.Parallel()
 	requireLintJsxBundle(test, jsxPrepareTrees(test))
 }

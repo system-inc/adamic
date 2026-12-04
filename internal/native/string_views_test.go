@@ -119,27 +119,27 @@ func parallelStringViews(test *testing.T, options native_runtime.Options) {
 	}
 }
 
-func TestParallelStringViews_asan(test *testing.T) {
+func TestParallelStringViewsAsan(test *testing.T) {
 	test.Parallel()
 	parallelStringViews(test, native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelStringViews_asan_slabs(test *testing.T) {
+func TestParallelStringViewsAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelStringViews(test, native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelStringViews_count(test *testing.T) {
+func TestParallelStringViewsCount(test *testing.T) {
 	test.Parallel()
 	parallelStringViews(test, native_runtime.Options{Count: true})
 }
 
-func TestParallelStringViews_release(test *testing.T) {
+func TestParallelStringViewsRelease(test *testing.T) {
 	test.Parallel()
 	parallelStringViews(test, native_runtime.Options{})
 }
 
-func TestParallelStringViews_tsan(test *testing.T) {
+func TestParallelStringViewsTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")

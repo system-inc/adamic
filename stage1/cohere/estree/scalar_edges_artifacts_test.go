@@ -10,7 +10,7 @@ import (
 
 // Build-phase units use the same recipes and keys as standalone shards. The Go oracle's row is its owner's, in
 // stage1/cohere/estree/oracles.
-func TestProduct_scalar_edges_lowered(test *testing.T) {
+func TestProduct_ScalarEdgesLowered(test *testing.T) {
 	test.Parallel()
 	directory := scalarEdgeLowered(test, filepath.Join(root(test), "stage1/cohere/estree/main.ts"))
 	buildcache.RequireArtifacts(
@@ -21,7 +21,7 @@ func TestProduct_scalar_edges_lowered(test *testing.T) {
 	)
 }
 
-func TestProduct_scalar_edges_sanitized_native(test *testing.T) {
+func TestProduct_ScalarEdgesSanitizedNative(test *testing.T) {
 	test.Parallel()
 	lowered := scalarEdgeLowered(test, filepath.Join(root(test), "stage1/cohere/estree/main.ts"))
 	requireScalarEdgeBinary(test, scalarEdgeNative(test, lowered))

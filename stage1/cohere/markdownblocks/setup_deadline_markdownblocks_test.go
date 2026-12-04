@@ -60,56 +60,56 @@ func TestMarkdownLayoutDeadlineWorker(test *testing.T) {
 	}
 }
 
-func TestProduct_MarkdownQuote_lowered(test *testing.T) {
+func TestProduct_MarkdownQuoteLowered(test *testing.T) {
 	test.Parallel()
 	quoteLayoutBuildProduct(test, markdownLayoutProductRoot(test), "lowered")
 }
 
-func TestProduct_MarkdownQuote_native_true(test *testing.T) {
+func TestProduct_MarkdownQuoteNativeTrue(test *testing.T) {
 	test.Parallel()
 	products := quoteLayoutBuildProduct(test, markdownLayoutProductRoot(test), "lowered")
 	quoteLayoutNativeProduct(test, products, true)
 }
 
-func TestProduct_MarkdownQuote_native_false(test *testing.T) {
+func TestProduct_MarkdownQuoteNativeFalse(test *testing.T) {
 	test.Parallel()
 	products := quoteLayoutBuildProduct(test, markdownLayoutProductRoot(test), "lowered")
 	quoteLayoutNativeProduct(test, products, false)
 }
 
-func TestProduct_MarkdownStructure_lowered(test *testing.T) {
+func TestProduct_MarkdownStructureLowered(test *testing.T) {
 	test.Parallel()
 	structureLayoutBuildProduct(test, markdownLayoutProductRoot(test), "lowered")
 }
 
-func TestProduct_MarkdownStructure_native(test *testing.T) {
+func TestProduct_MarkdownStructureNative(test *testing.T) {
 	test.Parallel()
 	structureLayoutBuildProduct(test, markdownLayoutProductRoot(test), "native")
 }
 
-func TestProduct_MarkdownTable_lowered(test *testing.T) {
+func TestProduct_MarkdownTableLowered(test *testing.T) {
 	test.Parallel()
 	tableLayoutBuildProduct(test, "lowered")
 }
 
-func TestProduct_MarkdownTable_native_true(test *testing.T) {
+func TestProduct_MarkdownTableNativeTrue(test *testing.T) {
 	test.Parallel()
 	tableLayoutBuildProduct(test, "native-true")
 }
 
-func TestProduct_MarkdownTable_native_false(test *testing.T) {
+func TestProduct_MarkdownTableNativeFalse(test *testing.T) {
 	test.Parallel()
 	tableLayoutBuildProduct(test, "native-false")
 }
 
-func TestProduct_MarkdownWhitespace_lowered(test *testing.T) {
+func TestProduct_MarkdownWhitespaceLowered(test *testing.T) {
 	test.Parallel()
 	ctx, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
 	whitespaceLayoutBuildProduct(test, ctx, markdownLayoutProductRoot(test), "list_probe.ts", "lowered")
 }
 
-func TestProduct_MarkdownWhitespace_native_true(test *testing.T) {
+func TestProduct_MarkdownWhitespaceNativeTrue(test *testing.T) {
 	test.Parallel()
 	ctx, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
@@ -117,7 +117,7 @@ func TestProduct_MarkdownWhitespace_native_true(test *testing.T) {
 	whitespaceLayoutNativeProduct(test, ctx, products, true)
 }
 
-func TestProduct_MarkdownWhitespace_native_false(test *testing.T) {
+func TestProduct_MarkdownWhitespaceNativeFalse(test *testing.T) {
 	test.Parallel()
 	ctx, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
@@ -125,19 +125,19 @@ func TestProduct_MarkdownWhitespace_native_false(test *testing.T) {
 	whitespaceLayoutNativeProduct(test, ctx, products, false)
 }
 
-func TestProduct_MarkdownWhitespace_policy_lowered(test *testing.T) {
+func TestProduct_MarkdownWhitespacePolicyLowered(test *testing.T) {
 	test.Parallel()
 	ctx, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
 	whitespaceLayoutBuildProduct(test, ctx, markdownLayoutProductRoot(test), "whitespace_probe.ts", "lowered")
 }
-func TestProduct_MarkdownWhitespace_policy_native(test *testing.T) {
+func TestProduct_MarkdownWhitespacePolicyNative(test *testing.T) {
 	test.Parallel()
 	ctx, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
 	whitespaceLayoutPolicySetup(test, ctx)
 }
-func TestProduct_MarkdownWhitespace_manifest(test *testing.T) {
+func TestProduct_MarkdownWhitespaceManifest(test *testing.T) {
 	test.Parallel()
 	whitespaceLayoutReadyProducts(test)
 }

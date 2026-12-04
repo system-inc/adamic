@@ -35,7 +35,7 @@ func TestProduct_EstreeGoOracle(test *testing.T) { test.Parallel(); ParserOracle
 
 func TestProduct_AcceptanceOracle(test *testing.T) { test.Parallel(); AcceptanceMutantsOracle(test) }
 
-func TestProduct_scalar_edges_go_oracle(test *testing.T) {
+func TestProduct_ScalarEdgesGoOracle(test *testing.T) {
 	test.Parallel()
 	binary := ScalarEdgesOracle(test)
 	// The product row proves the oracle exists and runs: it answers an empty manifest (#n1g5604).

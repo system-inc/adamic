@@ -32,27 +32,27 @@ func parallelScaling(test *testing.T, options native_runtime.Options) {
 	}
 }
 
-func TestParallelScaling_asan(test *testing.T) {
+func TestParallelScalingAsan(test *testing.T) {
 	test.Parallel()
 	parallelScaling(test, native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelScaling_asan_slabs(test *testing.T) {
+func TestParallelScalingAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelScaling(test, native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelScaling_count(test *testing.T) {
+func TestParallelScalingCount(test *testing.T) {
 	test.Parallel()
 	parallelScaling(test, native_runtime.Options{Count: true})
 }
 
-func TestParallelScaling_release(test *testing.T) {
+func TestParallelScalingRelease(test *testing.T) {
 	test.Parallel()
 	parallelScaling(test, native_runtime.Options{})
 }
 
-func TestParallelScaling_tsan(test *testing.T) {
+func TestParallelScalingTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")
@@ -132,27 +132,27 @@ func parallelCachePublication(test *testing.T, options native_runtime.Options) {
 	parallelLeaks(test, binary, options, "4")
 }
 
-func TestParallelCachePublication_asan(test *testing.T) {
+func TestParallelCachePublicationAsan(test *testing.T) {
 	test.Parallel()
 	parallelCachePublication(test, native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelCachePublication_asan_slabs(test *testing.T) {
+func TestParallelCachePublicationAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelCachePublication(test, native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelCachePublication_count(test *testing.T) {
+func TestParallelCachePublicationCount(test *testing.T) {
 	test.Parallel()
 	parallelCachePublication(test, native_runtime.Options{Count: true})
 }
 
-func TestParallelCachePublication_release(test *testing.T) {
+func TestParallelCachePublicationRelease(test *testing.T) {
 	test.Parallel()
 	parallelCachePublication(test, native_runtime.Options{})
 }
 
-func TestParallelCachePublication_tsan(test *testing.T) {
+func TestParallelCachePublicationTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")
@@ -210,27 +210,27 @@ func parallelSlotPairs(test *testing.T, options native_runtime.Options) {
 	parallelLeaks(test, binary, options, "4")
 }
 
-func TestParallelSlotPairs_asan(test *testing.T) {
+func TestParallelSlotPairsAsan(test *testing.T) {
 	test.Parallel()
 	parallelSlotPairs(test, native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelSlotPairs_asan_slabs(test *testing.T) {
+func TestParallelSlotPairsAsanSlabs(test *testing.T) {
 	test.Parallel()
 	parallelSlotPairs(test, native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelSlotPairs_count(test *testing.T) {
+func TestParallelSlotPairsCount(test *testing.T) {
 	test.Parallel()
 	parallelSlotPairs(test, native_runtime.Options{Count: true})
 }
 
-func TestParallelSlotPairs_release(test *testing.T) {
+func TestParallelSlotPairsRelease(test *testing.T) {
 	test.Parallel()
 	parallelSlotPairs(test, native_runtime.Options{})
 }
 
-func TestParallelSlotPairs_tsan(test *testing.T) {
+func TestParallelSlotPairsTsan(test *testing.T) {
 	test.Parallel()
 	if !parallelTSan(test) {
 		test.Skip("TSan is unavailable on this platform; see capability probe")

@@ -20,35 +20,35 @@ func TestProduct_MarkdownblocksFindsLeafDocLayout(test *testing.T) {
 		"document_go.go",
 	)
 }
-func TestProduct_MarkdownblocksFindsQuote_lists(test *testing.T) {
+func TestProduct_MarkdownblocksFindsQuoteLists(test *testing.T) {
 	test.Parallel()
 	oracles.QuoteLayoutGoProducts(test, markdownLayoutProductRoot(test), "lists")
 }
-func TestProduct_MarkdownblocksFindsQuote_layout(test *testing.T) {
+func TestProduct_MarkdownblocksFindsQuoteLayout(test *testing.T) {
 	test.Parallel()
 	oracles.QuoteLayoutGoProducts(test, markdownLayoutProductRoot(test), "layout")
 }
-func TestProduct_MarkdownblocksFindsStructure_adamic_markdown_lists(test *testing.T) {
+func TestProduct_MarkdownblocksFindsStructureAdamicMarkdownLists(test *testing.T) {
 	test.Parallel()
 	oracles.StructureLayoutGoProducts(test, markdownLayoutProductRoot(test), "adamic_markdown_lists")
 }
-func TestProduct_MarkdownblocksFindsStructure_adamic_markdown_doclayout(test *testing.T) {
+func TestProduct_MarkdownblocksFindsStructureAdamicMarkdownDoclayout(test *testing.T) {
 	test.Parallel()
 	oracles.StructureLayoutGoProducts(test, markdownLayoutProductRoot(test), "adamic_markdown_doclayout")
 }
-func TestProduct_MarkdownblocksFindsTable_list(test *testing.T) {
+func TestProduct_MarkdownblocksFindsTableList(test *testing.T) {
 	test.Parallel()
 	oracles.TableLayoutGoProducts(test, markdownLayoutProductRoot(test), "list")
 }
-func TestProduct_MarkdownblocksFindsTable_document(test *testing.T) {
+func TestProduct_MarkdownblocksFindsTableDocument(test *testing.T) {
 	test.Parallel()
 	oracles.TableLayoutGoProducts(test, markdownLayoutProductRoot(test), "document")
 }
-func TestProduct_MarkdownblocksFindsWhitespace_lists(test *testing.T) {
+func TestProduct_MarkdownblocksFindsWhitespaceLists(test *testing.T) {
 	test.Parallel()
 	oracles.WhitespaceLayoutGoProducts(test, test.Context(), markdownLayoutProductRoot(test), "lists")
 }
-func TestProduct_MarkdownblocksFindsWhitespace_layout(test *testing.T) {
+func TestProduct_MarkdownblocksFindsWhitespaceLayout(test *testing.T) {
 	test.Parallel()
 	oracles.WhitespaceLayoutGoProducts(test, test.Context(), markdownLayoutProductRoot(test), "layout")
 }
@@ -108,22 +108,22 @@ func TestProduct_MarkdownblocksFindsMarkdownMalformedEventsGo(test *testing.T) {
 	oracles.MalformedEventsGoOracle(test)
 }
 
-func TestProduct_MarkdownblocksFindsGrainMarkdown_path_go(test *testing.T) {
+func TestProduct_MarkdownblocksFindsGrainMarkdownPathGo(test *testing.T) {
 	test.Parallel()
 	oracles.GrainGoOracle(test, "path")
 }
 
-func TestProduct_MarkdownblocksFindsGrainMarkdown_mdast_go(test *testing.T) {
+func TestProduct_MarkdownblocksFindsGrainMarkdownMdastGo(test *testing.T) {
 	test.Parallel()
 	oracles.GrainGoOracle(test, "mdast")
 }
 
-func TestProduct_MarkdownblocksFindsGrainMarkdown_decode_go(test *testing.T) {
+func TestProduct_MarkdownblocksFindsGrainMarkdownDecodeGo(test *testing.T) {
 	test.Parallel()
 	oracles.GrainGoOracle(test, "decode")
 }
 
-func TestProduct_MarkdownblocksFindsGrainMarkdown_width_go(test *testing.T) {
+func TestProduct_MarkdownblocksFindsGrainMarkdownWidthGo(test *testing.T) {
 	test.Parallel()
 	oracles.GrainGoOracle(test, "width")
 }
