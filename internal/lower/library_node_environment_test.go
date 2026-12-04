@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/internal/load"
 )
 
 func TestProcessEnvironmentRejectsNonReadUses(test *testing.T) {
@@ -62,9 +63,10 @@ func TestProcessEnvironmentDeclaredPrototypeKeysAreRefusedByTheChecker(test *tes
 	} {
 		test.Run(one.name, func(test *testing.T) {
 			test.Parallel()
-			_, lowerSourceError := lowerSource(test, `import process from 'node:process'; `+one.source)
-			if lowerSourceError == nil || !strings.Contains(lowerSourceError.Error(), one.code) {
-				test.Fatalf("want Load to refuse with %s, got %v", one.code, lowerSourceError)
+			source := writeAgreementSource(test, "main.a", `import process from 'node:process'; `+one.source)
+			_, loadError := load.Load([]string{source})
+			if loadError == nil || !strings.Contains(loadError.Error(), one.code) {
+				test.Fatalf("want Load to refuse with %s, got %v", one.code, loadError)
 			}
 		})
 	}
