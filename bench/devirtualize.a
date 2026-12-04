@@ -1,30 +1,5 @@
 // Repeated rule visits over syntax-shaped records, with method calls in the hot loop.
-interface SyntaxNodeInterface {
-    readonly kind: number;
-    readonly width: number;
-    readonly children: readonly SyntaxNodeInterface[];
-}
-class Visitor {
-    identifier(node: SyntaxNodeInterface): number {
-        return node.width + 1;
-    }
-    literal(node: SyntaxNodeInterface): number {
-        return node.width * 2;
-    }
-    visit(node: SyntaxNodeInterface): number {
-        let findings = 0;
-        if(node.kind === 1) {
-            findings += this.identifier(node);
-        }
-        else {
-            findings += this.literal(node);
-        }
-        for(const child of node.children) {
-            findings += this.visit(child);
-        }
-        return findings;
-    }
-}
+import { type SyntaxNodeInterface, Visitor } from './devirtualize/visitor.a';
 // An inherited method still has one implementation throughout the program.
 class LintVisitor extends Visitor {}
 function lint(visitor: Visitor, nodes: readonly SyntaxNodeInterface[], rounds: number): number {
