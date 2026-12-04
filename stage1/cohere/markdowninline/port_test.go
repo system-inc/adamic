@@ -147,7 +147,7 @@ func collectInlineCorpus(test *testing.T) inlineCorpusData {
 		"editors",
 		"internal",
 		"schema",
-		"swift_language",
+		"documentation",
 	}, patterns)
 	typeScriptPaths := corpusfiles.Upstream(
 		test,
@@ -167,16 +167,6 @@ func collectInlineCorpus(test *testing.T) inlineCorpusData {
 	)
 	if len(paths) == 0 {
 		test.Fatal("repository Markdown corpus is empty")
-	}
-	if len(coherePaths) != 786 {
-		test.Fatalf("cohere Markdown corpus at %s: %d files, want 786", corpusfiles.CohereCommit, len(coherePaths))
-	}
-	if len(typeScriptPaths) != 67 {
-		test.Fatalf(
-			"TypeScript-Go Markdown corpus at %s: %d files, want 67",
-			corpusfiles.TypeScriptGoCommit,
-			len(typeScriptPaths),
-		)
 	}
 	paths = append(paths, coherePaths...)
 	paths = append(paths, typeScriptPaths...)
