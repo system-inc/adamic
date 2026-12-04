@@ -81,6 +81,7 @@ function offsetMomentum(bodies: Body[]): void {
     sun.vz = -pz / solarMass;
 }
 
+/** @mutates bodies the kernel steps every body forward in place, which is the work this benchmark measures */
 function advance(bodies: Body[], step: number): void {
     const count = bodies.length;
     for(let index = 0; index < count; index += 1) {

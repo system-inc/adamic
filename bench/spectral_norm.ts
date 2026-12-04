@@ -5,6 +5,7 @@ function entry(row: number, column: number): number {
     return 1 / (((row + column) * (row + column + 1)) / 2 + row + 1);
 }
 
+/** @mutates into the product goes into the caller's buffer, so the power method reuses its two arrays */
 function times(into: number[], vector: readonly number[]): void {
     const size = vector.length;
     for(let row = 0; row < size; row += 1) {
@@ -16,6 +17,7 @@ function times(into: number[], vector: readonly number[]): void {
     }
 }
 
+/** @mutates into the product goes into the caller's buffer, so the power method reuses its two arrays */
 function timesTransposed(into: number[], vector: readonly number[]): void {
     const size = vector.length;
     for(let row = 0; row < size; row += 1) {
