@@ -44,6 +44,10 @@ var latentPostLoweringSteps = []latent.PassStep{
 	{Name: "checkAccessorSpreads"},
 	{Name: "checkRecordGuardedReads", Scoped: true},
 	{Name: "checkDynamicKeyedGetters"},
+	// checkNarrowingTagsTested stops a narrowed read whose tag test never lowered through expression, since no view
+	// stands in for its test (#ga8cxre): it reads the narrowing records and rewrites nothing, so a body lowered on its
+	// own is recorded as not run, as checkDynamicKeyedGetters is.
+	{Name: "checkNarrowingTagsTested"},
 	{Name: "checkGeneratorRoads"},
 	{Name: "flow.NormalizeAsync", Scoped: true},
 	{Name: "asyncEntrySource", Scoped: true, Production: "if lowering.result.AsyncEntry > 0 [calls:modulePath,len]"},
