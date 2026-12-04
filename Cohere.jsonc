@@ -7,7 +7,52 @@
             "kind": "thirdParty",
         },
         {
-            "pattern": "bench/game/{binarytrees,fannkuchredux,fasta,knucleotide,mandelbrot,nbody,regexredux,revcomp,spectralnorm,rust-deps}/**",
+            "pattern": "bench/game/binarytrees/**",
+            "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
+            "kind": "thirdParty",
+        },
+        {
+            "pattern": "bench/game/fannkuchredux/**",
+            "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
+            "kind": "thirdParty",
+        },
+        {
+            "pattern": "bench/game/fasta/**",
+            "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
+            "kind": "thirdParty",
+        },
+        {
+            "pattern": "bench/game/knucleotide/**",
+            "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
+            "kind": "thirdParty",
+        },
+        {
+            "pattern": "bench/game/mandelbrot/**",
+            "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
+            "kind": "thirdParty",
+        },
+        {
+            "pattern": "bench/game/nbody/**",
+            "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
+            "kind": "thirdParty",
+        },
+        {
+            "pattern": "bench/game/regexredux/**",
+            "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
+            "kind": "thirdParty",
+        },
+        {
+            "pattern": "bench/game/revcomp/**",
+            "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
+            "kind": "thirdParty",
+        },
+        {
+            "pattern": "bench/game/spectralnorm/**",
+            "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
+            "kind": "thirdParty",
+        },
+        {
+            "pattern": "bench/game/rust-deps/**",
             "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
             "kind": "thirdParty",
         },
