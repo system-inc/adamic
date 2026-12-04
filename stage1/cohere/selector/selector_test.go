@@ -633,19 +633,19 @@ func TestTheLibraryDoesNotReturnOnUnconsumedNamespaceBars(test *testing.T) {
 					stop()
 					test.Fatalf("expected %q first, got %q, stderr %q", "entering parser\n", line, stderr.String())
 				}
-			case err := <-ended:
+			case waitError := <-ended:
 				test.Fatalf(
 					"node stopped before entering the parser: %v, stdout %q, stderr %q",
-					err,
+					waitError,
 					stdout.String(),
 					stderr.String(),
 				)
 			}
 			select {
-			case err := <-ended:
+			case waitError := <-ended:
 				test.Fatalf(
 					"the parser returned within 1s of entering: exit %v, output after entering %q, stderr %q",
-					err,
+					waitError,
 					strings.TrimPrefix(stdout.String(), "entering parser\n"),
 					stderr.String(),
 				)
