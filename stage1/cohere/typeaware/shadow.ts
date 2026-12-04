@@ -308,7 +308,7 @@ export class Shadow {
         for(let index = 0; index < this.rules.parser.nodes.length; index++) {
             this.ordered.push(index);
         }
-        this.ordered.sort((a, b) => this.rules.parser.node(a).pos - this.rules.parser.node(b).pos);
+        this.ordered.sort((left, right) => this.rules.parser.node(left).pos - this.rules.parser.node(right).pos);
         const frames = new Frames(this.rules.ask(this.rules.parser.nodes.length - 1, 'scope-locals'));
         header(frames, 'scope-locals');
         const count = frames.natural();
@@ -387,9 +387,9 @@ export class Shadow {
                 }
             }
         }
-        this.scopes.sort((a, b) => {
-            const x = this.rules.parser.node(a.container);
-            const y = this.rules.parser.node(b.container);
+        this.scopes.sort((left, right) => {
+            const x = this.rules.parser.node(left.container);
+            const y = this.rules.parser.node(right.container);
             return x.pos === y.pos ? y.end - x.end : x.pos - y.pos;
         });
         // Keep the first binding in each scope, matching the original scan.
