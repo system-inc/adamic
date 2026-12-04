@@ -3,15 +3,15 @@
 // nothing, so the compiler proves it safe to run on any core. serial.a is the same work in one loop.
 import { parallelMap } from 'adamic';
 
-function isPrime(n: number): boolean {
-    if(n < 2) {
+function isPrime(candidate: number): boolean {
+    if(candidate < 2) {
         return false;
     }
-    if(n % 2 === 0) {
-        return n === 2;
+    if(candidate % 2 === 0) {
+        return candidate === 2;
     }
-    for(let divisor = 3; divisor * divisor <= n; divisor += 2) {
-        if(n % divisor === 0) {
+    for(let divisor = 3; divisor * divisor <= candidate; divisor += 2) {
+        if(candidate % divisor === 0) {
             return false;
         }
     }
@@ -21,8 +21,8 @@ function isPrime(n: number): boolean {
 function primesInTask(task: number): number {
     const start = task * 10000;
     let count = 0;
-    for(let n = start; n < start + 10000; n += 1) {
-        if(isPrime(n)) {
+    for(let candidate = start; candidate < start + 10000; candidate += 1) {
+        if(isPrime(candidate)) {
             count += 1;
         }
     }
