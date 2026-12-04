@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -503,4 +505,287 @@ func TestSetIDIsPinned(t *testing.T) {
 			t.Errorf("a set differing in %s has the same identity %s", name, got)
 		}
 	}
+}
+
+// A recorder whose set names no product can still come to retire another product's sets, since the older sets it folds
+// in add their entries to its own, so it holds the graph lock like any recorder of a set that names one. Product A has a
+// plain set and an older one reading B, valued as it stands now so recording a plain set for A folds it in; product B
+// has a plain set and an older one reading A. Recorder 1 records a set for A that names no product, folds in A's older
+// set, and finds the ring A reads B reads A; recorder 2 records a set for B reading A, whose ring runs through that same
+// older set. Each would retire a set in the file the other holds locked, and without the graph lock they wait on each
+// other forever. beforeRetire holds each recorder where it stands until both are there or a second goes by, and a
+// watchdog fails the test if both are not done in ten seconds. After, recorder 1 is recorded (it either retires B's set
+// and records first, or records a plain set after recorder 2 retired A's), recorder 2 is recorded or refused as a ring,
+// and no ring is left. Mutant: the load of the file before the lock in recordUnion dropped, so recorder 1 doesn't take
+// the graph lock: it is refused for the lock it doesn't hold, which fails the test; with the refusal removed too, the
+// two wait on each other and the watchdog fails it.
+// Not parallel: newRig, and beforeRetire.
+func TestTwoRecordersThatCouldRetireEachOthersFilesFinish(t *testing.T) {
+	a, b := retireKey(0xa), retireKey(0xb)
+	r := newRig(t)
+	// keyed is a set of nameKey's reading entries beside go.mod, valued as it values now on this tree, with its product
+	// made, so a set reading it evaluates.
+	keyed := func(nameKey string, entries ...readEntry) readSet {
+		t.Helper()
+		forgetHeldForLife()
+		set := readSet{Recorded: retireOld, Trace: "t", Entries: sortedEntries(append([]readEntry{{Kind: "content", Path: "go.mod"}}, entries...))}
+		evaluated, err := evaluate(r.root, r.cache, nameKey, set, 0, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		set.Key = evaluated.key
+		for index := range set.Entries {
+			set.Entries[index].Value = shortValue(evaluated.values[index])
+		}
+		write(t, filepath.Join(r.cache, evaluated.key), "out", nameKey+" "+evaluated.key)
+		return set
+	}
+	plainB := keyed(b)
+	writeReadsFile(t, r.cache, b, readsFile{Sets: []readSet{plainB}})
+	plainA, olderA := keyed(a), keyed(a, readEntry{Kind: "product", Path: b})
+	writeReadsFile(t, r.cache, a, readsFile{Sets: []readSet{plainA, olderA}})
+	olderB := keyed(b, readEntry{Kind: "product", Path: a})
+	writeReadsFile(t, r.cache, b, readsFile{Sets: []readSet{plainB, olderB}})
+	if readsBackTo(r.cache, a, b) == "" || readsBackTo(r.cache, b, a) == "" {
+		t.Fatal("the files built for the test hold no ring between A and B")
+	}
+	var arrivals atomic.Int32
+	both := make(chan struct{})
+	original := beforeRetire
+	t.Cleanup(func() { beforeRetire = original })
+	beforeRetire = func(string) {
+		if arrivals.Add(1) == 2 {
+			close(both)
+		}
+		select {
+		case <-both:
+		case <-time.After(time.Second):
+		}
+	}
+	forgetHeldForLife()
+	var errs [2]error
+	var recorders sync.WaitGroup
+	recorders.Go(func() {
+		set := readSet{Entries: []readEntry{{Kind: "content", Path: "go.mod"}}}
+		_, _, _, errs[0] = recordUnion(r.root, r.cache, a, "a", set, placingIn(r.cache))
+	})
+	recorders.Go(func() {
+		set := readSet{Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: a}})}
+		_, _, _, errs[1] = recordUnion(r.root, r.cache, b, "b", set, placingIn(r.cache))
+	})
+	done := make(chan struct{})
+	go func() {
+		recorders.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("two recorders, each able to retire a set in the other's file, were not done in ten seconds: a deadlock")
+	}
+	if errs[0] != nil {
+		t.Errorf("the recorder of a set naming no product was refused: %v", errs[0])
+	}
+	if errs[1] != nil && !strings.Contains(errs[1].Error(), "reads it back through recorded sets") {
+		t.Errorf("the recorder of B's set failed otherwise than as a ring: %v", errs[1])
+	}
+	if readsBackTo(r.cache, a, b) != "" && readsBackTo(r.cache, b, a) != "" {
+		t.Errorf("the files hold a ring between A and B after both recorders: A %+v, B %+v", loadReadsOrNone(r.cache, a), loadReadsOrNone(r.cache, b))
+	}
+}
+
+// loadReadsOrNone is nameKey's read sets, or none when they can't be read, for a message.
+func loadReadsOrNone(cache, nameKey string) []readSet {
+	file, err := loadReads(cache, nameKey)
+	if err != nil {
+		return nil
+	}
+	return file.Sets
+}
+
+// A set is retired from every place a product's read sets are read from, not only the one the walk saw: the output
+// directory holds A's set X, which reads B, and the build cache holds X', a set of the same entries under another key,
+// which the union shows nothing of beside X. Retiring X alone leaves X' in the cache's file, which comes back as soon as
+// X is gone and closes the ring again, so B's set would be refused. Retiring both leaves A with its sibling, lists both
+// identities in A's Retired, and records B's set. The recording is made in the output directory, as a build run as a
+// user that can't write the cache makes it. Mutant: the loop over location.ReadPlaces in `(*ringWalk).give` removed (X'
+// is back and the recording is refused by the check after the retirement).
+// Not parallel: newRig, and t.Setenv.
+func TestARetirementTakesEveryPlacesCopyOfASet(t *testing.T) {
+	a, b := retireKey(0xa), retireKey(0xb)
+	r := newRig(t)
+	output := t.TempDir()
+	t.Setenv(location.OutputDirectoryVariable, output)
+	sibling := retirePlain(0x11)
+	first, second := retireReading(0x21, b), retireReading(0x22, b)
+	writeReadsFile(t, output, a, readsFile{Sets: []readSet{first, sibling}})
+	writeReadsFile(t, r.cache, a, readsFile{Sets: []readSet{second, sibling}})
+	// A's sibling is the set a lookup finds once both are gone, so its product is there to be found.
+	keyed, err := evaluate(r.root, output, a, sibling, 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(output, keyed.key), "out", "a's product")
+	if union, err := loadReads(output, a); err != nil || len(union.Sets) != 2 || union.Sets[0].Key != first.Key {
+		t.Fatalf("A's two places read together are %+v (%v), want the output directory's set and the sibling", union, err)
+	}
+	retiredBefore := setsRetired.Load()
+	forgetHeldForLife()
+	set := readSet{Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: a}})}
+	if _, _, _, err := recordUnion(r.root, output, b, "probe", set, placingIn(output)); err != nil {
+		t.Fatalf("B's set reading A, whose set exists in two places, was refused: %v", err)
+	}
+	union, err := loadReads(output, a)
+	if err != nil || len(union.Sets) != 1 || union.Sets[0].Key != sibling.Key {
+		t.Errorf("A's two places read together after the retirement are %+v (%v), want the sibling alone", union, err)
+	}
+	if back := readsBackTo(output, a, b); back != "" {
+		t.Errorf("A still reaches B after the retirement: %s", back)
+	}
+	written, err := readsAt(readsPath(output, a))
+	identities := []string{setID(first), setID(second)}
+	slices.Sort(identities)
+	if err != nil || !slices.Equal(written.Retired, identities) {
+		t.Errorf("A's retired identities are %q (%v), want both %q", written.Retired, err, identities)
+	}
+	if retired := setsRetired.Load() - retiredBefore; retired != 2 {
+		t.Errorf("%d sets retired, want the two copies", retired)
+	}
+}
+
+// A set pinned to this tree is never retired, whatever else shares its identity: A holds two sets of one key and entries,
+// so one setID, one unpinned and listed first and one pinned to this tree, beside a plain sibling. Retiring the pair
+// would retire the pinned one with the other, so the recording is refused for the pin, whichever of the two the walk met
+// first, and no file changes and nothing is counted as retired. When the pair is all A holds, neither pinned to this
+// tree (one pinned to another tree), the refusal is that no set would be left, which counts A's sets that stay, not the
+// identities given up: the pair is one identity and two sets. Mutants: the loop over the sets of the same entries in
+// `(*ringWalk).give` checking only the first (the unpinned one, so the pinned set is retired and the first case is
+// recorded); the count in retireRing taken as identities given up against sets (the second case retires all of A).
+// Not parallel: newRig.
+func TestAPinnedSetSharingAnIdentityWithAnOlderOneIsNotRetired(t *testing.T) {
+	a, b := retireKey(0xa), retireKey(0xb)
+	for _, test := range []struct {
+		name string
+		sets func(cache string) []readSet
+		why  string
+	}{
+		{"one pinned to this tree, beside a sibling", func(cache string) []readSet {
+			unpinned := retireReading(0x22, b)
+			pinned := unpinned
+			pinned.Pinned = pinTree(cache)
+			return []readSet{unpinned, pinned, retirePlain(0x11)}
+		}, "it's pinned to this tree"},
+		{"the pair is all A holds", func(cache string) []readSet {
+			unpinned := retireReading(0x22, b)
+			elsewhere := unpinned
+			elsewhere.Pinned = "/another/tree"
+			return []readSet{unpinned, elsewhere}
+		}, "so none would be left"},
+	} {
+		r := newRig(t)
+		sets := test.sets(r.cache)
+		if setID(sets[0]) != setID(sets[1]) {
+			t.Fatalf("%s: the pair has two identities", test.name)
+		}
+		writeReadsFile(t, r.cache, a, readsFile{Sets: sets})
+		writeReadsFile(t, r.cache, b, readsFile{Sets: []readSet{retirePlain(0x33)}})
+		forgetHeldForLife()
+		files, retiredBefore := cacheFiles(t, r.cache), setsRetired.Load()
+		set := readSet{Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: a}})}
+		_, evaluated, _, err := recordUnion(r.root, r.cache, b, "probe", set, placingIn(r.cache))
+		if err == nil {
+			t.Errorf("%s: B's set reading A was recorded as %s", test.name, evaluated.key)
+			continue
+		}
+		if _, why, found := strings.Cut(err.Error(), "weren't retired: "); !found || !strings.Contains(why, test.why) {
+			t.Errorf("%s: the error %q doesn't give the reason %q after \"weren't retired: \"", test.name, err, test.why)
+		}
+		if after := cacheFiles(t, r.cache); !maps.Equal(after, files) {
+			t.Errorf("%s: a refused set changed the cache's files:\nbefore %q\nafter  %q", test.name, files, after)
+		}
+		if retired := setsRetired.Load() - retiredBefore; retired != 0 {
+			t.Errorf("%s: %d sets were retired by a recording that was refused", test.name, retired)
+		}
+	}
+}
+
+// A ring that takes more than one round, through a way of more than one edge, is retired whole. B's set reads A; A holds
+// a plain sibling, s1 reading B directly and s2 reading C; C holds a plain sibling and c1 reading B. The first round's
+// shortest way from A to B retires s1; the second, A to C to B, retires s2 in A and c1 in C, and the third finds none. The
+// recording succeeds with no ring left, the siblings of A and C kept, A's Retired the identities of s1 and s2, C's that of
+// c1, and the retired counter up by three. Run again with the rounds bounded to one, the same files are refused ("more
+// than 1 rings") with nothing retired and every file as it was. Mutant: maxRetireRounds one, which the second subtest
+// sets itself and expects the refusal of; a walk that took only the first way (the first subtest is refused).
+// Not parallel: newRig, and maxRetireRounds.
+func TestARingThatTakesTwoRoundsAndATwoEdgePathIsRetiredWhole(t *testing.T) {
+	a, b, c := retireKey(0xa), retireKey(0xb), retireKey(0xc)
+	s1, s2, c1 := retireReading(0x21, b), retireReading(0x22, c), retireReading(0x23, b)
+	sibling := retirePlain(0x11)
+	// built is a rig holding the three files and the product B's set will find A by.
+	built := func(t *testing.T) *rig {
+		t.Helper()
+		r := newRig(t)
+		writeReadsFile(t, r.cache, a, readsFile{Sets: []readSet{sibling, s1, s2}})
+		writeReadsFile(t, r.cache, c, readsFile{Sets: []readSet{sibling, c1}})
+		writeReadsFile(t, r.cache, b, readsFile{Sets: []readSet{retirePlain(0x33)}})
+		keyed, err := evaluate(r.root, r.cache, a, sibling, 0, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		write(t, filepath.Join(r.cache, keyed.key), "out", "a's product")
+		forgetHeldForLife()
+		return r
+	}
+	record := func(r *rig) error {
+		set := readSet{Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: a}})}
+		_, _, _, err := recordUnion(r.root, r.cache, b, "probe", set, placingIn(r.cache))
+		return err
+	}
+	t.Run("whole", func(t *testing.T) {
+		r := built(t)
+		retiredBefore := setsRetired.Load()
+		if err := record(r); err != nil {
+			t.Fatalf("B's set reading A, whose ring takes two rounds, was refused: %v", err)
+		}
+		if readsBackTo(r.cache, a, b) != "" && readsBackTo(r.cache, b, a) != "" {
+			t.Error("a ring is left between A and B")
+		}
+		for _, check := range []struct {
+			nameKey string
+			retired []readSet
+		}{{a, []readSet{s1, s2}}, {c, []readSet{c1}}} {
+			file, err := loadReads(r.cache, check.nameKey)
+			if err != nil || len(file.Sets) != 1 || file.Sets[0].Key != sibling.Key {
+				t.Errorf("%s's sets after the retirement are %+v (%v), want the sibling alone", check.nameKey[62:], file.Sets, err)
+			}
+			var identities []string
+			for _, set := range check.retired {
+				identities = append(identities, setID(set))
+			}
+			slices.Sort(identities)
+			if !slices.Equal(file.Retired, identities) {
+				t.Errorf("%s's retired identities are %q, want %q", check.nameKey[62:], file.Retired, identities)
+			}
+		}
+		if retired := setsRetired.Load() - retiredBefore; retired != 3 {
+			t.Errorf("%d sets retired, want 3", retired)
+		}
+	})
+	t.Run("bounded to one round", func(t *testing.T) {
+		original := maxRetireRounds
+		t.Cleanup(func() { maxRetireRounds = original })
+		maxRetireRounds = 1
+		r := built(t)
+		files, retiredBefore := cacheFiles(t, r.cache), setsRetired.Load()
+		err := record(r)
+		if err == nil || !strings.Contains(err.Error(), "more than 1 rings") {
+			t.Fatalf("B's set with the rounds bounded to one: %v, want the refusal \"more than 1 rings\"", err)
+		}
+		if after := cacheFiles(t, r.cache); !maps.Equal(after, files) {
+			t.Errorf("a refused set changed the cache's files:\nbefore %q\nafter  %q", files, after)
+		}
+		if retired := setsRetired.Load() - retiredBefore; retired != 0 {
+			t.Errorf("%d sets were retired by a recording that was refused", retired)
+		}
+	})
 }
