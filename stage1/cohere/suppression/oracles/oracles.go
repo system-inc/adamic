@@ -23,7 +23,7 @@ func Suppression(test testing.TB) (string, string) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	packageDirectory := filepath.Join(cohere, "internal", "lint", "suppression")
+	packageDirectory := filepath.Join(cohere, "internal", "typescript_language", "suppression")
 	replace := map[string]string{filepath.Join(packageDirectory, "adamic_port_side_test.go"): side}
 	overlay, encodeError := json.Marshal(map[string]any{"Replace": replace})
 	if encodeError != nil {
