@@ -1028,7 +1028,7 @@ func (lowering *lowering) checkedPredicateCheck(
 	if falseToo && !lowering.checkedPredicateTagDomain(source, target) {
 		return nil, lowering.notYet(node, "checked predicate membership over an open tag domain")
 	}
-	// enum_tag_flow.go's hazards hold here too: a singleton open enum tag reads as a literal. A tag
+	// lowering_enum_tag_flow.go's hazards hold here too: a singleton open enum tag reads as a literal. A tag
 	// another member can hold proves no layout, so on the true branch the target is a checked view:
 	// predicateMembership registers its fields, as a .ts cast does, and a lying tag stops at the first
 	// field read (#k1t2wp9). A false branch has no view to read through, so it stays pending. The view

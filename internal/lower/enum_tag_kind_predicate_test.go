@@ -12,7 +12,7 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-// The walk of enum_tag_flow.go takes a direct call to an exact kind predicate as the comparison its
+// The walk of enum_tag_walk.go takes a direct call to an exact kind predicate as the comparison its
 // body makes (#00rd54t, Adamic's ruling, Nov 3, extending rulings.md:213), judged like that comparison
 // and only where the checker's narrowing at the call is the comparison's own. Each refinement here
 // needs the walk: F is a one-member enum, so A's flag is an open enum tag B lacks, and the union N

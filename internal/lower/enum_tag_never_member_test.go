@@ -6,7 +6,7 @@ import (
 
 // An intersection of unions distributes into a union whose members include intersections that hold
 // no value, since their kinds conflict (`P & C` below). The checker's narrowing drops them, so the
-// walk of enum_tag_flow.go reads each type through the checker's reduction (enumTagReducedType):
+// walk of enum_tag_walk.go reads each type through the checker's reduction (enumTagReducedType):
 // asked for kind, such a member has no field, and the step failed for every value. That was 57 of
 // family 1's refusals on tsc (#x2cjvy9), 45 of them nodeFactory.ts's replaceDecoratorsAndModifiers,
 // whose node is `HasModifiers & HasDecorators`. F is a one-member enum, so P's flag is an open tag

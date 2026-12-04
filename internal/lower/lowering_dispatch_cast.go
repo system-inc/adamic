@@ -58,9 +58,9 @@ import (
 //   - Language's condition 3: kind is read once, into the local the lookup and its check share (dispatch_lower.go),
 //     and x's kind is a plain data field on every member (plainDataLink) with no getter or setter the program writes
 //     named kind (accessorName), judged by name over the program and failing closed, as the house judges a tag read
-//     (enum_tag_flow.go's accessLocalTests). The program-wide install flag (propertyWritesOf's accessors) is for a
-//     narrowing a later write can change (narrowed_nullish.go), not a tag read once; tsc's own site declined on it
-//     alone, with no getter named kind anywhere (J-sgqs2np) (r03.ts) (dispatchPlainKind);
+//     (lowering_enum_tag_flow.go's accessLocalTests). The program-wide install flag (propertyWritesOf's accessors) is
+//     for a narrowing a later write can change (narrowed_nullish.go), not a tag read once; tsc's own site declined on
+//     it alone, with no getter named kind anywhere (J-sgqs2np) (r03.ts) (dispatchPlainKind);
 //   - the escapes, Language's and ruling 17's own pins: the lookup's value is the whole initializer of a const fn,
 //     and every reference to fn is `fn === undefined` (fn on either side of ===) or the callee of a call, or an
 //     optional call fn?.(...), whose first argument is x by the same name. fn.call, .apply, .bind, a spread

@@ -12,7 +12,7 @@ import (
 
 // #s8gy89r U7: a switch over a const alias of the reference's field is that field's switch. Each
 // program uses kindPredicateTypes, whose F is a one-member enum, so A's flag is an open tag B lacks
-// and every narrowed read of N reaches the walk of enum_tag_flow.go.
+// and every narrowed read of N reaches the walk of enum_tag_walk.go.
 const kindAliasValues = "const a: A = { kind: K.A, flag: F.X, a: 1 };\nconst b: B = { kind: K.B, b: 'x' };\n"
 
 // kindAliasRecognized asks kindAliasField directly of the last switch over kind in source, with the

@@ -571,7 +571,7 @@ func (lowering *lowering) enumExpression(node *ast.Node) (ir.Expression, bool, e
 }
 
 // enumTagUnproven reports, for node, a read of a union whose object members' tags can lie, refined to an object
-// by a step the walk can't prove (enum_tag_flow.go): the union it was declared, the type it was refined to, and the
+// by a step the walk can't prove (enum_tag_walk.go): the union it was declared, the type it was refined to, and the
 // hazard that makes the tags lie. In .ts the swing reads it through each narrowed object member's checked view, and
 // .a refuses it (enumRefusal).
 func (lowering *lowering) enumTagUnproven(
@@ -603,7 +603,7 @@ func (lowering *lowering) enumTagUnproven(
 		return nil, nil, enumTagNoHazard, false
 	}
 	// A union whose tags can lie is admitted only where every step that refined this read
-	// is a comparison its incoming type proves (enum_tag_flow.go).
+	// is a comparison its incoming type proves (enum_tag_walk.go).
 	hazard = lowering.enumTagHazardOf(declared, "")
 	// A property's refused read is its name, which has no flow node: the walk follows the
 	// access the checker narrows (#qeanycw).

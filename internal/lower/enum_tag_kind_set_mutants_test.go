@@ -127,7 +127,7 @@ func kindSetMutantBinary(test *testing.T, mutation kindSetMutation) string {
 	case "FalseSide":
 		file = "internal/lower/lowering.go"
 	case "FirstKindFit", "UnionClaimFit":
-		file = "internal/lower/enum_tag_flow.go"
+		file = "internal/lower/enum_tag_walk.go"
 	}
 	return buildcache.GoTestMutated(
 		test,

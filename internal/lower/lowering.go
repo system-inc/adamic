@@ -430,7 +430,7 @@ type lowering struct {
 	// assignedSymbols is every symbol an identifier in the program assigns to (predicates.go's assignedSymbol).
 	assignedSymbols map[*ast.Symbol]bool
 	// writtenAccessorNames is every name a getter or setter in the program has, "" for a computed one
-	// (enum_tag_flow.go's accessorName). accessorNames below holds getters alone.
+	// (lowering_enum_tag_flow.go's accessorName). accessorNames below holds getters alone.
 	writtenAccessorNames map[string]bool
 	// narrowedCheckedViewsDone holds each declared type and member pair the swing or the narrowed-arm floor
 	// registered a view for (narrowedCheckedViews), so a pair registers once. A pair whose view failed isn't held, so
