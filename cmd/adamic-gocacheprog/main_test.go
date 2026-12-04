@@ -169,7 +169,7 @@ func transact(test *testing.T, dir, url, trust, token string, sent request, body
 	if decodeError := dec.Decode(&close); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	if out.Id != sent.Id || close.Id != 99 || out.Err != "" {
+	if out.Id != sent.Id || close.Id != 99 || out.Error != "" {
 		test.Fatalf("responses: %+v %+v", out, close)
 	}
 	return out, stderr.String()
@@ -559,7 +559,7 @@ func TestAbandonedPutResyncs(test *testing.T) {
 	if response, ok := responses[2]; ok {
 		test.Fatalf("answered the abandoned put: %+v", response)
 	}
-	if response, ok := responses[1]; !ok || response.Err != "" || response.DiskPath == "" {
+	if response, ok := responses[1]; !ok || response.Error != "" || response.DiskPath == "" {
 		test.Fatalf("valid put: %+v", response)
 	}
 	if response, ok := responses[3]; !ok || !response.Miss {

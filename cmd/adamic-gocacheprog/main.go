@@ -31,7 +31,7 @@ type request struct {
 
 type response struct {
 	Id            int64    `json:"ID"`
-	Err           string   `json:",omitempty"`
+	Error         string   `json:"Err,omitempty"`
 	KnownCommands []string `json:",omitempty"`
 	Miss          bool     `json:",omitempty"`
 	OutputId      []byte   `json:"OutputID,omitempty"`
@@ -347,7 +347,7 @@ func (cache *cache) put(incoming request, body []byte) response {
 	if len(incoming.ActionId) != sha256.Size ||
 		hex.EncodeToString(incoming.OutputId) != hash ||
 		incoming.BodySize != int64(len(body)) {
-		out.Err = "invalid put IDs or body size"
+		out.Error = "invalid put IDs or body size"
 		return out
 	}
 	record := record{OutputId: incoming.OutputId, Size: int64(len(body)), Sha256: hash}
@@ -359,7 +359,7 @@ func (cache *cache) put(incoming request, body []byte) response {
 	rh := digest(rb)
 	action := hex.EncodeToString(incoming.ActionId)
 	if atomicFileError := atomicFile(cache.blobPath(hash), body); atomicFileError != nil {
-		out.Err = atomicFileError.Error()
+		out.Error = atomicFileError.Error()
 		return out
 	}
 	out.DiskPath = cache.blobPath(hash)
@@ -480,7 +480,7 @@ func serve(cache *cache, input io.Reader, output io.Writer) error {
 			case "put":
 				send(cache.put(incoming, body))
 			default:
-				send(response{Id: incoming.Id, Err: "unknown command"})
+				send(response{Id: incoming.Id, Error: "unknown command"})
 			}
 		}(incoming, body)
 	}
