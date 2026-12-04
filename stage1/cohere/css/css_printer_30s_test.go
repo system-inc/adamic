@@ -207,10 +207,6 @@ func runCssPrinterShard(test *testing.T, shard int) {
 	if unit.mutant < 0 && runtime.GOOS == "darwin" {
 		leakBinary = cssPrinterProduct(test, 3).binary
 	}
-	repo, absolutePathError := filepath.Abs(repository)
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
 	test.Logf("setup including products: %s", time.Since(setup))
 	defer cssPrinterOwnDeadline(test)()
 	path := cssShardFile(test, unit.cases)
@@ -245,20 +241,11 @@ func runCssPrinterShard(test *testing.T, shard int) {
 				test.Fatal(report)
 			}
 		}
+		// cohere's fork, the other Prettier, is held to Go over the whole corpus by TestCssPrinterAgreesWithTheFork.
 		if library := os.Getenv("ADAMIC_CSS_PRINTER_LIBRARY"); library != "" {
-			comparePrinterLibrary(test, path, expected, library, unit.mode, "npm")
-			comparePrinterLibrary(
-				test,
-				path,
-				expected,
-				filepath.Join(repo, "cohere", "internal", "format", "prettier", "bundles"),
-				unit.mode,
-				"fork",
-			)
+			comparePrinterLibrary(test, path, expected, library, unit.mode)
 		} else {
-			test.Log(
-				"optional library comparisons unavailable: set ADAMIC_CSS_PRINTER_LIBRARY to scratch Prettier 3.9.6",
-			)
+			test.Log("npm Prettier: not compared; set ADAMIC_CSS_PRINTER_LIBRARY to scratch Prettier 3.9.6")
 		}
 		test.Logf("%s: %d cases; three backends, sanitizers and leaks checked", unit.mode, len(unit.cases))
 	} else {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -28,35 +29,24 @@ func TestCssProfileArtifacts(test *testing.T) {
 	cases, _ := askedCases(test)
 	expected := printerAnswers(test, cases, "default")
 	narrow := printerAnswers(test, cases, "narrow")
-	script, absolutePathError := filepath.Abs("testdata/print_library.mjs")
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
 	// Reads: internal/native_runtime/c/*.c
 	repo, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
-	}
-	original := execute(
-		test,
-		nil,
-		"node",
-		script,
-		filepath.Join(repo, "cohere/internal/format/prettier/bundles"),
-		cases,
-		"default",
-		"fork",
-	)
-	if original.exitCode != 0 || len(original.stderr) != 0 {
-		test.Fatal(string(original.stderr))
 	}
 	data, readError := os.ReadFile(cases)
 	if readError != nil {
 		test.Fatal(readError)
 	}
 	inputs := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	// The shared inputs are those Go and cohere's fork format alike, read from the fork's recording of the printer's
+	// corpus, which leaves out only cases Go refuses and files from ADAMIC_CSS_FIXTURES (cssPrinterForkAsked).
+	corpus := oracles.LoadParserCorpus(test)
+	if !slices.Equal(inputs, corpus.Inputs) {
+		test.Fatal("the live corpus differs from the parser's corpus product, which the fork's recording answers")
+	}
 	goLines := strings.Split(strings.TrimSuffix(expected, "\n"), "\n")
-	jsLines := strings.Split(strings.TrimSuffix(string(original.stdout), "\n"), "\n")
+	forkAnswers := cssPrinterForkRecorded(test, "default", corpus, expected)
 	var shared []string
 	var units []int
 	var manifest strings.Builder
@@ -65,7 +55,7 @@ func TestCssProfileArtifacts(test *testing.T) {
 		var goValue string
 		var jsValue string
 		if json.Unmarshal([]byte(goLines[index*2+1]), &goValue) == nil &&
-			json.Unmarshal([]byte(jsLines[index*2+1]), &jsValue) == nil &&
+			json.Unmarshal([]byte(forkAnswers[index]), &jsValue) == nil &&
 			goValue == jsValue {
 			if len(input) > largestSize {
 				largest, largestSize = len(shared), len(input)

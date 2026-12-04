@@ -110,27 +110,52 @@ type printerGap struct {
 	Class    string `json:"class"`
 }
 
-func comparePrinterLibrary(test *testing.T, cases, expected, library, mode, variant string) {
+// comparePrinterLibrary holds npm Prettier, the scratch install in library, to Go's answers, expected, for the cases
+// in cases (comparePrinterPrettier).
+func comparePrinterLibrary(test *testing.T, cases, expected, library, mode string) {
 	test.Helper()
 	script, absolutePathError := filepath.Abs("testdata/print_library.mjs")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	output := execute(test, nil, "node", script, library, cases, mode, variant)
+	output := execute(test, nil, "node", script, library, cases, mode, "npm")
 	if output.exitCode != 0 || len(output.stderr) != 0 {
-		test.Fatalf("Prettier %s: %d %s", variant, output.exitCode, output.stderr)
+		test.Fatalf("Prettier npm: %d %s", output.exitCode, output.stderr)
 	}
 	data, readError := os.ReadFile(cases)
 	if readError != nil {
 		test.Fatal(readError)
 	}
 	inputs := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
-	goLines := strings.Split(strings.TrimSuffix(expected, "\n"), "\n")
-	jsLines := strings.Split(strings.TrimSuffix(string(output.stdout), "\n"), "\n")
-	if len(goLines) != len(jsLines) || len(goLines) != len(inputs)*2 {
-		test.Fatal("original formatter returned a different number of cases")
+	answers, printerLibraryAnswersError := printerLibraryAnswers(string(output.stdout), len(inputs))
+	if printerLibraryAnswersError != nil {
+		test.Fatalf("Prettier npm: %v", printerLibraryAnswersError)
 	}
-	data, readError = os.ReadFile("testdata/printer_library_gaps.json")
+	comparePrinterPrettier(test, inputs, expected, answers, mode, "npm")
+}
+
+// printerLibraryAnswers reads what print_library.mjs printed for count cases, a "case N" line and an answer line for
+// each, as each case's answer line.
+func printerLibraryAnswers(output string, count int) ([]string, error) {
+	lines := strings.Split(strings.TrimSuffix(output, "\n"), "\n")
+	if len(lines) != count*2 {
+		return nil, fmt.Errorf("%d lines for %d cases", len(lines), count)
+	}
+	answers := make([]string, count)
+	for index := range answers {
+		if lines[index*2] != fmt.Sprintf("case %d", index) {
+			return nil, fmt.Errorf("case %d reads %q", index, lines[index*2])
+		}
+		answers[index] = lines[index*2+1]
+	}
+	return answers, nil
+}
+
+// printerLibraryGaps is testdata/printer_library_gaps.json: every case where a Prettier and Go answer differently, by
+// mode and variant, each with both answers and the class of difference GAPS.md explains.
+func printerLibraryGaps(test *testing.T) []printerGap {
+	test.Helper()
+	data, readError := os.ReadFile("testdata/printer_library_gaps.json")
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -138,22 +163,58 @@ func comparePrinterLibrary(test *testing.T, cases, expected, library, mode, vari
 	if decodeError := json.Unmarshal(data, &recorded); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	agrees, refuses, gaps := 0, 0, 0
+	return recorded
+}
+
+// samePrettierAnswer says two answer lines are one answer: two JSON strings of one text, or two identical lines.
+func samePrettierAnswer(left, right string) bool {
+	var leftText string
+	var rightText string
+	if json.Unmarshal([]byte(left), &leftText) == nil && json.Unmarshal([]byte(right), &rightText) == nil {
+		return leftText == rightText
+	}
+	return left == right
+}
+
+// comparePrinterPrettier holds a Prettier's answers to Go's answers, expected, for inputs, the cases as the corpus
+// escapes them. answers[i] is that Prettier's answer to inputs[i] as print_library.mjs prints it, a JSON string of the
+// formatted text or "error " and the refusal, or "" for a case that Prettier's answers leave out. Formatted texts are
+// compared decoded, so JSON's escaping in transport is never a difference, and two refusals agree whatever their
+// messages. Any other difference fails the test unless printer_library_gaps.json records it for the mode and variant,
+// with both answers.
+func comparePrinterPrettier(test *testing.T, inputs []string, expected string, answers []string, mode, variant string) {
+	test.Helper()
+	goLines := strings.Split(strings.TrimSuffix(expected, "\n"), "\n")
+	if len(answers) != len(inputs) || len(goLines) != len(inputs)*2 {
+		test.Fatalf(
+			"Prettier %s: %d answers and %d Go lines for %d cases",
+			variant,
+			len(answers),
+			len(goLines),
+			len(inputs),
+		)
+	}
+	recorded := printerLibraryGaps(test)
+	agrees, refuses, gaps, leftOut := 0, 0, 0, 0
 	classes := map[string]int{}
 	for index, input := range inputs {
-		if goLines[index*2] != jsLines[index*2] {
-			test.Fatal("case markers differ")
+		if goLines[index*2] != fmt.Sprintf("case %d", index) {
+			test.Fatalf("Go's case %d reads %q", index, goLines[index*2])
 		}
-		goAnswer, jsAnswer := goLines[index*2+1], jsLines[index*2+1]
-		if strings.HasPrefix(goAnswer, "error ") && strings.HasPrefix(jsAnswer, "error ") {
+		goAnswer, prettierAnswer := goLines[index*2+1], answers[index]
+		if prettierAnswer == "" {
+			leftOut++
+			continue
+		}
+		if strings.HasPrefix(goAnswer, "error ") && strings.HasPrefix(prettierAnswer, "error ") {
 			refuses++
 			continue
 		}
 		var goText string
-		var jsText string
+		var prettierText string
 		goOk := json.Unmarshal([]byte(goAnswer), &goText) == nil
-		jsOk := json.Unmarshal([]byte(jsAnswer), &jsText) == nil
-		if goOk && jsOk && goText == jsText {
+		prettierOk := json.Unmarshal([]byte(prettierAnswer), &prettierText) == nil
+		if goOk && prettierOk && goText == prettierText {
 			agrees++
 			continue
 		}
@@ -163,7 +224,7 @@ func comparePrinterLibrary(test *testing.T, cases, expected, library, mode, vari
 				gap.Variant == variant &&
 				gap.Input == input &&
 				gap.Go == goAnswer &&
-				gap.Prettier == jsAnswer {
+				samePrettierAnswer(gap.Prettier, prettierAnswer) {
 				found = true
 				classes[gap.Class]++
 				break
@@ -171,24 +232,28 @@ func comparePrinterLibrary(test *testing.T, cases, expected, library, mode, vari
 		}
 		if !found {
 			test.Errorf(
-				"case %d %q: unrecorded Prettier %s difference: %s",
+				"case %d %q: unrecorded Prettier %s difference: %s; Prettier answers %s, and Go %s",
 				index,
 				input,
 				variant,
-				firstDifference(jsAnswer, goAnswer),
+				firstDifference(prettierAnswer, goAnswer),
+				prettierAnswer,
+				goAnswer,
 			)
 		} else {
 			gaps++
 		}
 	}
 	test.Logf(
-		"Prettier %s %s: %d byte-identical formats, %d shared refusals, %d exact recorded discrepancy occurrences: %v",
+		"Prettier %s %s: %d byte-identical formats, %d shared refusals, %d exact recorded discrepancy occurrences: %v; "+
+			"%d cases left out",
 		variant,
 		mode,
 		agrees,
 		refuses,
 		gaps,
 		classes,
+		leftOut,
 	)
 }
 

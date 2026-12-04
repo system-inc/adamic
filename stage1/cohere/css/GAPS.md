@@ -93,8 +93,10 @@ See `NATIVE_REPORT.md` for observed results and native throughput.
 ## Printer boundaries against full Prettier
 
 `TestCssPrinterAgreesWithGo_000` through `TestCssPrinterAgreesWithGo_127`,
-the unmutated printer's shards, hold four full-API boundaries against npm Prettier and the fork, in default
-and narrow option modes. Their `comparePrinterLibrary` helper reads
+the unmutated printer's shards, hold four full-API boundaries against npm Prettier when
+`ADAMIC_CSS_PRINTER_LIBRARY` names a scratch install, and `TestCssPrinterAgreesWithTheFork` holds them against
+cohere's Prettier fork, reading the answers it recorded (`testdata/forkanswers`), in default and narrow option
+modes. Both compare through `comparePrinterPrettier`, which reads
 [`testdata/printer_library_gaps.json`](testdata/printer_library_gaps.json)
 and matches each discrepancy's exact input, option mode, oracle variant and
 both answers; all other format or acceptance differences fail.

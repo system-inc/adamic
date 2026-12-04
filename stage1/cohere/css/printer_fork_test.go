@@ -1,0 +1,305 @@
+package css
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/adamic/stage1/cohere/css/oracles"
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
+)
+
+// cssPrinterForkAnswers holds what cohere's Prettier fork answered for the printer's corpus, a recording for each mode
+// (stage1/cohere/forkanswers). cohere removed the fork (c075b4a19bd), so TestCssPrinterAgreesWithTheFork reads these
+// answers and never runs it. With ADAMIC_RECORD_FORK set to a directory, the test asks the fork's bundles in
+// ADAMIC_FORK_BUNDLES instead, the ones cohere 5360753e held, and records their answers there, a directory for each
+// mode, to be committed here.
+const cssPrinterForkAnswers = "testdata/forkanswers"
+
+// cssPrinterForkCutGroups are the groups whose whole answers pass forkanswers.FileLimit: thousands of short texts the
+// fork refuses, each refusal kept whole. Their recording keeps only the answers the comparison reads past a shared
+// refusal (cssPrinterForkAsked).
+var cssPrinterForkCutGroups = []string{"generated", "truncations"}
+
+// cssPrinterForkGroupName turns a corpus root into a recording's group name, which is lower-case letters, digits and _.
+var cssPrinterForkGroupName = regexp.MustCompile(`[^a-z0-9]+`)
+
+// cssPrinterUnescaper reads a case as the corpus escapes it on one line, as print_library.mjs and the Go oracles do.
+var cssPrinterUnescaper = strings.NewReplacer(`\\`, `\`, `\n`, "\n", `\r`, "\r", `\t`, "\t")
+
+// cssPrinterForkGroup is the group a case's answer is recorded in, by the case's key in the corpus (the overlay's
+// ids.json): the kind of text the overlay took or generated, or the corpus root a repository file lies under. A file
+// from ADAMIC_CSS_FIXTURES is in no group, "": the fork was never asked them, since that checkout is opt-in.
+func cssPrinterForkGroup(test *testing.T, key string) string {
+	test.Helper()
+	switch {
+	case strings.HasPrefix(key, "pinned/"):
+		return "cohere_tests"
+	case strings.HasPrefix(key, "parse_fixtures/"):
+		return "parse_fixtures"
+	case strings.HasPrefix(key, "truncations/"):
+		return "truncations"
+	case strings.HasPrefix(key, "generated/"):
+		return "generated"
+	case strings.HasPrefix(key, "fixtures/"):
+		return ""
+	case strings.HasPrefix(key, "repository/"):
+		for _, root := range oracles.CorpusRoots() {
+			if strings.HasPrefix(key, "repository/"+root+"/") {
+				return cssPrinterForkGroupName.ReplaceAllString(root, "_")
+			}
+		}
+	}
+	test.Fatalf("the corpus's case %s is of no kind the fork's recording knows", key)
+	return ""
+}
+
+// cssPrinterForkQuestion is what the fork is asked for a case, line, as the corpus escapes it: its text, under the
+// options print_library.mjs gives Prettier in mode, with the parser its ">C" or ">S" names.
+func cssPrinterForkQuestion(test *testing.T, mode, line string) forkanswers.Question {
+	test.Helper()
+	if len(line) < 2 || line[0] != '>' || (line[1] != 'C' && line[1] != 'S') {
+		test.Fatalf("the corpus's case %q names no parser", line)
+	}
+	options := struct {
+		Parser        string `json:"parser"`
+		PrintWidth    int    `json:"printWidth"`
+		TabWidth      int    `json:"tabWidth"`
+		UseTabs       bool   `json:"useTabs"`
+		SingleQuote   bool   `json:"singleQuote"`
+		TrailingComma string `json:"trailingComma"`
+	}{Parser: "css", PrintWidth: 80, TabWidth: 2, TrailingComma: "all"}
+	if line[1] == 'S' {
+		options.Parser = "scss"
+	}
+	switch mode {
+	case "default":
+	case "narrow":
+		options.PrintWidth = 24
+		options.TabWidth = 4
+		options.UseTabs = true
+		options.SingleQuote = true
+		options.TrailingComma = "none"
+	default:
+		test.Fatalf("no CSS printer mode %q", mode)
+	}
+	encoded, encodeError := json.Marshal(options)
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
+	return forkanswers.Question{Options: string(encoded), Input: cssPrinterUnescaper.Replace(line[2:])}
+}
+
+// cssPrinterForkAnswer is an answer line print_library.mjs printed for the fork, as the fork's answer: a JSON string is
+// the text it printed, and "error " is followed by its refusal, the error's name, message and location as JSON.
+func cssPrinterForkAnswer(line string) (forkanswers.Answer, error) {
+	if refusal, refused := strings.CutPrefix(line, "error "); refused {
+		return forkanswers.Refusal(refusal), nil
+	}
+	var text string
+	if decodeError := json.Unmarshal([]byte(line), &text); decodeError != nil {
+		return forkanswers.Answer{}, fmt.Errorf("print_library.mjs printed %q, neither a text nor an error", line)
+	}
+	return forkanswers.Printed(text), nil
+}
+
+// cssPrinterForkLine is a recorded answer as print_library.mjs prints it, so the fork's answers are compared with Go's
+// as npm Prettier's are (comparePrinterPrettier).
+func cssPrinterForkLine(answer forkanswers.Answer) (string, error) {
+	if answer.IsRefusal() {
+		return "error " + *answer.Error, nil
+	}
+	if answer.Output == nil {
+		return "", fmt.Errorf("an answer with no text: %s", answer)
+	}
+	var buffer bytes.Buffer
+	encoder := json.NewEncoder(&buffer)
+	encoder.SetEscapeHTML(false)
+	if encodeError := encoder.Encode(*answer.Output); encodeError != nil {
+		return "", encodeError
+	}
+	return strings.TrimSuffix(buffer.String(), "\n"), nil
+}
+
+// cssPrinterForkAsked is the question for every case the fork's recording answers in mode, by the case's key, given
+// Go's answers for the whole corpus, expected. Every group is recorded whole but those in cssPrinterForkCutGroups;
+// there the recording keeps the cases Go formats and the cases printer_library_gaps.json records a fork difference
+// for. What it leaves out are cases Go refuses, and when the fork answered, every one of them was held to the fork
+// (cssPrinterRecordFork) and the fork refused it too, so a shared refusal is all the comparison would read there. A
+// left-out case Go formats later is asked and has no answer, and a kept case Go stops formatting leaves an answer no
+// case asks: the union fails on either.
+func cssPrinterForkAsked(
+	test *testing.T,
+	mode string,
+	corpus oracles.ParserCorpus,
+	expected string,
+) map[string]forkanswers.Question {
+	test.Helper()
+	goLines := strings.Split(strings.TrimSuffix(expected, "\n"), "\n")
+	if len(goLines) != len(corpus.Inputs)*2 || len(corpus.CaseKeys) != len(corpus.Inputs) {
+		test.Fatalf(
+			"%s: %d Go lines and %d keys for %d cases",
+			mode,
+			len(goLines),
+			len(corpus.CaseKeys),
+			len(corpus.Inputs),
+		)
+	}
+	gapInputs := map[string]bool{}
+	for _, gap := range printerLibraryGaps(test) {
+		if gap.Mode == mode && gap.Variant == "fork" {
+			gapInputs[gap.Input] = true
+		}
+	}
+	asked := map[string]forkanswers.Question{}
+	for index, key := range corpus.CaseKeys {
+		group := cssPrinterForkGroup(test, key)
+		if group == "" {
+			continue
+		}
+		input := corpus.Inputs[index]
+		if !slices.Contains(cssPrinterForkCutGroups, group) ||
+			!strings.HasPrefix(goLines[index*2+1], "error ") ||
+			gapInputs[input] {
+			asked[key] = cssPrinterForkQuestion(test, mode, input)
+		}
+	}
+	return asked
+}
+
+// cssPrinterForkRecorded is the fork's recorded answer to each case of the corpus in mode, as print_library.mjs prints
+// it, and "" for a case the recording doesn't answer (cssPrinterForkAsked), given Go's answers, expected. It holds
+// the recording to exactly the cases asked first, so a case without an answer, or an answer no case asks, fails the
+// test by name.
+func cssPrinterForkRecorded(test *testing.T, mode string, corpus oracles.ParserCorpus, expected string) []string {
+	test.Helper()
+	asked := cssPrinterForkAsked(test, mode, corpus, expected)
+	recording := forkanswers.Open(test, filepath.Join(cssPrinterForkAnswers, mode))
+	recording.RequireExactly(asked)
+	answers := make([]string, len(corpus.Inputs))
+	for index, key := range corpus.CaseKeys {
+		question, isAsked := asked[key]
+		if !isAsked {
+			continue
+		}
+		answer, recorded := recording.Answer(key, question)
+		if !recorded {
+			continue
+		}
+		line, cssPrinterForkLineError := cssPrinterForkLine(answer)
+		if cssPrinterForkLineError != nil {
+			test.Fatalf("%s: %v", key, cssPrinterForkLineError)
+		}
+		answers[index] = line
+	}
+	test.Logf("%s: the fork's recording answers exactly the %d of %d cases asked", mode, len(asked), len(answers))
+	return answers
+}
+
+// cssPrinterRecordFork asks the fork's bundles in ADAMIC_FORK_BUNDLES for every case of the corpus in mode, holds each
+// answer to Go's, expected, and records the answers cssPrinterForkAsked keeps into directory, which must be new, a
+// file for each group. Every case is compared before any is left out, so a case the recording keeps no answer for is
+// one Go and the fork both refused.
+func cssPrinterRecordFork(
+	test *testing.T,
+	mode, cases string,
+	corpus oracles.ParserCorpus,
+	expected, directory string,
+) {
+	test.Helper()
+	bundles := os.Getenv("ADAMIC_FORK_BUNDLES")
+	if bundles == "" {
+		test.Fatal("ADAMIC_RECORD_FORK records the fork's answers, and ADAMIC_FORK_BUNDLES names no bundles to ask")
+	}
+	recorder, recorderError := forkanswers.NewRecorder(directory, bundles)
+	if recorderError != nil {
+		test.Fatal(recorderError)
+	}
+	script, absolutePathError := filepath.Abs("testdata/print_library.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	output := execute(test, nil, "node", script, bundles, cases, mode, "fork")
+	if output.exitCode != 0 || len(output.stderr) != 0 {
+		test.Fatalf("the fork, %s: exit %d, %s", mode, output.exitCode, output.stderr)
+	}
+	lines, printerLibraryAnswersError := printerLibraryAnswers(string(output.stdout), len(corpus.Inputs))
+	if printerLibraryAnswersError != nil {
+		test.Fatalf("the fork, %s: %v", mode, printerLibraryAnswersError)
+	}
+	comparePrinterPrettier(test, corpus.Inputs, expected, lines, mode, "fork")
+	asked := cssPrinterForkAsked(test, mode, corpus, expected)
+	for index, key := range corpus.CaseKeys {
+		question, isAsked := asked[key]
+		if !isAsked {
+			continue
+		}
+		answer, cssPrinterForkAnswerError := cssPrinterForkAnswer(lines[index])
+		if cssPrinterForkAnswerError != nil {
+			test.Fatalf("%s: %v", key, cssPrinterForkAnswerError)
+		}
+		if recordError := recorder.Record(cssPrinterForkGroup(test, key), key, question, answer); recordError != nil {
+			test.Fatal(recordError)
+		}
+	}
+	if writeError := recorder.Write(); writeError != nil {
+		test.Fatal(writeError)
+	}
+	test.Logf("%s: recorded the fork's answers to %d of %d cases into %s", mode, len(asked), len(lines), directory)
+}
+
+// cssPrinterForkAnswersAreTheModes holds cssPrinterForkAnswers to a recording for each mode and nothing else, since a
+// recording no mode reads would never be held to its cases.
+func cssPrinterForkAnswersAreTheModes(test *testing.T) {
+	test.Helper()
+	entries, readDirectoryError := os.ReadDir(cssPrinterForkAnswers)
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
+	}
+	var names []string
+	for _, entry := range entries {
+		// A name starting with a dot is the disk's, as macOS's .DS_Store is, and never a recording.
+		if !strings.HasPrefix(entry.Name(), ".") {
+			names = append(names, entry.Name())
+		}
+	}
+	if want := slices.Sorted(slices.Values(cssPrinterModes)); !slices.Equal(names, want) {
+		test.Errorf("%s holds %q, and it holds a recording for each of %q", cssPrinterForkAnswers, names, want)
+	}
+}
+
+// TestCssPrinterAgreesWithTheFork holds Go cohere's printer to cohere's Prettier fork, an oracle independent of both
+// cohere and the port, over the printer's whole corpus in both modes: every case where the two differ is one
+// printer_library_gaps.json records. The port is held to Go's answers by the printer's shards. The fork's answers are
+// read from cssPrinterForkAnswers, and with ADAMIC_RECORD_FORK set they are asked of the fork and recorded.
+func TestCssPrinterAgreesWithTheFork(test *testing.T) {
+	test.Parallel()
+	corpus := oracles.LoadParserCorpus(test)
+	cases, _ := oracles.CachedParserOutputs(test)
+	oracle := oracles.ComparisonOracle(test, true)
+	record := os.Getenv("ADAMIC_RECORD_FORK")
+	if record == "" {
+		cssPrinterForkAnswersAreTheModes(test)
+	}
+	for _, mode := range cssPrinterModes {
+		expected := cssPrinterAnswers(test, oracle, cases, mode)
+		if record != "" {
+			cssPrinterRecordFork(test, mode, cases, corpus, expected, filepath.Join(record, mode))
+			continue
+		}
+		comparePrinterPrettier(
+			test,
+			corpus.Inputs,
+			expected,
+			cssPrinterForkRecorded(test, mode, corpus, expected),
+			mode,
+			"fork",
+		)
+	}
+}
