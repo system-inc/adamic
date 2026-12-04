@@ -128,3 +128,35 @@ refuses malformed input, so fixed-source parity is unavailable even there.
 The continuation therefore does not deliver the requested twenty completely
 verified rules. Nine new rules have full own-fixture coverage, one has the
 valid-source coverage above, and ten selected rules are still unimplemented.
+
+## 6. Rules cohere judges only with a type checker (#45rq89s)
+
+Stage 1's `RuleContext` has no program and no type checker: `hasTypeChecker` is false
+(context.ts). Cohere ffafaaf2 gave two ported rules a checker. #45rq89s gives stage 1
+one, and that removes both gaps below.
+
+**`@typescript-eslint/no-wrapper-object-types`: its checks compare nothing with
+nothing.** Cohere's rule now asks `scope.IsGlobalName`, through the checker, whether
+`Number` or `String` names the global wrapper or a declaration that shadows it
+(#14vdrdn). Without a checker, Go's `Run` returns no listeners, and the Go oracle
+gives rules no checker. The port takes that same branch, so it reports nothing, and
+every agreement this rule is in (owned witnesses, the checker and corpus splits,
+rules agree, its mutant) compares two empty answers. That is a skip in effect.
+`TestNoWrapperObjectTypesWaitsForATypeChecker` holds it in place:
+- it fails if the port reports this rule's finding without a checker;
+- it fails if this entry goes missing while `hasTypeChecker` is false;
+- otherwise it skips, by this entry's name, so the census counts the gap.
+
+The reporting a checker would reach is still in the rule: the six wrappers, the fix
+to the primitive, and no fix in an `implements` clause. `scope.IsGlobalName` is not
+ported, and it has to be before the branch is opened. The owned mutant turns the
+branch around, and the witness then reports two findings that Go's empty answer
+refuses.
+
+**`@typescript-eslint/method-signature-style`: the default-library exemption.**
+Cohere leaves alone a member of an interface that merges with a default-library
+declaration, such as an augmented `Array<T>` (`MergesWithDefaultLibrary`, #9j7kyxe).
+That needs the program and the checker, and without them Go answers false, so
+untyped Go still judges everything else. The rule stays in every agreement set and
+agrees with untyped Go. Typed cohere would exempt such a member, and the port would
+not.

@@ -29,7 +29,7 @@ parser and scanner:
 | `adamic/no-type-predicate`                      | type predicate                                                         | none                                                                        |
 | `no-plusplus`                                   | update operators and optional for-incrementor exemption                | none                                                                        |
 | `@typescript-eslint/method-signature-style`     | type-member signatures, overload groups, module ancestry               | rewrite member, merge overloads, readonly suggestion; valid-source coverage |
-| `@typescript-eslint/no-wrapper-object-types`    | type references with whole-file shadow guard                           | lowercase primitive except implements                                       |
+| `@typescript-eslint/no-wrapper-object-types`    | Go's no-checker branch: reports nothing until #45rq89s (GAPS.md 6)     | lowercase primitive except implements, once a checker reaches it            |
 | `@typescript-eslint/prefer-literal-enum-member` | enum initializer recursion with bitwise option                         | none                                                                        |
 | `nexus/consistency-no-enum`                     | enum declaration name                                                  | none                                                                        |
 | `no-negated-condition`                          | if and ternary conditions, else-if exemption                           | none                                                                        |

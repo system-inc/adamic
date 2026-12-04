@@ -401,7 +401,6 @@ export class RuleSet {
         this.selected78 = context.enabled('vars-on-top');
     }
     prepare(root: number): void {
-    if(this.selected19) { this.rule19.prepare(root); }
 }
     finish(root: number): void {
     if(this.selected27) { this.rule27.finish(root); }
