@@ -14,7 +14,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
 MUTANTS = [
-    ('bypass-qualified-check', 'internal/lower/lowering_expression.go',
+    ('bypass-qualified-check', 'internal/lower/lowering_expression_calls.go',
      'return lowering.censusOverloadResult(call, ir.Call{\n\t\tFunction:  function,\n\t\tArguments: arguments,\n\t\tSpread:    spread,\n\t\tReturns:   lowering.result.Functions[function].Returns,\n\t})',
      'if ast.SkipParentheses(call.Expression).Kind == ast.KindPropertyAccessExpression { return ir.Call{Function: function, Arguments: arguments, Spread: spread, Returns: lowering.result.Functions[function].Returns}, nil }\n\treturn lowering.censusOverloadResult(call, ir.Call{\n\t\tFunction:  function,\n\t\tArguments: arguments,\n\t\tSpread:    spread,\n\t\tReturns:   lowering.result.Functions[function].Returns,\n\t})',
      './internal/oracle', '^TestQualifiedPredicate(NamespaceAssertions|ReexportAssertions|ModuleAssertions)$'),
