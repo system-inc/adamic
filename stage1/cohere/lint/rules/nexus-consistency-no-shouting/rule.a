@@ -4,7 +4,7 @@ import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
 import type { CommentRange } from './comments.a';
 import { fileComments } from './comments.a';
 import { maskCodeAndCommands, accepts } from './masking.a';
-import { digitOrUnderscore, vowel, uppercaseToken, generatedMarker } from './patterns.a';
+import { digitOrUnderscore, vowel, generatedMarker } from './patterns.a';
 import { allowedUppercaseTokens, shoutedTwoLetterWords } from './policy_data.a';
 import { shoutingMessage } from './messages.a';
 import { sourceOffset, byteSlice } from './offsets.a';
@@ -19,6 +19,123 @@ function isShoutedToken(token: string): boolean {
         return false;
     }
     return token.length === 2 ? shoutedTwoLetterWords.includes(token) : accepts(vowel, token);
+}
+
+// A token's or a run's place in a text, from its start to the unit after its end.
+class TextSpan {
+    readonly start: number;
+    readonly end: number;
+    constructor(start: number, end: number) {
+        this.start = start;
+        this.end = end;
+    }
+}
+
+// Reads: shouting.isAsciiWordCharacter, a word character to the `\b` of a Go regular expression. No UTF-16 unit of a
+// non-ASCII character is one, as no byte of one is in Go, so a scan by unit finds the tokens Go's scan by byte finds.
+function isAsciiWordCharacter(code: number): boolean {
+    return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 95;
+}
+
+function isAsciiLowercase(code: number): boolean {
+    return code >= 97 && code <= 122;
+}
+
+// Reads: shouting.nextUppercaseToken, the first match of `\b[A-Z][A-Z0-9_]*\b` at or after from: a whole run of ASCII
+// word characters that opens with a capital and holds no lowercase letter.
+function nextUppercaseToken(text: string, from: number): TextSpan | undefined {
+    let index = from;
+    while(index < text.length) {
+        if(!isAsciiWordCharacter(text.charCodeAt(index))) {
+            index++;
+            continue;
+        }
+        const start = index;
+        let holdsLowercase = false;
+        while(index < text.length && isAsciiWordCharacter(text.charCodeAt(index))) {
+            holdsLowercase = holdsLowercase || isAsciiLowercase(text.charCodeAt(index));
+            index++;
+        }
+        const first = text.charCodeAt(start);
+        if(first >= 65 && first <= 90 && !holdsLowercase) {
+            return new TextSpan(start, index);
+        }
+    }
+    return undefined;
+}
+
+// Reads: shouting.isJoiner, a hyphen or an ampersand.
+function isJoiner(code: number): boolean {
+    return code === 45 || code === 38;
+}
+
+// Reads: shouting.nextUppercaseRun, the first match of nexus's `\b[A-Z][A-Z0-9_]*(?:[-&][A-Z0-9_]+)*\b` at or after
+// from. The run opens on an uppercase token and takes each joiner after it whose following run of ASCII word characters
+// is not empty and holds no lowercase letter. The first joiner that fails ends the run before it.
+function nextUppercaseRun(text: string, from: number): TextSpan | undefined {
+    const token = nextUppercaseToken(text, from);
+    if(token === undefined) {
+        return undefined;
+    }
+    let end = token.end;
+    while(end < text.length && isJoiner(text.charCodeAt(end))) {
+        let partEnd = end + 1;
+        let holdsLowercase = false;
+        while(partEnd < text.length && isAsciiWordCharacter(text.charCodeAt(partEnd))) {
+            holdsLowercase = holdsLowercase || isAsciiLowercase(text.charCodeAt(partEnd));
+            partEnd++;
+        }
+        if(partEnd === end + 1 || holdsLowercase) {
+            break;
+        }
+        end = partEnd;
+    }
+    return new TextSpan(token.start, end);
+}
+
+// Reads: shouting.isJoinedIdentifier. A joined run reads as an identifier when it holds a digit anywhere, or a part one
+// letter long.
+function isJoinedIdentifier(run: string): boolean {
+    if(!run.includes('-') && !run.includes('&')) {
+        return false;
+    }
+    for(const character of run) {
+        if(character >= '0' && character <= '9') {
+            return true;
+        }
+    }
+    // A run's parts are never empty, since each joiner sits between two of them.
+    for(const part of run.split(/[-&]/u)) {
+        if(part.length === 1) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Reads: shouting.uppercaseTokens. A run of capitals joined by a hyphen or an ampersand is read whole before it is read
+// by token, as nexus's findUppercaseTokens reads it. A digit or a one-letter part marks a code or a name, so
+// `F-PROMISE-13`, `AT&T` and `R&D` give up no token. `WILL-NOT` has neither, so each of its tokens is judged as before.
+function uppercaseTokens(text: string): TextSpan[] {
+    const tokens: TextSpan[] = [];
+    let from = 0;
+    for(;;) {
+        const run = nextUppercaseRun(text, from);
+        if(run === undefined) {
+            return tokens;
+        }
+        from = run.end;
+        if(isJoinedIdentifier(text.slice(run.start, run.end))) {
+            continue;
+        }
+        // A run ends on a word boundary, so the tokens of the text cut there, from the run's start, are the run's own.
+        const runText = text.slice(0, run.end);
+        let token = nextUppercaseToken(runText, run.start);
+        while(token !== undefined) {
+            tokens.push(token);
+            token = nextUppercaseToken(runText, token.end);
+        }
+    }
 }
 
 // Reads: shouting.HasAdjacentUppercaseLetters, a superset gate before masking.
@@ -73,17 +190,12 @@ function reportShoutedWords(context: RuleContext, run: readonly CommentRange[]):
     const masked = maskCodeAndCommands(joined);
     for(const span of spans) {
         const body = byteSlice(masked, span.joinedStart, span.joinedEnd);
-        uppercaseToken.lastIndex = 0;
-        for(;;) {
-            const match = uppercaseToken.exec(body);
-            if(match === null) {
-                break;
-            }
-            const token = match[0] ?? '';
+        for(const tokenSpan of uppercaseTokens(body)) {
+            const token = body.slice(tokenSpan.start, tokenSpan.end);
             if(!isShoutedToken(token)) {
                 continue;
             }
-            const byteOffset = utf8Length(body.slice(0, match.index));
+            const byteOffset = utf8Length(body.slice(0, tokenSpan.start));
             const start = span.comment.start + span.bodyStart + sourceOffset(span.body(), byteOffset);
             context.reportRange(
                 start,

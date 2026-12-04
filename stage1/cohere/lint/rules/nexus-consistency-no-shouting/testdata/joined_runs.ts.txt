@@ -1,0 +1,5 @@
+// F-PROMISE-13 is a fact id and GO-2 a code: a digit makes each one a name.
+// AT&T and X-RAY hold a one-letter part, so neither gives up a word.
+// NEVER-13a ends its run before the part with a lowercase letter.
+// WILL-NOT and ROCK&ROLL still shout, and so does AT &T, split by a space.
+export const Value = 1;
