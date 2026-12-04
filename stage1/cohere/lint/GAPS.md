@@ -145,7 +145,12 @@ rules agree, its mutant) compares two empty answers. That is a skip in effect.
 `TestNoWrapperObjectTypesWaitsForATypeChecker` holds it in place:
 - it fails if the port reports this rule's finding without a checker;
 - it fails if this entry goes missing while `hasTypeChecker` is false;
+- it fails if `typedRuleGapWitnesses` names any rule but this one;
 - otherwise it skips, by this entry's name, so the census counts the gap.
+
+TestOwnedWitnesses requires every rule's witness to report. This rule's witness reports
+nothing on either side, so `typedRuleGapWitnesses` (typed_rule_gaps_test.go) excepts it alone,
+and the witness test fails the other way once the witness reports, which is when the gap closes.
 
 The reporting a checker would reach is still in the rule: the six wrappers, the fix
 to the primitive, and no fix in an `implements` clause. `scope.IsGlobalName` is not

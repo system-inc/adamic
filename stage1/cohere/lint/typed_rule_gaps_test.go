@@ -12,6 +12,11 @@ import (
 // typedRuleGapHeading is GAPS.md 6, the rules cohere judges only with a type checker.
 const typedRuleGapHeading = "## 6. Rules cohere judges only with a type checker (#45rq89s)"
 
+// typedRuleGapWitnesses are the rules whose owned witnesses report nothing on either side, by GAPS.md 6: Go judges
+// them only with a type checker, and stage 1 has none. TestOwnedWitnesses accepts a silent witness for these alone,
+// and TestNoWrapperObjectTypesWaitsForATypeChecker holds the list to the gap.
+var typedRuleGapWitnesses = map[string]bool{"@typescript-eslint/no-wrapper-object-types": true}
+
 // noCheckerDeclaration is how context.ts says stage 1 has no type checker. When #45rq89s gives it one, this line
 // changes, and the gap below has to close with it.
 const noCheckerDeclaration = "readonly hasTypeChecker: boolean = false;"
@@ -48,6 +53,14 @@ func TestNoWrapperObjectTypesWaitsForATypeChecker(test *testing.T) {
 		}
 	}
 
+	// The silent-witness exception names this rule and nothing else, so the gap can't widen to another rule quietly.
+	if len(typedRuleGapWitnesses) != 1 || !typedRuleGapWitnesses["@typescript-eslint/no-wrapper-object-types"] {
+		test.Fatalf(
+			"typedRuleGapWitnesses is %v, where GAPS.md 6 names no-wrapper-object-types alone",
+			typedRuleGapWitnesses,
+		)
+	}
+
 	// The rule's witnesses name the wrappers, so a port that reported without a checker would print its finding.
 	binary, _ := ownedWitnessProducts(test, packageDirectory)
 	var rows []string
@@ -75,4 +88,3 @@ func TestNoWrapperObjectTypesWaitsForATypeChecker(test *testing.T) {
 			"#45rq89s, so its agreements compare nothing with nothing",
 	)
 }
-
