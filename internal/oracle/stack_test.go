@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -92,7 +92,7 @@ func stackProbe(test *testing.T, limit int, arguments, environment []string, alo
 		if alone {
 			command.Env = []string{}
 		}
-		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+		stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 		if captureError != nil && command.ProcessState == nil {
 			test.Fatal(captureError)
 		}

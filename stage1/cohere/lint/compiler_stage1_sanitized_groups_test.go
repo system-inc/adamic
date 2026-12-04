@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
 )
 
@@ -562,7 +562,7 @@ func TestCompilerAndStage1AgreeSanitizedPlantedDisagreement(test *testing.T) {
 		"-test.v",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_COMPILER_AGREEMENT_PROBE=1")
-	stdout, stderr, captureError := childguard.Capture(commandContext, command)
+	stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 	output := append(stdout, stderr...)
 	cancel()
 	if captureError == nil ||
@@ -991,7 +991,7 @@ func TestCompilerAndStage1AgreeSubShardPlantedDisagreement(test *testing.T) {
 		"-test.v",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_COMPILER_AGREEMENT_PROBE=1")
-	stdout, stderr, captureError := childguard.Capture(commandContext, command)
+	stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 	output := append(stdout, stderr...)
 	cancel()
 	if captureError == nil || bytes.Count(output, []byte("--- FAIL:")) != len(owners) {

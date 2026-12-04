@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -80,7 +80,7 @@ func profileNative(test *testing.T, options native_runtime.Options) string {
 	flags = append(flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
 	inputs := buildcache.Inputs{
 		Name:      "lint-rule-profile-" + profileRule + "-" + build,
-		Files:     append(compilerinputs.Lowering(), profileSources(test)...),
+		Files:     append(compiler_inputs.Lowering(), profileSources(test)...),
 		Flags:     flags,
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang")},
 	}

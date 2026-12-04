@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
-	"github.com/system-inc/adamic/internal/buildlog"
+	"github.com/system-inc/adamic/internal/build_log"
 	"github.com/system-inc/adamic/internal/flow"
 	"github.com/system-inc/adamic/internal/fresh"
 	"github.com/system-inc/adamic/internal/ir"
@@ -98,7 +98,7 @@ func lowerTarget(
 	}
 
 	// The lower phase's line on $ADAMIC_BUILD_LOG, once a program: a program region's discovery pass is in it.
-	defer buildlog.Phase("lower", time.Now())
+	defer build_log.Phase("lower", time.Now())
 	// Stage 0 checks single-threaded, so one checker answers for every file.
 	typeChecker, release := program.Checker(callerContext, entry)
 	defer release()

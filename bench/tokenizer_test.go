@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/benchmark"
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 )
 
 func tokenizerSource(test *testing.T) string {
@@ -24,7 +24,7 @@ func tokenizerSource(test *testing.T) string {
 
 func runTokenizer(test *testing.T, source string) string {
 	test.Helper()
-	command, cancel := boundedrun.Command(20*time.Second, "node", "--input-type=module-typescript")
+	command, cancel := bounded_run.Command(20*time.Second, "node", "--input-type=module-typescript")
 	defer cancel()
 	command.Env = benchmark.Environment()
 	command.Stdin = strings.NewReader(source)

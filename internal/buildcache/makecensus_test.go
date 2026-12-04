@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leancensus"
+	"github.com/system-inc/adamic/internal/lean_census"
 )
 
 // makeCensus is every use, in a make_*.go file, of something this package defines in a machinery file: each as
@@ -218,11 +218,11 @@ func TestProduct_GoProductCensusExports(test *testing.T) {
 func TestAGoProductsBuildReadsNoStateButItsInitializers(test *testing.T) {
 	test.Parallel()
 	root := repositoryRootForTest(test)
-	exports, tree, _, importsError := leancensus.Imports(goProductCensusExports(test))
+	exports, tree, _, importsError := lean_census.Imports(goProductCensusExports(test))
 	if importsError != nil {
 		test.Fatal(importsError)
 	}
-	census := leancensus.Census{
+	census := lean_census.Census{
 		Root:           root,
 		Directory:      filepath.Join(root, "internal", "buildcache", "goplan"),
 		ImportPath:     buildcachePackage + "/goplan",

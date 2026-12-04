@@ -2,7 +2,7 @@ package oracle
 
 import (
 	"errors"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -144,7 +144,7 @@ func graphOracleWitnessWithLayout(test *testing.T, path string, million bool) {
 			countedResult.stderr,
 		)
 	}
-	if report := leakcheck.Unbalanced(leakRun(countedResult)); report != "" {
+	if report := leak_check.Unbalanced(leakRun(countedResult)); report != "" {
 		test.Fatal(report)
 	}
 	graphOracleCounts(test, path)

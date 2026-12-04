@@ -19,8 +19,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -47,7 +47,7 @@ func oracleCommand(callerContext context.Context, binary string, arguments ...st
 	var out bytes.Buffer
 	var outError bytes.Buffer
 	command.Stdout, command.Stderr = &out, &outError
-	if runError := childguard.Run(command, childguard.Options{Unbounded: true}); runError != nil {
+	if runError := child_guard.Run(command, child_guard.Options{Unbounded: true}); runError != nil {
 		return nil, fmt.Errorf("%s: %w\n%s", binary, runError, outError.Bytes())
 	}
 	if outError.Len() != 0 {
@@ -85,10 +85,10 @@ var lexCorpus = []struct {
 	checkout, pin string
 	roots         []string
 }{
-	{"cohere", corpusfiles.CohereCommit, []string{".github/workflows"}},
+	{"cohere", corpus_files.CohereCommit, []string{".github/workflows"}},
 	{
 		"cohere/libraries/typescript",
-		corpusfiles.TypeScriptGoCommit,
+		corpus_files.TypeScriptGoCommit,
 		[]string{".custom-gcl.yml", ".github", ".golangci.yml", "tools/pipelines"},
 	},
 }
@@ -107,7 +107,7 @@ func LexicalCases(test *testing.T) (string, int, int) {
 	for _, corpus := range lexCorpus {
 		paths = append(
 			paths,
-			corpusfiles.Upstream(test, filepath.Join(root, corpus.checkout), corpus.pin, corpus.roots, patterns)...,
+			corpus_files.Upstream(test, filepath.Join(root, corpus.checkout), corpus.pin, corpus.roots, patterns)...,
 		)
 	}
 	sort.Strings(paths)

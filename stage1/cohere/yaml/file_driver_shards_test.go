@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -273,7 +273,7 @@ func fileDriverRun(test *testing.T, directory string, environment []string, name
 		}
 	}
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
-	output, errors, captureError := childguard.Capture(timeoutContext, command)
+	output, errors, captureError := child_guard.Capture(timeoutContext, command)
 	if captureError != nil {
 		test.Fatalf("%s: %v\n%s", name, captureError, errors)
 	}

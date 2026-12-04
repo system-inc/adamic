@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -195,7 +195,7 @@ func formatfilesExecute(
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	if callerContext.Err() != nil {
 		test.Fatalf("cooked: 90 s shard deadline: %v", callerContext.Err())
 	}
@@ -292,7 +292,7 @@ func formatfilesBuildNative(test *testing.T, source, output string, sanitize boo
 	// Read through childguard.Capture for formatfilesExecute's reason: a WaitDelay could fail a build that had
 	// finished. The test's context has no deadline, so the build stays outside the leaf's; the unit's ceiling bounds
 	// it.
-	stdout, stderr, captureError := childguard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 	if captureError != nil {
 		return fmt.Errorf("native builder: %w\n%s%s", captureError, stdout, stderr)
 	}

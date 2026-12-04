@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -50,7 +50,7 @@ func typeSymbolCommand(directory string, name string, arguments ...string) error
 	// Read through childguard.Capture, to its end with no WaitDelay deciding when: exec's own copying under a
 	// one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the build
 	// exited, so a finished build could fail its product under load (#n3gk22h's shape).
-	stdout, stderr, captureError := childguard.Capture(cancelContext, command)
+	stdout, stderr, captureError := child_guard.Capture(cancelContext, command)
 	if captureError != nil {
 		return fmt.Errorf("%s: %w\n%s%s", command, captureError, stdout, stderr)
 	}
@@ -306,7 +306,7 @@ func typeSymbolTruth(harness *harness, oracle string, paths []string, manifest s
 		command.Dir = repository
 		// Read through childguard.Capture for typeSymbolCommand's reason: a WaitDelay could fail a run that had
 		// finished but was slow to drain.
-		stdout, stderr, captureError := childguard.Capture(cancelContext, command)
+		stdout, stderr, captureError := child_guard.Capture(cancelContext, command)
 		if captureError != nil {
 			return fmt.Errorf("oracle: %w %s", captureError, stderr)
 		}

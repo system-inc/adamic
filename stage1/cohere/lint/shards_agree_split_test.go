@@ -12,7 +12,7 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/test_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/stage1/cohere/executable"
 	"github.com/system-inc/adamic/stage1/cohere/lint/oracles"
@@ -182,7 +182,7 @@ func testShardsAgreeLeafFor(test *testing.T, products testShardsAgreeProducts, r
 		Binary: products.Binary,
 		Rows:   len(rows),
 		Union:  len(products.Rows),
-		Share:  testguard.Share(),
+		Share:  test_guard.Share(),
 	}
 	if len(rows) > 0 {
 		leaf.Manifest = manifest(test, rows)

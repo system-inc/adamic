@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -62,17 +62,17 @@ func TestClosedStrongAstParentGap(test *testing.T) {
 			test.Fatalf("%s: %q, Node %q", side.name, side.output, expected)
 		}
 	}
-	if report := leakcheck.Report(test, code, binary); report != "" {
+	if report := leak_check.Report(test, code, binary); report != "" {
 		test.Fatal(report)
 	}
 	counted := gapNative(test, "gaps/1_strong_ast_parent.ts", "", native_runtime.Options{Count: true})
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, exec.Command(counted))
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, exec.Command(counted))
 	if captureError != nil || !bytes.Equal(stdout, expected) {
 		test.Fatalf("counted native: %v, stdout %q, stderr %q; Node %q", captureError, stdout, stderr, expected)
 	}
-	if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: stdout, Stderr: stderr}); report != "" {
+	if report := leak_check.Unbalanced(leak_check.Run{Stdout: stdout, Stderr: stderr}); report != "" {
 		test.Fatal(report)
 	}
 	test.Logf("Node, JavaScript, and sanitized native agree on %q; leak check clean; %s", expected, stderr)

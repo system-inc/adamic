@@ -13,7 +13,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -58,7 +58,7 @@ func graphAccepted(test *testing.T, source string) *ir.Program {
 			truth.stdout,
 		)
 	}
-	if report := leakcheck.Report(test, code, binary); report != "" {
+	if report := leak_check.Report(test, code, binary); report != "" {
 		test.Fatal(report)
 	}
 	return program

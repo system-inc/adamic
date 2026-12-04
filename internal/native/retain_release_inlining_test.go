@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -64,7 +64,7 @@ void release_probe(void *value) { adamic_release(value); }
 					output,
 				)
 				arguments = append(arguments, extra...)
-				command, release := boundedrun.Command(time.Minute, compiler, arguments...)
+				command, release := bounded_run.Command(time.Minute, compiler, arguments...)
 				defer release()
 				command.Dir = directory
 				if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {

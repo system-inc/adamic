@@ -19,7 +19,7 @@ import (
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 var tscAgreementShared struct {
@@ -402,7 +402,7 @@ func tscAgreementExecute(
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := childguard.Run(command, childguard.Options{})
+	runError := child_guard.Run(command, child_guard.Options{})
 	if callerContext.Err() != nil {
 		test.Fatalf("case deadline: %v", callerContext.Err())
 	}

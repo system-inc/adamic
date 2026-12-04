@@ -21,7 +21,7 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -35,7 +35,7 @@ const compilerFilesAtPin = 77
 
 func pinnedCompilerFiles(test *testing.T, corpus string) []string {
 	test.Helper()
-	paths := corpusfiles.Upstream(test, corpus, compilerCommit, []string{"src/compiler"}, []string{"*.ts"})
+	paths := corpus_files.Upstream(test, corpus, compilerCommit, []string{"src/compiler"}, []string{"*.ts"})
 	if len(paths) != compilerFilesAtPin {
 		test.Fatalf("compiler corpus at %s: %d files, want %d", compilerCommit, len(paths), compilerFilesAtPin)
 	}
@@ -50,7 +50,7 @@ func pinnedFixtureFiles(test *testing.T, repository string, names []string) {
 	for index, name := range names {
 		roots[index] = "internal/typescript_language/rules/typescript/" + name + "_test.go"
 	}
-	corpusfiles.Upstream(test, filepath.Join(repository, "cohere"), corpusfiles.CohereCommit, roots, []string{"*.go"})
+	corpus_files.Upstream(test, filepath.Join(repository, "cohere"), corpus_files.CohereCommit, roots, []string{"*.go"})
 }
 
 type result struct {

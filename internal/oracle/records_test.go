@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -233,7 +233,7 @@ func TestRecordOwnershipMutant(test *testing.T) {
 	if diff := disagreement(onNode(test, path), got); diff != "" {
 		test.Fatalf("mutant should preserve output: %s", diff)
 	}
-	report := leakcheck.Report(test, changed, binary)
+	report := leak_check.Report(test, changed, binary)
 	if !strings.Contains(report, "LeakSanitizer") {
 		test.Fatalf("ownership mutant survived: %s", report)
 	}

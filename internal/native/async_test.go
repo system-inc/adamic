@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -59,8 +59,8 @@ func compilerConcurrencyMatchesNode(test *testing.T, name, source, expected stri
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	run := func(environment []string, name string, arguments ...string) leakcheck.Run {
-		command, release := boundedrun.Command(10*time.Second, name, arguments...)
+	run := func(environment []string, name string, arguments ...string) leak_check.Run {
+		command, release := bounded_run.Command(10*time.Second, name, arguments...)
 		defer release()
 		command.Env = append(os.Environ(), environment...)
 		var stdout bytes.Buffer
@@ -70,7 +70,7 @@ func compilerConcurrencyMatchesNode(test *testing.T, name, source, expected stri
 		if command.ProcessState == nil {
 			test.Fatalf("running %s: %v", name, runError)
 		}
-		return leakcheck.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: command.ProcessState.ExitCode()}
+		return leak_check.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: command.ProcessState.ExitCode()}
 	}
 	witness := run(nil, "node", "--disable-warning=ExperimentalWarning", loader, path)
 	if witness.ExitCode != 0 || string(witness.Stdout) != expected || len(witness.Stderr) != 0 {
@@ -105,8 +105,8 @@ func compilerConcurrencyMatchesNode(test *testing.T, name, source, expected stri
 		!bytes.Equal(got.Stderr, witness.Stderr) {
 		test.Fatalf("ASan/UBSan native %+v differs from Node %+v", got, witness)
 	}
-	report, checkError := leakcheck.Check(
-		leakcheck.Program{C: code, Sanitized: binary, Counted: filepath.Join(directory, "counted"), Execute: run},
+	report, checkError := leak_check.Check(
+		leak_check.Program{C: code, Sanitized: binary, Counted: filepath.Join(directory, "counted"), Execute: run},
 	)
 	if checkError != nil || report != "" {
 		test.Fatalf("leak check: %v %s", checkError, report)

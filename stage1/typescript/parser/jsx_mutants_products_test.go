@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 func jsxMutantsRows(test *testing.T, manifest string, count int) []string {
@@ -224,7 +224,7 @@ func jsxMutantsPlantedProof(test *testing.T, shard int, prepared jsxMutantsPrepa
 		jsxMutantsPreparedEnvironment+"="+descriptor,
 	)
 	// Read through childguard.Capture for jsxMutantsCommand's reason, stdout then stderr.
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	out := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {
 		test.Fatal("planted proof exceeded 60 seconds")

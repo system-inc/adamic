@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
 )
 
@@ -206,7 +206,7 @@ func TestWitnessScriptKindPlantedFailure(test *testing.T) {
 		"-test.v",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_WITNESS_KIND_PLANT="+key)
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {
 		test.Fatalf("P0 cooked planted-failure shard: %v", timeoutContext.Err())
@@ -288,7 +288,7 @@ func TestWitnessScriptKindStandalone(test *testing.T) {
 		"-test.timeout=600s",
 		"-test.v",
 	)
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {
 		test.Fatalf("P0 cooked standalone probe: %v", timeoutContext.Err())

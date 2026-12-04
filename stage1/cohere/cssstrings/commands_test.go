@@ -3,7 +3,7 @@ package cssstrings
 import (
 	"context"
 	"errors"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -68,7 +68,7 @@ func stringsExecute(test *testing.T, environment []string, name string, argument
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(commandContext, command)
+	stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)

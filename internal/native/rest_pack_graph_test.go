@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -248,11 +248,11 @@ func restPackCounts(test *testing.T, source string, withoutPlan bool) (int64, in
 	}
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	_, stderr, captureError := childguard.Capture(timeoutContext, exec.CommandContext(timeoutContext, binary))
+	_, stderr, captureError := child_guard.Capture(timeoutContext, exec.CommandContext(timeoutContext, binary))
 	if captureError != nil {
 		test.Fatalf("counted run: %v\n%s", captureError, stderr)
 	}
-	match := leakcheck.CountsLine.FindSubmatch(stderr)
+	match := leak_check.CountsLine.FindSubmatch(stderr)
 	if match == nil {
 		test.Fatalf("no counts line:\n%s", stderr)
 	}

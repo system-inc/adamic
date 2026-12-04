@@ -19,8 +19,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -320,7 +320,7 @@ func formatterMutantsBuildProduct(test *testing.T, index, level int) (string, st
 	for _, file := range entries {
 		copied = append(copied, "stage1/cohere/yaml/"+file)
 	}
-	files := append(compilerinputs.Lowering(), copied...)
+	files := append(compiler_inputs.Lowering(), copied...)
 	flags := []string{mutant.file, mutant.from, mutant.to, "ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT")}
 	tools := []string{runtime.Version(), runtime.GOOS, runtime.GOARCH}
 	var sources string

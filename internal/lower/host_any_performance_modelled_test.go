@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // This form-scoped row describes the binding's members, not a declaration-wide
@@ -143,7 +143,7 @@ func TestHostAnyPerformanceToJsonMutantIsCaught(test *testing.T) {
 				"-test.count=1",
 				"-test.v",
 			)
-			stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+			stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 			var exited *exec.ExitError
 			if !errors.As(captureError, &exited) ||
 				exited.ExitCode() != 1 ||

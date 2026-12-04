@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -79,7 +79,7 @@ func delimiterExpressionSanitized(test *testing.T) string {
 	inputs := buildcache.Inputs{
 		Name: "markdowninline gap 1_delimiter_expression native sanitized",
 		Files: append(
-			compilerinputs.Lowering(),
+			compiler_inputs.Lowering(),
 			"stage1/cohere/markdowninline/gaps/1_delimiter_expression.ts",
 			"stage1/cohere/markdowninline/gaps_test.go",
 		),

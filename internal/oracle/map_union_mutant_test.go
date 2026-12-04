@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -45,7 +45,7 @@ func checkMapUnionLayout(test *testing.T, name string) {
 	difference := disagreement(want, got)
 	report := ""
 	if got.exitCode == 0 {
-		report = leakcheck.Report(test, mutant, binary)
+		report = leak_check.Report(test, mutant, binary)
 	}
 	if difference == "" && report == "" {
 		// Conservative leak scans may keep the mutant's stale pointers reachable.
@@ -59,7 +59,7 @@ func checkMapUnionLayout(test *testing.T, name string) {
 		if counted.exitCode != 0 {
 			test.Fatalf("counted mutant failed before ownership check: %s", counted.stderr)
 		}
-		report = leakcheck.Unbalanced(leakRun(counted))
+		report = leak_check.Unbalanced(leakRun(counted))
 		if report == "" {
 			test.Fatal("reference-slot mutant survived Node and ownership checks")
 		}

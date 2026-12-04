@@ -14,7 +14,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -250,7 +250,7 @@ func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 }
 
 func combinedOutput(command *exec.Cmd) ([]byte, error) {
-	return childguard.CombinedOutput(command, childguard.Options{})
+	return child_guard.CombinedOutput(command, child_guard.Options{})
 }
 
 func execute(test *testing.T, environment []string, name string, arguments ...string) run {
@@ -272,7 +272,7 @@ func executeResult(test *testing.T, environment []string, name string, arguments
 	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	runError := childguard.Run(command, childguard.Options{})
+	runError := child_guard.Run(command, child_guard.Options{})
 	var exitError *exec.ExitError
 	if runError != nil && !errors.As(runError, &exitError) {
 		return run{}, fmt.Errorf("running %s: %w", name, runError)

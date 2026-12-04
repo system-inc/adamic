@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -71,7 +71,7 @@ func scalarsMatchGoRun(
 		}
 	}
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
-	output, errors, captureError := childguard.Capture(callerContext, command)
+	output, errors, captureError := child_guard.Capture(callerContext, command)
 	if captureError != nil {
 		test.Fatalf("%s: %v\n%s", name, captureError, errors)
 	}

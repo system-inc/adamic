@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -49,7 +49,7 @@ func realpathRun(test *testing.T, cwd, name string, arguments ...string) run {
 	timeoutContext, command := bounded(test, name, arguments...)
 	command.Dir = cwd
 	command.Env = []string{"ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"}
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	var exited *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exited) {
 		test.Fatal(captureError)

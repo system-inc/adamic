@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/stage1/cohere/css/oracles"
@@ -182,9 +182,9 @@ func TestCssProfileArtifacts(test *testing.T) {
 		"./internal/format/css",
 	)
 	command.Dir = filepath.Join(repo, "cohere")
-	if output, combinedOutputError := childguard.CombinedOutput(
+	if output, combinedOutputError := child_guard.CombinedOutput(
 		command,
-		childguard.Options{Stall: oracles.ChildStallLimit},
+		child_guard.Options{Stall: oracles.ChildStallLimit},
 	); combinedOutputError != nil {
 		test.Fatalf("Go benchmark build: %v %s", combinedOutputError, output)
 	}

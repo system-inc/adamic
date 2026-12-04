@@ -9,8 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/test_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/stage1/cohere/executable"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
@@ -148,12 +148,12 @@ func guardedRun(
 	command.Stdout = output
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if prepareError := testguard.PrepareCpu(command, testguard.Budget); prepareError != nil {
+	if prepareError := test_guard.PrepareCpu(command, test_guard.Budget); prepareError != nil {
 		return nil, prepareError
 	}
-	childRunError := childguard.Run(
+	childRunError := child_guard.Run(
 		command,
-		childguard.Options{FirstOutput: testguard.Ceiling, Stall: testguard.Ceiling, Ceiling: testguard.Ceiling},
+		child_guard.Options{FirstOutput: test_guard.Ceiling, Stall: test_guard.Ceiling, Ceiling: test_guard.Ceiling},
 	)
 	if childRunError != nil {
 		return nil, fmt.Errorf("%s %v: %w\n%s", commandName, arguments, childRunError, &stderr)
@@ -213,9 +213,9 @@ func testShardsAgreeRun(
 	command.Stdout = output
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if childRunError := childguard.Run(
+	if childRunError := child_guard.Run(
 		command,
-		childguard.Options{Unbounded: true},
+		child_guard.Options{Unbounded: true},
 	); childRunError != nil {
 		return nil, fmt.Errorf("%s %v: %w\n%s", name, arguments, childRunError, &stderr)
 	}
@@ -499,7 +499,7 @@ func jsxGoOracle(test *testing.T, name, root, side, virtualName string) string {
 		var stdout bytes.Buffer
 		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
-		if runError := childguard.Run(command, childguard.Options{Unbounded: true}); runError != nil {
+		if runError := child_guard.Run(command, child_guard.Options{Unbounded: true}); runError != nil {
 			return fmt.Errorf("build %s: %w\n%s\n%s", name, runError, &stdout, &stderr)
 		}
 		if diagnostics := commandDiagnostics("go", stderr.Bytes()); len(diagnostics) != 0 {
@@ -567,7 +567,7 @@ func completeSuggestionBuildOracle(callerContext context.Context, sourceRoot, di
 	var output bytes.Buffer
 	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &output, &stderr
-	runError := childguard.Run(command, childguard.Options{Unbounded: true})
+	runError := child_guard.Run(command, child_guard.Options{Unbounded: true})
 	if runError != nil {
 		return fmt.Errorf("Go oracle build: %w\n%s\n%s", runError, &output, &stderr)
 	}
@@ -635,9 +635,9 @@ func suggestionAlongsideGoOracle(test *testing.T, sourceRoot, directory string) 
 	command := toolchain.CommandContextIn(cancelContext, root, "go", arguments...)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if runError := childguard.Run(
+	if runError := child_guard.Run(
 		command,
-		childguard.Options{Unbounded: true},
+		child_guard.Options{Unbounded: true},
 	); runError != nil {
 		return "", fmt.Errorf("go build: %w\n%s", runError, &stderr)
 	}

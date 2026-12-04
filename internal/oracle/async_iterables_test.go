@@ -3,7 +3,7 @@ package oracle
 import (
 	"fmt"
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"path/filepath"
@@ -375,7 +375,7 @@ func asyncLiveWrongEntry(test *testing.T, name string) {
 	if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	if report := leakcheck.Report(test, code, binary); report != "" {
+	if report := leak_check.Report(test, code, binary); report != "" {
 		test.Fatal(report)
 	}
 	for backend, result := range map[string]run{
@@ -663,7 +663,7 @@ func asyncLiveReleaseMutant(test *testing.T, name string) {
 	if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	report := leakcheck.Report(test, code, binary)
+	report := leak_check.Report(test, code, binary)
 	if !strings.Contains(report, "detected memory leaks") && !strings.Contains(report, "heap values leaked:") {
 		test.Fatalf("iterator cleanup mutant survived: %s", report)
 	}
@@ -671,7 +671,7 @@ func asyncLiveReleaseMutant(test *testing.T, name string) {
 	if buildError := native.Build(code, counted, native_runtime.Options{Count: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	if report := leakcheck.Unbalanced(
+	if report := leak_check.Unbalanced(
 		leakRun(execute(test, counted)),
 	); !strings.Contains(report, "heap values leaked:") {
 		test.Fatalf("counted cleanup mutant survived: %s", report)

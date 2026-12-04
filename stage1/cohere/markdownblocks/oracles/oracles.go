@@ -22,8 +22,8 @@ import (
 	"unicode/utf16"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 )
@@ -1182,7 +1182,7 @@ func writeOverlay(directory, name string, replace map[string]string) (string, er
 // (30 minutes) could fire, and ctx and the unit's own ceiling end it sooner (Loom kills a test unit at 90 s and a
 // product unit at 600 s).
 func toolchainGo(callerContext context.Context, directory string, arguments ...string) ([]byte, error) {
-	stdout, stderr, captureError := childguard.Capture(
+	stdout, stderr, captureError := child_guard.Capture(
 		callerContext,
 		toolchain.CommandContextIn(callerContext, directory, "go", arguments...),
 	)
@@ -1194,7 +1194,7 @@ func callerGo(callerContext context.Context, directory string, arguments ...stri
 	command := toolchain.CommandContextIn(callerContext, directory, "go", arguments...)
 	// The caller's environment, with PWD set to the directory, as a command with no environment of its own gets.
 	command.Env = nil
-	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	return append(stdout, stderr...), captureError
 }
 
@@ -1212,7 +1212,7 @@ func execute(callerContext context.Context, environment []string, name string, a
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	if callerContext.Err() != nil {
 		return run{}, callerContext.Err()
 	}
@@ -2048,9 +2048,9 @@ func preflightGo(budget *preflightProductBudget, directory string, arguments ...
 	// the budget's hard deadline ends the wait if something did.
 	var processId int
 	defer func() { budget.groups.Delete(processId) }()
-	return childguard.CombinedOutput(
+	return child_guard.CombinedOutput(
 		command,
-		childguard.Options{Unbounded: true, Started: func(pid int) { processId = pid; budget.groups.Store(pid, true) }},
+		child_guard.Options{Unbounded: true, Started: func(pid int) { processId = pid; budget.groups.Store(pid, true) }},
 	)
 }
 
@@ -2110,10 +2110,10 @@ func auditCorpusCensusFiles(test *testing.T, root string, frozen map[string]bool
 	test.Helper()
 	var files []auditCorpusFile
 	patterns := []string{"*.md", "*.markdown", "*.mdown", "*.mkd"}
-	paths := corpusfiles.Repository(test, root, []string{"."}, patterns)
+	paths := corpus_files.Repository(test, root, []string{"."}, patterns)
 	paths = append(
 		paths,
-		corpusfiles.Upstream(test, filepath.Join(root, "cohere"), corpusfiles.CohereCommit, []string{
+		corpus_files.Upstream(test, filepath.Join(root, "cohere"), corpus_files.CohereCommit, []string{
 			"CHANGELOG.md",
 			"CONTRIBUTING.md",
 			"README.md",
@@ -2125,10 +2125,10 @@ func auditCorpusCensusFiles(test *testing.T, root string, frozen map[string]bool
 			"documentation",
 		}, patterns)...,
 	)
-	paths = append(paths, corpusfiles.Upstream(
+	paths = append(paths, corpus_files.Upstream(
 		test,
 		filepath.Join(root, "cohere/libraries/typescript"),
-		corpusfiles.TypeScriptGoCommit,
+		corpus_files.TypeScriptGoCommit,
 		[]string{
 			".github",
 			"CODE_OF_CONDUCT.md",

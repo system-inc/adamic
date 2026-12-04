@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // Optional entry point: every selected shard prepares the same plan itself.
@@ -62,7 +62,7 @@ func TestTypeAwareUnitDeadline(test *testing.T) {
 			)
 			// Read through childguard.Capture, to its end with no WaitDelay deciding when. Its group kill can't reach
 			// the marker child, which typeAwareRunCommand starts in a group of its own, so only cooked's kill stops it.
-			stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+			stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 			output := append(stdout, stderr...)
 			if mode == "quick" {
 				if captureError != nil || !bytes.Contains(output, []byte("cooked=false")) {

@@ -14,7 +14,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -140,7 +140,7 @@ func programCompilerWitness(test *testing.T, source string, mutant func(string) 
 	got, diagnostic, runError = run([]string{"ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"}, binary)
 	if mutant != nil {
 		if runError == nil && bytes.Equal(got, truth) {
-			if report := leakcheck.Report(test, code, binary); report == "" {
+			if report := leak_check.Report(test, code, binary); report == "" {
 				test.Fatal("Program ownership mutant survived")
 			}
 		} else if runError != nil &&
@@ -156,7 +156,7 @@ func programCompilerWitness(test *testing.T, source string, mutant func(string) 
 	if runError != nil || !bytes.Equal(got, truth) {
 		test.Fatalf("native: %v\n%s\n%s, Node %s", runError, diagnostic, got, truth)
 	}
-	if report := leakcheck.Report(test, code, binary); report != "" {
+	if report := leak_check.Report(test, code, binary); report != "" {
 		test.Fatal(report)
 	}
 	if buildError := native.Build(
@@ -170,17 +170,17 @@ func programCompilerWitness(test *testing.T, source string, mutant func(string) 
 	if runError != nil || !bytes.Equal(got, truth) {
 		test.Fatalf("counted: %v\n%s\n%s", runError, got, diagnostic)
 	}
-	if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: got, Stderr: diagnostic}); report != "" {
+	if report := leak_check.Unbalanced(leak_check.Run{Stdout: got, Stderr: diagnostic}); report != "" {
 		test.Fatal(report)
 	}
 	if source == programOwnershipSource {
-		fields := leakcheck.CountsLine.FindStringSubmatch(string(diagnostic))
+		fields := leak_check.CountsLine.FindStringSubmatch(string(diagnostic))
 		if len(fields) != 7 || fields[6] != "2" {
 			test.Fatalf("membership regions: %s, want 2", diagnostic)
 		}
 	}
 	if source == programContainerSource {
-		fields := leakcheck.CountsLine.FindStringSubmatch(string(diagnostic))
+		fields := leak_check.CountsLine.FindStringSubmatch(string(diagnostic))
 		if len(fields) != 7 || fields[6] != "6" {
 			test.Fatalf("container membership regions: %s, want 6", diagnostic)
 		}

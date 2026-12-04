@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -320,7 +320,7 @@ func TestSuggestionAlongsideAutomaticFixPlantedFailure(test *testing.T) {
 	command.Env = append(os.Environ(), "ADAMIC_SUGGESTION_ALONGSIDE_PLANT=native")
 	// Read through childguard.Capture for lintBuildPhaseChild's reason, stdout then stderr; the 600 s deadline ends a
 	// hung child.
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	if captureError == nil ||
 		bytes.Count(output, []byte("--- FAIL: TestSuggestionAlongsideAutomaticFix_")) != 1 ||
@@ -343,7 +343,7 @@ func TestSuggestionAlongsideAutomaticFixSetupIsRequired(test *testing.T) {
 		"-test.v",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_SUGGESTION_ALONGSIDE_PLANT=")
-	stdout, stderr, captureError := childguard.Capture(childContext, command)
+	stdout, stderr, captureError := child_guard.Capture(childContext, command)
 	output := append(stdout, stderr...)
 	if captureError != nil ||
 		!bytes.Contains(output, []byte("--- PASS: TestSuggestionAlongsideAutomaticFix_002")) ||

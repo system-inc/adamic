@@ -17,7 +17,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // The two Python suites phase:stage3 ran beside the upstream suite are Go tests of their own, so Planner places each
@@ -678,7 +678,7 @@ func runPythonCommand(test testing.TB, directory string, environment []string, a
 
 // Capture the streams within the same deadline as the command and its descendants.
 func capturePythonCommand(callerContext context.Context, command *exec.Cmd) ([]byte, error) {
-	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	return append(stdout, stderr...), captureError
 }
 

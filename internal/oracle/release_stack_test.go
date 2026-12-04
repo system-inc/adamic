@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -83,7 +83,7 @@ int main(void) {
 			binary,
 		)
 		command.Env = toolchain.Environment()
-		if stdout, stderr, captureError := childguard.Capture(boundedContext, command); captureError != nil {
+		if stdout, stderr, captureError := child_guard.Capture(boundedContext, command); captureError != nil {
 			test.Fatalf("compile mutant=%v: %v\n%s%s", mutant, captureError, stdout, stderr)
 		}
 		got := execute(test, binary)

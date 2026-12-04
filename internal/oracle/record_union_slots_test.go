@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -31,7 +31,7 @@ func init() {
 // Runtime archives retain their existing oracle owners in product-order.json.
 func recordUnionSlotsProduct(test *testing.T) string {
 	test.Helper()
-	inputs := buildcache.Inputs{Name: "record-union-slots", Files: compilerinputs.Lowering()}
+	inputs := buildcache.Inputs{Name: "record-union-slots", Files: compiler_inputs.Lowering()}
 	variants := []struct {
 		name    string
 		options native_runtime.Options
@@ -123,7 +123,7 @@ func checkRecordUnionSlots(test *testing.T, name, expected string) {
 			filepath.Join(directory, binary),
 		)
 		if variant == "counted" {
-			if report := leakcheck.Unbalanced(leakRun(got)); report != "" {
+			if report := leak_check.Unbalanced(leakRun(got)); report != "" {
 				test.Fatal(report)
 			}
 			got.stderr = nil // Counts are checked independently of program output.

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/wasitest"
 )
@@ -68,7 +68,7 @@ func TestRegExpRunnerConstructorLegacy(test *testing.T) {
 // archive up and fails "not built ahead".
 func regExpRunnerWasiShard(test *testing.T, name string) {
 	test.Helper()
-	wasitest.Require(test, runtimeproducts.OracleWasi)
+	wasitest.Require(test, runtime_products.OracleWasi)
 	engine := regExpCompilerEngine(test, "testdata/regexp")
 	one := regExpFixture(test, engine.test262, name)
 	if writeError := os.WriteFile(

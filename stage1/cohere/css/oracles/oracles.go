@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -104,7 +104,7 @@ func CompositionOracle(test *testing.T, name, sidePath, overlayTarget, packagePa
 		// CombinedOutput's copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't
 		// reached EOF a second after go exited, so a product whose build had finished could fail under load (#n3gk22h's
 		// shape).
-		stdout, stderr, captureError := childguard.Capture(test.Context(), command)
+		stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60), so a
 		// product it could not be removed from fails.
 		removeError := os.Remove(overlayPath)
@@ -408,7 +408,7 @@ func cssParserOracle(test *testing.T) string {
 		// Read through childguard.Capture for CompositionOracle's reason. It drops childguard.Run's stall guard and
 		// loses nothing by it: a go build writes nothing until it fails, so only the guard's 30-minute first-output
 		// window could fire, and the unit's own ceiling (600 s for a product unit) ends a hung build sooner.
-		stdout, stderr, captureError := childguard.Capture(test.Context(), command)
+		stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60), so a
 		// product it could not be removed from fails.
 		removeError := os.Remove(path)
@@ -553,7 +553,7 @@ func CachedParserOutputs(test *testing.T) (string, string) {
 		// Read through childguard.Capture for CompositionOracle's reason. The oracle writes no progress, only its
 		// test's start and end, so childguard.Run's four-minute silence window was a ceiling for it, and the unit's
 		// own ceiling bounds it instead.
-		stdout, stderr, captureError := childguard.Capture(test.Context(), command)
+		stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 		if captureError != nil {
 			return fmt.Errorf("Go oracle: %w\n%s%s", captureError, stdout, stderr)
 		}
@@ -606,7 +606,7 @@ func CachedPostCssAnswers(test *testing.T, script, library, path, identity strin
 		defer cancel()
 		command := toolchain.CommandContextIn(timeoutContext, "", "node", script, library, input)
 		command.Env = os.Environ()
-		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+		stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 		if captureError != nil {
 			return fmt.Errorf("PostCSS oracle: %w; %s", captureError, stderr)
 		}
@@ -726,7 +726,7 @@ func ComparisonOracle(test *testing.T, printer bool) string {
 			)...)
 			// This printer build historically inherited the caller environment.
 			command.Env = nil
-			output, combinedOutputError := childguard.CombinedOutput(command, childguard.Options{Unbounded: true})
+			output, combinedOutputError := child_guard.CombinedOutput(command, child_guard.Options{Unbounded: true})
 			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60), so a
 			// product it could not be removed from fails.
 			removeError := os.Remove(overlayPath)

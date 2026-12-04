@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -170,8 +170,8 @@ int main(void) {
 					test.Fatal(leaksError)
 				}
 				result := executeIsolated(directory, nativeEnvironment(threads), 20*time.Second, counted)
-				countedReport := leakcheck.Unbalanced(
-					leakcheck.Run{Stdout: result.Stdout, Stderr: result.Stderr, ExitCode: result.ExitCode},
+				countedReport := leak_check.Unbalanced(
+					leak_check.Run{Stdout: result.Stdout, Stderr: result.Stderr, ExitCode: result.ExitCode},
 				)
 				if mutant {
 					if !strings.Contains(report, "LeakSanitizer: detected memory leaks") &&

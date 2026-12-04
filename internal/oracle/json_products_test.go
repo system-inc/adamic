@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -52,7 +52,7 @@ func TestProduct_JsonOracleRuntimes(test *testing.T) {
 			if key != "" && variant.name == "counted" {
 				continue
 			}
-			runtimeproducts.Archive(
+			runtime_products.Archive(
 				test,
 				variant.name,
 				features,

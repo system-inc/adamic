@@ -9,7 +9,7 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/oracle/countproducts"
+	"github.com/system-inc/adamic/internal/oracle/count_products"
 )
 
 func processEnvironmentFixtureEnvironment(name string) []string {
@@ -57,10 +57,10 @@ func init() {
 				// Environment bytes are inputs to the measurement, never inherited state.
 				runs := countPortable(test, source, path) + "\nenvironment " + strings.Join(environment, "\n")
 				// It runs with exactly these variables, as processEnvironmentRun runs it, and must finish.
-				row := countproducts.Row{
+				row := count_products.Row{
 					Key:       key,
 					C:         source,
-					Run:       countproducts.Environment,
+					Run:       count_products.Environment,
 					Variables: environment,
 					Checked:   true,
 				}

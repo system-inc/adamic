@@ -8,8 +8,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"os"
 	"path/filepath"
@@ -97,7 +97,7 @@ func Cases(test *testing.T) (string, string) {
 	}
 	// The root also contains the Go test constants the generator extracts.
 	// Validate it before running that generator, even without the npm oracle.
-	files := corpusfiles.Upstream(test, root, corpusfiles.CohereCommit,
+	files := corpus_files.Upstream(test, root, corpus_files.CohereCommit,
 		[]string{"internal/format/css", "internal/typescript_language/rules/tailwind"}, []string{"*.css"})
 	directory := selectorAnswers(test, seed, generated, root, files, os.Getenv("ADAMIC_SELECTOR_LIBRARY"))
 	casesPath := filepath.Join(directory, "cases.txt")
@@ -202,7 +202,7 @@ func selectorAnswers(test *testing.T, seed int64, generated int, root string, fi
 			var stderr bytes.Buffer
 			command.Stdout = &stdout
 			command.Stderr = &stderr
-			if runError := childguard.Run(command, childguard.Options{}); runError != nil {
+			if runError := child_guard.Run(command, child_guard.Options{}); runError != nil {
 				return fmt.Errorf("corpus: %w: %s", runError, stderr.Bytes())
 			}
 			test.Logf("%s", stdout.Bytes())
@@ -265,7 +265,7 @@ func cohereSide(test *testing.T, request cohereSideRequest) {
 	command := toolchain.CommandIn("", binary, "-test.timeout=0", "-test.v", "-test.run=^TestAdamicPortCases$")
 	command.Dir = packageDirectory
 	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
-	output, combinedOutputError := childguard.CombinedOutput(command, childguard.Options{})
+	output, combinedOutputError := child_guard.CombinedOutput(command, child_guard.Options{})
 	if combinedOutputError != nil {
 		test.Fatalf("cohere's side: %v\n%s", combinedOutputError, output)
 	}

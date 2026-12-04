@@ -21,11 +21,11 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/test_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -266,7 +266,7 @@ func printerAsGoRun(callerContext context.Context, job printerAsGoJob) printerAs
 	}
 	// Its own group, its output read to the end once the group is gone: no delay decides when the reads are done, so a
 	// slow finish under load is never red (#n3gk22h, a leak pass's "WaitDelay expired before I/O complete" on Home).
-	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	var exitError *exec.ExitError
 	if errors.As(captureError, &exitError) {
 		captureError = nil
@@ -452,7 +452,7 @@ func printerAsGoUnit(test *testing.T, unit int) {
 			// All four processes read the same immutable corpus and products. At most the test's share of the unit's
 			// CPUs run at once (testguard.Share), so the unit's other tests keep theirs; every backend and the leak
 			// check still run.
-			slots := make(chan struct{}, testguard.Share())
+			slots := make(chan struct{}, test_guard.Share())
 			results := make(chan printerAsGoResult, len(jobs))
 			for _, job := range jobs {
 				go func(job printerAsGoJob) {
@@ -461,7 +461,7 @@ func printerAsGoUnit(test *testing.T, unit int) {
 					results <- printerAsGoRun(timeoutContext, job)
 				}(job)
 			}
-			test.Logf("%d processes, at most %d at once", len(jobs), testguard.Share())
+			test.Logf("%d processes, at most %d at once", len(jobs), test_guard.Share())
 			for range jobs {
 				result := <-results
 				test.Logf("%s wall %.3fs", result.job.name, result.wall.Seconds())

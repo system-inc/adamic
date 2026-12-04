@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 )
@@ -135,7 +135,7 @@ func TestPrinterLoweredKeysOnlyTheCompilerAndThePort(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	want := map[string]bool{}
-	for _, input := range compilerinputs.Lowering() {
+	for _, input := range compiler_inputs.Lowering() {
 		want[input] = true
 	}
 	for _, file := range printerPortFiles {
@@ -251,7 +251,7 @@ func printerLoweredInputs(test *testing.T, path string) printerBuildInputs {
 	}
 	root := filepath.Dir(filepath.Dir(filepath.Dir(path)))
 	var files []string
-	for _, input := range compilerinputs.Lowering() {
+	for _, input := range compiler_inputs.Lowering() {
 		files = append(files, filepath.Join(tree, filepath.FromSlash(input)))
 	}
 	for _, file := range printerPortFiles {

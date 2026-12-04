@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/cmd/adamic/treewalk"
+	"github.com/system-inc/adamic/cmd/adamic/tree_walk"
 )
 
 // docs/cli.md is the command's inventory, so its usage block is the usage the binary prints, and every word the
@@ -147,7 +147,7 @@ func TestDocumentedCitationsResolve(test *testing.T) {
 		test.Fatal(readError)
 	}
 	lineCitations := 0
-	for _, match := range treewalk.Citation.FindAllStringSubmatch(string(page), -1) {
+	for _, match := range tree_walk.Citation.FindAllStringSubmatch(string(page), -1) {
 		path, anchor := match[1], match[2]
 		if strings.HasSuffix(path, ".go") {
 			continue

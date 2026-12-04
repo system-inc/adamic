@@ -14,7 +14,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -102,14 +102,14 @@ func graphCompilerModulesWitness(
 	got, diagnostic, runError = run([]string{"ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"}, binary)
 	if mutant != nil {
 		if runError == nil && bytes.Equal(got, truth) {
-			if report := leakcheck.Report(test, code, binary); report == "" {
+			if report := leak_check.Report(test, code, binary); report == "" {
 				// A sanitizer may report leaks with exit status zero, or have leak
 				// detection disabled. Check ownership counts independently.
 				if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
 					test.Fatal(buildError)
 				}
 				got, diagnostic, runError = run(nil, binary)
-				counts := leakcheck.CountsLine.FindSubmatch(diagnostic)
+				counts := leak_check.CountsLine.FindSubmatch(diagnostic)
 				if runError != nil || !bytes.Equal(got, truth) || counts == nil {
 					test.Fatalf("counted mutant: %v\n%s\n%s, Node %s", runError, diagnostic, got, truth)
 				}
@@ -135,7 +135,7 @@ func graphCompilerModulesWitness(
 	if runError != nil || !bytes.Equal(got, truth) {
 		test.Fatalf("native: %v\n%s\n%s, Node %s", runError, diagnostic, got, truth)
 	}
-	if report := leakcheck.Report(test, code, binary); report != "" {
+	if report := leak_check.Report(test, code, binary); report != "" {
 		test.Fatal(report)
 	}
 	if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
@@ -145,7 +145,7 @@ func graphCompilerModulesWitness(
 	if runError != nil || !bytes.Equal(got, truth) {
 		test.Fatalf("counted: %v\n%s\n%s", runError, got, diagnostic)
 	}
-	if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: got, Stderr: diagnostic}); report != "" {
+	if report := leak_check.Unbalanced(leak_check.Run{Stdout: got, Stderr: diagnostic}); report != "" {
 		test.Fatal(report)
 	}
 	test.Logf("%s", diagnostic)
@@ -252,7 +252,7 @@ func TestGraphCompilerLinkCountsDecrease(test *testing.T) {
 		if combinedOutputError != nil {
 			test.Fatalf("counted: %v\n%s", combinedOutputError, output)
 		}
-		match := leakcheck.CountsLine.FindStringSubmatch(string(output))
+		match := leak_check.CountsLine.FindStringSubmatch(string(output))
 		if match == nil {
 			test.Fatalf("missing counts: %s", output)
 		}

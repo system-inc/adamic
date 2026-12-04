@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/stage1/cohere/cssstrings/oracles"
 	"os"
 	"os/exec"
@@ -54,7 +54,7 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	runError := childguard.Run(command, childguard.Options{})
+	runError := child_guard.Run(command, child_guard.Options{})
 	var exitError *exec.ExitError
 	if runError != nil && !errors.As(runError, &exitError) {
 		test.Fatalf("running %s: %v", name, runError)

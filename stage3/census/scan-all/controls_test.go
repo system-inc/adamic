@@ -5,13 +5,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 )
 
 func scanAllControl(test *testing.T, name string) {
 	test.Helper()
 	binary, production := scanAllProduct(test, true), scanAllProduct(test, false)
-	command, release := boundedrun.Command(55*time.Second, "python3", "controls.py", name)
+	command, release := bounded_run.Command(55*time.Second, "python3", "controls.py", name)
 	defer release()
 	command.Env = append(os.Environ(), "SCAN_ALL_BINARY="+binary, "SCAN_ALL_PRODUCTION="+production)
 	output, combinedOutputError := command.CombinedOutput()

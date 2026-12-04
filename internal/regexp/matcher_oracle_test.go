@@ -15,7 +15,7 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 type executionCase struct {
@@ -78,7 +78,7 @@ const results=cases.map((c,index)=>{
 	var output bytes.Buffer
 	var progress bytes.Buffer
 	command.Stdout, command.Stderr = &output, &progress
-	if runError := childguard.Run(command, childguard.Options{}); runError != nil {
+	if runError := child_guard.Run(command, child_guard.Options{}); runError != nil {
 		test.Fatalf("Node execution oracle: %v\n%s\n%s", runError, progress.Bytes(), output.Bytes())
 	}
 	var results []executionResult

@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -215,17 +215,17 @@ func TestProduct_FixtureOracleHook(test *testing.T) {
 // there. Mutant: no test here, and every fixture's hook reads its archive as not built.
 func TestProduct_FixtureRuntimesSanitized0(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Find(test, "sanitized", 0, "internal/oracle TestProduct_NativeRuntimesSanitized_*")
+	runtime_products.Find(test, "sanitized", 0, "internal/oracle TestProduct_NativeRuntimesSanitized_*")
 }
 
 func TestProduct_FixtureRuntimesSanitized1(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Find(test, "sanitized", 1, "internal/oracle TestProduct_NativeRuntimesSanitized_*")
+	runtime_products.Find(test, "sanitized", 1, "internal/oracle TestProduct_NativeRuntimesSanitized_*")
 }
 
 func TestProduct_FixtureRuntimesSanitized2(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Find(test, "sanitized", 2, "internal/oracle TestProduct_NativeRuntimesSanitized_*")
+	runtime_products.Find(test, "sanitized", 2, "internal/oracle TestProduct_NativeRuntimesSanitized_*")
 }
 
 func TestFixtureOracleProductTracksInputs(test *testing.T) {

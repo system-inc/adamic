@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 )
 
@@ -41,7 +41,7 @@ func TestAsyncCompilerChecksCatchMutants(test *testing.T) {
 		if disagreement(oracle, result) != "stdout differs" || result.exitCode != 0 || len(result.stderr) != 0 {
 			test.Fatalf("only the Node stdout check must catch the mutant: %+v", result)
 		}
-		if report := leakcheck.Report(test, code, binary); report != "" {
+		if report := leak_check.Report(test, code, binary); report != "" {
 			test.Fatal(report)
 		}
 		test.Log("wrong resumed value caught only by Node stdout comparison")
@@ -111,13 +111,13 @@ func TestAsyncThrowReleasesFrame(test *testing.T) {
 			if buildError := native.Build(source, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 				test.Fatal(buildError)
 			}
-			report := leakcheck.Report(test, source, binary)
+			report := leak_check.Report(test, source, binary)
 			// Exercise Darwin's counted rule on Linux too, using this actual frame mutant.
 			counted := filepath.Join(test.TempDir(), "counted-proof")
 			if buildError := native.Build(source, counted, native_runtime.Options{Count: true}); buildError != nil {
 				test.Fatal(buildError)
 			}
-			countedReport := leakcheck.Unbalanced(leakRun(execute(test, counted)))
+			countedReport := leak_check.Unbalanced(leakRun(execute(test, counted)))
 			if mutant {
 				if !strings.Contains(report, "LeakSanitizer: detected memory leaks") &&
 					!strings.Contains(report, "heap values leaked:") {
@@ -209,7 +209,7 @@ func TestAsyncTypeOfWrongKindMutant(test *testing.T) {
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	if report := leakcheck.Report(test, native.C(program), binary); report != "" {
+	if report := leak_check.Report(test, native.C(program), binary); report != "" {
 		test.Fatal(report)
 	}
 	for name, result := range map[string]run{
@@ -284,10 +284,10 @@ func asyncLoopWitness(test *testing.T, name, want string) {
 		test.Fatal(buildError)
 	}
 	got = execute(test, binary)
-	if report := leakcheck.Unbalanced(leakRun(got)); report != "" {
+	if report := leak_check.Unbalanced(leakRun(got)); report != "" {
 		test.Fatal(report)
 	}
-	got.stderr = leakcheck.CountsLine.ReplaceAll(got.stderr, nil)
+	got.stderr = leak_check.CountsLine.ReplaceAll(got.stderr, nil)
 	if diff := disagreement(truth, got); diff != "" {
 		test.Fatalf("split counted: %s: %+v", diff, got)
 	}

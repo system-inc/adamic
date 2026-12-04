@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 )
 
 // Each package declares the same input-keyed tool product; no TestMain build.

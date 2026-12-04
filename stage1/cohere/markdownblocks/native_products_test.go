@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -184,7 +184,7 @@ func loweredNativeInputs(name string, options native_runtime.Options, sources ..
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
-	files := append(compilerinputs.Lowering(), sources...)
+	files := append(compiler_inputs.Lowering(), sources...)
 	return buildcache.Inputs{
 		Name:      name,
 		Files:     append(files, "stage1/cohere/markdownblocks/native_products_test.go"),
@@ -196,7 +196,7 @@ func loweredNativeInputs(name string, options native_runtime.Options, sources ..
 // loweredEmittedInputs keys a lowering emitted as JavaScript in this process: as loweredNativeInputs, without the
 // native build's options, the environment clang reads, or clang.
 func loweredEmittedInputs(name string, sources ...string) buildcache.Inputs {
-	files := append(compilerinputs.Lowering(), sources...)
+	files := append(compiler_inputs.Lowering(), sources...)
 	return buildcache.Inputs{
 		Name:      name,
 		Files:     append(files, "stage1/cohere/markdownblocks/native_products_test.go"),

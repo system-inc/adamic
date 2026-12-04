@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -738,7 +738,7 @@ func TestNodeProcessRawWriteFileModeMutant(test *testing.T) {
 		timeoutContext, command := bounded(test, "/bin/sh", append(redirect, arguments...)...)
 		var stderr bytes.Buffer
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-		if captureToError := childguard.CaptureTo(timeoutContext, command, file, &stderr); captureToError != nil {
+		if captureToError := child_guard.CaptureTo(timeoutContext, command, file, &stderr); captureToError != nil {
 			test.Fatalf("file observation must finish cleanly: %v\n%s", captureToError, stderr.Bytes())
 		}
 		if stderr.Len() != 0 {

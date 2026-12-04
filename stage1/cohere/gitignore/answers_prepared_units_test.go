@@ -20,9 +20,9 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -207,7 +207,7 @@ func portBuildProduct(test *testing.T, applied *mutant) string {
 		flags = []string{applied.file, applied.from, applied.to}
 	}
 	flags = append(flags, "sanitize=true", "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-	files := compilerinputs.Lowering()
+	files := compiler_inputs.Lowering()
 	for _, portFile := range portFiles {
 		files = append(files, "stage1/cohere/gitignore/"+portFile)
 	}
@@ -984,7 +984,7 @@ func portExecute(test *testing.T, environment []string, name string, arguments .
 		// On top of the environment the command already runs with: a tool's is toolchain's, not this process's.
 		command.Env = append(command.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)
@@ -1046,7 +1046,7 @@ func portGitCheckIgnore(test *testing.T, tree tree) []string {
 	command.Env = append(command.Env, environment...)
 	command.Stdin = &input
 	// Read through childguard.Capture for portExecute's reason: a WaitDelay could cut git's answers short under load.
-	output, standardError, captureError := childguard.Capture(test.Context(), command)
+	output, standardError, captureError := child_guard.Capture(test.Context(), command)
 	// check-ignore exits 1 when nothing is ignored, which is an answer, not a failure.
 	var exitError *exec.ExitError
 	if captureError != nil && !(errors.As(captureError, &exitError) && exitError.ExitCode() == 1) {

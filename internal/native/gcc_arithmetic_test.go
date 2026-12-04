@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -71,7 +71,7 @@ func gccArithmeticProduct(test *testing.T) string {
 				"-o",
 				variant,
 			)
-			command, release := boundedrun.Command(30*time.Second, compiler, arguments...)
+			command, release := bounded_run.Command(30*time.Second, compiler, arguments...)
 			command.Dir = directory
 			output, combinedOutputError := command.CombinedOutput()
 			release()

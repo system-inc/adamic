@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache/location"
-	"github.com/system-inc/adamic/internal/ccjobserver"
+	"github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -138,7 +138,7 @@ func jobserverRun(test *testing.T, clang string, tokens int) (report, commands s
 	command.Env = append(
 		os.Environ(),
 		"ADAMIC_ORACLE_JOBSERVER_CHILD="+out,
-		ccjobserver.Variable+"="+fifo,
+		compiler_job_server.Variable+"="+fifo,
 		"ADAMIC_TOOLS="+tools,
 		"ADAMIC_BUILD_CACHE_DIR="+cache,
 		"ADAMIC_BUILD_STORE=off",

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -43,7 +43,7 @@ func TestTimerWarningNamesItsOwnProcess(test *testing.T) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	command := programCommand(timeoutContext, directory, binary)
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	if captureError != nil {
 		test.Fatalf("%v\n%s", captureError, stderr)
 	}

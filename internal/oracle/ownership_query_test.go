@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/fresh"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -80,7 +80,7 @@ func ownershipProduct(test *testing.T, tsan bool) string {
 	options := native_runtime.Options{Sanitize: !tsan, ThreadSanitize: tsan}
 	inputs := buildcache.Inputs{
 		Name:  fmt.Sprintf("ownership-query-native-%t", tsan),
-		Files: append(compilerinputs.Lowering(), "internal/oracle/ownership_query_test.go"),
+		Files: append(compiler_inputs.Lowering(), "internal/oracle/ownership_query_test.go"),
 	}
 	inputs.Files = append(inputs.Files, ownershipProvenPaths...)
 	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, "ADAMIC_CANONICAL_CLOSURES")

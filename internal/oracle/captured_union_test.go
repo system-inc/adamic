@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -135,13 +135,13 @@ func capturedUnionRuns(test *testing.T, path string, program *ir.Program, want s
 			test.Fatal(buildError)
 		}
 		got := execute(test, binary)
-		if report := leakcheck.Unbalanced(leakRun(got)); report != "" {
+		if report := leak_check.Unbalanced(leakRun(got)); report != "" {
 			test.Errorf("counts: %s", report)
 		}
 		if string(got.stdout) != want {
 			test.Errorf("got stdout %q", got.stdout)
 		}
-		if match := leakcheck.CountsLine.FindSubmatch(got.stderr); match != nil {
+		if match := leak_check.CountsLine.FindSubmatch(got.stderr); match != nil {
 			test.Logf("counts: allocations %s, frees %s, in regions %s", match[1], match[2], match[6])
 		}
 	})

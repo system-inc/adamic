@@ -5,15 +5,15 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 func programRegionRuntimeShard(test *testing.T, variant, group int) {
 	test.Helper()
-	for index, set := range runtimeproducts.Sets {
+	for index, set := range runtime_products.Sets {
 		if index%3 == group {
-			runtimeproducts.ProgramArchive(test, runtimeproducts.ProgramVariants[variant].Options, set.Features)
+			runtime_products.ProgramArchive(test, runtime_products.ProgramVariants[variant].Options, set.Features)
 		}
 	}
 }
@@ -22,7 +22,7 @@ func programRegionBuild(test *testing.T, code, output string, options native_run
 	if !options.ProgramRegion {
 		return native.Build(code, output, options)
 	}
-	library := filepath.Join(runtimeproducts.ProgramArchive(test, options, native_runtime.Features(code)), "runtime.a")
+	library := filepath.Join(runtime_products.ProgramArchive(test, options, native_runtime.Features(code)), "runtime.a")
 	return native.BuildWithRuntime(code, output, options, library)
 }
 func TestProduct_ProgramRuntimesSanitized0(test *testing.T) {

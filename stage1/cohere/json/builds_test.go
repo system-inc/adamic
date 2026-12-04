@@ -10,8 +10,8 @@ import (
 	"strings"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -32,7 +32,7 @@ func jsonBuildEnvironment(names ...string) []string {
 }
 
 func jsonLoweredPortInputs() jsonBuildInputs {
-	files := append(compilerinputs.Lowering(), "stage1/cohere/json/builds_test.go")
+	files := append(compiler_inputs.Lowering(), "stage1/cohere/json/builds_test.go")
 	for _, name := range portFiles {
 		files = append(files, "stage1/cohere/json/"+name)
 	}

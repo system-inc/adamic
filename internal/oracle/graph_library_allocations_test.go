@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -97,8 +97,8 @@ console.log(` + "`${a.name} ${sorted.join()} ${reversed.join()} ${grouped.size}`
 			if ran.exitCode != truth.exitCode || string(ran.stdout) != string(truth.stdout) {
 				test.Fatalf("counted disagrees with Node: %d %s %s", ran.exitCode, ran.stdout, ran.stderr)
 			}
-			if report := leakcheck.Unbalanced(
-				leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+			if report := leak_check.Unbalanced(
+				leak_check.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
 			); report != "" {
 				test.Fatal(report)
 			}

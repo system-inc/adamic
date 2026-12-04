@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	regex "github.com/system-inc/adamic/internal/regexp"

@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -122,7 +122,7 @@ func textCommand(test *testing.T, callerContext context.Context, name string, ar
 // run sooner.
 func textCombinedOutput(callerContext context.Context, command *exec.Cmd) ([]byte, error) {
 	defer textActiveCommands.Delete(command)
-	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	return append(stdout, stderr...), captureError
 }
 
@@ -138,7 +138,7 @@ func textExecute(test *testing.T, environment []string, name string, arguments .
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(commandContext, command)
+	stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)

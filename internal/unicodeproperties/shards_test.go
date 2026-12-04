@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/test_guard"
 )
 
 const (
@@ -482,7 +482,7 @@ func runUnicodeShardPlant(test *testing.T, plant, run, bad, failedShard, passedR
 	command := exec.Command(
 		unicodeShardPlantBinary(test, plant),
 		"-test.count=1",
-		"-test.parallel="+strconv.Itoa(testguard.Share()),
+		"-test.parallel="+strconv.Itoa(test_guard.Share()),
 		"-test.timeout=75s",
 		"-test.run",
 		run,

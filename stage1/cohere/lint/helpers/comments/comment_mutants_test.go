@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 const testCommentMutantsShards = 5
@@ -219,7 +219,7 @@ func TestCommentMutantsPlantedFailure(test *testing.T) {
 		// shard exited, so a shard that had finished could fail this check under load (#n3gk22h's shape). ctx's 90 s
 		// deadline ends a hung shard. Stdout comes before stderr; the checks below look for their lines anywhere in
 		// either.
-		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+		stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 		output := append(stdout, stderr...)
 		cancel()
 		if shard == 2 {

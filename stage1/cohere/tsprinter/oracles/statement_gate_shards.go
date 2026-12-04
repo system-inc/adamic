@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -397,7 +397,7 @@ func StatementExecute(test *testing.T, environment []string, name string, argume
 	caseContext := statementContext(test)
 	command := toolchain.CommandContextIn(caseContext, "", name, arguments...)
 	command.Env = append(os.Environ(), environment...)
-	stdout, stderr, captureError := childguard.Capture(caseContext, command)
+	stdout, stderr, captureError := child_guard.Capture(caseContext, command)
 	if captureError != nil && (command.ProcessState == nil || command.ProcessState.Success()) {
 		test.Fatalf("running %s: %v", name, captureError)
 	}
@@ -485,7 +485,7 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 		// Read through childguard.Capture for StatementExecute's reason, stdout then stderr: a five-second WaitDelay
 		// could fail a corpus run that had finished. The stall guard it loses watched a run that prints its one `RUN`
 		// line and then nothing until its summary, so it was never progress; the product unit's ceiling bounds it.
-		stdout, stderr, captureError := childguard.Capture(caseContext, command)
+		stdout, stderr, captureError := child_guard.Capture(caseContext, command)
 		output := append(stdout, stderr...)
 		if captureError != nil {
 			return fmt.Errorf("Go statement corpus: %w\n%s", captureError, output)
@@ -627,7 +627,7 @@ func libraryOracleBuild(handed buildcache.Handed, directory string) error {
 	command := toolchain.CommandContextIn(backgroundContext, "", "node", handed.Paths...)
 	command.Env = os.Environ()
 	// As in StatementExecute, an error beside a clean exit is never node's answer.
-	stdout, stderr, captureError := childguard.Capture(backgroundContext, command)
+	stdout, stderr, captureError := child_guard.Capture(backgroundContext, command)
 	if captureError != nil && (command.ProcessState == nil || command.ProcessState.Success()) {
 		return fmt.Errorf("running node: %w", captureError)
 	}

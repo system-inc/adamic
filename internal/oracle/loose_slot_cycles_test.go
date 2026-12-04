@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -119,7 +119,7 @@ func TestLooseSlotCyclesStop(test *testing.T) {
 				}
 				got := execute(test, binary)
 				counts := "no counts line"
-				if match := leakcheck.CountsLine.FindSubmatch(got.stderr); match != nil {
+				if match := leak_check.CountsLine.FindSubmatch(got.stderr); match != nil {
 					counts = "allocations " + string(match[1]) + " frees " + string(match[2])
 				}
 				test.Fatalf("lowered, want a stop; counted: %s, stdout %q", counts, got.stdout)

@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -143,7 +143,7 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
 	}
 	inputs := buildcache.Inputs{
 		Name:  fmt.Sprintf("async-count-%t-%s", original, name),
-		Files: append(compilerinputs.Lowering(), key, "internal/oracle/async_counts_test.go"),
+		Files: append(compiler_inputs.Lowering(), key, "internal/oracle/async_counts_test.go"),
 		Flags: request.Portable,
 		Toolchain: []string{
 			buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
@@ -178,7 +178,7 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
 }
 func checkAsyncCountRow(test *testing.T, key string, got run, budget int) int {
 	test.Helper()
-	matches := leakcheck.CountsLine.FindSubmatch(got.stderr)
+	matches := leak_check.CountsLine.FindSubmatch(got.stderr)
 	if len(matches) != 7 {
 		test.Fatalf("missing counts: %s", got.stderr)
 	}
@@ -202,7 +202,7 @@ func checkAsyncCountRow(test *testing.T, key string, got run, budget int) int {
 		test.Fatalf("counts changed: got %s; recorded %s", row, recorded[key])
 	}
 	if got.exitCode == 0 {
-		if leaked := leakcheck.Unbalanced(leakRun(got)); leaked != "" {
+		if leaked := leak_check.Unbalanced(leakRun(got)); leaked != "" {
 			test.Fatal(leaked)
 		}
 	}
@@ -251,7 +251,7 @@ func checkAsyncCountWitness(test *testing.T, name string, mutant bool) {
 	}
 	counted := execute(test, filepath.Join(directory, "counted"))
 	checkAsyncCountRow(test, asyncCountPath(name), counted, 0)
-	counted.stderr = leakcheck.CountsLine.ReplaceAll(counted.stderr, nil)
+	counted.stderr = leak_check.CountsLine.ReplaceAll(counted.stderr, nil)
 	if difference := disagreement(truth, counted); difference != "" {
 		test.Fatal("counted: " + difference)
 	}

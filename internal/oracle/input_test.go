@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -90,7 +90,7 @@ func executeInput(test *testing.T, how inputRun, environment []string, name stri
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)
@@ -402,7 +402,7 @@ func inputLeaksUncached(test *testing.T, prepared func() inputRun, program *ir.P
 	test.Helper()
 	// Each run gets its own place to write, and runs where and as whom the fixture runs.
 	var how inputRun
-	report, checkError := leakcheck.Check(leakcheck.Program{
+	report, checkError := leak_check.Check(leak_check.Program{
 		C:         native.C(program),
 		Sanitized: sanitized,
 		Counted:   filepath.Join(sharedDirectory(test), "counted"),
@@ -410,7 +410,7 @@ func inputLeaksUncached(test *testing.T, prepared func() inputRun, program *ir.P
 			how = prepared()
 			return how.arguments
 		},
-		Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
+		Execute: func(environment []string, name string, arguments ...string) leak_check.Run {
 			return leakRun(executeInput(test, how, environment, name, arguments...))
 		},
 	})

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/stage1/cohere/css/oracles"
 )
 
@@ -62,9 +62,9 @@ func printerAnswers(test *testing.T, cases, mode string) string {
 	)
 	command.Dir = filepath.Join(repo, "cohere", "internal", "format", "css")
 	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
-	output, combinedOutputError := childguard.CombinedOutput(
+	output, combinedOutputError := child_guard.CombinedOutput(
 		command,
-		childguard.Options{Stall: oracles.ChildStallLimit},
+		child_guard.Options{Stall: oracles.ChildStallLimit},
 	)
 	if combinedOutputError != nil {
 		test.Fatalf("Go printer: %v\n%s", combinedOutputError, output)

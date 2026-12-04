@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/wasitest"
@@ -78,7 +78,7 @@ func selfCompare(test *testing.T, name string) {
 		test.Fatal(buildError)
 	}
 	counted := execute(test, countedBinary)
-	if report := leakcheck.Unbalanced(leakRun(counted)); report != "" {
+	if report := leak_check.Unbalanced(leakRun(counted)); report != "" {
 		test.Fatal(report)
 	}
 	counted.stderr = countsLine.ReplaceAll(counted.stderr, nil)

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -110,7 +110,7 @@ func gccRuntimeProduct(test *testing.T, name, mutant string) string {
 			"-o",
 			"unit.o",
 		)
-		command, release := boundedrun.Command(45*time.Second, compiler, arguments...)
+		command, release := bounded_run.Command(45*time.Second, compiler, arguments...)
 		defer release()
 		command.Dir = directory
 		output, combinedOutputError := command.CombinedOutput()
@@ -231,7 +231,7 @@ func gccAuditCompiler(test *testing.T) string {
 	if lookPathError != nil {
 		test.Fatal(lookPathError)
 	}
-	command, release := boundedrun.Command(5*time.Second, compiler, "--version")
+	command, release := bounded_run.Command(5*time.Second, compiler, "--version")
 	defer release()
 	version, combinedOutputError := command.CombinedOutput()
 	if combinedOutputError != nil || !strings.Contains(string(version), "Free Software Foundation") {

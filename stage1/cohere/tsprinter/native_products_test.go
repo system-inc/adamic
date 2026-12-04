@@ -12,7 +12,7 @@ import (
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/native"
 )
 
@@ -138,7 +138,7 @@ func sanitizedInputs(name string, sources ...string) buildcache.Inputs {
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
-	files := append(compilerinputs.Lowering(), sources...)
+	files := append(compiler_inputs.Lowering(), sources...)
 	return buildcache.Inputs{
 		Name:      name,
 		Files:     append(files, "stage1/cohere/tsprinter/native_products_test.go"),

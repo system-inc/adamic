@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -122,7 +122,7 @@ func closedComparatorGapNative(test *testing.T, file string) string {
 	inputs := buildcache.Inputs{
 		Name: "lint-closed-comparator-gap-" + strings.TrimSuffix(file, ".ts") + "-sanitized",
 		Files: append(
-			compilerinputs.Lowering(),
+			compiler_inputs.Lowering(),
 			"stage1/cohere/lint/gaps/"+file,
 			"stage1/cohere/lint/closed_gaps_test.go",
 		),

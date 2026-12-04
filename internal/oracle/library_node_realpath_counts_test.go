@@ -8,7 +8,7 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/oracle/countproducts"
+	"github.com/system-inc/adamic/internal/oracle/count_products"
 )
 
 func init() {
@@ -38,7 +38,7 @@ func init() {
 				// The filesystem, working directory and environment it runs in are countproducts' (its realpath layout,
 				// as realpathDirectory lays one out), which key its shard's product with countproducts' files;
 				// temporary directory spelling changes no value count. It must finish.
-				row := countproducts.Row{Key: key, C: source, Run: countproducts.Realpath, Checked: true}
+				row := count_products.Row{Key: key, C: source, Run: count_products.Realpath, Checked: true}
 				countRows.Store(key, row)
 				return countPortable(test, source, path) +
 					"\nrealpath", func() string { return countMeasuredHere(test, row) }

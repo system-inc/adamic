@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -118,7 +118,7 @@ func portMatchesJsonClangToolchain() ([]string, error) {
 }
 
 func portMatchesJsonLoweredPortInputs() portMatchesJsonBuildInputs {
-	files := append(compilerinputs.Lowering(), "stage1/cohere/json/port_matches_prepared_split_test.go")
+	files := append(compiler_inputs.Lowering(), "stage1/cohere/json/port_matches_prepared_split_test.go")
 	for _, name := range portFiles {
 		files = append(files, "stage1/cohere/json/"+name)
 	}

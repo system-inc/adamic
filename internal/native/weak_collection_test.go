@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -260,7 +260,7 @@ func TestWeakCollection(test *testing.T) {
 		}
 		binaries[build.name] = binary
 	}
-	run := func(binary, mode, loops string) leakcheck.Run {
+	run := func(binary, mode, loops string) leak_check.Run {
 		command := exec.Command(binary, mode, loops)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
 		var stdout strings.Builder
@@ -274,7 +274,7 @@ func TestWeakCollection(test *testing.T) {
 				exit = command.ProcessState.ExitCode()
 			}
 		}
-		return leakcheck.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String()), ExitCode: exit}
+		return leak_check.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String()), ExitCode: exit}
 	}
 	for _, mode := range []string{"freed", "replace", "map first", "keys first", "set", "share removed"} {
 		test.Run(mode, func(test *testing.T) {
@@ -287,7 +287,7 @@ func TestWeakCollection(test *testing.T) {
 				if !build.options.Count {
 					continue
 				}
-				if report := leakcheck.Unbalanced(result); report != "" {
+				if report := leak_check.Unbalanced(result); report != "" {
 					test.Fatalf("%s: %s", build.name, report)
 				}
 				if match := weakEntriesLine.FindSubmatch(result.Stderr); match == nil || string(match[1]) != "0" {
@@ -316,7 +316,7 @@ func TestWeakCollection(test *testing.T) {
 				result.Stdout,
 			)
 		}
-		if report := leakcheck.Unbalanced(result); report != "" {
+		if report := leak_check.Unbalanced(result); report != "" {
 			test.Fatal(report)
 		}
 		test.Log(strings.TrimSpace(string(result.Stdout)))

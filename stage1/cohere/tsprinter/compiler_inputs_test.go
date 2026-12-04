@@ -10,14 +10,14 @@ import (
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/load"
 )
 
 // tsprinterCompilerInputs keys the compiler already linked into this test binary.
 // The generated Lowering projection excludes tsc's baselines. The guard below
 // checks coverage and necessity against this consumer's own three package roots.
-var tsprinterCompilerInputs = compilerinputs.Lowering()
+var tsprinterCompilerInputs = compiler_inputs.Lowering()
 
 // mutantNativeRecipe are this package's files whose code makes a mutant native: the port the mutations plant into, the
 // product and its key, and lowering; the mutations and the build wrapper are in oracles/oracles.go since #2ba0c20.
@@ -83,7 +83,7 @@ func TestMutantNativeInputsCoverWhatItReads(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	// The central exact-output guard alone compares this snapshot with live links.
-	linked, inputsForError := compilerinputs.InputsFor(
+	linked, inputsForError := compiler_inputs.InputsFor(
 		[]string{"./internal/load", "./internal/lower", "./internal/native"},
 	)
 	if inputsForError != nil {

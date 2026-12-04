@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -197,7 +197,7 @@ func scannerRun(test *testing.T, callerContext context.Context, name string, arg
 	test.Helper()
 	command := exec.CommandContext(callerContext, name, arguments...)
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
-	output, stderr, captureError := childguard.Capture(callerContext, command)
+	output, stderr, captureError := child_guard.Capture(callerContext, command)
 	if captureError != nil || len(stderr) != 0 {
 		test.Fatalf("%s: %v\n%s", name, captureError, stderr)
 	}

@@ -13,7 +13,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/internal/wasitest"
@@ -24,69 +24,69 @@ import (
 // the sanitized archives its hook links as its own products, which its unit fetches, rather than the hook compiling
 // seven archives in every unit, 12 s before its first fixture could finish and most of its CPU (#43k99f8).
 func init() {
-	native_runtime.SupplyRuntimes(runtimeproducts.Supply)
+	native_runtime.SupplyRuntimes(runtime_products.Supply)
 }
 
 // Every variant's archives, built ahead a third of the sets at a time (runtimeproducts.Build).
 func TestProduct_NativeRuntimesSanitized0(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "sanitized", 0)
+	runtime_products.Build(test, "sanitized", 0)
 }
 func TestProduct_NativeRuntimesSanitized1(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "sanitized", 1)
+	runtime_products.Build(test, "sanitized", 1)
 }
 func TestProduct_NativeRuntimesSanitized2(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "sanitized", 2)
+	runtime_products.Build(test, "sanitized", 2)
 }
 func TestProduct_NativeRuntimesRelease0(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "release", 0)
+	runtime_products.Build(test, "release", 0)
 }
 func TestProduct_NativeRuntimesRelease1(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "release", 1)
+	runtime_products.Build(test, "release", 1)
 }
 func TestProduct_NativeRuntimesRelease2(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "release", 2)
+	runtime_products.Build(test, "release", 2)
 }
 func TestProduct_NativeRuntimesCounted0(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "counted", 0)
+	runtime_products.Build(test, "counted", 0)
 }
 func TestProduct_NativeRuntimesCounted1(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "counted", 1)
+	runtime_products.Build(test, "counted", 1)
 }
 func TestProduct_NativeRuntimesCounted2(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "counted", 2)
+	runtime_products.Build(test, "counted", 2)
 }
 func TestProduct_NativeRuntimesWasi0(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "wasm", 0)
+	runtime_products.Build(test, "wasm", 0)
 }
 func TestProduct_NativeRuntimesWasi1(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "wasm", 1)
+	runtime_products.Build(test, "wasm", 1)
 }
 func TestProduct_NativeRuntimesWasi2(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "wasm", 2)
+	runtime_products.Build(test, "wasm", 2)
 }
 func TestProduct_NativeRuntimesWasiRequest0(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "wasm-request", 0)
+	runtime_products.Build(test, "wasm-request", 0)
 }
 func TestProduct_NativeRuntimesWasiRequest1(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "wasm-request", 1)
+	runtime_products.Build(test, "wasm-request", 1)
 }
 func TestProduct_NativeRuntimesWasiRequest2(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "wasm-request", 2)
+	runtime_products.Build(test, "wasm-request", 2)
 }
 
 // Each set in the table is one some program needs: its witness turns on exactly its features, so a set no program
@@ -96,7 +96,7 @@ func TestProduct_NativeRuntimesWasiRequest2(test *testing.T) {
 func TestRuntimeSetsAreEachUsed(test *testing.T) {
 	test.Parallel()
 	seen := map[string]bool{}
-	for _, set := range runtimeproducts.Sets {
+	for _, set := range runtime_products.Sets {
 		name := strings.Join(set.Features, "+")
 		if seen[name] {
 			test.Errorf("the set [%s] is in runtimeproducts.Sets twice", name)
@@ -140,17 +140,17 @@ func TestRuntimeProductKeyHoldsEveryPart(test *testing.T) {
 	if runtimeRequestForError != nil {
 		test.Fatal(runtimeRequestForError)
 	}
-	key := buildcache.NameKey(root, runtimeproducts.Inputs(request))
+	key := buildcache.NameKey(root, runtime_products.Inputs(request))
 	for index, part := range request.Portable {
 		changed := request
 		changed.Portable = slices.Clone(request.Portable)
 		changed.Portable[index] += "!"
-		if buildcache.NameKey(root, runtimeproducts.Inputs(changed)) == key {
+		if buildcache.NameKey(root, runtime_products.Inputs(changed)) == key {
 			test.Errorf("changing the part %.60q kept the product key", part)
 		}
 	}
 	// The parts the portable ones leave out are keyed by their tools' reports.
-	inputs := runtimeproducts.Inputs(request)
+	inputs := runtime_products.Inputs(request)
 	if !slices.Equal(inputs.Toolchain, []string{
 		buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
 		buildcache.Tool(request.Archiver, "--version"),
@@ -198,7 +198,7 @@ func TestRuntimeProductKeyHoldsEveryFeatureAndOption(test *testing.T) {
 			return plain(test, native_runtime.Options{}, feature)
 		}
 	}
-	for _, option := range runtimeproducts.Variants {
+	for _, option := range runtime_products.Variants {
 		if option.Name == "release" {
 			continue
 		}
@@ -219,7 +219,7 @@ func TestRuntimeProductKeyHoldsEveryFeatureAndOption(test *testing.T) {
 		for name, ask := range asks {
 			test.Run(name, func(test *testing.T) {
 				test.Parallel()
-				key := buildcache.NameKey(root, runtimeproducts.Inputs(ask(test)))
+				key := buildcache.NameKey(root, runtime_products.Inputs(ask(test)))
 				mutex.Lock()
 				defer mutex.Unlock()
 				keys[name] = key
@@ -266,7 +266,7 @@ func TestARuntimeProductKeyIsTheSameThroughEitherLink(test *testing.T) {
 				"compiler %s\nkey %v %s\n",
 				request.Compiler,
 				features,
-				buildcache.NameKey(root, runtimeproducts.Inputs(request)),
+				buildcache.NameKey(root, runtime_products.Inputs(request)),
 			); printError != nil {
 				test.Fatal(printError)
 			}
@@ -355,13 +355,13 @@ func fileExists(path string) bool {
 
 func TestProduct_NativeRuntimesShipped0(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "shipped", 0)
+	runtime_products.Build(test, "shipped", 0)
 }
 func TestProduct_NativeRuntimesShipped1(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "shipped", 1)
+	runtime_products.Build(test, "shipped", 1)
 }
 func TestProduct_NativeRuntimesShipped2(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Build(test, "shipped", 2)
+	runtime_products.Build(test, "shipped", 2)
 }

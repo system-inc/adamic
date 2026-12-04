@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -166,7 +166,7 @@ func TestMapRecordKeyOwnership(test *testing.T) {
 			if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 				test.Fatal(buildError)
 			}
-			if report := leakcheck.Report(test, code, binary); report != "" {
+			if report := leak_check.Report(test, code, binary); report != "" {
 				test.Fatal(report)
 			}
 		})
@@ -243,7 +243,7 @@ func checkMapRecordCycleCleanup(test *testing.T, program *ir.Program, source str
 			want.stdout,
 		)
 	}
-	counts := leakcheck.CountsLine.FindSubmatch(stderr.Bytes())
+	counts := leak_check.CountsLine.FindSubmatch(stderr.Bytes())
 	if counts == nil || !bytes.Equal(counts[1], counts[2]) || string(counts[6]) != "0" {
 		test.Error("want allocations equal to frees and zero values in regions")
 	}
@@ -252,7 +252,7 @@ func checkMapRecordCycleCleanup(test *testing.T, program *ir.Program, source str
 	if buildError := native.Build(code, sanitized, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	if report := leakcheck.Report(test, code, sanitized); report != "" {
+	if report := leak_check.Report(test, code, sanitized); report != "" {
 		test.Fatal(report)
 	}
 }

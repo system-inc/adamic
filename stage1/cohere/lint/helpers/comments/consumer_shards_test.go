@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // The 4,513 consumer sources split into buckets by a hash of each row's name and source, so a row's owner is fixed by
@@ -225,7 +225,7 @@ func TestConsumerCommentHelpersPlantedFailure(test *testing.T) {
 		// shard exited, so a shard that had finished could fail this check under load (#n3gk22h's shape). ctx's 90 s
 		// deadline ends a hung shard. Stdout comes before stderr; the checks below look for their lines anywhere in
 		// either.
-		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+		stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 		output := append(stdout, stderr...)
 		cancel()
 		if shard == owner {

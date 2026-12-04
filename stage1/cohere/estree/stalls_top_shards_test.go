@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // These fixed top-level units are visible to go test -list without gate changes.
@@ -133,7 +133,7 @@ func estreeTopUnion(test *testing.T, root string, count int, ids []string) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	// Read through childguard.Capture for estreeScopedCommand's reason, stdout then stderr as one listing.
-	stdout, stderr, captureError := childguard.Capture(
+	stdout, stderr, captureError := child_guard.Capture(
 		timeoutContext,
 		estreeScopedCommand(timeoutContext, os.Args[0], "-test.list=^"+root+"_[0-9]{3}$"),
 	)
@@ -210,7 +210,7 @@ func estreeTopPlantedProof(test *testing.T, root string, count int, ids []string
 	}
 	command.Env = append(command.Env, "ADAMIC_ESTREE_TOP_PROOF="+root)
 	// Read through childguard.Capture for estreeScopedCommand's reason, stdout then stderr.
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {
 		test.Fatal("cooked: planted proof exceeded 90 seconds")

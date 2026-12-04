@@ -1,7 +1,7 @@
 package native_test
 
 import (
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"os/exec"
@@ -61,7 +61,7 @@ int main(void) {
 	if !strings.Contains(string(output), "mixed region released") {
 		test.Fatal(string(output))
 	}
-	if report := leakcheck.Report(test, code, binary); report != "" {
+	if report := leak_check.Report(test, code, binary); report != "" {
 		test.Fatal(report)
 	}
 	test.Log(string(output))
@@ -114,7 +114,7 @@ int main(void) {
 	if !strings.Contains(string(output), "shared environment cells forgotten") {
 		test.Fatal(string(output))
 	}
-	if report := leakcheck.Report(test, code, binary); report != "" {
+	if report := leak_check.Report(test, code, binary); report != "" {
 		test.Fatal(report)
 	}
 }
@@ -168,7 +168,7 @@ int main(void) {
 	if !strings.Contains(string(output), "heap environment cells forgotten") {
 		test.Fatal(string(output))
 	}
-	if report := leakcheck.Report(test, code, binary); report != "" {
+	if report := leak_check.Report(test, code, binary); report != "" {
 		test.Fatal(report)
 	}
 }

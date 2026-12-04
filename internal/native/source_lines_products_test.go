@@ -14,7 +14,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/buildcache/location"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -53,7 +53,7 @@ func debugProductInputs(name string, options native_runtime.Options) buildcache.
 	}
 	return buildcache.Inputs{
 		Name:      name,
-		Files:     append(compilerinputs.Lowering(), "cmd/adamic"),
+		Files:     append(compiler_inputs.Lowering(), "cmd/adamic"),
 		Flags:     flags,
 		Toolchain: []string{goruntime.Version(), buildcache.CompilerReport("clang")},
 	}

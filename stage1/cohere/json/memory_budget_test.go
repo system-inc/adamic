@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/test_guard"
 )
 
 // A weighted budget in 512 MiB units, rounded up from 125% of the isolated process-tree peak. Compiler evidence
@@ -28,7 +28,7 @@ var jsonMemoryError error
 func jsonSanitizedMemory() (*jsonMemoryBudget, error) {
 	jsonMemoryOnce.Do(func() {
 		units := jsonMemoryDefaultUnits
-		if limit, ok := testguard.MemoryLimit(); ok {
+		if limit, ok := test_guard.MemoryLimit(); ok {
 			units = int(limit / jsonMemoryUnitBytes)
 		}
 		if value, set := os.LookupEnv("ADAMIC_JSON_MEMORY_UNITS"); set {

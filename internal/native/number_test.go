@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // numberHarness formats doubles, given as hexadecimal bit patterns on stdin, one per line.
@@ -52,7 +52,7 @@ func runWithInput(test *testing.T, input string, name string, arguments ...strin
 	}
 	command.Stdin = strings.NewReader(input)
 	// Each stream read to its end, with no timer deciding when (childguard.Capture, #n3gk22h).
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	if captureError != nil {
 		test.Fatalf("%s: %v\n%s", name, captureError, stderr)
 	}

@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -326,9 +326,9 @@ func cohereSide(test *testing.T, request cohereSideRequest) {
 	command := bounded(test, binary, "-test.run=^TestAdamicPortCases$")
 	command.Dir = packageDirectory
 	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
-	if output, combinedOutputError := childguard.CombinedOutput(
+	if output, combinedOutputError := child_guard.CombinedOutput(
 		command,
-		childguard.Options{},
+		child_guard.Options{},
 	); combinedOutputError != nil {
 		test.Fatalf("cohere's side: %v\n%s", combinedOutputError, output)
 	}
@@ -409,7 +409,7 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	runError := childguard.Run(command, childguard.Options{})
+	runError := child_guard.Run(command, child_guard.Options{})
 	var exitError *exec.ExitError
 	if runError != nil && !errors.As(runError, &exitError) {
 		test.Fatalf("running %s: %v", name, runError)

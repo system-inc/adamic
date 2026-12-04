@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -611,7 +611,7 @@ func stableProgramMatchesNode(test *testing.T, entry, code string) {
 	}
 	run := func(name string, arguments ...string) []byte {
 		test.Helper()
-		command, release := boundedrun.Command(15*time.Second, name, arguments...)
+		command, release := bounded_run.Command(15*time.Second, name, arguments...)
 		defer release()
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 		var stdout bytes.Buffer

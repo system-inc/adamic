@@ -3,7 +3,7 @@ package lower
 import (
 	"context"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -440,7 +440,7 @@ func TestOwnershipAgreementMovesRefusedUnknown(test *testing.T) {
 func ownershipObjectsAgreementProduct(test *testing.T) string {
 	test.Helper()
 	inputs := buildcache.Inputs{Name: "ownership-query-objects-agreement", Files: append(
-		compilerinputs.Lowering(),
+		compiler_inputs.Lowering(),
 		"internal/lower/ownership_query_test.go",
 		"internal/oracle/testdata/moves/accepted/objects.a",
 	), Toolchain: []string{runtime.Version()}}

@@ -8,13 +8,13 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/worker/testtools"
+	"github.com/system-inc/adamic/internal/worker/test_tools"
 )
 
 // Select tools before parallel tests; no builds or verdicts live in TestMain.
-func TestMain(suite *testing.M) { testtools.ConfigureWasi(); os.Exit(suite.Run()) }
+func TestMain(suite *testing.M) { test_tools.ConfigureWasi(); os.Exit(suite.Run()) }
 
 func wasiClang(test *testing.T) string {
 	test.Helper()

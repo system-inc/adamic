@@ -15,8 +15,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -69,7 +69,7 @@ func watchFileRun(test *testing.T, name string, arguments ...string) (run, bool)
 	}
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	expired := timeoutContext.Err() == context.DeadlineExceeded
 	var exited *exec.ExitError
 	if captureError != nil && !expired && !errors.As(captureError, &exited) {
@@ -174,7 +174,7 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", name, set, value))
 	}
 	inputs := buildcache.Inputs{Name: "oracle-watch-file-" + fixture + "-" + variant, Files: append(
-		compilerinputs.Lowering(),
+		compiler_inputs.Lowering(),
 		"internal/oracle/library_node_watch_file_test.go",
 		"internal/oracle/testdata/host_watch_file/"+fixture+".a",
 	),

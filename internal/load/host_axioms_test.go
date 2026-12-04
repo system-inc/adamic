@@ -11,7 +11,7 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 )
 
 func TestHostAxiomsCheckerSeesOptionalTtyMembers(test *testing.T) {
@@ -172,7 +172,7 @@ func TestHostAxiomsAreBuildCacheInputs(test *testing.T) {
 func TestHostAxiomsAreLoweringProductInputs(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
-	inputs := buildcache.Inputs{Name: "host-axioms-lowering", Files: compilerinputs.Lowering()}
+	inputs := buildcache.Inputs{Name: "host-axioms-lowering", Files: compiler_inputs.Lowering()}
 	for _, name := range inputs.Files {
 		full := filepath.Join(directory, filepath.FromSlash(name))
 		if filepath.Ext(name) == "" {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -57,7 +57,7 @@ func graphRuntimeGuard(test *testing.T, source, file, old, changed, diagnostic s
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-		command, release := boundedrun.Command(5*time.Second, binary)
+		command, release := bounded_run.Command(5*time.Second, binary)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1")
 		output, combinedOutputError := command.CombinedOutput()
 		release()
@@ -241,7 +241,7 @@ func graphRefusalGuard(test *testing.T, source string, mutant bool) {
 		test.Fatal(cachedRuntimeError)
 	}
 	binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-	command, release := boundedrun.Command(5*time.Second, binary)
+	command, release := bounded_run.Command(5*time.Second, binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
 	output, combinedOutputError := command.CombinedOutput()
 	release()
@@ -321,7 +321,7 @@ int main(void) {
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-		command, release := boundedrun.Command(10*time.Second, binary)
+		command, release := bounded_run.Command(10*time.Second, binary)
 		command.Env = append(os.Environ(), "ADAMIC_THREADS=2", "TSAN_OPTIONS=halt_on_error=1")
 		output, combinedOutputError := command.CombinedOutput()
 		release()
@@ -425,7 +425,7 @@ int main(void) {
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, source, flags, compiler, library)
-		command, release := boundedrun.Command(5*time.Second, binary)
+		command, release := bounded_run.Command(5*time.Second, binary)
 		output, combinedOutputError := command.CombinedOutput()
 		release()
 		if mutant {
@@ -583,7 +583,7 @@ int main(void) {
 	if buildError := Build(source, binary, native_runtime.Options{Sanitize: true, Count: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	command, release := boundedrun.Command(5*time.Second, binary)
+	command, release := bounded_run.Command(5*time.Second, binary)
 	defer release()
 	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("canonical discard ownership: %v\n%s", combinedOutputError, output)

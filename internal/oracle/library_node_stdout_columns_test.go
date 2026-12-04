@@ -12,8 +12,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -89,7 +89,7 @@ func stdoutColumnsProducts(test *testing.T) string {
 	inputs := buildcache.Inputs{
 		Name: "stdout-columns-probes",
 		Files: append(
-			compilerinputs.Lowering(),
+			compiler_inputs.Lowering(),
 			"internal/oracle/library_node_stdout_columns_test.go",
 			"internal/oracle/testdata/stdout_columns",
 		),
@@ -301,7 +301,7 @@ func columnsLifecycleRun(test *testing.T, products, node, fixture, mutant string
 	var output strings.Builder
 	command.Stdout = &output
 	command.Stderr = &output
-	if runError := childguard.Run(command, childguard.Options{}); runError != nil {
+	if runError := child_guard.Run(command, child_guard.Options{}); runError != nil {
 		test.Fatalf("pty protocol: %v\n%s", runError, output.String())
 	}
 	var result columnsLifecycleResult

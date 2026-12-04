@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -124,7 +124,7 @@ func TestHostMemberValueAgreesOrStops(test *testing.T) {
 				test.Fatal(buildError)
 			}
 			command, arguments := pinnedStack(binary)
-			if report := leakcheck.Unbalanced(leakRun(execute(test, command, arguments...))); report != "" {
+			if report := leak_check.Unbalanced(leakRun(execute(test, command, arguments...))); report != "" {
 				test.Fatalf("counted build: %s", report)
 			}
 		})

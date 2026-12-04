@@ -16,12 +16,12 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/oracle/countproducts"
+	"github.com/system-inc/adamic/internal/oracle/count_products"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -66,7 +66,7 @@ var countsShared = sync.OnceValues(func() (string, error) {
 		return "", runtimeSourceDigestError
 	}
 	return cacheKey(
-		countproducts.Harness,
+		count_products.Harness,
 		runtime,
 		strings.Join(native_runtime.Flags(native_runtime.Options{Count: true}), " "),
 	), nil
@@ -154,7 +154,7 @@ func countDigest(test *testing.T, key string, runs string) string {
 }
 
 // countsLine is the line a counted build writes last to stderr (runtime/count.c).
-var countsLine = leakcheck.CountsLine
+var countsLine = leak_check.CountsLine
 
 // pinnedStack is a command run with an 8 MiB stack, whatever the stack of whoever runs the test: a
 // fixture that recurses until the stack runs out is counted at the depth it reached, which moves with
@@ -243,19 +243,19 @@ func countedRow(
 	arguments []string,
 	unreadable bool,
 	writes bool,
-) countproducts.Row {
+) count_products.Row {
 	test.Helper()
 	if !input {
-		return countproducts.Row{Key: path, C: source, Run: countproducts.Plain, ParallelMap: emitsParallelMap(source)}
+		return count_products.Row{Key: path, C: source, Run: count_products.Plain, ParallelMap: emitsParallelMap(source)}
 	}
 	inputs, countInputsError := countInputs()
 	if countInputsError != nil {
 		test.Fatal(countInputsError)
 	}
-	return countproducts.Row{
+	return count_products.Row{
 		Key:            path,
 		C:              source,
-		Run:            countproducts.Input,
+		Run:            count_products.Input,
 		Directory:      filepath.ToSlash(filepath.Dir(path)),
 		Arguments:      arguments,
 		Unreadable:     unreadable,
@@ -319,7 +319,7 @@ func countedRun(
 // countMeasuredHere measures row in this test's process, as its shard's product measures it (countproducts.Measure):
 // with the clang and the counted runtime archive a counted native.Build here would take, the archive from
 // runtimeproducts' supplier (native_runtime.RuntimeLibraryForSource).
-func countMeasuredHere(test *testing.T, row countproducts.Row) string {
+func countMeasuredHere(test *testing.T, row count_products.Row) string {
 	test.Helper()
 	compiler, pathError := toolchain.Path(native_runtime.CompilerName(native_runtime.Options{Count: true}))
 	if pathError != nil {
@@ -337,7 +337,7 @@ func countMeasuredHere(test *testing.T, row countproducts.Row) string {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	measured, measureError := countproducts.Measure(row, compiler, root, filepath.Dir(library))
+	measured, measureError := count_products.Measure(row, compiler, root, filepath.Dir(library))
 	if measureError != nil {
 		test.Fatal(measureError)
 	}
@@ -409,7 +409,7 @@ const countProductShards = 16
 // directory by its path there (rulingProgramAt), so a rows file holding it would be other bytes on every run.
 func countMeasurements(test *testing.T, shard int) map[string]string {
 	test.Helper()
-	var rows []countproducts.Row
+	var rows []count_products.Row
 	var kept []keptCount
 	for _, each := range countCases() {
 		if !countInShard(each.key, shard) {
@@ -417,7 +417,7 @@ func countMeasurements(test *testing.T, shard int) map[string]string {
 		}
 		runs, measure := each.prepare(test)
 		if row, readied := countRows.Load(each.key); readied {
-			readiedRow, isRow := row.(countproducts.Row)
+			readiedRow, isRow := row.(count_products.Row)
 			if !isRow {
 				test.Fatalf("countRows holds %T for %s, not a countproducts row", row, each.key)
 			}
@@ -432,7 +432,7 @@ func countMeasurements(test *testing.T, shard int) map[string]string {
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
-		encoded, sets, rowsError := countproducts.Rows(rows, root)
+		encoded, sets, rowsError := count_products.Rows(rows, root)
 		if rowsError != nil {
 			test.Fatal(rowsError)
 		}
@@ -441,7 +441,7 @@ func countMeasurements(test *testing.T, shard int) map[string]string {
 		for index, set := range sets {
 			archives[index] = countArchive(test, set)
 		}
-		maps.Copy(measured, countMeasurementsIn(test, countproducts.Product(test, file, root, archives)))
+		maps.Copy(measured, countMeasurementsIn(test, count_products.Product(test, file, root, archives)))
 	}
 	if len(kept) > 0 {
 		maps.Copy(measured, countKeptMeasurements(test, shard, kept))
@@ -470,7 +470,7 @@ func TestACountRowsChangeMovesExactlyItsShard(test *testing.T) {
 		test.Helper()
 		var encoded [countProductShards][]byte
 		for shard := range countProductShards {
-			var rows []countproducts.Row
+			var rows []count_products.Row
 			for _, key := range keys {
 				if !countInShard(key, shard) {
 					continue
@@ -479,12 +479,12 @@ func TestACountRowsChangeMovesExactlyItsShard(test *testing.T) {
 				if key == changed {
 					code += "/* one byte more */\n"
 				}
-				rows = append(rows, countproducts.Row{Key: key, C: code, Run: countproducts.Plain})
+				rows = append(rows, count_products.Row{Key: key, C: code, Run: count_products.Plain})
 			}
 			if len(rows) == 0 {
 				continue
 			}
-			file, _, rowsError := countproducts.Rows(rows, root)
+			file, _, rowsError := count_products.Rows(rows, root)
 			if rowsError != nil {
 				test.Fatal(rowsError)
 			}
@@ -730,7 +730,7 @@ func TestACountRowsFileIsTheSameBytesTwice(test *testing.T) {
 	}
 	readied := func(order []string) []byte {
 		test.Helper()
-		var rows []countproducts.Row
+		var rows []count_products.Row
 		for _, key := range order {
 			each, found := cases[key]
 			if !found {
@@ -741,13 +741,13 @@ func TestACountRowsFileIsTheSameBytesTwice(test *testing.T) {
 			if !held {
 				test.Fatalf("%s readied no countproducts row", key)
 			}
-			readiedRow, isRow := row.(countproducts.Row)
+			readiedRow, isRow := row.(count_products.Row)
 			if !isRow {
 				test.Fatalf("countRows holds %T for %s, not a countproducts row", row, key)
 			}
 			rows = append(rows, readiedRow)
 		}
-		encoded, _, rowsError := countproducts.Rows(rows, root)
+		encoded, _, rowsError := count_products.Rows(rows, root)
 		if rowsError != nil {
 			test.Fatal(rowsError)
 		}

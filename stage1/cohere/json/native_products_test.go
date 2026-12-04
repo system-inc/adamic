@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -116,7 +116,7 @@ func gapPortProduct(test *testing.T, file string, options native_runtime.Options
 	inputs := buildcache.Inputs{
 		Name: fmt.Sprintf("json gap %s native %s", file, nativeBuildName(options)),
 		Files: append(
-			compilerinputs.Lowering(),
+			compiler_inputs.Lowering(),
 			"stage1/cohere/json/gaps/"+file,
 			"stage1/cohere/json/native_products_test.go",
 		),

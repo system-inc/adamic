@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -312,7 +312,7 @@ func TestAsyncReviewRejectionSwallowedMutant(test *testing.T) {
 	if disagreement(source, actual) != "stdout differs" || actual.exitCode != 0 || len(actual.stderr) != 0 {
 		test.Fatalf("only Node's catch output must catch swallowed rejection: %+v", actual)
 	}
-	if report := leakcheck.Report(test, mutant, binary); report != "" {
+	if report := leak_check.Report(test, mutant, binary); report != "" {
 		test.Fatal(report)
 	}
 	test.Logf("Node %q; swallowed rejection %q", source.stdout, actual.stdout)

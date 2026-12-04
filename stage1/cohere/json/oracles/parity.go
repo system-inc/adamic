@@ -14,8 +14,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/gatesample"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -288,7 +288,7 @@ func buildJsonUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 			command := toolchain.CommandIn("", audit, "-test.v", "-test.run=^TestAdamicJSONAudit$")
 			command.Dir = filepath.Join(cohere, "internal/format/javascript")
 			command.Env = append(os.Environ(), "ADAMIC_JSON_CASES="+casesPath, "ADAMIC_JSON_ANSWERS="+answersPath)
-			if output, combinedOutputError := childguard.CombinedOutput(
+			if output, combinedOutputError := child_guard.CombinedOutput(
 				command,
 				jsonGuard,
 			); combinedOutputError != nil {
@@ -309,7 +309,7 @@ func buildJsonUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 				casesPath,
 				answersPath,
 			)
-			if output, combinedOutputError := childguard.CombinedOutput(
+			if output, combinedOutputError := child_guard.CombinedOutput(
 				command,
 				jsonGuard,
 			); combinedOutputError != nil {
@@ -381,7 +381,7 @@ func UpstreamParity(test *testing.T) string {
 		}
 		inputs, upstreamParityInputsError := UpstreamParityInputs(
 			root,
-			corpusfiles.CohereCommit,
+			corpus_files.CohereCommit,
 			RepositoryCorpusCommit,
 			binaries[0],
 			binaries[1],

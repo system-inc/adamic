@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 func TestCompilerWorkerMatchesSubprocess(test *testing.T) {
@@ -36,7 +36,7 @@ func TestCompilerWorkerMatchesSubprocess(test *testing.T) {
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		command := exec.CommandContext(timeoutContext, engine.adamic, "c", source)
 		stdout, stderr := limitedBuffer{limit: 16 << 20}, limitedBuffer{limit: 16 << 20}
-		captureToError := childguard.CaptureTo(timeoutContext, command, &stdout, &stderr)
+		captureToError := child_guard.CaptureTo(timeoutContext, command, &stdout, &stderr)
 		cancel()
 		var exitError *exec.ExitError
 		if captureToError != nil && !errors.As(captureToError, &exitError) {

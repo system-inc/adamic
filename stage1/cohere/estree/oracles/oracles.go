@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -66,7 +66,7 @@ func oracleInputs(test *testing.T, name string) buildcache.Inputs {
 // run had no stall guard to lose (Unbounded), and test.Context() and the unit's own ceiling bound it.
 func oracleExecute(test *testing.T, oracle string, arguments ...string) []byte {
 	test.Helper()
-	stdout, stderr, captureError := childguard.Capture(
+	stdout, stderr, captureError := child_guard.Capture(
 		test.Context(),
 		toolchain.CommandContextIn(test.Context(), "", oracle, arguments...),
 	)
@@ -254,7 +254,7 @@ func estreeGoOracleBuild(test *testing.T, dir string) string {
 	)...)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if runError := childguard.Run(command, childguard.Options{Unbounded: true}); runError != nil || stderr.Len() != 0 {
+	if runError := child_guard.Run(command, child_guard.Options{Unbounded: true}); runError != nil || stderr.Len() != 0 {
 		test.Fatalf("go build %s: %v\n%s", virtual, runError, &stderr)
 	}
 	return binary
@@ -323,7 +323,7 @@ func ScalarEdgesOracle(test *testing.T) string {
 			filepath.Join(dir, "oracle"),
 			virtual,
 		)...)
-		output, combinedOutputError := childguard.CombinedOutput(command, childguard.Options{Unbounded: true})
+		output, combinedOutputError := child_guard.CombinedOutput(command, child_guard.Options{Unbounded: true})
 		if combinedOutputError != nil {
 			return fmt.Errorf("oracle: %w\n%s", combinedOutputError, output)
 		}
@@ -382,7 +382,7 @@ func ThreePortMutantsOracle(test *testing.T) string {
 		command.Env = append(command.Env, "PWD="+command.Dir)
 		// Read through childguard.Capture for oracleExecute's reason: a WaitDelay could fail a build that had
 		// finished. The build had no stall guard to lose, and the product unit's ceiling bounds it.
-		stdout, stderr, captureError := childguard.Capture(cancelContext, command)
+		stdout, stderr, captureError := child_guard.Capture(cancelContext, command)
 		output := append(stdout, stderr...)
 		if captureError != nil {
 			return fmt.Errorf("Go oracle: %w\n%s", captureError, output)
@@ -506,7 +506,7 @@ func miscReferenceCommand(test *testing.T, oracle string, arguments ...string) (
 	command.Stderr = &stderr
 	var stdout bytes.Buffer
 	command.Stdout = &stdout
-	runError := childguard.Run(command, childguard.Options{Unbounded: true})
+	runError := child_guard.Run(command, child_guard.Options{Unbounded: true})
 	output := stdout.Bytes()
 	if runError != nil {
 		return nil, fmt.Errorf("oracle %v: %w\n%s", arguments, runError, &stderr)
@@ -587,7 +587,7 @@ func CachedRecoveryAnswer(test *testing.T, oracle, list, mode string) []byte {
 		cold := time.Now()
 		var stdout bytes.Buffer
 		command.Stdout = &stdout
-		runError := childguard.Run(command, childguard.Options{Unbounded: true})
+		runError := child_guard.Run(command, child_guard.Options{Unbounded: true})
 		answer := stdout.Bytes()
 		test.Logf("BUILD estree-oracle-answer cold wall=%.6fs", time.Since(cold).Seconds())
 		if runError != nil {

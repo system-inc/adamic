@@ -5,7 +5,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -351,7 +351,7 @@ func threePortCommand(callerContext context.Context, name string, arguments ...s
 
 func threePortExecute(test *testing.T, callerContext context.Context, name string, arguments ...string) []byte {
 	test.Helper()
-	output, stderr, captureError := childguard.Capture(
+	output, stderr, captureError := child_guard.Capture(
 		callerContext,
 		threePortCommand(callerContext, name, arguments...),
 	)
@@ -540,7 +540,7 @@ func TestThreePortMutants_ShardProof(test *testing.T) {
 				"-test.v",
 			)
 			command.Env = append(os.Environ(), fmt.Sprintf("ADAMIC_THREE_PORT_PROOF=%d", mutant))
-			stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+			stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 			output := append(stdout, stderr...)
 			deadlineError := timeoutContext.Err()
 			cancel()

@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 
 	"github.com/system-inc/adamic/stage1/cohere/json/oracles"
@@ -153,7 +153,7 @@ func cohereAnswers(
 	command := bounded(test, oracle, "-test.v", "-test.run=^TestAdamicJSONAudit$")
 	command.Dir = filepath.Join(cohere, "internal/format/javascript")
 	command.Env = append(os.Environ(), "ADAMIC_JSON_CASES="+casesPath, "ADAMIC_JSON_ANSWERS="+goPath)
-	output, combinedOutputError := childguard.CombinedOutput(command, jsonGuard)
+	output, combinedOutputError := child_guard.CombinedOutput(command, jsonGuard)
 	if combinedOutputError != nil {
 		test.Fatalf("Go cohere: %v\n%s", combinedOutputError, output)
 	}
@@ -177,7 +177,7 @@ func cohereAnswers(
 	}
 	prettierPath := filepath.Join(scratch, "prettier.json")
 	command = bounded(test, "node", "testdata/library.mjs", library, casesPath, prettierPath)
-	output, combinedOutputError = childguard.CombinedOutput(command, jsonGuard)
+	output, combinedOutputError = child_guard.CombinedOutput(command, jsonGuard)
 	if combinedOutputError != nil {
 		test.Fatalf("Prettier: %v\n%s", combinedOutputError, output)
 	}

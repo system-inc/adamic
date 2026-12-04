@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // Stage 0's emission is deterministic (@system_adamic, Oct 9: a 43,250-line main.c on the Threadripper against 5,470
@@ -68,7 +68,7 @@ func emit(test *testing.T, binary, path string) emitted {
 	test.Helper()
 	boundedContext, command := bounded(test, binary, "c", path)
 	command.Dir = repository
-	output, _, captureError := childguard.Capture(boundedContext, command)
+	output, _, captureError := child_guard.Capture(boundedContext, command)
 	var exit *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exit) {
 		test.Fatalf("running %s c %s: %v", binary, path, captureError)

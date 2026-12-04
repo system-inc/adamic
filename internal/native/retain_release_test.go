@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -281,7 +281,7 @@ func retainReleaseCheck(test *testing.T, kind string, tsan, mutant bool) {
 		if tsan && mutant {
 			argument = "shared-race"
 		}
-		command, release := boundedrun.Command(10*time.Second, filepath.Join(directory, name), argument)
+		command, release := bounded_run.Command(10*time.Second, filepath.Join(directory, name), argument)
 		command.Env = append(
 			os.Environ(),
 			"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1",

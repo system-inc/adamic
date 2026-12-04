@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -79,7 +79,7 @@ func TestProfileArtifacts(test *testing.T) {
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	paths := corpusfiles.Repository(test, repository, []string{"internal/native_runtime/c"}, []string{"*.c", "*.h"})
+	paths := corpus_files.Repository(test, repository, []string{"internal/native_runtime/c"}, []string{"*.c", "*.h"})
 	units := []string{filepath.Join(directory, "main.c")}
 	for _, sourcePath := range paths {
 		name := filepath.Base(sourcePath)

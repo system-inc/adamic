@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -161,9 +161,9 @@ func askedCasesIn(test *testing.T, directory, oracle string) (string, string) {
 	)
 	command.Dir = packageDirectory
 	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
-	output, combinedOutputError := childguard.CombinedOutput(
+	output, combinedOutputError := child_guard.CombinedOutput(
 		command,
-		childguard.Options{Stall: oracles.ChildStallLimit},
+		child_guard.Options{Stall: oracles.ChildStallLimit},
 	)
 	if combinedOutputError != nil {
 		test.Fatalf("Go oracle: %v\n%s", combinedOutputError, output)
@@ -433,7 +433,7 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	runError := childguard.Run(command, childguard.Options{Stall: oracles.ChildStallLimit})
+	runError := child_guard.Run(command, child_guard.Options{Stall: oracles.ChildStallLimit})
 	var exitError *exec.ExitError
 	if runError != nil && !errors.As(runError, &exitError) {
 		test.Fatalf("running %s: %v", name, runError)

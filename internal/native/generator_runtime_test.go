@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -366,7 +366,7 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 			}
 		}
 		binary := buildHarnessWithLibrary(test, string(source), flags, compiler, library)
-		command, release := boundedrun.Command(5*time.Second, binary, mode)
+		command, release := bounded_run.Command(5*time.Second, binary, mode)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1")
 		var stdout strings.Builder
 		var stderr strings.Builder

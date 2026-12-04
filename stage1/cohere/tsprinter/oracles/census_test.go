@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/leancensus"
+	"github.com/system-inc/adamic/internal/lean_census"
 )
 
 // censusExports is the export data of this package and every package it and its tests import, built ahead
@@ -35,14 +35,14 @@ func TestALibraryOraclesBuildReadsNoStateButItsInitializers(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	exports, tree, _, importsError := leancensus.Imports(censusExports(test))
+	exports, tree, _, importsError := lean_census.Imports(censusExports(test))
 	if importsError != nil {
 		test.Fatal(importsError)
 	}
-	census := leancensus.Census{
+	census := lean_census.Census{
 		Root:       root,
 		Directory:  filepath.Join(root, "stage1", "cohere", "tsprinter", "oracles"),
-		ImportPath: leancensus.ModulePath + "/stage1/cohere/tsprinter/oracles",
+		ImportPath: lean_census.ModulePath + "/stage1/cohere/tsprinter/oracles",
 		Entries:    []string{"libraryOracleBuild", "statementShardsBuild", "expressionShardsBuild"},
 		Declared: []string{
 			"stage1/cohere/tsprinter/oracles/oracles.go",

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -233,12 +233,12 @@ func (checkout *Checkout) judge(outcome Outcome, binary string, directory string
 		if readError != nil {
 			return Outcome{Verdict: Finding, Key: "fuzzer", Detail: readError.Error()}
 		}
-		report, checkError := leakcheck.Check(leakcheck.Program{
+		report, checkError := leak_check.Check(leak_check.Program{
 			C: string(code), Sanitized: binary, Counted: filepath.Join(directory, "program-counted"),
-			Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
+			Execute: func(environment []string, name string, arguments ...string) leak_check.Run {
 				result := execute(directory, environment, 20*time.Second, name, arguments...)
 				outcome.retry = outcome.retry || runnerDied(result)
-				return leakcheck.Run{Stdout: result.Stdout, Stderr: result.Stderr, ExitCode: result.ExitCode}
+				return leak_check.Run{Stdout: result.Stdout, Stderr: result.Stderr, ExitCode: result.ExitCode}
 			},
 		})
 		if checkError != nil {
@@ -371,9 +371,9 @@ func (checkout *Checkout) leaksRun(binary, directory, threads string) (string, b
 		return "", false, readError
 	}
 	timedOut, died := false, false
-	report, checkError := leakcheck.Check(leakcheck.Program{
+	report, checkError := leak_check.Check(leak_check.Program{
 		C: string(code), Sanitized: binary, Counted: filepath.Join(directory, "program-counted"),
-		Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
+		Execute: func(environment []string, name string, arguments ...string) leak_check.Run {
 			extra := append([]string{}, environment...)
 			if threads != "" {
 				extra = append(extra, "ADAMIC_THREADS="+threads)
@@ -381,7 +381,7 @@ func (checkout *Checkout) leaksRun(binary, directory, threads string) (string, b
 			result := executeIsolated(directory, isolatedEnvironment(extra), 20*time.Second, name, arguments...)
 			timedOut = timedOut || result.TimedOut
 			died = died || runnerDied(result)
-			return leakcheck.Run{Stdout: result.Stdout, Stderr: result.Stderr, ExitCode: result.ExitCode}
+			return leak_check.Run{Stdout: result.Stdout, Stderr: result.Stderr, ExitCode: result.ExitCode}
 		},
 	})
 	if timedOut {

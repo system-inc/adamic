@@ -34,7 +34,7 @@ import (
 	"strings"
 
 	// Loom's jobserver bounds every clang this command's native build runs.
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"

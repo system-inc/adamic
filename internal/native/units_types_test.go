@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -50,7 +50,7 @@ int main(void) { adamic_generated_link link = {30}; adamic_generated_frame_alias
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	command, release := boundedrun.Command(5*time.Second, binary)
+	command, release := bounded_run.Command(5*time.Second, binary)
 	defer release()
 	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil || string(output) != "42\n" {
 		test.Fatalf("shared types: %v\n%s", combinedOutputError, output)

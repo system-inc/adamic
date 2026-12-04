@@ -8,8 +8,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"os"
 	"path/filepath"
@@ -156,7 +156,7 @@ func printerCorpusProduct(test *testing.T, mode string) (string, string, string)
 	// live case totals in the union; guard the pinned file count separately.
 	// The pin is the same for every mode, so a process checks it once.
 	printerUpstream.once.Do(func() {
-		files := corpusfiles.Upstream(test, filepath.Join(root, "cohere"), corpusfiles.CohereCommit,
+		files := corpus_files.Upstream(test, filepath.Join(root, "cohere"), corpus_files.CohereCommit,
 			[]string{"internal/format/graphql"}, []string{"*_test.go"})
 		if len(files) != 3 {
 			test.Fatalf("pinned GraphQL corpus: %d files, want 3", len(files))
@@ -204,9 +204,9 @@ func printerCorpusProduct(test *testing.T, mode string) (string, string, string)
 		)
 		command.Dir = root + "/cohere"
 		command.Env = append(os.Environ(), "ADAMIC_PRINTER_REQUEST="+path)
-		if output, combinedOutputError := childguard.CombinedOutput(
+		if output, combinedOutputError := child_guard.CombinedOutput(
 			command,
-			childguard.Options{Unbounded: true},
+			child_guard.Options{Unbounded: true},
 		); combinedOutputError != nil {
 			return fmt.Errorf("Go oracle: %w\n%s", combinedOutputError, output)
 		}

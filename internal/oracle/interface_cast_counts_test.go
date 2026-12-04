@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/oracle/countproducts"
+	"github.com/system-inc/adamic/internal/oracle/count_products"
 )
 
 // TestProduct_Adamic declares the stage 0 compiler interfaceCastCountCases runs, so this package's units are handed it;
@@ -88,7 +88,7 @@ func interfaceCastCounted(test *testing.T, path string) (string, func() string) 
 	if strings.HasSuffix(path, "wrong-kind.ts") {
 		exit = 70
 	}
-	row := countproducts.Row{Key: path, C: string(source), Run: countproducts.Plain, Checked: true, Exit: exit}
+	row := count_products.Row{Key: path, C: string(source), Run: count_products.Plain, Checked: true, Exit: exit}
 	countRows.Store(path, row)
 	return countPortable(test, string(source), ""), func() string { return countMeasuredHere(test, row) }
 }

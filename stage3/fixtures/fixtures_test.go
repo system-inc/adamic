@@ -23,8 +23,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/hostconfiguration"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/host_configuration"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -45,13 +45,13 @@ type stage0 struct {
 	Stdout  string `json:"stdout,omitempty"`
 }
 type fixture struct {
-	Configuration *hostconfiguration.Configuration `json:"configuration,omitempty"`
-	File          string                           `json:"file"`
-	Platform      string                           `json:"platform,omitempty"`
-	Tsc           []string                         `json:"tsc"`
-	Reason        string                           `json:"reason"`
-	Node          behavior                         `json:"node"`
-	Stage0        stage0                           `json:"stage0"`
+	Configuration *host_configuration.Configuration `json:"configuration,omitempty"`
+	File          string                            `json:"file"`
+	Platform      string                            `json:"platform,omitempty"`
+	Tsc           []string                          `json:"tsc"`
+	Reason        string                            `json:"reason"`
+	Node          behavior                          `json:"node"`
+	Stage0        stage0                            `json:"stage0"`
 }
 
 // toolchainPath is the PATH setting toolchain.Environment gives every tool.
@@ -103,7 +103,7 @@ func execute(test testing.TB, directory string, environment []string, name strin
 	command.Env = append(append(os.Environ(), toolchainSettings("PATH", "CC", "CXX")...), environment...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	var exited *exec.ExitError
 	if timeoutContext.Err() != nil {
 		test.Fatalf("%s timed out: %v", name, timeoutContext.Err())
@@ -417,13 +417,13 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 					// Not parallel: the row reads this step's verdict and nodeChecked as soon as Run returns, which a
 					// parallel subtest returns before it has run.
 					recordedNodeAgrees := test.Run("node", func(test *testing.T) {
-						if why := hostconfiguration.Skip(index+1, entry.Configuration); why != "" {
+						if why := host_configuration.Skip(index+1, entry.Configuration); why != "" {
 							test.Skipf(
 								"fixture row %d: the node step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
 								index+1,
 							)
 						}
-						nodeBinary := hostconfiguration.Require(test, index+1, entry.Configuration)
+						nodeBinary := host_configuration.Require(test, index+1, entry.Configuration)
 						actualNode := execute(
 							test,
 							repository,
@@ -532,13 +532,13 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 								}
 								test.Run("javascript", func(test *testing.T) {
 									test.Parallel()
-									if why := hostconfiguration.Skip(index+1, entry.Configuration); why != "" {
+									if why := host_configuration.Skip(index+1, entry.Configuration); why != "" {
 										test.Skipf(
 											"fixture row %d: the CheckedStop javascript check needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
 											index+1,
 										)
 									}
-									nodeBinary := hostconfiguration.Require(test, index+1, entry.Configuration)
+									nodeBinary := host_configuration.Require(test, index+1, entry.Configuration)
 									checkedNode := execute(
 										test,
 										repository,
@@ -655,7 +655,7 @@ func TestFixtureShardManifest(test *testing.T) {
 			test.Fatal(decodeError)
 		}
 		for index, entry := range entries {
-			_, skip, resolveError := hostconfiguration.Resolve(index+1, entry.Configuration, os.Getenv)
+			_, skip, resolveError := host_configuration.Resolve(index+1, entry.Configuration, os.Getenv)
 			if resolveError != nil {
 				test.Fatal(resolveError)
 			}

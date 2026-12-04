@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -27,7 +27,7 @@ func programCoreCode(test *testing.T) string {
 	}
 	return string(data)
 }
-func programCoreRun(environment []string, command string, arguments ...string) leakcheck.Run {
+func programCoreRun(environment []string, command string, arguments ...string) leak_check.Run {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	process := exec.CommandContext(timeoutContext, command, arguments...)
@@ -43,11 +43,11 @@ func programCoreRun(environment []string, command string, arguments ...string) l
 			exit = process.ProcessState.ExitCode()
 		}
 	}
-	return leakcheck.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: exit}
+	return leak_check.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: exit}
 }
 func programCoreLeaks(test *testing.T, code, binary, mode string, build func(string, string) error) string {
 	test.Helper()
-	report, checkError := leakcheck.Check(leakcheck.Program{C: code, Sanitized: binary,
+	report, checkError := leak_check.Check(leak_check.Program{C: code, Sanitized: binary,
 		Counted: filepath.Join(test.TempDir(), "counted"), BuildCounted: build,
 		Arguments: func() []string { return []string{mode} }, Execute: programCoreRun})
 	if checkError != nil {
@@ -128,10 +128,10 @@ func programRegionCoreUnit(test *testing.T, index int) {
 		if !bytes.Equal(run.Stdout, node.Stdout) {
 			test.Fatalf("Node differs: native %q Node %q", run.Stdout, node.Stdout)
 		}
-		if report := leakcheck.Unbalanced(run); report != "" {
+		if report := leak_check.Unbalanced(run); report != "" {
 			test.Fatal(report)
 		}
-		counts := leakcheck.CountsLine.FindSubmatch(run.Stderr)
+		counts := leak_check.CountsLine.FindSubmatch(run.Stderr)
 		if len(counts) != 7 {
 			test.Fatalf("missing counts: %s", run.Stderr)
 		}
@@ -260,10 +260,10 @@ func programMembershipFault(test *testing.T, mode string) {
 	if source.ExitCode != 0 || run.ExitCode != 0 || !bytes.Equal(source.Stdout, run.Stdout) {
 		test.Fatalf("Node %+v native %+v", source, run)
 	}
-	if report := leakcheck.Unbalanced(run); report != "" {
+	if report := leak_check.Unbalanced(run); report != "" {
 		test.Fatal(report)
 	}
-	counts := leakcheck.CountsLine.FindSubmatch(run.Stderr)
+	counts := leak_check.CountsLine.FindSubmatch(run.Stderr)
 	if len(counts) != 7 || string(counts[6]) != "1" {
 		test.Fatalf("membership must retain exactly one Program allocation: %s", run.Stderr)
 	}

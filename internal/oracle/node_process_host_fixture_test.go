@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/hostconfiguration"
+	"github.com/system-inc/adamic/internal/host_configuration"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -35,7 +35,7 @@ func nodeProcessHostNewLine(test *testing.T, statusPath string) {
 	}
 	found := false
 	var truth run
-	var configuration *hostconfiguration.Configuration
+	var configuration *host_configuration.Configuration
 	var rowNumber int
 	for index, row := range rows {
 		if row.File == "23_newLine.a" {
@@ -44,13 +44,13 @@ func nodeProcessHostNewLine(test *testing.T, statusPath string) {
 			truth = run{stdout: []byte(row.Node.Stdout), stderr: []byte(row.Node.Stderr), exitCode: row.Node.Exit}
 			test.Run("node", func(test *testing.T) {
 				test.Parallel()
-				if why := hostconfiguration.Skip(index+1, row.Configuration); why != "" {
+				if why := host_configuration.Skip(index+1, row.Configuration); why != "" {
 					test.Skipf(
 						"node process host row %d: the node step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
 						index+1,
 					)
 				}
-				nodeBinary := hostconfiguration.Require(test, index+1, row.Configuration)
+				nodeBinary := host_configuration.Require(test, index+1, row.Configuration)
 				actualNode := hostNodeWith(test, inputRun{}, nodeBinary, path)
 				if difference := disagreement(truth, actualNode); difference != "" {
 					test.Fatal("recorded Node: " + difference)
@@ -91,13 +91,13 @@ func nodeProcessHostNewLine(test *testing.T, statusPath string) {
 	}
 	test.Run("javascript", func(test *testing.T) {
 		test.Parallel()
-		if why := hostconfiguration.Skip(rowNumber, configuration); why != "" {
+		if why := host_configuration.Skip(rowNumber, configuration); why != "" {
 			test.Skipf(
 				"node process host row %d: the javascript step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
 				rowNumber,
 			)
 		}
-		nodeBinary := hostconfiguration.Require(test, rowNumber, configuration)
+		nodeBinary := host_configuration.Require(test, rowNumber, configuration)
 		if difference := disagreement(truth, hostNodeWith(test, inputRun{}, nodeBinary, script)); difference != "" {
 			test.Fatal("JavaScript versus recorded Node: " + difference)
 		}

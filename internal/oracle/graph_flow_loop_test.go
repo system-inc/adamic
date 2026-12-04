@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -86,7 +86,7 @@ func TestGraphFlowSortedCopyPeak(test *testing.T) {
 					result.stderr,
 				)
 			}
-			if report := leakcheck.Unbalanced(leakRun(result)); report != "" {
+			if report := leak_check.Unbalanced(leakRun(result)); report != "" {
 				test.Fatalf("%s at N = %d: %s", each.name, iterations, report)
 			}
 			match := countsLine.FindSubmatch(result.stderr)

@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/gatesample"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -669,7 +669,7 @@ func leafCompositionExecuteResult(
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(cancelContext, command)
+	stdout, stderr, captureError := child_guard.Capture(cancelContext, command)
 	if captureError != nil {
 		if _, ok := captureError.(*exec.ExitError); !ok {
 			return run{}, fmt.Errorf("running %s: %w", name, captureError)

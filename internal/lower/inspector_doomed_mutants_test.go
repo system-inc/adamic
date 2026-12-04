@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"os/exec"
 	"strings"
 	"testing"
@@ -124,7 +124,7 @@ func inspectorDoomedCaught(test *testing.T, mode, pin string, lines ...string) {
 	binary := inspectorDoomedMutant(test, mode)
 	timeoutContext, cancel := context.WithTimeout(test.Context(), 60*time.Second)
 	defer cancel()
-	stdout, stderr, captureError := childguard.Capture(
+	stdout, stderr, captureError := child_guard.Capture(
 		timeoutContext,
 		exec.CommandContext(timeoutContext, binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v"),
 	)

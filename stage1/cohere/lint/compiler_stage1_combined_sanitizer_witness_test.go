@@ -14,7 +14,7 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/test_guard"
 )
 
 // The sanitizer witness proves the combined checker groups can fail on what only the sanitizer sees: a memory error
@@ -138,7 +138,7 @@ func TestCompilerAndStage1AgreeCombinedSanitizerWitness(test *testing.T) {
 	command := exec.Command(binary, "--manifest", path)
 	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &bytes.Buffer{}, &stderr
-	runError := testguard.Run(command, testguard.Budget, testguard.Ceiling)
+	runError := test_guard.Run(command, test_guard.Budget, test_guard.Ceiling)
 	var exit *exec.ExitError
 	if !errors.As(runError, &exit) {
 		test.Fatalf(

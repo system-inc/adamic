@@ -7,7 +7,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/corpus_files"
 )
 
 var compilerCorpusFixtureFolders = []string{"testdata", "validation", "evidence"}
@@ -19,7 +19,7 @@ var compilerCorpusFixtureFolders = []string{"testdata", "validation", "evidence"
 // corpus's read sets and the products that read it (#hp8gq3e).
 func compilerStage1Sources(test *testing.T, checkout string) []string {
 	test.Helper()
-	sources := corpusfiles.RepositoryExcept(
+	sources := corpus_files.RepositoryExcept(
 		test,
 		checkout,
 		[]string{"stage1"},

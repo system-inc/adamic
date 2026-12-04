@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/corpus_files"
 )
 
 func TestCheckerAnswerMatchesLiveOracle(test *testing.T) {
@@ -15,7 +15,7 @@ func TestCheckerAnswerMatchesLiveOracle(test *testing.T) {
 	if source == "" {
 		test.Skip("set ADAMIC_TYPESCRIPT_SOURCE to pinned v6.0.3")
 	}
-	corpusfiles.Upstream(test, source, compilerCommit, []string{"src/compiler"}, []string{"*.ts", "*.a"})
+	corpus_files.Upstream(test, source, compilerCommit, []string{"src/compiler"}, []string{"*.ts", "*.a"})
 	path := filepath.Join(source, "src/compiler/checker.ts")
 	live, readError := os.ReadFile(path)
 	if readError != nil {

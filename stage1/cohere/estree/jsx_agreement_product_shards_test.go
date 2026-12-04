@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 const testJsxAgreementShards = 32
@@ -105,7 +105,7 @@ func TestJsxAgreementPlantedDisagreement(test *testing.T) {
 		}
 		command.Env = append(command.Env, "ADAMIC_ESTREE_TOP_PROOF=TestJsxAgreement")
 		// Read through childguard.Capture for threePortCommand's reason, stdout then stderr.
-		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+		stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 		output := append(stdout, stderr...)
 		deadlineError := timeoutContext.Err()
 		cancel()

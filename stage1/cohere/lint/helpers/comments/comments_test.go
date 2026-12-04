@@ -6,13 +6,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/test_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/stage1/cohere/lint/helpers/comments/oracles"
 	"os"
@@ -41,7 +41,7 @@ func run(test *testing.T, dir, name string, arguments ...string) []byte {
 	command.Stdout = file
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	runError := childguard.Run(command, childguard.Options{})
+	runError := child_guard.Run(command, child_guard.Options{})
 	if closeError := file.Close(); closeError != nil {
 		test.Fatal(closeError)
 	}
@@ -357,7 +357,7 @@ func gapRun(test *testing.T, command []string) ([]byte, string, error) {
 	osCommand.Stdout = out
 	var stderr bytes.Buffer
 	osCommand.Stderr = &stderr
-	runError := testguard.Run(osCommand, time.Minute, testguard.Ceiling)
+	runError := test_guard.Run(osCommand, time.Minute, test_guard.Ceiling)
 	if closeError := out.Close(); closeError != nil {
 		test.Fatal(closeError)
 	}

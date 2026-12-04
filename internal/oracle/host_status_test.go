@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/hostconfiguration"
+	"github.com/system-inc/adamic/internal/host_configuration"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -32,8 +32,8 @@ type hostStage struct {
 	What    string `json:"what"`
 }
 type hostMeasurement struct {
-	Configuration *hostconfiguration.Configuration `json:"configuration,omitempty"`
-	File          string                           `json:"file"`
+	Configuration *host_configuration.Configuration `json:"configuration,omitempty"`
+	File          string                            `json:"file"`
 	Node          struct {
 		Stdout string `json:"stdout"`
 		Stderr string `json:"stderr"`
@@ -80,13 +80,13 @@ func hostStatusFile(test *testing.T, index int, wasiOnly bool, statusPath string
 	nodeChecked := false
 	// Not parallel: sets nodeChecked, which the rest of hostStatusFile reads once this returns.
 	test.Run("node", func(test *testing.T) {
-		if why := hostconfiguration.Skip(index+1, row.Configuration); why != "" {
+		if why := host_configuration.Skip(index+1, row.Configuration); why != "" {
 			test.Skipf(
 				"host status row %d: the node step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
 				index+1,
 			)
 		}
-		nodeBinary := hostconfiguration.Require(test, index+1, row.Configuration)
+		nodeBinary := host_configuration.Require(test, index+1, row.Configuration)
 		actualNode := hostNodeWith(test, inputRun{directory: repository}, nodeBinary, path)
 		if difference := disagreement(truth, actualNode); difference != "" {
 			test.Fatalf("recorded Node %s: %s", row.File, difference)
@@ -149,13 +149,13 @@ func hostStatusFile(test *testing.T, index int, wasiOnly bool, statusPath string
 				if writeError := os.WriteFile(js, []byte(script), 0o600); writeError != nil {
 					test.Fatal(writeError)
 				}
-				if why := hostconfiguration.Skip(index+1, row.Configuration); why != "" {
+				if why := host_configuration.Skip(index+1, row.Configuration); why != "" {
 					test.Skipf(
 						"host status row %d: the javascript step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
 						index+1,
 					)
 				}
-				nodeBinary := hostconfiguration.Require(test, index+1, row.Configuration)
+				nodeBinary := host_configuration.Require(test, index+1, row.Configuration)
 				actual := hostNodeWith(test, inputRun{directory: repository}, nodeBinary, js)
 				if difference := disagreement(truth, actual); difference != "" {
 					test.Fatalf("%s JavaScript: %s", row.File, difference)
@@ -181,13 +181,13 @@ func hostStatusFile(test *testing.T, index int, wasiOnly bool, statusPath string
 				}
 				test.Run("wasi", func(test *testing.T) {
 					test.Parallel()
-					if why := hostconfiguration.Skip(index+1, row.Configuration); why != "" {
+					if why := host_configuration.Skip(index+1, row.Configuration); why != "" {
 						test.Skipf(
 							"host status row %d: the wasi step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
 							index+1,
 						)
 					}
-					nodeBinary := hostconfiguration.Require(test, index+1, row.Configuration)
+					nodeBinary := host_configuration.Require(test, index+1, row.Configuration)
 					actual := executeInput(
 						test,
 						inputRun{directory: repository},

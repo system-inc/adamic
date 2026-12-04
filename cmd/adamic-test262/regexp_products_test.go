@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -21,10 +21,10 @@ func regExpRunnerRuntime(test testing.TB, options native_runtime.Options) (strin
 	if runtimeRequestForError != nil {
 		test.Fatal(runtimeRequestForError)
 	}
-	if declaredError := runtimeproducts.Declared(request); declaredError != nil {
+	if declaredError := runtime_products.Declared(request); declaredError != nil {
 		test.Fatal(declaredError)
 	}
-	directory, builtAheadError := buildcache.BuiltAhead(runtimeproducts.Inputs(request), fmt.Errorf(
+	directory, builtAheadError := buildcache.BuiltAhead(runtime_products.Inputs(request), fmt.Errorf(
 		"RegExp runner runtime not built ahead for options %+v; run TestProduct_RegExpRunner tests first",
 		options,
 	))
@@ -36,11 +36,11 @@ func regExpRunnerRuntime(test testing.TB, options native_runtime.Options) (strin
 
 func TestProduct_RegExpRunnerNative(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Find(test, "sanitized", 0, "internal/oracle TestProduct_NativeRuntimesSanitized0")
+	runtime_products.Find(test, "sanitized", 0, "internal/oracle TestProduct_NativeRuntimesSanitized0")
 }
 func TestProduct_RegExpRunnerWasi(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Find(test, "wasm", 0, "internal/oracle TestProduct_NativeRuntimesWasi0")
+	runtime_products.Find(test, "wasm", 0, "internal/oracle TestProduct_NativeRuntimesWasi0")
 }
 
 func regExpCompilerEngine(test testing.TB, corpus string) *engine {

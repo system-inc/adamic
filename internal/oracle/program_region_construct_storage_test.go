@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -82,12 +82,12 @@ func TestProgramRegionConstructedMemberStorage(test *testing.T) {
 	if difference := disagreement(oracle, result); difference != "" {
 		test.Fatalf("constructed member: %s %s", difference, result.stderr)
 	}
-	report, checkError := leakcheck.Check(leakcheck.Program{
+	report, checkError := leak_check.Check(leak_check.Program{
 		C: checked, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
 		BuildCounted: func(code, output string) error {
 			return programRegionBuild(test, code, output, native_runtime.Options{ProgramRegion: true, Count: true})
 		},
-		Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
+		Execute: func(environment []string, name string, arguments ...string) leak_check.Run {
 			return leakRun(executeWith(test, environment, name, arguments...))
 		},
 	})
@@ -107,11 +107,11 @@ func TestProgramRegionConstructedMemberStorage(test *testing.T) {
 	command, arguments := pinnedStack(countedBinary)
 	counted := execute(test, command, arguments...)
 	observed := counted
-	observed.stderr = leakcheck.CountsLine.ReplaceAll(counted.stderr, nil)
+	observed.stderr = leak_check.CountsLine.ReplaceAll(counted.stderr, nil)
 	if difference := disagreement(oracle, observed); difference != "" {
 		test.Fatalf("counted constructed member: %s %s", difference, counted.stderr)
 	}
-	if report := leakcheck.Unbalanced(leakRun(counted)); report != "" {
+	if report := leak_check.Unbalanced(leakRun(counted)); report != "" {
 		test.Fatal(report)
 	}
 	test.Logf("constructed Program member agrees with Node under ASan/UBSan and the leak check: %s", counted.stderr)

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -39,7 +39,7 @@ func mapSetRuntimeRun(test *testing.T, mode string) (exit int, stdout, stderr st
 		test.Fatal(cachedRuntimeError)
 	}
 	binary := buildHarnessWithLibrary(test, string(source), flags, compiler, library)
-	command, release := boundedrun.Command(5*time.Second, binary, mode)
+	command, release := bounded_run.Command(5*time.Second, binary, mode)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1")
 	var output strings.Builder
 	var diagnostics strings.Builder

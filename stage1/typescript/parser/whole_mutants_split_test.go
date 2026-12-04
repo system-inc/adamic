@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -325,7 +325,7 @@ func TestWholeMutantsRejectsSurvivor(test *testing.T) {
 		wholeMutantsCaseChildEnvironment+"=1",
 	)
 	// Read through childguard.Capture for wholeMutantCommandContext's reason, stdout then stderr.
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {
 		test.Fatal("cooked: survivor proof exceeded 90-second command deadline")

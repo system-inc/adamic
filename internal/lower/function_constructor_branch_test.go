@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -219,7 +219,7 @@ func TestFunctionConstructorRegionAbsentField(test *testing.T) {
 	if out.String() != want || errs.Len() != 0 {
 		test.Fatalf("native: stdout %q stderr %q; want Node's %q", out.String(), errs.String(), want)
 	}
-	if report := leakcheck.Report(test, code, binary); report != "" {
+	if report := leak_check.Report(test, code, binary); report != "" {
 		test.Fatal(report)
 	}
 }

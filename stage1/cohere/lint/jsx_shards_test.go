@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -562,7 +562,7 @@ func TestJsxSetupKeyNamesTheBuildsCompiler(test *testing.T) {
 			"-test.timeout=120s",
 		)
 		command.Env = environment
-		stdout, stderr, captureError := childguard.Capture(childContext, command)
+		stdout, stderr, captureError := child_guard.Capture(childContext, command)
 		output := append(stdout, stderr...)
 		if captureError != nil {
 			test.Fatalf("CC=%s: %v\n%s", compiler, captureError, output)
@@ -846,7 +846,7 @@ func TestJsxLintTreesShardDisagreement(test *testing.T) {
 		"-test.timeout=600s",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_JSX_SHARD_CHILD=1")
-	stdout, stderr, captureError := childguard.Capture(childContext, command)
+	stdout, stderr, captureError := child_guard.Capture(childContext, command)
 	output := append(stdout, stderr...)
 	if captureError == nil {
 		test.Fatalf("planted disagreement survived:\n%s", output)

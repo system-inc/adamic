@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -103,7 +103,7 @@ func buildOracle(test *testing.T, directory string) (buildError error) {
 	)...)
 	var output bytes.Buffer
 	command.Stdout, command.Stderr = &output, &output
-	if runError := childguard.Run(command, childguard.Options{Unbounded: true}); runError != nil {
+	if runError := child_guard.Run(command, child_guard.Options{Unbounded: true}); runError != nil {
 		return fmt.Errorf("Go oracle: %w\n%s", runError, &output)
 	}
 	return nil

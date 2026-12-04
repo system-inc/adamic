@@ -9,7 +9,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -104,7 +104,7 @@ func checkNullableMapCounts(test *testing.T, program *ir.Program, want run) {
 		test.Fatal(buildError)
 	}
 	actual := execute(test, binary)
-	counts := leakcheck.CountsLine.FindSubmatch(actual.stderr)
+	counts := leak_check.CountsLine.FindSubmatch(actual.stderr)
 	test.Logf("counted native: exit %d stdout %q stderr:\n%s", actual.exitCode, actual.stdout, actual.stderr)
 	if len(program.GraphTypes) == 0 {
 		test.Error("the cycle must be owned by a graph region")

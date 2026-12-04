@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -20,7 +20,7 @@ type inlineArrayResult struct {
 
 func inlineArrayRun(test *testing.T, command string, arguments ...string) inlineArrayResult {
 	test.Helper()
-	process, cancel := boundedrun.Command(10*time.Second, command, arguments...)
+	process, cancel := bounded_run.Command(10*time.Second, command, arguments...)
 	defer cancel()
 	leaks := "0"
 	if goruntime.GOOS == "linux" {

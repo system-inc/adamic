@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/test_guard"
 )
 
 // Only a prepared leaf is launched here. Product recipes and setup never use
@@ -24,7 +24,7 @@ func testShardsAgreeChild(test *testing.T, name string, markers ...string) {
 	command.Env = append(os.Environ(), markers...)
 	var output bytes.Buffer
 	command.Stdout, command.Stderr = &output, &output
-	runError := testguard.Run(command, testguard.Budget, testguard.Ceiling)
+	runError := test_guard.Run(command, test_guard.Budget, test_guard.Ceiling)
 	test.Logf("%s", &output)
 	if runError != nil {
 		test.Fatalf("%s: %v", name, runError)

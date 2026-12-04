@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"os"
@@ -197,7 +197,7 @@ func inspectorDoomedOracleChild(test *testing.T, binary, pin string, environment
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v")
 	command.Env = append(os.Environ(), environment...)
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	if len(stderr) != 0 {
 		test.Logf("child stderr: %s", stderr)
 	}

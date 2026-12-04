@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 )
 
 // The decoration hyphen mutant runs on each backend in a top-level test of its own, so Loom's cut can place them apart,
@@ -87,7 +87,7 @@ func decorationOptionMutantJavaScript(test *testing.T) string {
 	test.Helper()
 	inputs := buildcache.Inputs{
 		Name:  "lint-decoration-option-mutant-javascript",
-		Files: append(compilerinputs.Lowering(), "stage1/cohere/lint", "stage1/typescript"),
+		Files: append(compiler_inputs.Lowering(), "stage1/cohere/lint", "stage1/typescript"),
 		Flags: []string{
 			"copyPort",
 			decorationOptionMutantFile,

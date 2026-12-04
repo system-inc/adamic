@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // Context cancellation kills the entire child group, including descendants that
@@ -45,7 +45,7 @@ func estreeScopedExecute(test *testing.T, name string, arguments ...string) []by
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	output, stderr, captureError := childguard.Capture(
+	output, stderr, captureError := child_guard.Capture(
 		timeoutContext,
 		estreeScopedCommand(timeoutContext, name, arguments...),
 	)
@@ -94,7 +94,7 @@ func estreeScopedRefusal(test *testing.T, argv []string, diagnostic string) {
 	command.ExtraFiles = []*os.File{writer}
 	// Captured, not exec's copying under a WaitDelay: exec.ErrWaitDelay is an error with a ProcessState, so a child
 	// that exited cleanly could pass the err check below as a refusal, and one that refused could lose its diagnostic.
-	output, stderr, captureError := childguard.Capture(timeoutContext, command)
+	output, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	// The child has exited, so this write end is the last one open, and io.ReadAll below ends only once it closes.
 	if closeError := writer.Close(); closeError != nil {
 		test.Fatalf("%v: closing the ready pipe: %v", argv, closeError)

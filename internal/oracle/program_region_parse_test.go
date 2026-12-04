@@ -13,7 +13,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -132,7 +132,7 @@ func programParseMeasurement(test *testing.T, sample int) {
 		if string(graphRss.ReplaceAll(result.stdout, nil)) != string(truth.stdout) {
 			test.Fatalf("parse disagrees: %s", result.stdout)
 		}
-		if report := leakcheck.Unbalanced(leakRun(result)); report != "" {
+		if report := leak_check.Unbalanced(leakRun(result)); report != "" {
 			test.Fatal(report)
 		}
 		test.Logf(

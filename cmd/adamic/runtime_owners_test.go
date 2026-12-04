@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/cmd/adamic/treewalk"
+	"github.com/system-inc/adamic/cmd/adamic/tree_walk"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/wasitest"
 )
@@ -54,7 +54,7 @@ func TestCommandRuntimeArchivesHaveOneBuilder(test *testing.T) {
 		key := buildcache.NameKey(root, commandRuntimeInputs(request))
 		var builders []string
 		if productsBuildKey(test, root, key, product.features) {
-			builders = append(builders, treewalk.RuntimeBuilders...)
+			builders = append(builders, tree_walk.RuntimeBuilders...)
 		}
 		if product.owner == "" {
 			builders = append(builders, "cmd/adamic")
@@ -84,12 +84,12 @@ func TestCommandRuntimeArchivesHaveOneBuilder(test *testing.T) {
 func productsBuildKey(test *testing.T, root, key string, features []string) bool {
 	test.Helper()
 	if !slices.ContainsFunc(
-		runtimeproducts.Sets,
-		func(set runtimeproducts.Set) bool { return slices.Equal(set.Features, features) },
+		runtime_products.Sets,
+		func(set runtime_products.Set) bool { return slices.Equal(set.Features, features) },
 	) {
 		return false
 	}
-	for _, variant := range runtimeproducts.Variants {
+	for _, variant := range runtime_products.Variants {
 		if variant.Options.Target == "wasm32-wasi" {
 			if _, runs := wasitest.Sysroot(
 				test,
@@ -103,7 +103,7 @@ func productsBuildKey(test *testing.T, root, key string, features []string) bool
 		if runtimeRequestForError != nil {
 			test.Fatal(runtimeRequestForError)
 		}
-		if buildcache.NameKey(root, runtimeproducts.Inputs(request)) == key {
+		if buildcache.NameKey(root, runtime_products.Inputs(request)) == key {
 			return true
 		}
 	}

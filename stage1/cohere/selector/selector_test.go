@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -355,7 +355,7 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	runError := childguard.Run(command, childguard.Options{})
+	runError := child_guard.Run(command, child_guard.Options{})
 	var exitError *exec.ExitError
 	if runError != nil && !errors.As(runError, &exitError) {
 		test.Fatalf("running %s: %v", name, runError)
@@ -617,7 +617,7 @@ func TestTheLibraryDoesNotReturnOnUnconsumedNamespaceBars(test *testing.T) {
 			var stderr bytes.Buffer
 			command.Stdout, command.Stderr = stdout, &stderr
 			ended := make(chan error, 1)
-			go func() { ended <- childguard.Run(command, childguard.Options{}) }()
+			go func() { ended <- child_guard.Run(command, child_guard.Options{}) }()
 			// stop kills the parser that never returns and waits for its run to end. A group already gone
 			// answers `ESRCH`; the run ends killed, so its error says only that.
 			stop := func() {

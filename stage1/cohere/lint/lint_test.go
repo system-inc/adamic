@@ -3,7 +3,7 @@ package lint
 import (
 	"bytes"
 	"fmt"
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/test_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
 	"io/fs"
@@ -114,7 +114,7 @@ func execute(test *testing.T, directory, name string, arguments ...string) execu
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	started := time.Now()
-	runError := testguard.Run(command, testguard.Budget, testguard.Ceiling)
+	runError := test_guard.Run(command, test_guard.Budget, test_guard.Ceiling)
 	duration := time.Since(started)
 	if runError != nil || len(commandDiagnostics(name, stderr.Bytes())) != 0 {
 		test.Fatalf("%s %v: %v\n%s", name, arguments, runError, &stderr)
@@ -392,7 +392,7 @@ func checkRecoveryRefusal(test *testing.T, oracle, binary, directory, row string
 		command.Stdout = output
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
-		runError := testguard.Run(command, 2*time.Second, testguard.Ceiling)
+		runError := test_guard.Run(command, 2*time.Second, test_guard.Ceiling)
 		cpuGuard := strings.Contains(fmt.Sprint(runError), "child CPU hang guard exceeded")
 		// Ignored: the command wrote through its own descriptor and nothing reads this handle, so a failed close
 		// changes nothing the test judges.

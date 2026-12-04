@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -196,7 +196,7 @@ func TestCheckedPredicateOracle(test *testing.T) {
 				); buildError != nil {
 					test.Fatal(buildError)
 				}
-				if report := leakcheck.Unbalanced(leakRun(execute(test, countedBinary))); report != "" {
+				if report := leak_check.Unbalanced(leakRun(execute(test, countedBinary))); report != "" {
 					test.Fatal(report)
 				}
 			}

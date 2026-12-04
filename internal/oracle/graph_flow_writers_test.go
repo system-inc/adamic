@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -123,8 +123,8 @@ for (const c of [a.next.slice()]) { a.kids.push(c); }` +
 				test.Fatal(buildError)
 			}
 			ran := execute(test, counted)
-			if report := leakcheck.Unbalanced(
-				leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+			if report := leak_check.Unbalanced(
+				leak_check.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
 			); report != "" {
 				test.Fatal(report)
 			}

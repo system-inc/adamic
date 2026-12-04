@@ -9,7 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/gatesample"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -411,7 +411,7 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 		// Read through childguard.Capture for listLayoutExecuteResult's reason. go build writes nothing until it
 		// fails, so of childguard.Run's windows only the 30-minute first-output one could have fired, and the unit's
 		// own ceiling ends a hung build sooner.
-		if stdout, stderr, captureError := childguard.Capture(commandContext, command); captureError != nil {
+		if stdout, stderr, captureError := child_guard.Capture(commandContext, command); captureError != nil {
 			test.Fatalf("Go bridge: %v\n%s%s", captureError, stdout, stderr)
 		}
 		return binary
@@ -919,7 +919,7 @@ func listLayoutExecuteResult(test *testing.T, environment []string, name string,
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(commandContext, command)
+	stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		return run{}, fmt.Errorf("running %s: %w", name, captureError)

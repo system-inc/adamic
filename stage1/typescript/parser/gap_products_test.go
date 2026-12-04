@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -25,7 +25,7 @@ import (
 func gapNative(test *testing.T, relative, directory string, options native_runtime.Options) string {
 	test.Helper()
 	files := append(
-		compilerinputs.Lowering(),
+		compiler_inputs.Lowering(),
 		"stage1/typescript/parser/"+relative,
 		"stage1/typescript/parser/gap_products_test.go",
 	)

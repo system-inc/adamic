@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
 )
 
@@ -248,7 +248,7 @@ func TestMutantsPlantedFailure(test *testing.T) {
 		// one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the
 		// child exited, an error that reads as the child's failure here whatever it exited with, beside output cut
 		// short (#n3gk22h's shape).
-		stdout, stderr, captureError := childguard.Capture(test.Context(), command)
+		stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 		output := append(stdout, stderr...)
 		if captureError == nil {
 			test.Fatalf("planted %s mutant survivor passed", side)

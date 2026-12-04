@@ -11,7 +11,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -88,7 +88,7 @@ func TestRecordMemberHeapReadsMatchNode(test *testing.T) {
 	if exit != 0 || stdout != string(truth) || stderr != "" {
 		test.Fatalf("native: exit %d, stdout %q, stderr %q; Node %q", exit, stdout, stderr, truth)
 	}
-	if report := leakcheck.Report(test, code, binary); report != "" {
+	if report := leak_check.Report(test, code, binary); report != "" {
 		test.Fatal(report)
 	}
 }

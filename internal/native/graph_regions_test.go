@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -95,7 +95,7 @@ func TestGraphRegionsRuntime(test *testing.T) {
 			text := string(output)
 			switch mode {
 			case "anchor", "escaping":
-				if report := leakcheck.Report(test, graphHarness, binary, mode); report != "" {
+				if report := leak_check.Report(test, graphHarness, binary, mode); report != "" {
 					test.Fatalf("%s leaked: %s", mode, report)
 				}
 				if combinedOutputError != nil {
@@ -131,7 +131,7 @@ func TestGraphRegionsRuntime(test *testing.T) {
 				if combinedOutputError != nil {
 					test.Fatalf("anchor mutant failed before leak check: %v\n%s", combinedOutputError, text)
 				}
-				report := leakcheck.Report(test, graphHarness, binary, mode)
+				report := leak_check.Report(test, graphHarness, binary, mode)
 				if report == "" {
 					// LSan can conservatively find a stale pointer after run returns. The
 					// ownership ledger must still catch the four deliberately held values.
@@ -156,7 +156,7 @@ func TestGraphRegionsRuntime(test *testing.T) {
 							output,
 						)
 					}
-					report = leakcheck.Unbalanced(leakcheck.Run{Stderr: output})
+					report = leak_check.Unbalanced(leak_check.Run{Stderr: output})
 					if !strings.Contains(report, "heap values leaked: 4") {
 						test.Fatalf("unreleased anchor not caught by counted leak check: %s\n%s", report, output)
 					}
@@ -211,7 +211,7 @@ int main(void) {
 	if combinedOutputError != nil {
 		test.Fatalf("%v\n%s", combinedOutputError, output)
 	}
-	if report := leakcheck.Report(test, harness, binary); report != "" {
+	if report := leak_check.Report(test, harness, binary); report != "" {
 		test.Fatal(report)
 	}
 	if !strings.Contains(string(output), "graph counts: regions 1 merges 1") {
@@ -329,7 +329,7 @@ int main(void) {
 	if !strings.Contains(string(sanitizedOutput), "allocations 1000000 frees 1000000") {
 		test.Fatal(string(sanitizedOutput))
 	}
-	if report := leakcheck.Report(test, source, sanitized); report != "" {
+	if report := leak_check.Report(test, source, sanitized); report != "" {
 		test.Fatal(report)
 	}
 	test.Log("million-member ASan, UBSan and shared leak check: clean")
@@ -415,7 +415,7 @@ func TestGraphContainerBoundary(test *testing.T) {
 	if combinedOutputError != nil {
 		test.Fatalf("%v\n%s", combinedOutputError, output)
 	}
-	if report := leakcheck.Report(test, source, binary); report != "" {
+	if report := leak_check.Report(test, source, binary); report != "" {
 		test.Fatal(report)
 	}
 	if !strings.Contains(string(output), "graph counts: regions 1 merges 3") {
@@ -471,7 +471,7 @@ func TestGraphLazyRegions(test *testing.T) {
 	if combinedOutputError != nil {
 		test.Fatalf("%v\n%s", combinedOutputError, output)
 	}
-	if report := leakcheck.Report(test, source, binary); report != "" {
+	if report := leak_check.Report(test, source, binary); report != "" {
 		test.Fatal(report)
 	}
 	if !strings.Contains(string(output), "graph counts: regions 2 merges 3") ||
@@ -501,7 +501,7 @@ func TestGraphUnreleasedAnchorCounted(test *testing.T) {
 		if combinedOutputError != nil {
 			test.Fatalf("%s: %v\n%s", mode, combinedOutputError, output)
 		}
-		report := leakcheck.Unbalanced(leakcheck.Run{Stderr: output})
+		report := leak_check.Unbalanced(leak_check.Run{Stderr: output})
 		if mode == "anchor" && report != "" {
 			test.Fatal(report)
 		}

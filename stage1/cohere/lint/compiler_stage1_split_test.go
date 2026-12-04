@@ -18,8 +18,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -74,7 +74,7 @@ func compilerAgreementCases(test *testing.T) []compilerAgreementCase {
 	if source == "" {
 		test.Skip("set ADAMIC_TYPESCRIPT_SOURCE to pinned v6.0.3")
 	}
-	rows := corpusfiles.Upstream(test, source, compilerCommit, []string{"src/compiler"}, []string{"*.ts", "*.a"})
+	rows := corpus_files.Upstream(test, source, compilerCommit, []string{"src/compiler"}, []string{"*.ts", "*.a"})
 	upstreamCount := len(rows)
 	stage1 := compilerStage1Sources(test, repository)
 	generated, absolutePathError := filepath.Abs(".generated/registry.ts")
@@ -1964,7 +1964,7 @@ func TestCompilerAndStage1AgreePlantedDisagreement(test *testing.T) {
 			"-test.v",
 		)
 		command.Env = append(os.Environ(), "ADAMIC_COMPILER_AGREEMENT_PROBE=1")
-		stdout, stderr, captureError := childguard.Capture(commandContext, command)
+		stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 		output := append(stdout, stderr...)
 		cancel()
 		if shard == target {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -223,7 +223,7 @@ func TestWasiRunnerCatchesMutants(test *testing.T) {
 			"-o",
 			binary,
 		)
-		if stdout, stderr, captureError := childguard.Capture(boundedContext, command); captureError != nil {
+		if stdout, stderr, captureError := child_guard.Capture(boundedContext, command); captureError != nil {
 			test.Fatalf("probe build: %v\n%s%s", captureError, stdout, stderr)
 		}
 		return execute(

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -40,7 +40,7 @@ func execute(test *testing.T, directory, name string, arguments ...string) execu
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	started := time.Now()
-	runError := childguard.Run(command, childguard.Options{})
+	runError := child_guard.Run(command, child_guard.Options{})
 	duration := time.Since(started)
 	closeError := output.Close()
 	if runError != nil || stderr.Len() != 0 {
@@ -165,9 +165,9 @@ func sourceFiles(test *testing.T, directory string) []string {
 	}
 	if filepath.Clean(directory) == filepath.Join(root, "stage1") ||
 		filepath.Clean(directory) == filepath.Clean(filepath.Join(repository, "stage1")) {
-		return corpusfiles.Repository(test, root, []string{"stage1"}, []string{"*.ts"})
+		return corpus_files.Repository(test, root, []string{"stage1"}, []string{"*.ts"})
 	}
-	return corpusfiles.Upstream(
+	return corpus_files.Upstream(
 		test,
 		filepath.Dir(filepath.Dir(directory)),
 		compilerCommit,

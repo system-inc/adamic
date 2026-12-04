@@ -11,7 +11,7 @@ import (
 
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 func testMutant(test *testing.T, index int) {
@@ -109,7 +109,7 @@ func mutantExecute(
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	if callerContext.Err() != nil {
 		test.Fatalf("mutant own-work deadline: %v", callerContext.Err())
 	}

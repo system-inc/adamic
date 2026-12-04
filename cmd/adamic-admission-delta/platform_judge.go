@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/system-inc/adamic/internal/appleimports"
+	"github.com/system-inc/adamic/internal/apple_imports"
 	"github.com/system-inc/adamic/internal/platform"
 )
 
@@ -28,7 +28,7 @@ func (judge *platformJudge) revision(sha string) (*revisionImports, error) {
 	for _, file := range strings.Split(listing.Stdout, "\x00") {
 		imports.files[file] = true
 	}
-	imports.graph = appleimports.New(func(
+	imports.graph = apple_imports.New(func(
 		file string,
 	) bool {
 		return imports.files[file]

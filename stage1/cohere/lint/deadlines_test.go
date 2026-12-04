@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/test_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -19,7 +19,7 @@ func TestChildCpuHangGuard(test *testing.T) {
 	}
 	command := toolchain.Command("node", loop)
 	started := time.Now()
-	runError := testguard.Run(command, time.Second, testguard.Ceiling)
+	runError := test_guard.Run(command, time.Second, test_guard.Ceiling)
 	if runError == nil ||
 		!strings.Contains(runError.Error(), "child CPU hang guard exceeded") ||
 		!strings.Contains(runError.Error(), "planted-endless-loop.js") {
@@ -32,7 +32,7 @@ func TestChildWallBackstop(test *testing.T) {
 	test.Parallel()
 	command := toolchain.Command("node", "-e", "setTimeout(()=>{},100000)")
 	started := time.Now()
-	runError := testguard.Run(command, time.Minute, 200*time.Millisecond)
+	runError := test_guard.Run(command, time.Minute, 200*time.Millisecond)
 	if runError == nil || !strings.Contains(runError.Error(), "wall backstop exceeded") {
 		test.Fatalf("backstop: %v", runError)
 	}
@@ -49,7 +49,7 @@ func TestChildCpuWaitGuard(test *testing.T) {
 		`const start=process.cpuUsage(); while(Object.values(process.cpuUsage(start)).reduce((a,b)=>a+b,0) < 200000) {} setTimeout(()=>{const again=process.cpuUsage(); while(Object.values(process.cpuUsage(again)).reduce((a,b)=>a+b,0) < 200000) {}},1200);`,
 	)
 	started := time.Now()
-	if runError := testguard.Run(command, time.Second, testguard.Ceiling); runError != nil {
+	if runError := test_guard.Run(command, time.Second, test_guard.Ceiling); runError != nil {
 		test.Fatal(runError)
 	}
 	wall := time.Since(started)

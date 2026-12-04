@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 )
 
 // These scanner comparisons belong to the ahead-of-time product phase, not a
@@ -57,7 +57,7 @@ func cycleEqualityProduct(test *testing.T, path string) string {
 	expected := fmt.Sprintf("%s: equal scanning/indexed outcomes in modes %v\n", path, modes)
 	directory := buildcache.Product(test, buildcache.Inputs{
 		Name:      "cycle-equality-" + name,
-		Files:     append(compilerinputs.Lowering(), cycleEqualityProgramFiles(path)...),
+		Files:     append(compiler_inputs.Lowering(), cycleEqualityProgramFiles(path)...),
 		Toolchain: []string{runtime.Version()},
 	}, func(directory string) error {
 		cycleCompareProgramModes(test, path, modes...)

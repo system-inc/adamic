@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/worker/testtools"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
+	"github.com/system-inc/adamic/internal/worker/test_tools"
 )
 
 // Each package declares the same input-keyed tool product; no TestMain build.
@@ -38,4 +38,4 @@ func jsonTypesEnvironment(test testing.TB, path string) []string {
 }
 
 // TestMain selects the installed SDK; all build inputs remain TestProduct_ units.
-func TestMain(suite *testing.M) { testtools.ConfigureWasi(); os.Exit(suite.Run()) }
+func TestMain(suite *testing.M) { test_tools.ConfigureWasi(); os.Exit(suite.Run()) }

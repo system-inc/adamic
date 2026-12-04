@@ -17,7 +17,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -145,9 +145,9 @@ func cssOracleRun(caller *testing.T, binary, test string, request cssOracleReque
 		command.Dir = filepath.Join(command.Dir, "postcss")
 	}
 	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+path)
-	output, combinedOutputError := childguard.CombinedOutput(
+	output, combinedOutputError := child_guard.CombinedOutput(
 		command,
-		childguard.Options{Stall: oracles.ChildStallLimit},
+		child_guard.Options{Stall: oracles.ChildStallLimit},
 	)
 	if combinedOutputError != nil {
 		caller.Fatalf("oracle: %v %s", combinedOutputError, output)

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // Bound every child without an external timeout tool. A shorter parent shard
@@ -62,6 +62,6 @@ func inventoryEngineTestCommand(
 // callerContext, the command's own deadline, still ends a hung case, and the deadlines above are unchanged. It returns
 // stdout, then stderr; the callers log the output or look for a line anywhere in it.
 func inventoryEngineOutput(callerContext context.Context, command *exec.Cmd) ([]byte, error) {
-	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	return append(stdout, stderr...), captureError
 }

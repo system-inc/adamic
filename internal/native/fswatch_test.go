@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -55,7 +55,7 @@ var fileSystemWatchVariants = []struct {
 }
 
 // fileSystemWatchRun runs mode in a fresh `TMPDIR`, the harness's own deadline its failure.
-func fileSystemWatchRun(test *testing.T, environment []string, binary, mode string) (leakcheck.Run, bool) {
+func fileSystemWatchRun(test *testing.T, environment []string, binary, mode string) (leak_check.Run, bool) {
 	test.Helper()
 	return timerRunWithin(
 		fileSystemWatchHarnessLimit,
@@ -100,7 +100,7 @@ func TestFileSystemWatchRenameMatchesNode(test *testing.T) {
 			test.Fatalf("%s: %+v", variant.name, got)
 		}
 		if variant.name == "sanitized" {
-			if report := leakcheck.Unbalanced(got); report != "" {
+			if report := leak_check.Unbalanced(got); report != "" {
 				test.Fatal(report)
 			}
 		}
@@ -122,7 +122,7 @@ func TestFsWatchErrorClosesTheWatcher(test *testing.T) {
 			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
 		}
 		if variant.name == "sanitized" {
-			if report := leakcheck.Unbalanced(got); report != "" {
+			if report := leak_check.Unbalanced(got); report != "" {
 				test.Fatal(report)
 			}
 		}
@@ -153,7 +153,7 @@ func TestFsWatchDrainsJobsPerEvent(test *testing.T) {
 			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
 		}
 		if variant.name == "sanitized" {
-			if report := leakcheck.Unbalanced(got); report != "" {
+			if report := leak_check.Unbalanced(got); report != "" {
 				test.Fatal(report)
 			}
 		}
@@ -252,7 +252,7 @@ func TestFsWatchAddErrorCarriesNodeKeys(test *testing.T) {
 			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
 		}
 		if variant.name == "sanitized" {
-			if report := leakcheck.Unbalanced(got); report != "" {
+			if report := leak_check.Unbalanced(got); report != "" {
 				test.Fatal(report)
 			}
 		}
@@ -321,7 +321,7 @@ func fileSystemWatchProduct(test *testing.T, variant string, options native_runt
 	}
 	inputs := buildcache.Inputs{Name: "native-fs-watch-" + variant,
 		Files: append(
-			compilerinputs.Lowering(),
+			compiler_inputs.Lowering(),
 			"internal/native/fswatch_test.go",
 			"internal/native/testdata/fswatch/harness.c",
 			"internal/native/testdata/fswatch/shared.c",
@@ -520,7 +520,7 @@ func TestFileSystemWatchHarnessProductOrderIsCurrent(test *testing.T) {
 }
 
 // The child starts below a 64-descriptor limit; no machine-wide inotify settings change.
-func fileSystemWatchSharedNode(test *testing.T, mode string) leakcheck.Run {
+func fileSystemWatchSharedNode(test *testing.T, mode string) leak_check.Run {
 	test.Helper()
 	script, absolutePathError := filepath.Abs("testdata/fswatch/shared-node.cjs")
 	if absolutePathError != nil {
@@ -557,7 +557,7 @@ func fileSystemWatchSharedAgreement(test *testing.T, mode string) {
 	if expired || got.ExitCode != truth.ExitCode || string(got.Stdout) != string(truth.Stdout) {
 		test.Fatalf("%s: expired=%t native=%+v Node=%+v", mode, expired, got, truth)
 	}
-	if report := leakcheck.Unbalanced(got); report != "" {
+	if report := leak_check.Unbalanced(got); report != "" {
 		test.Fatal(report)
 	}
 }
@@ -584,7 +584,7 @@ func TestFsWatchFailureListenerReplacesWatcher(test *testing.T) {
 	if expired || got.ExitCode != 0 || string(got.Stdout) != "first error\nthird change\n" {
 		test.Fatalf("failure listener: expired=%t %+v", expired, got)
 	}
-	if report := leakcheck.Unbalanced(got); report != "" {
+	if report := leak_check.Unbalanced(got); report != "" {
 		test.Fatal(report)
 	}
 }
@@ -605,14 +605,14 @@ func TestFileSystemWatchMutantPerWatcherDescriptorHitsCap(test *testing.T) {
 	if expired || got.ExitCode != fileSystemWatchCapFailureStatus || string(got.Stdout) != string(truth.Stdout) {
 		test.Fatalf("per-watcher cap mutant: expired=%t %+v", expired, got)
 	}
-	if string(leakcheck.CountsLine.Find(got.Stderr)) != string(got.Stderr) {
+	if string(leak_check.CountsLine.Find(got.Stderr)) != string(got.Stderr) {
 		test.Fatalf("cap fixture must report only its final counts: %q", got.Stderr)
 	}
 	// The exact chosen status and `EMFILE` line were checked above. Unbalanced
 	// expects a zero status; normalize only its copy so it still checks every count.
 	counted := got
 	counted.ExitCode = 0
-	if report := leakcheck.Unbalanced(counted); report != "" {
+	if report := leak_check.Unbalanced(counted); report != "" {
 		test.Fatal(report)
 	}
 	test.Logf(
@@ -680,7 +680,7 @@ func TestFsWatchRefnessFlipKeepsSourceAndNoPendingClose(test *testing.T) {
 	if expired || got.ExitCode != 0 || string(got.Stdout) != "refness source unchanged pending=0\n" {
 		test.Fatalf("refness flip: expired=%t %+v", expired, got)
 	}
-	if report := leakcheck.Unbalanced(got); report != "" {
+	if report := leak_check.Unbalanced(got); report != "" {
 		test.Fatal(report)
 	}
 }
@@ -697,12 +697,12 @@ func TestFileSystemWatchMutantRefnessClosesAndReregisters(test *testing.T) {
 		string(got.Stdout) != "refness source changed pending=1\n" {
 		test.Fatalf("refness mutant: expired=%t %+v", expired, got)
 	}
-	if string(leakcheck.CountsLine.Find(got.Stderr)) != string(got.Stderr) {
+	if string(leak_check.CountsLine.Find(got.Stderr)) != string(got.Stderr) {
 		test.Fatalf("refness mutant must report only final counts: %q", got.Stderr)
 	}
 	counted := got
 	counted.ExitCode = 0
-	if report := leakcheck.Unbalanced(counted); report != "" {
+	if report := leak_check.Unbalanced(counted); report != "" {
 		test.Fatal(report)
 	}
 	test.Log(

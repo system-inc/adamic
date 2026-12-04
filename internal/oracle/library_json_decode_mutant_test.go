@@ -2,7 +2,7 @@ package oracle
 
 import (
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"os"
@@ -36,7 +36,7 @@ func runDecodeMutant(test *testing.T, code, binary string) run {
 		return executeWith(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, binary)
 	case "darwin":
 		got := execute(test, binary)
-		if report := leakcheck.Report(test, code, binary); report != "" {
+		if report := leak_check.Report(test, code, binary); report != "" {
 			got.exitCode, got.stderr = 1, []byte(report)
 		}
 		return got
@@ -286,7 +286,7 @@ func TestJsonDecodeErrorLeakMutant(test *testing.T) {
 	if diff := disagreement(onNode(test, path), executeWith(test, environment, binary)); diff != "" {
 		test.Fatalf("caught outside leak check: %s", diff)
 	}
-	if report := leakcheck.Report(test, code, binary); report == "" {
+	if report := leak_check.Report(test, code, binary); report == "" {
 		test.Fatal("leak mutant survived")
 	}
 	test.Log("half-array error cleanup: caught only by the leak check")

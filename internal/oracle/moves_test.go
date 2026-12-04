@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"strings"
@@ -214,7 +214,7 @@ func TestMovesCleanupAgreesWithNode(test *testing.T) {
 func moveSourceInputs() buildcache.Inputs {
 	return buildcache.Inputs{
 		Name:      "moves-source",
-		Files:     append(compilerinputs.Lowering(), moveObjectsPath),
+		Files:     append(compiler_inputs.Lowering(), moveObjectsPath),
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 	}
 }
@@ -258,7 +258,7 @@ func TestProduct_MovesSource(test *testing.T) {
 
 func TestMovesSourceKeyNamesCompiler(test *testing.T) {
 	test.Parallel()
-	if checkKeyError := compilerinputs.CheckKey([]string{moveObjectsPath}, func(root string) (string, error) {
+	if checkKeyError := compiler_inputs.CheckKey([]string{moveObjectsPath}, func(root string) (string, error) {
 		return buildcache.Key(root, moveSourceInputs())
 	}); checkKeyError != nil {
 		test.Fatal(checkKeyError)
@@ -415,7 +415,7 @@ func moveEmissionContext(test *testing.T) (context.Context, context.CancelFunc) 
 func emitWithin(callerContext context.Context, binary, path string) (emitted, bool) {
 	command := exec.CommandContext(callerContext, binary, "c", path)
 	command.Dir = repository
-	output, _, captureError := childguard.Capture(callerContext, command)
+	output, _, captureError := child_guard.Capture(callerContext, command)
 	if callerContext.Err() != nil {
 		return emitted{code: -1}, true
 	}

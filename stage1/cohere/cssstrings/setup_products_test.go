@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 var stringsPreparedPrograms = make([]struct {
@@ -183,7 +183,7 @@ func stringsAnswerRun(
 		return writeError
 	}
 	command, commandContext := oracleCommand(test, input)
-	stdout, stderr, captureError := childguard.Capture(commandContext, command)
+	stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 	// The input would otherwise stay in the product's directory and be kept with its answers.
 	if removeError := os.Remove(input); removeError != nil {
 		return fmt.Errorf("removing %s: %w", input, removeError)

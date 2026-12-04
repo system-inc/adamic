@@ -2,7 +2,7 @@ package oracle
 
 import (
 	"fmt"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"path/filepath"
@@ -52,7 +52,7 @@ func programRegionCountCase(relative string) {
 				}
 				name, arguments := pinnedStack(binary)
 				result := execute(test, name, arguments...)
-				if report := leakcheck.Unbalanced(leakRun(result)); report != "" {
+				if report := leak_check.Unbalanced(leakRun(result)); report != "" {
 					test.Fatal(report)
 				}
 				match := countsLine.FindSubmatch(result.stderr)

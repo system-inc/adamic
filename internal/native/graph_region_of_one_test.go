@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -371,7 +371,7 @@ func TestGraphRegionOfOne(test *testing.T) {
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	run := func(binary, mode, loops string) leakcheck.Run {
+	run := func(binary, mode, loops string) leak_check.Run {
 		command := exec.Command(binary, mode, loops)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
 		var stdout strings.Builder
@@ -385,7 +385,7 @@ func TestGraphRegionOfOne(test *testing.T) {
 				exit = command.ProcessState.ExitCode()
 			}
 		}
-		return leakcheck.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String()), ExitCode: exit}
+		return leak_check.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String()), ExitCode: exit}
 	}
 	for _, mode := range []string{
 		"dropped",
@@ -422,7 +422,7 @@ func TestGraphRegionOfOne(test *testing.T) {
 					)
 				}
 			}
-			if report := leakcheck.Unbalanced(run(counted, mode, "10")); report != "" {
+			if report := leak_check.Unbalanced(run(counted, mode, "10")); report != "" {
 				test.Fatal(report)
 			}
 		})
@@ -577,8 +577,8 @@ func TestGraphRegionProgramEdge(test *testing.T) {
 				test.Fatalf("cycle: %v\n%s%s", runError, stdout.String(), stderr.String())
 			}
 			// The counts line is stderr's last; stdout is read apart from it.
-			if report := leakcheck.Unbalanced(
-				leakcheck.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String())},
+			if report := leak_check.Unbalanced(
+				leak_check.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String())},
 			); report != "" {
 				test.Fatalf("cycle: %s\n%s", report, stderr.String())
 			}

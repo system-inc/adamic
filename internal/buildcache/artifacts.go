@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // Artifact names a required file relative to the product directory. Executable files
@@ -67,7 +67,7 @@ func requireArtifact(directory string, artifact Artifact) error {
 	// Each stream is read to its end, the probe's process group killed once it exits (childguard.Capture), so a child
 	// that keeps an output pipe open can't hold the read past the probe, and no timer after the exit makes a slow drain
 	// red by chance, as a WaitDelay did (#n3gk22h, adamiclint's waitdelay).
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {
 		return fmt.Errorf("probe: %w", timeoutContext.Err())

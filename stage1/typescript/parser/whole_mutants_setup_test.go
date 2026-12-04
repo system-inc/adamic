@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 const (
@@ -204,7 +204,7 @@ func wholeMutantsRunShard(test *testing.T, index int) {
 	)
 	command.Env = append(environment, wholeMutantsCaseChildEnvironment+"=1")
 	// Read through childguard.Capture for wholeMutantCommandContext's reason, stdout then stderr.
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {
 		test.Fatalf("cooked: %s exceeded 90 seconds", test.Name())

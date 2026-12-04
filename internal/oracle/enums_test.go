@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -162,9 +162,9 @@ func TestEnumCleanupMutant(test *testing.T) {
 	}
 	// Dead compiler temporaries may still resemble roots in registers or the returned main stack.
 	// Keep global roots enabled: the emitted global clearing is still required.
-	report, checkError := leakcheck.Check(leakcheck.Program{
+	report, checkError := leak_check.Check(leak_check.Program{
 		C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
-		Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
+		Execute: func(environment []string, name string, arguments ...string) leak_check.Run {
 			leakEnvironment := append(
 				environment,
 				"LSAN_OPTIONS=use_stacks=0:use_registers=0",

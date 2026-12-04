@@ -10,7 +10,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -1078,8 +1078,8 @@ func TestReflectGetFamily95(test *testing.T) {
 				test.Errorf("counted stdout %q, want %q", got.stdout, probe.stdout)
 			}
 			test.Logf("%s", got.stderr)
-			if problem := leakcheck.Unbalanced(
-				leakcheck.Run{Stdout: got.stdout, Stderr: got.stderr, ExitCode: got.exitCode},
+			if problem := leak_check.Unbalanced(
+				leak_check.Run{Stdout: got.stdout, Stderr: got.stderr, ExitCode: got.exitCode},
 			); problem != "" {
 				test.Fatal(problem)
 			}

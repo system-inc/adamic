@@ -16,7 +16,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs"
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/programsource"
+	"github.com/system-inc/adamic/internal/program_source"
 	"io/fs"
 	"os"
 	"path"
@@ -411,7 +411,7 @@ func programCensusTypeLabel(label string) string {
 }
 func programRegionSource(test *testing.T) string {
 	test.Helper()
-	inputs, build := programsource.Request(test, "../..")
+	inputs, build := program_source.Request(test, "../..")
 	return buildcache.BuiltElsewhere(
 		test,
 		"the pinned tsc corpus",

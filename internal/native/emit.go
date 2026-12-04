@@ -2,7 +2,7 @@ package native
 
 import (
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildlog"
+	"github.com/system-inc/adamic/internal/build_log"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"strings"
@@ -67,7 +67,7 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 	}
 	// The emit phase's line on $ADAMIC_BUILD_LOG, once a program: a split build divides this one translation unit after
 	// it's emitted (splitC), so a program in units still emits here once.
-	defer buildlog.Phase("emit", time.Now())
+	defer build_log.Phase("emit", time.Now())
 	emitter := &emitter{program: program}
 	if len(options) > 0 {
 		emitter.debug = options[0].Options.Debug

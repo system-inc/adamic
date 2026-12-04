@@ -16,9 +16,9 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -234,7 +234,7 @@ type stringsProgram struct{ dir, main, cFile, javascript string }
 // stringsLowering is compilerinputs.Lowering as stringsInputs names a file, relative to this package's directory.
 func stringsLowering() []string {
 	var files []string
-	for _, entry := range compilerinputs.Lowering() {
+	for _, entry := range compiler_inputs.Lowering() {
 		files = append(files, repository+"/"+entry)
 	}
 	return files
@@ -283,7 +283,7 @@ func stringsClangToolchain(test *testing.T) string {
 	test.Helper()
 	// Read through childguard.Capture for stringsExecute's reason: a WaitDelay could fail a run that had finished.
 	command, commandContext := stringsSetupCommand(test, "clang", "--version")
-	if _, _, captureError := childguard.Capture(commandContext, command); captureError != nil {
+	if _, _, captureError := child_guard.Capture(commandContext, command); captureError != nil {
 		test.Fatal(captureError)
 	}
 	return buildcache.CompilerReport("clang")
@@ -590,7 +590,7 @@ func stringsOracleAnswersWithCommand(
 		// finished. A run made by stringsCommand ends at its 90 s deadline; one made by stringsSetupCommand has
 		// none, and the unit's own ceiling bounds it.
 		osCommand, commandContext := makeCommand(test, command, append(append([]string{}, arguments...), path)...)
-		stdout, stderr, captureError := childguard.Capture(commandContext, osCommand)
+		stdout, stderr, captureError := child_guard.Capture(commandContext, osCommand)
 		if captureError != nil {
 			return fmt.Errorf("%s oracle: %w; %s", name, captureError, stderr)
 		}

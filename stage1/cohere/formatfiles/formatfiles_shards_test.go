@@ -19,8 +19,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/native"
 )
@@ -229,7 +229,7 @@ func formatfilesNativeInputs(source string, mutant *mutant, sanitize bool) build
 	return buildcache.Inputs{
 		Name: name,
 		Files: append(
-			compilerinputs.Lowering(),
+			compiler_inputs.Lowering(),
 			"stage1/cohere/formatfiles/golang.ts",
 			"stage1/cohere/formatfiles/disk.ts",
 			"stage1/cohere/formatfiles/enumerate.ts",
@@ -580,7 +580,7 @@ func formatfilesCohereSide(test *testing.T, request formatfilesCohereRequest) {
 	// Capture has no stall guard, and this run loses nothing by it: without -test.v cohere's side prints nothing
 	// until it ends, so only childguard's 30-minute first-output window could have fired, and the unit's own ceiling
 	// (Loom kills a test unit at 90 s and a product unit at 600 s) ends a hung run sooner.
-	if stdout, stderr, captureError := childguard.Capture(test.Context(), command); captureError != nil {
+	if stdout, stderr, captureError := child_guard.Capture(test.Context(), command); captureError != nil {
 		test.Fatalf("cohere's side: %v\n%s%s", captureError, stdout, stderr)
 	}
 }

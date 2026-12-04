@@ -17,8 +17,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -182,7 +182,7 @@ func acceptanceMutantsCommand(callerContext context.Context, executable string, 
 
 func acceptanceMutantsExecute(test *testing.T, callerContext context.Context, name string, arguments ...string) []byte {
 	test.Helper()
-	output, stderr, captureError := childguard.Capture(
+	output, stderr, captureError := child_guard.Capture(
 		callerContext,
 		acceptanceMutantsCommand(callerContext, name, arguments...),
 	)
@@ -294,7 +294,7 @@ func proveAcceptanceMutantShard(test *testing.T, index int) {
 		"-test.v",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_ACCEPTANCE_MUTANTS_PROOF=1")
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	test.Logf("isolated planted proof:\n%s", output)
 	if timeoutContext.Err() != nil {

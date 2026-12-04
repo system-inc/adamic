@@ -23,8 +23,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -811,7 +811,7 @@ func whitespaceLayoutPolicyMutant(
 // tsc stays whole and internal stays coarse to retain the existing key's coverage,
 // including tsc's baselines and unrelated internal packages. These are explicit
 // coarsenings of derived inputs, not a second inventory of compiler dependencies.
-var loweringCompilerInputs = compilerinputs.Markdownblocks()
+var loweringCompilerInputs = compiler_inputs.Markdownblocks()
 
 func whitespaceLayoutBuildFiles() []string {
 	files := append([]string(nil), loweringCompilerInputs...)
@@ -840,7 +840,7 @@ func TestLoweringInputsCoverCompilerDependencies(test *testing.T) {
 	test.Parallel()
 	// The central exact-output guard holds this committed root set to live go list.
 	// This guard retains coverage and necessity without running another dependency scan.
-	linked, inputsForError := compilerinputs.InputsFor(
+	linked, inputsForError := compiler_inputs.InputsFor(
 		[]string{"./internal/load", "./internal/lower", "./internal/native", "./internal/javascript"},
 	)
 	if inputsForError != nil {
@@ -1281,7 +1281,7 @@ func whitespaceLayoutExecuteResult(
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		return run{}, fmt.Errorf("running %s: %w", name, captureError)
@@ -1364,7 +1364,7 @@ func whitespaceLayoutNativeBuild(
 	command.Env = append(os.Environ(), "ADAMIC_WHITESPACE_BUILD="+string(request))
 	// Read through childguard.Capture for whitespaceLayoutExecuteResult's reason. The worker starts compilers of its
 	// own, and Capture kills the group once it exits, so none of them holds a pipe after it.
-	if stdout, stderr, captureError := childguard.Capture(callerContext, command); captureError != nil {
+	if stdout, stderr, captureError := child_guard.Capture(callerContext, command); captureError != nil {
 		return fmt.Errorf("native build: %w\n%s%s", captureError, stdout, stderr)
 	}
 	return nil

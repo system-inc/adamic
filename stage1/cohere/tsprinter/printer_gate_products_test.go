@@ -11,7 +11,7 @@ import (
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 )
@@ -32,7 +32,7 @@ func printerGateEntry(family string) string {
 // for every lookup (#4ycgm2n); then the port and the TypeScript it imports. TestPrinterGateLoweredKeyCoversWhatItReads
 // holds it to what the loader reads.
 func printerGateLoweredFiles() []string {
-	return append(compilerinputs.Lowering(), "stage1/cohere/tsprinter", "stage1/typescript")
+	return append(compiler_inputs.Lowering(), "stage1/cohere/tsprinter", "stage1/typescript")
 }
 
 func printerGateLowered(test *testing.T, family string) string {

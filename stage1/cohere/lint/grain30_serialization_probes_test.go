@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // The old isolated sweep rebuilt four products and selected leaf 001 in
@@ -38,7 +38,7 @@ func grain30Probe(test *testing.T, name string, plant bool) ([]byte, error) {
 	}
 	// Read through childguard.Capture for lintCommand's reason, stdout then stderr. Capture kills the child's group
 	// once it exits, so no product build it started outlives it.
-	stdout, stderr, captureError := childguard.Capture(cancelContext, command)
+	stdout, stderr, captureError := child_guard.Capture(cancelContext, command)
 	return append(stdout, stderr...), captureError
 }
 

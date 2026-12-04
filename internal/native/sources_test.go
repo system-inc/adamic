@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -120,14 +120,14 @@ func TestReadinessSourceModesFinish(test *testing.T) {
 			if run.ExitCode != 0 || string(run.Stdout) != sourceOutputs[mode] {
 				test.Fatalf("native: %+v", run)
 			}
-			if report := leakcheck.Unbalanced(run); report != "" {
+			if report := leak_check.Unbalanced(run); report != "" {
 				test.Fatal(report)
 			}
 			if failure := sourceFinishes(released, mode); failure != "" {
 				test.Fatalf("release: %s", failure)
 			}
-			report, checkError := leakcheck.Check(
-				leakcheck.Program{C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
+			report, checkError := leak_check.Check(
+				leak_check.Program{C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
 					Arguments: func() []string { return []string{mode} }, Execute: timerRun,
 					BuildCounted: func(_ string, output string) error {
 						return copyTimerProduct(
@@ -320,7 +320,7 @@ func sourceProduct(test *testing.T, variant string, options native_runtime.Optio
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
-	inputs := buildcache.Inputs{Name: "native-sources-" + variant, Files: compilerinputs.Lowering(), Flags: flags,
+	inputs := buildcache.Inputs{Name: "native-sources-" + variant, Files: compiler_inputs.Lowering(), Flags: flags,
 		Toolchain: []string{
 			goruntime.Version(),
 			goruntime.GOOS + "/" + goruntime.GOARCH,

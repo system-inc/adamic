@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 type typeAwarePlan struct {
@@ -142,7 +142,7 @@ func TestTypeAwareTopShardPlantedFailure(test *testing.T) {
 		command.Env = append(os.Environ(), "ADAMIC_TYPEAWARE_TOP_PLANTED=1")
 		// Read through childguard.Capture, to its end with no WaitDelay deciding when, so a nonholding leaf that passed
 		// but was slow to drain under load never reads as failed, and the holding leaf's message is never cut short.
-		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+		stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 		output := append(stdout, stderr...)
 		cancel()
 		if index == 0 && captureError != nil {

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -131,13 +131,13 @@ func TestSpreadWithAgrees(test *testing.T) {
 					test.Fatal(buildError)
 				}
 				got := execute(test, binary)
-				if report := leakcheck.Unbalanced(leakRun(got)); report != "" {
+				if report := leak_check.Unbalanced(leakRun(got)); report != "" {
 					test.Errorf("counts: %s", report)
 				}
 				if string(got.stdout) != pin.want {
 					test.Errorf("got stdout %q", got.stdout)
 				}
-				match := leakcheck.CountsLine.FindSubmatch(got.stderr)
+				match := leak_check.CountsLine.FindSubmatch(got.stderr)
 				if match == nil {
 					return
 				}

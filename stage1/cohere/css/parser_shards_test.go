@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -214,7 +214,7 @@ func buildCssParserProgram(test *testing.T, name, directory string) cssParserPro
 		Name:      name + " lowering and backends",
 		Files:     files,
 		Flags:     []string{"lower", "C", "JavaScript"},
-		Toolchain: runtime.Version() + "; checker " + corpusfiles.TypeScriptGoCommit,
+		Toolchain: runtime.Version() + "; checker " + corpus_files.TypeScriptGoCommit,
 	}, func(dir string) error {
 		loaded, loadError := load.Load([]string{main})
 		if loadError != nil {

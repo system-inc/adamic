@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 var numbersPreparedPrograms = make([]struct {
@@ -222,7 +222,7 @@ func numbersAnswerRun(
 		return writeError
 	}
 	command, commandContext := oracleCommand(test, input)
-	stdout, stderr, captureError := childguard.Capture(commandContext, command)
+	stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 	// The input sits in the product's directory, so one left behind would be kept as part of the product.
 	removeError := os.Remove(input)
 	if captureError != nil {

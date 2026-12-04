@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -37,7 +37,7 @@ func hostBuild(test *testing.T, source, output, directory string, options native
 		test.Fatalf("clang: %v\n%s", combinedOutputError, out)
 	}
 }
-func hostRun(test *testing.T, env []string, program string, arguments ...string) leakcheck.Run {
+func hostRun(test *testing.T, env []string, program string, arguments ...string) leak_check.Run {
 	test.Helper()
 	command := exec.Command(program, arguments...)
 	command.Env = append(
@@ -67,7 +67,7 @@ func hostRun(test *testing.T, env []string, program string, arguments ...string)
 			test.Fatal(runError)
 		}
 	}
-	return leakcheck.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: command.ProcessState.ExitCode()}
+	return leak_check.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: command.ProcessState.ExitCode()}
 }
 func hostMutant(test *testing.T, file, before, after string) string {
 	test.Helper()
@@ -184,12 +184,12 @@ func runHostRuntimeContracts(test *testing.T, options native_runtime.Options) {
 				test.Fatalf("native %+v; Node %+v", got, truth)
 			}
 			if options.Sanitize {
-				report, checkError := leakcheck.Check(leakcheck.Program{
+				report, checkError := leak_check.Check(leak_check.Program{
 					C:         source,
 					Sanitized: binary,
 					Counted:   filepath.Join(test.TempDir(), "counted"),
 					Arguments: func() []string { return arguments },
-					Execute: func(extra []string, name string, commandArguments ...string) leakcheck.Run {
+					Execute: func(extra []string, name string, commandArguments ...string) leak_check.Run {
 						return hostRun(test, append(env, extra...), name, commandArguments...)
 					},
 				})
@@ -254,12 +254,12 @@ func TestHostRuntimeIntentionalTeardown(test *testing.T) {
 			!bytes.Contains(run.Stderr, []byte("releases 0")) {
 			test.Fatalf("teardown must report unreleased allocations: %+v", run)
 		}
-		if report := leakcheck.Unbalanced(run); report != "" {
+		if report := leak_check.Unbalanced(run); report != "" {
 			test.Fatal(report)
 		}
 		unmarked := run
-		unmarked.Stderr = leakcheck.IntentionalExitLine.ReplaceAll(run.Stderr, nil)
-		if report := leakcheck.Unbalanced(unmarked); report == "" {
+		unmarked.Stderr = leak_check.IntentionalExitLine.ReplaceAll(run.Stderr, nil)
+		if report := leak_check.Unbalanced(unmarked); report == "" {
 			test.Fatal("missing teardown marker mutant escaped leak check")
 		}
 	}

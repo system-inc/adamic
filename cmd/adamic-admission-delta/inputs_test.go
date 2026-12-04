@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 
 	// The lowering companion's packages, linked so a change to anything they import selects this test wherever
 	// selection follows Go's import graph: a cohere bump that adds a package to the closure then fails here.
@@ -27,7 +27,7 @@ var lowering = []string{"./internal/load", "./internal/lower"}
 // companion's lowering links).
 func TestInputsAreWhatTheLoweringCompanionLinks(test *testing.T) {
 	test.Parallel()
-	declared := compilerinputs.Admission()
+	declared := compiler_inputs.Admission()
 	if len(declared) == 0 {
 		test.Fatal("the admission projection is empty")
 	}
@@ -47,7 +47,7 @@ func TestInputsAreWhatTheLoweringCompanionLinks(test *testing.T) {
 	}
 	// The central exact-output guard holds this snapshot to live go list results.
 	// Here both directions hold the file to its own lowering companion's roots.
-	linked, inputsForError := compilerinputs.InputsFor(lowering)
+	linked, inputsForError := compiler_inputs.InputsFor(lowering)
 	if inputsForError != nil {
 		test.Fatal(inputsForError)
 	}

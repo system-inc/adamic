@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // arrayStoredConstraintMutantBinary builds the lower test binary with arrayStoredPropertyNames' old clause restored:
@@ -51,7 +51,7 @@ func TestArrayStoredConstraintMutantIsCaught(test *testing.T) {
 				"-test.count=1",
 				"-test.v",
 			)
-			stdout, stderr, captureError := childguard.Capture(test.Context(), command)
+			stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 			var exit *exec.ExitError
 			if !errors.As(captureError, &exit) || exit.ExitCode() != 1 {
 				test.Fatalf("the mutant missed %s/%s: %v\n%s\n%s", pin, row.name, captureError, stdout, stderr)

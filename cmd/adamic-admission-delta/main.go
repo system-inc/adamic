@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -166,7 +166,7 @@ func executeWith(dir string, limit time.Duration, env []string, name string, arg
 	// Capture runs it in its own process group, kills the group when ctx ends or the command exits, and reads each
 	// stream to its end, so no timer decides when the output is whole (#n3gk22h).
 	started := time.Now()
-	out, errout, captureError := childguard.Capture(timeoutContext, command)
+	out, errout, captureError := child_guard.Capture(timeoutContext, command)
 	observation := observation{Stdout: string(out), Stderr: string(errout), WallSeconds: time.Since(started).Seconds()}
 	if captureError != nil {
 		observation.Exit = -1

@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -46,7 +46,7 @@ func allocatorSlabProduct(test *testing.T) string {
 	inputs := buildcache.Inputs{
 		Name: "allocator-slab-sizes",
 		Files: append(
-			compilerinputs.Lowering(),
+			compiler_inputs.Lowering(),
 			"internal/oracle/allocator_witnesses_test.go",
 			"internal/oracle/testdata/slab_sizes.a",
 		),
@@ -185,10 +185,10 @@ func TestAllocatorSlabSizesSanitized(test *testing.T) {
 		[]string{"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 		filepath.Join(product, "control"),
 	)
-	if report := leakcheck.Unbalanced(leakRun(result)); report != "" {
+	if report := leak_check.Unbalanced(leakRun(result)); report != "" {
 		test.Fatal(report)
 	}
-	if !bytes.Equal(result.stdout, truth) || len(leakcheck.CountsLine.ReplaceAll(result.stderr, nil)) != 0 {
+	if !bytes.Equal(result.stdout, truth) || len(leak_check.CountsLine.ReplaceAll(result.stderr, nil)) != 0 {
 		test.Fatalf("Node %q, slab result %+v", truth, result)
 	}
 }

@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -369,7 +369,7 @@ func factoryHooksBuildNative(callerContext context.Context, source, output strin
 		"ADAMIC_FACTORY_HOOKS_NATIVE_OUTPUT="+output,
 	)
 	// Read through childguard.Capture for lintCommand's reason: a WaitDelay could fail a build that had finished.
-	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	if captureError != nil {
 		return fmt.Errorf("sanitized native build: %w\n%s%s", captureError, stdout, stderr)
 	}

@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -30,7 +30,7 @@ import (
 func yamlPortInputs(test *testing.T, name string) buildcache.Inputs {
 	test.Helper()
 	files := append(
-		compilerinputs.Lowering(),
+		compiler_inputs.Lowering(),
 		"stage1/cohere/yaml/port_products_test.go",
 		"stage1/cohere/yaml/yaml_build_test.go",
 	)

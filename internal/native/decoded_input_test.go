@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -135,13 +135,13 @@ func checkDecodedInput(test *testing.T, data []byte) {
 		test.Fatal(writeError)
 	}
 	script := `const fs=require('node:fs');const s=fs.readFileSync(process.argv[1],'utf8');console.log([s.length,...Array.from({length:s.length},(_,i)=>s.charCodeAt(i))].join(' '));`
-	node, release := boundedrun.Command(10*time.Second, "node", "-e", script, path)
+	node, release := bounded_run.Command(10*time.Second, "node", "-e", script, path)
 	truth, combinedOutputError := node.CombinedOutput()
 	release()
 	if combinedOutputError != nil {
 		test.Fatalf("Node: %v %s", combinedOutputError, truth)
 	}
-	command, release := boundedrun.Command(10*time.Second, filepath.Join(decodedReadProduct(test), "probe"), path)
+	command, release := bounded_run.Command(10*time.Second, filepath.Join(decodedReadProduct(test), "probe"), path)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
@@ -187,7 +187,7 @@ func checkDecodedInput(test *testing.T, data []byte) {
 				path,
 			}
 		}
-		run, release := boundedrun.Command(10*time.Second, commandName, arguments...)
+		run, release := bounded_run.Command(10*time.Second, commandName, arguments...)
 		run.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 		stdout.Reset()
 		stderr.Reset()

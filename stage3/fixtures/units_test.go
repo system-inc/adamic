@@ -2,7 +2,7 @@ package fixtures
 
 import (
 	"encoding/json"
-	"github.com/system-inc/adamic/internal/hostconfiguration"
+	"github.com/system-inc/adamic/internal/host_configuration"
 	"go/ast"
 	"go/build"
 	"go/parser"
@@ -221,7 +221,7 @@ func TestFixtureDirectoriesHaveTopLevelTests(test *testing.T) {
 			delete(selectedFiles, directory)
 		}
 		for index, row := range rows {
-			_, skip, resolveError := hostconfiguration.Resolve(index+1, row.Configuration, os.Getenv)
+			_, skip, resolveError := host_configuration.Resolve(index+1, row.Configuration, os.Getenv)
 			if resolveError != nil {
 				test.Fatal(resolveError)
 			}

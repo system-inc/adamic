@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -54,7 +54,7 @@ func async2RuntimeGuard(test *testing.T, mode, file, old, replacement, diagnosti
 			test.Fatal(cachedRuntimeError)
 		}
 		binary := buildHarnessWithLibrary(test, string(source), flags, compiler, library)
-		command, release := boundedrun.Command(5*time.Second, binary, mode)
+		command, release := bounded_run.Command(5*time.Second, binary, mode)
 		// A mode that ends at a runtime stop, and the words it stops with.
 		stops := map[string]string{
 			"share":     "async values cannot cross worker thread",

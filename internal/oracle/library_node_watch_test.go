@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -169,7 +169,7 @@ func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", name, set, value))
 	}
 	inputs := buildcache.Inputs{Name: "oracle-fs-watch-" + fixture + "-" + variant, Files: append(
-		compilerinputs.Lowering(),
+		compiler_inputs.Lowering(),
 		"internal/oracle/library_node_watch_test.go",
 		"internal/oracle/testdata/host_watch/"+fixture+".a",
 	),

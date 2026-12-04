@@ -12,18 +12,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 func init() {
 	if runtime.GOOS == "linux" {
-		runtimeproducts.Variants = append(
-			runtimeproducts.Variants,
-			runtimeproducts.Variant{Name: "parallel_tsan", Options: native_runtime.Options{ThreadSanitize: true}},
+		runtime_products.Variants = append(
+			runtime_products.Variants,
+			runtime_products.Variant{Name: "parallel_tsan", Options: native_runtime.Options{ThreadSanitize: true}},
 		)
 	}
 	paths, globError := filepath.Glob(filepath.Join(repository, "internal/oracle/testdata/concurrency/accepted/*.a"))
@@ -208,7 +208,7 @@ func executeParallelDeadline(
 		}
 		command.Env = append(command.Env, fmt.Sprintf("ASAN_OPTIONS=detect_leaks=%d", flag))
 	}
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	var failure *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &failure) {
 		test.Fatalf("%s: %v", name, captureError)
@@ -457,19 +457,19 @@ func TestProduct_ParallelTSanRuntime0(test *testing.T) {
 	if runtime.GOOS != "linux" {
 		test.Skip("Linux TSan fixture runtime")
 	}
-	runtimeproducts.Build(test, "parallel_tsan", 0)
+	runtime_products.Build(test, "parallel_tsan", 0)
 }
 func TestProduct_ParallelTSanRuntime1(test *testing.T) {
 	test.Parallel()
 	if runtime.GOOS != "linux" {
 		test.Skip("Linux TSan fixture runtime")
 	}
-	runtimeproducts.Build(test, "parallel_tsan", 1)
+	runtime_products.Build(test, "parallel_tsan", 1)
 }
 func TestProduct_ParallelTSanRuntime2(test *testing.T) {
 	test.Parallel()
 	if runtime.GOOS != "linux" {
 		test.Skip("Linux TSan fixture runtime")
 	}
-	runtimeproducts.Build(test, "parallel_tsan", 2)
+	runtime_products.Build(test, "parallel_tsan", 2)
 }

@@ -10,14 +10,14 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
 )
 
 func flowCorpusRemainderProduct(test *testing.T, path string, build bool) string {
 	test.Helper()
-	files := append(compilerinputs.Lowering(), "dedication")
+	files := append(compiler_inputs.Lowering(), "dedication")
 	inputs := buildcache.Inputs{
 		Name:      "flow corpus lowering " + filepath.ToSlash(path),
 		Files:     files,

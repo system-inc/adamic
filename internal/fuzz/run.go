@@ -15,8 +15,8 @@ import (
 	"syscall"
 	"time"
 
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -348,7 +348,7 @@ func executeIsolated(
 	}
 	// With Env set, exec no longer sets PWD from Dir: the child sees its directory spelled as given, as before.
 	command.Env = append(environment, "PWD="+working)
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	run := Run{Stdout: stdout, Stderr: stderr, TimedOut: timeoutContext.Err() != nil}
 	var exitError *exec.ExitError
 	switch {

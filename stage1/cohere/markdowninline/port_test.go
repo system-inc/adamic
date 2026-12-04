@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/gatesample"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -54,7 +54,7 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(commandContext, command)
+	stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)
@@ -137,8 +137,8 @@ func collectInlineCorpus(test *testing.T) inlineCorpusData {
 	}
 	var texts []string
 	patterns := []string{"*.md", "*.markdown", "*.mdown", "*.mkd"}
-	paths := corpusfiles.Repository(test, root, []string{"."}, patterns)
-	coherePaths := corpusfiles.Upstream(test, filepath.Join(root, "cohere"), corpusfiles.CohereCommit, []string{
+	paths := corpus_files.Repository(test, root, []string{"."}, patterns)
+	coherePaths := corpus_files.Upstream(test, filepath.Join(root, "cohere"), corpus_files.CohereCommit, []string{
 		"CHANGELOG.md",
 		"CONTRIBUTING.md",
 		"README.md",
@@ -149,10 +149,10 @@ func collectInlineCorpus(test *testing.T) inlineCorpusData {
 		"schema",
 		"documentation",
 	}, patterns)
-	typeScriptPaths := corpusfiles.Upstream(
+	typeScriptPaths := corpus_files.Upstream(
 		test,
 		filepath.Join(root, "cohere/libraries/typescript"),
-		corpusfiles.TypeScriptGoCommit,
+		corpus_files.TypeScriptGoCommit,
 		[]string{
 			".github",
 			"CODE_OF_CONDUCT.md",

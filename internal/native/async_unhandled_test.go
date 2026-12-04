@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -85,7 +85,7 @@ func asyncUnhandledBuild(test *testing.T, variant string, options native_runtime
 	return binary
 }
 
-func asyncUnhandledRun(test *testing.T, binary, mode string) leakcheck.Run {
+func asyncUnhandledRun(test *testing.T, binary, mode string) leak_check.Run {
 	test.Helper()
 	got, expired := timerRunWithin(
 		5*time.Second,
@@ -101,15 +101,15 @@ func asyncUnhandledRun(test *testing.T, binary, mode string) leakcheck.Run {
 
 // Stopping cases keep the runtime's exact uncaught exit. Only finishing cases
 // balance their counted owners; a panic deliberately leaves by _exit.
-func asyncUnhandledDifference(mode string, counted bool, got leakcheck.Run) string {
+func asyncUnhandledDifference(mode string, counted bool, got leak_check.Run) string {
 	if bytes.Contains(got.Stderr, []byte("Sanitizer")) || bytes.Contains(got.Stderr, []byte("runtime error:")) {
 		return "sanitizer report"
 	}
 	if counted {
-		if report := leakcheck.Unbalanced(got); report != "" {
+		if report := leak_check.Unbalanced(got); report != "" {
 			return report
 		}
-		got.Stderr = leakcheck.CountsLine.ReplaceAll(got.Stderr, nil)
+		got.Stderr = leak_check.CountsLine.ReplaceAll(got.Stderr, nil)
 	}
 	for _, each := range asyncUnhandledCases {
 		if each.name != mode {

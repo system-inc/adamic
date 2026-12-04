@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"os"
 	"path/filepath"
@@ -68,7 +68,7 @@ func programHost14Wasm(test *testing.T, counted bool) string {
 	var buildError error
 	if counted {
 		archive := filepath.Join(
-			runtimeproducts.ProgramArchive(test, options, native_runtime.Features(code)),
+			runtime_products.ProgramArchive(test, options, native_runtime.Features(code)),
 			"runtime.a",
 		)
 		buildError = native.BuildWithRuntime(code, binary, options, archive)
@@ -93,7 +93,7 @@ func TestProduct_ProgramHost14WasiCounted(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
-	runtimeproducts.ProgramArchive(
+	runtime_products.ProgramArchive(
 		test,
 		native_runtime.Options{Target: "wasm32-wasi", Count: true},
 		[]string{"ADAMIC_NODE_HOST"},
@@ -130,7 +130,7 @@ func TestProgramRegionHost14DefaultWasiAgreesWithNode(test *testing.T) {
 	if counted.exitCode != expected.exitCode || string(counted.stdout) != string(expected.stdout) {
 		test.Fatalf("counted WASI differs: %+v", counted)
 	}
-	if report := leakcheck.Unbalanced(leakRun(counted)); report != "" {
+	if report := leak_check.Unbalanced(leakRun(counted)); report != "" {
 		test.Fatal(report)
 	}
 	test.Logf("WASI agrees with Node; leak check clean: %s", counted.stderr)

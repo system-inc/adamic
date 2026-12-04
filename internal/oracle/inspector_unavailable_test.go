@@ -6,25 +6,25 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/hostconfiguration"
+	"github.com/system-inc/adamic/internal/host_configuration"
 )
 
 // CommonJS measurement, separate from the source oracle's ES-module outcome.
 func TestInspectorUnavailableIsNodes(test *testing.T) {
 	test.Parallel()
-	configuration := &hostconfiguration.Configuration{
+	configuration := &host_configuration.Configuration{
 		Name:      "node-without-inspector",
 		Node:      "v24.19.0",
 		Configure: "--without-inspector",
 		Ruling:    "#cn4yapb",
 	}
-	if why := hostconfiguration.Skip(1, configuration); why != "" {
+	if why := host_configuration.Skip(1, configuration); why != "" {
 		test.Skipf(
 			"inspector measurement row %d: the CommonJS load needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
 			1,
 		)
 	}
-	binary := hostconfiguration.Require(test, 1, configuration)
+	binary := host_configuration.Require(test, 1, configuration)
 	probe := filepath.Join(test.TempDir(), "inspector.cjs")
 	source := `for (const name of ['inspector','node:inspector','inspector/promises']) {
  try { require(name); console.log('unexpected success'); }

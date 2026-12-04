@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/corpus_files"
 
 	"github.com/system-inc/adamic/stage1/cohere/json/oracles"
 )
@@ -159,14 +159,14 @@ func TestJsonUpstreamParityRekeys(test *testing.T) {
 		}
 		return commit[:39] + "1"
 	}
-	base := keys(corpusfiles.CohereCommit, repositoryCorpusCommit, []byte("oracle"))
+	base := keys(corpus_files.CohereCommit, repositoryCorpusCommit, []byte("oracle"))
 	for _, move := range []struct {
 		name string
 		key  keyed
 	}{
-		{"cohere pin", keys(other(corpusfiles.CohereCommit), repositoryCorpusCommit, []byte("oracle"))},
-		{"Go oracle binary", keys(corpusfiles.CohereCommit, repositoryCorpusCommit, []byte("oracle2"))},
-		{"corpus pin", keys(corpusfiles.CohereCommit, other(repositoryCorpusCommit), []byte("oracle"))},
+		{"cohere pin", keys(other(corpus_files.CohereCommit), repositoryCorpusCommit, []byte("oracle"))},
+		{"Go oracle binary", keys(corpus_files.CohereCommit, repositoryCorpusCommit, []byte("oracle2"))},
+		{"corpus pin", keys(corpus_files.CohereCommit, other(repositoryCorpusCommit), []byte("oracle"))},
 	} {
 		if move.key.nameKey == base.nameKey || move.key.declared == base.declared {
 			test.Fatalf("moving the %s kept name key %s or key %s", move.name, base.nameKey[:12], base.declared[:12])
@@ -189,7 +189,7 @@ func TestJsonUpstreamParityRekeys(test *testing.T) {
 		); writeError != nil {
 			test.Fatal(writeError)
 		}
-		edited := keys(corpusfiles.CohereCommit, repositoryCorpusCommit, []byte("oracle"))
+		edited := keys(corpus_files.CohereCommit, repositoryCorpusCommit, []byte("oracle"))
 		if writeError := os.WriteFile(path, original, 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
@@ -221,7 +221,7 @@ func TestJsonUpstreamParityRekeys(test *testing.T) {
 	)
 	edit("stage1/cohere/json/testdata/library.mjs", "texts in", "cases in", false)
 	edit("stage1/cohere/json/testdata/corpus.pin", `"count": 1689`, `"count": 1690`, false)
-	if keys(corpusfiles.CohereCommit, repositoryCorpusCommit, []byte("oracle")) != base {
+	if keys(corpus_files.CohereCommit, repositoryCorpusCommit, []byte("oracle")) != base {
 		test.Fatal("restoring every file did not restore the key")
 	}
 }

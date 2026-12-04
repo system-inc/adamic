@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // Each top-level shard prepares its own products before its work deadline.
@@ -73,7 +73,7 @@ func TestRecoveryMutantsTopSurvivor(test *testing.T) {
 		// Read through childguard.Capture, to its end with no timer deciding when: exec's copying under a one-second
 		// WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the shard exited,
 		// which counted as a failing shard here and cut the output the verdict reads (#n3gk22h's shape).
-		stdout, stderr, childError := childguard.Capture(timeoutContext, command)
+		stdout, stderr, childError := child_guard.Capture(timeoutContext, command)
 		output = append(append(output, stdout...), stderr...)
 		if childError != nil {
 			shardError = childError

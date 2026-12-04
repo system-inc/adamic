@@ -21,8 +21,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/test_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/internal/tracked"
 )
@@ -257,9 +257,9 @@ func DocumentCorpus(test *testing.T) (string, string, string) {
 			command := toolchain.Command(oracle, "-test.run=^TestAdamicDocuments$")
 			command.Dir = cohere + "/internal/format/doc"
 			command.Env = append(os.Environ(), "ADAMIC_TS_DOC_OUTPUT="+dir)
-			if output, combinedOutputError := childguard.CombinedOutput(
+			if output, combinedOutputError := child_guard.CombinedOutput(
 				command,
-				childguard.Options{},
+				child_guard.Options{},
 			); combinedOutputError != nil {
 				return fmt.Errorf("Go doc corpus %w\n%s", combinedOutputError, output)
 			}
@@ -450,7 +450,7 @@ func tsPrinterOracleProduct(caller *testing.T, root string, files []string, gaps
 		command := toolchain.Command(oracle, "-test.v", "-test.count=1", "-test.run=^"+test+"$", "-test.timeout=0")
 		command.Dir = root + "/cohere"
 		command.Env = append(os.Environ(), variable+"="+requestPath)
-		output, combinedOutputError := childguard.CombinedOutput(command, childguard.Options{})
+		output, combinedOutputError := child_guard.CombinedOutput(command, child_guard.Options{})
 		if combinedOutputError != nil {
 			return fmt.Errorf("Go %s corpus: %w\n%s", family, combinedOutputError, output)
 		}
@@ -1195,9 +1195,9 @@ func mutantOracle(test *testing.T, change Mutation, binary string) (string, stri
 		"ADAMIC_TS_EXPRESSION_REQUEST="+directory+"/request.json",
 		"ADAMIC_TS_STATEMENT_REQUEST="+directory+"/request.json",
 	)
-	if output, combinedOutputError := childguard.CombinedOutput(
+	if output, combinedOutputError := child_guard.CombinedOutput(
 		command,
-		childguard.Options{},
+		child_guard.Options{},
 	); combinedOutputError != nil {
 		test.Fatalf("Go mutation oracle: %v\n%s", combinedOutputError, output)
 	}
@@ -1592,7 +1592,7 @@ func PlanCorpus(test *testing.T, path string) *CorpusPlan {
 	}
 	directory := test.TempDir()
 	// The test's share of the unit, never the host's cores (testguard.Share).
-	for number, indices := range AssignCorpus(weights, min(testguard.Share(), 8)) {
+	for number, indices := range AssignCorpus(weights, min(test_guard.Share(), 8)) {
 		var batch strings.Builder
 		subset := make([]json.RawMessage, 0, len(indices))
 		for _, index := range indices {

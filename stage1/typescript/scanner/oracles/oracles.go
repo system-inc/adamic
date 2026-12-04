@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -97,7 +97,7 @@ func buildOracle(test *testing.T, directory string) error {
 	)...)
 	var output bytes.Buffer
 	command.Stdout, command.Stderr = &output, &output
-	runError := childguard.Run(command, childguard.Options{Unbounded: true})
+	runError := child_guard.Run(command, child_guard.Options{Unbounded: true})
 	// Checkout paths are build inputs, never artifacts, so a product the overlay could not be removed from fails.
 	removeError := os.Remove(path)
 	if runError != nil {

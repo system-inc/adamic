@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -97,10 +97,10 @@ func environmentAgrees(test *testing.T, name string) {
 	}
 	command, arguments := pinnedStack(binary)
 	counted := execute(test, command, arguments...)
-	if report := leakcheck.Unbalanced(leakRun(counted)); report != "" {
+	if report := leak_check.Unbalanced(leakRun(counted)); report != "" {
 		test.Fatal(report)
 	}
-	counted.stderr = leakcheck.CountsLine.ReplaceAll(counted.stderr, nil)
+	counted.stderr = leak_check.CountsLine.ReplaceAll(counted.stderr, nil)
 	if diff := disagreement(truth, counted); diff != "" {
 		test.Fatalf("counted: %s %s", diff, counted.stderr)
 	}
@@ -518,7 +518,7 @@ func TestEnvironmentRegionThrowReleaseMutant(test *testing.T) {
 	}
 	command, arguments := pinnedStack(counted)
 	balance := execute(test, command, arguments...)
-	if report := leakcheck.Unbalanced(leakRun(balance)); report == "" {
+	if report := leak_check.Unbalanced(leakRun(balance)); report == "" {
 		test.Fatalf("missing exceptional region cleanup escaped allocation balance: %s", balance.stderr)
 	} else {
 		test.Log(report)

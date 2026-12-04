@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -101,7 +101,7 @@ func stdoutIsTtyRun(test *testing.T, transport, name string, arguments ...string
 			"ASAN_OPTIONS=detect_leaks=1",
 			"UBSAN_OPTIONS=halt_on_error=1",
 		}
-		out, errout, captureError := childguard.Capture(boundedContext, osCommand)
+		out, errout, captureError := child_guard.Capture(boundedContext, osCommand)
 		var exited *exec.ExitError
 		if captureError != nil && !errors.As(captureError, &exited) {
 			test.Fatal(captureError)
@@ -137,7 +137,7 @@ func stdoutIsTtyRun(test *testing.T, transport, name string, arguments ...string
 		defer destination.Close()
 		command.Stdout = destination
 	}
-	runError := childguard.Run(command, childguard.Options{})
+	runError := child_guard.Run(command, child_guard.Options{})
 	var exited *exec.ExitError
 	if runError != nil && !errors.As(runError, &exited) {
 		test.Fatal(runError)

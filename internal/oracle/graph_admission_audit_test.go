@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"os"
@@ -111,7 +111,7 @@ func checkGraphAdmissionCounts(test *testing.T, program *ir.Program, truth run) 
 			truth.stdout,
 		)
 	}
-	if report := leakcheck.Unbalanced(leakRun(actual)); report != "" {
+	if report := leak_check.Unbalanced(leakRun(actual)); report != "" {
 		test.Fatal(report)
 	}
 	test.Logf("counted heap balanced: %s", bytes.TrimSpace(actual.stderr))

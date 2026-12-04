@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"os/exec"
 	"strings"
 	"testing"
@@ -82,7 +82,7 @@ func TestDateIsoStringMethodMutantIsCaught(test *testing.T) {
 	binary := dateIsoStringMethodMutant(test)
 	timeoutContext, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
 	defer cancel()
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, exec.CommandContext(
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, exec.CommandContext(
 		timeoutContext,
 		binary,
 		"-test.run",

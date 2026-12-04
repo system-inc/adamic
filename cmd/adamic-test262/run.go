@@ -15,8 +15,8 @@ import (
 	"syscall"
 	"time"
 
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -155,7 +155,7 @@ func runCommandWithLimit(
 	var stderr limitedBuffer
 	stdout.limit = limit
 	stderr.limit = limit
-	captureToError := childguard.CaptureTo(timeoutContext, command, &stdout, &stderr)
+	captureToError := child_guard.CaptureTo(timeoutContext, command, &stdout, &stderr)
 	result := execution{Stdout: stdout.String(), Stderr: stderr.String()}
 	if stdout.exceeded || stderr.exceeded {
 		result.Exit = -1

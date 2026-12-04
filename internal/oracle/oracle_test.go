@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -625,7 +625,7 @@ func executeWith(test *testing.T, environment []string, name string, arguments .
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(boundedContext, command)
+	stdout, stderr, captureError := child_guard.Capture(boundedContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)
@@ -772,11 +772,11 @@ func leaksUncached(test *testing.T, program *ir.Program, sanitized string) strin
 
 func leakChecked(test *testing.T, code string, sanitized string) string {
 	test.Helper()
-	report, checkError := leakcheck.Check(leakcheck.Program{
+	report, checkError := leak_check.Check(leak_check.Program{
 		C: code, Sanitized: sanitized, Counted: filepath.Join(test.TempDir(), "counted"),
-		Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
+		Execute: func(environment []string, name string, arguments ...string) leak_check.Run {
 			result := executeWith(test, environment, name, arguments...)
-			return leakcheck.Run{Stdout: result.stdout, Stderr: result.stderr, ExitCode: result.exitCode}
+			return leak_check.Run{Stdout: result.stdout, Stderr: result.stderr, ExitCode: result.exitCode}
 		},
 	})
 	if checkError != nil {
@@ -786,8 +786,8 @@ func leakChecked(test *testing.T, code string, sanitized string) string {
 }
 
 // leakRun is an oracle observation as the shared leak check reads it.
-func leakRun(result run) leakcheck.Run {
-	return leakcheck.Run{Stdout: result.stdout, Stderr: result.stderr, ExitCode: result.exitCode}
+func leakRun(result run) leak_check.Run {
+	return leak_check.Run{Stdout: result.stdout, Stderr: result.stderr, ExitCode: result.exitCode}
 }
 
 // javaScriptNumber is a positive number as JavaScript's String writes it: Infinity, digits with an

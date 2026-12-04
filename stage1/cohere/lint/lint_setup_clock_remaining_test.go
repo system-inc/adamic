@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // Isolation children deliberately include cold product preparation. The command's context comes with it, for
@@ -53,7 +53,7 @@ func TestShardsAgree_SetupRequired(test *testing.T) {
 		"-test.v",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_SHARDS_AGREE_LEAF=0")
-	stdout, stderr, captureError := childguard.Capture(childContext, command)
+	stdout, stderr, captureError := child_guard.Capture(childContext, command)
 	output := append(stdout, stderr...)
 	if captureError != nil ||
 		!bytes.Contains(output, []byte("--- PASS: TestShardsAgree_000")) ||
@@ -106,7 +106,7 @@ func TestProfileCompilationPlantedFailure(test *testing.T) {
 		"-test.timeout=600s",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_PROFILE_COMPILATION_PLANT=1")
-	stdout, stderr, captureError := childguard.Capture(childContext, command)
+	stdout, stderr, captureError := child_guard.Capture(childContext, command)
 	output := append(stdout, stderr...)
 	if command.ProcessState == nil {
 		test.Fatalf("planted-failure child did not complete: %v", captureError)

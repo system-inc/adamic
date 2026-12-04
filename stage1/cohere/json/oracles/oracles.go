@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -367,7 +367,7 @@ func ClassOrderAnswer(test *testing.T) string {
 	return jsonClassOrderAnswer.answer
 }
 
-var jsonGuard = childguard.Options{Stall: 5 * time.Minute}
+var jsonGuard = child_guard.Options{Stall: 5 * time.Minute}
 
 type execution struct {
 	stdout, stderr []byte
@@ -380,7 +380,7 @@ func executeResult(_ []string, binary string, arguments ...string) (execution, e
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := childguard.Run(command, jsonGuard)
+	runError := child_guard.Run(command, jsonGuard)
 	var exitError interface{ ExitCode() int }
 	if runError != nil && !errors.As(runError, &exitError) {
 		return execution{}, runError

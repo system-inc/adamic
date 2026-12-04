@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // Across Go, Node and sanitized native on 348 JSX inputs, the largest output
@@ -34,7 +34,7 @@ func execute(test *testing.T, directory, name string, arguments ...string) execu
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	started := time.Now()
-	runError := childguard.Run(command, childguard.Options{Stall: parserChildStall})
+	runError := child_guard.Run(command, child_guard.Options{Stall: parserChildStall})
 	duration := time.Since(started)
 	if runError != nil || stderr.Len() != 0 {
 		test.Fatalf("%s %v: %v\n%s", name, arguments, runError, &stderr)

@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -102,7 +102,7 @@ func graphMeasureFixture(test *testing.T, path string, million bool) {
 		code = code[:at] + "\tprintf(\"graph_node_bytes %zu\\n\", adamic_object_size(3));\n" + code[at:]
 	}
 	after := graphMeasured(test, code)
-	if report := leakcheck.Unbalanced(leakRun(after)); report != "" {
+	if report := leak_check.Unbalanced(leakRun(after)); report != "" {
 		test.Fatal(report)
 	}
 	original := native.C(program)
@@ -133,7 +133,7 @@ func graphMeasureFixture(test *testing.T, path string, million bool) {
 		newCounts[4],
 		newCounts[5],
 		graphRss.FindSubmatch(after.stdout)[1],
-		leakcheck.Unbalanced(leakRun(before)),
+		leak_check.Unbalanced(leakRun(before)),
 	)
 	if million {
 		size := regexp.MustCompile(`(?m)^graph_node_bytes (\d+)$`).FindSubmatch(after.stdout)

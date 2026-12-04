@@ -5,7 +5,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"os"
 	"os/exec"
@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 )
 
@@ -27,11 +27,11 @@ func timerHarness(test *testing.T) string {
 	}
 	return string(source)
 }
-func timerRun(environment []string, name string, arguments ...string) leakcheck.Run {
+func timerRun(environment []string, name string, arguments ...string) leak_check.Run {
 	run, _ := timerRunWithin(15*time.Second, environment, name, arguments...)
 	return run
 }
-func timerRunWithin(limit time.Duration, environment []string, name string, arguments ...string) (leakcheck.Run, bool) {
+func timerRunWithin(limit time.Duration, environment []string, name string, arguments ...string) (leak_check.Run, bool) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, name, arguments...)
@@ -47,7 +47,7 @@ func timerRunWithin(limit time.Duration, environment []string, name string, argu
 			exit = command.ProcessState.ExitCode()
 		}
 	}
-	return leakcheck.Run{
+	return leak_check.Run{
 		Stdout:   stdout.Bytes(),
 		Stderr:   stderr.Bytes(),
 		ExitCode: exit,
@@ -63,7 +63,7 @@ func timerNode(test *testing.T, mode string) []byte {
 	return run.Stdout
 }
 
-func timerNodeRun(test *testing.T, mode string, formatted bool) leakcheck.Run {
+func timerNodeRun(test *testing.T, mode string, formatted bool) leak_check.Run {
 	test.Helper()
 	nodeArguments := []string{}
 	if formatted {
@@ -99,7 +99,7 @@ func TestTimerTurnPhaseYieldsToHostCompletion(test *testing.T) {
 	}
 }
 
-func timerThrowOracle(test *testing.T) leakcheck.Run {
+func timerThrowOracle(test *testing.T) leak_check.Run {
 	test.Helper()
 	run := timerNodeRun(test, "throw", true)
 	if run.ExitCode != 70 || string(run.Stderr) != "adamic: panic: Error: timer callback failed\n" {
@@ -140,7 +140,7 @@ func TestTimerCallbackThrowMatchesNode(test *testing.T) {
 
 const timerCustomHooksMessage = "adamic: panic: NotYet: timers with custom host loop hooks\n"
 
-func timerCustomHooksRefused(run leakcheck.Run) bool {
+func timerCustomHooksRefused(run leak_check.Run) bool {
 	return run.ExitCode == 70 && bytes.HasPrefix(run.Stderr, []byte(timerCustomHooksMessage))
 }
 
@@ -181,7 +181,7 @@ func TestTimersAgainstNode(test *testing.T) {
 			if run.ExitCode != 0 {
 				test.Fatalf("native: %+v", run)
 			}
-			if report := leakcheck.Unbalanced(run); report != "" {
+			if report := leak_check.Unbalanced(run); report != "" {
 				test.Fatal(report)
 			}
 			release := timerRun(nil, released, mode)
@@ -191,8 +191,8 @@ func TestTimersAgainstNode(test *testing.T) {
 			if !bytes.Equal(run.Stdout, timerNode(test, mode)) {
 				test.Fatalf("Node mismatch: native %q Node %q", run.Stdout, timerNode(test, mode))
 			}
-			report, checkError := leakcheck.Check(
-				leakcheck.Program{C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
+			report, checkError := leak_check.Check(
+				leak_check.Program{C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
 					Arguments: func() []string { return []string{mode} }, Execute: timerRun,
 					BuildCounted: func(_ string, output string) error {
 						return copyTimerProduct(
@@ -482,8 +482,8 @@ func TestTimerMutants(test *testing.T) {
 			}
 			code := timerHarness(test)
 			if mutant.caught == "leak" {
-				report, checkError := leakcheck.Check(
-					leakcheck.Program{C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
+				report, checkError := leak_check.Check(
+					leak_check.Program{C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
 						BuildCounted: func(code, output string) error {
 							return copyTimerProduct(
 								timerProduct(test, "counted-"+mutant.name, native_runtime.Options{Count: true}),
@@ -543,7 +543,7 @@ func timerProduct(test *testing.T, variant string, options native_runtime.Option
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
-	inputs := buildcache.Inputs{Name: "native-timers-" + variant, Files: compilerinputs.Lowering(), Flags: flags,
+	inputs := buildcache.Inputs{Name: "native-timers-" + variant, Files: compiler_inputs.Lowering(), Flags: flags,
 		Toolchain: []string{
 			goruntime.Version(),
 			goruntime.GOOS + "/" + goruntime.GOARCH,

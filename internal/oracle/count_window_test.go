@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -178,7 +178,7 @@ func TestCountWindow(test *testing.T) {
 					ran.stderr,
 				)
 			}
-			if report := leakcheck.Unbalanced(leakRun(ran)); report != "" {
+			if report := leak_check.Unbalanced(leakRun(ran)); report != "" {
 				test.Fatal(report)
 			}
 			windows := countWindowLine.FindAllSubmatch(ran.stderr, -1)

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 
 	"github.com/system-inc/adamic/stage1/cohere/executable"
@@ -46,7 +46,7 @@ func run(test *testing.T, directory string, environment []string, name string, a
 	var out bytes.Buffer
 	var outError bytes.Buffer
 	command.Stdout, command.Stderr = &out, &outError
-	if runError := childguard.Run(command, childguard.Options{}); runError != nil {
+	if runError := child_guard.Run(command, child_guard.Options{}); runError != nil {
 		test.Fatalf("%s: %v\n%s", name, runError, outError.Bytes())
 	}
 	if outError.Len() != 0 {

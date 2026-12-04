@@ -21,9 +21,9 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -143,7 +143,7 @@ func (source inlineSource) buildNode(dir string) error {
 	// Read through childguard.Capture for execute's reason: a WaitDelay could fail a build that had finished. The
 	// build script prints nothing unless it fails, so only childguard's 30-minute first-output window could have
 	// fired, and the 600 s Loom gives a product unit ends a hung build sooner.
-	stdout, stderr, captureError := childguard.Capture(commandContext, command)
+	stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 	if captureError != nil {
 		return fmt.Errorf("%w: %s%s", captureError, stdout, stderr)
 	}
@@ -160,7 +160,7 @@ func inlineLoweredInputs(index int) buildcache.Inputs {
 	}
 	in := buildcache.Inputs{
 		Name:      name,
-		Files:     compilerinputs.Lowering(),
+		Files:     compiler_inputs.Lowering(),
 		Toolchain: []string{runtime.Version(), buildcache.Tool("go", "version"), buildcache.CompilerReport("clang")},
 	}
 	for _, file := range []string{
@@ -210,7 +210,7 @@ func inlineNativeInputs(test *testing.T, name, source string, sanitize bool) bui
 	in := buildcache.Inputs{
 		Name: name,
 		Files: append(
-			compilerinputs.Lowering(),
+			compiler_inputs.Lowering(),
 			"stage1/cohere/markdowninline/inline_products_shards_test.go",
 			"stage1/cohere/markdowninline/inline_mutation_test.go",
 		),

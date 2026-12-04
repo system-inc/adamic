@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/compiler_job_server"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -79,7 +79,7 @@ func commandRuntime(request native_runtime.RuntimeRequest) (string, error) {
 
 // The shared package owns the identity, so readers and builders cannot drift apart.
 func commandRuntimeInputs(request native_runtime.RuntimeRequest) buildcache.Inputs {
-	return runtimeproducts.Inputs(request)
+	return runtime_products.Inputs(request)
 }
 
 func commandRuntimeProduct(test *testing.T, name string) {
@@ -92,14 +92,14 @@ func commandRuntimeProduct(test *testing.T, name string) {
 			test.Skip("set ADAMIC_ORACLE_WASI=1")
 		}
 		if product.owner == "" {
-			runtimeproducts.CommandArchive(test, product.options, product.features)
+			runtime_products.CommandArchive(test, product.options, product.features)
 			return
 		}
 		request, runtimeRequestForError := native_runtime.RuntimeRequestFor(product.options, product.features...)
 		if runtimeRequestForError != nil {
 			test.Fatal(runtimeRequestForError)
 		}
-		jobserver, processError := ccjobserver.Process()
+		jobserver, processError := compiler_job_server.Process()
 		if processError != nil {
 			test.Fatal(processError)
 		}

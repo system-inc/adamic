@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 func tableLayoutCommand(callerContext context.Context, name string, arguments ...string) *exec.Cmd {
@@ -40,7 +40,7 @@ func tableLayoutExecute(
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	if callerContext.Err() != nil {
 		return run{}, fmt.Errorf("cooked: table layout case deadline exceeded: %w", callerContext.Err())
 	}

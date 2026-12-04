@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -49,7 +49,7 @@ func checkMemoryExample(test *testing.T, name, output string) {
 	}
 	command, arguments := pinnedStack(binary)
 	counted := execute(test, command, arguments...)
-	match := leakcheck.CountsLine.FindSubmatch(counted.stderr)
+	match := leak_check.CountsLine.FindSubmatch(counted.stderr)
 	if counted.exitCode != 0 || match == nil {
 		test.Fatalf("counted exit %d: %s", counted.exitCode, counted.stderr)
 	}

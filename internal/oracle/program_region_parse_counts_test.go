@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -41,7 +41,7 @@ func init() {
 					if result.exitCode != 0 || match == nil {
 						test.Fatalf("parse counts: %d %s", result.exitCode, result.stderr)
 					}
-					if report := leakcheck.Unbalanced(leakRun(result)); report != "" {
+					if report := leak_check.Unbalanced(leakRun(result)); report != "" {
 						test.Fatal(report)
 					}
 					return fmt.Sprintf(

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // Shared preparation has no deadline; the unit runner still bounds the process.
@@ -41,7 +41,7 @@ func TestMarkdownLayoutSetupHasNoDeadline(test *testing.T) {
 	}
 	command := tableLayoutCommand(work, binary, "-test.run=^TestMarkdownLayoutDeadlineWorker$", "-test.timeout=0")
 	command.Env = append(os.Environ(), "ADAMIC_MARKDOWN_LAYOUT_DEADLINE_WORKER=1")
-	if stdout, stderr, captureError := childguard.Capture(work, command); captureError == nil {
+	if stdout, stderr, captureError := child_guard.Capture(work, command); captureError == nil {
 		test.Fatalf("work deadline did not stop child: %s%s", stdout, stderr)
 	}
 	if !errors.Is(work.Err(), context.DeadlineExceeded) {

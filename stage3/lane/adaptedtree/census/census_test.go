@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/leancensus"
+	"github.com/system-inc/adamic/internal/lean_census"
 )
 
 // buildcacheSlice are the packages of the tree buildcache links, which the build may reach as it likes, and nothing
@@ -20,9 +20,9 @@ import (
 // recipeFor, since only buildcache's own builds take leanRecipeOf), and buildcache's part of that recipe is counted by
 // its make files: a buildcache file outside them, as pinned.go is, moves no key (#yzwm4rj).
 var buildcacheSlice = []string{
-	leancensus.ModulePath + "/internal/buildcache", leancensus.ModulePath + "/internal/buildcache/goplan",
-	leancensus.ModulePath + "/internal/buildcache/location", leancensus.ModulePath + "/internal/childguard",
-	leancensus.ModulePath + "/internal/toolchain",
+	lean_census.ModulePath + "/internal/buildcache", lean_census.ModulePath + "/internal/buildcache/goplan",
+	lean_census.ModulePath + "/internal/buildcache/location", lean_census.ModulePath + "/internal/childguard",
+	lean_census.ModulePath + "/internal/toolchain",
 }
 
 // censusExports is the export data of stage3/lane/adaptedtree and every package it and its tests import, built ahead
@@ -50,7 +50,7 @@ func TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	exports, tree, _, importsError := leancensus.Imports(censusExports(test))
+	exports, tree, _, importsError := lean_census.Imports(censusExports(test))
 	if importsError != nil {
 		test.Fatal(importsError)
 	}
@@ -60,10 +60,10 @@ func TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile(test *testing.T) {
 			test.Fatalf("buildcache's slice names %s, which adaptedtree's listing doesn't hold: %v", packagePath, tree)
 		}
 	}
-	census := leancensus.Census{
+	census := lean_census.Census{
 		Root:           root,
 		Directory:      filepath.Join(root, "stage3", "lane", "adaptedtree"),
-		ImportPath:     leancensus.ModulePath + "/stage3/lane/adaptedtree",
+		ImportPath:     lean_census.ModulePath + "/stage3/lane/adaptedtree",
 		Entries:        []string{"build"},
 		Declared:       []string{"stage3/lane/adaptedtree/adaptedtree.go"},
 		Slice:          buildcacheSlice,

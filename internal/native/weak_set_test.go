@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -64,7 +64,7 @@ func TestWeakSetFreedKeyLeavesNoEntry(test *testing.T) {
 			if !build.options.Count {
 				return
 			}
-			if report := leakcheck.Unbalanced(result); report != "" {
+			if report := leak_check.Unbalanced(result); report != "" {
 				test.Fatal(report)
 			}
 			if match := weakEntriesLine.FindSubmatch(
@@ -86,7 +86,7 @@ func TestWeakSetFreedKeyLeavesNoEntry(test *testing.T) {
 		result := weakSetRun(test, mutant, native_runtime.Options{Count: true})
 		// The keys outlive their calls, so every entry lives until the set goes at exit (a peak of ten), and
 		// the keys the mutant retained are never freed: the counted build's balance is what goes red.
-		report := leakcheck.Unbalanced(result)
+		report := leak_check.Unbalanced(result)
 		if report == "" {
 			test.Fatalf("the strong key mutant survived: the counted build balanced\n%s", result.Stderr)
 		}
@@ -136,7 +136,7 @@ func weakSetC(test *testing.T, source string) string {
 }
 
 // weakSetRun builds code with options and runs it.
-func weakSetRun(test *testing.T, code string, options native_runtime.Options) leakcheck.Run {
+func weakSetRun(test *testing.T, code string, options native_runtime.Options) leak_check.Run {
 	test.Helper()
 	binary := filepath.Join(test.TempDir(), "program")
 	if buildError := native.Build(code, binary, options); buildError != nil {
@@ -155,5 +155,5 @@ func weakSetRun(test *testing.T, code string, options native_runtime.Options) le
 			exit = command.ProcessState.ExitCode()
 		}
 	}
-	return leakcheck.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String()), ExitCode: exit}
+	return leak_check.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String()), ExitCode: exit}
 }

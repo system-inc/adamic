@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // Each mutant of enum_tag_walk_nullish_step.go and the pin rows it must turn red. The false side's
@@ -89,7 +89,7 @@ func TestNullishStepMutantsAreCaught(test *testing.T) {
 				"-test.count=1",
 				"-test.v",
 			)
-			stdout, stderr, captureError := childguard.Capture(test.Context(), command)
+			stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 			var exit *exec.ExitError
 			if !errors.As(captureError, &exit) || exit.ExitCode() != 1 {
 				test.Fatalf(

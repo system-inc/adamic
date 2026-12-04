@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"os"
 	"os/exec"
@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/native"
 )
 
@@ -103,7 +103,7 @@ func TestProduct_WatchFileCustomHooksMutant(test *testing.T) {
 	watchHooksProduct(test, true)
 }
 
-func watchProviderRun(test *testing.T, name string, arguments ...string) leakcheck.Run {
+func watchProviderRun(test *testing.T, name string, arguments ...string) leak_check.Run {
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -125,10 +125,10 @@ func watchProviderRun(test *testing.T, name string, arguments ...string) leakche
 	if timeoutContext.Err() != nil {
 		test.Fatal("watchFile provider own deadline")
 	}
-	return leakcheck.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: command.ProcessState.ExitCode()}
+	return leak_check.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: command.ProcessState.ExitCode()}
 }
-func watchBatchNode(test *testing.T) leakcheck.Run { return watchProviderNode(test, "batch") }
-func watchProviderNode(test *testing.T, mode string) leakcheck.Run {
+func watchBatchNode(test *testing.T) leak_check.Run { return watchProviderNode(test, "batch") }
+func watchProviderNode(test *testing.T, mode string) leak_check.Run {
 	test.Helper()
 	node, lookPathError := exec.LookPath("node")
 	if lookPathError != nil {
@@ -194,7 +194,7 @@ func watchProviderInputs(variant string, options native_runtime.Options) buildca
 	}
 	return buildcache.Inputs{Name: "native-watch-file-hooks-" + variant,
 		Files: append(
-			compilerinputs.Lowering(),
+			compiler_inputs.Lowering(),
 			"internal/native/watchfile_test.go",
 			"internal/native/testdata/watchfile/hooks.c",
 		),

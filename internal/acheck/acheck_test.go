@@ -14,7 +14,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/appleimports"
+	"github.com/system-inc/adamic/internal/apple_imports"
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/platform"
 )
@@ -380,7 +380,7 @@ func darwin(root, program string, code int) (bool, error) {
 	if code != platform.MissingExitCode {
 		return false, nil
 	}
-	graph := appleimports.New(func(file string) bool {
+	graph := apple_imports.New(func(file string) bool {
 		info, statError := os.Stat(filepath.Join(root, filepath.FromSlash(file)))
 		return statError == nil && info.Mode().IsRegular()
 	}, func(file string) (string, error) {

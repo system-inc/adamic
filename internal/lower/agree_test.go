@@ -18,13 +18,13 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native/agreementproducts"
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/native/agreement_products"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -78,7 +78,7 @@ func lowersAndAgreesWithNodeNative(test *testing.T, name string) *ir.Program {
 // finds every binary. A program not there has no product.
 func nativeAgreement(agreementTesting agreementTesting, name string) {
 	agreementTesting.Helper()
-	if !slices.Contains(agreementproducts.Programs(), name) {
+	if !slices.Contains(agreement_products.Programs(), name) {
 		agreementTesting.Fatalf(
 			"native agreement program %q is not in agreementproducts' programs, so no product builds it",
 			name,
@@ -91,7 +91,7 @@ func nativeAgreement(agreementTesting agreementTesting, name string) {
 // native is handed its C there, a product, never a file its test wrote.
 func TestProduct_LowerAgreementC(test *testing.T) {
 	test.Parallel()
-	agreementproducts.C(test)
+	agreement_products.C(test)
 }
 
 // TestProduct_LowerAgreementNative builds every program's native from the lower
@@ -99,7 +99,7 @@ func TestProduct_LowerAgreementC(test *testing.T) {
 func TestProduct_LowerAgreementNative(test *testing.T) {
 	test.Parallel()
 	product := agreementC(test)
-	for _, name := range agreementproducts.Programs() {
+	for _, name := range agreement_products.Programs() {
 		buildAgreementNative(test, product, name)
 	}
 }
@@ -145,7 +145,7 @@ func TestNativeAgreementLeanBuildIsBuildsBytes(test *testing.T) {
 		8: agreementJobserver(test, 8),
 	}
 	product := agreementC(test)
-	for _, name := range agreementproducts.Programs() {
+	for _, name := range agreement_products.Programs() {
 		source := filepath.Join(product, name, "main.c")
 		held, readError := os.ReadFile(source)
 		if readError != nil {
@@ -156,7 +156,7 @@ func TestNativeAgreementLeanBuildIsBuildsBytes(test *testing.T) {
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		lowered, plantError := agreementproducts.Plant(
+		lowered, plantError := agreement_products.Plant(
 			name,
 			native.C(lowerAgreementEntry(test, writeAgreementSource(test, "main.a", string(program)))),
 		)
@@ -189,7 +189,7 @@ func TestNativeAgreementLeanBuildIsBuildsBytes(test *testing.T) {
 		if runtimeLibraryForSourceError != nil {
 			test.Fatal(runtimeLibraryForSourceError)
 		}
-		archive := runtimeproducts.Archive(
+		archive := runtime_products.Archive(
 			test,
 			"release",
 			native_runtime.Features(code),
@@ -295,7 +295,7 @@ func agreeSourceNative(test testing.TB, name string) *ir.Program {
 // is: built ahead by its owner under the trace, and outside it built here when it's missed.
 func agreementC(test testing.TB) string {
 	test.Helper()
-	return agreementproducts.FindC(test, agreementCOwner)
+	return agreement_products.FindC(test, agreementCOwner)
 }
 
 // buildAgreementNative is the one recipe for a native agreement binary: the product
@@ -312,14 +312,14 @@ func buildAgreementNative(test testing.TB, product, name string) string {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	archive := runtimeproducts.Archive(
+	archive := runtime_products.Archive(
 		test,
 		"release",
 		native_runtime.Features(string(code)),
 		agreementArchiveOwners,
 		agreementArchiveGroup,
 	)
-	return agreementproducts.Product(test, source, archive, os.Getenv("ADAMIC_NATIVE_SPLIT"))
+	return agreement_products.Product(test, source, archive, os.Getenv("ADAMIC_NATIVE_SPLIT"))
 }
 
 func runAgreementNative(test testing.TB, product, name string) nodeObservation {
@@ -694,7 +694,7 @@ func TestNativeAgreementRowsNameRegisteredPrograms(test *testing.T) {
 						program = unquoted
 					}
 				}
-				if !slices.Contains(agreementproducts.Programs(), program) {
+				if !slices.Contains(agreement_products.Programs(), program) {
 					test.Errorf(
 						"%s: %s must name a program in agreementproducts' programs by a literal, so TestProduct_LowerAgreementNative builds it",
 						fileSet.Position(call.Pos()),
@@ -728,7 +728,7 @@ func TestNativeAgreementRowsNameRegisteredPrograms(test *testing.T) {
 			})
 		}
 	}
-	for _, name := range agreementproducts.Programs() {
+	for _, name := range agreement_products.Programs() {
 		if !used[name] {
 			test.Errorf(
 				"agreementproducts' programs hold %s, which no row runs, so its product is built for nothing",

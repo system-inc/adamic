@@ -26,7 +26,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/vfs"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/cachedvfs"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs"
-	"github.com/system-inc/adamic/internal/buildlog"
+	"github.com/system-inc/adamic/internal/build_log"
 )
 
 var errorReadOnly = errors.New("load: the source file system is read-only")
@@ -78,7 +78,7 @@ func LoadOverlay(paths []string, overlay map[string]string) (*Program, error) {
 
 func load(paths []string, overlay map[string]string, display func(string) string) (*Program, error) {
 	// The load phase's line on $ADAMIC_BUILD_LOG, once a program, whichever of Load's forms called.
-	defer buildlog.Phase("load", time.Now())
+	defer build_log.Phase("load", time.Now())
 	built, firstProgramError := firstProgram(paths, overlay, display)
 	if firstProgramError != nil {
 		return nil, firstProgramError

@@ -10,8 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"os"
 	"path/filepath"
@@ -133,7 +133,7 @@ func runOracle(
 		// oracle exited, so a case that had finished could fail its product under load (#n3gk22h's shape). Its 90 s
 		// deadline ends a hung case before childguard.Run's windows (two minutes of silence, thirty before the first
 		// byte) could.
-		stdout, stderr, oracleError = childguard.Capture(oracleContext, command)
+		stdout, stderr, oracleError = child_guard.Capture(oracleContext, command)
 	} else {
 		// The whole corpus keeps childguard.Run's two-minute stall guard, shorter than the 600 s Loom gives a
 		// product unit, since the oracle prints a line per case. With no WaitDelay exec reads both streams to their
@@ -141,7 +141,7 @@ func runOracle(
 		var output bytes.Buffer
 		var diagnostics bytes.Buffer
 		command.Stdout, command.Stderr = &output, &diagnostics
-		oracleError = childguard.Run(command, childguard.Options{})
+		oracleError = child_guard.Run(command, child_guard.Options{})
 		stdout, stderr = output.Bytes(), diagnostics.Bytes()
 	}
 	if oracleError != nil {
@@ -197,10 +197,10 @@ func enumerateNumbers(test *testing.T) numbersCorpus {
 		test.Fatal(absolutePathError)
 	}
 	var texts []string
-	paths := corpusfiles.Upstream(
+	paths := corpus_files.Upstream(
 		test,
 		filepath.Join(root, "cohere"),
-		corpusfiles.CohereCommit,
+		corpus_files.CohereCommit,
 		[]string{"internal/format/css/testdata/prettier", "internal/typescript_language/rules/tailwind"},
 		[]string{"*.css", "*.scss", "*.less"},
 	)

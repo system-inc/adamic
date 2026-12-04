@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/internal/tracked"
 
@@ -32,7 +32,7 @@ func gitCorpus(root string, arguments ...string) ([]byte, error) {
 func gitCorpusInput(root string, input []byte, arguments ...string) ([]byte, error) {
 	command := toolchain.GitCommand(append([]string{"-C", root}, arguments...)...)
 	command.Stdin = bytes.NewReader(input)
-	output, combinedOutputError := childguard.CombinedOutput(command, jsonGuard)
+	output, combinedOutputError := child_guard.CombinedOutput(command, jsonGuard)
 	if combinedOutputError != nil {
 		return nil, fmt.Errorf(
 			"JSON corpus requires usable Git metadata: git %s: %w: %s",

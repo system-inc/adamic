@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -93,7 +93,7 @@ int main(int count, char **arguments) {
 	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("agree: %v\n%s", combinedOutputError, output)
 	}
-	if report := leakcheck.Report(test, harness, binary, "agree"); report != "" {
+	if report := leak_check.Report(test, harness, binary, "agree"); report != "" {
 		test.Fatalf("agree leaked: %s", report)
 	}
 }

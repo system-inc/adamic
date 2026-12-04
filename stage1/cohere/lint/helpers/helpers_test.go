@@ -8,8 +8,8 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/stage1/cohere/lint/helpers/oracles"
 
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -42,7 +42,7 @@ func run(test *testing.T, dir, name string, arguments ...string) []byte {
 	command.Stdout = file
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if runError := childguard.Run(command, childguard.Options{}); runError != nil {
+	if runError := child_guard.Run(command, child_guard.Options{}); runError != nil {
 		test.Fatalf("%s %v: %v\n%s", name, arguments, runError, &stderr)
 	}
 	if stderr.Len() != 0 {
@@ -254,7 +254,7 @@ func TestMessageRefusalsMatchGo(test *testing.T) {
 			osCommand.Stdout = output
 			var stderr bytes.Buffer
 			osCommand.Stderr = &stderr
-			runError := childguard.Run(osCommand, childguard.Options{})
+			runError := child_guard.Run(osCommand, child_guard.Options{})
 			// Ignored: the child's stdout is never read; the file only gives it somewhere to write.
 			output.Close()
 			exit, ok := runError.(*exec.ExitError)

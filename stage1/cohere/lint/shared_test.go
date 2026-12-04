@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/test_guard"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -99,7 +99,7 @@ func run(directory string, environment []string, name string, arguments ...strin
 	command.Stdout = output
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if runError := testguard.Run(command, testguard.Budget, testguard.Ceiling); runError != nil {
+	if runError := test_guard.Run(command, test_guard.Budget, test_guard.Ceiling); runError != nil {
 		return nil, fmt.Errorf("%s %v: %w\n%s", name, arguments, runError, &stderr)
 	}
 	if len(commandDiagnostics(name, stderr.Bytes())) != 0 {

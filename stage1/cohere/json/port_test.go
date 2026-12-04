@@ -13,14 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/test_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 
 	"github.com/system-inc/adamic/stage1/cohere/json/oracles"
@@ -87,7 +87,7 @@ func executeResult(environment []string, name string, arguments ...string) (run,
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := childguard.Run(command, jsonGuard)
+	runError := child_guard.Run(command, jsonGuard)
 	var exitError *exec.ExitError
 	if runError != nil && !errors.As(runError, &exitError) {
 		return run{}, runError
@@ -331,7 +331,7 @@ func jsonPortAgree(
 				present = append(present, side)
 			}
 		}
-		testguard.Each(len(present), func(index int) {
+		test_guard.Each(len(present), func(index int) {
 			side := present[index]
 			runner := sides[side]
 			began := time.Now()

@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -78,12 +78,12 @@ func checkProgramRegionMode(test *testing.T, program *ir.Program, path string, e
 	if difference := disagreement(oracle, result); difference != "" {
 		test.Fatalf("Program region: %s: %s", difference, result.stderr)
 	}
-	report, checkError := leakcheck.Check(leakcheck.Program{
+	report, checkError := leak_check.Check(leak_check.Program{
 		C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
 		BuildCounted: func(code, output string) error {
 			return programRegionBuild(test, code, output, native_runtime.Options{ProgramRegion: enabled, Count: true})
 		},
-		Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
+		Execute: func(environment []string, name string, arguments ...string) leak_check.Run {
 			return leakRun(executeWith(test, environment, name, arguments...))
 		},
 	})

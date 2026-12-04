@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 )
 
 const helperMutantShards = 4
@@ -76,7 +76,7 @@ func helperMutantProduct(test *testing.T, index int) string {
 		)
 		tools := []string{buildcache.Tool("go", "version"), buildcache.CompilerReport("clang")}
 		files := append(
-			compilerinputs.Lowering(),
+			compiler_inputs.Lowering(),
 			"stage1/cohere/lint/helpers/helpers_test.go",
 			"stage1/cohere/lint/helpers/helper_mutants_test.go",
 			"stage1/cohere/lint/helpers/main.ts",

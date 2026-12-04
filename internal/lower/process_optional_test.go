@@ -12,7 +12,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
 )
@@ -110,7 +110,7 @@ func TestProcessOptionalEverywhereMutantIsCaught(test *testing.T) {
 		"-test.count=1",
 		"-test.v",
 	)
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	var exited *exec.ExitError
 	const line = `absent receiver must stop processPath, got "process.stdout.columns.toFixed"`
 	if !errors.As(captureError, &exited) || exited.ExitCode() != 1 || !strings.Contains(string(stdout), line) {
@@ -325,7 +325,7 @@ func TestProcessOptionalNullableMutantIsCaught(test *testing.T) {
 			"-test.count=1",
 			"-test.v",
 		)
-		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+		stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 		cancel()
 		if pin.catch != "" {
 			var exited *exec.ExitError

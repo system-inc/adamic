@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 const testRecoveryMutantsShards = 3
@@ -301,7 +301,7 @@ func TestProduct_RecoveryMutantsNative2(test *testing.T) {
 func recoveryMutantExecute(test *testing.T, callerContext context.Context, name string, arguments ...string) []byte {
 	test.Helper()
 	// Read through childguard.Capture for estreeScopedCommand's reason; the caller's 90 s deadline ends a hung run.
-	output, stderr, captureError := childguard.Capture(
+	output, stderr, captureError := child_guard.Capture(
 		callerContext,
 		estreeScopedCommand(callerContext, name, arguments...),
 	)

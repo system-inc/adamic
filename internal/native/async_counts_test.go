@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
+	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/native_runtime"
 
 	"github.com/system-inc/adamic/internal/buildcache"
@@ -23,7 +23,7 @@ type asyncCountProtocolResult struct {
 
 func asyncCountProtocolRun(test *testing.T, command string, arguments ...string) asyncCountProtocolResult {
 	test.Helper()
-	process, cancel := boundedrun.Command(10*time.Second, command, arguments...)
+	process, cancel := bounded_run.Command(10*time.Second, command, arguments...)
 	defer cancel()
 	leaks := "0"
 	if goruntime.GOOS == "linux" {
@@ -158,7 +158,7 @@ func asyncCountProtocolProduct(test *testing.T) string {
 				"-o",
 				"async.o",
 			)
-			command, release := boundedrun.Command(45*time.Second, compiler, arguments...)
+			command, release := bounded_run.Command(45*time.Second, compiler, arguments...)
 			command.Dir = scratch
 			output, compileError := command.CombinedOutput()
 			release()

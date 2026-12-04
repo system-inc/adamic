@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -23,7 +23,7 @@ func stableSplitProduct(test *testing.T, name string) string {
 	path := "internal/oracle/testdata/" + name + ".a"
 	inputs := buildcache.Inputs{
 		Name:      "stable identity split " + name,
-		Files:     append(compilerinputs.Lowering(), "internal/native/names_split_test.go", "oracle/node.mjs", path),
+		Files:     append(compiler_inputs.Lowering(), "internal/native/names_split_test.go", "oracle/node.mjs", path),
 		Flags:     native_runtime.Flags(native_runtime.Options{Split: true, Sanitize: true, Count: true, Jobs: 2}),
 		Toolchain: []string{buildcache.CompilerReport("clang")},
 	}
@@ -123,7 +123,7 @@ func stableSplitWitness(test *testing.T, name string) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	if report := leakcheck.Report(test, string(code), filepath.Join(directory, "program")); report != "" {
+	if report := leak_check.Report(test, string(code), filepath.Join(directory, "program")); report != "" {
 		test.Fatal(report)
 	}
 	test.Logf("%s: split, Node, JavaScript, ASan/UBSan and leak check passed", name)
