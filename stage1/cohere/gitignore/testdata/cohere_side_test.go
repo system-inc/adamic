@@ -411,8 +411,8 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 	// repository, and with index.skipHash's checksum of zeros. adamicIndexedRepository says what each tracks.
 	for _, plan := range []struct {
 		name, directory, objectFormat, configuration string
-		version                                       int
-		skipHash                                      bool
+		version                                      int
+		skipHash                                     bool
 	}{
 		{name: "an index at version 2", directory: "version-2", objectFormat: "sha1", version: 2},
 		{name: "an index at version 3", directory: "version-3", objectFormat: "sha1", version: 3},
@@ -420,10 +420,7 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 		{name: "a SHA-256 index at version 2", directory: "sha256-version-2", objectFormat: "sha256", version: 2},
 		// The object format in a config git reads as cohere does, though no git writes it so: a section in
 		// capitals with its key on the same line, and a quoted value before a comment.
-		{
-			name: "a SHA-256 index at version 4", directory: "sha256-version-4", objectFormat: "sha256", version: 4,
-			configuration: "[core]\n\trepositoryformatversion = 1\n[EXTENSIONS] objectFormat = \"sha256\" ; set by hand\n",
-		},
+		{name: "a SHA-256 index at version 4", directory: "sha256-version-4", objectFormat: "sha256", version: 4, configuration: "[core]\n\trepositoryformatversion = 1\n[EXTENSIONS] objectFormat = \"sha256\" ; set by hand\n"},
 		{name: "an index with no checksum", directory: "skip-hash", objectFormat: "sha1", version: 2, skipHash: true},
 	} {
 		root := filepath.Join(scratch, "index", plan.directory)
@@ -462,12 +459,14 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 			return contents
 		}},
 		{name: "an index holding a required extension git does not know", directory: "extension", damage: func(contents []byte) []byte {
-			body := contents[: len(contents)-sha1.Size : len(contents)-sha1.Size]
+			end := len(contents) - sha1.Size
+			body := contents[:end:end]
 			return adamicChecksummed(append(body, "abcd\x00\x00\x00\x00"...))
 		}},
 		{name: "an index at version 5", directory: "version-5", damage: func(contents []byte) []byte {
 			binary.BigEndian.PutUint32(contents[4:8], 5)
-			return adamicChecksummed(contents[: len(contents)-sha1.Size : len(contents)-sha1.Size])
+			end := len(contents) - sha1.Size
+			return adamicChecksummed(contents[:end:end])
 		}},
 	} {
 		root := filepath.Join(scratch, "index", fault.directory)
