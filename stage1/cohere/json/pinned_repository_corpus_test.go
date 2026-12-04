@@ -22,8 +22,8 @@ import (
 const repositoryCorpusCommit = oracles.RepositoryCorpusCommit
 
 // SHA256 of sorted `name<TAB>SHA256(bytes)<LF>`, including upstream inputs and
-// generated controls: 4,084 cases at cohere 5360753e, where 06af2e39 had 3,919.
-const repositoryCorpusIdentity = "66cb1846add346a00d20248856ae86bad5e63137673184e2e682765471b0c8a4"
+// generated controls: 4,495 cases at cohere bea38f70, where 5360753e had 4,084.
+const repositoryCorpusIdentity = "bd7f08dd30cc1dd5e5dc2659f8b43c5d6f28d87f1fb7d90eb1aa529bd22093cd"
 
 // The corpus product holds every input a runner's source archive lacks: the pin's repository JSON (Git objects,
 // and Loom's source archive is the tree's tracked files with no history) and the provisioned node_modules files
@@ -149,12 +149,12 @@ func TestPinnedRepositoryCorpusIdentity(test *testing.T) {
 	if identityError := repositoryCorpusIdentityError(
 		repositoryCorpusCommit,
 		cases,
-		4084,
+		4495,
 		repositoryCorpusIdentity,
 	); identityError != nil {
 		test.Fatal(identityError)
 	}
-	test.Logf("4084 cases; name/byte identity SHA256 %s", pinForCases(cases).Sha256)
+	test.Logf("4495 cases; name/byte identity SHA256 %s", pinForCases(cases).Sha256)
 }
 
 // fixtureCasesAtPin is repositoryCasesAtPin on a fixture repository, under a key that names the fixture's pin, as the
