@@ -22,14 +22,14 @@ import { base, dir } from '../gitignore/path.ts';
 
 // What os.Lstat says of a path: whether something is there, whether it is a directory (a link never is),
 // and whether it is a symbolic link.
-export interface LinkStatus {
+export interface LinkStatusInterface {
     readonly exists: boolean;
     readonly directory: boolean;
     readonly symbolicLink: boolean;
 }
 
 // lstat is os.Lstat.
-export function lstat(path: string): LinkStatus {
+export function lstat(path: string): LinkStatusInterface {
     const status = fileStatus(path);
     if(status.kind === 'Ok') {
         return {

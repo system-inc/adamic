@@ -29,13 +29,13 @@ import {
     type Patterns,
 } from '../gitignore/gitignore.ts';
 import { base, clean, dir } from '../gitignore/path.ts';
-import { DiskTree, lstat, statExists, statIsDirectory, type LinkStatus } from './disk.ts';
+import { DiskTree, lstat, statExists, statIsDirectory, type LinkStatusInterface } from './disk.ts';
 import { ext, goToLower, join, rel } from './golang.ts';
 
 // format_options: what Resolve gives Enumerate. houseIgnore is the format block's `ignore` list, and
 // houseIgnoreDeclared whether any tier declared one; source is the settings file that governs root, ''
 // for none, and ignorePatterns its globs.
-export interface Resolution {
+export interface ResolutionInterface {
     readonly houseIgnore: readonly string[];
     readonly houseIgnoreDeclared: boolean;
     readonly source: string;
@@ -81,36 +81,36 @@ export class Enumeration {
 export const NeverEntered = new Set<string>(['node_modules', '.build', '.cache', '.git', FixturesLayer]);
 
 // What Enumerate gives: the enumeration, or the Go's error.
-export type Enumerated =
+export type EnumeratedType =
     { readonly kind: 'Ok'; readonly enumeration: Enumeration } | { readonly kind: 'Error'; readonly message: string };
 
 // enumerate.go: ignoreLayer, one of the project's ignore lists after git's. Only the house list is
 // ported (above).
-interface IgnoreLayer {
+interface IgnoreLayerInterface {
     readonly name: string;
     readonly lines: Patterns;
 }
 
 // enumerate.go: (ignoreLayer).covers, whether the layer excludes a path relative to the walk root.
-function covers(layer: IgnoreLayer, relative: string, directory: boolean): boolean {
+function covers(layer: IgnoreLayerInterface, relative: string, directory: boolean): boolean {
     return layer.lines.ignored(relative, directory)[0];
 }
 
 // What a walk's callback returns: go on, skip this directory (filepath.SkipDir), or stop with an error.
-type WalkStep =
+type WalkStepType =
     | { readonly kind: 'Continue' }
     | { readonly kind: 'SkipDirectory' }
     | { readonly kind: 'Error'; readonly message: string };
 
-const proceed: WalkStep = { kind: 'Continue' };
-const skipDirectory: WalkStep = { kind: 'SkipDirectory' };
+const proceed: WalkStepType = { kind: 'Continue' };
+const skipDirectory: WalkStepType = { kind: 'SkipDirectory' };
 
 // A walk's callback: the path, what Lstat said of it, and whether reading it failed (the Go's err).
-type Visit = (path: string, status: LinkStatus, failed: boolean) => WalkStep;
+type VisitType = (path: string, status: LinkStatusInterface, failed: boolean) => WalkStepType;
 
 // path/filepath's walk: a directory is visited after it is read, with the error reading it, and then
 // each of its entries in name order; SkipDir from a file skips the rest of its directory.
-function walkTree(path: string, status: LinkStatus, visit: Visit): WalkStep {
+function walkTree(path: string, status: LinkStatusInterface, visit: VisitType): WalkStepType {
     if(!status.directory) {
         return visit(path, status, false);
     }
@@ -138,7 +138,7 @@ function walkTree(path: string, status: LinkStatus, visit: Visit): WalkStep {
 }
 
 // filepath.Walk.
-function walk(root: string, visit: Visit): WalkStep {
+function walk(root: string, visit: VisitType): WalkStepType {
     const status = lstat(root);
     const step = status.exists ? walkTree(root, status, visit) : visit(root, status, true);
     return step.kind === 'SkipDirectory' ? proceed : step;
@@ -146,7 +146,7 @@ function walk(root: string, visit: Visit): WalkStep {
 
 // path/filepath's walkDir: a directory is visited before it is read, and again with the error if
 // reading it fails; SkipDir from a file skips the rest of its directory.
-function walkDirectories(path: string, status: LinkStatus, visit: Visit): WalkStep {
+function walkDirectories(path: string, status: LinkStatusInterface, visit: VisitType): WalkStepType {
     const first = visit(path, status, false);
     if(first.kind !== 'Continue' || !status.directory) {
         return first.kind === 'SkipDirectory' && status.directory ? proceed : first;
@@ -170,7 +170,7 @@ function walkDirectories(path: string, status: LinkStatus, visit: Visit): WalkSt
 }
 
 // filepath.WalkDir.
-function walkDir(root: string, visit: Visit): WalkStep {
+function walkDir(root: string, visit: VisitType): WalkStepType {
     const status = lstat(root);
     const step = status.exists ? walkDirectories(root, status, visit) : visit(root, status, true);
     return step.kind === 'SkipDirectory' ? proceed : step;
@@ -245,7 +245,7 @@ export function nestedRepositoriesBelow(
     }
     const scopes = new Map<string, Matcher>([['', matcher.value]]);
     const nested: string[] = [];
-    const visit = function(path: string, status: LinkStatus, failed: boolean): WalkStep {
+    const visit = function(path: string, status: LinkStatusInterface, failed: boolean): WalkStepType {
         if(failed || !status.directory) {
             return proceed;
         }
@@ -284,7 +284,11 @@ export function nestedRepositoriesBelow(
 // order: git's ignore rules, read as git reads them; the house list, read with the same syntax; and the
 // project's ignorePatterns (not ported, above). Each is counted separately, so a misconfigured layer
 // shows as a suspicious zero rather than as a slightly smaller total.
-export function enumerate(root: string, resolution: Resolution, handles: (fileName: string) => boolean): Enumerated {
+export function enumerate(
+    root: string,
+    resolution: ResolutionInterface,
+    handles: (fileName: string) => boolean,
+): EnumeratedType {
     const enumeration = new Enumeration(root);
 
     const leftover = join(root, '.prettierignore');
@@ -308,7 +312,7 @@ export function enumerate(root: string, resolution: Resolution, handles: (fileNa
         enumeration.ignoreFiles.push(clean(`${root}/${ExcludeFile}`));
     }
     enumeration.ignoredByLayer.set(GitignoreLayer, 0);
-    const layers: IgnoreLayer[] = [];
+    const layers: IgnoreLayerInterface[] = [];
     if(resolution.houseIgnoreDeclared) {
         const house = compilePatterns(resolution.houseIgnore, HouseIgnoreLayer);
         if(house.kind === 'Error') {
@@ -334,7 +338,7 @@ export function enumerate(root: string, resolution: Resolution, handles: (fileNa
     // The matcher for each directory entered, by its path relative to root.
     const scopes = new Map<string, Matcher>([['', matcher.value]]);
 
-    const visit = function(path: string, status: LinkStatus, failed: boolean): WalkStep {
+    const visit = function(path: string, status: LinkStatusInterface, failed: boolean): WalkStepType {
         if(failed) {
             return proceed;
         }

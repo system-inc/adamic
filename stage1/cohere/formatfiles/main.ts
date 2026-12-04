@@ -33,7 +33,7 @@ import {
     nestedRepositoriesBelow,
     nestedRepositoryContaining,
     repositoryBoundaryBetween,
-    type Resolution,
+    type ResolutionInterface,
 } from './enumerate.ts';
 import { compareCodePoints, ext, goToLower } from './golang.ts';
 
@@ -124,8 +124,8 @@ function unescape(field: string): string {
     return text + field.slice(runStart);
 }
 
-// field is a record's field at index, unescaped.
-function field(fields: readonly string[], index: number, line: string): string {
+// fieldAt is a record's field at index, unescaped.
+function fieldAt(fields: readonly string[], index: number, line: string): string {
     return unescape(fields[index] ?? panic(`a record without field ${index}: ${line}`));
 }
 
@@ -152,14 +152,14 @@ for(const line of read.text.split('\n')) {
             handled = fields.slice(1).map((extension) => unescape(extension));
             break;
         case 'tree':
-            console.log(`tree ${field(fields, 1, line)}`);
-            root = field(fields, 2, line);
+            console.log(`tree ${fieldAt(fields, 1, line)}`);
+            root = fieldAt(fields, 2, line);
             break;
         case 'house': {
             const extensions = handled;
-            const resolution: Resolution = {
-                houseIgnoreDeclared: field(fields, 1, line) === '1',
-                source: field(fields, 2, line),
+            const resolution: ResolutionInterface = {
+                houseIgnoreDeclared: fieldAt(fields, 1, line) === '1',
+                source: fieldAt(fields, 2, line),
                 houseIgnore: fields.slice(3).map((houseLine) => unescape(houseLine)),
                 ignorePatterns: [],
             };
@@ -206,18 +206,18 @@ for(const line of read.text.split('\n')) {
             break;
         }
         case 'has': {
-            const directory = field(fields, 1, line);
+            const directory = fieldAt(fields, 1, line);
             console.log(`has ${quote(directory)} ${hasOwnRepository(directory) ? '1' : '0'}`);
             break;
         }
         case 'contains': {
-            const file = field(fields, 1, line);
+            const file = fieldAt(fields, 1, line);
             console.log(`contains ${quote(file)} ${quote(nestedRepositoryContaining(root, file))}`);
             break;
         }
         case 'boundary': {
-            const from = field(fields, 1, line);
-            const to = field(fields, 2, line);
+            const from = fieldAt(fields, 1, line);
+            const to = fieldAt(fields, 2, line);
             console.log(`boundary ${quote(from)} ${quote(to)} ${repositoryBoundaryBetween(from, to) ? '1' : '0'}`);
             break;
         }
