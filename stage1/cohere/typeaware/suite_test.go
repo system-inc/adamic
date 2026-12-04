@@ -363,7 +363,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	}
 	probe := typeawareHarness.write("probe.ts", "-1;\n")
 	// A testdata program, so the control's native and the retained-handle mutant's are keyed products built ahead
-	// (TestProduct_released_inspect_native, TestProduct_six_retained_handle_native), never linked in a check
+	// (TestProduct_ReleasedInspectNative, TestProduct_SixRetainedHandleNative), never linked in a check
 	// (#5gf3w8q).
 	releasedEntry := filepath.Join(typeawareHarness.repository, "stage1/cohere/typeaware/testdata/released_inspect.ts")
 	add("control/released-handle", []string{"control/released-handle"}, func(harness *harness) {
@@ -615,7 +615,7 @@ func TestFactsDecoderGuards(test *testing.T) {
 		}
 	}
 	harness := &harness{t: test, repository: repository, directory: directory}
-	// The stage 0 compiler is the package's shared product, built ahead by TestProduct_stage0.
+	// The stage 0 compiler is the package's shared product, built ahead by TestProduct_Stage0.
 	stage0 := harness.stage0()
 	binary := filepath.Join(directory, "decoder")
 	harness.must("decoder-build", exec.Command(
@@ -1108,7 +1108,7 @@ func TestProduct_SixWitnessesFactsVersionBad(test *testing.T) {
 // sixMutantNativeProduct builds one planted mutant's native ahead of the test units, by its sixMutants recipe, and a
 // rules mutant's emitted C with it (loweredMutant), so its shard and its witness product fetch them instead of lowering
 // and compiling inside their own time. Built in the shard, these natives held their shards at 16 to 26 s under load
-// (typeaware#1/7, future-87bcfd8d), while facts-length-asan's, already a product (TestProduct_six_facts_length_native),
+// (typeaware#1/7, future-87bcfd8d), while facts-length-asan's, already a product (TestProduct_SixFactsLengthNative),
 // took 3 s.
 func sixMutantNativeProduct(test *testing.T, name string) {
 	harness := typeAwareProductHarness(test)

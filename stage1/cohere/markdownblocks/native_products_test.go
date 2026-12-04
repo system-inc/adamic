@@ -22,7 +22,7 @@ import (
 // Every native build the gap witnesses and the parser stage probes run is a keyed product built ahead by a TestProduct_
 // of its own, so no ordinary test compiles C (#tze35sy, Loom's build law): nine gaps under the sanitizers, and the
 // chunks, front-matter and prefix probes sanitized and release, were built inside the tests.
-// TestMdastIdentifierWitnesses runs the mdast grain's sanitized port, which TestProduct_GrainMarkdown_mdast_sanitized
+// TestMdastIdentifierWitnesses runs the mdast grain's sanitized port, which TestProduct_GrainMarkdownMdastSanitized
 // already owns.
 
 const (

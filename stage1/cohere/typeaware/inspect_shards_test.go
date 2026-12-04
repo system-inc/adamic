@@ -62,7 +62,7 @@ func TestInspectRequestRefusals(test *testing.T) {
 			exec.Command(binary, configuration, probe, "0", "2", "PrefixUnaryExpression", "raw-type", "2"),
 		)
 	})
-	// A testdata program, so its native is keyed and built ahead (TestProduct_released_name_native), where a scratch
+	// A testdata program, so its native is keyed and built ahead (TestProduct_ReleasedNameNative), where a scratch
 	// copy was linked inside this check every run (#5gf3w8q).
 	releasedEntry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/released_name.ts")
 	released := typeawareHarness.build(stage0, "released-name", releasedEntry, normal, false)
@@ -88,7 +88,7 @@ func TestInspectRequestRefusals(test *testing.T) {
 				harness.t.Fatalf("%s escaped: %v %s", change.name, got.err, got.stderr)
 			}
 		})
-		// The guard mutant's native is a product over its checker mutant archive (TestProduct_inspect_<name>_native),
+		// The guard mutant's native is a product over its checker mutant archive (TestProduct_Inspect<Name>Native),
 		// where h.build linked it here, keyed by nothing, since its archive isn't the unchanged checker.
 		mutant := typeawareHarness.mutantNative(
 			"inspect-"+change.name,
