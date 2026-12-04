@@ -168,7 +168,7 @@ func grainOwn(test *testing.T) func() {
 	}
 }
 
-// grainCommand returns the command's context with it, for childguard.Capture to end the reads by.
+// grainCommand returns the command's context with it, for child_guard.Capture to end the reads by.
 func grainCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
 	commandContext := test.Context()
 	if value, ok := grainContexts.Load(test); ok {
@@ -181,7 +181,7 @@ func grainCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd,
 	return textCommand(test, commandContext, name, arguments...), commandContext
 }
 
-// grainExecute reads a run's output through childguard.Capture for textExecute's reason. Only an exit error is an
+// grainExecute reads a run's output through child_guard.Capture for textExecute's reason. Only an exit error is an
 // answer: an error that came with a ProcessState was taken for one, so an exec.ErrWaitDelay passed as exit 0 with its
 // output cut short.
 func grainExecute(test *testing.T, env []string, name string, arguments ...string) run {

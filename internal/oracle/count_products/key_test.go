@@ -155,9 +155,9 @@ func TestAOneByteOfOneRowsCMovesOnlyItsShard(test *testing.T) {
 	}
 }
 
-// A count keys as files the native files native.BuildLean reaches, the list runtimeproducts' census holds BuildLean to
-// (agreementproducts.NativeFiles), spelled here so a count's recipe needn't import agreementproducts. Mutant: a file
-// added to agreementproducts.NativeFiles and not to nativeFiles.
+// A count keys as files the native files native.BuildLean reaches, the list runtime_products' census holds BuildLean to
+// (agreement_products.NativeFiles), spelled here so a count's recipe needn't import agreement_products. Mutant: a file
+// added to agreement_products.NativeFiles and not to nativeFiles.
 func TestTheNativeFilesAreAgreementProductsOwn(test *testing.T) {
 	test.Parallel()
 	if !slices.Equal(nativeFiles(), agreement_products.NativeFiles) {
@@ -190,7 +190,7 @@ func TestAShardsKeyHoldsItsOwnFiles(test *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		if path := "internal/oracle/countproducts/" + name; !slices.Contains(declaredFiles(), path) {
+		if path := "internal/oracle/count_products/" + name; !slices.Contains(declaredFiles(), path) {
 			test.Errorf("%s is this package's and isn't among its declared files", path)
 		}
 	}

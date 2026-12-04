@@ -37,7 +37,7 @@ func Request(test testing.TB, repository string) (buildcache.Inputs, func(string
 		Name: "program-tsc-source",
 		Files: []string{
 			"stage3/source.json",
-			"internal/programsource",
+			"internal/program_source",
 			"internal/oracle/testdata/program_region/parse_manifest.json",
 		},
 		Flags:     []string{"typescript " + pin.Commit},

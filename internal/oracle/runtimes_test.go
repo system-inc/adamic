@@ -19,7 +19,7 @@ import (
 	"github.com/system-inc/adamic/internal/wasitest"
 )
 
-// Every process of this binary takes its runtime archives from their products (internal/native/runtimeproducts),
+// Every process of this binary takes its runtime archives from their products (internal/native/runtime_products),
 // stage3/fixtures' oracle hook too, this binary run once per fixture in stage3/fixtures' unit: that package declares
 // the sanitized archives its hook links as its own products, which its unit fetches, rather than the hook compiling
 // seven archives in every unit, 12 s before its first fixture could finish and most of its CPU (#43k99f8).
@@ -27,7 +27,7 @@ func init() {
 	native_runtime.SupplyRuntimes(runtime_products.Supply)
 }
 
-// Every variant's archives, built ahead a third of the sets at a time (runtimeproducts.Build).
+// Every variant's archives, built ahead a third of the sets at a time (runtime_products.Build).
 func TestProduct_NativeRuntimesSanitized0(test *testing.T) {
 	test.Parallel()
 	runtime_products.Build(test, "sanitized", 0)
@@ -91,7 +91,7 @@ func TestProduct_NativeRuntimesWasiRequest2(test *testing.T) {
 
 // Each set in the table is one some program needs: its witness turns on exactly its features, so a set no program
 // needs any more fails here rather than staying to be built ahead for nothing. A program needing a set the table lacks
-// fails its own build (runtimeproducts.Declared). Mutants: a set's witness turning on another set; a set removed from
+// fails its own build (runtime_products.Declared). Mutants: a set's witness turning on another set; a set removed from
 // the table, which its programs' builds name.
 func TestRuntimeSetsAreEachUsed(test *testing.T) {
 	test.Parallel()
@@ -99,7 +99,7 @@ func TestRuntimeSetsAreEachUsed(test *testing.T) {
 	for _, set := range runtime_products.Sets {
 		name := strings.Join(set.Features, "+")
 		if seen[name] {
-			test.Errorf("the set [%s] is in runtimeproducts.Sets twice", name)
+			test.Errorf("the set [%s] is in runtime_products.Sets twice", name)
 		}
 		seen[name] = true
 		path, absolutePathError := filepath.Abs(filepath.Join(repository, set.Witness))

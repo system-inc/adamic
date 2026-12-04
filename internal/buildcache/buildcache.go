@@ -138,7 +138,7 @@ const modulePath = "github.com/system-inc/adamic"
 // leanCallers are the packages outside buildcache that may build lean (LeanProduct, LeanGet, LeanProductOf), each
 // reviewed to take nothing from its caller but its Inputs: native's runtime archives, whose sources are the runtime's
 // files; internal/lower's native agreement binaries, each a LeanProductOf build of its C and its archive through
-// native.BuildLean, whose reach runtimeproducts' census holds (TestTheLeanBuildReachesOnlyItsDeclaredFiles, #egjbcre),
+// native.BuildLean, whose reach runtime_products' census holds (TestTheLeanBuildReachesOnlyItsDeclaredFiles, #egjbcre),
 // and their C, a LeanProductOf build running the stage 0 compiler it's handed over the package's programs
 // (TestTheAgreementCBuildReachesOnlyItsDeclaredFiles); and tsprinter's library oracles and their shards, each a
 // LeanProductOf build of what it's handed (#zb9268t), whose package holds its census
@@ -154,28 +154,28 @@ const modulePath = "github.com/system-inc/adamic"
 // its build reaches nothing its key doesn't hold, which open the lean recipe to it (leanRecipeTaken, #gr5y0yf item 1,
 // Node's ruling: per caller, the census the gate, each test named and checked by
 // TestEveryLeanCallersCensusIsATestOfItsPackage). A caller naming none fails closed, to the whole recipe.
-// runtimeproducts names one: its archives' build is native_runtime.RuntimeRequest.Build, handed its jobserver as a
-// value (#yzwm4rj), and everything that decides an archive's bytes is in its Inputs (runtimeproducts.Inputs: the
+// runtime_products names one: its archives' build is native_runtime.RuntimeRequest.Build, handed its jobserver as a
+// value (#yzwm4rj), and everything that decides an archive's bytes is in its Inputs (runtime_products.Inputs: the
 // runtime's files, every flag and the IR's tags as the request's portable parts, the compiler and archiver by their
 // reports). Its census is two tests, each named, since each holds half of that: the build's reach to the files its key
 // declares (TestTheRuntimeBuildReachesOnlyItsDeclaredFiles), and what the path to it reads, the jobserver and every
 // package variable among them (TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds), so neither goes without failing the
-// guard. countproducts names one too, its two tests the same halves: a count's build reaches only its declared files
+// guard. count_products names one too, its two tests the same halves: a count's build reaches only its declared files
 // (TestTheCountBuildReachesOnlyItsDeclaredFiles), and its path from every exported function reads nothing its key
 // doesn't hold (TestTheCountProductsPathReadsOnlyWhatItsKeyHolds), its key's other inputs each held by a test of their
 // own, the rows file's digest, the harness, the runtime's sources, the counted flags, clang's report and the platform.
 var leanCallers = []leanCaller{
-	{packageDirectory: "internal/native/agreementproducts"},
+	{packageDirectory: "internal/native/agreement_products"},
 	{
-		packageDirectory: "internal/native/runtimeproducts",
-		census: leanCensus{packageDirectory: "internal/native/runtimeproducts", tests: []string{
+		packageDirectory: "internal/native/runtime_products",
+		census: leanCensus{packageDirectory: "internal/native/runtime_products", tests: []string{
 			"TestTheRuntimeBuildReachesOnlyItsDeclaredFiles",
 			"TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds",
 		}},
 	},
 	{
-		packageDirectory: "internal/oracle/countproducts",
-		census: leanCensus{packageDirectory: "internal/oracle/countproducts", tests: []string{
+		packageDirectory: "internal/oracle/count_products",
+		census: leanCensus{packageDirectory: "internal/oracle/count_products", tests: []string{
 			"TestTheCountBuildReachesOnlyItsDeclaredFiles",
 			"TestTheCountProductsPathReadsOnlyWhatItsKeyHolds",
 		}},
@@ -206,7 +206,7 @@ func leanBuildOf(caller string) *leanBuild {
 }
 
 // functionPackage is the import path of the package defining the function a symbol names, as the runtime spells it
-// (github.com/system-inc/adamic/internal/native/runtimeproducts.Build.func1).
+// (github.com/system-inc/adamic/internal/native/runtime_products.Build.func1).
 func functionPackage(symbol string) string {
 	slash := strings.LastIndex(symbol, "/")
 	if dot := strings.Index(symbol[slash+1:], "."); dot >= 0 {
@@ -276,7 +276,7 @@ func Get(inputs Inputs, build func(directory string) error) (string, error) {
 // of a find read as a failed rebuild of a product that was there under its key (#v08876: internal/worker's wasm mutants
 // find the compiler they built a moment before, and Builder's lean check listed it under 0.8.876's rekey). The lookup
 // that builds the product audits it, so a tree still checks what it built. Every lookup whose only build is a "not
-// built ahead" refusal is a BuiltAhead (cmd/adamic-gate/parallelcensus's TestNoLookupThatOnlyRefusesGoesThroughGet).
+// built ahead" refusal is a BuiltAhead (cmd/adamic-gate/parallel_census's TestNoLookupThatOnlyRefusesGoesThroughGet).
 func BuiltAhead(inputs Inputs, missing error) (string, error) {
 	directory, _, getError := get(inputs, func(string) error { return missing }, nil, true)
 	return directory, getError

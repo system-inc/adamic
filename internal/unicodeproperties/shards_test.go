@@ -476,7 +476,7 @@ func TestUnicodeNodeStridePlantedFailure(test *testing.T) {
 
 // runUnicodeShardPlant runs the planted test binary in this package's directory, as go test ran it. Keying refuses a
 // plant whose Before isn't in canonicalize_test.go exactly once, so a moved plant site fails here. The child runs as
-// many Node shards at once as this test's share of the unit's CPUs (testguard.Share).
+// many Node shards at once as this test's share of the unit's CPUs (test_guard.Share).
 func runUnicodeShardPlant(test *testing.T, plant, run, bad, failedShard, passedRange string) {
 	test.Helper()
 	command := exec.Command(

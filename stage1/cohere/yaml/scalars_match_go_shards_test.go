@@ -46,7 +46,7 @@ func scalarsMatchGoWriteCases(test *testing.T, cases []string) string {
 	return path
 }
 
-// scalarsMatchGoRun reads a run's output through childguard.Capture for fileDriverRun's reason: a one-second WaitDelay
+// scalarsMatchGoRun reads a run's output through child_guard.Capture for fileDriverRun's reason: a one-second WaitDelay
 // could fail a Go oracle, native or Node run that had finished. The caller's 55 s deadline ends a hung one.
 func scalarsMatchGoRun(
 	test *testing.T,

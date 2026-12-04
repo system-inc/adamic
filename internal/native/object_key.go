@@ -36,7 +36,7 @@ import (
 const objectTrustVariable = "ADAMIC_NATIVE_OBJECT_TRUST"
 
 // objectTrust is objectTrustVariable as this process reads it. It's a function, never a package variable whose
-// initializer reads it: an initializer runs in every build the package links, so runtimeproducts' census would count
+// initializer reads it: an initializer runs in every build the package links, so runtime_products' census would count
 // the read as reached by the runtime archive's build and the lean build, which never key an object
 // (TestTheRuntimeBuildReachesOnlyItsDeclaredFiles, TestTheLeanBuildReachesOnlyItsDeclaredFiles).
 func objectTrust() string {

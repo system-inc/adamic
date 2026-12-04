@@ -393,7 +393,7 @@ func (census Census) Findings() ([]string, error) {
 		function, isFunction := entry.(*types.Func)
 		if !isFunction {
 			// Invariant: entries holds only what a function declaration's name defines, a *types.Func.
-			panic(fmt.Sprintf("leancensus: an entry is a %T", entry))
+			panic(fmt.Sprintf("lean_census: an entry is a %T", entry))
 		}
 		signature := function.Signature()
 		var handed []*types.Var

@@ -14,7 +14,7 @@ import (
 // A weighted budget in 512 MiB units, rounded up from 125% of the isolated process-tree peak. Compiler evidence
 // a52b99ec measured 2.8 GiB in the parent (7 units) and 3.6 GiB per sanitized child (9 units). The parent is reserved
 // once; the rest is shared across chunks, parallel shards and calibration workers. Capacity is the unit's memory
-// (testguard.MemoryLimit, 16 GiB on a runner), 8 GiB only where no limit is stated: the 8 GiB constant left one
+// (test_guard.MemoryLimit, 16 GiB on a runner), 8 GiB only where no limit is stated: the 8 GiB constant left one
 // sanitized child per process in a 16 GiB unit (#q2qjes8).
 const jsonMemoryDefaultUnits = 16
 const jsonMemoryUnitBytes = 512 << 20

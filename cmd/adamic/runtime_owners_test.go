@@ -24,8 +24,8 @@ import (
 
 // There is one builder package per native-runtime name key this package reads.
 // Oracle's count products call Supply through identity(), so they belong to the
-// same owner package as NativeRuntimes. The packages that build runtimeproducts'
-// archives are treewalk.RuntimeBuilders, which treewalk's own test holds to the
+// same owner package as NativeRuntimes. The packages that build runtime_products'
+// archives are tree_walk.RuntimeBuilders, which tree_walk's own test holds to the
 // source tree, so this package's key never reads every Go file (#hbq28nr).
 // A wasm product's key needs WASI_SYSROOT: without it the product is left out
 // and the log says so, and opted in (ADAMIC_ORACLE_WASI=1) without it the test
@@ -76,7 +76,7 @@ func TestCommandRuntimeArchivesHaveOneBuilder(test *testing.T) {
 	}
 }
 
-// productsBuildKey says whether runtimeproducts builds the archive with this name key ahead, under any variant of
+// productsBuildKey says whether runtime_products builds the archive with this name key ahead, under any variant of
 // the feature set. It compares keys, not options: commandRuntime drops Request, so the wasm-request variant over
 // the empty set builds the key of cmd/adamic's wasm-counted row although their options differ, and comparing
 // options let both packages build it (#eh4ym89). A wasm variant is compared only where WASI_SYSROOT is set, as the
@@ -94,7 +94,7 @@ func productsBuildKey(test *testing.T, root, key string, features []string) bool
 			if _, runs := wasitest.Sysroot(
 				test,
 				variant.Requires,
-				"the runtimeproducts "+variant.Name+" variant's key",
+				"the runtime_products "+variant.Name+" variant's key",
 			); !runs {
 				continue
 			}

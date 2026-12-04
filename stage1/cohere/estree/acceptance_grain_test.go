@@ -163,7 +163,7 @@ func TestProduct_AcceptanceClassNative(test *testing.T) {
 	acceptanceMutantProducts(test, acceptanceMutantEnumeration()[1], true)
 }
 
-// acceptanceMutantsCommand's output is read through childguard.Capture, to its end with no timer deciding when: exec's
+// acceptanceMutantsCommand's output is read through child_guard.Capture, to its end with no timer deciding when: exec's
 // own copying under a five-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF five
 // seconds after the child exited, so an oracle, Node, native or proof run that had finished could fail its shard under
 // load (#n3gk22h's shape). Each caller's 90 s deadline ends a hung run.

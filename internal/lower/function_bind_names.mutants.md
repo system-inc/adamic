@@ -104,12 +104,12 @@ go test -json ./internal/lower -run '^TestBound(NameAccessorsStayStopped|ValueRe
 GOMEMLIMIT=6GiB go test -json ./internal/lower -run 'Bind|Bound' -count=1 -parallel 8 -timeout 30m
 gofmt -l -e internal/lower internal/oracle
 go vet ./internal/lower
-go test -json ./cmd/adamic-gate/parallelcensus -count=1
+go test -json ./cmd/adamic-gate/parallel_census -count=1
 ADAMIC_GATE_UNCACHED=1 go test -json ./internal/oracle -run '^Test(Function|Method)Bind' -count=1 -timeout 30m
 ```
 
 The focused accessor/reach run passes 6 tests and subtests; the lower bind
-selection passes 313; parallelcensus passes 6. Formatting emits no paths and vet
+selection passes 313; parallel_census passes 6. Formatting emits no paths and vet
 passes. Lowering code is unchanged, so the conditional whole-lower rerun is not
 needed for this follow-up.
 The function/method bind oracle selection passes 58 tests and subtests with 2

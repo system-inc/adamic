@@ -296,7 +296,7 @@ func compilerAgreementCheckerSanitized(test *testing.T, slug string) {
 	oracle := lintGoOracleProduct(test)
 	binary := compilerAgreementNative(test, true)
 	test.Logf("preparation: %.3fs", time.Since(setupStarted).Seconds())
-	// Own work is logged, not asserted, as in compilerAgreementShard: execute's testguard budget and ceiling bound a
+	// Own work is logged, not asserted, as in compilerAgreementShard: execute's test_guard budget and ceiling bound a
 	// hang.
 	workStarted := time.Now()
 	defer func() { test.Logf("own work: %.3fs", time.Since(workStarted).Seconds()) }()

@@ -14,7 +14,7 @@ import (
 // A Plan is one go product's build, made whole by New, or by Failed when it couldn't be made.
 type Plan struct {
 	// failed is why the plan couldn't be made, which fails the build, never the lookup of a product already built. A
-	// string, since an error the build is handed would reach every error type of the module (leancensus).
+	// string, since an error the build is handed would reach every error type of the module (lean_census).
 	failed  string
 	command Command
 	// replace is the request's own overlay's map, as it declares it.

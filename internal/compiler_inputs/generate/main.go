@@ -17,7 +17,7 @@ func main() {
 	if generateError != nil {
 		fail(generateError)
 	}
-	path := filepath.Join(*root, "internal/compilerinputs/compilerinputs_table.go")
+	path := filepath.Join(*root, "internal/compiler_inputs/compilerinputs_table.go")
 	if writeError := os.WriteFile(path, table, 0o644); writeError != nil {
 		fail(writeError)
 	}

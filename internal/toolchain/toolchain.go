@@ -254,7 +254,7 @@ func Command(name string, arguments ...string) *exec.Cmd {
 }
 
 // CommandContextIn is CommandIn with cancellation controlled by ctx. An empty
-// directory keeps the caller's directory. Use childguard to cancel the child group.
+// directory keeps the caller's directory. Use child_guard to cancel the child group.
 func CommandContextIn(callerContext context.Context, directory, name string, arguments ...string) *exec.Cmd {
 	path, pathError := Path(name)
 	if pathError != nil {

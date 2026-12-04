@@ -1358,7 +1358,7 @@ func MutantOracleProduct(test *testing.T, index int) (string, string) {
 // mutantOracleCorpusInputs are mutation index's oracle corpus inputs under root: the oracle by its product's key, the
 // gaps file, and the code that runs the oracle and captures its output.
 func MutantOracleCorpusInputs(root string, index int, oracle string) PrinterBuildInputs {
-	inputs := []string{root + "/internal/childguard"}
+	inputs := []string{root + "/internal/child_guard"}
 	for _, file := range []string{
 		"oracles/oracles.go",
 		"oracles/expression_gate_units.go",
@@ -1591,7 +1591,7 @@ func PlanCorpus(test *testing.T, path string) *CorpusPlan {
 		weights[index] = len(rows[index])
 	}
 	directory := test.TempDir()
-	// The test's share of the unit, never the host's cores (testguard.Share).
+	// The test's share of the unit, never the host's cores (test_guard.Share).
 	for number, indices := range AssignCorpus(weights, min(test_guard.Share(), 8)) {
 		var batch strings.Builder
 		subset := make([]json.RawMessage, 0, len(indices))

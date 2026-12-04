@@ -1,6 +1,6 @@
 // The package that holds the cure is never flagged, even for the shape the rule flags everywhere else. Run,
 // CombinedOutput and Capture stand in for the real ones, with their signatures, for the fixtures that call them.
-package childguard
+package child_guard
 
 import (
 	"bytes"

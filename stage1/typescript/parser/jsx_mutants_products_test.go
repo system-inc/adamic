@@ -223,7 +223,7 @@ func jsxMutantsPlantedProof(test *testing.T, shard int, prepared jsxMutantsPrepa
 		"ADAMIC_JSX_MUTANTS_PROOF_CHILD=1",
 		jsxMutantsPreparedEnvironment+"="+descriptor,
 	)
-	// Read through childguard.Capture for jsxMutantsCommand's reason, stdout then stderr.
+	// Read through child_guard.Capture for jsxMutantsCommand's reason, stdout then stderr.
 	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	out := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {
@@ -243,7 +243,7 @@ func jsxMutantsPlantedProof(test *testing.T, shard int, prepared jsxMutantsPrepa
 
 // Give spawned compilers the child's process group so cancellation cleans up
 // the whole build on Linux and macOS without an external timeout executable.
-// Its output is read through childguard.Capture, to its end with no timer
+// Its output is read through child_guard.Capture, to its end with no timer
 // deciding when: exec's own copying under a three-second WaitDelay reported
 // exec.ErrWaitDelay whenever the reads hadn't reached EOF three seconds after
 // the child exited, so a planted proof that had finished could fail under load,

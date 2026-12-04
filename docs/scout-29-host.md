@@ -9,7 +9,7 @@ Main's current output, signal handling and C ABI guards remain whole. Startup
 adds host observation capture; immediate exit flushes runtime and stdio output
 and bypasses hooks and releases. The raw writer uses main's single-threaded
 output path without the old train's unavailable parallel lock. Backing-byte
-accounting covers main's Uint8, Int32 and Float64 kinds. The named leakcheck
+accounting covers main's Uint8, Int32 and Float64 kinds. The named leak_check
 helper is restored for these host contract witnesses; main's oracle harness
 is unchanged. Witnesses use main's Flags API and its default release options.
 The commit message lists each conflict resolution and compatibility adjustment.
@@ -459,7 +459,7 @@ The shared leak checker recognizes only the runtime's terminal intentional-exit 
 Required setup ran with GOPROXY, `bash cloud/setup.sh --wasi-sdk`, sourced env, and Node v24.19.0. No whole package was tested. The targeted commands are:
 
 - `go test ./internal/native -run '^TestHostRuntimeContractsAndMutants$' -count=1 -v`
-- `go test ./internal/leakcheck -run '^TestIntentionalExitIsNarrow$' -count=1`
+- `go test ./internal/leak_check -run '^TestIntentionalExitIsNarrow$' -count=1`
 - `go test ./internal/native -run '^TestTypedArrayRuntime$' -count=1`
 - `go test ./internal/oracle -run '^TestInputAgreesWithNode$/internal/oracle/testdata/arguments.a$' -count=1`
 - `go test ./internal/oracle -run TestCountsAreRecorded -args -update-counts`
@@ -479,7 +479,7 @@ go build -p 1 ./...
 go vet -p 1 ./...
 go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/native -run '^TestHostRuntimeContractsAndMutants$/sanitized=|^TestHostRuntimeContractsAndMutants$/mutant-1-exit$|^TestTypedArrayRuntime$'
   package 32.865s; host contracts 27.66s; typed arrays 5.19s
-go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/leakcheck -run '^TestIntentionalExitIsNarrow$'
+go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/leak_check -run '^TestIntentionalExitIsNarrow$'
   teardown classification 0.002s
 ADAMIC_GATE_UNCACHED=1 go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/oracle -run '^TestInputAgreesWithNode$/internal/oracle/testdata/^arguments\.a$|^TestOneFileHoldsNodesOrder$|^TestClosedStdoutEndsAsOnNode$|^TestFileWritesLandInNodesOrder$|^TestAPromptComesBeforeTheRead$|^TestASignalLeavesWhatWasPrinted$'
   argv, shared streams, closed stdout, file writes, prompt and signals 22.466s

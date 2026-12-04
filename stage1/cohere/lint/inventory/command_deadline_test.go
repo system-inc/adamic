@@ -56,7 +56,7 @@ func inventoryEngineTestCommand(
 	return command, commandContext, func() { cancel(); cancelParent() }
 }
 
-// inventoryEngineOutput reads a case's output through childguard.Capture, to its end with no timer deciding when:
+// inventoryEngineOutput reads a case's output through child_guard.Capture, to its end with no timer deciding when:
 // exec's own copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a
 // second after the case exited, so a case that had finished could fail its shard under load (#n3gk22h's shape).
 // callerContext, the command's own deadline, still ends a hung case, and the deadlines above are unchanged. It returns

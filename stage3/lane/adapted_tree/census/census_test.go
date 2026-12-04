@@ -21,7 +21,7 @@ import (
 // its make files: a buildcache file outside them, as pinned.go is, moves no key (#yzwm4rj).
 var buildcacheSlice = []string{
 	lean_census.ModulePath + "/internal/buildcache", lean_census.ModulePath + "/internal/buildcache/goplan",
-	lean_census.ModulePath + "/internal/buildcache/location", lean_census.ModulePath + "/internal/childguard",
+	lean_census.ModulePath + "/internal/buildcache/location", lean_census.ModulePath + "/internal/child_guard",
 	lean_census.ModulePath + "/internal/toolchain",
 }
 

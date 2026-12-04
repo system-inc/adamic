@@ -41,7 +41,7 @@ var additionalFixtureCounts []countCase
 
 // A countCase is one runtime count record: its key, the first column, and prepare, which readies the row: it returns
 // what the row runs (the emitted C, and how an input fixture is run), which the row's digest is made of (countDigest),
-// and measure, which builds that C counted, runs it and returns the row's counts. A row countproducts measures is
+// and measure, which builds that C counted, runs it and returns the row's counts. A row count_products measures is
 // readied for its shard's product as well (countRows).
 type countCase struct {
 	key     string
@@ -58,7 +58,7 @@ func countSampled(key string) bool {
 	return cacheKey(countsSampleSeed, key)[:2] < "1a"
 }
 
-// countsShared is what every row's digest reads besides the row's own: the harness (countproducts.Harness), the
+// countsShared is what every row's digest reads besides the row's own: the harness (count_products.Harness), the
 // runtime's sources and the counted build's flags, none of them spelled by the machine.
 var countsShared = sync.OnceValues(func() (string, error) {
 	runtime, runtimeSourceDigestError := native_runtime.RuntimeSourceDigest()
@@ -227,12 +227,12 @@ func counted(
 	return runs, countedMeasure(test, path, source, input, arguments, unreadable, writes)
 }
 
-// countRows are the rows countproducts measures, by key, each as its prepare readied it (countedMeasure,
+// countRows are the rows count_products measures, by key, each as its prepare readied it (countedMeasure,
 // interfaceCastCounted, and the environment and realpath counters): a shard's product reads a row here once its prepare
 // has run (countMeasurements). A row whose prepare readies none is measured here, in its shard's kept product.
 var countRows sync.Map
 
-// countedRow is the row countproducts measures for source, counted's C of the fixture at path, run as counted runs it.
+// countedRow is the row count_products measures for source, counted's C of the fixture at path, run as counted runs it.
 // An input fixture runs from its own directory in the checkout, so a rows file holds that directory from the
 // repository's root, and the digest of the trees it reads (countInputs), which key its shard.
 func countedRow(
@@ -300,8 +300,8 @@ func countedRun(
 		return countMeasuredHere(test, row)
 	}
 	given := identity(test)
-	// countproducts: what the cache holds is the row's line as countproducts.Measure gives it, where it was the run's
-	// output, so its keys are apart from those.
+	// "countproducts": what the cache holds is the row's line as count_products.Measure gives it, where it was the
+	// run's output, so its keys are apart from those.
 	context := cacheKey(
 		given.context,
 		"countproducts",
@@ -316,9 +316,9 @@ func countedRun(
 	return cachedResult(test, given.cache, nativeResults, key, func() string { return countMeasuredHere(test, row) })
 }
 
-// countMeasuredHere measures row in this test's process, as its shard's product measures it (countproducts.Measure):
+// countMeasuredHere measures row in this test's process, as its shard's product measures it (count_products.Measure):
 // with the clang and the counted runtime archive a counted native.Build here would take, the archive from
-// runtimeproducts' supplier (native_runtime.RuntimeLibraryForSource).
+// runtime_products' supplier (native_runtime.RuntimeLibraryForSource).
 func countMeasuredHere(test *testing.T, row count_products.Row) string {
 	test.Helper()
 	compiler, pathError := toolchain.Path(native_runtime.CompilerName(native_runtime.Options{Count: true}))
@@ -401,7 +401,7 @@ const countProductShards = 16
 
 // countMeasurements is shard's rows, each measured from exactly what it runs, by key. A runner reads them and never
 // builds them; TestProduct_CountMeasurements builds them ahead. Each row's prepare lowers it here, as it did; the rows
-// it readies for countproducts (countRows) are written as a rows file (countRowsFile) and measured by countproducts'
+// it readies for count_products (countRows) are written as a rows file (countRowsFile) and measured by count_products'
 // product, keyed by that file and its own code and never by this package's (#a4frknq). A row that readies none is
 // measured here, in the shard's kept product, keyed as every row once was (countKeptMeasurements): today the program
 // region rows, built with a program region's archives and held to a balanced count, their parse rows' C a product of
@@ -419,7 +419,7 @@ func countMeasurements(test *testing.T, shard int) map[string]string {
 		if row, readied := countRows.Load(each.key); readied {
 			readiedRow, isRow := row.(count_products.Row)
 			if !isRow {
-				test.Fatalf("countRows holds %T for %s, not a countproducts row", row, each.key)
+				test.Fatalf("countRows holds %T for %s, not a count_products row", row, each.key)
 			}
 			rows = append(rows, readiedRow)
 		} else {
@@ -517,8 +517,8 @@ func TestACountRowsChangeMovesExactlyItsShard(test *testing.T) {
 	}
 }
 
-// countRowsFile is shard's rows file, encoded, as a product of its own, which countproducts' product reads by its
-// bytes: a file a test wrote outside every product is a read of temp its window didn't make (agreementproducts' C,
+// countRowsFile is shard's rows file, encoded, as a product of its own, which count_products' product reads by its
+// bytes: a file a test wrote outside every product is a read of temp its window didn't make (agreement_products' C,
 // #egjbcre). It's keyed by the bytes it holds, so building it only writes them.
 func countRowsFile(test *testing.T, shard int, encoded []byte) string {
 	test.Helper()
@@ -536,7 +536,7 @@ func countRowsFile(test *testing.T, shard int, encoded []byte) string {
 }
 
 // countArchive is the directory of the counted runtime archive a program turning on the features of set links, the one
-// a counted native.Build of it here would link, from runtimeproducts' supplier
+// a counted native.Build of it here would link, from runtime_products' supplier
 // (native_runtime.RuntimeLibraryForSource).
 func countArchive(test *testing.T, set []string) string {
 	test.Helper()
@@ -631,13 +631,13 @@ func countShard(test *testing.T, index int) map[string]string {
 
 // countMeasurementProducts builds shard's product ahead, in the tree build, and in a run finds it for the shard's rows.
 //
-// Its tests are sequential, never test.Parallel(): each settles its shard's countproducts product, a lean build keyed
+// Its tests are sequential, never test.Parallel(): each settles its shard's count_products product, a lean build keyed
 // by its own window, and go runs no parallel top-level test's body until every sequential one has finished, so no other
 // test reads inside the window to put its reads in a shard's key (internal/lower's files, as it lowers, among them). No
 // oracle test leaves a goroutine reading past its end either, a watcher or a server: every one a test starts is done
 // before it returns (moves_test.go's two emitters, each received; output_test.go's prompt reader, received;
 // cache_test.go's workers, waited for). Inside its window a shard's rows run four at a time, every one finished before
-// its build returns (countproducts.BuildCountMeasurements). Keying a shard still lowers each of its rows first, so a
+// its build returns (count_products.BuildCountMeasurements). Keying a shard still lowers each of its rows first, so a
 // run of them all lowers one shard at a time.
 func countMeasurementProducts(test *testing.T, shard int) {
 	test.Helper()
@@ -698,10 +698,10 @@ func TestProduct_CountMeasurements14(test *testing.T) { countMeasurementProducts
 func TestProduct_CountMeasurements15(test *testing.T) { countMeasurementProducts(test, 15) }
 
 // A shard's rows file is the same bytes however many times its rows are readied, and in whatever order: one row of each
-// way countproducts runs one, readied twice in opposite orders, encodes to one file, so a shard's key moves only with
+// way count_products runs one, readied twice in opposite orders, encodes to one file, so a shard's key moves only with
 // what its rows run. The checked predicate and statements_small TypeScript rows are lowered from a fresh copy in a
 // temporary directory each time they're readied, under a logical name, so a C that named its copy's directory would
-// encode apart. Mutants: countproducts.Rows writing rows in the order it's handed them, or ranging over a map of them,
+// encode apart. Mutants: count_products.Rows writing rows in the order it's handed them, or ranging over a map of them,
 // rather than sorted by key; checkedPredicateCounted lowering the copy under its own path rather than its logical name,
 // so its C names its temporary directory.
 func TestACountRowsFileIsTheSameBytesTwice(test *testing.T) {
@@ -739,11 +739,11 @@ func TestACountRowsFileIsTheSameBytesTwice(test *testing.T) {
 			each.prepare(test)
 			row, held := countRows.Load(key)
 			if !held {
-				test.Fatalf("%s readied no countproducts row", key)
+				test.Fatalf("%s readied no count_products row", key)
 			}
 			readiedRow, isRow := row.(count_products.Row)
 			if !isRow {
-				test.Fatalf("countRows holds %T for %s, not a countproducts row", row, key)
+				test.Fatalf("countRows holds %T for %s, not a count_products row", row, key)
 			}
 			rows = append(rows, readiedRow)
 		}

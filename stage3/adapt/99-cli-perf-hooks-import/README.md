@@ -29,7 +29,7 @@ section.
 Adamic's rule of Nov 6 on #00qn5az: lazy to eager is an unobservable move only
 for a module whose load can't fail on any configuration we've ruled. The
 ruled configurations are the oracle's own Node and the rows of
-internal/hostconfiguration/configurations.json, which today has one,
+internal/host_configuration/configurations.json, which today has one,
 node-without-inspector (Node v24.19.0 configured `--without-inspector`,
 #cn4yapb).
 
@@ -43,7 +43,7 @@ node-without-inspector (Node v24.19.0 configured `--without-inspector`,
   environment doesn't set. A `--without-inspector` build of v24.19.0 was
   configured in Golem's `~/node-build-v24.19.0` on Nov 2, and its make was
   terminated before it linked a binary. The witnesses read the switch through
-  the gates' own reader, internal/hostconfiguration/configuration.cjs, and
+  the gates' own reader, internal/host_configuration/configuration.cjs, and
   record the row as skipped.
 - So the claim for node-without-inspector rests on Node's source: v24.19.0,
   whose tarball's sha256 matches the release's SHASUMS256.txt. None of the

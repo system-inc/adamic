@@ -14,7 +14,7 @@ var compilerCorpusFixtureFolders = []string{"testdata", "validation", "evidence"
 
 // Agreement covers tracked production sources. Fixture and proof directories
 // contain deliberately invalid inputs owned by their separate parser tests. The
-// walk never enters one (corpusfiles.RepositoryExcept): it listed every rule's
+// walk never enters one (corpus_files.RepositoryExcept): it listed every rule's
 // evidence/ before dropping the files, so a doc-only change there moved this
 // corpus's read sets and the products that read it (#hp8gq3e).
 func compilerStage1Sources(test *testing.T, checkout string) []string {

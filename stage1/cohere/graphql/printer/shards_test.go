@@ -240,7 +240,7 @@ func printerWalk(tree, absolute string) ([]string, error) {
 }
 
 // printerLoweredInputs keys the lowered printer of path, a source root's graphql/printer/main.ts, by what lowering it
-// reads: the compiler (compilerinputs.Lowering) and the port's sources under that root. It keyed every file the tree
+// reads: the compiler (compiler_inputs.Lowering) and the port's sources under that root. It keyed every file the tree
 // carries, by a walk that listed every directory, so a doc-only change under a lint rule's evidence/ moved all ten
 // GraphQL printer products (#7zhyjz6).
 func printerLoweredInputs(test *testing.T, path string) printerBuildInputs {

@@ -1,7 +1,7 @@
 const fs = require('fs'),
     path = require('path');
 const { spawnSync } = require('node:child_process');
-const { nodeFor } = require('../../../internal/hostconfiguration/configuration.cjs');
+const { nodeFor } = require('../../../internal/host_configuration/configuration.cjs');
 // Stock compiler comparison with the selected loader's checker options.
 const repo = path.resolve(process.argv[2]);
 const logs = path.resolve(process.argv[3]);

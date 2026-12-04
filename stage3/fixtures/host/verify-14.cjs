@@ -3,7 +3,7 @@ const fs = require('node:fs'),
     path = require('node:path'),
     assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { nodeFor } = require('../../../internal/hostconfiguration/configuration.cjs');
+const { nodeFor } = require('../../../internal/host_configuration/configuration.cjs');
 const results = process.argv[2];
 assert(results, 'usage: node verify-14.cjs <new-results>');
 fs.mkdirSync(results, { recursive: false });

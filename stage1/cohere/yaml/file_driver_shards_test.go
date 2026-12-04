@@ -246,7 +246,7 @@ func TestFileDriver_007(test *testing.T) {
 }
 
 // fileDriverRun retains the strict stderr and stdout oracle while bounding every child. Output is read through
-// childguard.Capture, to its end with no timer deciding when: exec's own copying under a one-second WaitDelay reported
+// child_guard.Capture, to its end with no timer deciding when: exec's own copying under a one-second WaitDelay reported
 // exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the child exited, so a Go oracle, native or
 // Node run that had finished could fail its shard under load (#n3gk22h's shape). The run's 90 s deadline ends a hung
 // one.

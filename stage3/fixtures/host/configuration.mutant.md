@@ -2,14 +2,14 @@ Mutant evidence for host fixture configuration selection (#cn4yapb).
 
 This backs the optional `configuration` key and its readers. The real
 `status.json` is unchanged. The proof row is
-`internal/hostconfiguration/testdata/status.json`; its program is
+`internal/host_configuration/testdata/status.json`; its program is
 `configuration.a` beside it.
 
-Mutant: in `internal/hostconfiguration/configuration.go`, `Resolve` treats every
+Mutant: in `internal/host_configuration/configuration.go`, `Resolve` treats every
 configuration as absent (`if configuration == nil` becomes `if true`). The
 reader therefore compares the configured row to stock Node.
 
-Command: `go test ./internal/hostconfiguration -count=1 -run '^TestHostConfigurationReaderUsesDeclaredNode$' -v`
+Command: `go test ./internal/host_configuration -count=1 -run '^TestHostConfigurationReaderUsesDeclaredNode$' -v`
 
 Result with the mutant: exit 1. Restored, the same command passes. The run used
 a Go overlay to leave the working tree unchanged. Its real failing lines were:
@@ -43,11 +43,11 @@ The status-diff auditor observes a newly declared profile with its selected
 binary, or reports it as skipped. Ordinary records retain the original byte
 guard. Same-profile golden changes and admission regressions still fail.
 
-Capability-probe mutant: in `internal/hostconfiguration/configuration.go`, change
+Capability-probe mutant: in `internal/host_configuration/configuration.go`, change
 `if err != nil || actual != expected` to `if err != nil`. This accepts stock
 Node for the configured build. Command:
 
-`go test ./internal/hostconfiguration -count=1 -run '^TestHostConfigurationRejectsStockNode$' -v`
+`go test ./internal/host_configuration -count=1 -run '^TestHostConfigurationRejectsStockNode$' -v`
 
 With the Go overlay mutant, exit 1; restored, exit 0. Actual failing lines:
 
@@ -76,7 +76,7 @@ check in the fixture harness: its original scope remains CheckedStop rows only.
 `TestHostConfigurationOracleReaders` repeats the same unset-reference and
 wrong-recorded-byte proof for both oracle reader paths.
 
-Reference-scope mutant: move the `hostconfiguration.Skip` guard from the `node`
+Reference-scope mutant: move the `host_configuration.Skip` guard from the `node`
 subtest into the row body before `node := entry.Node` in
 `stage3/fixtures/fixtures_test.go`. Require itself no longer skips. Command:
 
@@ -119,16 +119,16 @@ compares the recorded bytes and the existing JavaScript execution skips by name.
 The fixture harness additionally asserts that ordinary Compiles rows do not
 acquire JavaScript comparisons: only its original CheckedStop path runs them.
 
-Call-site classification pin: each Go caller tests `hostconfiguration.Skip`
+Call-site classification pin: each Go caller tests `host_configuration.Skip`
 in its own `_test.go` file, then calls Require for a verified binary. A missing
 binary is the only skip. An unknown name, invalid metadata, or stock binary
 returns no skip reason, and Require fails loudly. The manifest logs the missing
 configuration and keeps its row.
 
-Error-to-skip mutant: in `hostconfiguration.Skip`, return `err.Error()` instead
+Error-to-skip mutant: in `host_configuration.Skip`, return `err.Error()` instead
 of `""` when Resolve fails. Command:
 
-`go test ./internal/hostconfiguration -count=1 -run '^TestHostConfigurationReaderUsesDeclaredNode$' -v`
+`go test ./internal/host_configuration -count=1 -run '^TestHostConfigurationReaderUsesDeclaredNode$' -v`
 
 The overlay exits 1. The restored helper suite passes. Actual failing lines:
 
@@ -177,7 +177,7 @@ proof prepares products first, as the gate does.
 Mutant: remove the Go caller's CENSUS_TYPESCRIPT binding (replace the cmd.Env
 assignment with `_ = api`). Run:
 
-    go test ./internal/hostconfiguration -run '^TestHostConfigurationScriptReaders$' -count=1
+    go test ./internal/host_configuration -run '^TestHostConfigurationScriptReaders$' -count=1
 
 With no stage3/api/node_modules, this exits 1 at
 TestHostConfigurationScriptReaders/node:

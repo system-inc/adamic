@@ -132,7 +132,7 @@ func estreeTopUnion(test *testing.T, root string, count int, ids []string) {
 	}
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	// Read through childguard.Capture for estreeScopedCommand's reason, stdout then stderr as one listing.
+	// Read through child_guard.Capture for estreeScopedCommand's reason, stdout then stderr as one listing.
 	stdout, stderr, captureError := child_guard.Capture(
 		timeoutContext,
 		estreeScopedCommand(timeoutContext, os.Args[0], "-test.list=^"+root+"_[0-9]{3}$"),
@@ -209,7 +209,7 @@ func estreeTopPlantedProof(test *testing.T, root string, count int, ids []string
 		}
 	}
 	command.Env = append(command.Env, "ADAMIC_ESTREE_TOP_PROOF="+root)
-	// Read through childguard.Capture for estreeScopedCommand's reason, stdout then stderr.
+	// Read through child_guard.Capture for estreeScopedCommand's reason, stdout then stderr.
 	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {

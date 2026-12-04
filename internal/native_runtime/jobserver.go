@@ -14,10 +14,10 @@ import (
 //
 // It's handed in, and native reads no environment for it (#yzwm4rj): the archive's build takes it as a parameter
 // (RuntimeRequest.Build), so the build reads no state set outside its own initializers, which lever 3's census holds,
-// and every other compile takes the process's (UseJobserver), which internal/ccjobserver sets from ADAMIC_CC_JOBSERVER.
-// It moves no key: no key, Parts or Portable reads it, since how many compile at once changes no byte
-// (TestTheJobserverNeverReachesTheBytes). Under a trace it moves none either, as long as the FIFO sits under /run or
-// /dev (Loom puts it in /run/user/<uid> or /dev/shm): those are kernel places buildcache keys nothing in. A launcher
+// and every other compile takes the process's (UseJobserver), which internal/compiler_job_server sets from
+// ADAMIC_CC_JOBSERVER. It moves no key: no key, Parts or Portable reads it, since how many compile at once changes no
+// byte (TestTheJobserverNeverReachesTheBytes). Under a trace it moves none either, as long as the FIFO sits under /run
+// or /dev (Loom puts it in /run/user/<uid> or /dev/shm): those are kernel places buildcache keys nothing in. A launcher
 // wrapped around clang would instead be a program the trace keys or refuses (Loom's ruling, Oct 13).
 type Jobserver struct {
 	path string
@@ -94,9 +94,9 @@ func UseJobserver(jobserver *Jobserver, sourceError error) error {
 // opened. It's read only where a compile outside the archive's build starts, and handed down from there, never in a
 // function RuntimeRequest.Build reaches (Node's rail on #yzwm4rj).
 //
-// Native's own test binary imports internal/ccjobserver only through leakcheck, which its external contract tests
-// import, so native's compiles there run under the unit's jobserver when Loom names one, as every other package's do,
-// and unbounded by the box's when it names none: then under the unit's CPU share and go test's parallelism alone
+// Native's own test binary imports internal/compiler_job_server only through leak_check, which its external contract
+// tests import, so native's compiles there run under the unit's jobserver when Loom names one, as every other package's
+// do, and unbounded by the box's when it names none: then under the unit's CPU share and go test's parallelism alone
 // (Compiler's ruling on #yzwm4rj; a repro of internal/native#4/8 on Oct 17 ran at its p50 so). Native itself still
 // reads no environment for it (condition 3), and the tests that set the process's run in children with no variable.
 func DefaultJobserver() (*Jobserver, error) {

@@ -220,7 +220,7 @@ func TestConsumerCommentHelpersPlantedFailure(test *testing.T) {
 			}
 		}
 		command.Env = append(command.Env, "ADAMIC_COMMENT_CONSUMER_PROBE=0")
-		// Read through childguard.Capture, to its end with no timer deciding when: exec's own copying under a
+		// Read through child_guard.Capture, to its end with no timer deciding when: exec's own copying under a
 		// one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the
 		// shard exited, so a shard that had finished could fail this check under load (#n3gk22h's shape). ctx's 90 s
 		// deadline ends a hung shard. Stdout comes before stderr; the checks below look for their lines anywhere in

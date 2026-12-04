@@ -412,7 +412,7 @@ func dotARenameReady(test *testing.T, renamed bool) dotARenameProducts {
 	return *dotARenamePrepared[slot]
 }
 
-// dotARenameChild's output is read through childguard.Capture, to its end with no timer deciding when: exec's own
+// dotARenameChild's output is read through child_guard.Capture, to its end with no timer deciding when: exec's own
 // copying under a five-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF five seconds
 // after the child exited, which a probe counted as a caught shard with its output cut short (#n3gk22h's shape). Each
 // caller's 10 s deadline ends a hung child.

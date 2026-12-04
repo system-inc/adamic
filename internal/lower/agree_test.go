@@ -63,14 +63,14 @@ func lowersAndAgreesWithNodeAs(test *testing.T, source, extension string) *ir.Pr
 
 // lowersAndAgreesWithNodeNative adds an unsanitized native observation to the
 // source and JavaScript agreement. Each opting-in row names what only native shows,
-// and runs a program from agreementproducts' programs by its name.
+// and runs a program from agreement_products' programs by its name.
 func lowersAndAgreesWithNodeNative(test *testing.T, name string) *ir.Program {
 	test.Helper()
 	nativeAgreement(test, name)
 	return agreeSourceNative(test, name)
 }
 
-// nativeAgreement fails `agreementTesting` unless name is a program agreementproducts holds, the
+// nativeAgreement fails `agreementTesting` unless name is a program agreement_products holds, the
 // programs every native agreement row builds, each named for the row that runs it.
 // TestProduct_LowerAgreementC lowers each one, and TestProduct_LowerAgreementNative
 // builds each one's binary ahead under the key its row's runAgreementNative fetches,
@@ -80,13 +80,13 @@ func nativeAgreement(agreementTesting agreementTesting, name string) {
 	agreementTesting.Helper()
 	if !slices.Contains(agreement_products.Programs(), name) {
 		agreementTesting.Fatalf(
-			"native agreement program %q is not in agreementproducts' programs, so no product builds it",
+			"native agreement program %q is not in agreement_products' programs, so no product builds it",
 			name,
 		)
 	}
 }
 
-// TestProduct_LowerAgreementC builds the lower agreement C (agreementproducts.C): every
+// TestProduct_LowerAgreementC builds the lower agreement C (agreement_products.C): every
 // program's source and the C stage 0 lowers it to, planted as its row plants it. Each
 // native is handed its C there, a product, never a file its test wrote.
 func TestProduct_LowerAgreementC(test *testing.T) {
@@ -105,9 +105,9 @@ func TestProduct_LowerAgreementNative(test *testing.T) {
 }
 
 // agreementArchiveOwners are the product tests that build the release archives an agreement
-// native links, one a group of runtimeproducts' Sets, and agreementArchiveGroup the one group
+// native links, one a group of runtime_products' Sets, and agreementArchiveGroup the one group
 // whose test TestProduct_LowerAgreementNative waits for in cloud/fast-gate/product-order.json:
-// every program in agreementproducts' programs turns on no feature, the first set. It finds the
+// every program in agreement_products' programs turns on no feature, the first set. It finds the
 // archive its C needs by name, and a program needing another group's fails, naming the file.
 // agreementCOwner is the product test that builds the lower agreement C, which
 // TestProduct_LowerAgreementNative waits for there too.
@@ -118,8 +118,8 @@ const (
 )
 
 // Handed the archive native.Build links, native.BuildLean writes Build's bytes for every
-// program in agreementproducts' programs, wherever its output is and whatever jobserver it's
-// handed, and handed the release archive runtimeproducts holds, the same bytes again: the
+// program in agreement_products' programs, wherever its output is and whatever jobserver it's
+// handed, and handed the release archive runtime_products holds, the same bytes again: the
 // lean product is the binary the rows checked when Build made it (#egjbcre). Each program's C
 // is the lower agreement C's, which is first the C this test lowers in process from the same
 // source, planted as its row plants it, byte for byte: stage 0's `adamic c` is the lowering
@@ -274,7 +274,7 @@ func agreementJobserver(test *testing.T, tokens int) *native_runtime.Jobserver {
 // agreeSourceNative runs the program name from the lower agreement C, its source
 // lowered here to JavaScript and agreed with Node, and its native, from the C the
 // product holds, agreed with Node too. A planted native answer lives only in that C
-// (agreementproducts.Plant), so it proves this leg independently of the JavaScript
+// (agreement_products.Plant), so it proves this leg independently of the JavaScript
 // comparison.
 func agreeSourceNative(test testing.TB, name string) *ir.Program {
 	test.Helper()
@@ -301,7 +301,7 @@ func agreementC(test testing.TB) string {
 // buildAgreementNative is the one recipe for a native agreement binary: the product
 // test builds it ahead and runAgreementNative fetches it, so the key can't drift
 // between them. It returns the product's directory, which holds the binary as native.
-// The binary is a lean product (agreementproducts) of what it's handed: name's C in the
+// The binary is a lean product (agreement_products) of what it's handed: name's C in the
 // lower agreement C, product, and the release archive of the runtime for the C's
 // features, each found first as a product of its own. A hit runs the binary without
 // invoking clang.
@@ -590,7 +590,7 @@ func TestAgreementParseIntRadixWitness(test *testing.T) {
 	lowersAndAgreesWithNode(test, "console.log(['10', '10', '10'].map(Number.parseInt).join(','));")
 }
 
-// recordNativeAgreementFailure runs a program from agreementproducts' programs by its
+// recordNativeAgreementFailure runs a program from agreement_products' programs by its
 // name. A name that isn't one fails t itself, not the recorder.
 func recordNativeAgreementFailure(test *testing.T, name string) string {
 	test.Helper()
@@ -628,7 +628,7 @@ func TestNativeAgreementRejectsWrongExit(test *testing.T) {
 }
 
 // TestNativeAgreementRowsNameRegisteredPrograms reads this package's tests, building
-// nothing: every native agreement row names a program in agreementproducts' programs by
+// nothing: every native agreement row names a program in agreement_products' programs by
 // a literal, only the registry's own plumbing reaches the native build, and every
 // program the registry holds is run by some row, so the product test builds exactly
 // what the rows fetch.
@@ -696,7 +696,7 @@ func TestNativeAgreementRowsNameRegisteredPrograms(test *testing.T) {
 				}
 				if !slices.Contains(agreement_products.Programs(), program) {
 					test.Errorf(
-						"%s: %s must name a program in agreementproducts' programs by a literal, so TestProduct_LowerAgreementNative builds it",
+						"%s: %s must name a program in agreement_products' programs by a literal, so TestProduct_LowerAgreementNative builds it",
 						fileSet.Position(call.Pos()),
 						callee.Name,
 					)
@@ -718,7 +718,7 @@ func TestNativeAgreementRowsNameRegisteredPrograms(test *testing.T) {
 				}
 				if callers, guarded := reaches[identifier.Name]; guarded && !callers[function.Name.Name] {
 					test.Errorf(
-						"%s: %s reaches %s, which builds a program no product builds; name one in agreementproducts' programs instead",
+						"%s: %s reaches %s, which builds a program no product builds; name one in agreement_products' programs instead",
 						fileSet.Position(identifier.Pos()),
 						function.Name.Name,
 						identifier.Name,
@@ -731,7 +731,7 @@ func TestNativeAgreementRowsNameRegisteredPrograms(test *testing.T) {
 	for _, name := range agreement_products.Programs() {
 		if !used[name] {
 			test.Errorf(
-				"agreementproducts' programs hold %s, which no row runs, so its product is built for nothing",
+				"agreement_products' programs hold %s, which no row runs, so its product is built for nothing",
 				name,
 			)
 		}

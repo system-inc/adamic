@@ -82,7 +82,7 @@ func TestProduct_DecorationOptionMutantJavaScript(test *testing.T) {
 
 // decorationOptionMutantJavaScript is the mutant port lowered to JavaScript, its lint.mjs's path. The compiler lowering
 // it is linked into this test binary, where no trace sees it read, so its key names the compiler's paths
-// (compilerinputs.Lowering) beside the port, whose copy the build edits, and the parser and scanner it imports.
+// (compiler_inputs.Lowering) beside the port, whose copy the build edits, and the parser and scanner it imports.
 func decorationOptionMutantJavaScript(test *testing.T) string {
 	test.Helper()
 	inputs := buildcache.Inputs{

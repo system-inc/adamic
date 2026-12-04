@@ -49,7 +49,7 @@ func guardChild(arguments []string, environment []string, stderr io.Writer) int 
 		fmt.Fprintln(stderr, "child CPU guard setup:", setrlimitError)
 		return 125
 	}
-	// The original child runs without the marker, so its own testguard init leaves it alone.
+	// The original child runs without the marker, so its own test_guard init leaves it alone.
 	childEnvironment := slices.DeleteFunc(slices.Clone(environment), func(entry string) bool {
 		return strings.HasPrefix(entry, marker+"=")
 	})
@@ -62,7 +62,7 @@ func guardChild(arguments []string, environment []string, stderr io.Writer) int 
 }
 
 // PrepareCpu installs Run's re-exec CPU limit without starting the command.
-// Callers using childguard must retain Run's wall ceiling themselves.
+// Callers using child_guard must retain Run's wall ceiling themselves.
 //
 // Mutates: command its Path, Args, Env and process group become the re-exec through this binary's CPU guard, the
 // preparation the caller hands it over for, and the caller starts that same command afterwards.

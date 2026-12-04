@@ -36,7 +36,7 @@ console.log(describe({}));
 `
 
 // Both reads go through a checked narrow, one to each heap class, and print what Node prints on the
-// JavaScript backend and natively under the sanitizers, letting go of everything (leakcheck: the counted
+// JavaScript backend and natively under the sanitizers, letting go of everything (leak_check: the counted
 // build and leaks on macOS, LeakSanitizer on Linux).
 func TestRecordMemberHeapReadsMatchNode(test *testing.T) {
 	test.Parallel()

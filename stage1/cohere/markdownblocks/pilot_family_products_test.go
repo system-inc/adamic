@@ -227,7 +227,7 @@ func tokenizerEventAnswers(test *testing.T, binary string, batch []byte) []byte 
 }
 
 // Child cancellation kills the process group; the caller owns the work deadline. Output is read through
-// childguard.Capture for tableLayoutExecute's reason: a WaitDelay could fail a run that had finished.
+// child_guard.Capture for tableLayoutExecute's reason: a WaitDelay could fail a run that had finished.
 func pilotExecuteResult(
 	callerContext context.Context,
 	environment []string,

@@ -9,7 +9,7 @@ import (
 // provider finished: a module function declaration, which is hoisted, or a value whose module runs before the reader's.
 // Every other global read keeps its runtime dead-zone check, so the program is accepted whatever a cycle reads at load.
 // Cohere's nexus/correctness-no-import-cycle-load-time-read inventories those reads lint-side; lowering never runs it,
-// so the compiler links none of cohere's lint (#321063n). The ledger in cycleledger holds the rule's findings beside
+// so the compiler links none of cohere's lint (#321063n). The ledger in cycle_ledger holds the rule's findings beside
 // these decisions.
 func (lowering *lowering) proveModuleReads(files []*ast.SourceFile) {
 	lowering.provenModuleReads = map[*ast.Node]bool{}
@@ -71,7 +71,7 @@ func (lowering *lowering) proveModuleReads(files []*ast.SourceFile) {
 	}
 }
 
-// ProvenModuleReads is proveModuleReads for the ledger in cycleledger, which links cohere's rule so lowering never has
+// ProvenModuleReads is proveModuleReads for the ledger in cycle_ledger, which links cohere's rule so lowering never has
 // to.
 func ProvenModuleReads(typeChecker *checker.Checker, files []*ast.SourceFile) map[*ast.Node]bool {
 	analysis := &lowering{checker: typeChecker}

@@ -32,6 +32,6 @@ the bundled checker view and admission-delta's prepared npm checker copy.
 
 The table is a go:embed input, so buildcache.GoInputs includes it in GoBuild's
 content key. Products using an already linked compiler include it through
-compilerinputs.Lowering's internal directory. The admission compiler also keys
+compiler_inputs.Lowering's internal directory. The admission compiler also keys
 its revision SHA. The package manifest and tarball integrity tests still hold
 only the untouched published bytes.

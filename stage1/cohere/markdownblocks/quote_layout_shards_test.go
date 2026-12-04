@@ -564,7 +564,7 @@ func quoteLayoutFixture(test *testing.T, inputs []auditInput, products quoteLayo
 
 // quoteLayoutCommand gives children their own deadline and process group so
 // cancellation reaches the compilers spawned by Go as well as the Go process. It returns the command's context with
-// it, for childguard.Capture to end the reads by.
+// it, for child_guard.Capture to end the reads by.
 func quoteLayoutCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(test.Context(), 90*time.Second)
@@ -588,7 +588,7 @@ func quoteLayoutContextCommand(callerContext context.Context, name string, argum
 	return command
 }
 
-// quoteLayoutExecuteResult reads a run's output through childguard.Capture, to its end with no timer deciding when:
+// quoteLayoutExecuteResult reads a run's output through child_guard.Capture, to its end with no timer deciding when:
 // exec's own copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a
 // second after the child exited, so a run that had finished could fail its shard under load (#n3gk22h's shape).
 func quoteLayoutExecuteResult(test *testing.T, environment []string, name string, arguments ...string) (run, error) {

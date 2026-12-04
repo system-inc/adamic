@@ -152,8 +152,8 @@ on an unrun program. `admitted: 0` is explicit for equal admission sets.
 where the judgment is `agrees with Node`, `disagrees with Node`, a ruled negative witness, run-time stop or
 backend divergence, `void, <why>`, or `not run on Node, omitted by the budget` (#1zscjp1).
 
-The admission projection, `compilerinputs.Admission()` in
-`internal/compilerinputs/compilerinputs_table.go`, names the repository paths whose
+The admission projection, `compiler_inputs.Admission()` in
+`internal/compiler_inputs/compilerinputs_table.go`, names the repository paths whose
 change can move a candidate's admission set, sorted: the lowering companion's Go
 import closure.
 `admission-lower` calls cmd/adamic's `compile`, which loads and lowers and stops,
@@ -452,7 +452,7 @@ oracle's comparison run does: a program that stops with exit 70 still holds
 what it held, and a leak report would break every ruled stop's exact stderr. A
 disagreement is memory-unsafe when the native run's stderr names
 AddressSanitizer or UndefinedBehaviorSanitizer, or the native process died on a
-signal. Then a leak pass, the oracle's leakcheck rule: every program that agreed
+signal. Then a leak pass, the oracle's leak_check rule: every program that agreed
 and finished, its own nonzero exit included, runs its native binary once more
 with `detect_leaks=1`, and a LeakSanitizer report there makes it a memory-unsafe
 disagreement. A ruled stop or uncaught throw (exit 70) and a sanitizer's exit

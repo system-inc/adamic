@@ -36,7 +36,7 @@ func grain30Probe(test *testing.T, name string, plant bool) ([]byte, error) {
 	if plant {
 		command.Env = append(command.Env, "ADAMIC_COMPLETE_SUGGESTION_PLANT=1")
 	}
-	// Read through childguard.Capture for lintCommand's reason, stdout then stderr. Capture kills the child's group
+	// Read through child_guard.Capture for lintCommand's reason, stdout then stderr. Capture kills the child's group
 	// once it exits, so no product build it started outlives it.
 	stdout, stderr, captureError := child_guard.Capture(cancelContext, command)
 	return append(stdout, stderr...), captureError

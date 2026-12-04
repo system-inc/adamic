@@ -1268,7 +1268,7 @@ func whitespaceLayoutCommand(callerContext context.Context, name string, argumen
 	return command
 }
 
-// whitespaceLayoutExecuteResult reads a run's output through childguard.Capture, to its end with no timer deciding
+// whitespaceLayoutExecuteResult reads a run's output through child_guard.Capture, to its end with no timer deciding
 // when: exec's own copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached
 // EOF a second after the child exited, so a run that had finished could fail its shard under load (#n3gk22h's shape).
 func whitespaceLayoutExecuteResult(
@@ -1362,7 +1362,7 @@ func whitespaceLayoutNativeBuild(
 		"-test.timeout=0",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_WHITESPACE_BUILD="+string(request))
-	// Read through childguard.Capture for whitespaceLayoutExecuteResult's reason. The worker starts compilers of its
+	// Read through child_guard.Capture for whitespaceLayoutExecuteResult's reason. The worker starts compilers of its
 	// own, and Capture kills the group once it exits, so none of them holds a pipe after it.
 	if stdout, stderr, captureError := child_guard.Capture(callerContext, command); captureError != nil {
 		return fmt.Errorf("native build: %w\n%s%s", captureError, stdout, stderr)

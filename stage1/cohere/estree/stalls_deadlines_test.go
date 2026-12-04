@@ -20,7 +20,7 @@ import (
 
 // Context cancellation kills the entire child group, including descendants that
 // retain stdout/stderr or run compilers. This uses Go and Unix APIs on macOS/Linux.
-// Callers read its output through childguard.Capture, to its end with no timer
+// Callers read its output through child_guard.Capture, to its end with no timer
 // deciding when: exec's own copying under a two-second WaitDelay reported
 // exec.ErrWaitDelay whenever the reads hadn't reached EOF two seconds after the
 // child exited, so a run that had finished could fail its shard under load

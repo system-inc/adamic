@@ -64,9 +64,9 @@ func requireArtifact(directory string, artifact Artifact) error {
 		// run it untraced still check for leaks (#n1g5604, #yzeez0d).
 		command.Env = withoutLeakDetection(os.Environ())
 	}
-	// Each stream is read to its end, the probe's process group killed once it exits (childguard.Capture), so a child
+	// Each stream is read to its end, the probe's process group killed once it exits (child_guard.Capture), so a child
 	// that keeps an output pipe open can't hold the read past the probe, and no timer after the exit makes a slow drain
-	// red by chance, as a WaitDelay did (#n3gk22h, adamiclint's waitdelay).
+	// red by chance, as a WaitDelay did (#n3gk22h, adamic_lint's waitdelay).
 	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {

@@ -410,7 +410,7 @@ func compositionCases(test *testing.T) string {
 	)
 	command.Dir = filepath.Join(repo, "cohere", "internal", "format", "css", "postcss")
 	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
-	// Read through childguard.Capture for compositionExecute's reason: a WaitDelay could fail a run that had finished.
+	// Read through child_guard.Capture for compositionExecute's reason: a WaitDelay could fail a run that had finished.
 	// The run has no deadline of its own, and the unit's own ceiling bounds it.
 	stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 	output := append(stdout, stderr...)
@@ -663,7 +663,7 @@ func TestCompositionMatchesGo_047(test *testing.T) {
 
 // Bound the whole process group, including Go's compiler children, using only
 // the declared command's executable rather than an external timeout utility.
-// It returns the command's context with it, for childguard.Capture to end the reads by.
+// It returns the command's context with it, for child_guard.Capture to end the reads by.
 func compositionCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
@@ -671,11 +671,11 @@ func compositionCommand(test *testing.T, name string, arguments ...string) (*exe
 	return compositionCommandContext(timeoutContext, name, arguments...), timeoutContext
 }
 
-// compositionExecute reads a run's output through childguard.Capture, to its end with no timer deciding when: exec's
+// compositionExecute reads a run's output through child_guard.Capture, to its end with no timer deciding when: exec's
 // own copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second
 // after the child exited, so a run that had finished could fail its shard under load (#n3gk22h's shape). It drops
-// childguard.Run's stall guard and loses nothing by it: the guard's windows (four minutes of silence, thirty before the
-// first byte) are longer than the command's 90 s deadline, which ends a hung run sooner.
+// child_guard.Run's stall guard and loses nothing by it: the guard's windows (four minutes of silence, thirty before
+// the first byte) are longer than the command's 90 s deadline, which ends a hung run sooner.
 func compositionExecute(test *testing.T, environment []string, name string, arguments ...string) run {
 	test.Helper()
 	result, compositionRunError := compositionRun(test, environment, name, arguments...)

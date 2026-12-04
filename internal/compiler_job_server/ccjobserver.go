@@ -32,7 +32,7 @@ func open(path string) (*native_runtime.Jobserver, error) {
 }
 
 // A process the variable names no jobserver for sets none, leaving native_runtime's unset, so a test binary that
-// imports this package through another (native's own, by leakcheck) can still set its children's, as
+// imports this package through another (native's own, by leak_check) can still set its children's, as
 // internal/native_runtime's inChild sets its own.
 func init() {
 	if process == nil && failed == nil {
@@ -46,7 +46,7 @@ func init() {
 }
 
 // Process is the jobserver Variable names, nil when it names none, or why the one it names couldn't be opened: what
-// runtimeproducts hands an archive's build (native_runtime.RuntimeRequest.Build).
+// runtime_products hands an archive's build (native_runtime.RuntimeRequest.Build).
 func Process() (*native_runtime.Jobserver, error) {
 	return process, failed
 }

@@ -229,7 +229,7 @@ func numbersCacheInputs(test *testing.T, inputs numbersInputs) buildcache.Inputs
 	return oracles.CacheInputs(test, inputs)
 }
 
-// numbersCompilerFiles is compilerinputs.Lowering, the compiler's exact repository paths, as numbersInputs names a
+// numbersCompilerFiles is compiler_inputs.Lowering, the compiler's exact repository paths, as numbersInputs names a
 // repository file: through repository, from this package's directory.
 func numbersCompilerFiles() []string {
 	var files []string
@@ -286,7 +286,7 @@ func buildNumbersProgram(test *testing.T, name, main string) numbersProgram {
 // numbersClangToolchain is clang by its report, without where this machine installed it (#t37sw0f).
 func numbersClangToolchain(test *testing.T) string {
 	test.Helper()
-	// Read through childguard.Capture for numbersExecute's reason: a WaitDelay could fail a run that had finished.
+	// Read through child_guard.Capture for numbersExecute's reason: a WaitDelay could fail a run that had finished.
 	command, commandContext := numbersSetupCommand(test, "clang", "--version")
 	if _, _, captureError := child_guard.Capture(commandContext, command); captureError != nil {
 		test.Fatal(captureError)
@@ -557,7 +557,7 @@ func numbersOracleAnswersWithCommand(
 		if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
 			return writeError
 		}
-		// Read through childguard.Capture for numbersExecute's reason: a WaitDelay could fail a run that had
+		// Read through child_guard.Capture for numbersExecute's reason: a WaitDelay could fail a run that had
 		// finished. A run made by numbersCommand ends at its 90 s deadline; one made by numbersSetupCommand has
 		// none, and the unit's own ceiling bounds it.
 		osCommand, commandContext := makeCommand(test, command, append(append([]string{}, arguments...), path)...)

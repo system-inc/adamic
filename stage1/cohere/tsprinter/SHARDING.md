@@ -17,7 +17,7 @@ Every corpus pass uses the same plan: source Node, sanitized native,
 JavaScript backend, separate leak execution, native release and each existing
 Prettier comparison. The 29 existing mutants also run their complete corpora
 in shards. Tiny upstream-only probes and loud gap proofs remain unchanged.
-Each process retains childguard, its environment and command arguments.
+Each process retains child_guard, its environment and command arguments.
 The macOS leaks tool adds its own stdout report, so each leak invocation's
 exit status is checked separately; the ordinary native run checks its answers.
 

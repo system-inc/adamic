@@ -179,7 +179,7 @@ func formatfilesContextCommand(callerContext context.Context, name string, argum
 	return command
 }
 
-// formatfilesExecute reads a run's output through childguard.Capture, to its end with no timer deciding when: exec's
+// formatfilesExecute reads a run's output through child_guard.Capture, to its end with no timer deciding when: exec's
 // own copying under a two-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF two seconds
 // after the child exited, so a Node, native or leaks run that had finished could fail its shard under load (#n3gk22h's
 // shape). ctx, the leaf's 90 s deadline, ends a hung run.
@@ -289,7 +289,7 @@ func formatfilesBuildNative(test *testing.T, source, output string, sanitize boo
 		"ADAMIC_FORMATFILES_NATIVE_OUTPUT="+output,
 		fmt.Sprintf("ADAMIC_FORMATFILES_NATIVE_SANITIZE=%t", sanitize),
 	)
-	// Read through childguard.Capture for formatfilesExecute's reason: a WaitDelay could fail a build that had
+	// Read through child_guard.Capture for formatfilesExecute's reason: a WaitDelay could fail a build that had
 	// finished. The test's context has no deadline, so the build stays outside the leaf's; the unit's ceiling bounds
 	// it.
 	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)

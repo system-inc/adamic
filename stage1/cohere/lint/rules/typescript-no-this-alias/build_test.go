@@ -65,7 +65,7 @@ const profileRule = "typescript-no-this-alias"
 
 // profileNative is the profile built natively with options: lowered in this process, then compiled by clang. The
 // compiler lowering it is linked into this test binary, where no trace sees it read, so its key names the compiler's
-// paths (compilerinputs.Lowering) beside the profile's own sources.
+// paths (compiler_inputs.Lowering) beside the profile's own sources.
 func profileNative(test *testing.T, options native_runtime.Options) string {
 	test.Helper()
 	build := "release"

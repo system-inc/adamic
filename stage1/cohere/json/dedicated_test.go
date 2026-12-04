@@ -21,7 +21,7 @@ func TestPortMatchesGoCohereInventory(test *testing.T) {
 }
 
 // More heavy cases each held a hash bucket nearly alone, and their test ran its five sides one after another, one child
-// at a time as a parallel test does (testguard.Share). json#14/23 at 8 CPUs on Eve (Oct 19): _1643 27.9 s for
+// at a time as a parallel test does (test_guard.Share). json#14/23 at 8 CPUs on Eve (Oct 19): _1643 27.9 s for
 // default-contracts.json, 8.9 MB (Go 4.7 s, Node 3.8 s, release 4.1 s, the sanitized run 12.7 s, the JavaScript backend
 // 2.3 s), _1649 14.7 s for selection.json, 4.9 MB (sanitized 7.0 s), and _1549 13.1 s for inspection.json, 2.7 MB
 // (sanitized 4.8 s), the unit's three slowest tests in each of six runs over two days: the work, not the load. Then

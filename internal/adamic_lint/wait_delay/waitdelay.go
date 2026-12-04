@@ -1,20 +1,20 @@
-// Package wait_delay is adamiclint's rule against exec.Cmd.WaitDelay on a command whose output goes to memory.
+// Package wait_delay is adamic_lint's rule against exec.Cmd.WaitDelay on a command whose output goes to memory.
 //
 // When a command's Stdout or Stderr is anything but an *os.File, exec copies it through a pipe of its own, and with
 // WaitDelay set, Wait closes those reads a fixed time after the process exits and reports exec.ErrWaitDelay if the
 // copying had not finished. So a run that is slow to drain its output, or whose descendant still holds a pipe, is red
 // by chance (#n3gk22h), and on Loom one such red holds a whole block of other people's changes. An *os.File goes to
-// the child as it is, with nothing to copy, so WaitDelay there only bounds the wait. The cure is childguard.Capture,
+// the child as it is, with nothing to copy, so WaitDelay there only bounds the wait. The cure is child_guard.Capture,
 // which reads each stream to its end with no timer.
 //
 // The rule reads one function at a time. A WaitDelay is flagged when the same function gives that command an output
-// that isn't an *os.File, calls its Output or CombinedOutput, hands it to childguard.Run or childguard.CombinedOutput,
-// or returns it, since a caller may buffer what it is handed: stage1/cohere/markdownblocks' leafCompositionCommand set
-// WaitDelay and returned the command, and its caller gave it bytes.Buffer outputs. childguard.Run wraps every output
-// in a writer of its own, never an *os.File, and childguard.CombinedOutput gives the command a bytes.Buffer, so exec
-// copies through pipes under both; childguard.Capture gives it *os.File pipes, so a command handed to it is not. A
-// line carrying // WaitDelay: <reason>, on it or in the comment just above, is a use someone has thought about, and
-// the reason is what the next reader needs.
+// that isn't an *os.File, calls its Output or CombinedOutput, hands it to child_guard.Run or
+// child_guard.CombinedOutput, or returns it, since a caller may buffer what it is handed: stage1/cohere/markdownblocks'
+// leafCompositionCommand set WaitDelay and returned the command, and its caller gave it bytes.Buffer outputs.
+// child_guard.Run wraps every output in a writer of its own, never an *os.File, and child_guard.CombinedOutput gives
+// the command a bytes.Buffer, so exec copies through pipes under both; child_guard.Capture gives it *os.File pipes, so
+// a command handed to it is not. A line carrying // WaitDelay: <reason>, on it or in the comment just above, is a use
+// someone has thought about, and the reason is what the next reader needs.
 package wait_delay
 
 import (
@@ -29,7 +29,7 @@ import (
 
 // Message names the cure, so the author can act on the finding without looking anything up.
 const Message = "exec.Cmd.WaitDelay with buffered output reports ErrWaitDelay by chance when a slow run drains late; " +
-	"run it with childguard.Capture, or say why in // WaitDelay: <reason> (#n3gk22h)"
+	"run it with child_guard.Capture, or say why in // WaitDelay: <reason> (#n3gk22h)"
 
 var Analyzer = &analysis.Analyzer{
 	Name: "waitdelay",
@@ -38,12 +38,12 @@ var Analyzer = &analysis.Analyzer{
 }
 
 // childguardPath is the package that holds the cure; how it bounds its own reads is its business.
-const childguardPath = "github.com/system-inc/adamic/internal/childguard"
+const childguardPath = "github.com/system-inc/adamic/internal/child_guard"
 
 const escapePrefix = "WaitDelay:"
 
 func run(pass *analysis.Pass) (any, error) {
-	// An external test package's path carries _test, and it belongs to childguard as much as the package does.
+	// An external test package's path carries _test, and it belongs to child_guard as much as the package does.
 	if strings.TrimSuffix(pass.Pkg.Path(), "_test") == childguardPath {
 		return nil, nil
 	}
@@ -350,7 +350,7 @@ func commandField(pass *analysis.Pass, selector *ast.SelectorExpr) string {
 	return field.Name()
 }
 
-// guardBuffers says callee is childguard's Run or CombinedOutput, by the function object, so a function of the same
+// guardBuffers says callee is child_guard's Run or CombinedOutput, by the function object, so a function of the same
 // name anywhere else is never mistaken for it. Capture is not among them: its outputs are *os.File pipes.
 func guardBuffers(callee *types.Func) bool {
 	if callee == nil || callee.Pkg() == nil || callee.Pkg().Path() != childguardPath {

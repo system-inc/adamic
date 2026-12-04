@@ -393,7 +393,7 @@ func lowered(test *testing.T, path string) *ir.Program {
 	return result
 }
 
-// bounded constructs an unstarted command; its callers use childguard to bound silence.
+// bounded constructs an unstarted command; its callers use child_guard to bound silence.
 func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	test.Helper()
 	return exec.Command(name, arguments...)

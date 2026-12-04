@@ -18,7 +18,7 @@ import (
 )
 
 // generatorLeaked reads the counts line a counted build writes last to stderr (count.c): empty when
-// every allocation was freed. leakcheck.Unbalanced says the same, but leakcheck imports native.
+// every allocation was freed. leak_check.Unbalanced says the same, but leak_check imports native.
 func generatorLeaked(stderr string) string {
 	lines := strings.Split(strings.TrimSuffix(stderr, "\n"), "\n")
 	var allocations int

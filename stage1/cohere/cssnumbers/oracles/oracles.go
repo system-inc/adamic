@@ -128,14 +128,14 @@ func runOracle(
 	var stderr []byte
 	var oracleError error
 	if bounded {
-		// One case reads through childguard.Capture, to its end with no timer deciding when: exec's copying under
+		// One case reads through child_guard.Capture, to its end with no timer deciding when: exec's copying under
 		// a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the
 		// oracle exited, so a case that had finished could fail its product under load (#n3gk22h's shape). Its 90 s
-		// deadline ends a hung case before childguard.Run's windows (two minutes of silence, thirty before the first
+		// deadline ends a hung case before child_guard.Run's windows (two minutes of silence, thirty before the first
 		// byte) could.
 		stdout, stderr, oracleError = child_guard.Capture(oracleContext, command)
 	} else {
-		// The whole corpus keeps childguard.Run's two-minute stall guard, shorter than the 600 s Loom gives a
+		// The whole corpus keeps child_guard.Run's two-minute stall guard, shorter than the 600 s Loom gives a
 		// product unit, since the oracle prints a line per case. With no WaitDelay exec reads both streams to their
 		// end, and the oracle starts no process that could hold them open after it exits.
 		var output bytes.Buffer

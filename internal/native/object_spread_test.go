@@ -361,7 +361,7 @@ func objectSpreadRed(mode objectSpreadMode, node string, counted bool, run objec
 	return ""
 }
 
-// objectSpreadUnbalanced reads a counted run's last line, as leakcheck.Unbalanced does (which this package
+// objectSpreadUnbalanced reads a counted run's last line, as leak_check.Unbalanced does (which this package
 // can't import): its allocations must be its frees and its values let go of with their regions.
 func objectSpreadUnbalanced(stderr string) string {
 	counts := recordGraphCounts.FindStringSubmatch(stderr)

@@ -579,10 +579,10 @@ func runAgreement(agreement agreementRun) error {
 }
 
 // leakCheckStopped says a native run that agreed with Node stopped rather than finished, so the leak pass doesn't ask
-// it. Only a program that finished is asked, as internal/leakcheck asks: one that stopped stopped holding what it
+// it. Only a program that finished is asked, as internal/leak_check asks: one that stopped stopped holding what it
 // held, which is no leak. A program that finished with its own nonzero exit, process.exitCode set to 3 say, finished,
 // so it is asked. A process.exit(3) is asked too, but it ends in _exit (adamic_process_exit_now), past the check
-// LeakSanitizer runs at exit, so its leak run reports nothing: intentional teardown, as leakcheck has it.
+// LeakSanitizer runs at exit, so its leak run reports nothing: intentional teardown, as leak_check has it.
 func leakCheckStopped(native observation) bool {
 	switch {
 	case native.Exit == 70:

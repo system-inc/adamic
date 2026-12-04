@@ -165,7 +165,7 @@ func importClosure(test *testing.T, path string) []string {
 }
 
 // loweredNativeInputs keys a native build lowered in this process: the compiler is linked into this test binary, where
-// no trace sees it read, so its paths are named (compilerinputs.Lowering) beside the sources, relative to the
+// no trace sees it read, so its paths are named (compiler_inputs.Lowering) beside the sources, relative to the
 // repository, and this file, with the native options and flags, the environment native.Build and clang read, and
 // clang's version.
 func loweredNativeInputs(name string, options native_runtime.Options, sources ...string) buildcache.Inputs {

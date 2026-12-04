@@ -153,7 +153,7 @@ func lintGoSettings() string {
 //
 // No WaitDelay: one closed exec's reads of a buffered stream a second after the child exited and reported
 // exec.ErrWaitDelay, so a run that had finished but was slow to drain under load failed by chance (#n3gk22h's shape).
-// A caller that reads a pipe reads it through childguard.Capture. One that writes stdout to a file, the package's rule
+// A caller that reads a pipe reads it through child_guard.Capture. One that writes stdout to a file, the package's rule
 // for Node's writev path, keeps exec's copy of stderr, read to its end: node, the port and the Go oracle start no
 // process that could hold it, and ctx's group kill or the unit's ceiling ends a wait on one that did.
 func lintCommand(callerContext context.Context, directory, name string, arguments ...string) *exec.Cmd {

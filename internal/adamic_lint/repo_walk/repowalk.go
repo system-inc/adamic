@@ -1,4 +1,4 @@
-// Package repo_walk is adamiclint's rule against walking files outside the package without declaring them.
+// Package repo_walk is adamic_lint's rule against walking files outside the package without declaring them.
 //
 // Loom keys each test unit by its package's Go closure, its own testdata/, and the reads lines its planner keeps in
 // cloud/fast-gate/executors.txt. A test that walks a directory outside its package, with no reads line, isn't rerun

@@ -209,8 +209,8 @@ func (product *numbersAnswerProduct) answerDirectory(
 }
 
 // numbersAnswerRun runs the oracle on one case and keeps its stdout; the input file leaves with the run. It reads the
-// output through childguard.Capture for numbersExecute's reason: a WaitDelay could fail a case that had finished, and
-// the case's 90 s deadline ends a hung run before childguard.Run's windows could.
+// output through child_guard.Capture for numbersExecute's reason: a WaitDelay could fail a case that had finished, and
+// the case's 90 s deadline ends a hung run before child_guard.Run's windows could.
 func numbersAnswerRun(
 	test *testing.T,
 	dir string,

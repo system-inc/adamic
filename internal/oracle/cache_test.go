@@ -220,7 +220,7 @@ func identity(test *testing.T) gateIdentity {
 			repository+"/internal/native_runtime/library.go",
 			repository+"/internal/native_runtime/runtime_request.go",
 			repository+"/internal/native_runtime/options.go",
-			repository+"/internal/leakcheck/leakcheck.go",
+			repository+"/internal/leak_check/leakcheck.go",
 		)
 		parts := []string{"gate-context-v1", runtime.GOOS, runtime.GOARCH, fmt.Sprint(os.Geteuid())}
 		root, absolutePathError := filepath.Abs(repository)

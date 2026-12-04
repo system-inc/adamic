@@ -35,8 +35,8 @@ func init() {
 					test.Fatal(lowerError)
 				}
 				source := native.C(program)
-				// The filesystem, working directory and environment it runs in are countproducts' (its realpath layout,
-				// as realpathDirectory lays one out), which key its shard's product with countproducts' files;
+				// The filesystem, working directory and environment it runs in are count_products' (its realpath
+				// layout, as realpathDirectory lays one out), which key its shard's product with count_products' files;
 				// temporary directory spelling changes no value count. It must finish.
 				row := count_products.Row{Key: key, C: source, Run: count_products.Realpath, Checked: true}
 				countRows.Store(key, row)

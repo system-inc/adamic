@@ -492,7 +492,7 @@ func formatterMutantsSetupInputs(test *testing.T, oracle string) buildcache.Inpu
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	files := []string{"internal/corpusfiles", "stage1/cohere/yaml", "go.mod", "go.work"}
+	files := []string{"internal/corpus_files", "stage1/cohere/yaml", "go.mod", "go.work"}
 	for _, corpus := range lexCorpus {
 		for _, root := range corpus.roots {
 			files = append(files, corpus.checkout+"/"+root)

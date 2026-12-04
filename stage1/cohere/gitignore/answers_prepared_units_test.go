@@ -971,10 +971,10 @@ func portCommand(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	return command
 }
 
-// portExecute reads a run's output through childguard.Capture, to its end with no timer deciding when: exec's own
+// portExecute reads a run's output through child_guard.Capture, to its end with no timer deciding when: exec's own
 // copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after
 // the child exited, so an oracle, port, Node or leaks run that had finished could fail its shard under load
-// (#n3gk22h's shape). Capture has no stall guard, and the runs lose nothing by it: childguard.Run's windows (two
+// (#n3gk22h's shape). Capture has no stall guard, and the runs lose nothing by it: child_guard.Run's windows (two
 // minutes of silence, thirty before the first byte) are longer than the 90 s Loom gives a test unit, which ends a
 // hung run sooner.
 func portExecute(test *testing.T, environment []string, name string, arguments ...string) run {
@@ -1045,7 +1045,7 @@ func portGitCheckIgnore(test *testing.T, tree tree) []string {
 	)
 	command.Env = append(command.Env, environment...)
 	command.Stdin = &input
-	// Read through childguard.Capture for portExecute's reason: a WaitDelay could cut git's answers short under load.
+	// Read through child_guard.Capture for portExecute's reason: a WaitDelay could cut git's answers short under load.
 	output, standardError, captureError := child_guard.Capture(test.Context(), command)
 	// check-ignore exits 1 when nothing is ignored, which is an answer, not a failure.
 	var exitError *exec.ExitError

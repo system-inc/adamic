@@ -36,7 +36,7 @@ func TestTheMeasuringImportsNothingThatLowers(test *testing.T) {
 	}
 	if len(found) > 0 {
 		test.Fatalf(
-			"internal/oracle/countproducts imports what lowers, so every edit of it moves every count's key: %s",
+			"internal/oracle/count_products imports what lowers, so every edit of it moves every count's key: %s",
 			strings.Join(found, ", "),
 		)
 	}

@@ -56,7 +56,7 @@ func (lowering *lowering) orderModules(entry *ast.SourceFile) ([]*ast.SourceFile
 	return order, nil
 }
 
-// EsmModuleOrder is shared with the source-ledger audit (cycleledger) so it measures the
+// EsmModuleOrder is shared with the source-ledger audit (cycle_ledger) so it measures the
 // compiler's actual scheduling proof, rather than replaying observed Node order.
 func EsmModuleOrder(typeChecker *checker.Checker, entry *ast.SourceFile) ([]*ast.SourceFile, bool) {
 	order := []*ast.SourceFile{}

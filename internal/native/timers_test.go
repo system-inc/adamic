@@ -202,7 +202,7 @@ func TestTimersAgainstNode(test *testing.T) {
 					}},
 			)
 			if checkError != nil || report != "" {
-				test.Fatalf("leakcheck: %v %s", checkError, report)
+				test.Fatalf("leak_check: %v %s", checkError, report)
 			}
 			test.Log(strings.TrimSpace(string(run.Stderr)))
 		})
@@ -496,7 +496,7 @@ func TestTimerMutants(test *testing.T) {
 					!strings.Contains(report, "heap values leaked:")) {
 					test.Fatalf("leak mutant must fail specifically the leak check: %v %q", checkError, report)
 				}
-				test.Log("caught by shared leakcheck")
+				test.Log("caught by shared leak_check")
 				return
 			}
 			run := timerRun(

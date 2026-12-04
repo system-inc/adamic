@@ -129,7 +129,7 @@ func readCorpusRecords(path string) ([]textCase, error) {
 
 // repositoryCasesAtPin reads the pin's JSON from the checkout's own objects, on the corpus product's builder, through
 // buildcache.PinnedFiles: as key-time work, since inputs names the pin, so a traced build never reads .git (#jwn3n9q).
-// It runs git with no transport and no lazy fetch, so the corpus never fetches. The TypeScript corpusfiles selector
+// It runs git with no transport and no lazy fetch, so the corpus never fetches. The TypeScript corpus_files selector
 // returns live paths, not pinned bytes.
 func repositoryCasesAtPin(root string, inputs buildcache.Inputs, pin string) ([]textCase, error) {
 	cases, repositoryCasesAtPinError := oracles.RepositoryCasesAtPin(root, inputs, pin)

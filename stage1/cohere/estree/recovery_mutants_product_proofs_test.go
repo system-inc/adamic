@@ -70,7 +70,7 @@ func TestRecoveryMutantsTopSurvivor(test *testing.T) {
 			}
 		}
 		command.Env = append(command.Env, "ADAMIC_RECOVERY_MUTANT_SURVIVOR="+planted)
-		// Read through childguard.Capture, to its end with no timer deciding when: exec's copying under a one-second
+		// Read through child_guard.Capture, to its end with no timer deciding when: exec's copying under a one-second
 		// WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the shard exited,
 		// which counted as a failing shard here and cut the output the verdict reads (#n3gk22h's shape).
 		stdout, stderr, childError := child_guard.Capture(timeoutContext, command)

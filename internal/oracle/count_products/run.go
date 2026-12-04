@@ -41,7 +41,7 @@ func pinnedStack(name string, arguments ...string) (string, []string) {
 // the deadline passes the whole group is killed, so a fixture that loops, or a child left with nowhere to write, is
 // stopped instead of orphaned. A bare name runs the program toolchain.Path finds; one Path can't find fails as it
 // starts, with Path's error. It returns the deadline's context and its cancel with the command: its caller runs it with
-// childguard.Capture under the same deadline (captured), so the output is read to its end rather than cut off a fixed
+// child_guard.Capture under the same deadline (captured), so the output is read to its end rather than cut off a fixed
 // time after the exit, and cancels the deadline once it's done.
 func bounded(name string, arguments ...string) (context.Context, context.CancelFunc, *exec.Cmd) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)

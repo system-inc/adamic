@@ -90,12 +90,12 @@ func testMutant(test *testing.T, index int) {
 
 // The case-only context covers both output oracles. A killed or crashed child
 // is a test failure, never evidence that a mutant was caught. Output is read
-// through childguard.Capture, to its end with no timer deciding when: exec's own
+// through child_guard.Capture, to its end with no timer deciding when: exec's own
 // copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the
 // reads hadn't reached EOF a second after the child exited, so a Node or native
 // mutant run that had finished could fail its shard under load (#n3gk22h's
 // shape). Capture has no stall guard, and the runs lose nothing by it:
-// childguard.Run's windows (two minutes of silence, thirty before the first
+// child_guard.Run's windows (two minutes of silence, thirty before the first
 // byte) are longer than the case's 60 s deadline, which ends a hung run sooner.
 func mutantExecute(
 	test *testing.T,

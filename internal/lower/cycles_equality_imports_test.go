@@ -8,7 +8,7 @@ import (
 	"github.com/system-inc/adamic/internal/buildcache"
 )
 
-// Hold fixture dependencies independently of compilerinputs.Lowering(): today's
+// Hold fixture dependencies independently of compiler_inputs.Lowering(): today's
 // broad "internal" compiler input must not mask a missing sibling-module input.
 func TestCycleEqualityProgramInputsTrackSiblingChanges(test *testing.T) {
 	test.Parallel()

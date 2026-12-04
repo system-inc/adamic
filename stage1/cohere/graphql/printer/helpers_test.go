@@ -63,7 +63,7 @@ func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	if name == "go" && len(arguments) > 0 && arguments[0] == "test" {
 		commandArguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
 	}
-	// childguard starts and kills the entire process group.
+	// child_guard starts and kills the entire process group.
 	command := exec.Command(name, commandArguments...)
 	if !strings.ContainsRune(name, filepath.Separator) {
 		// A bare name (node, macOS's leaks) is a tool: the one internal/toolchain resolves, with a tool's environment,

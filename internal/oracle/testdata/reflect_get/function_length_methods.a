@@ -2,7 +2,7 @@
 // this parameter never counts, as Node's never does, and the method still runs after the read. Its
 // own program, apart from function_length.a, since an object literal's methods turn on closure
 // receivers and that program's functions and cache turn on the convention and canonical closures,
-// three together that no prebuilt runtime feature set holds (internal/native/runtimeproducts' Sets).
+// three together that no prebuilt runtime feature set holds (internal/native/runtime_products' Sets).
 import { propertyOf } from './hostErrors.ts';
 
 function describe(label: string, value: unknown): void {

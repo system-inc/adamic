@@ -109,7 +109,7 @@ func TestProduct_ClosedComparatorGapLastIndexPosition(test *testing.T) {
 
 // closedComparatorGapNative is the gap file built natively under the sanitizer: lowered in this process, then compiled
 // by clang. The compiler lowering it is linked into this test binary, where no trace sees it read, so its key names the
-// compiler's paths (compilerinputs.Lowering) beside the gap and this file, which holds the build.
+// compiler's paths (compiler_inputs.Lowering) beside the gap and this file, which holds the build.
 func closedComparatorGapNative(test *testing.T, file string) string {
 	test.Helper()
 	options := native_runtime.Options{Sanitize: true}

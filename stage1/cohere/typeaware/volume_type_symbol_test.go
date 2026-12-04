@@ -26,7 +26,7 @@ func typeSymbolExec(limit time.Duration, name string, arguments ...string) (*exe
 }
 
 // Both setup and check commands retain cancellation of compiler descendants. No WaitDelay: the runs that read their
-// output go through childguard.Capture, and one would only let TestVolumeTypeSymbolCommandDeadline pass on a Cancel
+// output go through child_guard.Capture, and one would only let TestVolumeTypeSymbolCommandDeadline pass on a Cancel
 // that never killed its child.
 func typeSymbolExecContext(callerContext context.Context, name string, arguments ...string) *exec.Cmd {
 	command := exec.CommandContext(callerContext, name, arguments...)
@@ -47,7 +47,7 @@ func typeSymbolCommand(directory string, name string, arguments ...string) error
 	command := typeSymbolExecContext(cancelContext, name, arguments...)
 	defer cancel()
 	command.Dir = directory
-	// Read through childguard.Capture, to its end with no WaitDelay deciding when: exec's own copying under a
+	// Read through child_guard.Capture, to its end with no WaitDelay deciding when: exec's own copying under a
 	// one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the build
 	// exited, so a finished build could fail its product under load (#n3gk22h's shape).
 	stdout, stderr, captureError := child_guard.Capture(cancelContext, command)
@@ -304,7 +304,7 @@ func typeSymbolTruth(harness *harness, oracle string, paths []string, manifest s
 		defer cancel()
 		command := typeSymbolExecContext(cancelContext, oracle, configuration, manifest)
 		command.Dir = repository
-		// Read through childguard.Capture for typeSymbolCommand's reason: a WaitDelay could fail a run that had
+		// Read through child_guard.Capture for typeSymbolCommand's reason: a WaitDelay could fail a run that had
 		// finished but was slow to drain.
 		stdout, stderr, captureError := child_guard.Capture(cancelContext, command)
 		if captureError != nil {

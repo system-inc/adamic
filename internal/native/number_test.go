@@ -51,7 +51,7 @@ func runWithInput(test *testing.T, input string, name string, arguments ...strin
 		return syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 	}
 	command.Stdin = strings.NewReader(input)
-	// Each stream read to its end, with no timer deciding when (childguard.Capture, #n3gk22h).
+	// Each stream read to its end, with no timer deciding when (child_guard.Capture, #n3gk22h).
 	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	if captureError != nil {
 		test.Fatalf("%s: %v\n%s", name, captureError, stderr)

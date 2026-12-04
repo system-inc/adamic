@@ -37,7 +37,7 @@ const modulePath = "github.com/system-inc/adamic"
 // are built from, embedded (native_runtime.Sources), and the archive's build, and runtimeFiles names its C and its Go
 // files, so every embedded file and all the build's code is in the archive's key (#tb722h2 H1 and H2). Its own census
 // holds the build to those files (TestTheRuntimeBuildReachesOnlyItsDeclaredFiles), and an archive's path follows it
-// from runtimeproducts (buildPath).
+// from runtime_products (buildPath).
 var leanSlice = []string{
 	modulePath + "/internal/buildcache",
 	modulePath + "/internal/buildcache/location",
@@ -135,12 +135,12 @@ func TestProduct_RuntimeCensusExports(test *testing.T) {
 	runtimeCensusExports(test)
 }
 
-// agreementCensusExports is censusExports for agreementproducts, whose build of the lower agreement C the census
+// agreementCensusExports is censusExports for agreement_products, whose build of the lower agreement C the census
 // follows from that package (TestTheAgreementCBuildReachesOnlyItsDeclaredFiles): internal/native's listing holds no
-// package only agreementproducts imports.
+// package only agreement_products imports.
 func agreementCensusExports(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoExports(test, "./internal/native/agreementproducts")
+	return buildcache.GoExports(test, "./internal/native/agreement_products")
 }
 
 func TestProduct_AgreementCensusExports(test *testing.T) {
@@ -999,7 +999,7 @@ func receiverName(declaration *ast.FuncDecl) string {
 }
 
 // censusTypes is the export data the census type-checks against (censusExports, censusImports), and whether
-// internal/native's test binary links this package or agreementproducts, the lean callers of native's code.
+// internal/native's test binary links this package or agreement_products, the lean callers of native's code.
 func censusTypes(test *testing.T) (exports map[string]string, tree []string, testsBuildLean bool) {
 	test.Helper()
 	exports, tree, listed, censusImportsError := censusImports(censusExports(test))
@@ -1009,12 +1009,12 @@ func censusTypes(test *testing.T) (exports map[string]string, tree []string, tes
 	if !listed[modulePath+"/internal/native"] {
 		test.Fatal("the census's export data doesn't list internal/native")
 	}
-	return exports, tree, listed[modulePath+"/internal/native/runtimeproducts"] ||
-		listed[modulePath+"/internal/native/agreementproducts"]
+	return exports, tree, listed[modulePath+"/internal/native/runtime_products"] ||
+		listed[modulePath+"/internal/native/agreement_products"]
 }
 
 // runtimeCensusTypes is censusTypes for internal/native_runtime (runtimeCensusExports): its export data, and whether
-// its test binary links this package or agreementproducts, which it can't, since both import it.
+// its test binary links this package or agreement_products, which it can't, since both import it.
 func runtimeCensusTypes(test *testing.T) (exports map[string]string, tree []string, testsBuildLean bool) {
 	test.Helper()
 	exports, tree, listed, censusImportsError := censusImports(runtimeCensusExports(test))
@@ -1024,8 +1024,8 @@ func runtimeCensusTypes(test *testing.T) (exports map[string]string, tree []stri
 	if !listed[modulePath+"/internal/native_runtime"] {
 		test.Fatal("the runtime census's export data doesn't list internal/native_runtime")
 	}
-	return exports, tree, listed[modulePath+"/internal/native/runtimeproducts"] ||
-		listed[modulePath+"/internal/native/agreementproducts"]
+	return exports, tree, listed[modulePath+"/internal/native/runtime_products"] ||
+		listed[modulePath+"/internal/native/agreement_products"]
 }
 
 // repositoryRoot is the tree this package sits in, three directories up.
@@ -1043,7 +1043,7 @@ func repositoryRoot(test *testing.T) string {
 // (Node's rails on #earlycut): what native_runtime.RuntimeRequest.Build reaches, every init and initializer that writes
 // what it reads or calls anything, no environment but runtimeEnvironment's, and nothing the census can't follow. It's
 // one of the two tests buildcache's leanCallers names as this package's census, the gate that opens the lean recipe,
-// runtimeproducts' import closure, to an archive (#gr5y0yf item 1), with
+// runtime_products' import closure, to an archive (#gr5y0yf item 1), with
 // TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds, the other, holding the path to it. Mutants: jobserver.go left out
 // of runtimeFiles; an environment read planted in CompileRuntime.
 func TestTheRuntimeBuildReachesOnlyItsDeclaredFiles(test *testing.T) {
@@ -1073,12 +1073,12 @@ func TestTheRuntimeBuildReachesOnlyItsDeclaredFiles(test *testing.T) {
 }
 
 // buildPath are the entries of an archive's path to its build, by package, each held by a census of its package's own
-// (TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds), and what each may reach of the next: runtimeproducts' product
+// (TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds), and what each may reach of the next: runtime_products' product
 // tests and supplier, a program region's archive (ProgramArchive) and cmd/adamic's (CommandArchive), native_runtime's
 // request and the build its window runs, the resolution a request's options are compared to a variant's by
-// (ResolveTarget), and the jobserver handed to it. Every exported function of runtimeproducts is one of its entries.
+// (ResolveTarget), and the jobserver handed to it. Every exported function of runtime_products is one of its entries.
 var buildPath = map[string][]string{
-	modulePath + "/internal/native/runtimeproducts": {
+	modulePath + "/internal/native/runtime_products": {
 		"Build",
 		"Supply",
 		"Find",
@@ -1095,12 +1095,12 @@ var buildPath = map[string][]string{
 		"UseJobserver",
 		"ResolveTarget",
 	},
-	modulePath + "/internal/ccjobserver": {"Process"},
+	modulePath + "/internal/compiler_job_server": {"Process"},
 }
 
 func TestProduct_RuntimeProductsCensusExports(test *testing.T) {
 	test.Parallel()
-	buildcache.GoExports(test, "./internal/native/runtimeproducts")
+	buildcache.GoExports(test, "./internal/native/runtime_products")
 }
 
 // runtimeproductsEnvironment, requestEnvironment and jobserverEnvironment are the environment variables each package of
@@ -1131,13 +1131,13 @@ var requestState = map[string]string{
 	"Sources":          "the runtime's C, which go:embed fills when the package is built: a request reads its files from it, and each file is a part of the request's key by what it holds (runtimeSourceParts), so whatever it held, its bytes are keyed as they are, never built under another's key",
 }
 
-// jobserverState are ccjobserver's package variables that decide when a compile runs, never what one writes.
+// jobserverState are compiler_job_server's package variables that decide when a compile runs, never what one writes.
 var jobserverState = map[string]string{
 	"process": "the jobserver ADAMIC_CC_JOBSERVER names, handed to the build: when clang runs, never what it writes (TestTheJobserverNeverReachesAnArchivesBytes)",
 	"failed":  "why that jobserver couldn't be opened, which fails the build rather than running it unbounded",
 }
 
-// productsState are runtimeproducts' exported tables an archive's path reads, each with its reason.
+// productsState are runtime_products' exported tables an archive's path reads, each with its reason.
 var productsState = map[string]string{
 	"Sets":            "decides which archives are asked for and built ahead; each request's features are its key's flags (TestRuntimeProductKeyHoldsEveryFeatureAndOption), so a write elsewhere asks for another archive, never other bytes under one key",
 	"Variants":        "decides which options archives are asked for with; each request's options are its key's flags (TestRuntimeProductKeyHoldsEveryFeatureAndOption), so a write elsewhere asks for another archive, never other bytes under one key",
@@ -1146,16 +1146,16 @@ var productsState = map[string]string{
 }
 
 // An archive's path to its build reads nothing in process that its key doesn't hold (Node's must 2 on #gr5y0yf item 1):
-// from runtimeproducts' product tests and its supplier, through native_runtime's request and the jobserver to the build
-// its window runs, no environment but what each package's list names with its reason, no package variable of another
-// package, no package variable written outside its initializer or exported but what each package's state names with
-// its reason, and nothing the census can't follow. clang's environment is toolchain.Environment's, buildcache's slice.
-// Each package of the path is held by a census of its own from the entries buildPath names, and a reach into another
-// package must be one of that package's entries. Its recipe is the import closure (buildcache's leanRecipeOf), so
-// declared is each package whole. A program region's archive (ProgramArchive) is one of its entries, so its path is
+// from runtime_products' product tests and its supplier, through native_runtime's request and the jobserver to the
+// build its window runs, no environment but what each package's list names with its reason, no package variable of
+// another package, no package variable written outside its initializer or exported but what each package's state names
+// with its reason, and nothing the census can't follow. clang's environment is toolchain.Environment's, buildcache's
+// slice. Each package of the path is held by a census of its own from the entries buildPath names, and a reach into
+// another package must be one of that package's entries. Its recipe is the import closure (buildcache's leanRecipeOf),
+// so declared is each package whole. A program region's archive (ProgramArchive) is one of its entries, so its path is
 // held as the rest are: ADAMIC_PROGRAM_REGION is read on it only as the refusal requestEnvironment names, and its
 // options reach the archive as a flag (TestAProgramRegionKeysItsArchiveApart). cmd/adamic's archive (CommandArchive) is
-// another, its options its key's flags as every variant's are. Every exported function of runtimeproducts is an entry,
+// another, its options its key's flags as every variant's are. Every exported function of runtime_products is an entry,
 // since each is a way into an archive's build from another package. It's the other test buildcache's leanCallers names
 // as this package's census, beside TestTheRuntimeBuildReachesOnlyItsDeclaredFiles. Mutants that each fail it: an
 // os.Getenv planted in Build; Build reading another package's variable; native_runtime's entries left without
@@ -1166,7 +1166,7 @@ func TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds(test *testing.T) {
 	nativeExports, nativeTree, _ := censusTypes(test)
 	runtimeExports, runtimeTree, runtimeLean := runtimeCensusTypes(test)
 	ownExports, ownTree, _, censusImportsError := censusImports(
-		buildcache.GoExports(test, "./internal/native/runtimeproducts"),
+		buildcache.GoExports(test, "./internal/native/runtime_products"),
 	)
 	if censusImportsError != nil {
 		test.Fatal(censusImportsError)
@@ -1181,7 +1181,7 @@ func TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds(test *testing.T) {
 	}
 	packages := map[string]pathPackage{
 		modulePath +
-			"/internal/native/runtimeproducts": {ownExports, ownTree, true, productsState, runtimeproductsEnvironment},
+			"/internal/native/runtime_products": {ownExports, ownTree, true, productsState, runtimeproductsEnvironment},
 		modulePath + "/internal/native_runtime": {
 			runtimeExports,
 			runtimeTree,
@@ -1189,7 +1189,7 @@ func TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds(test *testing.T) {
 			requestState,
 			requestEnvironment,
 		},
-		modulePath + "/internal/ccjobserver": {
+		modulePath + "/internal/compiler_job_server": {
 			nativeExports,
 			nativeTree,
 			false,
@@ -1226,20 +1226,20 @@ func TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds(test *testing.T) {
 	}
 	findings = append(
 		findings,
-		unfollowedEntries(test, root, buildPath[modulePath+"/internal/native/runtimeproducts"])...,
+		unfollowedEntries(test, root, buildPath[modulePath+"/internal/native/runtime_products"])...,
 	)
 	if len(findings) > 0 {
 		test.Fatalf("an archive's path to its build reads past what its key holds:\n%s", strings.Join(findings, "\n"))
 	}
 }
 
-// unfollowedEntries are runtimeproducts' exported functions entries doesn't name, each a way into an archive's build
+// unfollowedEntries are runtime_products' exported functions entries doesn't name, each a way into an archive's build
 // from another package that no census follows, read from its files as the line builds them (linux/amd64).
 func unfollowedEntries(test *testing.T, root string, entries []string) []string {
 	test.Helper()
 	context := build.Default
 	context.GOOS, context.GOARCH = "linux", "amd64"
-	directory := filepath.Join(root, "internal", "native", "runtimeproducts")
+	directory := filepath.Join(root, "internal", "native", "runtime_products")
 	listed, importError := context.ImportDir(directory, 0)
 	if importError != nil {
 		test.Fatal(importError)
@@ -1262,7 +1262,7 @@ func unfollowedEntries(test *testing.T, root string, entries []string) []string 
 				function.Name.IsExported() &&
 				!slices.Contains(entries, function.Name.Name) {
 				findings = append(findings, fmt.Sprintf(
-					"internal/native/runtimeproducts %s: exported, a way into an archive's build, and no entry of buildPath, so no census follows it",
+					"internal/native/runtime_products %s: exported, a way into an archive's build, and no entry of buildPath, so no census follows it",
 					function.Name.Name,
 				))
 			}
@@ -1415,10 +1415,10 @@ var leanRuntimeEntries = []string{
 }
 
 // An agreement native's build, native.BuildLean, reaches nothing of internal/native or internal/native_runtime but the
-// files its key declares (agreementproducts.NativeFiles), its reach into internal/native_runtime followed from each of
+// files its key declares (agreement_products.NativeFiles), its reach into internal/native_runtime followed from each of
 // leanRuntimeEntries, no package of the tree but buildcache's slice, and nothing of the process: no runtime supplier or
 // cache, no process jobserver, no environment but leanEnvironment's, and no program but by the path it's handed
-// (programsByPath, #egjbcre). So agreementproducts' lean recipe keys all the code that makes the binary. Mutants, each
+// (programsByPath, #egjbcre). So agreement_products' lean recipe keys all the code that makes the binary. Mutants, each
 // a finding: BuildLean taking the process's jobserver (native_runtime.DefaultJobserver, which UseJobserver writes and
 // no entry is); reading ADAMIC_NATIVE_SPLIT; taking its archive from the runtime supplier
 // (native_runtime.RuntimeLibrary, which SupplyRuntimes reaches and no entry is); target.go left out of NativeFiles; and
@@ -1474,7 +1474,7 @@ func TestTheLeanBuildReachesOnlyItsDeclaredFiles(test *testing.T) {
 	}
 }
 
-// The lower agreement C's build, agreementproducts.BuildAgreementC, reaches nothing but its own package, the files its
+// The lower agreement C's build, agreement_products.BuildAgreementC, reaches nothing but its own package, the files its
 // key declares, and buildcache's slice, and nothing of the process: no environment at all, no package variable but the
 // programs' table, written only by its initializer, and no program but the stage 0 compiler it's handed by its path
 // (programsByPath, #egjbcre). So what it lowers is the programs and their plants, keyed as this package's code, and the
@@ -1489,10 +1489,10 @@ func TestTheAgreementCBuildReachesOnlyItsDeclaredFiles(test *testing.T) {
 	}
 	census, leanCensusError := leanCensus(
 		root,
-		filepath.Join(root, "internal", "native", "agreementproducts"),
-		modulePath+"/internal/native/agreementproducts",
+		filepath.Join(root, "internal", "native", "agreement_products"),
+		modulePath+"/internal/native/agreement_products",
 		"BuildAgreementC",
-		[]string{"internal/native/agreementproducts"},
+		[]string{"internal/native/agreement_products"},
 		exports,
 		tree,
 		true,
@@ -1834,7 +1834,7 @@ func TestTheJobserverNeverReachesAnArchivesBytes(test *testing.T) {
 	}
 }
 
-// An archive's lean build names runtimeproducts as its caller in the trace's journal, so Settle keys it by this
+// An archive's lean build names runtime_products as its caller in the trace's journal, so Settle keys it by this
 // package's code and buildcache's (leanRecipeOf), never by the binary that settled it. Mutant: the caller read a frame
 // too near, buildcache's own.
 // Not parallel: it sets ADAMIC_BUILD_CACHE and ADAMIC_BUILD_TRACE, which are process-wide.
@@ -1859,9 +1859,9 @@ func TestAnArchivesBuildIsJournaledAsRuntimeproducts(test *testing.T) {
 			Lean                    bool
 		}
 		if json.Unmarshal([]byte(line), &entry) == nil && entry.Event == "built" {
-			if !entry.Lean || entry.LeanCaller != modulePath+"/internal/native/runtimeproducts" {
+			if !entry.Lean || entry.LeanCaller != modulePath+"/internal/native/runtime_products" {
 				test.Fatalf(
-					"the built entry is lean %v, its caller %q; want runtimeproducts' lean build",
+					"the built entry is lean %v, its caller %q; want runtime_products' lean build",
 					entry.Lean,
 					entry.LeanCaller,
 				)

@@ -104,7 +104,7 @@ func TestJsxAgreementPlantedDisagreement(test *testing.T) {
 			}
 		}
 		command.Env = append(command.Env, "ADAMIC_ESTREE_TOP_PROOF=TestJsxAgreement")
-		// Read through childguard.Capture for threePortCommand's reason, stdout then stderr.
+		// Read through child_guard.Capture for threePortCommand's reason, stdout then stderr.
 		stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 		output := append(stdout, stderr...)
 		deadlineError := timeoutContext.Err()

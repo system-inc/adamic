@@ -652,7 +652,7 @@ func poisonLeafCompositionCases(test *testing.T, protocolPath string) {
 }
 
 // Preparation has no local deadline; the unit runner bounds the whole process. Output is read through
-// childguard.Capture, to its end with no timer deciding when: exec's own copying under a one-second WaitDelay
+// child_guard.Capture, to its end with no timer deciding when: exec's own copying under a one-second WaitDelay
 // reported exec.ErrWaitDelay whenever Node's reads hadn't reached EOF a second after it exited, and that failed
 // TestMarkdownRootLayout_005 under load in chg_7jt635t4's run (#n3gk22h's shape).
 func leafCompositionExecuteResult(

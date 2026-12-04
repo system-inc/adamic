@@ -323,7 +323,7 @@ func jsonPortAgree(
 	// The sanitizer processes retain substantially more memory than the
 	// other sides. Run them together after the first wave has exited,
 	// so an isolated four-CPU unit does not compete with Node/Go heaps.
-	// Within a wave, at most the test's share at once (testguard.Each).
+	// Within a wave, at most the test's share at once (test_guard.Each).
 	for _, wave := range waves {
 		var present []int
 		for _, side := range wave {

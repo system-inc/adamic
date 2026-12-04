@@ -61,8 +61,8 @@ echo "block-report: TMPDIR is $TMPDIR, over the preamble's $preambleTemporary, a
 sha=${LOOM_JOB_COMMIT:-$(git rev-parse --verify 'HEAD^{commit}' 2> /dev/null || echo "unnamed: the wrapper gives no commit and the tree has no .git")}
 # cohere's TypeScript submodule's pin, as the tree's own constant states it; internal/load's pin test holds it to the
 # gitlink.
-typescriptCommit=$(sed -n 's/^const TypeScriptGoCommit = "\([0-9a-f]\{40\}\)"$/\1/p' internal/corpusfiles/files.go)
-[ "${#typescriptCommit}" = 40 ] || { echo "block-report: internal/corpusfiles/files.go names no TypeScriptGoCommit, so nothing ran"; exit 64; }
+typescriptCommit=$(sed -n 's/^const TypeScriptGoCommit = "\([0-9a-f]\{40\}\)"$/\1/p' internal/corpus_files/files.go)
+[ "${#typescriptCommit}" = 40 ] || { echo "block-report: internal/corpus_files/files.go names no TypeScriptGoCommit, so nothing ran"; exit 64; }
 echo "block-report: the tree at $sha, as laid: $([ -e .git ] && echo "a checkout" || echo "an archive with no .git")"
 
 # cohere/libraries/typescript: go.mod replaces github.com/microsoft/TypeScript/tsc with

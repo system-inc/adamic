@@ -134,14 +134,14 @@ func TestAJobserverThatCantBeOpenedFailsNamingIt(test *testing.T) {
 	}
 }
 
-// jobserverVariable is the variable internal/ccjobserver reads, joined from its words so that no string literal in this
-// file names it, since TestNativeReadsNoJobserverVariable reads this file with the rest of the package.
+// jobserverVariable is the variable internal/compiler_job_server reads, joined from its words so that no string literal
+// in this file names it, since TestNativeReadsNoJobserverVariable reads this file with the rest of the package.
 var jobserverVariable = strings.Join([]string{"ADAMIC", "CC", "JOBSERVER"}, "_")
 
 // Native reads no environment for its jobserver (Compiler's condition 3 on #yzwm4rj): no file of
-// internal/native_runtime or internal/native, their tests included, names the variable, which internal/ccjobserver
-// alone reads, and nothing in jobserver.go reads the environment at all. Mutant: withCompilerToken's os.Getenv of the
-// variable back in jobserver.go.
+// internal/native_runtime or internal/native, their tests included, names the variable, which
+// internal/compiler_job_server alone reads, and nothing in jobserver.go reads the environment at all. Mutant:
+// withCompilerToken's os.Getenv of the variable back in jobserver.go.
 func TestNativeReadsNoJobserverVariable(test *testing.T) {
 	test.Parallel()
 	files, globError := filepath.Glob("*.go")
@@ -163,7 +163,7 @@ func TestNativeReadsNoJobserverVariable(test *testing.T) {
 			case *ast.BasicLit:
 				if node.Kind == token.STRING && strings.Contains(node.Value, jobserverVariable) {
 					test.Errorf(
-						"%s names %s: native reads no environment for its jobserver, internal/ccjobserver does",
+						"%s names %s: native reads no environment for its jobserver, internal/compiler_job_server does",
 						name,
 						jobserverVariable,
 					)

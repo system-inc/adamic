@@ -214,7 +214,7 @@ func TestProduct_GoProductCensusExports(test *testing.T) {
 // A go product's build, goplan's Plan.Run, which goProduct hands a plan made before the build's window, reaches nothing
 // its recipe doesn't key, and every package variable it reads is written by its own initializer alone. goplan holds no
 // init and no package variable, so rail 1(c) and the invariant hold over its whole package, with no exemption
-// (leancensus, Node's and Tests' ruling on adcc8fd771, Node's ruling (B) on b20037f75b).
+// (lean_census, Node's and Tests' ruling on adcc8fd771, Node's ruling (B) on b20037f75b).
 func TestAGoProductsBuildReadsNoStateButItsInitializers(test *testing.T) {
 	test.Parallel()
 	root := repositoryRootForTest(test)

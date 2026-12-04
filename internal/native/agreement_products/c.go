@@ -134,7 +134,7 @@ func C(test testing.TB) string {
 
 // FindC is the lower agreement C for a test that reads it and whose product test waits for owner, C's product test, in
 // cloud/fast-gate/product-order.json: under the trace it's found by name, failing and naming owner when it isn't there,
-// and never built, as runtimeproducts.Archive finds an archive; outside the trace it's built as C builds it, the stage
+// and never built, as runtime_products.Archive finds an archive; outside the trace it's built as C builds it, the stage
 // 0 compiler found only when it's missed, so a runner that finds the C never fetches the compiler.
 func FindC(test testing.TB, owner string) string {
 	test.Helper()
@@ -156,7 +156,7 @@ func cInputs(test testing.TB) buildcache.Inputs {
 	return buildcache.Inputs{
 		// v1: lowered by stage 0's `adamic c` in a build of what it's handed (#egjbcre).
 		Name:      "lower agreement C v1",
-		Files:     append(slices.Clone(compiler.Files), "internal/native/agreementproducts"),
+		Files:     append(slices.Clone(compiler.Files), "internal/native/agreement_products"),
 		Toolchain: append(platform(), compiler.Toolchain...),
 	}
 }
@@ -164,13 +164,13 @@ func cInputs(test testing.TB) buildcache.Inputs {
 // BuildAgreementC writes every program's source into directory, <name>/main.a, and runs the compiler it's handed, stage
 // 0 by its absolute path, as `adamic c main.a` in <name>, keeping the C it prints, planted (Plant), as <name>/main.c.
 // It's a top-level function of what it's handed alone (buildcache.LeanProductOf): no test, no package state but the
-// programs' table, no environment (runtimeproducts' TestTheAgreementCBuildReachesOnlyItsDeclaredFiles). The source sits
-// in the product's own directory, which reads the same every run, never in `TMPDIR`; the C is the same bytes wherever
-// the source is, and the same as internal/lower's tests lower it in process
+// programs' table, no environment (runtime_products' TestTheAgreementCBuildReachesOnlyItsDeclaredFiles). The source
+// sits in the product's own directory, which reads the same every run, never in `TMPDIR`; the C is the same bytes
+// wherever the source is, and the same as internal/lower's tests lower it in process
 // (TestNativeAgreementLeanBuildIsBuildsBytes).
 func BuildAgreementC(handed buildcache.Handed, directory string) error {
 	if len(handed.Paths) != 1 {
-		return fmt.Errorf("agreementproducts: handed %q, want the stage 0 compiler", handed.Paths)
+		return fmt.Errorf("agreement_products: handed %q, want the stage 0 compiler", handed.Paths)
 	}
 	for name, source := range programs {
 		program := filepath.Join(directory, name)
@@ -185,11 +185,11 @@ func BuildAgreementC(handed buildcache.Handed, directory string) error {
 		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
 		if runError := command.Run(); runError != nil {
-			return fmt.Errorf("agreementproducts: adamic c %s: %w\n%s", name, runError, stderr.Bytes())
+			return fmt.Errorf("agreement_products: adamic c %s: %w\n%s", name, runError, stderr.Bytes())
 		}
 		code, plantError := Plant(name, stdout.String())
 		if plantError != nil {
-			return fmt.Errorf("agreementproducts: %s: %w", name, plantError)
+			return fmt.Errorf("agreement_products: %s: %w", name, plantError)
 		}
 		if writeError := os.WriteFile(filepath.Join(program, "main.c"), []byte(code), 0o644); writeError != nil {
 			return writeError

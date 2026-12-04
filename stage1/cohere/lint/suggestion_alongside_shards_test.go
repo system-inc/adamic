@@ -318,7 +318,7 @@ func TestSuggestionAlongsideAutomaticFixPlantedFailure(test *testing.T) {
 		return killError
 	}
 	command.Env = append(os.Environ(), "ADAMIC_SUGGESTION_ALONGSIDE_PLANT=native")
-	// Read through childguard.Capture for lintBuildPhaseChild's reason, stdout then stderr; the 600 s deadline ends a
+	// Read through child_guard.Capture for lintBuildPhaseChild's reason, stdout then stderr; the 600 s deadline ends a
 	// hung child.
 	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)

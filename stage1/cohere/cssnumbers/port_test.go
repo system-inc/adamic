@@ -44,7 +44,7 @@ func enumerateNumbers(test *testing.T) numbersCorpus {
 // TestCssNumbers_NNN are top-level parallel units. ADAMIC_TEST_SHARD=i/n
 // selects stable ordinals modulo n locally; unset runs every unit. The gate uses
 // -run '^TestCssNumbers_NNN$'. Every original side and sanitizer/leak check stays.
-// Contiguous ranges are fixed by the pinned cohere commit (corpusfiles.CohereCommit)
+// Contiguous ranges are fixed by the pinned cohere commit (corpus_files.CohereCommit)
 // and the generated grammar in enumerateNumbers.
 
 func prepareCssNumbersSetup(test *testing.T) {

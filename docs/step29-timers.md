@@ -193,7 +193,7 @@ delivery while another timer keeps the loop alive, deadline ordering and a
 self-linked graph capture whose registration is the last outside owner,
 optional/default/rest arguments and a timer waking a live host request.
 Every positive control is counted, ASan/UBSan checked, compared to the -O2
-ThinLTO release build, held byte-for-byte to Node, and run through internal/leakcheck. No language lowering is inferred from C.
+ThinLTO release build, held byte-for-byte to Node, and run through internal/leak_check. No language lowering is inferred from C.
 
 TestTimerCustomHooksRefused installs hooks through adamic_host_set_loop_hooks
 and pins `NotYet: timers with custom host loop hooks` at adamic_timer_start.
@@ -251,4 +251,4 @@ the commands above are the exact covered scope.
 The self-cycle graph callback control reports 5 allocations / 5 frees,
 2 retains / 6 releases, peak 5, one graph region and two merges. Its three
 members all free when the last interval invocation returns. Timer entries and
-argument buffers are outside the heap count table but covered by leakcheck.
+argument buffers are outside the heap count table but covered by leak_check.

@@ -52,7 +52,7 @@ func (recorder *stoppingRecorder) recover() {
 }
 
 // internal/oracle makes no runtime archive of its own: none of its files, its test files with them, builds a
-// native_runtime.RuntimeRequest, so every archive its tests link is built here, lean, keyed by runtimeproducts' import
+// native_runtime.RuntimeRequest, so every archive its tests link is built here, lean, keyed by runtime_products' import
 // closure (buildcache's leanRecipeOf), which holds no file of internal/oracle (buildcache's
 // TestALeanRecipeIsTheCodeThatMakesTheBuild), and an edit of an oracle test leaves every archive's key alone. Its
 // program region's archives were built there with buildcache.Product, keyed by oracle's whole test binary, so an edit
@@ -70,7 +70,7 @@ func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
 	}
 	if len(findings) > 0 {
 		test.Errorf(
-			"internal/oracle builds a runtime archive of its own, keyed by its test binary rather than runtimeproducts' lean recipe:\n%s",
+			"internal/oracle builds a runtime archive of its own, keyed by its test binary rather than runtime_products' lean recipe:\n%s",
 			strings.Join(findings, "\n"),
 		)
 	}
@@ -81,13 +81,13 @@ func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
 	}
 	fixture := test.TempDir()
 	old := "package oracle\n\nimport (\n\t\"testing\"\n\n\t\"github.com/system-inc/adamic/internal/buildcache\"\n" +
-		"\t\"github.com/system-inc/adamic/internal/ccjobserver\"\n" +
-		"\t\"github.com/system-inc/adamic/internal/native/runtimeproducts\"\n" +
+		"\t\"github.com/system-inc/adamic/internal/compiler_job_server\"\n" +
+		"\t\"github.com/system-inc/adamic/internal/native/runtime_products\"\n" +
 		"\t\"github.com/system-inc/adamic/internal/native_runtime\"\n)\n\n" +
 		"func programRegionRuntime(t *testing.T, options native_runtime.Options, features []string) string {\n" +
 		"\trequest, err := native_runtime.RuntimeRequestFor(options, features...)\n\tif err != nil {\n" +
-		"\t\tt.Fatal(err)\n\t}\n\tjobserver, err := ccjobserver.Process()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
-		"\treturn buildcache.Product(t, runtimeproducts.Inputs(request), func(directory string) error { return request.Build(directory, 1, jobserver) })\n}\n"
+		"\t\tt.Fatal(err)\n\t}\n\tjobserver, err := compiler_job_server.Process()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
+		"\treturn buildcache.Product(t, runtime_products.Inputs(request), func(directory string) error { return request.Build(directory, 1, jobserver) })\n}\n"
 	if writeError := os.WriteFile(
 		filepath.Join(fixture, "program_region_products_test.go"),
 		[]byte(old),
@@ -124,7 +124,7 @@ func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
 	}
 	if len(findings) > 0 {
 		test.Errorf(
-			"cmd/adamic builds a runtime archive of its own, keyed by its test binary rather than runtimeproducts' lean recipe:\n%s",
+			"cmd/adamic builds a runtime archive of its own, keyed by its test binary rather than runtime_products' lean recipe:\n%s",
 			strings.Join(findings, "\n"),
 		)
 	}
@@ -135,13 +135,13 @@ func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
 	}
 	fixture := test.TempDir()
 	old := "package main\n\nimport (\n\t\"testing\"\n\n\t\"github.com/system-inc/adamic/internal/buildcache\"\n" +
-		"\t\"github.com/system-inc/adamic/internal/ccjobserver\"\n" +
-		"\t\"github.com/system-inc/adamic/internal/native/runtimeproducts\"\n" +
+		"\t\"github.com/system-inc/adamic/internal/compiler_job_server\"\n" +
+		"\t\"github.com/system-inc/adamic/internal/native/runtime_products\"\n" +
 		"\t\"github.com/system-inc/adamic/internal/native_runtime\"\n)\n\n" +
 		"func commandRuntimeProduct(t *testing.T, options native_runtime.Options, owner string) {\n" +
 		"\trequest, err := native_runtime.RuntimeRequestFor(options)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
-		"\tjobserver, err := ccjobserver.Process()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
-		"\tbuild := func(directory string) error { return request.Build(directory, 4, jobserver) }\n\tif owner != \"\" {\n\t\tbuildcache.BuiltElsewhere(t, \"the archive\", runtimeproducts.Inputs(request), owner, build)\n\t} else {\n\t\tbuildcache.Product(t, runtimeproducts.Inputs(request), build)\n\t}\n}\n"
+		"\tjobserver, err := compiler_job_server.Process()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
+		"\tbuild := func(directory string) error { return request.Build(directory, 4, jobserver) }\n\tif owner != \"\" {\n\t\tbuildcache.BuiltElsewhere(t, \"the archive\", runtime_products.Inputs(request), owner, build)\n\t} else {\n\t\tbuildcache.Product(t, runtime_products.Inputs(request), build)\n\t}\n}\n"
 	if writeError := os.WriteFile(filepath.Join(fixture, "runtimes_test.go"), []byte(old), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -159,10 +159,10 @@ func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
 
 // archivesMadeIn is each place a Go file of directory, test files with them, builds a runtime archive: Build named on a
 // request a function there holds, a value of native_runtime.RuntimeRequestFor or a parameter or variable of
-// native_runtime.RuntimeRequest's type, and how many calls there ask runtimeproducts' function named asking
+// native_runtime.RuntimeRequest's type, and how many calls there ask runtime_products' function named asking
 // (ProgramArchive or CommandArchive) for one. A Build in a function literal handed straight to
 // buildcache.BuiltElsewhere finds an archive and makes none: under the trace that build never runs, and the archive is
-// its owner's, as runtimeproducts' Find finds it.
+// its owner's, as runtime_products' Find finds it.
 func archivesMadeIn(directory, asking string) (findings []string, asked int, archivesMadeInError error) {
 	entries, readDirectoryError := os.ReadDir(directory)
 	if readDirectoryError != nil {
@@ -195,8 +195,8 @@ func archivesMadeIn(directory, asking string) (findings []string, asked int, arc
 			switch path {
 			case modulePath + "/internal/native_runtime":
 				nativeName = cmp.Or(name, "native_runtime")
-			case modulePath + "/internal/native/runtimeproducts":
-				productsName = cmp.Or(name, "runtimeproducts")
+			case modulePath + "/internal/native/runtime_products":
+				productsName = cmp.Or(name, "runtime_products")
 			case modulePath + "/internal/buildcache":
 				buildcacheName = cmp.Or(name, "buildcache")
 			}

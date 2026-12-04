@@ -2,15 +2,15 @@
 
 Capture kills its command's process group with `Kill(-pid)`. Once the leader is reaped and no member of its group
 lives, the pid is free for an unrelated process to take and lead a group of its own, so a kill sent then can reach
-processes childguard never started. `processGroup` signals only while the leader is unreaped: it sees the exit with
+processes child_guard never started. `processGroup` signals only while the leader is unreaped: it sees the exit with
 waitid's `WNOWAIT`, kills what the leader left, marks the group reaped under the lock ctx's kill takes, then reaps.
 
 The mutant is one edit, applied alone on Linux, then reverted. Run
-`go test ./internal/childguard/ -run '^TestCapture(Cancel)?SignalsTheGroupOnlyBeforeTheReap$' -count=1 -v`.
+`go test ./internal/child_guard/ -run '^TestCapture(Cancel)?SignalsTheGroupOnlyBeforeTheReap$' -count=1 -v`.
 
 ## The unconditional post-reap kill restored
 
-File: internal/childguard/childguard.go, captureTo. After `stop()`, add the kill the code sent before this fix:
+File: internal/child_guard/childguard.go, captureTo. After `stop()`, add the kill the code sent before this fix:
 
 ```go
 	signal(cmd.Process.Pid)

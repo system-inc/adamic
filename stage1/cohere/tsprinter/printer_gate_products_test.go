@@ -28,7 +28,7 @@ func printerGateEntry(family string) string {
 }
 
 // printerGateLoweredFiles are what a family's lowering reads: the compiler, which runs in this process, so its code is
-// in the key by name (compilerinputs.Lowering), not cohere whole, whose TypeScript submodule a populated tree hashed
+// in the key by name (compiler_inputs.Lowering), not cohere whole, whose TypeScript submodule a populated tree hashed
 // for every lookup (#4ycgm2n); then the port and the TypeScript it imports. TestPrinterGateLoweredKeyCoversWhatItReads
 // holds it to what the loader reads.
 func printerGateLoweredFiles() []string {

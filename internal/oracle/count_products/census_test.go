@@ -17,13 +17,13 @@ import (
 )
 
 // importPath is this package's, as go names it.
-const importPath = lean_census.ModulePath + "/internal/oracle/countproducts"
+const importPath = lean_census.ModulePath + "/internal/oracle/count_products"
 
 // censusExports is the export data of this package and every package it and its tests import, built ahead
 // (TestProduct_CountProductsCensusExports), so the census type-checks with real types.
 func censusExports(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoExports(test, "./internal/oracle/countproducts")
+	return buildcache.GoExports(test, "./internal/oracle/count_products")
 }
 
 func TestProduct_CountProductsCensusExports(test *testing.T) {
@@ -53,15 +53,15 @@ func dependencies(test *testing.T) []string {
 		"-deps",
 		"-f",
 		"{{.ImportPath}}",
-		"./internal/oracle/countproducts",
+		"./internal/oracle/count_products",
 	).Output()
 	if outputError != nil {
-		test.Fatalf("go list -deps ./internal/oracle/countproducts: %v", outputError)
+		test.Fatalf("go list -deps ./internal/oracle/count_products: %v", outputError)
 	}
 	found := strings.Fields(string(listed))
 	if !slices.Contains(found, importPath) {
 		test.Fatalf(
-			"go list's dependencies of internal/oracle/countproducts don't hold it, so they aren't its: %q",
+			"go list's dependencies of internal/oracle/count_products don't hold it, so they aren't its: %q",
 			found,
 		)
 	}
@@ -83,7 +83,7 @@ func recipeSlice(test *testing.T) []string {
 	return slice
 }
 
-// censusOf is the census of this package's code from entries (leancensus): what it reaches past declaredFiles and its
+// censusOf is the census of this package's code from entries (lean_census): what it reaches past declaredFiles and its
 // recipe's slice, the package variables it reads that anything but their initializers write, and what it can't follow.
 // This package's tests are read with it only when they build lean, and none does: internal/oracle's test binary settles
 // every count, linking this package's files alone.
@@ -95,7 +95,7 @@ func censusOf(test *testing.T, entries []string) []string {
 		test.Fatal(importsError)
 	}
 	census := lean_census.Census{
-		Root: root, Directory: filepath.Join(root, "internal", "oracle", "countproducts"), ImportPath: importPath,
+		Root: root, Directory: filepath.Join(root, "internal", "oracle", "count_products"), ImportPath: importPath,
 		Entries:  entries,
 		Declared: declaredFiles(),
 		Slice:    recipeSlice(test),
@@ -147,7 +147,7 @@ func unfollowedEntries(test *testing.T, root string, entries []string) []string 
 	test.Helper()
 	context := build.Default
 	context.GOOS, context.GOARCH = "linux", "amd64"
-	directory := filepath.Join(root, "internal", "oracle", "countproducts")
+	directory := filepath.Join(root, "internal", "oracle", "count_products")
 	listed, importError := context.ImportDir(directory, 0)
 	if importError != nil {
 		test.Fatal(importError)
@@ -170,7 +170,7 @@ func unfollowedEntries(test *testing.T, root string, entries []string) []string 
 				function.Name.IsExported() &&
 				!slices.Contains(entries, function.Name.Name) {
 				findings = append(findings, fmt.Sprintf(
-					"internal/oracle/countproducts %s: exported, a way into a count, and no entry of pathEntries, so no census follows it",
+					"internal/oracle/count_products %s: exported, a way into a count, and no entry of pathEntries, so no census follows it",
 					function.Name.Name,
 				))
 			}

@@ -55,9 +55,9 @@ func TestRequireArtifacts(test *testing.T) {
 }
 
 // A probe that exits well while a child it started still holds the output pipe passes, and soon: its process group goes
-// once it exits (childguard.Capture), so the child can't hold the read, and no WaitDelay after the exit makes the drain
-// red by chance (#n3gk22h, adamiclint's waitdelay on artifacts.go). Mutant: CombinedOutput with the 5 s WaitDelay back,
-// red (exec's WaitDelay error, the probe failed).
+// once it exits (child_guard.Capture), so the child can't hold the read, and no WaitDelay after the exit makes the
+// drain red by chance (#n3gk22h, adamic_lint's waitdelay on artifacts.go). Mutant: CombinedOutput with the 5 s
+// WaitDelay back, red (exec's WaitDelay error, the probe failed).
 func TestAProbeWhoseChildHoldsItsOutputPasses(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()

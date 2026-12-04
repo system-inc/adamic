@@ -39,7 +39,7 @@ func TestHostConfigurationFixtureReaders(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	template, readError := os.ReadFile(filepath.Join(repository, "internal/hostconfiguration/testdata/status.json"))
+	template, readError := os.ReadFile(filepath.Join(repository, "internal/host_configuration/testdata/status.json"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -86,7 +86,7 @@ func TestHostConfigurationFixtureReaders(test *testing.T) {
 					rows[0][key] = value
 				}
 				proof, readError := os.ReadFile(
-					filepath.Join(repository, "internal/hostconfiguration/testdata/configuration.a"),
+					filepath.Join(repository, "internal/host_configuration/testdata/configuration.a"),
 				)
 				if readError != nil {
 					test.Fatal(readError)

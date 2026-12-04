@@ -144,7 +144,7 @@ func TestCommandAdamicIsTheCompilerOnlyAsAWholePath(test *testing.T) {
 		source string
 		names  bool
 	}{
-		{"// cmd/adamic-gate/parallelcensus reads this", false},
+		{"// cmd/adamic-gate/parallel_census reads this", false},
 		{"// cmd/adamic's walk", false},
 		{`const command = "cmd/adamic_path"`, false},
 		{`"cmd/adamicx"`, false},

@@ -25,7 +25,7 @@ import (
 // <stem>.c and <stem>.mjs, then compiled by clang into <stem> with its options; a mutant is its mutated sources, their
 // emitted JavaScript and their native binary in one product.
 
-// yamlPortInputs are a build's declared inputs: the compiler (compilerinputs.Lowering), this package's TypeScript and
+// yamlPortInputs are a build's declared inputs: the compiler (compiler_inputs.Lowering), this package's TypeScript and
 // gaps/ programs, and this file, which holds the recipe.
 func yamlPortInputs(test *testing.T, name string) buildcache.Inputs {
 	test.Helper()

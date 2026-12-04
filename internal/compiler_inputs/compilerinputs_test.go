@@ -42,7 +42,7 @@ func TestLoweringIsWhatTheCompilerLinks(test *testing.T) {
 		test.Fatal(readError)
 	}
 	if !bytes.Equal(committed, table) {
-		test.Fatal("compiler input table is stale; run go run ./internal/compilerinputs/generate")
+		test.Fatal("compiler input table is stale; run go run ./internal/compiler_inputs/generate")
 	}
 	linked, deriveError := Derive(root, compiler)
 	if deriveError != nil {

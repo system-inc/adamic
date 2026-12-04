@@ -1,5 +1,5 @@
-// A package named childguard at another path: its Run and CombinedOutput are not the ones the rule knows.
-package childguard
+// A package named child_guard at another path: its Run and CombinedOutput are not the ones the rule knows.
+package child_guard
 
 import "os/exec"
 

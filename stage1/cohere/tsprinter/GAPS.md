@@ -384,7 +384,7 @@ module; renaming avoids confusing that concrete method with the interface's read
 callback still returns the same captured Box value. Successful lowering rejects the gap-check
 mutant, and Node, native and backend must all print 17 without leaks.
 
-macOS leak-check integration is waiting for internal/leakcheck to land on main from
+macOS leak-check integration is waiting for internal/leak_check to land on main from
 origin/devtools/stage1-leaks (f6eef5df). This branch does not merge that development branch or
 replace the helper with local ASan option switching. Named oracle skips now cite
 #xq2ecw6 (setup --gate-inputs), the work that installs the pins and removes the skips.

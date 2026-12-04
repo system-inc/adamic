@@ -13,7 +13,7 @@ import (
 func fieldWithBuffer() {
 	var output bytes.Buffer
 	command := exec.Command("sh")
-	command.WaitDelay = time.Second // want `^exec\.Cmd\.WaitDelay with buffered output reports ErrWaitDelay by chance when a slow run drains late; run it with childguard\.Capture, or say why in // WaitDelay: <reason> \(#n3gk22h\)$`
+	command.WaitDelay = time.Second // want `^exec\.Cmd\.WaitDelay with buffered output reports ErrWaitDelay by chance when a slow run drains late; run it with child_guard\.Capture, or say why in // WaitDelay: <reason> \(#n3gk22h\)$`
 	command.Stdout = &output
 	_ = command.Run()
 }

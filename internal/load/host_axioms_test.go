@@ -166,7 +166,7 @@ func TestHostAxiomsAreBuildCacheInputs(test *testing.T) {
 	}
 }
 
-// Products that run an already linked compiler key compilerinputs.Lowering,
+// Products that run an already linked compiler key compiler_inputs.Lowering,
 // rather than a later trace of Go compilation. Its directory input includes the
 // host table too, even though the loader reads the embedded bytes at run time.
 func TestHostAxiomsAreLoweringProductInputs(test *testing.T) {

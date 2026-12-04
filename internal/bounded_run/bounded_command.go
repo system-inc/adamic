@@ -121,7 +121,7 @@ func (command *BoundedCommand) Run() error {
 }
 func (command *BoundedCommand) CombinedOutput() ([]byte, error) {
 	if command.Stdout != nil || command.Stderr != nil {
-		return nil, errors.New("boundedrun: output already set")
+		return nil, errors.New("bounded_run: output already set")
 	}
 	var output captureBuffer
 	command.Stdout, command.Stderr = &output, &output
@@ -130,7 +130,7 @@ func (command *BoundedCommand) CombinedOutput() ([]byte, error) {
 }
 func (command *BoundedCommand) Output() ([]byte, error) {
 	if command.Stdout != nil {
-		return nil, errors.New("boundedrun: stdout already set")
+		return nil, errors.New("bounded_run: stdout already set")
 	}
 	var output captureBuffer
 	command.Stdout = &output
@@ -142,7 +142,7 @@ func CommandContext(callerContext context.Context, name string, arguments ...str
 	if _, ok := callerContext.Deadline(); !ok {
 		// Invariant: Command, the one caller, makes this context with WithTimeout, and every clock installed there,
 		// the default and the test fixtures' ready clocks, sets a deadline.
-		panic("boundedrun: child deadline required")
+		panic("bounded_run: child deadline required")
 	}
 	bounded := &BoundedCommand{Cmd: exec.CommandContext(callerContext, name, arguments...), context: callerContext}
 	bounded.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

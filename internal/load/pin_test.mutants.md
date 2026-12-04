@@ -13,10 +13,10 @@ New, a name no `.gitmodules` declares, as a reader would that spelled the path o
 	path, err := submodules.Path("../..", "TypeScriptX")
 ```
 
-Run: `go vet ./internal/load/ && go test -count=1 ./internal/load/ ./internal/submodules/ ./internal/compilercensus/ ./cmd/adamic-gate/parallelcensus/`, sealed, after `sandboxed_repositories`, at the mutant's commit 5e26ff1e81 (Loom job J-jkf6d5e).
+Run: `go vet ./internal/load/ && go test -count=1 ./internal/load/ ./internal/submodules/ ./internal/compilercensus/ ./cmd/adamic-gate/parallel_census/`, sealed, after `sandboxed_repositories`, at the mutant's commit 5e26ff1e81 (Loom job J-jkf6d5e).
 
 Red, exit 1, one test, in the helper's refusal: `TestTypeScriptIsThePinnedCommit`, at `pin_test.go:26: ../..: no
 submodule is named "TypeScriptX"; found "TypeScript" at cohere/TypeScript (cohere/.gitmodules), "cohere" at cohere
 (.gitmodules)`. The rest of `internal/load`, and `internal/submodules`, `internal/compilercensus` and
-`cmd/adamic-gate/parallelcensus`, stay green, so the test reads the path through the helper and never falls back to
+`cmd/adamic-gate/parallel_census`, stay green, so the test reads the path through the helper and never falls back to
 one of its own.

@@ -34,8 +34,8 @@ type run struct {
 	exitCode int
 }
 
-// bounded prepares a child without a flat deadline; childguard owns its process group. It returns the command's
-// context with it, for childguard.Capture to end the reads by.
+// bounded prepares a child without a flat deadline; child_guard owns its process group. It returns the command's
+// context with it, for child_guard.Capture to end the reads by.
 func bounded(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
 	test.Helper()
 	command, commandContext, cancel := inlineCommand(name, arguments...)
@@ -43,10 +43,10 @@ func bounded(test *testing.T, name string, arguments ...string) (*exec.Cmd, cont
 	return command, commandContext
 }
 
-// execute reads a run's output through childguard.Capture, to its end with no timer deciding when: exec's own copying
+// execute reads a run's output through child_guard.Capture, to its end with no timer deciding when: exec's own copying
 // under a five-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF five seconds after the
 // child exited, so a Go, native, leaks or Node run that had finished could fail its shard under load (#n3gk22h's
-// shape). Capture has no stall guard, and the runs lose nothing by it: childguard.Run's windows (two minutes of
+// shape). Capture has no stall guard, and the runs lose nothing by it: child_guard.Run's windows (two minutes of
 // silence, thirty before the first byte) are longer than the 90 s Loom gives a test unit, which ends a hung run sooner.
 func execute(test *testing.T, environment []string, name string, arguments ...string) run {
 	test.Helper()

@@ -92,7 +92,7 @@ exec '${process.execPath}' "$@"
                         throw observed;
                     },
                 };
-            if(name.endsWith('hostconfiguration/configuration.cjs')) {
+            if(name.endsWith('host_configuration/configuration.cjs')) {
                 const m = { exports: {} };
                 vm.runInContext('(function(require,module){' + fs.readFileSync(selector, 'utf8') + '\n})', ctx)(
                     (name) => (name === './configurations.json' ? registry : requireIn(name)),

@@ -1175,10 +1175,10 @@ func writeOverlay(directory, name string, replace map[string]string) (string, er
 }
 
 // toolchainGo runs the toolchain's go in directory and returns its stdout, then its stderr, for an error message.
-// Output is read through childguard.Capture, to its end with no timer deciding when: CombinedOutput's copying under a
+// Output is read through child_guard.Capture, to its end with no timer deciding when: CombinedOutput's copying under a
 // one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after go exited, so a
 // build that had finished could fail its product under load (#n3gk22h's shape). Capture has no stall guard, and the
-// builds that had one lose nothing: a go build writes nothing until it fails, so only childguard's first-output window
+// builds that had one lose nothing: a go build writes nothing until it fails, so only child_guard's first-output window
 // (30 minutes) could fire, and ctx and the unit's own ceiling end it sooner (Loom kills a test unit at 90 s and a
 // product unit at 600 s).
 func toolchainGo(callerContext context.Context, directory string, arguments ...string) ([]byte, error) {
@@ -1203,7 +1203,7 @@ type run struct {
 	exitCode       int
 }
 
-// execute reads a run's output through childguard.Capture, as toolchainGo does and for its reason. Here the old
+// execute reads a run's output through child_guard.Capture, as toolchainGo does and for its reason. Here the old
 // WaitDelay was worse than red: an exec.ErrWaitDelay came with a ProcessState, so it passed as exit 0 with the output
 // cut where the reads were closed, and an answers product could store that.
 func execute(callerContext context.Context, environment []string, name string, arguments ...string) (run, error) {

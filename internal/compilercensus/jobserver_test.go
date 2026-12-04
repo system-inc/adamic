@@ -17,7 +17,7 @@ import (
 const (
 	nativePath      = "github.com/system-inc/adamic/internal/native"
 	runtimePath     = "github.com/system-inc/adamic/internal/native_runtime"
-	ccjobserverPath = "github.com/system-inc/adamic/internal/ccjobserver"
+	ccjobserverPath = "github.com/system-inc/adamic/internal/compiler_job_server"
 )
 
 // nativeBuilds are the functions that run clang under the process's jobserver (native_runtime.UseJobserver), by the
@@ -28,11 +28,11 @@ var nativeBuilds = map[string][]string{
 	runtimePath: {"RuntimeLibrary", "RuntimeLibraryForSource", "RuntimeRequestFor"},
 }
 
-// Every package that builds C through native or native_runtime imports internal/ccjobserver, so its builds compile
-// under the jobserver Loom names (#yzwm4rj): neither reads the environment for it, so a package that calls a native
-// build without the import would build unbounded under Loom. A call from a package's own code needs the import in its
-// own code, since its binary links no test file; a call from its tests needs it in any of its files. A package whose
-// code imports a package that imports it is bounded too, by that package's init, so only direct callers are held.
+// Every package that builds C through native or native_runtime imports internal/compiler_job_server, so its builds
+// compile under the jobserver Loom names (#yzwm4rj): neither reads the environment for it, so a package that calls a
+// native build without the import would build unbounded under Loom. A call from a package's own code needs the import
+// in its own code, since its binary links no test file; a call from its tests needs it in any of its files. A package
+// whose code imports a package that imports it is bounded too, by that package's init, so only direct callers are held.
 // Mutant: the import taken out of a package that builds (internal/oracle's).
 func TestEveryNativeBuildIsBoundedByTheProcessJobserver(test *testing.T) {
 	test.Parallel()
@@ -57,7 +57,7 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(test *testing.T) {
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
 			if relative == "cohere" ||
-				relative == "internal/ccjobserver" ||
+				relative == "internal/compiler_job_server" ||
 				entry.Name() == "testdata" ||
 				entry.Name() == "node_modules" ||
 				strings.HasPrefix(entry.Name(), ".") && relative != "." {

@@ -393,7 +393,7 @@ func lowered(test *testing.T, path string) *ir.Program {
 }
 
 // bounded configures a child command; Run and CombinedOutput below guard its output progress.
-// Silent builds and buffered children use childguard's 30-minute FirstOutput window;
+// Silent builds and buffered children use child_guard's 30-minute FirstOutput window;
 // after output starts, the default two-minute Stall allows over 3x the measured loaded gaps.
 func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	test.Helper()

@@ -18,7 +18,7 @@ import (
 // so the C emitter and the JavaScript backend it also links can't move an admission set.
 var lowering = []string{"./internal/load", "./internal/lower"}
 
-// compilerinputs.Admission, the admission projection internal/compilerinputs/compilerinputs_table.go holds, is what
+// compiler_inputs.Admission, the admission projection internal/compiler_inputs/compilerinputs_table.go holds, is what
 // the lowering companion links, no more: every in-repository package go list says internal/load and internal/lower
 // depend on, cmd/adamic (whose compile and check the adapter calls), and each module file pinning one (with its go.sum,
 // and go.work, which picks the modules), is under an entry; every entry is needed, so dropping any leaves a gap; and

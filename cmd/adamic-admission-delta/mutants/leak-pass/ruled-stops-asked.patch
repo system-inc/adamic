@@ -2,7 +2,7 @@ diff --git a/cmd/adamic-admission-delta/agreement.go b/cmd/adamic-admission-delt
 --- a/cmd/adamic-admission-delta/agreement.go
 +++ b/cmd/adamic-admission-delta/agreement.go
 @@ -585,7 +585,7 @@
- // LeakSanitizer runs at exit, so its leak run reports nothing: intentional teardown, as leakcheck has it.
+ // LeakSanitizer runs at exit, so its leak run reports nothing: intentional teardown, as leak_check has it.
  func leakCheckStopped(native observation) bool {
  	switch {
 -	case native.Exit == 70:

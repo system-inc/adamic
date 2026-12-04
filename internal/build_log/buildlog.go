@@ -14,7 +14,7 @@ import (
 // internal/native's buildLog: 'phase <name> - off <seconds>', name load, lower or emit, - since nothing keys a phase,
 // off since none reads a cache. started is when the phase began, so a caller's
 //
-//	defer buildlog.Phase("load", time.Now())
+//	defer build_log.Phase("load", time.Now())
 //
 // logs its whole call, an error's return included, once a call. Every reader of the log matches its own kind of line,
 // so these pass them by.

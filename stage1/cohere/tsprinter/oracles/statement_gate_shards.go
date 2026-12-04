@@ -367,7 +367,7 @@ func StatementShards(test *testing.T, cases, want, specs string) []statementShar
 }
 
 // statementContext is a case command's context: the shard's deadline, or a context the test cancels at its end. Setup
-// has no clock of its own; cancellation still kills the child's whole process group (childguard).
+// has no clock of its own; cancellation still kills the child's whole process group (child_guard).
 func statementContext(test *testing.T) context.Context {
 	test.Helper()
 	if value, ok := StatementCaseContexts.Load(test); ok {
@@ -384,7 +384,7 @@ func statementContext(test *testing.T) context.Context {
 
 // StatementExecute runs name with this process's environment and environment added, in its own process group under
 // the case's context, and returns what it printed and how it exited. A child that never started fails the test; one
-// that ran and failed is a result. Output is read through childguard.Capture, to its end with no timer deciding when:
+// that ran and failed is a result. Output is read through child_guard.Capture, to its end with no timer deciding when:
 // exec's copying under a five-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF five
 // seconds after the child exited, and that error came with a ProcessState, so it passed here as exit 0 with the output
 // cut where the reads were closed (#n3gk22h's shape). Only an exit error is a result now, told by its ProcessState: an
@@ -482,7 +482,7 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 		)
 		command.Dir = root + "/cohere"
 		command.Env = append(os.Environ(), "ADAMIC_TS_STATEMENT_REQUEST="+directory+"/request.json")
-		// Read through childguard.Capture for StatementExecute's reason, stdout then stderr: a five-second WaitDelay
+		// Read through child_guard.Capture for StatementExecute's reason, stdout then stderr: a five-second WaitDelay
 		// could fail a corpus run that had finished. The stall guard it loses watched a run that prints its one `RUN`
 		// line and then nothing until its summary, so it was never progress; the product unit's ceiling bounds it.
 		stdout, stderr, captureError := child_guard.Capture(caseContext, command)
@@ -619,7 +619,7 @@ func libraryOracle(
 // libraryOracleBuild runs node over what it's handed, the script, the library and the shard's cases, and keeps the
 // answers it prints. It's a top-level function of what it's handed alone (buildcache.LeanProductOf): no test, no
 // package state (TestALibraryOraclesBuildReadsNoStateButItsInitializers). node runs in its own process group, read
-// through childguard.Capture for StatementExecute's reason: under a five-second WaitDelay an exec.ErrWaitDelay passed
+// through child_guard.Capture for StatementExecute's reason: under a five-second WaitDelay an exec.ErrWaitDelay passed
 // the exit check as code 0, and the product stored the answers cut where the reads were closed. Capture kills the group
 // once node exits, so nothing node left behind can hold a read open; the product unit's ceiling bounds the run.
 func libraryOracleBuild(handed buildcache.Handed, directory string) error {

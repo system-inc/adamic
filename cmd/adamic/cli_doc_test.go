@@ -136,9 +136,9 @@ func isArgument(expression ast.Expr, taken map[string]bool) bool {
 }
 
 // docs/cli.md's citations of files other than Go must hold: every `path:line` a line the file has, and every
-// backticked path one the tree has. treewalk checks the Go ones, whose files can sit anywhere in the tree, so a Go edit
-// that breaks a citation reruns the check wherever the file is (#hbq28nr). Mutants: cite a line past a file's end, or
-// name a path that isn't there.
+// backticked path one the tree has. tree_walk checks the Go ones, whose files can sit anywhere in the tree, so a Go
+// edit that breaks a citation reruns the check wherever the file is (#hbq28nr). Mutants: cite a line past a file's end,
+// or name a path that isn't there.
 func TestDocumentedCitationsResolve(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..")

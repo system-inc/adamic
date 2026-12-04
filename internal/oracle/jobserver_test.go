@@ -30,10 +30,10 @@ const jobserverFixtures = 4
 // The jobserver never reaches the emitted C or a clang argument (Compiler's condition 4 on #yzwm4rj): oracle fixtures
 // are lowered, emitted and built three times at once, each run a process of its own with its own build cache and its
 // own tools directory, under no jobserver, one of 1 token and one of 8, named in ADAMIC_CC_JOBSERVER as Loom names it,
-// so ccjobserver's init opens it. The emitted C, every binary, and every clang command line (clang reached through a
-// wrapper that records each one, with each run's directories named alike) are the same in all three. The runs go at
-// once, compared after all three end, since one after another they took about 31 s of a unit's 30 (#s3dce49,
-// Correctness's measure). The runtime archives the programs link come from runtimeproducts' supplier, so the archive's
+// so compiler_job_server's init opens it. The emitted C, every binary, and every clang command line (clang reached
+// through a wrapper that records each one, with each run's directories named alike) are the same in all three. The runs
+// go at once, compared after all three end, since one after another they took about 31 s of a unit's 30 (#s3dce49,
+// Correctness's measure). The runtime archives the programs link come from runtime_products' supplier, so the archive's
 // build runs under the handed jobserver and every other compile under the process's. Mutants: a flag added to a
 // compile when a jobserver is open; the token count reaching an argument.
 func TestTheJobserverNeverReachesTheEmittedCOrClang(test *testing.T) {
@@ -168,8 +168,8 @@ func jobserverRun(test *testing.T, clang string, tokens int) (report, commands s
 func TestTheJobserverNeverReachesTheEmittedCOrClangChild(test *testing.T) {
 	test.Parallel()
 	out := os.Getenv("ADAMIC_ORACLE_JOBSERVER_CHILD")
-	// Only a child of its own, whose jobserver ccjobserver's init opened, builds; the parent's run returns at once, as
-	// the house's child tests do, never a skip the census would refuse (chg_zkj3gd91's red).
+	// Only a child of its own, whose jobserver compiler_job_server's init opened, builds; the parent's run returns at
+	// once, as the house's child tests do, never a skip the census would refuse (chg_zkj3gd91's red).
 	if out == "" {
 		return
 	}

@@ -410,7 +410,7 @@ func moveEmissionContext(test *testing.T) (context.Context, context.CancelFunc) 
 }
 
 // emitWithin is emit under callerContext, and says whether its deadline killed the process group,
-// so the caller reports a kill as a kill. childguard.Capture runs it in a group of its own and
+// so the caller reports a kill as a kill. child_guard.Capture runs it in a group of its own and
 // kills the group when callerContext is done.
 func emitWithin(callerContext context.Context, binary, path string) (emitted, bool) {
 	command := exec.CommandContext(callerContext, binary, "c", path)

@@ -13,7 +13,7 @@ import (
 // under 0.8.876's rekey). The same listed product looked up through Get with a real build is still rebuilt and
 // compared.
 // Mutant: BuiltAhead audits as Get does (its error is the refusal's "its rebuild failed"). Every lookup whose only
-// build refuses is a BuiltAhead (cmd/adamic-gate/parallelcensus's TestNoLookupThatOnlyRefusesGoesThroughGet).
+// build refuses is a BuiltAhead (cmd/adamic-gate/parallel_census's TestNoLookupThatOnlyRefusesGoesThroughGet).
 // Not parallel: newRig.
 func TestABuiltAheadLookupNeverAuditsAndABuildingOneStillDoes(test *testing.T) {
 	rig := newRig(test)

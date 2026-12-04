@@ -137,7 +137,7 @@ func TestReadinessSourceModesFinish(test *testing.T) {
 					}},
 			)
 			if checkError != nil || report != "" {
-				test.Fatalf("leakcheck: %v %s", checkError, report)
+				test.Fatalf("leak_check: %v %s", checkError, report)
 			}
 		})
 	}

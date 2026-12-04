@@ -397,7 +397,7 @@ func RuntimeRequestOf(
 		return RuntimeRequest{}, resolveTargetError
 	}
 	// Where a build's notes go is nothing of the archive, so a request names none, and its options equal the variant's
-	// that declares its product (runtimeproducts' sameResolved) whatever writer the build was handed.
+	// that declares its product (runtime_products' sameResolved) whatever writer the build was handed.
 	resolved.Notes = nil
 	headers, headersReadError := HeadersRead(files, flags, compiler)
 	if headersReadError != nil {
@@ -932,7 +932,7 @@ func slicesContain(values []string, wanted string) bool {
 // reader of the census matches its own kind of line, so these pass them by.
 //
 // It lives in this file because CompileRuntime reaches it, and an archive's product declares the files its build
-// reaches (runtimeproducts' runtimeFiles, held by TestTheRuntimeBuildReachesOnlyItsDeclaredFiles).
+// reaches (runtime_products' runtimeFiles, held by TestTheRuntimeBuildReachesOnlyItsDeclaredFiles).
 //
 // The line never reaches what is built: nothing it writes is an input to clang, and a log that can't be opened writes
 // nothing and fails nothing, as record's doesn't.

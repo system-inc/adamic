@@ -203,7 +203,7 @@ func wholeMutantsRunShard(test *testing.T, index int) {
 		"-test.timeout=90s",
 	)
 	command.Env = append(environment, wholeMutantsCaseChildEnvironment+"=1")
-	// Read through childguard.Capture for wholeMutantCommandContext's reason, stdout then stderr.
+	// Read through child_guard.Capture for wholeMutantCommandContext's reason, stdout then stderr.
 	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {

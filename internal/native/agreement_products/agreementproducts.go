@@ -4,11 +4,11 @@
 // Built as plain products, each traced window held the whole process's reads, so the 14 builds read each other's, a
 // ring Loom refuses to record (#kfjqsnh, #egjbcre). So each is a LeanProductOf build (BuildAgreementNative), keyed by
 // its own window and what it's handed: the C, a file of the lower agreement C (C, a product of its own, built ahead by
-// TestProduct_LowerAgreementC), and the runtime archive its features need, found first as runtimeproducts' own product.
-// It builds through native.BuildLean, which reads nothing of the process, and the code that build reaches is the files
-// it's keyed by (NativeFiles). The recipe is here, not in lower's tests, since buildcache builds lean only for a
-// package it has reviewed (its leanCallers), and the C's build is here too, since it runs stage 0 rather than lowering
-// in process: a package that imported internal/lower couldn't be imported by lower's own tests.
+// TestProduct_LowerAgreementC), and the runtime archive its features need, found first as runtime_products' own
+// product. It builds through native.BuildLean, which reads nothing of the process, and the code that build reaches is
+// the files it's keyed by (NativeFiles). The recipe is here, not in lower's tests, since buildcache builds lean only
+// for a package it has reviewed (its leanCallers), and the C's build is here too, since it runs stage 0 rather than
+// lowering in process: a package that imported internal/lower couldn't be imported by lower's own tests.
 package agreement_products
 
 import (
@@ -28,7 +28,7 @@ import (
 )
 
 // NativeFiles are internal/native's and internal/native_runtime's files defining everything native.BuildLean reaches,
-// which an agreement native's lean recipe keys as files: runtimeproducts' TestTheLeanBuildReachesOnlyItsDeclaredFiles
+// which an agreement native's lean recipe keys as files: runtime_products' TestTheLeanBuildReachesOnlyItsDeclaredFiles
 // holds BuildLean to them, its reach into internal/native_runtime with it, and the rest of internal/native, the
 // compiler, is no input of the binary. The runtime is keyed as the archive it's handed.
 var NativeFiles = []string{
@@ -43,7 +43,7 @@ var NativeFiles = []string{
 }
 
 // Product is the directory holding the native agreement binary, native, that the C at source, a file of the lower
-// agreement C (FindC), builds, linked with the runtime archive in archive (a runtimeproducts product's directory).
+// agreement C (FindC), builds, linked with the runtime archive in archive (a runtime_products product's directory).
 // split is ADAMIC_NATIVE_SPLIT as the caller read it: native.BuildLean builds one translation unit, and a split build
 // reads the unit cache, so split on is refused.
 //
@@ -67,7 +67,7 @@ func Product(test testing.TB, source string, archive string, split string) strin
 	// from.
 	if !strings.HasPrefix(buildcache.Relative(source), "<build cache>/") {
 		test.Fatalf(
-			"agreementproducts: the C at %s isn't a product's: hand a native the lower agreement C's <name>/main.c (FindC)",
+			"agreement_products: the C at %s isn't a product's: hand a native the lower agreement C's <name>/main.c (FindC)",
 			source,
 		)
 	}
@@ -87,7 +87,7 @@ func Product(test testing.TB, source string, archive string, split string) strin
 	inputs := buildcache.Inputs{
 		// v3: a lean build of what it's handed, keyed by its own window (#egjbcre).
 		Name:  "lower agreement native v3",
-		Files: append(slices.Clone(NativeFiles), "internal/native/agreementproducts"),
+		Files: append(slices.Clone(NativeFiles), "internal/native/agreement_products"),
 		Flags: append(
 			native_runtime.Flags(options()),
 			fmt.Sprintf("C=%x", sha256.Sum256(code)),
@@ -105,12 +105,13 @@ func Product(test testing.TB, source string, archive string, split string) strin
 
 // BuildAgreementNative builds what it's handed, the C, the archive's directory and clang, into directory as native.
 // It's a top-level function of what it's handed alone (buildcache.LeanProductOf), but for one ambient handle: the
-// process's compile jobserver (ccjobserver.Process), the only thing it takes that it isn't handed, since a named build
-// can't close over its caller's. The jobserver decides when clang runs, never what it writes: BuildLean's binary is the
-// same bytes under none, one token and eight (internal/lower's TestNativeAgreementLeanBuildIsBuildsBytes).
+// process's compile jobserver (compiler_job_server.Process), the only thing it takes that it isn't handed, since a
+// named build can't close over its caller's. The jobserver decides when clang runs, never what it writes: BuildLean's
+// binary is the same bytes under none, one token and eight (internal/lower's
+// TestNativeAgreementLeanBuildIsBuildsBytes).
 func BuildAgreementNative(handed buildcache.Handed, directory string) error {
 	if len(handed.Paths) != 3 {
-		return fmt.Errorf("agreementproducts: handed %q, want the C, the archive's directory and clang", handed.Paths)
+		return fmt.Errorf("agreement_products: handed %q, want the C, the archive's directory and clang", handed.Paths)
 	}
 	jobserver, processError := compiler_job_server.Process()
 	if processError != nil {

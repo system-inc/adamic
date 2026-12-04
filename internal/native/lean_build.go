@@ -23,8 +23,8 @@ import (
 // it isn't handed. The one environment it reads is the build's platform, `GOOS` and `GOARCH`
 // (native_runtime.BuildPlatform), which resolves an empty target to the build's triple, as Flags resolves it for the
 // key that holds its flags. Its build directory is build, beside output, made at the start and removed at the end, so a
-// trace of it reads one spelling every run. runtimeproducts' TestTheLeanBuildReachesOnlyItsDeclaredFiles holds its
-// reach to agreementproducts.NativeFiles, and every program it starts to a path it's handed.
+// trace of it reads one spelling every run. runtime_products' TestTheLeanBuildReachesOnlyItsDeclaredFiles holds its
+// reach to agreement_products.NativeFiles, and every program it starts to a path it's handed.
 func BuildLean(
 	compiler string,
 	sourcePath string,

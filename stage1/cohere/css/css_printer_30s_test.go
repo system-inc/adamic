@@ -17,7 +17,7 @@ import (
 // keyed by case bytes; doubling splits each former bucket in two without changing the checks or their own-work
 // deadline. At sixteen partitions, alone on one core, _000 and _016 passed the 60 s own-work deadline, _027 took 54.6 s
 // and _011 49.9 s (Workshop, Oct 11), and Server panicked two leaves past it (landable-18 run 3). A unit runs one leaf
-// per CPU (testguard.Share), so a leaf's wall time is its one-core work at any share: sixty-four keeps it well under
+// per CPU (test_guard.Share), so a leaf's wall time is its one-core work at any share: sixty-four keeps it well under
 // half. No leaf prepares another leaf's executable.
 const cssPrinterPartitions = 64
 

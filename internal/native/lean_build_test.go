@@ -9,7 +9,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-// BuildLean refuses a wasm32-wasi target before it reads anything, so the WASI_SYSROOT runtimeproducts'
+// BuildLean refuses a wasm32-wasi target before it reads anything, so the WASI_SYSROOT runtime_products'
 // leanEnvironment lets its reach name, read by Flags for wasm32-wasi alone, is never read on its path: the census
 // follows every call and can't tell Flags is called only after the refusal, so this holds it. Handed wasm32-wasi while
 // WASI_SYSROOT names a directory that isn't there, with a compiler and a source that aren't there either, it fails with

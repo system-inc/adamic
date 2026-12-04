@@ -37,7 +37,7 @@ const inlineModes = "wefnspctrukvhijlboq"
 
 // Setup commands have no test-side deadline. The gate bounds each whole unit.
 // Cancellation still reaches compiler descendants on command completion. The
-// command's context comes with it, for childguard.Capture to end the reads by.
+// command's context comes with it, for child_guard.Capture to end the reads by.
 func inlineCommand(name string, arguments ...string) (*exec.Cmd, context.Context, context.CancelFunc) {
 	cancelContext, cancel := context.WithCancel(context.Background())
 	return inlineCommandContext(cancelContext, name, arguments...), cancelContext, cancel
@@ -140,8 +140,8 @@ func (source inlineSource) buildNode(dir string) error {
 		dir,
 	)
 	defer cancel()
-	// Read through childguard.Capture for execute's reason: a WaitDelay could fail a build that had finished. The
-	// build script prints nothing unless it fails, so only childguard's 30-minute first-output window could have
+	// Read through child_guard.Capture for execute's reason: a WaitDelay could fail a build that had finished. The
+	// build script prints nothing unless it fails, so only child_guard's 30-minute first-output window could have
 	// fired, and the 600 s Loom gives a product unit ends a hung build sooner.
 	stdout, stderr, captureError := child_guard.Capture(commandContext, command)
 	if captureError != nil {
@@ -151,7 +151,7 @@ func (source inlineSource) buildNode(dir string) error {
 }
 
 // Lowering runs in-process, so a lowered product's key names the compiler linked into this test binary by its sources
-// (compilerinputs.Lowering), with the port's three .ts files, the lowering recipe here, and the mutations
+// (compiler_inputs.Lowering), with the port's three .ts files, the lowering recipe here, and the mutations
 // inline_build_products_test.go plants. The overlay Go oracle is a buildcache.GoBuildIn product of its own.
 func inlineLoweredInputs(index int) buildcache.Inputs {
 	name := inlineProductName(index) + " lowered"
@@ -204,7 +204,7 @@ func inlineProductSources(test *testing.T, in buildcache.Inputs, source string, 
 	return in
 }
 
-// A native product keys the compiler that builds it (compilerinputs.Lowering, which holds internal/native), the recipe
+// A native product keys the compiler that builds it (compiler_inputs.Lowering, which holds internal/native), the recipe
 // here, and its C by content.
 func inlineNativeInputs(test *testing.T, name, source string, sanitize bool) buildcache.Inputs {
 	in := buildcache.Inputs{

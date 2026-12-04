@@ -231,8 +231,8 @@ func onePipe(test *testing.T, name string, arguments ...string) (int, []byte) {
 	command.Stdout = &both
 	command.Stderr = &both
 	// WaitDelay: the order the two streams interleave in is what this compares, and
-	// childguard.Capture reads each stream from a pipe of its own, so only exec's one shared pipe
-	// keeps it; the delay bounds a pipe still held after the exit until childguard can capture both
+	// child_guard.Capture reads each stream from a pipe of its own, so only exec's one shared pipe
+	// keeps it; the delay bounds a pipe still held after the exit until child_guard can capture both
 	// streams on one pipe.
 	command.WaitDelay = 5 * time.Second
 	if runtime.GOOS == "linux" {

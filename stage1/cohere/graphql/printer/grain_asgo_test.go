@@ -450,7 +450,7 @@ func printerAsGoUnit(test *testing.T, unit int) {
 				test.Fatalf("no leak check for %s", runtime.GOOS)
 			}
 			// All four processes read the same immutable corpus and products. At most the test's share of the unit's
-			// CPUs run at once (testguard.Share), so the unit's other tests keep theirs; every backend and the leak
+			// CPUs run at once (test_guard.Share), so the unit's other tests keep theirs; every backend and the leak
 			// check still run.
 			slots := make(chan struct{}, test_guard.Share())
 			results := make(chan printerAsGoResult, len(jobs))

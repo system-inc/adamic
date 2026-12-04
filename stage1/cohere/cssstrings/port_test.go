@@ -30,7 +30,7 @@ type run struct {
 }
 
 // bounded configures a child command; Run and CombinedOutput below guard its output progress.
-// Silent builds and buffered children use childguard's 30-minute FirstOutput window;
+// Silent builds and buffered children use child_guard's 30-minute FirstOutput window;
 // after output starts, the default two-minute Stall allows over 3x the measured loaded gaps.
 func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	test.Helper()
@@ -96,7 +96,7 @@ func enumerateStrings(test *testing.T) stringsCorpus {
 // TestCssStrings_NNN are top-level parallel units. ADAMIC_TEST_SHARD=i/n
 // selects stable ordinals modulo n locally; unset runs every unit. The gate uses
 // -run '^TestCssStrings_NNN$'. Every original side and sanitizer/leak check stays.
-// Contiguous ranges are fixed by the pinned cohere commit (corpusfiles.CohereCommit)
+// Contiguous ranges are fixed by the pinned cohere commit (corpus_files.CohereCommit)
 // and the generated grammar in enumerateStrings.
 
 func prepareCssStringsSetup(test *testing.T) {

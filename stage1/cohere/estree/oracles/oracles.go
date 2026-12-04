@@ -60,7 +60,7 @@ func oracleInputs(test *testing.T, name string) buildcache.Inputs {
 	}
 }
 
-// oracleExecute reads the oracle's output through childguard.Capture, to its end with no timer deciding when: exec's
+// oracleExecute reads the oracle's output through child_guard.Capture, to its end with no timer deciding when: exec's
 // copying under a two-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF two seconds
 // after the oracle exited, so a fixture product whose run had finished could fail under load (#n3gk22h's shape). The
 // run had no stall guard to lose (Unbounded), and test.Context() and the unit's own ceiling bound it.
@@ -380,7 +380,7 @@ func ThreePortMutantsOracle(test *testing.T) string {
 		)...)
 		command.Dir = filepath.Join(repo, "cohere")
 		command.Env = append(command.Env, "PWD="+command.Dir)
-		// Read through childguard.Capture for oracleExecute's reason: a WaitDelay could fail a build that had
+		// Read through child_guard.Capture for oracleExecute's reason: a WaitDelay could fail a build that had
 		// finished. The build had no stall guard to lose, and the product unit's ceiling bounds it.
 		stdout, stderr, captureError := child_guard.Capture(cancelContext, command)
 		output := append(stdout, stderr...)

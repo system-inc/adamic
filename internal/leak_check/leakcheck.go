@@ -148,7 +148,7 @@ func Check(program Program) (string, error) {
 		return fmt.Sprintf("exit %d\n%s", report.ExitCode, report.Stderr), nil
 	}
 	return "", fmt.Errorf(
-		"leakcheck: no leak check for %s: there's macOS's counted build and Linux's LeakSanitizer",
+		"leak_check: no leak check for %s: there's macOS's counted build and Linux's LeakSanitizer",
 		runtime.GOOS,
 	)
 }

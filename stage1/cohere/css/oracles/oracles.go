@@ -100,7 +100,7 @@ func CompositionOracle(test *testing.T, name, sidePath, overlayTarget, packagePa
 			filepath.Join(dir, "oracle"),
 			packagePath,
 		)...)
-		// The build reads its output through childguard.Capture, to its end with no timer deciding when:
+		// The build reads its output through child_guard.Capture, to its end with no timer deciding when:
 		// CombinedOutput's copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't
 		// reached EOF a second after go exited, so a product whose build had finished could fail under load (#n3gk22h's
 		// shape).
@@ -405,7 +405,7 @@ func cssParserOracle(test *testing.T) string {
 			filepath.Join(dir, "oracle"),
 			"./internal/format/css/postcss",
 		)...)
-		// Read through childguard.Capture for CompositionOracle's reason. It drops childguard.Run's stall guard and
+		// Read through child_guard.Capture for CompositionOracle's reason. It drops child_guard.Run's stall guard and
 		// loses nothing by it: a go build writes nothing until it fails, so only the guard's 30-minute first-output
 		// window could fire, and the unit's own ceiling (600 s for a product unit) ends a hung build sooner.
 		stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
@@ -550,8 +550,8 @@ func CachedParserOutputs(test *testing.T) (string, string) {
 		)
 		command.Dir = filepath.Join(repo, "cohere/internal/format/css/postcss")
 		command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
-		// Read through childguard.Capture for CompositionOracle's reason. The oracle writes no progress, only its
-		// test's start and end, so childguard.Run's four-minute silence window was a ceiling for it, and the unit's
+		// Read through child_guard.Capture for CompositionOracle's reason. The oracle writes no progress, only its
+		// test's start and end, so child_guard.Run's four-minute silence window was a ceiling for it, and the unit's
 		// own ceiling bounds it instead.
 		stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 		if captureError != nil {
@@ -599,8 +599,8 @@ func CachedPostCssAnswers(test *testing.T, script, library, path, identity strin
 		if writeError := os.WriteFile(input, data, 0o644); writeError != nil {
 			return writeError
 		}
-		// Read through childguard.Capture for CompositionOracle's reason: a WaitDelay could fail a run that had
-		// finished. The 90 s ceiling it ran under is now its context's deadline; childguard.Run's four-minute stall
+		// Read through child_guard.Capture for CompositionOracle's reason: a WaitDelay could fail a run that had
+		// finished. The 90 s ceiling it ran under is now its context's deadline; child_guard.Run's four-minute stall
 		// window could never fire before that ceiling.
 		timeoutContext, cancel := context.WithTimeout(test.Context(), 90*time.Second)
 		defer cancel()

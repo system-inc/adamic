@@ -168,7 +168,7 @@ func compilerAgreementOwner(agreementCase compilerAgreementCase) int {
 
 // Bound the whole child process group, including any compilers the child starts.
 // The caller defers cancel to release the context after a successful command. The command's context comes with it,
-// for childguard.Capture to end the reads by: its callers read their probe's output through Capture, to its end with
+// for child_guard.Capture to end the reads by: its callers read their probe's output through Capture, to its end with
 // no WaitDelay deciding when, where exec's copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever
 // the reads hadn't reached EOF a second after the child exited, so a probe that had finished could fail, or count a
 // part that passed as failed, under load (#n3gk22h's shape). The 90 s deadline ends a hung probe.
@@ -494,7 +494,7 @@ func compilerAgreementUnitRun(test *testing.T, owner, side, unit int) {
 		binary = compilerAgreementNative(test, side == 4)
 	}
 	test.Logf("preparation: %.3fs", time.Since(setupStarted).Seconds())
-	// Own work is logged, not asserted: every child runs under execute's testguard budget and ceiling,
+	// Own work is logged, not asserted: every child runs under execute's test_guard budget and ceiling,
 	// so a hang is bounded there and by Loom's 90 s unit kill. A panic here would end the whole package.
 	workStarted := time.Now()
 	defer func() { test.Logf("own work: %.3fs", time.Since(workStarted).Seconds()) }()

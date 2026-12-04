@@ -24,7 +24,7 @@ func TestRuntimeBuildersAreWhatTheWalkFinds(test *testing.T) {
 	packages := runtimeBuilderPackagesIn(test, filepath.Join("..", "..", ".."))
 	if !slices.Equal(packages, RuntimeBuilders) {
 		test.Fatalf(
-			"the packages that call runtimeproducts.Build or Supply are %v; RuntimeBuilders says %v",
+			"the packages that call runtime_products.Build or Supply are %v; RuntimeBuilders says %v",
 			packages,
 			RuntimeBuilders,
 		)
@@ -125,8 +125,8 @@ func runtimeBuilderPackagesIn(test *testing.T, root string) []string {
 			if unquoteError != nil {
 				test.Fatal(unquoteError)
 			}
-			if path == "github.com/system-inc/adamic/internal/native/runtimeproducts" {
-				alias := "runtimeproducts"
+			if path == "github.com/system-inc/adamic/internal/native/runtime_products" {
+				alias := "runtime_products"
 				if imported.Name != nil {
 					alias = imported.Name.Name
 				}
@@ -144,9 +144,9 @@ func runtimeBuilderPackagesIn(test *testing.T, root string) []string {
 					literal &&
 					key.Name == "Name" &&
 					valueLiteral.Value == `"native-runtime"` &&
-					name != "internal/native/runtimeproducts/runtimeproducts.go" {
+					name != "internal/native/runtime_products/runtimeproducts.go" {
 					test.Errorf(
-						"%s declares a private native-runtime identity; use runtimeproducts.Inputs so ownership can be counted",
+						"%s declares a private native-runtime identity; use runtime_products.Inputs so ownership can be counted",
 						name,
 					)
 				}
@@ -182,13 +182,13 @@ func TestCommandRuntimeCensusWalksSourceTree(test *testing.T) {
 		".gitignore":  ".cache/\n.idea/\n/build/\nartifacts/cache/\nscratch-*/\n",
 		".gitmodules": "[submodule \"cohere\"]\n path = cohere\n",
 	}
-	producer := "package producer\nimport rp \"github.com/system-inc/adamic/internal/native/runtimeproducts\"\nfunc produce() { rp.Build(nil, \"sanitized\", 0) }\n"
+	producer := "package producer\nimport rp \"github.com/system-inc/adamic/internal/native/runtime_products\"\nfunc produce() { rp.Build(nil, \"sanitized\", 0) }\n"
 	want := []string{".cache-source", "nested/build", "ordinary"}
 	for _, directory := range want {
 		files[directory+"/producer.go"] = producer
 	}
 	files["reader/reader.go"] = "package reader\n" +
-		"import rp \"github.com/system-inc/adamic/internal/native/runtimeproducts\"\n" +
+		"import rp \"github.com/system-inc/adamic/internal/native/runtime_products\"\n" +
 		"func read() { rp.Find(nil, \"sanitized\", 0, \"owner\") }\n"
 	for _, directory := range []string{
 		"testdata",

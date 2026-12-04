@@ -231,7 +231,7 @@ func stringsCacheInputs(test *testing.T, inputs stringsInputs) buildcache.Inputs
 
 type stringsProgram struct{ dir, main, cFile, javascript string }
 
-// stringsLowering is compilerinputs.Lowering as stringsInputs names a file, relative to this package's directory.
+// stringsLowering is compiler_inputs.Lowering as stringsInputs names a file, relative to this package's directory.
 func stringsLowering() []string {
 	var files []string
 	for _, entry := range compiler_inputs.Lowering() {
@@ -240,7 +240,7 @@ func stringsLowering() []string {
 	return files
 }
 
-// stringsProgramInputs keys the port lowered from main: the compiler that lowers it (compilerinputs.Lowering) and the
+// stringsProgramInputs keys the port lowered from main: the compiler that lowers it (compiler_inputs.Lowering) and the
 // port's two .ts files, main and the strings.ts beside it.
 func stringsProgramInputs(name, main string) stringsInputs {
 	return stringsInputs{
@@ -281,7 +281,7 @@ func buildStringsProgram(test *testing.T, name, main string) stringsProgram {
 // stringsClangToolchain is clang by its report, without where this machine installed it (#t37sw0f).
 func stringsClangToolchain(test *testing.T) string {
 	test.Helper()
-	// Read through childguard.Capture for stringsExecute's reason: a WaitDelay could fail a run that had finished.
+	// Read through child_guard.Capture for stringsExecute's reason: a WaitDelay could fail a run that had finished.
 	command, commandContext := stringsSetupCommand(test, "clang", "--version")
 	if _, _, captureError := child_guard.Capture(commandContext, command); captureError != nil {
 		test.Fatal(captureError)
@@ -289,7 +289,7 @@ func stringsClangToolchain(test *testing.T) string {
 	return buildcache.CompilerReport("clang")
 }
 
-// stringsNativeInputs keys the native port built from programC: the compiler that builds it (compilerinputs.Lowering,
+// stringsNativeInputs keys the native port built from programC: the compiler that builds it (compiler_inputs.Lowering,
 // which holds internal/native) and the C itself.
 func stringsNativeInputs(test *testing.T, name, programC string, sanitize bool) stringsInputs {
 	test.Helper()
@@ -586,7 +586,7 @@ func stringsOracleAnswersWithCommand(
 		if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
 			return writeError
 		}
-		// Read through childguard.Capture for stringsExecute's reason: a WaitDelay could fail a run that had
+		// Read through child_guard.Capture for stringsExecute's reason: a WaitDelay could fail a run that had
 		// finished. A run made by stringsCommand ends at its 90 s deadline; one made by stringsSetupCommand has
 		// none, and the unit's own ceiling bounds it.
 		osCommand, commandContext := makeCommand(test, command, append(append([]string{}, arguments...), path)...)

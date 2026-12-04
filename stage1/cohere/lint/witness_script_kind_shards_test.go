@@ -259,7 +259,7 @@ func TestWitnessScriptKind_Setup(test *testing.T) {
 }
 
 // POSIX process groups keep compiler descendants within the context cancellation. Its callers read the child's output
-// through childguard.Capture, to its end with no timer deciding when: exec's own copying under a two-second WaitDelay
+// through child_guard.Capture, to its end with no timer deciding when: exec's own copying under a two-second WaitDelay
 // reported exec.ErrWaitDelay whenever the reads hadn't reached EOF two seconds after the child exited, so a leaf that
 // had passed could fail its probe under load (#n3gk22h's shape). Each caller's 600 s deadline ends a hung child.
 func witnessScriptKindCommand(callerContext context.Context, name string, arguments ...string) *exec.Cmd {

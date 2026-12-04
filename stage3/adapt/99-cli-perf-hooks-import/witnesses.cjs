@@ -6,7 +6,7 @@
 // stripTypeScriptTypes in transform mode, format module, so the program has no require. The CommonJS rows load stock
 // 6.0.3's CommonJS output, where require is defined as in upstream's bundled tsc. One row loads the whole of
 // src/compiler as ES modules through `_namespaces/ts.ts`, and one imports node:perf_hooks alone, on the oracle's
-// Node and, when the gates' switch names one, on internal/hostconfiguration's node-without-inspector.
+// Node and, when the gates' switch names one, on internal/host_configuration's node-without-inspector.
 // A recorded row runs both sides with isNodeLikeSystem's require test removed in memory, as Correctness's change
 // to 99q will have it. With --mutant, the after tree's guard reads `isNodeLikeSystem() || perfHooks.performance`.
 // tryGetPerformance's return type and PerformanceTime's readonly timeOrigin are types: both sides strip them, so the
@@ -18,8 +18,8 @@ const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const ts = require(process.env.CENSUS_TYPESCRIPT || 'typescript');
 const { anchorText, importText, header, timeOrigin } = require('./adapt.cjs');
-const { nodeFor } = require('../../../internal/hostconfiguration/configuration.cjs');
-const registry = require('../../../internal/hostconfiguration/configurations.json');
+const { nodeFor } = require('../../../internal/host_configuration/configuration.cjs');
+const registry = require('../../../internal/host_configuration/configurations.json');
 
 const guard = '    if (isNodeLikeSystem()) {\r\n';
 const mutation = '    if (isNodeLikeSystem() || perfHooks.performance) {\r\n';

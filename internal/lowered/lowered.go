@@ -71,7 +71,7 @@ var keyedEnvironment = []string{"ADAMIC_PROGRAM_REGION", "ADAMIC_OWNERSHIP_QUERY
 // unkeyedEnvironment is every variable the closure reads that can't change the IR, with why. A read the guard finds in
 // neither list fails it.
 var unkeyedEnvironment = map[string]string{
-	"ADAMIC_BUILD_LOG": "buildlog.Phase appends a phase's timing to the log the variable names; nothing it writes is an input to the program (buildlog.go)",
+	"ADAMIC_BUILD_LOG": "build_log.Phase appends a phase's timing to the log the variable names; nothing it writes is an input to the program (buildlog.go)",
 }
 
 // Lowered is the program lowered from paths, the entry first and then each file its imports read, with options: a

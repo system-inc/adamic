@@ -641,7 +641,7 @@ func executeWith(test *testing.T, environment []string, name string, arguments .
 // program toolchain.Path finds, so the node a run answers with is the one the result cache's identity
 // asked for its version; one Path can't find fails as it starts, with Path's error. It returns the
 // deadline's context with the command, so a caller that keeps the output runs it with
-// childguard.Capture under the same deadline, and the output is read to its end rather than cut off
+// child_guard.Capture under the same deadline, and the output is read to its end rather than cut off
 // a fixed time after the exit.
 func bounded(test *testing.T, name string, arguments ...string) (context.Context, *exec.Cmd) {
 	test.Helper()

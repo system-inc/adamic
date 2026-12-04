@@ -16,9 +16,9 @@ import (
 // A shared archive has one builder package. The owner names the product test
 // cmd/adamic waits for in cloud/fast-gate/product-order.json before finding it.
 // An empty owner means only cmd/adamic needs this key and builds it ahead, lean,
-// through runtimeproducts.CommandArchive, so its key is runtimeproducts' import
+// through runtime_products.CommandArchive, so its key is runtime_products' import
 // closure and never this package's test binary; its options are declared there,
-// in runtimeproducts.CommandVariants.
+// in runtime_products.CommandVariants.
 type commandRuntimeSpec struct {
 	name     string
 	options  native_runtime.Options

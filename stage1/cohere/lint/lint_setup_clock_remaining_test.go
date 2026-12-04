@@ -14,7 +14,7 @@ import (
 )
 
 // Isolation children deliberately include cold product preparation. The command's context comes with it, for
-// childguard.Capture to end the reads by: every caller reads the child's output through Capture, to its end with no
+// child_guard.Capture to end the reads by: every caller reads the child's output through Capture, to its end with no
 // WaitDelay deciding when, where exec's copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the
 // reads hadn't reached EOF a second after the child exited, so an isolation child that had passed could fail under
 // load (#n3gk22h's shape). Capture has no stall guard to lose, and the 600 s deadline or the unit's own ceiling,

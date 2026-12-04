@@ -38,7 +38,7 @@ var cycleEqualityProducts = map[string]string{
 }
 
 // Own the entry's sibling modules as well as the shared source roots. Keep this
-// separate from compilerinputs: fixture imports must remain keyed even if the
+// separate from compiler_inputs: fixture imports must remain keyed even if the
 // compiler's input list becomes narrower.
 func cycleEqualityProgramFiles(path string) []string {
 	return []string{"review", "stage1", "stage3/fixtures/cycles", path, filepath.Dir(path)}

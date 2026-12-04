@@ -56,7 +56,7 @@ func (lowering *lowering) firstLinkPass(name string, rewrites bool, sourceError 
 		return sourceError
 	}
 	// spent abandons the pass, its row made here, in firstLinkPass's own body, so the row carries the pass's
-	// name as every other row this pass makes does (firstlinkphases reads a phase only where it can).
+	// name as every other row this pass makes does (first_link_phases reads a phase only where it can).
 	spent := func() bool {
 		if !lowering.firstLinkBudgetSpent() {
 			return false

@@ -7,7 +7,7 @@ Runtime unit `runtime-step22-toprimitive`, roadmap step 22 (#nzbprw9), October 8
 ## Landing on main, October 14, 2026
 
 This runtime half is cut from `87ad5a4f` as
-`runtime/loom-step22-to-primitive-2`. Main has no shared internal/leakcheck
+`runtime/loom-step22-to-primitive-2`. Main has no shared internal/leak_check
 package and keeps the slab option private. The C witnesses therefore live in
 package native, check allocation/free/region balance directly, run Linux
 LeakSanitizer in the witness process, and use leaks on macOS. Mutant archives

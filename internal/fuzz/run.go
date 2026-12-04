@@ -248,7 +248,7 @@ func nativeEnvironment(threads string) []string {
 	var extra []string
 	if runtime.GOOS == "linux" {
 		// No exception to "under sanitizers means leaks too" (#anpw271): judge and parallelRuns ask every program
-		// Node finishes with exit 0 through leakcheck.Check, a run of its own, so only that run has leaks on.
+		// Node finishes with exit 0 through leak_check.Check, a run of its own, so only that run has leaks on.
 		extra = append(extra, "ASAN_OPTIONS=detect_leaks=0")
 	}
 	if threads != "" {

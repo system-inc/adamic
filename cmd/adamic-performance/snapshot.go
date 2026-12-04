@@ -94,7 +94,7 @@ type clangTimes struct {
 	Link    int64 `json:"link"`
 }
 
-// phaseTimes are the medians of the warm rounds' compiler phases, as internal/buildlog's lines report each: loading
+// phaseTimes are the medians of the warm rounds' compiler phases, as internal/build_log's lines report each: loading
 // the program through typescript-go, lowering it to IR, and emitting its C.
 type phaseTimes struct {
 	Load  int64 `json:"load"`

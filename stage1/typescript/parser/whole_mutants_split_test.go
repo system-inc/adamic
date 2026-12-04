@@ -273,7 +273,7 @@ func TestWholeMutantsUnion(test *testing.T) {
 
 // wholeMutantCommandContext bounds our direct child commands without an
 // external timeout utility, and also cancels their compiler descendants. Its
-// output is read through childguard.Capture, to its end with no timer deciding
+// output is read through child_guard.Capture, to its end with no timer deciding
 // when: exec's own copying under a five-second WaitDelay reported
 // exec.ErrWaitDelay whenever the reads hadn't reached EOF five seconds after the
 // child exited, so a leaf or survivor proof that had finished could fail under
@@ -324,7 +324,7 @@ func TestWholeMutantsRejectsSurvivor(test *testing.T) {
 		"ADAMIC_WHOLE_MUTANT_SURVIVOR=keyof becomes readonly",
 		wholeMutantsCaseChildEnvironment+"=1",
 	)
-	// Read through childguard.Capture for wholeMutantCommandContext's reason, stdout then stderr.
+	// Read through child_guard.Capture for wholeMutantCommandContext's reason, stdout then stderr.
 	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
 	if timeoutContext.Err() != nil {

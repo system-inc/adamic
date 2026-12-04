@@ -27,7 +27,7 @@ func tableLayoutCommand(callerContext context.Context, name string, arguments ..
 	return command
 }
 
-// tableLayoutExecute reads a run's output through childguard.Capture, to its end with no timer deciding when: exec's
+// tableLayoutExecute reads a run's output through child_guard.Capture, to its end with no timer deciding when: exec's
 // own copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second
 // after the child exited, so a run that had finished could fail its case under load (#n3gk22h's shape).
 func tableLayoutExecute(

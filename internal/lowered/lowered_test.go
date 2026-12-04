@@ -436,7 +436,7 @@ func environmentReads(test *testing.T, file string) []environmentRead {
 // the IR holds, so a new read can't leave the key silently short; a read by a name no source spells fails, and so does
 // a listed variable nothing reads. Today's reads: ADAMIC_PROGRAM_REGION and ADAMIC_OWNERSHIP_QUERY (lower.Lower),
 // keyed, ADAMIC_APPLE_BINDINGS and its file contents (load.appleBindingsDirectory), keyed,
-// and ADAMIC_BUILD_LOG (buildlog.Phase), not. Mutant: an os.Getenv planted in internal/lower with no key line.
+// and ADAMIC_BUILD_LOG (build_log.Phase), not. Mutant: an os.Getenv planted in internal/lower with no key line.
 func TestEveryEnvironmentReadOfTheLoweringIsKeyed(test *testing.T) {
 	test.Parallel()
 	root, repositoryRootError := repositoryRoot()

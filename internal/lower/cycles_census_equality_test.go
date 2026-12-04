@@ -333,7 +333,7 @@ func cycleScanningCensusProduct(test *testing.T) string {
 		"internal/ir",
 		"internal/oracle/testdata/program_region/census.csv",
 		"stage3/source.json",
-		"internal/programsource",
+		"internal/program_source",
 		"internal/oracle/testdata/program_region/parse_manifest.json",
 	}}, func(directory string) error {
 		return os.WriteFile(filepath.Join(directory, "membership.csv"), scanProgramRegionCensus(test, true), 0o600)

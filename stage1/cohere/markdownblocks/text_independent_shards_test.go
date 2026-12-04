@@ -61,7 +61,7 @@ func textPhaseDeadline(test *testing.T, name string) func() {
 }
 
 // Each child has a context ceiling, and cancellation kills its compiler descendants. Each command comes with its
-// context, for childguard.Capture to end the reads by.
+// context, for child_guard.Capture to end the reads by.
 func textBounded(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(test.Context(), 90*time.Second)
@@ -115,21 +115,21 @@ func textCommand(test *testing.T, callerContext context.Context, name string, ar
 	return command
 }
 
-// textCombinedOutput returns a run's stdout, then its stderr, read through childguard.Capture for textExecute's
+// textCombinedOutput returns a run's stdout, then its stderr, read through child_guard.Capture for textExecute's
 // reason. The regeneration it runs starts the formatter as a child of its own, and Capture kills the group once the
 // generator exits, so neither holds a pipe after it. The generator writes nothing until it fails, so of
-// childguard.Run's windows only the 30-minute first-output one could have fired, and the unit's own ceiling ends a hung
-// run sooner.
+// child_guard.Run's windows only the 30-minute first-output one could have fired, and the unit's own ceiling ends a
+// hung run sooner.
 func textCombinedOutput(callerContext context.Context, command *exec.Cmd) ([]byte, error) {
 	defer textActiveCommands.Delete(command)
 	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	return append(stdout, stderr...), captureError
 }
 
-// textExecute reads a run's output through childguard.Capture, to its end with no timer deciding when: exec's own
+// textExecute reads a run's output through child_guard.Capture, to its end with no timer deciding when: exec's own
 // copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after
 // the child exited, so a run that had finished could fail its shard under load (#n3gk22h's shape). Capture has no stall
-// guard, and the runs lose nothing by it: childguard.Run's windows (two minutes of silence, thirty before the first
+// guard, and the runs lose nothing by it: child_guard.Run's windows (two minutes of silence, thirty before the first
 // byte) are longer than the command's 90 s deadline, which ends a hung run sooner.
 func textExecute(test *testing.T, environment []string, name string, arguments ...string) run {
 	test.Helper()
@@ -217,8 +217,8 @@ func textVerifyLeaves(test *testing.T) {
 
 func textVerifyCorpus(test *testing.T, inputs []auditInput) {
 	test.Helper()
-	// The upstream files are fixed by corpusfiles.CohereCommit and corpusfiles.TypeScriptGoCommit, which
-	// corpusfiles.Upstream holds each checkout to; repository case totals always remain live.
+	// The upstream files are fixed by corpus_files.CohereCommit and corpus_files.TypeScriptGoCommit, which
+	// corpus_files.Upstream holds each checkout to; repository case totals always remain live.
 	repositoryFiles := 0
 	for _, input := range inputs {
 		if !strings.HasPrefix(input.Name, "generated/") && !strings.HasPrefix(input.Name, "cohere/") {

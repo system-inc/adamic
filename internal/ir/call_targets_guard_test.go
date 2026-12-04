@@ -310,7 +310,7 @@ func checkCallTargetReaders(test *testing.T, selected string) {
 // (#mtvmz1w).
 func callTargetExports(test *testing.T, selected string) string {
 	test.Helper()
-	return buildcache.GoDirectExports(test, "./internal/"+selected, "./internal/leakcheck")
+	return buildcache.GoDirectExports(test, "./internal/"+selected, "./internal/leak_check")
 }
 
 // Not parallel: prepare this export group before parallel reader checks on four CPUs.

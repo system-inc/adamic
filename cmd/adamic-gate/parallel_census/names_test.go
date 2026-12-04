@@ -40,8 +40,8 @@ var nameCensusGeneric = map[string]bool{
 // nameCensusPinned is the offenders on the day the census landed, sorted by identifier. It is an exact set that only
 // shrinks: a new offender fails, and so does an entry that no longer offends.
 var nameCensusPinned = []nameCensusEntry{
-	{Identifier: "Ceiling", Rule: nameCensusUndescriptive, Packages: []string{"internal/childguard"}},
-	{Identifier: "Child", Rule: nameCensusUndescriptive, Packages: []string{"internal/childguard"}},
+	{Identifier: "Ceiling", Rule: nameCensusUndescriptive, Packages: []string{"internal/child_guard"}},
+	{Identifier: "Child", Rule: nameCensusUndescriptive, Packages: []string{"internal/child_guard"}},
 	{Identifier: "EachGapStandsWhereGapsMdSaysItDoes", Rule: nameCensusCollides, Packages: []string{
 		"stage1/cohere/css",
 		"stage1/cohere/gitignore",
@@ -81,7 +81,7 @@ var nameCensusPinned = []nameCensusEntry{
 		Rule:       nameCensusCollides,
 		Packages:   []string{"cloud/reports/decode-ascii", "cmd/adamic-test262", "internal/fuzz"},
 	},
-	{Identifier: "Stalled", Rule: nameCensusUndescriptive, Packages: []string{"internal/childguard"}},
+	{Identifier: "Stalled", Rule: nameCensusUndescriptive, Packages: []string{"internal/child_guard"}},
 	{Identifier: "ThePortParsesAsGoCohereDoes", Rule: nameCensusCollides, Packages: []string{
 		"stage1/cohere/css",
 		"stage1/cohere/formatfiles",

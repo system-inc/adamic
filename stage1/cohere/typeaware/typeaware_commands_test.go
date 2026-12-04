@@ -29,7 +29,7 @@ var typeAwareCommandGroups sync.Map
 //
 // No WaitDelay: exec reads a buffered stream to its end, where one closed the reads a second after the child exited and
 // failed a build or probe that had finished but was slow to drain under load (#n3gk22h's shape). The commands
-// typeAwareRunCommandContext runs aren't childguard.Capture's, which has no Started: typeAwareDeadline's cooked kills
+// typeAwareRunCommandContext runs aren't child_guard.Capture's, which has no Started: typeAwareDeadline's cooked kills
 // the groups it registers before it exits the process, and a group it couldn't register would outlive the exit. go and
 // stage 0 wait for the compilers they start before they exit, so nothing holds a pipe after them, and the unit's
 // ceiling ends a wait on one that did.
@@ -197,8 +197,8 @@ func TestTypeAwareContextKillsCompilerGroup(test *testing.T) {
 	defer cancel()
 	command := typeAwareContextCommand(timeoutContext, os.Args[0], "-test.run=^TestTypeAwareContextKillsCompilerGroup$")
 	command.Env = append(os.Environ(), "ADAMIC_TYPEAWARE_GROUP_PROBE=leader", "ADAMIC_TYPEAWARE_GROUP_MARKER="+marker)
-	// Not childguard.Capture: its own group kill when ctx ends would do Cancel's work and hide a Cancel that kills only
-	// the leader. The output is only the failure's message, and only the leader holds the pipe (the marker child's
+	// Not child_guard.Capture: its own group kill when ctx ends would do Cancel's work and hide a Cancel that kills
+	// only the leader. The output is only the failure's message, and only the leader holds the pipe (the marker child's
 	// streams are the null device), so with no WaitDelay the read ends when the leader dies.
 	output, combinedOutputError := command.CombinedOutput()
 	if combinedOutputError == nil || !errors.Is(timeoutContext.Err(), context.DeadlineExceeded) {

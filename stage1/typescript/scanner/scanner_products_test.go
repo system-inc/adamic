@@ -189,7 +189,7 @@ func scannerSelect(lines []string, shard int) []string {
 	return selected
 }
 
-// scannerRun reads a run's output through childguard.Capture, to its end with no timer deciding when: exec's own
+// scannerRun reads a run's output through child_guard.Capture, to its end with no timer deciding when: exec's own
 // copying under a three-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF three seconds
 // after the child exited, so a Go oracle, native or Node run that had finished could fail its shard under load
 // (#n3gk22h's shape). The shard's 45 s deadline ends a hung run.

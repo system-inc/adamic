@@ -29,7 +29,7 @@
             "cmd/adamic",
             "internal/oracle"
         ],
-        "internal/hostconfiguration": [
+        "internal/host_configuration": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -75,7 +75,7 @@
             "cmd/adamic",
             "bridge/tsgo/archive"
         ],
-        "internal/boundedrun": [
+        "internal/bounded_run": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -84,7 +84,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/leakcheck": [
+        "internal/leak_check": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -93,7 +93,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/ccjobserver": [
+        "internal/compiler_job_server": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -152,7 +152,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/compilerinputs": [
+        "internal/compiler_inputs": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -161,7 +161,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/lower/cycleledger": [
+        "internal/lower/cycle_ledger": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -179,7 +179,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/adamiclint/repowalk": [
+        "internal/adamic_lint/repo_walk": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -188,7 +188,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "cmd/adamic/treewalk": [
+        "cmd/adamic/tree_walk": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -197,7 +197,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "cmd/adamic-gate/parallelcensus": [
+        "cmd/adamic-gate/parallel_census": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -206,7 +206,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/adamiclint/waitdelay": [
+        "internal/adamic_lint/wait_delay": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -251,7 +251,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/native/runtimeproducts": [
+        "internal/native/runtime_products": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -270,7 +270,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/native/agreementproducts": [
+        "internal/native/agreement_products": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -279,7 +279,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/oracle/countproducts": [
+        "internal/oracle/count_products": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -288,7 +288,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/programsource": [
+        "internal/program_source": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -480,7 +480,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/childguard": [
+        "internal/child_guard": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -579,7 +579,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "internal/testguard": [
+        "internal/test_guard": [
             "internal/load",
             "internal/lower",
             "internal/native",

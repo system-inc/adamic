@@ -182,8 +182,8 @@ func Declared(request native_runtime.RuntimeRequest) error {
 		return nil
 	}
 	return fmt.Errorf(
-		"runtimeproducts: no runtime product for features %v with options %+v: add the set to Sets, or the options to "+
-			"Variants (internal/native/runtimeproducts), so the tree build builds it ahead",
+		"runtime_products: no runtime product for features %v with options %+v: add the set to Sets, or the options to "+
+			"Variants (internal/native/runtime_products), so the tree build builds it ahead",
 		request.Features,
 		request.Options,
 	)
@@ -193,8 +193,8 @@ func Declared(request native_runtime.RuntimeRequest) error {
 // #earlycut): internal/native_runtime's C and its Go files, each named apart so no test beside them reaches an
 // archive's key (TestRuntimeFilesHoldNoTest). The Go files define all the build reaches from
 // native_runtime.RuntimeRequest.Build, which TestTheRuntimeBuildReachesOnlyItsDeclaredFiles holds to them, and the
-// request's making and the runtime cache beside it. Its lean recipe keys the rest of runtimeproducts' import closure,
-// as it keys every package runtimeproducts imports (buildcache's leanRecipeOf, Node's must 1 on #gr5y0yf item 1), and
+// request's making and the runtime cache beside it. Its lean recipe keys the rest of runtime_products' import closure,
+// as it keys every package runtime_products imports (buildcache's leanRecipeOf, Node's must 1 on #gr5y0yf item 1), and
 // that closure holds no package of the compiler (#tb722h2 H2), so a change to internal/native, ir or flow leaves an
 // archive's key alone.
 var runtimeFiles = []string{
@@ -298,11 +298,11 @@ func Archive(test testing.TB, name string, features []string, owners string, gro
 	variant := variantNamed(test, name)
 	index := slices.IndexFunc(Sets, func(set Set) bool { return slices.Equal(set.Features, features) })
 	if index < 0 {
-		test.Fatalf("runtimeproducts: no runtime product for features %v: add the set to Sets", features)
+		test.Fatalf("runtime_products: no runtime product for features %v: add the set to Sets", features)
 	}
 	if index%Groups != group {
 		test.Fatalf(
-			"runtimeproducts: the %s runtime archive for %v is built by %s%d, and the caller waits for %s%d alone in "+
+			"runtime_products: the %s runtime archive for %v is built by %s%d, and the caller waits for %s%d alone in "+
 				"cloud/fast-gate/product-order.json: add %s%d to the caller's entry there, and ask for that group",
 			variant.Name,
 			features,
@@ -354,7 +354,7 @@ func CommandArchive(test testing.TB, options native_runtime.Options, features []
 
 // leanArchive builds or finds the archive for options, one of variants, the list its caller declares them in, named
 // list, and a program turning on features, one of Sets, compiling workers units at once. It's built here as Build
-// builds, so its key is runtimeproducts' import closure (buildcache's leanCalled reads the package calling
+// builds, so its key is runtime_products' import closure (buildcache's leanCalled reads the package calling
 // LeanProduct), never the test binary of the package asking for it. Options or a feature set it doesn't declare fail
 // the test, by kind, naming the list to add them to, before any request is made, and a variant whose setting isn't set
 // skips it.
@@ -369,11 +369,11 @@ func leanArchive(
 ) string {
 	test.Helper()
 	if !slices.ContainsFunc(Sets, func(set Set) bool { return slices.Equal(set.Features, features) }) {
-		test.Fatalf("runtimeproducts: undeclared %s runtime feature set: %v: add the set to Sets", kind, features)
+		test.Fatalf("runtime_products: undeclared %s runtime feature set: %v: add the set to Sets", kind, features)
 	}
 	index := slices.IndexFunc(variants, func(variant Variant) bool { return sameResolved(variant.Options, options) })
 	if index < 0 {
-		test.Fatalf("runtimeproducts: undeclared %s runtime options: %+v: add them to %s", kind, options, list)
+		test.Fatalf("runtime_products: undeclared %s runtime options: %+v: add them to %s", kind, options, list)
 	}
 	skipUnlessSet(test, variants[index])
 	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, features...)

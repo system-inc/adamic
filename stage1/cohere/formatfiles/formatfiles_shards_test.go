@@ -209,7 +209,7 @@ func formatfilesBinaryWithOptions(test *testing.T, program *ir.Program, mutant *
 }
 
 // formatfilesNativeInputs keys the native port built from source: the compiler that lowered and builds it
-// (compilerinputs.Lowering), the port's and its gitignore slice's .ts files, and the init in
+// (compiler_inputs.Lowering), the port's and its gitignore slice's .ts files, and the init in
 // formatfiles_prepare_test.go that runs native.Build for it.
 func formatfilesNativeInputs(source string, mutant *mutant, sanitize bool) buildcache.Inputs {
 	name := "formatfiles-native"
@@ -576,9 +576,9 @@ func formatfilesCohereSide(test *testing.T, request formatfilesCohereRequest) {
 	command := formatfilesCommand(test, product, "-test.run=^TestAdamicPortCases$", "-test.timeout=0")
 	command.Dir = packageDirectory
 	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
-	// Read through childguard.Capture for formatfilesExecute's reason: a WaitDelay could fail a run that had finished.
+	// Read through child_guard.Capture for formatfilesExecute's reason: a WaitDelay could fail a run that had finished.
 	// Capture has no stall guard, and this run loses nothing by it: without -test.v cohere's side prints nothing
-	// until it ends, so only childguard's 30-minute first-output window could have fired, and the unit's own ceiling
+	// until it ends, so only child_guard's 30-minute first-output window could have fired, and the unit's own ceiling
 	// (Loom kills a test unit at 90 s and a product unit at 600 s) ends a hung run sooner.
 	if stdout, stderr, captureError := child_guard.Capture(test.Context(), command); captureError != nil {
 		test.Fatalf("cohere's side: %v\n%s%s", captureError, stdout, stderr)

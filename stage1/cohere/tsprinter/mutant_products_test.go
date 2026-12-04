@@ -86,7 +86,7 @@ func TestMutantOracleCorpusKeyIsItsOracle(test *testing.T) {
 		}
 	}
 	compiled := "cohere/internal/format/javascript/printer.go"
-	declared := []string{"internal/childguard/childguard.go"}
+	declared := []string{"internal/child_guard/childguard.go"}
 	for _, file := range oracles.MutantOracleCorpusInputs(stand, 3, "").Files[1:] {
 		declared = append(declared, filepath.ToSlash(mustRelative(test, stand, file)))
 	}

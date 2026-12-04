@@ -430,7 +430,7 @@ func programRegionCensusProduct(test *testing.T, indexed bool) string {
 			"internal/ir",
 			"internal/oracle/testdata/program_region/census.csv",
 			"stage3/source.json",
-			"internal/programsource",
+			"internal/program_source",
 			"internal/oracle/testdata/program_region/parse_manifest.json",
 		},
 	}, func(directory string) error {

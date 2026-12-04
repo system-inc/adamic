@@ -543,7 +543,7 @@ func TestRulesAgreePlantedFailure(test *testing.T) {
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		command := dotARenameChild(timeoutContext, "-test.run=^"+name+"$", "-test.v", "-test.timeout=10s")
 		command.Env = append(os.Environ(), "ADAMIC_RULES_AGREE_PROBE="+path)
-		// Read through childguard.Capture for dotARenameChild's reason, stdout then stderr.
+		// Read through child_guard.Capture for dotARenameChild's reason, stdout then stderr.
 		stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 		output := append(stdout, stderr...)
 		expired := timeoutContext.Err()

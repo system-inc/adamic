@@ -74,7 +74,7 @@ func probe(binary, expression, expected string) error {
 	result, isProbeResult := entry.(*probeResult)
 	if !isProbeResult {
 		// Invariant: probes holds only the *probeResult this function stores.
-		panic(fmt.Sprintf("hostconfiguration: probes holds a %T", entry))
+		panic(fmt.Sprintf("host_configuration: probes holds a %T", entry))
 	}
 	result.once.Do(func() {
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)

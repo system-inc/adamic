@@ -56,7 +56,7 @@ func Run(command *exec.Cmd, options Options) error {
 		options.Ceiling = DefaultCeiling
 	}
 	if options.FirstOutput < 0 || options.Stall < 0 || options.Ceiling < 0 {
-		return fmt.Errorf("childguard: durations must be positive")
+		return fmt.Errorf("child_guard: durations must be positive")
 	}
 	if command.SysProcAttr == nil {
 		command.SysProcAttr = &syscall.SysProcAttr{}
@@ -196,7 +196,7 @@ func captureTo(
 	signal func(leader int),
 ) (captureToError error) {
 	if command.Stdout != nil || command.Stderr != nil {
-		return fmt.Errorf("childguard: output already configured")
+		return fmt.Errorf("child_guard: output already configured")
 	}
 	if command.SysProcAttr == nil {
 		command.SysProcAttr = &syscall.SysProcAttr{}
@@ -272,7 +272,7 @@ func captureTo(
 	}
 	if held := captureEnd(callerContext, finished, closeReads); captureToError == nil && held != nil {
 		captureToError = fmt.Errorf(
-			"childguard: %s's output is still held by a process outside its group: %w",
+			"child_guard: %s's output is still held by a process outside its group: %w",
 			command.Path,
 			held,
 		)
@@ -321,7 +321,7 @@ func killGroup(leader int) {
 // clearing them before it returns.
 func CombinedOutput(command *exec.Cmd, options Options) ([]byte, error) {
 	if command.Stdout != nil || command.Stderr != nil {
-		return nil, fmt.Errorf("childguard: output already configured")
+		return nil, fmt.Errorf("child_guard: output already configured")
 	}
 	var buffer bytes.Buffer
 	command.Stdout, command.Stderr = &buffer, &buffer

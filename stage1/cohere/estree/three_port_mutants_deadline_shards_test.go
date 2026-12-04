@@ -323,7 +323,7 @@ func threePortReady(test *testing.T) *threePortPrepared {
 	return threePortShared.prepared
 }
 
-// threePortCommand's output is read through childguard.Capture, to its end with no timer deciding when: exec's own
+// threePortCommand's output is read through child_guard.Capture, to its end with no timer deciding when: exec's own
 // copying under a two-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF two seconds
 // after the child exited, so an oracle, Node, native or proof run that had finished could fail its shard under load
 // (#n3gk22h's shape). Each caller's deadline ends a hung run.

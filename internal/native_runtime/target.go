@@ -17,7 +17,7 @@ import (
 // an amd64 box names, keys and links arm64 (#5xsd2ha). Either one unset or empty is this process's own, `runtime.GOOS`
 // or `runtime.GOARCH`, which is what go itself builds for then. That fallback is a person's road, running adamic or go
 // test by hand, never Loom's: every unit environment Loom builds carries both. The two are read by name, so
-// runtimeproducts' census sees which variables a build reads; the process's environment holds one setting of each, as
+// runtime_products' census sees which variables a build reads; the process's environment holds one setting of each, as
 // the list does.
 func BuildPlatform() (goos string, goarch string) {
 	return buildPlatformOf([]string{"GOOS=" + os.Getenv("GOOS"), "GOARCH=" + os.Getenv("GOARCH")})

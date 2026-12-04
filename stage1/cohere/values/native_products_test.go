@@ -105,7 +105,7 @@ func portSanitized(test *testing.T, applied *mutant) string {
 }
 
 // sanitizedInputs keys a sanitized build lowered in this process: the compiler is linked into this test binary, where
-// no trace sees it read, so its paths are named (compilerinputs.Lowering) beside the sources and this file, with the
+// no trace sees it read, so its paths are named (compiler_inputs.Lowering) beside the sources and this file, with the
 // native options and flags, the environment native.Build and clang read, and clang's version.
 func sanitizedInputs(name string, sources ...string) buildcache.Inputs {
 	options := native_runtime.Options{Sanitize: true}

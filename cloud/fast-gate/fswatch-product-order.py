@@ -12,7 +12,7 @@ assert order['version'] == 1
 for key in list(order['waits']):
     if key.startswith(('internal/native TestProduct_FsWatch', 'internal/oracle TestProduct_FsWatch')):
         del order['waits'][key]
-sets_source = (root / 'internal/native/runtimeproducts/runtimeproducts.go').read_text()
+sets_source = (root / 'internal/native/runtime_products/runtimeproducts.go').read_text()
 groups = int(re.search(r'const Groups = (\d+)', sets_source)[1])
 for package, filename in [('internal/native', 'fswatch_test.go'),
                           ('internal/oracle', 'library_node_watch_test.go')]:

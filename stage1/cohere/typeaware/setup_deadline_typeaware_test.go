@@ -60,7 +60,7 @@ func TestTypeAwareUnitDeadline(test *testing.T) {
 				"ADAMIC_TYPEAWARE_DEADLINE_CHILD="+mode,
 				"ADAMIC_TYPEAWARE_DEADLINE_MARKER="+marker,
 			)
-			// Read through childguard.Capture, to its end with no WaitDelay deciding when. Its group kill can't reach
+			// Read through child_guard.Capture, to its end with no WaitDelay deciding when. Its group kill can't reach
 			// the marker child, which typeAwareRunCommand starts in a group of its own, so only cooked's kill stops it.
 			stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 			output := append(stdout, stderr...)

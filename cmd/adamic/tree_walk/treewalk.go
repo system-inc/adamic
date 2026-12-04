@@ -8,7 +8,7 @@ package tree_walk
 
 import "regexp"
 
-// RuntimeBuilders are the packages whose sources call runtimeproducts.Build or Supply, sorted. cmd/adamic counts each
+// RuntimeBuilders are the packages whose sources call runtime_products.Build or Supply, sorted. cmd/adamic counts each
 // command runtime archive's builders from it, and TestRuntimeBuildersAreWhatTheWalkFinds holds it to the source tree,
 // so a new producer is reviewed here.
 var RuntimeBuilders = []string{"internal/oracle"}

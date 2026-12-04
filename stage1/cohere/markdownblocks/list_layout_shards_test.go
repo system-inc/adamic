@@ -408,8 +408,8 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 			main,
 		)...)
 		command.Dir = cohere
-		// Read through childguard.Capture for listLayoutExecuteResult's reason. go build writes nothing until it
-		// fails, so of childguard.Run's windows only the 30-minute first-output one could have fired, and the unit's
+		// Read through child_guard.Capture for listLayoutExecuteResult's reason. go build writes nothing until it
+		// fails, so of child_guard.Run's windows only the 30-minute first-output one could have fired, and the unit's
 		// own ceiling ends a hung build sooner.
 		if stdout, stderr, captureError := child_guard.Capture(commandContext, command); captureError != nil {
 			test.Fatalf("Go bridge: %v\n%s%s", captureError, stdout, stderr)
@@ -883,7 +883,7 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 
 // A child started inside a shard inherits the shard's deadline; a setup child has none, since setup is
 // off the clock. Cancellation includes spawned compilers either way. It returns the command's context with it, for
-// childguard.Capture to end the reads by.
+// child_guard.Capture to end the reads by.
 func listLayoutCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
 	test.Helper()
 	commandContext := test.Context()
@@ -910,7 +910,7 @@ func listLayoutCommand(test *testing.T, name string, arguments ...string) (*exec
 	return command, commandContext
 }
 
-// listLayoutExecuteResult reads a run's output through childguard.Capture, to its end with no timer deciding when:
+// listLayoutExecuteResult reads a run's output through child_guard.Capture, to its end with no timer deciding when:
 // exec's own copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a
 // second after the child exited, so a run that had finished could fail its shard under load (#n3gk22h's shape).
 func listLayoutExecuteResult(test *testing.T, environment []string, name string, arguments ...string) (run, error) {

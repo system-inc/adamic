@@ -18,7 +18,7 @@ import (
 // Ten seconds leaves over 170x headroom; silent startup uses the shared default.
 const parserChildStall = 10 * time.Second
 
-// Capture the large corpus in a file while childguard observes output progress.
+// Capture the large corpus in a file while child_guard observes output progress.
 func execute(test *testing.T, directory, name string, arguments ...string) execution {
 	test.Helper()
 	command := exec.Command(name, arguments...)

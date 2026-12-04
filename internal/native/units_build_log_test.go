@@ -269,7 +269,7 @@ func TestARepassAfterAMismatchSaysRepass(test *testing.T) {
 	}
 }
 
-// phaseLine is a line buildlog.Phase writes, in native_runtime.BuildLog's format: phase, the phase it timed, no key,
+// phaseLine is a line build_log.Phase writes, in native_runtime.BuildLog's format: phase, the phase it timed, no key,
 // off, seconds.
 var phaseLine = regexp.MustCompile(`^phase (load|lower|emit) - off [0-9]+\.[0-9]{3}$`)
 

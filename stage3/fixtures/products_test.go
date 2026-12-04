@@ -210,7 +210,7 @@ func TestProduct_FixtureOracleHook(test *testing.T) {
 // The hook's runtime archives are this package's products too: every program it builds links a sanitized archive of
 // the runtime for its features, and compiled in the hook, seven of them were 12 s of every unit before its first
 // fixture finished, and most of its CPU (#43k99f8). internal/oracle's product tests build them under oracle.test, the
-// binary the hook is; each test here finds one group of them by name (runtimeproducts.Find), after its oracle test in
+// binary the hook is; each test here finds one group of them by name (runtime_products.Find), after its oracle test in
 // the tree's product order, so its touches tell the tree to give this unit them, and the hook's supplier reads them
 // there. Mutant: no test here, and every fixture's hook reads its archive as not built.
 func TestProduct_FixtureRuntimesSanitized0(test *testing.T) {

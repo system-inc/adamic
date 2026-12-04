@@ -15,7 +15,7 @@ No runtime C, runtime header, lowering or emission file is changed by this unit.
 
 This runtime half is cut from `87ad5a4f` as
 `runtime/loom-step22-prototype-links-2`. Main has neither the shared
-internal/leakcheck package nor graph_regions.h. The isolated counted admission
+internal/leak_check package nor graph_regions.h. The isolated counted admission
 model and its back-edge removal control use direct counts and the OS leak tools.
 The unavailable graph-owned control is deferred until graph regions land.
 No production source, refusal text or program admission changes. The historical
@@ -73,7 +73,7 @@ Object.create or Object.setPrototypeOf**. It prints the same
 adamic: counts: allocations 2 frees 0 retains 2 releases 2 peak 2 regions 0
 ```
 
-The shared `internal/leakcheck` helper reports an indirect leak of **112 bytes in
+The shared `internal/leak_check` helper reports an indirect leak of **112 bytes in
 two objects** on Linux. To make this isolated model's explicit dropping of both
 outside references observable, its `__lsan_default_options` disables conservative
 stack and register roots. The initial default-root run did not report a leak:
@@ -298,7 +298,7 @@ remove the mixed cycle's real back edge. Each changes the required output. These
 are fixture-input mutants, not evidence of a completed native prototype check.
 
 `TestPrototypeMixedCountedCycleProbe` runs the admission mutant counted, with ASan+UBSan,
-and through `internal/leakcheck`; then runs the no-back-edge control and the
+and through `internal/leak_check`; then runs the no-back-edge control and the
 existing graph-ownership control. Both controls are leak-clean; the graph control
 also matches Node's output. This test intentionally expects the ownership-model
 leak as evidence of the blocker, not as accepted native behavior.
@@ -317,7 +317,7 @@ go test -count=1 -timeout 10m \
   > /tmp/step22-prototypes-probes.log 2>&1
 go run ./cmd/adamic build internal/native/testdata/prototypes/mixed_cycle.a -o /tmp/step22-mixed-cycle \
   > /tmp/step22-prototypes-lowering.log 2>&1
-go vet ./internal/native ./internal/leakcheck > /tmp/step22-prototypes-vet.log 2>&1
+go vet ./internal/native ./internal/leak_check > /tmp/step22-prototypes-vet.log 2>&1
 gofmt -l internal/native/prototype_contract_probe_test.go > /tmp/step22-prototypes-gofmt.log
 gofmt -l cmd internal > /tmp/step22-prototypes-gofmt-all.log 2>&1
 go vet ./... > /tmp/step22-prototypes-vet-all.log 2>&1

@@ -45,7 +45,7 @@ func TestHostConfigurationOracleReaders(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	template, readError := os.ReadFile(filepath.Join(repository, "internal/hostconfiguration/testdata/status.json"))
+	template, readError := os.ReadFile(filepath.Join(repository, "internal/host_configuration/testdata/status.json"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
