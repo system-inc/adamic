@@ -183,11 +183,12 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 		"bridge/tsgo/testdata/region.a": true, "bridge/tsgo/tsgo.h": true}
 	for {
 		var dependency struct {
-			Dir                                                              string
+			Directory                                                        string `json:"Dir"`
 			GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
 			CxxFiles                                                         []string `json:"CXXFiles"`
 			Module                                                           *struct {
-				Path, Version, GoMod, Dir string
+				Path, Version, GoMod string
+				Directory            string `json:"Dir"`
 			}
 		}
 		if decodeError := decoder.Decode(&dependency); decodeError == io.EOF {
@@ -207,7 +208,7 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 			// their content fingerprints as named flags, without copying them.
 			// `GOROOT` belongs to Toolchain; generated test mains are not sources.
 			if dependency.Module != nil {
-				module, relativePathError := filepath.Rel(repository, dependency.Module.Dir)
+				module, relativePathError := filepath.Rel(repository, dependency.Module.Directory)
 				if relativePathError == nil &&
 					(module == ".." || strings.HasPrefix(module, ".."+string(filepath.Separator))) {
 					content, readError := os.ReadFile(path)
@@ -217,7 +218,7 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 					// Named by module, version and the file's path inside the module, never by where this machine's
 					// module cache sits: a Loom runner's is /tmp/loom-sources/<blob>-modcache, and an absolute path
 					// keyed every bridge product apart from Workshop's (landable-10's run, 35 go builds on Cloud).
-					inside, relativePathError := filepath.Rel(dependency.Module.Dir, path)
+					inside, relativePathError := filepath.Rel(dependency.Module.Directory, path)
 					if relativePathError != nil {
 						test.Fatal(relativePathError)
 					}
@@ -243,7 +244,7 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 				if filepath.IsAbs(file) {
 					add(file)
 				} else {
-					add(filepath.Join(dependency.Dir, file))
+					add(filepath.Join(dependency.Directory, file))
 				}
 			}
 		}
