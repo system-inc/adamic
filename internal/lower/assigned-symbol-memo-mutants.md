@@ -1,7 +1,7 @@
 # The assigned symbol memo: its mutants (#pv935yw)
 
 predicateArguments asks `assignedSymbol`, which collects every symbol an identifier in the program assigns to into
-`lowering.assignedSymbols` the first time it's asked. Three mutants in predicates.go's `assignedSymbol`, each applied
+`lowering.assignedSymbols` the first time it's asked. Three mutants in lowering_predicates.go's `assignedSymbol`, each applied
 alone at b65d7026 (one commit on main 5f0b2152) and run with
 `go test ./internal/lower -run '^(TestAssignedSymbolAnswersAsAFreshLowering|TestPredicateCallbackContracts)$' -count=1 -v`
 on a Linux cloud worker (go1.27.1, clang 20.1.8; evidence/compiler/assigned-symbol-memo 0e9e349a). Restored, both pass.

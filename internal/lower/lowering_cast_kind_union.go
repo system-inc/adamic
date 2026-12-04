@@ -216,7 +216,7 @@ func (lowering *lowering) widenedPastReadonly(from, to *checker.Type) *widening 
 // kindUnionValue lowers the cast kindUnionCast proved: the tag test over the target's literals, with the
 // cast's own message, then each member's checked view over the same value, so a read through the result is
 // checked wherever any member's view checks that field (checkedViewReceiverField's union walk). The union is
-// never viewed whole: legacyView refuses every non-scalar field, which every tsc node has (predicates.go
+// never viewed whole: legacyView refuses every non-scalar field, which every tsc node has (lowering_predicates.go
 // views a union target the same way, member by member). An intersection member's view is the one a cast to it
 // alone makes, over the checker's merged properties.
 func (lowering *lowering) kindUnionValue(

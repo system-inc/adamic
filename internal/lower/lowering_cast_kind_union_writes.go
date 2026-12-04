@@ -484,8 +484,8 @@ func (lowering *lowering) kindUnionReceiverHolds(receiver *ast.Node, held *check
 
 // kindUnionFixedBinding is whether symbol is a binding no write can repoint: a name a const declares (never a let, a
 // var or a using), or a parameter its function never assigns. A parameter can be assigned only inside its own
-// function, so that function is walked, never the program: assignedSymbol (predicates.go) walks the files Load was
-// given, which can leave out the module declaring the function. A function naming arguments counts as assigning,
+// function, so that function is walked, never the program: assignedSymbol (lowering_predicates.go) walks the files Load
+// was given, which can leave out the module declaring the function. A function naming arguments counts as assigning,
 // since in a sloppy script `arguments[0] = v` repoints the first parameter.
 func (lowering *lowering) kindUnionFixedBinding(symbol *ast.Symbol) bool {
 	declaration := symbol.ValueDeclaration

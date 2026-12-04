@@ -1269,7 +1269,7 @@ func (lowering *lowering) nullishUnit(subjectType *checker.Type) (string, bool) 
 
 // writtenAcrossFunctions reports whether any write to symbol sits in a function, a class field's
 // initializer or a static block other than the nearest one around its declaration: code a call can run.
-// A write is any form ast.IsAssignmentTarget knows, as assignedSymbol's walk (predicates.go) counts
+// A write is any form ast.IsAssignmentTarget knows, as assignedSymbol's walk (lowering_predicates.go) counts
 // them: =, a compound or logical assignment, ++ or -- either side, a destructuring target and a for-in
 // or for-of head. One walk over every module of the program collects the answer for every symbol the
 // first time it's asked; the answer is the program's alone, so nothing invalidates it.

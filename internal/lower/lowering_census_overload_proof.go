@@ -270,7 +270,7 @@ func censusHoldsCast(node *ast.Node) bool {
 // length compared with a number literal where every member of every type the proof starts the parameter
 // from has a length that is exactly number (censusLengthPlain). A call, in, instanceof or a user predicate stops the
 // proof, and a write inside the test is the body's, which the proof's scan already refuses (#z5d0jye step 2,
-// tsc's getSupportedExtensions and concatenate). predicateFlowProof.check (predicates.go) walks the same
+// tsc's getSupportedExtensions and concatenate). predicateFlowProof.check (predicate_flow_proof.go) walks the same
 // tree for a predicate's body proof over its own leaves.
 func (lowering *lowering) censusTrustedTest(test *ast.Node, parameters []*ast.Node, initial []*checker.Type) bool {
 	bare := ast.SkipParentheses(test)

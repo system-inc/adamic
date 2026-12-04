@@ -427,7 +427,8 @@ type lowering struct {
 	// moduleOrdered is moduleOrder's held answer, and moduleOrders how many times it was computed.
 	moduleOrdered *moduleOrdering
 	moduleOrders  int
-	// assignedSymbols is every symbol an identifier in the program assigns to (predicates.go's assignedSymbol).
+	// assignedSymbols is every symbol an identifier in the program assigns to (lowering_predicates.go's
+	// assignedSymbol).
 	assignedSymbols map[*ast.Symbol]bool
 	// writtenAccessorNames is every name a getter or setter in the program has, "" for a computed one
 	// (lowering_enum_tag_flow.go's accessorName). accessorNames below holds getters alone.

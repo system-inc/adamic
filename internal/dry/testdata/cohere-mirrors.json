@@ -130,7 +130,16 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/predicates.go",
+    "path": "internal/lower/lowering_predicates.go",
+    "kind": "rule",
+    "rule_id": "adamic/no-type-predicate",
+    "counterpart": "cohere/internal/lint/rules/adamic/no_type_predicate.go",
+    "decision": "delete",
+    "reason": "Local soundness judgment duplicates cohere ownership. Replace the judgment by reference while preserving compiler lowering and runtime checks.",
+    "retiring_task": "#xjdce2d"
+  },
+  {
+    "path": "internal/lower/predicate_flow_proof.go",
     "kind": "rule",
     "rule_id": "adamic/no-type-predicate",
     "counterpart": "cohere/internal/lint/rules/adamic/no_type_predicate.go",
