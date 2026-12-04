@@ -307,7 +307,6 @@ func textMutantWitness(name string) string {
 }
 
 type textSetupState struct {
-	root     string
 	inputs   []auditInput
 	shards   [][]auditInput
 	products textProducts
@@ -326,7 +325,7 @@ func textReadySetup(test *testing.T) textSetupState {
 		root, inputs := textSplittingInputs(test)
 		products := textBuildProducts(test, root)
 		shards := textShardInputs(test, inputs, testMarkdownTextSplittingShards)
-		textSetupShared = textSetupState{root: root, inputs: inputs, shards: shards, products: products, ready: true}
+		textSetupShared = textSetupState{inputs: inputs, shards: shards, products: products, ready: true}
 		test.Logf("shared text setup ready in %.3fs", time.Since(started).Seconds())
 	})
 	if !textSetupShared.ready {
