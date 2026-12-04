@@ -100,9 +100,9 @@ export class PhiComponents<F, B, P> {
                 this.connect(index);
             }
         }
-        // Processing may recurse into another search, which replaces found, so this search keeps its own.
-        const found = this.found;
-        for(const component of found) {
+        // Processing may recurse into another search, which replaces found; the loop reads found once, so
+        // this search still walks its own.
+        for(const component of this.found) {
             this.process(component);
         }
     }
@@ -115,8 +115,7 @@ export class PhiComponents<F, B, P> {
         this.stack.push(phi);
         this.onStack[phi] = true;
 
-        const operands = (this.phis[phi] ?? panic('a phi index past its end')).operands;
-        for(const entry of operands) {
+        for(const entry of (this.phis[phi] ?? panic('a phi index past its end')).operands) {
             const next = this.operand(entry.place);
             if(next === undefined || this.member[next] !== this.search) {
                 continue;
@@ -169,8 +168,7 @@ export class PhiComponents<F, B, P> {
         let outsideValues = 0;
         for(const phi of component) {
             let isInner = true;
-            const operands = (this.phis[phi] ?? panic('a phi index past its end')).operands;
-            for(const entry of operands) {
+            for(const entry of (this.phis[phi] ?? panic('a phi index past its end')).operands) {
                 const next = this.operand(entry.place);
                 if(next !== undefined && this.component[next] === componentNumber) {
                     continue;
@@ -191,8 +189,10 @@ export class PhiComponents<F, B, P> {
         }
         if(outsideValues === 1) {
             for(const phi of component) {
-                const place = (this.phis[phi] ?? panic('a phi index past its end')).place;
-                this.rewrites.set(this.graph.identifierOf(place), outside);
+                this.rewrites.set(
+                    this.graph.identifierOf((this.phis[phi] ?? panic('a phi index past its end')).place),
+                    outside,
+                );
             }
         }
         else if(outsideValues > 1 && inner.length > 1) {

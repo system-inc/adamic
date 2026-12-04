@@ -109,21 +109,31 @@ function applyRewrites<F, B, P>(
     }
 }
 
-// eliminateRedundantPhis removes phis that are not merges, rewriting every reference to a removed phi's
-// result to the value it collapsed to.
-//
-// Runs to a fixed point over one function; an IR recurses into nested functions itself. The trivial rule
-// runs to its own fixed point first, then the strongly connected step, and the two alternate until
-// neither removes a phi. The phis kept stay in their blocks in the order they were in.
-export function eliminateRedundantPhis<F, B, P>(graph: GraphInterface<F, B, P>, fn: F): void {
-    for(;;) {
-        while(eliminateTrivialPhis(graph, fn)) {
-            // Each pass can leave another phi trivial, so it runs until one removes nothing.
+/*
+ * rewriteChain resolves an identifier through rewrites to the end of its chain.
+ *
+ * A removed phi may collapse to another removed phi's result, so each chain is chased to its end before
+ * rewriting. The chain is acyclic because a phi only collapses to a value that is not itself, and a
+ * component only to a value outside it.
+ */
+function rewriteChain(rewrites: Map<IdentifierIdType, IdentifierIdType>): (id: IdentifierIdType) => IdentifierIdType {
+    return function(start: IdentifierIdType): IdentifierIdType {
+        let id = start;
+        let seen = 0;
+        for(;;) {
+            const next = rewrites.get(id);
+            if(next === undefined) {
+                return id;
+            }
+            id = next;
+            seen++;
+            if(seen > rewrites.size) {
+                // Defensive: a cycle cannot arise from the redundancy tests, but a caller that hand-built
+                // phis could create one, and looping forever is the worst possible response.
+                return id;
+            }
         }
-        if(!eliminateRedundantComponents(graph, fn)) {
-            return;
-        }
-    }
+    };
 }
 
 // eliminateTrivialPhis removes every phi the trivial rule finds redundant in one pass over the function,
@@ -150,31 +160,6 @@ function eliminateTrivialPhis<F, B, P>(graph: GraphInterface<F, B, P>, fn: F): b
     }
     applyRewrites(graph, fn, rewriteChain(rewrites));
     return true;
-}
-
-// rewriteChain resolves an identifier through rewrites to the end of its chain.
-//
-// A removed phi may collapse to another removed phi's result, so each chain is chased to its end before
-// rewriting. The chain is acyclic because a phi only collapses to a value that is not itself, and a
-// component only to a value outside it.
-function rewriteChain(rewrites: Map<IdentifierIdType, IdentifierIdType>): (id: IdentifierIdType) => IdentifierIdType {
-    return function(start: IdentifierIdType): IdentifierIdType {
-        let id = start;
-        let seen = 0;
-        for(;;) {
-            const next = rewrites.get(id);
-            if(next === undefined) {
-                return id;
-            }
-            id = next;
-            seen++;
-            if(seen > rewrites.size) {
-                // Defensive: a cycle cannot arise from the redundancy tests, but a caller that hand-built
-                // phis could create one, and looping forever is the worst possible response.
-                return id;
-            }
-        }
-    };
 }
 
 // eliminateRedundantComponents is Braun et al.'s Algorithm 5 over the function's phis, once: it removes
@@ -223,4 +208,23 @@ function eliminateRedundantComponents<F, B, P>(graph: GraphInterface<F, B, P>, f
     }
     applyRewrites(graph, fn, resolve);
     return true;
+}
+
+/*
+ * eliminateRedundantPhis removes phis that are not merges, rewriting every reference to a removed phi's
+ * result to the value it collapsed to.
+ *
+ * Runs to a fixed point over one function; an IR recurses into nested functions itself. The trivial rule
+ * runs to its own fixed point first, then the strongly connected step, and the two alternate until
+ * neither removes a phi. The phis kept stay in their blocks in the order they were in.
+ */
+export function eliminateRedundantPhis<F, B, P>(graph: GraphInterface<F, B, P>, fn: F): void {
+    for(;;) {
+        while(eliminateTrivialPhis(graph, fn)) {
+            // Each pass can leave another phi trivial, so it runs until one removes nothing.
+        }
+        if(!eliminateRedundantComponents(graph, fn)) {
+            return;
+        }
+    }
 }
