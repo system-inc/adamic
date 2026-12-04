@@ -31,14 +31,14 @@ var commandRuntimes = []commandRuntimeSpec{
 	{"shipped", native_runtime.Options{Release: true}, nil, "internal/oracle TestProduct_NativeRuntimesShipped0"},
 	{"counted", native_runtime.Options{Count: true}, nil, "internal/oracle TestProduct_NativeRuntimesCounted0"},
 	{"sanitized", native_runtime.Options{Sanitize: true}, nil, "internal/oracle TestProduct_NativeRuntimesSanitized0"},
-	{"wasm", native_runtime.Options{Target: "wasm32-wasi"}, nil, "internal/oracle TestProduct_NativeRuntimesWASI0"},
+	{"wasm", native_runtime.Options{Target: "wasm32-wasi"}, nil, "internal/oracle TestProduct_NativeRuntimesWasi0"},
 	// commandRuntime drops Request, so this is the archive internal/oracle's wasm-request variant builds for the empty
 	// set.
 	{
 		"wasm-counted",
 		native_runtime.Options{Target: "wasm32-wasi", Count: true},
 		nil,
-		"internal/oracle TestProduct_NativeRuntimesWASIRequest0",
+		"internal/oracle TestProduct_NativeRuntimesWasiRequest0",
 	},
 }
 

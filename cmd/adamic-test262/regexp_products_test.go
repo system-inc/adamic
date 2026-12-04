@@ -40,7 +40,7 @@ func TestProduct_RegExpRunnerNative(test *testing.T) {
 }
 func TestProduct_RegExpRunnerWasi(test *testing.T) {
 	test.Parallel()
-	runtimeproducts.Find(test, "wasm", 0, "internal/oracle TestProduct_NativeRuntimesWASI0")
+	runtimeproducts.Find(test, "wasm", 0, "internal/oracle TestProduct_NativeRuntimesWasi0")
 }
 
 func regExpCompilerEngine(test testing.TB, corpus string) *engine {

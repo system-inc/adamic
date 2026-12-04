@@ -27,8 +27,8 @@
         "internal/native TestProduct_WasiServiceModules": ["internal/native TestProduct_WASICompiler"],
         "internal/native TestProduct_WasiServiceNative": ["internal/native TestProduct_WASICompiler"],
         "cmd/adamic TestProduct_CommandRuntimeSanitized": ["internal/oracle TestProduct_NativeRuntimesSanitized0"],
-        "cmd/adamic TestProduct_CommandRuntimeWasi": ["internal/oracle TestProduct_NativeRuntimesWASI0"],
-        "cmd/adamic TestProduct_CommandRuntimeWasiCounted": ["internal/oracle TestProduct_NativeRuntimesWASIRequest0"],
+        "cmd/adamic TestProduct_CommandRuntimeWasi": ["internal/oracle TestProduct_NativeRuntimesWasi0"],
+        "cmd/adamic TestProduct_CommandRuntimeWasiCounted": ["internal/oracle TestProduct_NativeRuntimesWasiRequest0"],
         "cmd/adamic-admission-delta TestProduct_AdmissionCompilerReady": [
             "cmd/adamic-admission-delta TestProduct_AdmissionCompiler"
         ],
@@ -36,7 +36,7 @@
         "internal/acheck TestProduct_Adamic": ["internal/native TestProduct_WASICompiler"],
         "internal/apple/generate TestProduct_Adamic": ["internal/native TestProduct_WASICompiler"],
         "cmd/adamic-test262 TestProduct_RegExpRunnerNative": ["internal/oracle TestProduct_NativeRuntimesSanitized0"],
-        "cmd/adamic-test262 TestProduct_RegExpRunnerWasi": ["internal/oracle TestProduct_NativeRuntimesWASI0"],
+        "cmd/adamic-test262 TestProduct_RegExpRunnerWasi": ["internal/oracle TestProduct_NativeRuntimesWasi0"],
         "internal/fuzz TestProduct_Adamic": ["internal/native TestProduct_WASICompiler"],
         "internal/oracle TestProduct_Adamic": ["internal/native TestProduct_WASICompiler"],
         "internal/oracle TestProduct_CountMeasurements00": [

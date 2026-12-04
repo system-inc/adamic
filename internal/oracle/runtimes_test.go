@@ -64,7 +64,7 @@ func TestProduct_NativeRuntimesCounted2(test *testing.T) {
 	test.Parallel()
 	runtimeproducts.Build(test, "counted", 2)
 }
-func TestProduct_NativeRuntimesWASI0(test *testing.T) {
+func TestProduct_NativeRuntimesWasi0(test *testing.T) {
 	test.Parallel()
 	runtimeproducts.Build(test, "wasm", 0)
 }
@@ -76,7 +76,7 @@ func TestProduct_NativeRuntimesWasi2(test *testing.T) {
 	test.Parallel()
 	runtimeproducts.Build(test, "wasm", 2)
 }
-func TestProduct_NativeRuntimesWASIRequest0(test *testing.T) {
+func TestProduct_NativeRuntimesWasiRequest0(test *testing.T) {
 	test.Parallel()
 	runtimeproducts.Build(test, "wasm-request", 0)
 }
