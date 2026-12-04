@@ -148,6 +148,13 @@ var mutants = []mutant{
 		from: "const nexusTierFileName = 'NexusCohere.jsonc';",
 		to:   "const nexusTierFileName = 'NexusCohereSettings.json';",
 	},
+	// cohere 37c35a174: the repository's index is among the ignore files, present or not.
+	{
+		name: "the index left out of the ignore files",
+		file: "enumerate.ts",
+		from: "if(index !== '') {",
+		to:   "if(index !== '' && false) {",
+	},
 }
 
 // portDirectory copies the port into a directory of its own, with a mutant applied when there is one,

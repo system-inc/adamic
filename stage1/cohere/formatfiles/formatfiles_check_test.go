@@ -84,6 +84,7 @@ func formatfilesCheckShard(test *testing.T, selected int) {
 		"\" 1\nhas",
 		"\nfile \"",
 		"\nadamic \"",
+		"/.git/index\"\n",
 	} {
 		if !strings.Contains(goAnswers, each) {
 			missing = append(missing, each)

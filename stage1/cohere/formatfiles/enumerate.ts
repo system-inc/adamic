@@ -14,6 +14,12 @@
  *     none is ported whole (the layer is there, and covers nothing), and one that names any is a panic,
  *     said out loud.
  *   - Git's ignore rules are the gitignore slice's port, reading a WorkingTree from disk (disk.ts).
+ *   - The repository's index. Go's gitignore.New reads the index of a repository whose `.git` it finds,
+ *     and a path the index tracks is never ignored; through a `.git` file it reads the index and
+ *     info/exclude of the git directory the file names. The gitignore slice reads neither, since an index
+ *     is git's binary format and 0.1 reads text. The port lists the index among the ignore files, as the
+ *     Go does, and a repository whose index is there, or whose `.git` is a file, is a panic, said out
+ *     loud. The cases hold neither (`GAPS.md`).
  *   - Go's filepath.Walk and filepath.WalkDir are written out here, as Go defines them, over fileStatus
  *     and readDirectory (walkTree and walkDirectories). Their callbacks' errors are the WalkStep union.
  *   - Go's maps (IgnoredByLayer, DeclinedExtensions) are Maps; their printing order is the driver's.
@@ -220,6 +226,25 @@ export function nestedRepositoryContaining(rootGiven: string, fileName: string):
     }
 }
 
+// gitignore.go: (*Matcher).IndexFile, the index New reads or looks for: `.git/index` of a repository
+// whose `.git` os.Stat finds as a directory, '' for one with no `.git`. What New reads past that is a
+// panic, since the gitignore slice doesn't carry it: the paths an index tracks, and a `.git` file's git
+// directory, whose index and info/exclude New reads (cohere 37c35a174 and 337697b3c).
+function indexFileOf(repository: string): string {
+    const marker = join(repository, '.git');
+    if(!statExists(marker)) {
+        return '';
+    }
+    if(!statIsDirectory(marker)) {
+        panic(`${marker} is a .git file, whose git directory's index and info/exclude this port doesn't read`);
+    }
+    const index = join(marker, 'index');
+    if(statExists(index)) {
+        panic(`${index} is an index, whose tracked paths this port doesn't read`);
+    }
+    return index;
+}
+
 // The scope a path is asked through: the matcher of its directory, entered before it.
 function scopeOf(scopes: ReadonlyMap<string, Matcher>, relative: string): Matcher {
     return scopes.get(parentOf(relative)) ?? panic(`no matcher for the directory of ${relative}`);
@@ -238,6 +263,8 @@ export function nestedRepositoriesBelow(
     if(matcher.kind === 'Error') {
         return { kind: 'Error', message: matcher.error.message };
     }
+    // New reads the root's index, and a `.git` file's git directory, which indexFileOf refuses.
+    indexFileOf(root);
     const scopes = new Map<string, Matcher>([['', matcher.value]]);
     const nested: string[] = [];
     const visit = function(path: string, status: LinkStatusInterface, failed: boolean): WalkStepType {
@@ -305,6 +332,11 @@ export function enumerate(
     enumeration.ignoreFiles.push(join(root, IgnoreFileName));
     if(statIsDirectory(join(root, '.git'))) {
         enumeration.ignoreFiles.push(clean(`${root}/${ExcludeFile}`));
+    }
+    // cohere 37c35a174: the index, present or not, since a path it tracks is never ignored.
+    const index = indexFileOf(root);
+    if(index !== '') {
+        enumeration.ignoreFiles.push(index);
     }
     enumeration.ignoredByLayer.set(GitignoreLayer, 0);
     const layers: IgnoreLayerInterface[] = [];
