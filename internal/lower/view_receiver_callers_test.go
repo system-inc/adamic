@@ -23,12 +23,12 @@ var viewReceiverCallers = []struct {
 	role   string
 }{
 	{
-		"lowering_object.go propertyRead viewFieldReceiverTypeId",
+		"lowering_property.go propertyRead viewFieldReceiverTypeId",
 		1,
 		"read guard: a union or optional field read beside record storage is NotYet when its read is checked (checkRecordGuardedReads)",
 	},
 	{
-		"lowering_object.go viewedField viewFieldReceiverTypeId",
+		"lowering_property.go viewedField viewFieldReceiverTypeId",
 		1,
 		"read: a property access's emitted field read, raw when it's an assignment target's read half",
 	},

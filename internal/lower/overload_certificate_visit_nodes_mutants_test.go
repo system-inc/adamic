@@ -102,7 +102,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// Road B: forEach's and the other visits' check dropped.
 	{
 		"VisitHandout",
-		"internal/lower/lowering_object.go",
+		"internal/lower/lowering_library_methods.go",
 		"\tvisit.ElementCheck, viewArrayElementCheckError = lowering.viewArrayElementCheck(\n\t\tnode,\n\t\tast.SkipParentheses(node.AsCallExpression().Expression).AsPropertyAccessExpression().Expression,\n\t)\n",
 		"\tvisit.ElementCheck, viewArrayElementCheckError = nil, nil\n",
 		"TestVisitNodesReadsCheckEveryHandout",
@@ -114,7 +114,7 @@ var visitNodesMutations = []visitNodesMutation{
 	// the plain array road since 2485b9df (#rm22wzv).
 	{
 		"ForOfHandout",
-		"internal/lower/lowering_object.go",
+		"internal/lower/lowering_for_of.go",
 		"\t\tlowered.ElementCheck, viewArrayElementCheckError = lowering.viewArrayElementCheck(node, iterated)\n",
 		"\t\tlowered.ElementCheck, viewArrayElementCheckError = nil, nil\n",
 		"TestVisitNodesReadsCheckEveryHandout",

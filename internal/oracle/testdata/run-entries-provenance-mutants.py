@@ -18,7 +18,7 @@ mutants = [
  ("native-drop-record-keys", "internal/native_runtime/c/class_features.c", "if (adamic_record_is(object)) { return adamic_record_keys(object); }", "/* mutant: omit record enumeration */", 1, "^TestEntriesProvenance$/entries_record_alias$", "stdout differs"),
  ("lowering-drop-record-representation", "internal/lower/readiness.go", "walk(program.Main, markRecord)", "/* mutant: omit record representation */", 1, "^TestEntriesProvenance$/entries_record_alias$", "exit codes differ"),
  ("lowering-drop-indexed-origin-boundary", "internal/lower/lowering_entries_records.go", "if receiver == nil ||\n\t\t!lowering.entriesStringIndexed(receiver) ||\n\t\tlowering.entriesLiteralOrigin(receiver, 0) != nil {", "if receiver == nil || receiver != nil {", 1, "^TestEntriesRecordBoundaries$/closed_const_literal_origin$", "want explicit NotYet"),
- ("lowering-drop-indexed-read-boundary", "internal/lower/lowering_object.go", "== nil &&\n\t\tlowering.entriesProgramHasRecords() {", "== nil &&\n\t\tfalse {", 1, "^TestEntriesRecordBoundaries$/indexed_record_field_read$", "want explicit NotYet"),
+ ("lowering-drop-indexed-read-boundary", "internal/lower/lowering_property.go", "== nil &&\n\t\tlowering.entriesProgramHasRecords() {", "== nil &&\n\t\tfalse {", 1, "^TestEntriesRecordBoundaries$/indexed_record_field_read$", "want explicit NotYet"),
  ("lowering-drop-record-spread-boundary", "internal/lower/object.go", "if literal.Spread != nil {", "if literal.Spread != nil && !literal.Record {", 1, "^TestEntriesRecordBoundaries$/spread_into_record_storage$", "want explicit NotYet"),
 ]
 if len(sys.argv) > 1:

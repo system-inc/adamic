@@ -229,7 +229,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_object.go",
+    "path": "internal/lower/lowering_property.go",
     "kind": "rule",
     "rule_id": "@typescript-eslint/unbound-method",
     "counterpart": "cohere/internal/lint/rules/typescript/unbound_method.go",
