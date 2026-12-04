@@ -89,7 +89,7 @@ The current full compiler-directory census returns zero reasons ending in ' as a
 | scanner.ts:469:12         | Unbound getPositionOfLineAndCharacter method read              |
 | tsbuildPublic.ts:206:12   | Unbound now method read                                        |
 | utilities.ts:6484:12      | Unbound useCaseSensitiveFileNames method read                  |
-| tsbuildPublic.ts:289:22   | boolean                                                        | undefined variable captured by a function value |
+| tsbuildPublic.ts:289:22   | `boolean \| undefined` variable captured by a function value   |
 
 The other 73 have no finding at that exact position; that does not prove their whole unit compiled, since census attempts still stop at their first lowering failure. None of these five is an arbitrary-nullable-union gap or a ToBoolean conversion gap. Their method/capture work remains with those compiler kinds; no other worker's lowering function was changed.
 

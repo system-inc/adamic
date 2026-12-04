@@ -82,11 +82,11 @@ attributing cost to any specific compiler analysis. No compiler or runtime perfo
 Every mutant is compiled successfully and must exit 0 with empty stderr before a differing stdout
 counts as caught. All three were caught on native with ASan/UBSan and on Node.
 
-| Mutant                                             | First independent Go mismatch                                                                                                                                                                  | Native / Node            |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Group ignores its width fit result (`&&` becomes ` |                                                                                                                                                                                                | `)                       | Doc line 18: `\n` instead of `tab\tbctab\tbc` | Both caught, normal exit |
-| Fill never packs a pair (`separatorMode = 1`)      | Doc line 6: `xéé\n\nword\n\n ` instead of `xéé\nword\n `                                                                                                                                       | Both caught, normal exit |
-| Required expression parentheses disappear          | Expression line 81: `0.5 * body.mass * body.vx * body.vx + body.vy * body.vy + body.vz * body.vz;` instead of `0.5 * body.mass * (body.vx * body.vx + body.vy * body.vy + body.vz * body.vz);` | Both caught, normal exit |
+| Mutant                                                   | First independent Go mismatch                                                                                                                                                                  | Native / Node            |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Group ignores its width fit result (`&&` becomes `\|\|`) | Doc line 18: `\n` instead of `tab\tbctab\tbc`                                                                                                                                                  | Both caught, normal exit |
+| Fill never packs a pair (`separatorMode = 1`)            | Doc line 6: `xéé\n\nword\n\n ` instead of `xéé\nword\n `                                                                                                                                       | Both caught, normal exit |
+| Required expression parentheses disappear                | Expression line 81: `0.5 * body.mass * body.vx * body.vx + body.vy * body.vy + body.vz * body.vz;` instead of `0.5 * body.mass * (body.vx * body.vx + body.vy * body.vy + body.vz * body.vz);` | Both caught, normal exit |
 
 `TestCompilerGaps` also passes the three recorded Node/diagnostic proving programs in `gaps/`.
 `GAPS.md` distinguishes two stage-0 NotYet cases from an intentional 0.1 refusal.

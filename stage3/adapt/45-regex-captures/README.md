@@ -59,16 +59,16 @@ diagnostics, so there are fewer edits than diagnostic rows.
 
 | File               | Line:column | Code    | Decision and proof                                                                                                                                 |
 | ------------------ | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| checker.ts         | 8062:153    | TS18048 | D: `/\r\n                                                                                                                                          | \n                                                | \r/` has no captures; callback receives strings. |
+| checker.ts         | 8062:153    | TS18048 | D: `/\r\n\|\n\|\r/` has no captures; callback receives strings.                                                                                    |
 | debug.ts           | 378:28      | TS2322  | M: `/^function\s+([\w$]+)\s*\(/` requires group 1 on its only successful path.                                                                     |
-| emitter.ts         | 4111:27     | TS2345  | D: `/\r\n?                                                                                                                                         | \n/` has no captures; iteration receives strings. |
+| emitter.ts         | 4111:27     | TS2345  | D: `/\r\n?\|\n/` has no captures; iteration receives strings.                                                                                      |
 | emitter.ts         | 4977:46     | TS2345  | D: same separator; array passed to guessIndentation contains only strings.                                                                         |
 | emitter.ts         | 4979:40     | TS18048 | D: same separator; lineText is a string.                                                                                                           |
 | emitter.ts         | 4980:17     | TS18048 | D: lineText and its sliced result are strings.                                                                                                     |
 | emitter.ts         | 4982:23     | TS2345  | D: same string result passed to write.                                                                                                             |
 | parser.ts          | 10717:22    | TS2532  | M: `/^\/\/\/\s*<(\S+)\s.*?\/>/m` requires group 1, including at least one nonspace.                                                                |
 | parser.ts          | 10733:74    | TS2532  | M: named-argument group 1 precedes the quote alternatives and is mandatory for fixed pragma names.                                                 |
-| parser.ts          | 10735:29    | TS2322  | B: quote groups 2 and 3 are alternative branches; `group2                                                                                          |                                                   | group3` loses empty single quotes.               |
+| parser.ts          | 10735:29    | TS2322  | B: quote groups 2 and 3 are alternative branches; `group2 \|\| group3` loses empty single quotes.                                                  |
 | parser.ts          | 10737:45    | TS18048 | B: same value can be undefined; captureSpan reads value.length.                                                                                    |
 | parser.ts          | 10741:25    | TS2322  | B: same value can be undefined; non-span argument receives it.                                                                                     |
 | parser.ts          | 10769:18    | TS2532  | M: both callers require group 1; see pragma expressions below.                                                                                     |
@@ -85,7 +85,7 @@ diagnostics, so there are fewer edits than diagnostic rows.
 | semver.ts          | 323:21      | TS2345  | M: rightResult.major originates in mandatory partialRegExp group 1.                                                                                |
 | semver.ts          | 339:21      | TS2345  | M: result.major originates in mandatory partialRegExp group 1.                                                                                     |
 | sourcemap.ts       | 394:20      | TS2532  | M: `/^\/\/[@#] source[M]appingURL=(.+)\r?\n?$/` requires group 1; trailing newline optionality does not bypass it.                                 |
-| utilities.ts       | 1330:53     | TS18048 | D: `/\r\n                                                                                                                                          | \n                                                | \r/` has no captures; callback receives strings. |
+| utilities.ts       | 1330:53     | TS18048 | D: `/\r\n\|\n\|\r/` has no captures; callback receives strings.                                                                                    |
 | utilitiesPublic.ts | 713:94      | TS2345  | M: locale group 1 `[a-z]+` required; optional territory suffix starts after it.                                                                    |
 | utilitiesPublic.ts | 714:36      | TS2345  | M: same required language capture.                                                                                                                 |
 
@@ -229,16 +229,16 @@ checker configuration, and the census overlay are unchanged.
 
 ## Mutants and catches
 
-| Mutant                                                    | Dedicated catch                                                                                                          |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Debug regex alternative `anonymous` bypasses group 1      | Participation proof and actual adapter decline; successful Node match has undefined group 1; all input hashes unchanged. |
-| Split separator `/\r\n?                                   | (\n)?/` inserts an optional capture                                                                                      | Capture-free density guard declines; `"a\r\nb"` really produces `["a", undefined, "b"]`; no writes. |
-| JSX positional argument becomes optional                  | Caller-invariant guard declines before the map element assertion; no writes.                                             |
-| Pragma name adds `(extra)` and changes capture numbering  | Both adapters' fixed-name guards decline; parser bytes unchanged.                                                        |
-| Debug assertion removed after a zero-edit observation     | Independent source-hash comparison fails.                                                                                |
-| Fork fix puts `                                           |                                                                                                                          | ` back                                                                                              | Empty-single-quote selector expectation fails; real original compiler also fails the fixed public-API observation. |
-| One review-table row omitted (initial review)             | Exact census location/code multiset comparison fails.                                                                    |
-| Wrong expected alternative-capture value (initial review) | Node observation assertion fails.                                                                                        |
+| Mutant                                                       | Dedicated catch                                                                                                          |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Debug regex alternative `anonymous` bypasses group 1         | Participation proof and actual adapter decline; successful Node match has undefined group 1; all input hashes unchanged. |
+| Split separator `/\r\n?\|(\n)?/` inserts an optional capture | Capture-free density guard declines; `"a\r\nb"` really produces `["a", undefined, "b"]`; no writes.                      |
+| JSX positional argument becomes optional                     | Caller-invariant guard declines before the map element assertion; no writes.                                             |
+| Pragma name adds `(extra)` and changes capture numbering     | Both adapters' fixed-name guards decline; parser bytes unchanged.                                                        |
+| Debug assertion removed after a zero-edit observation        | Independent source-hash comparison fails.                                                                                |
+| Fork fix puts `\|\|` back                                    | Empty-single-quote selector expectation fails; real original compiler also fails the fixed public-API observation.       |
+| One review-table row omitted (initial review)                | Exact census location/code multiset comparison fails.                                                                    |
+| Wrong expected alternative-capture value (initial review)    | Node observation assertion fails.                                                                                        |
 
 The direct adapter suites record their catches in `logs/adapter-tests.log` and
 adaptation 46's logs. Unsupported regex constructs are also declined by direct

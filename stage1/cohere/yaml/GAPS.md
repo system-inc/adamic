@@ -403,11 +403,11 @@ library. Go's lexer driver is built through an overlay; cohere is unmodified.
 Each mutant compiles, exits zero, and has empty stderr on native and Node.
 Only the wrong token bytes catch it:
 
-| Mutation                                      | First differing output byte | Control reached           |
-| --------------------------------------------- | --------------------------: | ------------------------- |
-| Keep chomping becomes clip                    |                      859077 | `a:                       | +` with trailing blank lines |
-| Tab is removed from whitespace classification |                      864210 | Tab after a mapping colon |
-| BOM is no longer split as its own token       |                      858065 | BOM-only input            |
+| Mutation                                      | First differing output byte | Control reached                    |
+| --------------------------------------------- | --------------------------: | ---------------------------------- |
+| Keep chomping becomes clip                    |                      859077 | `a: \|+` with trailing blank lines |
+| Tab is removed from whitespace classification |                      864210 | Tab after a mapping colon          |
+| BOM is no longer split as its own token       |                      858065 | BOM-only input                     |
 
 ### Stage 0 gap programs
 

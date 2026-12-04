@@ -65,7 +65,7 @@ All 20 applied mutants were caught:
 | Mutant                                      | Witness                           |
 | ------------------------------------------- | --------------------------------- |
 | Go greedy as lazy                           | Node capture disagreement         |
-| Go repeated captures not reset              | `(a                               | (b))+` capture disagreement |
+| Go repeated captures not reset              | `(a\|(b))+` capture disagreement  |
 | Go lookbehind left to right                 | Node capture disagreement         |
 | Go folding without u distinction            | Kelvin sign legacy disagreement   |
 | Go property strings not snapshotted         | provider snapshot disagreement    |

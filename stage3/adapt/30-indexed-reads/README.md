@@ -1172,11 +1172,11 @@ Those edits still belong to partition 32, which must contribute the parsed-owner
 proof. The whole-site ledger now says so. AmdDependency.name has been handed to
 32 by the user. The additional owner handoffs are:
 
-| Owner in types.ts (upstream lines)   | Truthful change       | Diagnostics relieved        |
-| ------------------------------------ | --------------------- | --------------------------- |
-| CommentRange.hasTrailingNewLine:3873 | `boolean` -> `boolean | undefined`                  | emitNode.ts:205,218               |
-| AutoGenerateInfo.prefix:1720         | `string               | GeneratedNamePart`->`string | GeneratedNamePart                 | undefined` | nodeFactory.ts:1315,1403 |
-| AutoGenerateInfo.suffix:1721         | `string` -> `string   | undefined`                  | Same generated-name object stores |
+| Owner in types.ts (upstream lines)   | Truthful change                                                             | Diagnostics relieved              |
+| ------------------------------------ | --------------------------------------------------------------------------- | --------------------------------- |
+| CommentRange.hasTrailingNewLine:3873 | `boolean` -> `boolean \| undefined`                                         | emitNode.ts:205,218               |
+| AutoGenerateInfo.prefix:1720         | `string \| GeneratedNamePart` -> `string \| GeneratedNamePart \| undefined` | nodeFactory.ts:1315,1403          |
+| AutoGenerateInfo.suffix:1721         | `string` -> `string \| undefined`                                           | Same generated-name object stores |
 
 This repository fetches only main by default. Explicitly fetch the integration
 ref before merging it; plain `git fetch origin` can leave origin/area/stage3

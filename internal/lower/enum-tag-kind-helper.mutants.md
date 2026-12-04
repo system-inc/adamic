@@ -13,28 +13,28 @@ TestKindHelperMutantsAreCaught requires the intended direct recognizer witness,
 so a later lowering refusal cannot conceal a fail-open body parser. The normal
 rows also run in TestKindHelperShapesAgreeWithNode and the whole lower suite.
 
-| Mutant           | Catching test                                            | Catch line in enum_tag_kind_helper_test.go |
-| ---------------- | -------------------------------------------------------- | ------------------------------------------ |
-| Depth            | TestKindHelperFallbacksRejectWholeBody/depth             | 123                                        |
-| Cycle            | TestKindHelperFallbacksRejectWholeBody/cycle             | 123                                        |
-| NonHelper        | TestKindHelperFallbacksRejectWholeBody/(non_helper       | other_read)                                | 123 |
-| WrittenParameter | TestKindHelperFallbacksRejectWholeBody/written_parameter | 123                                        |
-| WrongArgument    | TestKindHelperFallbacksRejectWholeBody/(wrong_field      | arithmetic_argument)                       | 123 |
-| Call             | TestKindHelperShapesAgreeWithNode/default_chain          | 45                                         |
-| Scalar           | TestKindHelperShapesAgreeWithNode/default_chain          | 45                                         |
-| Default          | TestKindHelperShapesAgreeWithNode/default_chain          | 45                                         |
-| Tail             | TestKindHelperShapesAgreeWithNode/switch_tail            | 45                                         |
-| ReturnBody       | TestKindHelperShapesAgreeWithNode/return_chain           | 45                                         |
-| Arrow            | TestKindHelperShapesAgreeWithNode/arrow                  | 45                                         |
-| DefaultMask      | TestKindHelperDefaultExcludesExplicitFalse               | 72                                         |
-| DefaultParameter | TestKindHelperFallbacksRejectWholeBody/default_parameter | 123                                        |
-| Enum             | TestKindHelperFallbacksRejectWholeBody/two_enums         | 123                                        |
-| Overload         | TestKindHelperFallbacksRejectWholeBody/overload          | 123                                        |
-| Let              | TestKindHelperFallbacksRejectWholeBody/let_helper        | 123                                        |
-| AliasArgument    | TestKindHelperFallbacksRejectWholeBody/alias_argument    | 123                                        |
-| MixedDisjunction | TestKindHelperFallbacksRejectWholeBody/mixed_disjunction | 123                                        |
-| DuplicateCase    | TestKindHelperFallbacksRejectWholeBody/h05               | 123                                        |
-| EmptyDefaultTail | TestKindHelperEmptyDefaultTailRoutes/empty_false         | 209                                        |
+| Mutant           | Catching test                                                             | Catch line in enum_tag_kind_helper_test.go |
+| ---------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
+| Depth            | TestKindHelperFallbacksRejectWholeBody/depth                              | 123                                        |
+| Cycle            | TestKindHelperFallbacksRejectWholeBody/cycle                              | 123                                        |
+| NonHelper        | TestKindHelperFallbacksRejectWholeBody/(non_helper\|other_read)           | 123                                        |
+| WrittenParameter | TestKindHelperFallbacksRejectWholeBody/written_parameter                  | 123                                        |
+| WrongArgument    | TestKindHelperFallbacksRejectWholeBody/(wrong_field\|arithmetic_argument) | 123                                        |
+| Call             | TestKindHelperShapesAgreeWithNode/default_chain                           | 45                                         |
+| Scalar           | TestKindHelperShapesAgreeWithNode/default_chain                           | 45                                         |
+| Default          | TestKindHelperShapesAgreeWithNode/default_chain                           | 45                                         |
+| Tail             | TestKindHelperShapesAgreeWithNode/switch_tail                             | 45                                         |
+| ReturnBody       | TestKindHelperShapesAgreeWithNode/return_chain                            | 45                                         |
+| Arrow            | TestKindHelperShapesAgreeWithNode/arrow                                   | 45                                         |
+| DefaultMask      | TestKindHelperDefaultExcludesExplicitFalse                                | 72                                         |
+| DefaultParameter | TestKindHelperFallbacksRejectWholeBody/default_parameter                  | 123                                        |
+| Enum             | TestKindHelperFallbacksRejectWholeBody/two_enums                          | 123                                        |
+| Overload         | TestKindHelperFallbacksRejectWholeBody/overload                           | 123                                        |
+| Let              | TestKindHelperFallbacksRejectWholeBody/let_helper                         | 123                                        |
+| AliasArgument    | TestKindHelperFallbacksRejectWholeBody/alias_argument                     | 123                                        |
+| MixedDisjunction | TestKindHelperFallbacksRejectWholeBody/mixed_disjunction                  | 123                                        |
+| DuplicateCase    | TestKindHelperFallbacksRejectWholeBody/h05                                | 123                                        |
+| EmptyDefaultTail | TestKindHelperEmptyDefaultTailRoutes/empty_false                          | 209                                        |
 
 Depth disables the limit and admits a finite nine-helper chain. Cycle treats a
 back edge as an empty successful contribution (the partial-set memo bug), rather

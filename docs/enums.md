@@ -322,16 +322,16 @@ default body is omitted locally during switch lowering; flag defaults are kept.
 
 These programs are refused, with a rule and a fix in the diagnostic:
 
-| Program                                                      | Reason                                                |
-| ------------------------------------------------------------ | ----------------------------------------------------- |
-| `const value: Flags = ~Flags.A`                              | Complement has no flag domain proof.                  |
-| `const value: Flags = Flags.A + 1`                           | Arithmetic produces a number.                         |
-| `flags++`                                                    | Increment writes an unproven number into a flag slot. |
-| `flags <<= 1`                                                | A compound shift leaves the domain.                   |
-| `enum Color { Red, Green, Blue }; const c: Color = Color.Red | Color.Green`                                          | Implicit initializers do not opt into flags.         |
-| A flag switch without `default`                              | Declared cases do not cover the flag domain.          |
-| `const value: Flags = Flags.A                                | Other.B`                                              | OR requires two operands from this enum.             |
-| `const value: Other = Flags.A                                | Other.B`                                              | Declaration identity also excludes the other target. |
+| Program                                                                      | Reason                                                |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `const value: Flags = ~Flags.A`                                              | Complement has no flag domain proof.                  |
+| `const value: Flags = Flags.A + 1`                                           | Arithmetic produces a number.                         |
+| `flags++`                                                                    | Increment writes an unproven number into a flag slot. |
+| `flags <<= 1`                                                                | A compound shift leaves the domain.                   |
+| `enum Color { Red, Green, Blue }; const c: Color = Color.Red \| Color.Green` | Implicit initializers do not opt into flags.          |
+| A flag switch without `default`                                              | Declared cases do not cover the flag domain.          |
+| `const value: Flags = Flags.A \| Other.B`                                    | OR requires two operands from this enum.              |
+| `const value: Other = Flags.A \| Other.B`                                    | Declaration identity also excludes the other target.  |
 
 The new fixtures are `enums_flags.a`, `enums_flags_modules/main.a` and
 `enums_flags_never_default.a`. They cover combinations, masking in both operand

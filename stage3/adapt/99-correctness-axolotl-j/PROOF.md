@@ -12,7 +12,7 @@ All checks in the rerun table ran on WebAssembly's scoped-pin commit `b434890646
 | Oracle source                   | All src file bytes match the full-apply tree                                                                           |
 | Public declarations             | Built typescript.d.ts and local API declaration bytes match main exactly                                               |
 | Shard check                     | python3 -B stage3/lane/generate_shards.py --check passes                                                               |
-| Go lane fixtures                | go test -count=1 -skip 'TestShard_                                                                                     | TestProduct_' ./stage3/lane/ passes, with GOMAXPROCS=1 |
+| Go lane fixtures                | `go test -count=1 -skip 'TestShard_\|TestProduct_' ./stage3/lane/` passes, with GOMAXPROCS=1                           |
 
 The first oracle attempt had one additional failure: fourslash codeFixClassImplementInterfaceNoTruncation.ts exceeded the unchanged 40-second timeout (106,365 passes, two failures including the sanctioned one). Its complete report is preserved in proof-results.json. The failed run source copy was removed, preserving its logs and report, clean scratch cache pages were released again, and the complete unmodified oracle was rerun. The retry passed with exact main identities. No timeout, worker count, test selection or expectation was changed.
 
