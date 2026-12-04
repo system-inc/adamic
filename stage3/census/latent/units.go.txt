@@ -81,7 +81,7 @@ func (l *lowering) latentLexicalLocal(identifier *ast.Node, symbol *ast.Symbol) 
 	if _, exists := l.locals[symbol]; exists {
 		return
 	}
-	declaration := symbol.ValueDeclaration
+	declaration := symbol.ValueDeclaration()
 	if declaration == nil {
 		return
 	}
