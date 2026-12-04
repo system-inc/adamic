@@ -10,7 +10,7 @@ Parent: `8685b6f42c854030fe71656b7b4ce87d349ed5da`, the approved ledger on
 single ordered table in `pass_ledger.go.txt`. The unit retains its statement IR
 as Main. Its tail takes `l.latentSnapshot()`, sets entry/source, and discards the
 snapshot after observing the passes. No finalized state returns to the unit or
-registration base. All IR copying still uses statecopy's checked field inventory
+registration base. All IR copying still uses state_copy's checked field inventory
 and its explicit private-field policies; no policy exception was added.
 
 Clean operations record `executed_scoped`; a refusal records `stopped_scoped`

@@ -18,7 +18,7 @@ import (
 // because expansive_graph.go is the rule, and this is the census's (#bmqm0k1).
 
 // expansiveGenericsCache is walkExpansiveGenerics' stop for each checker and program a run's lowerings walked.
-// Production makes none and walks; the latent census makes one a run (lower.go.txt's latentRun), which statecopy
+// Production makes none and walks; the latent census makes one a run (lower.go.txt's latentRun), which state_copy
 // shares. A run lowers one unit at a time, so it takes no lock (#bmqm0k1).
 type expansiveGenericsCache struct {
 	answers map[expansiveGenericsKey]expansiveGenericsAnswer

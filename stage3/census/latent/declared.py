@@ -4,7 +4,7 @@ declaration, not by file and position.
 A declaration is named by its header, the start of its first line as gofmt writes it: 'func Lower(',
 'func (lowering *lowering) expression(', 'type lowering struct {'. gofmt starts every top-level declaration at a
 line's start and closes a function or struct with a brace alone at a line's start, so a declaration's text runs
-from its header to the first such brace after it. overlaytext's anchor tests read the package the same way.
+from its header to the first such brace after it. overlay_text's anchor tests read the package the same way.
 """
 import pathlib
 import re
@@ -108,7 +108,7 @@ def replace_once(text, old, new, what=None):
 
 
 def ensure_import(text, path):
-    """text with path imported, for an edit that brings a package the file didn't use; importclean drops it again
+    """text with path imported, for an edit that brings a package the file didn't use; import_clean drops it again
     when nothing uses it."""
     quoted = '"' + path + '"'
     if re.search(r'^\s*(\w+\s+)?' + re.escape(quoted) + r'\s*$', text, re.M):

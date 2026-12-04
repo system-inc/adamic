@@ -18,7 +18,7 @@ import (
 // The upstream TypeScript suite is partitioned into manifest units (shards.json): file shards balanced from the
 // measured census, exact groups for expensive suites, 16 symlink-watcher cases, and the publicApi byte comparison. Each
 // is a TestShard_ test of its own (shards_generated_test.go), so Planner cuts them like any other tests and a red names
-// its shard. Every one runs shard.py against the adapted tree product, built ahead (adaptedtree.Product), never a tree
+// its shard. Every one runs shard.py against the adapted tree product, built ahead (adapted_tree.Product), never a tree
 // it builds.
 
 // shardTeardown is what a shard's limit leaves of its test's deadline: shard.py's teardown after it kills upstream,

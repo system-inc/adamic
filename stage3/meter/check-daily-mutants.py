@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as temporary:
     caught('omit-previous', ['python3', '-c',
            'import sys,unittest;sys.path.insert(0,' + repr(str(scratch)) + ');sys.path.insert(1,' + repr(str(root / 'stage3/meter')) + ');'
            'import report_test;unittest.main(module=report_test,defaultTest="PreviousRunTests")'])
-    statecopy = (root / 'stage3/census/latent/statecopy/main.go').read_text()
+    statecopy = (root / 'stage3/census/latent/state_copy/main.go').read_text()
     start = statecopy.index('if name == "lowering" &&\n\t\t\t\t\t\tid.Name == "impliedTargetQuery"')
     end = statecopy.index('} else {', start)
     permissive = statecopy[:start] + 'if _, ok := field.Type.(*ast.FuncType); ok { expression = "value." + id.Name; ' + statecopy[end:]
@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as temporary:
     caught('ignore-baseline-pin', ['python3', '-c',
            'import sys,unittest;sys.path.insert(0,' + repr(str(scratch)) + ');sys.path.insert(1,' + repr(str(root / 'stage3/meter')) + ');'
            'import report_test;unittest.main(module=report_test,defaultTest="PreviousRunTests")'])
-    path = root / 'stage3/census/latent/refusalrewrite/rewrite.go'
+    path = root / 'stage3/census/latent/refusal_rewrite/rewrite.go'
     source = path.read_text()
     old = 'if init != "err := l.referenceRefusal(module)" && init != "err := l.parallelPreflight(module)" {'
     assert source.count(old) == 1
@@ -66,6 +66,6 @@ with tempfile.TemporaryDirectory() as temporary:
     overlay = scratch / 'overlay.json'
     overlay.write_text(json.dumps({'Replace': {str(path): str(mutant)}}))
     caught('any-preflight', ['go', 'test', '-overlay=' + str(overlay), '-count=1',
-                            './stage3/census/latent/refusalrewrite', '-run', '^TestNamedPreflightsAndUnknownShapes$'],
+                            './stage3/census/latent/refusal_rewrite', '-run', '^TestNamedPreflightsAndUnknownShapes$'],
            witness='unknown preflight published output')
 print('All eight daily guard mutants caught; generator_test.py also kills the permissive-hook mutant.')

@@ -140,7 +140,7 @@
             "internal/ir",
             "internal/flow",
             "cmd/adamic",
-            "stage3/census/latent/refusalrewrite"
+            "stage3/census/latent/refusal_rewrite"
         ],
         "stage3/census/latent": ["internal/load", "internal/lower", "internal/ir", "internal/flow"],
         "internal/acheck": [
@@ -333,7 +333,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage3/lane": ["stage3/lane/adaptedtree"],
+        "stage3/lane": ["stage3/lane/adapted_tree"],
         "bench": [
             "internal/load",
             "internal/lower",
@@ -903,7 +903,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage3/census/latent/refusalrewrite": [
+        "stage3/census/latent/refusal_rewrite": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -921,7 +921,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage3/census/latent/statecopy": [
+        "stage3/census/latent/state_copy": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -930,7 +930,7 @@
             "internal/flow",
             "cmd/adamic"
         ],
-        "stage3/census/latent/statementrewrite": [
+        "stage3/census/latent/statement_rewrite": [
             "internal/load",
             "internal/lower",
             "internal/native",
@@ -986,7 +986,7 @@
         ]
     },
     "launchers": {
-        "stage3/lane/adaptedtree": {
+        "stage3/lane/adapted_tree": {
             "runs": ["git", "node", "python3"],
             "tree": [
                 { "place": "stage3/typescript/node_modules/@esbuild/linux-x64/bin/esbuild", "trace": "J-40fy5rk" }
@@ -1005,7 +1005,7 @@
                 { "place": "/usr/lib/git-core/git", "trace": "J-py800fx" },
                 { "place": "/usr/bin/sleep", "trace": "J-cesswx1" }
             ],
-            "why": "runs the TypeScript test shards over the adapted tree, each a stage3 script under python3, git to read the pinned upstream, and sh to hold a deadline over a child in its python wrapper test (stage3/lane/python_test.go); its shards' scripts run node, sh, bash, tar, gzip, dirname and env (J-xf8xppa), git runs its own binary again from its exec path, /usr/lib/git-core/git, the same bytes as /usr/bin/git (J-py800fx), its python wrapper test holds a deadline over sh running sleep (stage3/lane/python_test.go, J-cesswx1), and gofmt formats what one pipes it, reading no source (J-r9dd7rh). None of it runs the compiler, which the tree, stage3/lane/adaptedtree's product, was built without (J-gab3b8t, J-zqtqxh6). An interpreter in the tree launders nothing: every exec it starts is held to runs and tree in turn"
+            "why": "runs the TypeScript test shards over the adapted tree, each a stage3 script under python3, git to read the pinned upstream, and sh to hold a deadline over a child in its python wrapper test (stage3/lane/python_test.go); its shards' scripts run node, sh, bash, tar, gzip, dirname and env (J-xf8xppa), git runs its own binary again from its exec path, /usr/lib/git-core/git, the same bytes as /usr/bin/git (J-py800fx), its python wrapper test holds a deadline over sh running sleep (stage3/lane/python_test.go, J-cesswx1), and gofmt formats what one pipes it, reading no source (J-r9dd7rh). None of it runs the compiler, which the tree, stage3/lane/adapted_tree's product, was built without (J-gab3b8t, J-zqtqxh6). An interpreter in the tree launders nothing: every exec it starts is held to runs and tree in turn"
         }
     }
 }

@@ -19,7 +19,7 @@ import (
 // another: the program alone, where inheritance's holds the checker it asked (#hjspb3b).
 
 // accessorNamesCache is walkAccessorNames' answer for each program a run's lowerings walked. Production makes
-// none and walks; the latent census makes one a run (lower.go.txt's latentRun), which statecopy shares. A run
+// none and walks; the latent census makes one a run (lower.go.txt's latentRun), which state_copy shares. A run
 // lowers one unit at a time, so it takes no lock (#hjspb3b).
 type accessorNamesCache struct {
 	answers map[accessorNamesKey]accessorNamesAnswer

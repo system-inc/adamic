@@ -128,7 +128,7 @@ func LowerWithOptions(ctx context.Context, p *load.Program, o Options) (*ir.Prog
 '''
 put(lower_file, s)
 refusal = out/'refusals.go.txt'
-subprocess.run(['go','run','./stage3/census/latent/refusalrewrite/cmd','-input',str(repo/refusal_file),'-output',str(refusal)],cwd=repo,check=True)
+subprocess.run(['go','run','./stage3/census/latent/refusal_rewrite/cmd','-input',str(repo/refusal_file),'-output',str(refusal)],cwd=repo,check=True)
 s = refusal.read_text()
 # Its diagnostic-body exclusions belong to per-unit census only. All input to
 # this probe has passed Load; walk every body in the coherent program.

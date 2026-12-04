@@ -322,12 +322,12 @@ func TestAPathIsClassedByTheDeepestOfHomeAndTheTemporaryPlaces(test *testing.T) 
 }
 
 // A LeanProductOf build's read of a file of the tree its Files don't name is keyed by its window (Tests' condition on
-// stage3/lane/adaptedtree): a lean caller's census holds what its Go code reaches, and no census sees what a process it
-// starts reads, as the adapted tree's python reads the adaptations beside apply.py. So a handed build whose child reads
-// an undeclared file settles with that file's content in its set, a runner finds the product, and an edit to the file
-// misses, naming it. Outside a trace every product, lean or not, is keyed by its declared inputs alone, for its own
-// machine, and never leaves it: the tree builder refuses an untraced build, and a runner never builds. Mutants that
-// each fail it: a lean build's reads taken without its window; the window's subprocesses dropped.
+// stage3/lane/adapted_tree): a lean caller's census holds what its Go code reaches, and no census sees what a process
+// it starts reads, as the adapted tree's python reads the adaptations beside apply.py. So a handed build whose child
+// reads an undeclared file settles with that file's content in its set, a runner finds the product, and an edit to the
+// file misses, naming it. Outside a trace every product, lean or not, is keyed by its declared inputs alone, for its
+// own machine, and never leaves it: the tree builder refuses an untraced build, and a runner never builds. Mutants
+// that each fail it: a lean build's reads taken without its window; the window's subprocesses dropped.
 // Not parallel: newRig.
 func TestAHandedBuildsUndeclaredReadIsKeyedByItsWindow(test *testing.T) {
 	rig := newRig(test)

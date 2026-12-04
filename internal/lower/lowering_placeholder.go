@@ -204,7 +204,7 @@ func (lowering *lowering) placeholderOrigin(node *ast.Node) string {
 
 // placeholderSlotCache is notePlaceholderSlots' answer for each checker and program a run's lowerings
 // walked under no type mapper and no kept slot. Production makes none and walks; the latent census makes
-// one a run (lower.go.txt's latentRun, units.go.txt's latentFullSelected), which statecopy shares. A run
+// one a run (lower.go.txt's latentRun, units.go.txt's latentFullSelected), which state_copy shares. A run
 // lowers one unit at a time, so it takes no lock.
 type placeholderSlotCache struct {
 	answers map[placeholderSlotKey]placeholderSlotAnswer

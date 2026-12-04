@@ -1,4 +1,4 @@
-// importclean removes imports left unused by scratch overlay rewrites.
+// import_clean removes imports left unused by scratch overlay rewrites.
 package main
 
 import (
@@ -46,7 +46,7 @@ func clean(source []byte) ([]byte, error) {
 func main() {
 	if runError := run(os.Args[1:]); runError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
-		fmt.Fprintln(os.Stderr, "importclean:", runError)
+		fmt.Fprintln(os.Stderr, "import_clean:", runError)
 		os.Exit(1)
 	}
 }

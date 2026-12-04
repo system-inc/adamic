@@ -16,7 +16,7 @@ func irFieldPolicies(parts ...map[string]irFieldPolicy) map[string]irFieldPolicy
 				// Invariant: each IR field has one copy decision, so it's named in exactly one part. A key in two parts
 				// is an edit that filed one field twice, which one map literal refused to compile and nothing else
 				// catches, so the generator stops on it before it reads either decision.
-				panic("statecopy: " + key + " is named in two parts of irSpecFields")
+				panic("state_copy: " + key + " is named in two parts of irSpecFields")
 			}
 			merged[key] = policy
 		}

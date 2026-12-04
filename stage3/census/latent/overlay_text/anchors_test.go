@@ -29,8 +29,8 @@ type overlayAnchor struct {
 }
 
 // overlayAnchors mirrors make_overlay.py's own edits on internal/lower, in its order; an edit there is an edit here.
-// The statement and refusal rewrites and the lowering struct's copier are left out: statementrewrite, refusalrewrite
-// and statecopy each test theirs.
+// The statement and refusal rewrites and the lowering struct's copier are left out: statement_rewrite, refusal_rewrite
+// and state_copy each test theirs.
 var overlayAnchors = []overlayAnchor{
 	{"func lowerTarget(", "\tfiles := program.Files()", false},
 	{"func lowerChecked(", "", true},

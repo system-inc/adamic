@@ -228,7 +228,7 @@ func TestASandboxDeclaresWhereToolsAndProductsLive(test *testing.T) {
 
 // A tool reports under toolchain.Environment, the environment the build it keys runs it with, never the caller's whole
 // one: a variable the build doesn't see can't change the report (Tests, from Lint's review of Compiler's rows: native
-// keyed clang --version under the caller's environment, and refusalrewrite a go env file's `GOTOOLCHAIN` the build
+// keyed clang --version under the caller's environment, and refusal_rewrite a go env file's `GOTOOLCHAIN` the build
 // never saw). Mutant: Tool under the caller's environment (the report names the caller's `ADAMIC_FAKE_SETTING`).
 // Not parallel: test.Setenv.
 func TestAToolReportsUnderTheEnvironmentItsBuildRunsIn(test *testing.T) {

@@ -201,8 +201,8 @@ JudgePaths = (
     "cloud/sandboxed-job.sh",  # every recipe sources it; the unit census recipes call its sandboxed_npm and
                                # sandboxed_typescript_source
     # The census tooling: a head that changes what the census measures changes the judge's evidence (Seats, round 6)
-    "stage3/census/",  # make_overlay.py and the go run tools it calls (statecopy, statementrewrite, refusalrewrite,
-                       # importclean), and ./stage3/census/latent/tool, which the unit census recipes build and run
+    "stage3/census/",  # make_overlay.py and the go run tools it calls (state_copy, statement_rewrite, refusal_rewrite,
+                       # import_clean), and ./stage3/census/latent/tool, which the unit census recipes build and run
     "stage3/apply.sh",  # the unit census recipes run it on each side
     "stage3/apply.py",  # apply.sh execs it
     "stage3/caches.py",  # apply.py imports it
@@ -217,9 +217,9 @@ ScriptPath = "cloud/submit-gates.py"
 LiveHoleGates = ("format", "compilercensus", "parallelcensus", "lower-whole")
 
 PassLedgerPath = "stage3/census/latent/pass_ledger.go.txt"
-# The map names statecopy/main.go, but irSpecFields lives beside it (ir_fields.go and its ir_fields_*.go parts), so
+# The map names state_copy/main.go, but irSpecFields lives beside it (ir_fields.go and its ir_fields_*.go parts), so
 # the whole directory is read.
-StatecopyDirectory = "stage3/census/latent/statecopy/"
+StatecopyDirectory = "stage3/census/latent/state_copy/"
 PendingMessage = re.compile(r"awaits #[0-9a-z]{6,7}: [^\n]*\S")
 # A program's expected outcome, beside it by its stem (x.stop) or by its whole name (x.a.stop, the dead-zone pins'
 # convention, internal/oracle/dead_zone_stops_test.go); `lowers` there means it lowers and runs, never a stop.

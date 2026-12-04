@@ -1,4 +1,4 @@
-package scanall
+package scan_all
 
 import (
 	"encoding/json"
@@ -32,7 +32,7 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 		"stage3/census/scan-all/main.go.txt",
 		"stage3/census/scan-all/scout.go.txt",
 		"stage3/census/scan-all/production.go.txt",
-		"stage3/census/latent/refusalrewrite")
+		"stage3/census/latent/refusal_rewrite")
 	inputs.Name = "scan-all-production"
 	if instrumented {
 		inputs.Name = "scan-all-instrumented"

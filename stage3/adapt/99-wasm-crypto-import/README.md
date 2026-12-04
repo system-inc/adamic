@@ -323,7 +323,7 @@ The declaration and import are outside getNodeSystem and the pinned node:
 import block, so restoring them does not change an owner pin.
 
 The file is required for **stock tsc's build of the adapted tree**:
-stage3/lane/adaptedtree's TestProduct_Stage3AdaptedTree runs hereby local with
+stage3/lane/adapted_tree's TestProduct_Stage3AdaptedTree runs hereby local with
 @types/node. Adamic's Node-prelude augmentation is visible only to Adamic's
 loader; that stock build never sees it. The file was dropped because the two
 environments were confused, and is restored because hereby local reports

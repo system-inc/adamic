@@ -17,7 +17,7 @@ func TestJsDocTagsAreSharedByClones(test *testing.T) {
 	product := Product(test)
 	tags := func(compiler string) []byte {
 		test.Helper()
-		command := exec.Command("node", "adaptedtree/testdata/jsdoc-cache/clone-test.cjs", compiler)
+		command := exec.Command("node", "adapted_tree/testdata/jsdoc-cache/clone-test.cjs", compiler)
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
 		output, outputError := command.Output()

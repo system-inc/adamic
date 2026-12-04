@@ -71,7 +71,7 @@ def rewritten(package, header, tool):
     return file
 
 rewritten(lower, 'func (lowering *lowering) statement(',
-          lambda source, output: [str(territory / 'statementrewrite'), str(source), str(output)])
+          lambda source, output: [str(territory / 'statement_rewrite'), str(source), str(output)])
 overlay('internal/lower/latent_relation_overflow.go', (territory / 'relation_overflow.go.txt').read_text())
 # Relation stream test templates belong to the tool package in the overlay.
 for template in sorted(territory.glob('relation_*_test.go.txt')):
@@ -103,7 +103,7 @@ overlay('internal/lower/latent_replay.go', (territory / 'replay.go.txt').read_te
 
 # Parse the exact refusal function and its visitor scopes; fail on unsupported shapes.
 refusals = rewritten(lower, 'func (lowering *lowering) refuse(',
-                     lambda source, output: [str(territory / 'refusalrewrite/cmd'), '-input', str(source), '-output', str(output)])
+                     lambda source, output: [str(territory / 'refusal_rewrite/cmd'), '-input', str(source), '-output', str(output)])
 # Capture the exact syntax visitor node, rather than guessing from a shared token.
 refusal_source = lower.text(refusals)
 for binding in ('found', 'contractError'):
@@ -237,13 +237,13 @@ for file in sorted(lower.edited):
 # Generate typed snapshots of all lowering-owned state from the overlay's own lowering struct, wherever internal/lower
 # declares it; unknown shapes fail loudly.
 state_output = scratch / 'internal_lower_latent_state.go'
-subprocess.run(['go', 'run', str(territory / 'statecopy'), str(repository),
+subprocess.run(['go', 'run', str(territory / 'state_copy'), str(repository),
                 replace[str(repository / lower.path(lower.declaring('type lowering struct {')))], str(state_output)],
                check=True, cwd=territory)
 replace[str(repository / 'internal/lower/latent_state.go')] = str(state_output)
 
 # Clean imports after every rewrite, including files subsequently extended above.
-subprocess.run(['go', 'run', str(territory / 'importclean'),
+subprocess.run(['go', 'run', str(territory / 'import_clean'),
                 *sorted(set(replace.values()) - {''})], check=True, cwd=territory)
 
 (scratch / 'overlay.json').write_text(json.dumps({'Replace': replace}, indent=2) + '\n')

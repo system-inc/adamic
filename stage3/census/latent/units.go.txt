@@ -2,7 +2,7 @@
 package lower
 
 import (
- "github.com/system-inc/adamic/stage3/census/moduleformat"
+ "github.com/system-inc/adamic/stage3/census/module_format"
 	"context"
 	"fmt"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
@@ -137,7 +137,7 @@ func latentFullSelected(ctx context.Context, program *load.Program, emit func(La
 		record := LatentFile{Measurement: LatentMeasurementLabel, File: program.FileName(file), Declarations: latentDeclarations(program, file), Units: []LatentUnit{}}
 		checker, release := program.Checker(ctx, file)
 		fresh := func() *lowering {
-			return &lowering{moduleFormat: moduleformat.Resolve(ModuleFormatCommonJsBundle, ModuleFormatEcmaScript), program: program, checker: checker, result: &ir.Program{}, this: -1, functionIndex: -1, viewSites: viewSites, placeholderSlots: placeholderSlots}
+			return &lowering{moduleFormat: module_format.Resolve(ModuleFormatCommonJsBundle, ModuleFormatEcmaScript), program: program, checker: checker, result: &ir.Program{}, this: -1, functionIndex: -1, viewSites: viewSites, placeholderSlots: placeholderSlots}
 		}
 		if selection == nil {
 			func() {

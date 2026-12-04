@@ -160,7 +160,7 @@ func TestStatementRewriteReadsMainStatements(test *testing.T) {
 // statementrewrite is this package's command, a keyed product (`GOWORK=off`, as go run built it), so no test runs go.
 func statementrewrite(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoBuild(test, "statementrewrite", "./stage3/census/latent/statementrewrite", nil, "GOWORK=off")
+	return buildcache.GoBuild(test, "statementrewrite", "./stage3/census/latent/statement_rewrite", nil, "GOWORK=off")
 }
 
 func TestProduct_Statementrewrite(test *testing.T) {

@@ -62,7 +62,7 @@ func lower() error { return errors.New(f.Sprint("production")) }
 }
 
 // Main's own lowering files, the stable input under every overlay rewrite, use each import they declare, so
-// importclean must take each one without an error and give it back unchanged, blank imports like _ "unsafe" for
+// import_clean must take each one without an error and give it back unchanged, blank imports like _ "unsafe" for
 // `go:linkname` included. An import form it can't read or misjudges reds here, at its author's change, not at the
 // meter.
 func TestImportCleanKeepsMainLowerImports(test *testing.T) {
@@ -74,7 +74,7 @@ func TestImportCleanKeepsMainLowerImports(test *testing.T) {
 	}
 	cleaned := 0
 	for _, path := range paths {
-		// make_overlay.py hands importclean only the package's own files; tests are never overlaid.
+		// make_overlay.py hands import_clean only the package's own files; tests are never overlaid.
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}

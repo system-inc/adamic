@@ -50,7 +50,7 @@ func main() {
 // run rewrites the input file's lowering.statement into the output file, writing nothing when it fails.
 func run(arguments []string) error {
 	if len(arguments) != 2 {
-		return errors.New("usage: statementrewrite input output")
+		return errors.New("usage: statement_rewrite input output")
 	}
 	fs := token.NewFileSet()
 	file, parseFileError := parser.ParseFile(fs, arguments[0], nil, parser.ParseComments)

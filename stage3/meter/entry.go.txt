@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/stage3/census/moduleformat"
+	"github.com/system-inc/adamic/stage3/census/module_format"
 	"os"
 	"path/filepath"
 	"sort"
@@ -37,7 +37,7 @@ func entryLabels(value any) {
 
 func main() {
 	// An unknown CENSUS_MODULE_FORMAT stops the program here, before it lowers or measures anything.
-	if formatError := moduleformat.Check(); formatError != nil {
+	if formatError := module_format.Check(); formatError != nil {
 		fmt.Fprintln(os.Stderr, formatError)
 		os.Exit(1)
 	}
@@ -56,7 +56,7 @@ func main() {
 	if os.Getenv("LATENT_ASSERT_NO_OUTPUT") == "" {
 		panic("entry census requires LATENT_ASSERT_NO_OUTPUT")
 	}
-	output, failure := lower.LowerWithOptions(context.Background(), program, lower.Options{ModuleFormat: moduleformat.Resolve(lower.ModuleFormatCommonJsBundle, lower.ModuleFormatEcmaScript), ProgramRegion: os.Getenv("ADAMIC_PROGRAM_REGION") == "1", OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1"})
+	output, failure := lower.LowerWithOptions(context.Background(), program, lower.Options{ModuleFormat: module_format.Resolve(lower.ModuleFormatCommonJsBundle, lower.ModuleFormatEcmaScript), ProgramRegion: os.Getenv("ADAMIC_PROGRAM_REGION") == "1", OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1"})
 	if output != nil || failure == nil || failure.Error() != "latent census: measurement only; no IR output" {
 		panic("measurement returned usable IR")
 	}
@@ -75,7 +75,7 @@ func main() {
 		diagnostics = []string{}
 	}
 	if len(diagnostics) != 0 && os.Getenv("LATENT_FULL") != "1" {
-		if err := encoder.Encode(map[string]any{"module_format": moduleformat.Name(), "roots": paths, "status": "blocked", "checker_rejected": true,
+		if err := encoder.Encode(map[string]any{"module_format": module_format.Name(), "roots": paths, "status": "blocked", "checker_rejected": true,
 			"diagnostics": diagnostics}); err != nil {
 			panic(err)
 		}
@@ -94,7 +94,7 @@ func main() {
 	for i := range diagnosticSites {
 		diagnosticSites[i].Measurement = entryMeasurement
 	}
-	if err := encoder.Encode(map[string]any{"module_format": moduleformat.Name(), "roots": paths, "status": "measurement", "latent_mode": map[bool]string{true: "full", false: "first-error"}[os.Getenv("LATENT_FULL") == "1"], "checker_rejected": len(diagnostics) > 0,
+	if err := encoder.Encode(map[string]any{"module_format": module_format.Name(), "roots": paths, "status": "measurement", "latent_mode": map[bool]string{true: "full", false: "first-error"}[os.Getenv("LATENT_FULL") == "1"], "checker_rejected": len(diagnostics) > 0,
 		"measurement": entryMeasurement, "diagnostics": diagnostics, "sources": sources, "diagnostic_sites": diagnosticSites}); err != nil {
 		panic(err)
 	}
@@ -120,7 +120,7 @@ func main() {
 		}
 		fmt.Fprintln(os.Stderr, record.File, len(record.Findings), entryMeasurement)
 	}, witness.writer())
-	data, err := json.Marshal(map[string]any{"module_format": moduleformat.Name(), "measurement": entryMeasurement, "status": "relation_report", "relation_overflow": relations, "findings": relations.Findings})
+	data, err := json.Marshal(map[string]any{"module_format": module_format.Name(), "measurement": entryMeasurement, "status": "relation_report", "relation_overflow": relations, "findings": relations.Findings})
 	if err != nil {
 		panic(err)
 	}

@@ -1,4 +1,4 @@
-// statecopy generates typed copies of lowering-owned mutable state for the overlay.
+// state_copy generates typed copies of lowering-owned mutable state for the overlay.
 package main
 
 import (
@@ -307,7 +307,7 @@ func loadGenerator(repository, lowerInput string) (*generator, error) {
 							key := spec.Name.Name + "." + id.Name
 							if _, ok := irPrivateFields[key]; !ok {
 								return nil, fmt.Errorf(
-									"%s: state copy: unexported IR field %s isn't named in statecopy's irPrivateFields; say how a latent copy treats it",
+									"%s: state copy: unexported IR field %s isn't named in state_copy's irPrivateFields; say how a latent copy treats it",
 									irPositions.Position(id.Pos()),
 									key,
 								)
@@ -608,7 +608,7 @@ func generate(repository, lowerInput string) ([]byte, error) {
 }
 func main() {
 	if len(os.Args) != 4 {
-		fail(errors.New("usage: statecopy repository overlaid-lowering-struct-file output.go"))
+		fail(errors.New("usage: state_copy repository overlaid-lowering-struct-file output.go"))
 	}
 	text, generateError := generate(os.Args[1], os.Args[2])
 	if generateError != nil {
@@ -621,6 +621,6 @@ func main() {
 
 func fail(sourceError error) {
 	// Ignored: a failed write leaves nowhere to say why, and the exit status below already says the run failed.
-	fmt.Fprintln(os.Stderr, "statecopy:", sourceError)
+	fmt.Fprintln(os.Stderr, "state_copy:", sourceError)
 	os.Exit(1)
 }

@@ -181,7 +181,7 @@ var leanCallers = []leanCaller{
 		}},
 	},
 	{packageDirectory: "stage1/cohere/tsprinter/oracles"},
-	{packageDirectory: "stage3/lane/adaptedtree"},
+	{packageDirectory: "stage3/lane/adapted_tree"},
 }
 
 // leanBuildOf is the lean build caller, a package's import path, asks for: buildcache's own, a reviewed lean caller's
@@ -1136,7 +1136,7 @@ var tools sync.Map
 // A bare name is the program toolchain.Path resolves it to (under ADAMIC_TOOLS first, as a box's PATH has it), the one
 // a build asking toolchain runs, and it runs under toolchain.Environment, the environment that build runs its tools
 // with: run under the caller's whole environment, the report could name another tool than the one that built (Tests,
-// from Lint's review of Compiler's rows, Oct 12: native's clang --version; refusalrewrite's go, whose `GOTOOLCHAIN` a
+// from Lint's review of Compiler's rows, Oct 12: native's clang --version; refusal_rewrite's go, whose `GOTOOLCHAIN` a
 // go env file set for the key and `GOENV=off` took from the build).
 func Tool(name string, arguments ...string) string {
 	command := strings.Join(append([]string{name}, arguments...), " ")

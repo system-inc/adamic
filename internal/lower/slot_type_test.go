@@ -219,7 +219,7 @@ func TestRefusalRulesReadTheirSlotThroughSlotType(test *testing.T) {
 }
 
 // refuseNode walks a value as refuse walks a module, by a copy of refuse's visit closure, since refuse
-// keeps its own whole for the latent census to rewrite (stage3/census/latent/refusalrewrite). The two
+// keeps its own whole for the latent census to rewrite (stage3/census/latent/refusal_rewrite). The two
 // closures must print the same, so the copy can never become a second walk with its own rules.
 func TestRefuseNodeWalksAsRefuseDoes(test *testing.T) {
 	test.Parallel()

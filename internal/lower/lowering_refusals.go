@@ -13,7 +13,7 @@ import (
 func (lowering *lowering) refuse(module *ast.SourceFile) error {
 	lowering.notePlaceholderSlots()
 	// Declared here, ahead of its walk, so a first-link lowering's answer returns through it: the latent
-	// census's rewrite of refuse takes found as the walk's one error (stage3/census/latent/refusalrewrite).
+	// census's rewrite of refuse takes found as the walk's one error (stage3/census/latent/refusal_rewrite).
 	var found error
 	if lowering.firstLinkTraps {
 		// A first-link lowering traps each refusal's unit and walks on (first_link_refusals.go).
@@ -118,7 +118,7 @@ func (lowering *lowering) refuse(module *ast.SourceFile) error {
 // refuseNode runs refuse's per-node rules over node and everything under it, in refuse's order, and
 // returns the first refusal. A deferred stop is left in l.refusal.deferred for the caller. Its walk is a
 // copy of refuse's own, which stays whole in refuse because the latent census rewrites refuse's walk
-// (stage3/census/latent/refusalrewrite); TestRefuseNodeWalksAsRefuseDoes holds the copy identical.
+// (stage3/census/latent/refusal_rewrite); TestRefuseNodeWalksAsRefuseDoes holds the copy identical.
 func (lowering *lowering) refuseNode(root *ast.Node) error {
 	var found error
 	var visit ast.Visitor

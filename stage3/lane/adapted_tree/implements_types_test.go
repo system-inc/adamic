@@ -21,9 +21,9 @@ func TestTwoImplementsTagsKeepBothInTheDeclaration(test *testing.T) {
 		test.Helper()
 		command := exec.Command(
 			"node",
-			"adaptedtree/testdata/implements/declaration.cjs",
+			"adapted_tree/testdata/implements/declaration.cjs",
 			compiler,
-			"adaptedtree/testdata/implements/fixture.js",
+			"adapted_tree/testdata/implements/fixture.js",
 		)
 		var stderr bytes.Buffer
 		command.Stderr = &stderr

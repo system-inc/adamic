@@ -9,7 +9,7 @@ import (
 // viewSiteIndex is every property access, every element access a write targets (judgeViewKeyedWrite,
 // #13p3y0c) and every named getter of a program's modules, each in the preorder view's walk visits
 // them: ForEachChild over each module node, in module order. It's a function of the program alone, so
-// one serves every lowering of a latent run (stage3/census/latent's statecopy shares it); modules is
+// one serves every lowering of a latent run (stage3/census/latent's state_copy shares it); modules is
 // the order it was built from, and a different one builds it again.
 type viewSiteIndex struct {
 	modules  []*ast.SourceFile

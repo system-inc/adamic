@@ -90,7 +90,7 @@ func Product(test testing.TB) string {
 func build(handed buildcache.Handed, directory string) error {
 	if len(handed.Paths) != 3 {
 		return fmt.Errorf(
-			"adaptedtree: handed %q, want the TypeScript source, stage3/typescript's install and stage3/api's",
+			"adapted_tree: handed %q, want the TypeScript source, stage3/typescript's install and stage3/api's",
 			handed.Paths,
 		)
 	}
@@ -259,7 +259,7 @@ func pinOf(inputs buildcache.Inputs) (string, error) {
 			return pin, nil
 		}
 	}
-	return "", fmt.Errorf("adaptedtree: %s's flags %q name no TypeScript commit", inputs.Name, inputs.Flags)
+	return "", fmt.Errorf("adapted_tree: %s's flags %q name no TypeScript commit", inputs.Name, inputs.Flags)
 }
 
 // isolated keeps the adapted tree's build off the box: its home is home, an empty directory inside the product's own

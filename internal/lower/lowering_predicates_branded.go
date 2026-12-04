@@ -44,7 +44,7 @@ func (lowering *lowering) brandedSupertype(target *checker.Type) bool {
 }
 
 // brandedViewKey is a claim's source and its branded supertype, as brandedViews keys them. It's a named
-// struct, not a [2]*checker.Type, so the latent census's state copy (stage3/census/latent/statecopy)
+// struct, not a [2]*checker.Type, so the latent census's state copy (stage3/census/latent/state_copy)
 // copies it field by field, as it copies nodeHostViewKey.
 type brandedViewKey struct{ source, target *checker.Type }
 

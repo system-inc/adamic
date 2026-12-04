@@ -1,4 +1,4 @@
-package scanall
+package scan_all
 
 import (
 	"os"

@@ -21,7 +21,7 @@ import (
 // inheritance, and this is the census's (#hjspb3b).
 
 // inheritanceCache is walkInheritance's answer for each checker and program a run's lowerings walked. Production
-// makes none and walks; the latent census makes one a run (lower.go.txt's latentRun), which statecopy shares. A
+// makes none and walks; the latent census makes one a run (lower.go.txt's latentRun), which state_copy shares. A
 // run lowers one unit at a time, so it takes no lock (#hjspb3b).
 type inheritanceCache struct {
 	answers map[inheritanceKey]inheritanceAnswer

@@ -237,8 +237,8 @@ func behaviorProbe(test *testing.T) string {
 		Name: "refusalrewrite behavior probe",
 		Files: []string{
 			"go.mod",
-			"stage3/census/latent/refusalrewrite/rewrite.go",
-			"stage3/census/latent/refusalrewrite/rewrite_test.go",
+			"stage3/census/latent/refusal_rewrite/rewrite.go",
+			"stage3/census/latent/refusal_rewrite/rewrite_test.go",
 		},
 		Flags:     []string{"go test -c -trimpath -ldflags=-buildid= -buildvcs=false", "GOWORK=off"},
 		Toolchain: probeToolchain(test),

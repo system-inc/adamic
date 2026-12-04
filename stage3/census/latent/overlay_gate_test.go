@@ -27,9 +27,9 @@ func latentCensusOverlayBinary(test *testing.T) string {
 	}
 	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool("python3", "--version"))
 	for _, pattern := range []string{
-		"*.go", "*.go.txt", "make_overlay.py", "declared.py", "declared/*.go", "importclean/*.go",
-		"refusalrewrite/*.go", "refusalrewrite/cmd/*.go", "replay/main.go.txt",
-		"statecopy/*.go", "statementrewrite/*.go", "timing/*.go",
+		"*.go", "*.go.txt", "make_overlay.py", "declared.py", "declared/*.go", "import_clean/*.go",
+		"refusal_rewrite/*.go", "refusal_rewrite/cmd/*.go", "replay/main.go.txt",
+		"state_copy/*.go", "statement_rewrite/*.go", "timing/*.go",
 	} {
 		files, globError := filepath.Glob(pattern)
 		if globError != nil || len(files) == 0 {

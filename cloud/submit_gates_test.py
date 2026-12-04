@@ -95,7 +95,7 @@ baseTree = {
     "internal/buildcache/cache.go": "package buildcache\n",
     "internal/oracle/oracle_test.go": "package oracle\n",
     "stage3/census/latent/pass_ledger.go.txt": 'var latentPostLoweringSteps = []latent.PassStep{\n\t{Name: "finishClassCalls"},\n\t{Name: "certifySourceSlots"},\n}\n',
-    "stage3/census/latent/statecopy/ir_fields.go": 'package main\n\nvar irSpecFields = map[string]irFieldPolicy{\n\t"Program.Main": {},\n}\n',
+    "stage3/census/latent/state_copy/ir_fields.go": 'package main\n\nvar irSpecFields = map[string]irFieldPolicy{\n\t"Program.Main": {},\n}\n',
     "stage3/upstream/LEDGER.md": "# Ledger\n",
     "stage3/lane/check.py": "print('lane')\n",
     "README.md": "adamic\n",
@@ -104,8 +104,8 @@ baseTree = {
 
 class GoTestSummaryTests(unittest.TestCase):
     latent = "github.com/system-inc/adamic/stage3/census/latent"
-    passing = ("", "/importclean", "/overlaytext", "/refusalrewrite", "/statecopy", "/statementrewrite", "/timing")
-    no_tests = ("/refusalrewrite/cmd", "/replay", "/replay/worker", "/tool")
+    passing = ("", "/import_clean", "/overlay_text", "/refusal_rewrite", "/state_copy", "/statement_rewrite", "/timing")
+    no_tests = ("/refusal_rewrite/cmd", "/replay", "/replay/worker", "/tool")
 
     def events(self, failed=False, latent_action=None, skipped_test=False):
         def event(package, action, **fields):
@@ -417,8 +417,8 @@ class SubmitGatesTests(unittest.TestCase):
         self.assertFalse(self.rows(report)["statecopy-row"]["satisfied"])
         self.assertIn("Program.Regions (not named)", self.rows(report)["statecopy-row"]["why"])
         # irSpecFields naming every field a token read finds is no proof: the row is the accepter's read
-        named = baseTree["stage3/census/latent/statecopy/ir_fields.go"].replace("}\n", '\t"Program.Regions": {},\n}\n')
-        head = self.commit({"internal/ir/ir.go": added, "stage3/census/latent/statecopy/ir_fields.go": named})
+        named = baseTree["stage3/census/latent/state_copy/ir_fields.go"].replace("}\n", '\t"Program.Regions": {},\n}\n')
+        head = self.commit({"internal/ir/ir.go": added, "stage3/census/latent/state_copy/ir_fields.go": named})
         row = self.rows(self.judge(head))["statecopy-row"]
         self.assertFalse(row["satisfied"], row)
         self.assertIn("Program.Regions (named)", row["why"])

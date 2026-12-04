@@ -97,7 +97,7 @@ type nodeHostViewPair struct {
 
 // nodeHostViewKey is a value type and the view it's seen through, as nodeHostViews keys them. It's a
 // named struct, not a [2]*checker.Type, so the latent census's state copy (stage3/census/latent/
-// statecopy) copies it field by field, as it copies the lowering's other state.
+// state_copy) copies it field by field, as it copies the lowering's other state.
 type nodeHostViewKey struct{ own, view *checker.Type }
 
 func init() { refusalRules.register(800, "nodeLibraryRefusal", (*lowering).nodeLibraryRefusal) }

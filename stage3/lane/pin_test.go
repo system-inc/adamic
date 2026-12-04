@@ -8,7 +8,7 @@ import (
 )
 
 // typescriptPin is the commit stage3/source.json pins. The adapted tree's build keeps its own
-// (stage3/lane/adaptedtree), and lane keeps this one rather than import that package, since a lane test binary linking
+// (stage3/lane/adapted_tree), and lane keeps this one rather than import that package, since a lane test binary linking
 // it would key lane's units on the adapted tree's build code.
 func typescriptPin(test testing.TB, repository string) string {
 	test.Helper()

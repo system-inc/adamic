@@ -95,7 +95,7 @@ func loweringSettings(source, function string) (map[string]string, error) {
 		}
 		setting := text.String()
 		if key == "moduleFormat" &&
-			setting == "moduleformat.Resolve(ModuleFormatCommonJsBundle, ModuleFormatEcmaScript)" {
+			setting == "module_format.Resolve(ModuleFormatCommonJsBundle, ModuleFormatEcmaScript)" {
 			setting = "moduleFormat"
 		}
 		result[key] = setting
@@ -155,7 +155,7 @@ func TestLatentModuleFormatOmissionMutant(test *testing.T) {
 	}
 	mutant := strings.Replace(
 		string(census),
-		"moduleFormat: moduleformat.Resolve(ModuleFormatCommonJsBundle, ModuleFormatEcmaScript), ",
+		"moduleFormat: module_format.Resolve(ModuleFormatCommonJsBundle, ModuleFormatEcmaScript), ",
 		"",
 		1,
 	)
@@ -191,17 +191,17 @@ func TestProductionModuleFormatAssignmentOmissionMutant(test *testing.T) {
 }
 
 // moduleFormatCheckGap returns why a main template's source reads the module format before checking it, or nil. A
-// template whose main reads the format must call moduleformat.Check inside main before any other use, so an unknown
+// template whose main reads the format must call module_format.Check inside main before any other use, so an unknown
 // CENSUS_MODULE_FORMAT exits with its error before Name or Resolve could panic on it. Source without a main, or one
 // that never reads the format, has nothing to check.
 func moduleFormatCheckGap(source string) error {
 	mainDeclaration := strings.Index(source, "func main(")
-	firstUse := strings.Index(source, "moduleformat.")
+	firstUse := strings.Index(source, "module_format.")
 	if mainDeclaration < 0 || firstUse < 0 {
 		return nil
 	}
-	if !strings.HasPrefix(source[firstUse:], "moduleformat.Check()") || firstUse < mainDeclaration {
-		return fmt.Errorf("main reads the module format before calling moduleformat.Check() at its start")
+	if !strings.HasPrefix(source[firstUse:], "module_format.Check()") || firstUse < mainDeclaration {
+		return fmt.Errorf("main reads the module format before calling module_format.Check() at its start")
 	}
 	return nil
 }
@@ -217,7 +217,7 @@ func TestMainTemplatesCheckModuleFormatFirst(test *testing.T) {
 		if readError != nil {
 			return readError
 		}
-		if strings.Contains(string(source), "func main(") && strings.Contains(string(source), "moduleformat.") {
+		if strings.Contains(string(source), "func main(") && strings.Contains(string(source), "module_format.") {
 			templates++
 		}
 		if moduleFormatCheckGapError := moduleFormatCheckGap(string(source)); moduleFormatCheckGapError != nil {
@@ -244,7 +244,7 @@ func TestMainTemplateCheckOmissionMutant(test *testing.T) {
 	}
 	mutant := strings.Replace(
 		string(census),
-		"\tif formatError := moduleformat.Check(); formatError != nil {\n\t\tfmt.Fprintln(os.Stderr, formatError)\n"+
+		"\tif formatError := module_format.Check(); formatError != nil {\n\t\tfmt.Fprintln(os.Stderr, formatError)\n"+
 			"\t\tos.Exit(1)\n\t}\n",
 		"",
 		1,

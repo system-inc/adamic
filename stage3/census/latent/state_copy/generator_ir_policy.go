@@ -89,7 +89,7 @@ func (generator *generator) checkIrFields(positions *token.FileSet, policies map
 					return fmt.Errorf("%s: state copy: IR field %s: %s", positions.Position(id.Pos()), key, reason)
 				}
 				if !ok {
-					return fail("isn't named in statecopy's irSpecFields; say how a speculative copy treats it")
+					return fail("isn't named in state_copy's irSpecFields; say how a speculative copy treats it")
 				}
 				if policy.Type != printed(field.Type) {
 					return fail(

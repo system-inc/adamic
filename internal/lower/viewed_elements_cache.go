@@ -21,7 +21,7 @@ import (
 // census's.
 
 // viewedElementsCache is walkViewedElements' answer for each checker and program a run's fresh lowerings walked.
-// Production makes none and walks; the latent census makes one a run (lower.go.txt's latentRun), which statecopy
+// Production makes none and walks; the latent census makes one a run (lower.go.txt's latentRun), which state_copy
 // shares. A run lowers one unit at a time, so it takes no lock.
 type viewedElementsCache struct {
 	answers map[viewedElementsKey]viewedElementsAnswer

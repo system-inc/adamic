@@ -21,7 +21,7 @@
         "oracle-whole": "go test ./internal/oracle/ whole, products settled (one job or its three recorded parts)",
         "native-whole-wasi": "go test ./internal/native/ whole with ADAMIC_TEST_WASI=1",
         "ir-whole": "go test ./internal/ir/ whole (its call-target census)",
-        "latent-whole": "go test ./stage3/census/latent/... whole (the statecopy guard and the pass ledger)",
+        "latent-whole": "go test ./stage3/census/latent/... whole (the state_copy guard and the pass ledger)",
         "admission-delta": "the admission delta against main's tip: its verdict line pass, and its admitted programs listed",
         "unit-census-entry": "tsc's paired census in its entry pass, base main's tip and head, by stage3/census/pair/pair.py's rule: 0 units newly stopping, or each newly stopping unit named in the commit message with the ruling that allows it; or a wave job whose stack names the head and attributes 0 units newly stopping to it (waveRecipes, wave-census)",
         "unit-census-directory": "tsc's paired census in its compiler directory pass, base main's tip and head, by stage3/census/pair/pair.py's rule: 0 units newly stopping, or each newly stopping unit named in the commit message with the ruling that allows it; or a wave job whose stack names the head and attributes 0 units newly stopping to it (waveRecipes, wave-census)",
@@ -41,7 +41,7 @@
         "unit-census-directory": "source /opt/adamic-block/environment.sh && { [ -e .git ] || { echo \"GAP lay: the wave census reads its pinned base's history, which this box didn't lay, and a sealed tree's sandboxed_git commits it as one root with no base, so nothing of the wave ran; its ask needs --needs History\"; exit 3; }; } && bash probe/wave.sh directory"
     },
     "sameDiff": {
-        "statecopy-row": "stage3/census/latent/statecopy/main.go names each new exported internal/ir field in irSpecFields",
+        "statecopy-row": "stage3/census/latent/state_copy/main.go names each new exported internal/ir field in irSpecFields",
         "pass-ledger-row": "stage3/census/latent/pass_ledger.go.txt names each new lowering pass",
         "skip-census-row": "a skip-census row for each new t.Skip on a path Loom runs",
         "pending-sidecar": "a .pending sidecar naming a task, beside each newly added program whose expected outcome is a stop where Node runs",
