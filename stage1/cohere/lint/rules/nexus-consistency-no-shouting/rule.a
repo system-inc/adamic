@@ -1,7 +1,8 @@
 import { utf8Length } from 'adamic';
 import type { RuleContext } from '../../context.ts';
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
-import { fileComments, CommentRange } from './comments.a';
+import type { CommentRange } from './comments.a';
+import { fileComments } from './comments.a';
 import { maskCodeAndCommands, accepts } from './masking.a';
 import { digitOrUnderscore, vowel, uppercaseToken, generatedMarker } from './patterns.a';
 import { allowedUppercaseTokens, shoutedTwoLetterWords } from './policy_data.a';

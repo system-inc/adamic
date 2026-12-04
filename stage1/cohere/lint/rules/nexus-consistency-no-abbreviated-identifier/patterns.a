@@ -127,51 +127,51 @@ export function segmentMatches(word: string, text: string): boolean {
 export function replaceSegment(word: string, text: string, replacement: string): string {
     switch(word) {
         case 'cwd':
-            return text.replace(cwdReplace, replacement + '$1');
+            return text.replace(cwdReplace, `${replacement}$1`);
         case 'dir':
-            return text.replace(dirReplace, replacement + '$1');
+            return text.replace(dirReplace, `${replacement}$1`);
         case 'env':
-            return text.replace(envReplace, replacement + '$1');
+            return text.replace(envReplace, `${replacement}$1`);
         case 'cli':
-            return text.replace(cliReplace, replacement + '$1');
+            return text.replace(cliReplace, `${replacement}$1`);
         case 'len':
-            return text.replace(lenReplace, replacement + '$1');
+            return text.replace(lenReplace, `${replacement}$1`);
         case 'seq':
-            return text.replace(seqReplace, replacement + '$1');
+            return text.replace(seqReplace, `${replacement}$1`);
         case 'db':
-            return text.replace(dbReplace, replacement + '$1');
+            return text.replace(dbReplace, `${replacement}$1`);
         case 'tx':
-            return text.replace(txReplace, replacement + '$1');
+            return text.replace(txReplace, `${replacement}$1`);
         case 'vars':
-            return text.replace(varsReplace, replacement + '$1');
+            return text.replace(varsReplace, `${replacement}$1`);
         case 'var':
-            return text.replace(varReplace, replacement + '$1');
+            return text.replace(varReplace, `${replacement}$1`);
         case 'buf':
-            return text.replace(bufReplace, replacement + '$1');
+            return text.replace(bufReplace, `${replacement}$1`);
         case 'tmp':
-            return text.replace(tmpReplace, replacement + '$1');
+            return text.replace(tmpReplace, `${replacement}$1`);
         case 'pkg':
-            return text.replace(pkgReplace, replacement + '$1');
+            return text.replace(pkgReplace, `${replacement}$1`);
         case 'src':
-            return text.replace(srcReplace, replacement + '$1');
+            return text.replace(srcReplace, `${replacement}$1`);
         case 'dst':
-            return text.replace(dstReplace, replacement + '$1');
+            return text.replace(dstReplace, `${replacement}$1`);
         case 'conn':
-            return text.replace(connReplace, replacement + '$1');
+            return text.replace(connReplace, `${replacement}$1`);
         case 'cmd':
-            return text.replace(cmdReplace, replacement + '$1');
+            return text.replace(cmdReplace, `${replacement}$1`);
         case 'cfg':
-            return text.replace(cfgReplace, replacement + '$1');
+            return text.replace(cfgReplace, `${replacement}$1`);
         case 'pos':
-            return text.replace(posReplace, replacement + '$1');
+            return text.replace(posReplace, `${replacement}$1`);
         case 'wg':
-            return text.replace(wgReplace, replacement + '$1');
+            return text.replace(wgReplace, `${replacement}$1`);
         case 'mu':
-            return text.replace(muReplace, replacement + '$1');
+            return text.replace(muReplace, `${replacement}$1`);
         case 'ch':
-            return text.replace(chReplace, replacement + '$1');
+            return text.replace(chReplace, `${replacement}$1`);
         case 'sb':
-            return text.replace(sbReplace, replacement + '$1');
+            return text.replace(sbReplace, `${replacement}$1`);
         default:
             return text;
     }

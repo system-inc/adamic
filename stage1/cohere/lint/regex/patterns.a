@@ -67,7 +67,7 @@ export function fixedPatterns(): RegExp[] {
         /^object-left-bottom(?![\s\S])/gu, // tailwind/no_deprecated_classes.go:108
         /^object-right-top(?![\s\S])/gu, // tailwind/no_deprecated_classes.go:113
         /^object-right-bottom(?![\s\S])/gu, // tailwind/no_deprecated_classes.go:115
-        /^-?(?:[a-z]+:)*(?:[a-z]+-)?[a-z]+(?:-[a-z0-9.\[\]\/]+)?(?![\s\S])/gu, // tailwind/no_physical_direction.go:290
+        /^-?(?:[a-z]+:)*(?:[a-z]+-)?[a-z]+(?:-[a-z0-9.[\]/]+)?(?![\s\S])/gu, // tailwind/no_physical_direction.go:290
         /(?:class|className)[ \t\n\f\r]*=[ \t\n\f\r]*"([^"\n{}$]+)"/gu, // tailwind/tools/generate_variant/main.go:261
         /^[ \t\n\f\r]*tslint:(enable|disable)(?:-(line|next-line))?(:|[ \t\n\f\r]|(?![\s\S]))/gu, // typescript/ban_tslint_comment.go:24
         /\$(?![\s\S])/gu, // typescript/no_unnecessary_template_expression.go:579

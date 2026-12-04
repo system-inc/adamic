@@ -23,7 +23,7 @@ function quoted(names: readonly string[]): string {
     if(words.length < 2) {
         return words.join('');
     }
-    return words.slice(0, -1).join(', ') + ' or ' + (words[words.length - 1] ?? '');
+    return `${words.slice(0, -1).join(', ')} or ${words[words.length - 1] ?? ''}`;
 }
 function useAdvice(names: readonly string[]): string {
     return `Use ${quoted(names)}${names.length === 1 ? '.' : ', whichever it means.'}`;
@@ -186,7 +186,7 @@ export function abbreviation(text: string, binds: boolean): Abbreviation | undef
                     'name',
                     text,
                     'suggestion',
-                    text.replace(millisecondWord, '$1' + (entry[8] ?? '') + '$2'),
+                    text.replace(millisecondWord, `$1${entry[8] ?? ''}$2`),
                 ]);
             }
         }
