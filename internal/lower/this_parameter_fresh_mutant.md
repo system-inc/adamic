@@ -1,6 +1,6 @@
 # Receiver freshness mutant (#69vkn0j)
 
-Using a scratch Go overlay, replace the body of `freshObjectLiteral` in `invariance.go` with `return true`. This disables the receiver check at every caller. Run `go test -overlay=<scratch>/overlay.json ./internal/lower -run '^TestLiteralReceiverFreshness' -count=1 -v`.
+Using a scratch Go overlay, replace the body of `freshObjectLiteral` in `lowering_widening_sites.go` with `return true`. This disables the receiver check at every caller. Run `go test -overlay=<scratch>/overlay.json ./internal/lower -run '^TestLiteralReceiverFreshness' -count=1 -v`.
 
 | Row                     | Original, .a and .ts | Mutant, .a and .ts |
 | ----------------------- | -------------------- | ------------------ |
@@ -17,7 +17,7 @@ The requested f2 source is rejected during checking because Adamic's console acc
 
 ## Contextual ThisType mutant (#n7mgy3s)
 
-Using the same overlay, replace the body of `literalOwnThis` in `invariance.go` with `return true`. The new arm then always reports a member's `this` as the literal's own, while the declared-this arm stays as it is. Run `go test -overlay=<scratch>/overlay.json ./internal/lower -run '^TestLiteral(Receiver|ThisType)Freshness' -count=1 -v`.
+Using the same overlay, replace the body of `literalOwnThis` in `lowering_widening_sites.go` with `return true`. The new arm then always reports a member's `this` as the literal's own, while the declared-this arm stays as it is. Run `go test -overlay=<scratch>/overlay.json ./internal/lower -run '^TestLiteral(Receiver|ThisType)Freshness' -count=1 -v`.
 
 | Row                                    | Original, .a and .ts | Mutant, .a and .ts |
 | -------------------------------------- | -------------------- | ------------------ |

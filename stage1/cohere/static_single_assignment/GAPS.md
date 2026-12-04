@@ -35,7 +35,7 @@ console.log(`${make(new Box(1)).id}`);
 gaps/1_block_arrow_returning_class.ts:7:33: Adamic 0.1 refuses a value without nominal ancestry seen as Box; construct that class or a subclass; use an interface for structural values (adamic/nominal-class)        (Node prints 2)
 ```
 
-The place it names is the body's `{`. `viewSite` (internal/lower/invariance.go) takes an arrow's body as a view of its return type whatever the body is, which is right for an expression and wrong for a block: `classViewRefusal` then asks what type the block itself has, and a block is no `Box`. The `return` inside is a view site of its own and is judged there. It's an inference from reading the code that the case wants `node.Kind != ast.KindBlock`; the program is the evidence.
+The place it names is the body's `{`. `viewSite` (internal/lower/lowering_widening_sites.go) takes an arrow's body as a view of its return type whatever the body is, which is right for an expression and wrong for a block: `classViewRefusal` then asks what type the block itself has, and a block is no `Box`. The `return` inside is a view site of its own and is judged there. It's an inference from reading the code that the case wants `node.Kind != ast.KindBlock`; the program is the evidence.
 
 **Around it:** the driver's adapter makes its placeholder block in a named function, `placeholderOf` (main.ts), which the adapter's `placeholder` arrow calls as an expression.
 

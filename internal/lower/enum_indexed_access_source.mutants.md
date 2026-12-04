@@ -1,4 +1,4 @@
-# c5' mutants (#snypn8c), internal/lower/invariance.go
+# c5' mutants (#snypn8c), internal/lower/lowering_invariance.go
 
 Each is one exact, unique line replaced, never applied in the tree. Measured on a sealed box, J-47xghd4 at b76defa2,
 each applied on its own with every pin green unmutated in the same run. Its red is listed under it.

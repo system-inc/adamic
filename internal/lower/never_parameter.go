@@ -10,7 +10,7 @@ import (
 // reaches the Union slot. A read of that slot uses the same never-read trap.
 // The dispatch supports are the contravariant-override refusal at
 // class_inheritance.go:193 and :194 and the refusal of bivariant method
-// parameter views at invariance.go:1743.
+// parameter views in lowering_widening_sites.go.
 func neverParameter(parameter *ast.Node, proven *checker.Type) bool {
 	if parameter == nil ||
 		parameter.Kind != ast.KindParameter ||

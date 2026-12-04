@@ -17,17 +17,17 @@ is red in both its `.a` and `.ts`.
 
 | Mutant                                                      | Where                                                        | Red rows                                                                                                                  |
 | ----------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| m1, a T at a container's slot judged by its base constraint | invariance.go:391, `widenedArguments`                        | rigid b01, b02, r1, r2, r3, r6, r7                                                                                        |
+| m1, a T at a container's slot judged by its base constraint | lowering_invariance.go:391, `widenedArguments`               | rigid b01, b02, r1, r2, r3, r6, r7                                                                                        |
 | m2, c4v-6's nested arm dropped                              | lowering_constraint_relation.go:173, `boundArgumentsRefusal` | rigid c01, c03, q01, q02, q03, s01; inferred combine_number, combine_object, combine_string, p01, p02, p03; sites a5, a5b |
-| m3, the function relation's assignability test dropped      | invariance.go:235, `widenedParameters`                       | rigid r5, r5b                                                                                                             |
-| m4, a T in a writable field judged by its base constraint   | invariance.go:256, `widenedProperties`                       | rigid b03                                                                                                                 |
-| m5, a T in a record's element judged by its base constraint | invariance.go:160, `widened`'s record arm                    | rigid r4                                                                                                                  |
-| m6, a T at a container's slot judged by its own constraint  | invariance.go:391, `widenedArguments`                        | rigid b01, b02, r1, r2, r3, r6, r7, r8                                                                                    |
+| m3, the function relation's assignability test dropped      | lowering_invariance.go:235, `widenedParameters`              | rigid r5, r5b                                                                                                             |
+| m4, a T in a writable field judged by its base constraint   | lowering_invariance.go:256, `widenedProperties`              | rigid b03                                                                                                                 |
+| m5, a T in a record's element judged by its base constraint | lowering_invariance.go:160, `widened`'s record arm           | rigid r4                                                                                                                  |
+| m6, a T at a container's slot judged by its own constraint  | lowering_invariance.go:391, `widenedArguments`               | rigid b01, b02, r1, r2, r3, r6, r7, r8                                                                                    |
 
 m1 leaves b03 (held by the field arm, m4), r4 (the record arm, m5) and r8 alone. r8 is
 `<T extends U, U>`: `GetBaseConstraintOfType` answers nil for a T whose constraint is an
 unconstrained U, so m1's substitution doesn't happen, and m6 puts in the immediate constraint U
 instead. Every row was measured in J-4ddargf at 4f460a61, with every pin green unmutated (109
 pass). r5 and r5b stop under method-signature-style's tag, which is `wideningRefusal`'s fix text
-for the function relation (invariance.go:1164). No registry rule carries that name, so m3 is the
+for the function relation (lowering_widening_sites.go). No registry rule carries that name, so m3 is the
 proof that a soundness check holds them.

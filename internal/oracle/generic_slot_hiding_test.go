@@ -15,7 +15,7 @@ import (
 // held goes in as a Source[], and append's push stores a Source whose hidden label held's reads then take as
 // a Target's string: on main it lowered and native segfaulted where Node printed 5. The invariant-mutable rule
 // judged the write by assignability alone, which a Source passes; it now runs the hiding rule's walk in the
-// write direction too (writeHidesField, internal/lower/invariance.go), on a mutable container's element and a
+// write direction too (writeHidesField, internal/lower/lowering_invariance.go), on a mutable container's element and a
 // writable field alike. Each program's row says what it shows:
 //
 //   - stops: refused at compile time, in .ts and .a alike, where the stop holds the row's words: the lie

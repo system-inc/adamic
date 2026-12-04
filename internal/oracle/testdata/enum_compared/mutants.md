@@ -5,7 +5,7 @@ and is put back from a copy of the head file. Each but M6 is red beside the same
 
 | Mutant | Line replaced | Red |
 |---|---|---|
-| M1 | `freshOrWidened` (invariance.go): the `&& !lowering.enumComparedMember(...)` call removed | TestEnumComparedMemberLowers/case_chain, or_and, and_chain, conditional |
+| M1 | `freshOrWidened` (lowering_widening_slots.go): the `&& !lowering.enumComparedMember(...)` call removed | TestEnumComparedMemberLowers/case_chain, or_and, and_chain, conditional |
 | M2 | `enumComparedMember`: where no comparison proves a set, the checker's narrowed type at the read trusted instead (`members = lowering.definedMembers(lowering.checker.GetTypeAtLocation(node))`) | TestEnumComparedMemberStopsAreRefused/excluded, arrow, default, fallthrough |
 | M3 | `enumComparedMember`: the `const` test dropped, any variable declaration taken | TestEnumComparedMemberStopsAreRefused/let |
 | M4 | `comparedMembers`: the function and class boundary test made `if false {` | TestEnumComparedMemberStopsAreRefused/arrow |

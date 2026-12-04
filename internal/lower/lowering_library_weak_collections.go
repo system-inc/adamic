@@ -139,7 +139,7 @@ func (lowering *lowering) newWeakCollection(node *ast.Node) (ir.Expression, erro
 // weakCollectionMethod lowers a WeakSet's add, has and delete, and a WeakMap's get, set, has and delete.
 // handled is false for any other name, which is left to be refused as a call stage 0 doesn't know. The
 // receiver's key and value types are judged again here, as at its new: a WeakSet or a WeakMap seen as one
-// of other type arguments is invariance's to stop (invariance.go's containers), and this keeps a key type
+// of other type arguments is invariance's to stop (lowering_invariance.go's containers), and this keeps a key type
 // a primitive fits, and a value not yet admitted, out of every road that reaches a method without a new.
 func (lowering *lowering) weakCollectionMethod(
 	node *ast.Node,

@@ -5,7 +5,7 @@ Described, not run. The rows are `TestGenericSlotHiding`'s, in
 
 ## The helper returning false
 
-`writeHidesField` (invariance.go) returns false at once, so the invariant-mutable rule judges each write
+`writeHidesField` (lowering_invariance.go) returns false at once, so the invariant-mutable rule judges each write
 by assignability alone, as main did before this change.
 
 Red, on both roads:
@@ -26,7 +26,7 @@ Green under the mutant, as without it: `append_honest.ts` and `readonly_view.ts`
 field: the first's element is `Target` on both sides, the second's view is readonly), and `infers_source.ts`
 (tsc's own diagnostic, before lowering).
 
-## Every place invariance.go judges a write by assignability
+## Every place the invariant-mutable rule judges a write by assignability
 
 Each road where the invariant-mutable rule asks whether a value of one type can be written where another
 is read, and what this change does there:

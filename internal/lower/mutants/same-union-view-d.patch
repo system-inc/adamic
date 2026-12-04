@@ -1,8 +1,8 @@
-diff --git a/internal/lower/invariance.go b/internal/lower/invariance.go
+diff --git a/internal/lower/lowering_invariance.go b/internal/lower/lowering_invariance.go
 index 008c51c291..8c078a432c 100644
---- a/internal/lower/invariance.go
-+++ b/internal/lower/invariance.go
-@@ -645,10 +645,6 @@ func (lowering *lowering) widenedArguments(
+--- a/internal/lower/lowering_invariance.go
++++ b/internal/lower/lowering_invariance.go
+@@ -652,10 +652,6 @@ func (lowering *lowering) widenedArguments(
  	}
  	for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
  		source, target := fromArguments[index], toArguments[index]

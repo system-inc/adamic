@@ -7,7 +7,7 @@ import (
 )
 
 // The premise of the FlowNode adaptation (#5pstmvw). Adamic sees a value through a union as each
-// member it's assignable to (invariance.go's widened), and tsc's flow arms aren't discriminated by a
+// member it's assignable to (lowering_invariance.go's widened), and tsc's flow arms aren't discriminated by a
 // literal (flags is a number), so a FlowCall is assignable to FlowArrayMutation and FlowCondition too,
 // whose writable node could write a wider node into the call's. That's the 39 refusals. With node
 // readonly on every arm, no arm the call fits can write its node, so the view relates. FlowLabel's

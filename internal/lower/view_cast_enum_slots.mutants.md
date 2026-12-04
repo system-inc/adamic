@@ -1,6 +1,6 @@
 # Mutants for a view cast's member-literal slots (#snypn8c c6, Adamic's ruling, Lower's seam)
 
-Each is one exact, unique line replaced, in `internal/lower/lowering_cast_overlap_view.go` or `internal/lower/invariance.go`,
+Each is one exact, unique line replaced, in `internal/lower/lowering_cast_overlap_view.go` or `internal/lower/lowering_invariance.go`,
 run on a house box, then put back.
 
 ## M1: the skip set dropped from widened's call

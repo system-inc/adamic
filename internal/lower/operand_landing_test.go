@@ -32,7 +32,7 @@ func TestOperandLandingLowers(test *testing.T) {
 	for _, probe := range []struct{ name, source string }{
 		// A shared array, not a fresh literal (item 2's rule covers that), returned under a declared
 		// readonly result. Green on fb0c7074 too: impliedTarget already takes an array-typed slot for an
-		// operand of || (invariance.go, its KindBinaryExpression case), so no mutant of operandLanding
+		// operand of || (lowering_widening_sites.go, its KindBinaryExpression case), so no mutant of operandLanding
 		// alone turns it red. The nested row below is the one that pins the landing.
 		{
 			"declared readonly",

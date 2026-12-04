@@ -218,7 +218,7 @@ fixtures and permanent semantic/cleanup mutants. The existing-file edits are:
 | `internal/lower/lower.go`                      | Declare runtime bindings and invoke enum lowering/preflight. |
 | `internal/lower/expression.go`                 | Route enum reads to their lowering.                          |
 | `internal/lower/object.go`                     | Accept enum switch labels and check exhaustiveness.          |
-| `internal/lower/invariance.go`                 | Preserve closed enum domains through views and writes.       |
+| `internal/lower/lowering_widening_sites.go`    | Preserve closed enum domains through views and writes.       |
 | `internal/lower/lowering_class_inheritance.go` | Preserve enum domains in invariant generic class arguments.  |
 | `internal/lower/lowering_library_object.go`    | Check reflection shapes and Object.assign writes.            |
 | `internal/oracle/counts.md`                    | Record the three new fixtures.                               |

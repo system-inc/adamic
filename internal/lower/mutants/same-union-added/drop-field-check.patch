@@ -1,8 +1,8 @@
-diff --git a/internal/lower/invariance.go b/internal/lower/invariance.go
+diff --git a/internal/lower/lowering_invariance.go b/internal/lower/lowering_invariance.go
 index 008c51c291..ae1de281b9 100644
---- a/internal/lower/invariance.go
-+++ b/internal/lower/invariance.go
-@@ -843,8 +843,7 @@ func (lowering *lowering) sameUnionView(from, to *checker.Type) bool {
+--- a/internal/lower/lowering_invariance.go
++++ b/internal/lower/lowering_invariance.go
+@@ -851,8 +851,7 @@ func (lowering *lowering) sameUnionView(from, to *checker.Type) bool {
  			return false
  		}
  		for _, member := range added {

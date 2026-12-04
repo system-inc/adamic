@@ -1,6 +1,6 @@
 # Mutant for a method seen as a writable field (#9dmh4em)
 
-internal/lower/invariance.go, `widenedProperties`. Old:
+internal/lower/lowering_invariance.go, `widenedProperties`. Old:
 
 ```go
 		if viewed.Flags&ast.SymbolFlagsMethod == 0 &&

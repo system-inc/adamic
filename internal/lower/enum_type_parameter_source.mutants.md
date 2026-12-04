@@ -1,4 +1,4 @@
-# c5 mutants (#snypn8c), internal/lower/invariance.go
+# c5 mutants (#snypn8c), internal/lower/lowering_invariance.go
 
 Each is one exact, unique line replaced, never applied in the tree. Each was applied on its own and its tests run by J-qv41p21 (sealed, azure, at a6b39edb), with the unmutated pins green in the same run.
 

@@ -1,8 +1,8 @@
-diff --git a/internal/lower/invariance.go b/internal/lower/invariance.go
+diff --git a/internal/lower/lowering_invariance.go b/internal/lower/lowering_invariance.go
 index 008c51c291..81f2246cd9 100644
---- a/internal/lower/invariance.go
-+++ b/internal/lower/invariance.go
-@@ -839,7 +839,10 @@ func (lowering *lowering) sameUnionView(from, to *checker.Type) bool {
+--- a/internal/lower/lowering_invariance.go
++++ b/internal/lower/lowering_invariance.go
+@@ -847,7 +847,10 @@ func (lowering *lowering) sameUnionView(from, to *checker.Type) bool {
  		kept := filterUnionView(lowering.checker, to, func(member *checker.Type) bool {
  			return member.Flags()&difference == 0 && !slices.Contains(added, member)
  		})
