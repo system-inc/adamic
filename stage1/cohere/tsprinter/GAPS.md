@@ -311,10 +311,13 @@ Typed await operands remain the explicit `AsExpression` proving gap. No compiler
 
 The top level is read as Go reads it since cohere 576cea7d54b: as a module first, so `await (x)`
 there is an await of x, and as a script when that reading fails (`read` in
-[expressions.ts](expressions.ts), held by [readings_test.go](readings_test.go)). One part of
-typescript-go's await context is not ported, and it waits for classes and enums: parser.go reads a
-class property's initializer and an enum member's value outside any await context, and the shared
-parser reads them in the context around them. A module reading of `class A { x = await(y); }` is
+[expressions.ts](expressions.ts), held by [readings_test.go](readings_test.go)). The script reading
+it falls back to leans on the shared parser's choice of when `await` outside an await context is an
+operator, which takes only an identifier after it where typescript-go takes any identifier, keyword
+or literal on the same line (#rp91hyf). Every corpus text Go accepts reads the same either way.
+One part of typescript-go's await context is not ported, and it waits for classes and enums:
+parser.go reads a class property's initializer and an enum member's value outside any await
+context, and the shared parser reads them in the context around them. A module reading of `class A { x = await(y); }` is
 then an await where Go's is a call, and `class A { x = await; }` fails a reading Go's accepts.
 Nothing printed shows it today, since the printer answers NotYet for every class and enum. Port
 parser.go's `doInContext(..., false, parseInitializer)` in `parsePropertyDeclaration` and its
