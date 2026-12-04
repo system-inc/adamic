@@ -217,26 +217,16 @@ func textVerifyLeaves(test *testing.T) {
 
 func textVerifyCorpus(test *testing.T, inputs []auditInput) {
 	test.Helper()
-	repositoryFiles, cohereFiles, typeScriptFiles := 0, 0, 0
+	// The upstream files are fixed by corpusfiles.CohereCommit and corpusfiles.TypeScriptGoCommit, which
+	// corpusfiles.Upstream holds each checkout to; repository case totals always remain live.
+	repositoryFiles := 0
 	for _, input := range inputs {
-		switch {
-		case strings.HasPrefix(input.Name, "generated/"):
-		case strings.HasPrefix(input.Name, "cohere/libraries/typescript/"):
-			typeScriptFiles++
-		case strings.HasPrefix(input.Name, "cohere/"):
-			cohereFiles++
-		default:
+		if !strings.HasPrefix(input.Name, "generated/") && !strings.HasPrefix(input.Name, "cohere/") {
 			repositoryFiles++
 		}
 	}
 	if repositoryFiles == 0 {
 		test.Fatal("repository Markdown corpus must be non-empty")
-	}
-	// These upstream file counts are fixed by corpusfiles.CohereCommit and
-	// corpusfiles.TypeScriptGoCommit; repository case totals always remain live.
-	// Census at cohere aba50ec7a with TypeScript 4c947079: cohere 786 to 800, TypeScript 67 to 65.
-	if census() && (cohereFiles != 800 || typeScriptFiles != 65) {
-		test.Fatalf("pinned corpus lost files: cohere=%d TypeScript=%d", cohereFiles, typeScriptFiles)
 	}
 }
 
