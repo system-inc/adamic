@@ -66,9 +66,9 @@ type stringsAnswerCase struct {
 // unit reads the same product. A failure is kept, so every later caller reports the first one rather than a bare
 // "did not complete".
 type stringsAnswerProduct struct {
-	once      sync.Once
-	directory string
-	err       error
+	once        sync.Once
+	directory   string
+	lookupError error
 }
 
 var stringsPrettierBatchAnswers stringsAnswerProduct
@@ -125,10 +125,13 @@ func (product *stringsAnswerProduct) answerDirectory(
 	test.Helper()
 	product.once.Do(func() {
 		// Until the lookup returns, a failure is the first caller stopping in prepare or keying, with its own log.
-		product.err = fmt.Errorf("answer product: %s stopped before its lookup; its log has the failure", test.Name())
+		product.lookupError = fmt.Errorf(
+			"answer product: %s stopped before its lookup; its log has the failure",
+			test.Name(),
+		)
 		inputs, cases := prepare()
 		keyed := stringsCacheInputs(test, inputs)
-		product.directory, product.err = buildcache.Get(keyed, func(dir string) error {
+		product.directory, product.lookupError = buildcache.Get(keyed, func(dir string) error {
 			pending := make(chan stringsAnswerCase)
 			failures := make(chan error, len(cases))
 			var workers sync.WaitGroup
@@ -156,12 +159,12 @@ func (product *stringsAnswerProduct) answerDirectory(
 			close(failures)
 			return <-failures
 		})
-		if product.err != nil {
-			product.err = fmt.Errorf("%s: %w", keyed.Name, product.err)
+		if product.lookupError != nil {
+			product.lookupError = fmt.Errorf("%s: %w", keyed.Name, product.lookupError)
 		}
 	})
-	if product.err != nil {
-		test.Fatal(product.err)
+	if product.lookupError != nil {
+		test.Fatal(product.lookupError)
 	}
 	return product.directory
 }
@@ -179,8 +182,8 @@ func stringsAnswerRun(
 	if writeError := os.WriteFile(input, each.input, 0o644); writeError != nil {
 		return writeError
 	}
-	command, ctx := oracleCommand(test, input)
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	command, commandContext := oracleCommand(test, input)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	// The input would otherwise stay in the product's directory and be kept with its answers.
 	if removeError := os.Remove(input); removeError != nil {
 		return fmt.Errorf("removing %s: %w", input, removeError)
@@ -331,14 +334,14 @@ var stringsAnswerInputs struct {
 	oracleIdentity  string
 	library         string
 	libraryIdentity string
-	err             error
+	readError       error
 }
 
 func prepareStringsAnswerInputs(test *testing.T) {
 	test.Helper()
 	stringsAnswerInputs.once.Do(func() {
 		// The helpers below stop the first caller with its own message; later callers name where to read it.
-		stringsAnswerInputs.err = fmt.Errorf(
+		stringsAnswerInputs.readError = fmt.Errorf(
 			"answer inputs: %s stopped reading them; its log has the failure",
 			test.Name(),
 		)
@@ -356,10 +359,10 @@ func prepareStringsAnswerInputs(test *testing.T) {
 		}
 		stringsAnswerInputs.corpus = corpus
 		stringsAnswerInputs.oracle, stringsAnswerInputs.oracleIdentity = oracle, stringsOracleIdentity(test, oracle)
-		stringsAnswerInputs.err = nil
+		stringsAnswerInputs.readError = nil
 	})
-	if stringsAnswerInputs.err != nil {
-		test.Fatal(stringsAnswerInputs.err)
+	if stringsAnswerInputs.readError != nil {
+		test.Fatal(stringsAnswerInputs.readError)
 	}
 }
 

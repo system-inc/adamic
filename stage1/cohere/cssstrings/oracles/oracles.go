@@ -105,26 +105,26 @@ func runOracle(
 	if writeError := os.WriteFile(path, input, 0o644); writeError != nil {
 		return nil, writeError
 	}
-	var ctx context.Context
+	var oracleContext context.Context
 	var cancel context.CancelFunc
 	if bounded {
-		ctx, cancel = context.WithTimeout(context.Background(), 90*time.Second)
+		oracleContext, cancel = context.WithTimeout(context.Background(), 90*time.Second)
 	} else {
-		ctx, cancel = context.WithCancel(context.Background())
+		oracleContext, cancel = context.WithCancel(context.Background())
 	}
 	defer cancel()
-	command := toolchain.CommandContextIn(ctx, "", binary, append(append([]string{}, arguments...), path)...)
+	command := toolchain.CommandContextIn(oracleContext, "", binary, append(append([]string{}, arguments...), path)...)
 	command.Env = nil
 	var stdout []byte
 	var stderr []byte
-	var err error
+	var oracleError error
 	if bounded {
 		// One case reads through childguard.Capture, to its end with no timer deciding when: exec's copying under
 		// a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the
 		// oracle exited, so a case that had finished could fail its product under load (#n3gk22h's shape). Its 90 s
 		// deadline ends a hung case before childguard.Run's windows (two minutes of silence, thirty before the first
 		// byte) could.
-		stdout, stderr, err = childguard.Capture(ctx, command)
+		stdout, stderr, oracleError = childguard.Capture(oracleContext, command)
 	} else {
 		// The whole corpus keeps childguard.Run's two-minute stall guard, shorter than the 600 s Loom gives a
 		// product unit, since the oracle prints a line per case. With no WaitDelay exec reads both streams to their
@@ -132,13 +132,13 @@ func runOracle(
 		var output bytes.Buffer
 		var diagnostics bytes.Buffer
 		command.Stdout, command.Stderr = &output, &diagnostics
-		err = childguard.Run(command, childguard.Options{})
+		oracleError = childguard.Run(command, childguard.Options{})
 		stdout, stderr = output.Bytes(), diagnostics.Bytes()
 	}
 	// The input sits in the product's directory, so one left behind would be kept as part of the product.
 	removeError := os.Remove(path)
-	if err != nil {
-		return nil, fmt.Errorf("oracle on %s: %w; %s", filepath.Base(path), err, stderr)
+	if oracleError != nil {
+		return nil, fmt.Errorf("oracle on %s: %w; %s", filepath.Base(path), oracleError, stderr)
 	}
 	if len(stderr) != 0 {
 		return nil, fmt.Errorf("oracle on %s: %s", filepath.Base(path), stderr)

@@ -168,8 +168,8 @@ func stringsUnionError(corpus stringsCorpus, units []stringsUnit) error {
 
 func verifyStringsUnion(test *testing.T, corpus stringsCorpus, units []stringsUnit) {
 	test.Helper()
-	if err := stringsUnionError(corpus, units); err != nil {
-		test.Fatal(err)
+	if unionError := stringsUnionError(corpus, units); unionError != nil {
+		test.Fatal(unionError)
 	}
 	test.Logf(
 		"union: %d batch preferences + %d raw preferences + %d mutants + 4 throughput sides = %d unique case IDs across %d units; equals unsplit enumeration",
@@ -282,8 +282,8 @@ func buildStringsProgram(test *testing.T, name, main string) stringsProgram {
 func stringsClangToolchain(test *testing.T) string {
 	test.Helper()
 	// Read through childguard.Capture for stringsExecute's reason: a WaitDelay could fail a run that had finished.
-	command, ctx := stringsSetupCommand(test, "clang", "--version")
-	if _, _, captureError := childguard.Capture(ctx, command); captureError != nil {
+	command, commandContext := stringsSetupCommand(test, "clang", "--version")
+	if _, _, captureError := childguard.Capture(commandContext, command); captureError != nil {
 		test.Fatal(captureError)
 	}
 	return buildcache.CompilerReport("clang")
@@ -445,8 +445,8 @@ func stringsOutputError(unit stringsUnit, side string, got, want []byte) error {
 
 func checkStringsOutput(test *testing.T, unit stringsUnit, side string, got, want []byte) {
 	test.Helper()
-	if err := stringsOutputError(unit, side, got, want); err != nil {
-		test.Fatal(err)
+	if outputError := stringsOutputError(unit, side, got, want); outputError != nil {
+		test.Fatal(outputError)
 	}
 }
 
@@ -455,13 +455,14 @@ func TestCssStringsUnion(test *testing.T) {
 	corpus := enumerateStrings(test)
 	units := stringsUnits(corpus)
 	verifyStringsUnion(test, corpus, units)
-	if err := stringsUnionError(corpus, units[1:]); err == nil {
+	if unionError := stringsUnionError(corpus, units[1:]); unionError == nil {
 		test.Fatal("missing range survived")
 	}
 	repeated := append(append([]stringsUnit{}, units...), units[0])
 	repeated[len(repeated)-1].name = "repeated-range"
-	if err := stringsUnionError(corpus, repeated); err == nil || !strings.Contains(err.Error(), "repeated case") {
-		test.Fatalf("repeated range: %v", err)
+	repeatedUnionError := stringsUnionError(corpus, repeated)
+	if repeatedUnionError == nil || !strings.Contains(repeatedUnionError.Error(), "repeated case") {
+		test.Fatalf("repeated range: %v", repeatedUnionError)
 	}
 	// Gate selections partition every unit once, even when n exceeds the unit count.
 	for _, count := range []int{1, 2, 7, len(units) + 1} {
@@ -473,8 +474,8 @@ func TestCssStringsUnion(test *testing.T) {
 			}
 			union = append(union, selected...)
 		}
-		if err := stringsUnionError(corpus, union); err != nil {
-			test.Fatal(err)
+		if unionError := stringsUnionError(corpus, union); unionError != nil {
+			test.Fatal(unionError)
 		}
 	}
 	for _, bad := range []string{"0/0", "-1/2", "2/2", "1", "a/2", "1/2/3"} {
@@ -585,8 +586,8 @@ func stringsOracleAnswersWithCommand(
 		// Read through childguard.Capture for stringsExecute's reason: a WaitDelay could fail a run that had
 		// finished. A run made by stringsCommand ends at its 90 s deadline; one made by stringsSetupCommand has
 		// none, and the unit's own ceiling bounds it.
-		osCommand, ctx := makeCommand(test, command, append(append([]string{}, arguments...), path)...)
-		stdout, stderr, captureError := childguard.Capture(ctx, osCommand)
+		osCommand, commandContext := makeCommand(test, command, append(append([]string{}, arguments...), path)...)
+		stdout, stderr, captureError := childguard.Capture(commandContext, osCommand)
 		if captureError != nil {
 			return fmt.Errorf("%s oracle: %w; %s", name, captureError, stderr)
 		}

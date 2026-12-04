@@ -64,11 +64,11 @@ func stringsCommandContext(
 // silence, thirty before the first byte) are longer than the command's 90 s deadline, which ends a hung run sooner.
 func stringsExecute(test *testing.T, environment []string, name string, arguments ...string) run {
 	test.Helper()
-	command, ctx := stringsCommand(test, name, arguments...)
+	command, commandContext := stringsCommand(test, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)
