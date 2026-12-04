@@ -1166,8 +1166,8 @@ func goCompilerIdentity() compilerIdentity {
 		}
 	}
 	compilers.Report = "no C compiler"
-	// By every word of CC, as cgo runs it: Env's default names the build's triple, which picks clang's config files
-	// (#5xsd2ha).
+	// By every word of CC, as cgo runs it: Environment's default names the build's triple, which picks clang's config
+	// files (#5xsd2ha).
 	if fields := strings.Fields(compilers.C); len(fields) > 0 {
 		compilers.Report = buildcache.Tool(fields[0], append(fields[1:], "--version")...)
 	}

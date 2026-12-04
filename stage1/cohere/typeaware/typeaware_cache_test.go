@@ -16,7 +16,8 @@ import (
 
 // typeAwareBuildSetting is name as toolchain.Environment sets it, the last setting winning as it does for a program run
 // with it: what a product's go build runs with, which the caller's own environment may not say. CC is unset on every
-// Loom box, so a key reading the caller's CC said nothing, while Env names clang and cgo ran it (Tests, Oct 12).
+// Loom box, so a key reading the caller's CC said nothing, while Environment names clang and cgo ran it (Tests, Oct
+// 12).
 func typeAwareBuildSetting(name string) string {
 	environment := toolchain.Environment()
 	for index := len(environment) - 1; index >= 0; index-- {
@@ -46,8 +47,8 @@ func typeAwareCompilerReport(compiler string) string {
 }
 
 // typeAwareSharedInputs keys a shared product: stage 0 and the checker archives, built by go under
-// toolchain.Environment, whose cgo runs Env's CC, and the emitted C and native binaries, which native compiles with
-// clang.
+// toolchain.Environment, whose cgo runs Environment's CC, and the emitted C and native binaries, which native compiles
+// with clang.
 func typeAwareSharedInputs(key string) buildcache.Inputs {
 	return buildcache.Inputs{
 		Name: "typeaware shared " + key,
@@ -77,10 +78,10 @@ func typeAwareSharedInputs(key string) buildcache.Inputs {
 	}
 }
 
-// Every key whose go build runs cgo names the compiler that build runs: Env's clang where the caller sets no CC, and
-// the caller's where it does, so a changed compiler misses. The shared products, the volume guard's and the volume
-// profile's (controls and corpus) are each asked. Mutant: the caller's CC in the key, which is empty on a Loom box
-// while cgo runs clang.
+// Every key whose go build runs cgo names the compiler that build runs: Environment's clang where the caller sets no
+// CC, and the caller's where it does, so a changed compiler misses. The shared products, the volume guard's and the
+// volume profile's (controls and corpus) are each asked. Mutant: the caller's CC in the key, which is empty on a Loom
+// box while cgo runs clang.
 // Not parallel: it sets CC, which toolchain.Environment reads for every key and build in the process.
 func TestTypeAwareKeysNameTheBuildsCompiler(test *testing.T) {
 	keys := []struct {

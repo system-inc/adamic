@@ -327,7 +327,8 @@ func portAsked(test *testing.T, binary, scratch string) cases {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	// The oracle makes its trees repositories with the git internal/toolchain resolves, under GitEnv, never its PATH's.
+	// The oracle makes its trees repositories with the git internal/toolchain resolves, under GitEnvironment, never its
+	// PATH's.
 	git, pathError := toolchain.Path("git")
 	if pathError != nil {
 		test.Fatal(pathError)
@@ -1017,7 +1018,7 @@ func portGitCheckIgnore(test *testing.T, tree tree) []string {
 		input.WriteString(query.Path)
 		input.WriteByte(0)
 	}
-	// GitEnv keeps git's configuration out of reach; these add the scratch home and no optional locks.
+	// GitEnvironment keeps git's configuration out of reach; these add the scratch home and no optional locks.
 	environment := []string{"HOME=" + scratch, "XDG_CONFIG_HOME=" + scratch, "GIT_OPTIONAL_LOCKS=0"}
 	arguments := []string{"-c", "core.excludesFile=" + emptyExclude, "-c", "core.ignorecase=false"}
 	if !tracked.Git(tree.Disk) {

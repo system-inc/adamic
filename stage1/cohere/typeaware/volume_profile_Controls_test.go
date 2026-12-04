@@ -142,8 +142,8 @@ func typeAwareCompilerKey(harness *harness, inputs buildcache.Inputs, sanitize b
 	}
 	keyed.Files = append(keyed.Files, files...)
 	// cgo's C compiler: the CC toolchain.Environment runs the archive's go build with (clang where the caller sets
-	// none, as on every Loom box), and clang for the sanitized archive, which sets CC itself. It reads no go: Env is
-	// this process's.
+	// none, as on every Loom box), and clang for the sanitized archive, which sets CC itself. It reads no go:
+	// Environment is this process's.
 	compiler := typeAwareBuildSetting("CC")
 	if sanitize {
 		compiler = "clang"

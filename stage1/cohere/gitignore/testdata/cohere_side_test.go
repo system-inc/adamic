@@ -41,8 +41,8 @@ type adamicRequest struct {
 	Output    string   `json:"output"`
 
 	// Git is the git a generate request makes its trees repositories with, and GitEnvironment what it runs under:
-	// adamic's internal/toolchain's git and GitEnv, which this side of the module boundary can't import, so a tree is
-	// never made by whatever git is first on PATH.
+	// adamic's internal/toolchain's git and GitEnvironment, which this side of the module boundary can't import, so a
+	// tree is never made by whatever git is first on PATH.
 	Git            string   `json:"git"`
 	GitEnvironment []string `json:"gitEnvironment"`
 }

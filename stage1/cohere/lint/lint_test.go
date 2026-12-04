@@ -95,8 +95,8 @@ func execute(test *testing.T, directory, name string, arguments ...string) execu
 	command.Dir = directory
 	if !strings.ContainsRune(name, filepath.Separator) {
 		// A bare name (node, go, git, clang) is a tool: the one internal/toolchain resolves, with a tool's environment,
-		// not PATH's, run in directory with PWD to match; git gets GitEnv. A program a test built (the Go oracle, a
-		// port) runs as named, with this process's environment.
+		// not PATH's, run in directory with PWD to match; git gets GitEnvironment. A program a test built (the Go
+		// oracle, a port) runs as named, with this process's environment.
 		if name == "git" {
 			command = toolchain.GitCommandIn(directory, arguments...)
 		} else {
