@@ -3,14 +3,10 @@
 // arrive as an array of tuples the generator is handed.
 function* inverted(entries: readonly (readonly [string, number])[]): Generator<[string, string], undefined, undefined> {
     for(const entry of entries) {
-        yield [`${entry[1]}`, entry[0]];
+        yield ['' + entry[1], entry[0]];
     }
 }
-const options: (readonly [string, number])[] = [
-    ['preserve', 1],
-    ['react', 2],
-    [`react-native`, 3],
-];
+const options: (readonly [string, number])[] = [['preserve', 1], ['react', 2], [`react${'-native'}`, 3]];
 const byValue = new Map(inverted(options));
 console.log(String(byValue.size));
 console.log(`${byValue.get('2') ?? 'none'} ${byValue.get('9') ?? 'none'}`);

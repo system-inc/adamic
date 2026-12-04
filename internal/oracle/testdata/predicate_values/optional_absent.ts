@@ -11,13 +11,13 @@ type Test = typeof isS;
 let calls = 0;
 // Unproven, and it lies on false: it says no to a Statement. It's never called here.
 function isS(n: Node): n is Statement {
-    calls += 1;
+    calls = calls + 1;
     return calls > 1000;
 }
 const statement: Node = { kind: 'S', s: 'x' };
 // test is absent, so test?.(n) is undefined, the if goes false, and n is read at its declared Node.
 function f(n: Node, test?: Test): string {
-    if(test?.(n)) {
+    if (test?.(n)) {
         return '';
     }
     return n.kind;

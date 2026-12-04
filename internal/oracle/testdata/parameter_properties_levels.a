@@ -1,6 +1,6 @@
 let sequence = '';
 function mark(name: string): number {
-    sequence += `${name} `;
+    sequence += name + ' ';
     return sequence.length;
 }
 class Base {
@@ -8,39 +8,33 @@ class Base {
         public value: number = mark('base-default'),
         protected readonly code: number = mark('base-code'),
         private readonly secret: number = mark('base-secret'),
-        public readonly label = 'base',
+        public readonly label: string = 'base',
         public readonly doubled: number = value * 2,
     ) {
         sequence += 'base-body ';
     }
-    read(): string {
-        return `${this.value}/${this.code}/${this.secret}/${this.label}/${this.doubled}`;
-    }
+    read(): string { return `${this.value}/${this.code}/${this.secret}/${this.label}/${this.doubled}`; }
 }
 class Mid extends Base {
     constructor(
         public override value: number = mark('mid-default'),
         code: number = mark('mid-code'),
-        public readonly tag = 'mid',
-        private readonly note = 'note',
+        public readonly tag: string = 'mid',
+        private readonly note: string = 'note',
     ) {
         value += 1;
         sequence += 'mid-before ';
         super(value, code, note.length, 'from-mid');
         sequence += `mid-after ${this.code} `;
     }
-    override read(): string {
-        return `${super.read()}/${this.tag}/${this.note}`;
-    }
-    shownCode(): number {
-        return this.code;
-    }
+    override read(): string { return `${super.read()}/${this.tag}/${this.note}`; }
+    shownCode(): number { return this.code; }
 }
 class Top extends Mid {
     constructor(
         public override value: number = mark('top-default'),
         code: number = mark('top-code'),
-        public readonly flag = false,
+        public readonly flag: boolean = false,
         readonly extra?: number,
     ) {
         value += 10;
@@ -49,9 +43,7 @@ class Top extends Mid {
         super(value, code, 'top-tag');
         sequence += 'top-after ';
     }
-    override read(): string {
-        return `${super.read()}/${this.flag}/${this.extra ?? -1}`;
-    }
+    override read(): string { return `${super.read()}/${this.flag}/${this.extra ?? -1}`; }
 }
 const top = new Top();
 console.log(top.read());

@@ -1028,10 +1028,8 @@ function run(): void {
         element,
         element,
     ];
-    const results = parallelMap(items, function(item, index) {
-        for(let step = 0; step < 10000; step += 1) {
-            item.value = (item.value * 17 + step + index) % 65521;
-        }
+    const results = parallelMap(items, (item, index) => {
+        for (let step = 0; step < 10000; step += 1) { item.value = (item.value * 17 + step + index) % 65521; }
         return item;
     });
     console.log(`${results.length} ${alias.value}`);

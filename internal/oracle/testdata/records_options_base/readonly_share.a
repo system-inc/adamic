@@ -4,14 +4,14 @@ import { parallelMap } from 'adamic';
 type Bag = Record<string, number>;
 function run(): void {
     const bag: Bag = {};
-    bag.n = 1;
+    bag["n"] = 1;
     const view: Readonly<Record<string, number>> = bag;
     const tasks: readonly number[] = [1, 2];
-    const results = parallelMap(tasks, function(task) {
-        if(task === 1) {
-            return view['n'] ?? 0;
+    const results = parallelMap(tasks, (task) => {
+        if (task === 1) {
+            return view["n"] ?? 0;
         }
-        bag['n'] = task;
+        bag["n"] = task;
         return task;
     });
     console.log(String(results.length));

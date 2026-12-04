@@ -17,7 +17,7 @@ console.log(keys(source));
 console.log([...source].join(','));
 class Ranged {
     readonly value = 3;
-    [Symbol.iterator](): this {
+    [Symbol.iterator](): Ranged {
         return this;
     }
     next(): { readonly value: number; readonly done: boolean } {

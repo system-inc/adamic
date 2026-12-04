@@ -1,22 +1,20 @@
-/*
- * A guarded chain's last step is a field as it's declared (#cdpxjmb, Lower's must): one declared n?: number
- * or flag?: boolean is still number | undefined and boolean | undefined under the guard, held as its maybe,
- * so a present object without the field reads undefined, and one with it reads its value, 0 and false
- * included; only the undefined the chain adds is the guard's. Lower's row compares the absent field with
- * === undefined, which a number's bits read as a number would never be.
- */
+// A guarded chain's last step is a field as it's declared (#cdpxjmb, Lower's must): one declared n?: number
+// or flag?: boolean is still number | undefined and boolean | undefined under the guard, held as its maybe,
+// so a present object without the field reads undefined, and one with it reads its value, 0 and false
+// included; only the undefined the chain adds is the guard's. Lower's row compares the absent field with
+// === undefined, which a number's bits read as a number would never be.
 interface Inner {
-    readonly n?: number;
-    readonly flag?: boolean;
+	readonly n?: number;
+	readonly flag?: boolean;
 }
 interface Outer {
-    readonly inner: Inner;
+	readonly inner: Inner;
 }
 function fields(outer: Outer | undefined): string {
-    return `${String(outer?.inner.n)} ${String(outer?.inner.flag)}`;
+	return `${String(outer?.inner.n)} ${String(outer?.inner.flag)}`;
 }
 function absent(outer: Outer | undefined): string {
-    return `${outer?.inner.n === undefined} ${outer?.inner.flag === undefined}`;
+	return `${outer?.inner.n === undefined} ${outer?.inner.flag === undefined}`;
 }
 console.log(fields(undefined));
 console.log(fields({ inner: {} }));

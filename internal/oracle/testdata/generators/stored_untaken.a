@@ -1,19 +1,17 @@
-/*
- * A stored generator's one read on a branch that may not run (#qk8rztp S2c-4-1, Language's first
- * exit): a for-of under an if, and an argument on the right of &&. With the flag false the read never
- * runs, so the const still owns the frame at its scope's end, and its release drops it unstepped: the
- * move is made at the read, never decided ahead of it. With the flag true the read moves the frame out
- * and the const's release lets go of nothing.
- */
+// A stored generator's one read on a branch that may not run (#qk8rztp S2c-4-1, Language's first
+// exit): a for-of under an if, and an argument on the right of &&. With the flag false the read never
+// runs, so the const still owns the frame at its scope's end, and its release drops it unstepped: the
+// move is made at the read, never decided ahead of it. With the flag true the read moves the frame out
+// and the const's release lets go of nothing.
 function* lines(label: string, count: number): Generator<string, undefined, undefined> {
     console.log(`body ${label}`);
-    for(let index = 0; index < count; index++) {
+    for (let index = 0; index < count; index++) {
         yield `${label}${String(index)}`;
     }
 }
 function counted(items: Iterable<string>): number {
     let count = 0;
-    for(const item of items) {
+    for (const item of items) {
         console.log(`counted ${item}`);
         count++;
     }
@@ -22,8 +20,8 @@ function counted(items: Iterable<string>): number {
 function underIf(label: string, flag: boolean): string {
     const stored = lines(`${label}~`, 2);
     let out = `${label}:`;
-    if(flag) {
-        for(const line of stored) {
+    if (flag) {
+        for (const line of stored) {
             out += line;
         }
     }
@@ -31,7 +29,7 @@ function underIf(label: string, flag: boolean): string {
 }
 function underAnd(label: string, flag: boolean): string {
     const stored = lines(`${label}&`, 3);
-    if(flag && counted(stored) > 2) {
+    if (flag && counted(stored) > 2) {
         return `${label} three`;
     }
     return `${label} skipped`;

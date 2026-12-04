@@ -4,17 +4,17 @@ interface Fields {
 
 function show(fields: Fields | undefined): void {
     const value = fields?.value;
-    if(value === null) console.log('null');
-    else if(value === undefined) console.log('undefined');
-    else if(typeof value === 'string') console.log(value);
-    else if(typeof value === 'number') console.log(String(value));
+    if (value === null) console.log("null");
+    else if (value === undefined) console.log("undefined");
+    else if (typeof value === "string") console.log(value);
+    else if (typeof value === "number") console.log(String(value));
     else console.log(typeof value);
 }
 
 const table: Record<string, string | number | boolean | null> = {};
-const key = 'value';
-table[key] = 'entry';
-show({ value: 'entry' });
+const key: string = "value";
+table[key] = "entry";
+show({ value: "entry" });
 table[key] = 7;
 show({ value: 7 });
 table[key] = null;
