@@ -133,7 +133,7 @@ func run(row string, countOnly bool, out *bufio.Writer) int {
 		fmt.Fprintf(out, "rejected %s %d %d %s %s\n", rejection.Proposal.RuleName, rejection.Proposal.Fix.Range.Pos(), rejection.Proposal.Fix.Range.End(), rejection.ConflictsWith, rejection.Reason)
 	}
 	// A run that exhausts the pass budget is cohere's answer too, not a harness failure: the file is left
-	// as found, with a fix-engine rejection, and the rules still proposing are named.
+	// as found, with a fix-passes rejection, and the rules still proposing are named.
 	if !result.Converged {
 		fmt.Fprintf(out, "unconverged\t%s\n", strings.Join(result.UnconvergedRules, ","))
 	}
