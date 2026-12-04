@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -317,7 +318,13 @@ func TestProduct_CompilerAgreementLowered(test *testing.T) {
 func compilerAgreementCheckUnits(test *testing.T, cases []compilerAgreementCase) {
 	test.Helper()
 	var source []byte
-	for _, path := range []string{"compiler_stage1_split_test.go", "compiler_stage1_sanitized_groups_test.go"} {
+	// The wrappers are in compiler_stage1_split_test.go and its siblings, each named for its first wrapper
+	// (compiler_stage1_split_351_test.go), and the sanitized groups are in a file of their own.
+	splitFiles, globError := filepath.Glob("compiler_stage1_split*_test.go")
+	if globError != nil {
+		test.Fatal(globError)
+	}
+	for _, path := range append(splitFiles, "compiler_stage1_sanitized_groups_test.go") {
 		data, readError := os.ReadFile(path)
 		if readError != nil {
 			test.Fatal(readError)
