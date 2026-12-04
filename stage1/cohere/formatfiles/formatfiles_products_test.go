@@ -96,6 +96,46 @@ func TestProduct_FormatfilesNativeDanglingPrettierignore(test *testing.T) {
 	requireFormatfilesBinary(test, formatfilesPreparedMutant(test, 11).binary)
 }
 
+func TestProduct_FormatfilesNativeRefusalNamesCohereSettings(test *testing.T) {
+	test.Parallel()
+	requireFormatfilesBinary(test, formatfilesPreparedMutant(test, 12).binary)
+}
+
+func TestProduct_FormatfilesNativeRefusalNamesNexusCohereSettings(test *testing.T) {
+	test.Parallel()
+	requireFormatfilesBinary(test, formatfilesPreparedMutant(test, 13).binary)
+}
+
+func TestProduct_FormatfilesNativeIndexUnlisted(test *testing.T) {
+	test.Parallel()
+	requireFormatfilesBinary(test, formatfilesPreparedMutant(test, 14).binary)
+}
+
+func TestProduct_FormatfilesNativeRepositoryIsRoot(test *testing.T) {
+	test.Parallel()
+	requireFormatfilesBinary(test, formatfilesPreparedMutant(test, 15).binary)
+}
+
+func TestProduct_FormatfilesNativeOnlyRootGitignore(test *testing.T) {
+	test.Parallel()
+	requireFormatfilesBinary(test, formatfilesPreparedMutant(test, 16).binary)
+}
+
+func TestProduct_FormatfilesNativeGoVendorEntered(test *testing.T) {
+	test.Parallel()
+	requireFormatfilesBinary(test, formatfilesPreparedMutant(test, 17).binary)
+}
+
+func TestProduct_FormatfilesNativeGoWorkNotAModule(test *testing.T) {
+	test.Parallel()
+	requireFormatfilesBinary(test, formatfilesPreparedMutant(test, 18).binary)
+}
+
+func TestProduct_FormatfilesNativeGoModDirectoryAModule(test *testing.T) {
+	test.Parallel()
+	requireFormatfilesBinary(test, formatfilesPreparedMutant(test, 19).binary)
+}
+
 func requireFormatfilesBinary(test *testing.T, binary string) {
 	test.Helper()
 	manifest := filepath.Join(test.TempDir(), "empty-manifest")
