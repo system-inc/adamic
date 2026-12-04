@@ -9,10 +9,10 @@ import (
 	"time"
 )
 
-// typedRuleGapHeading is GAPS.md 6, the rules cohere judges only with a type checker.
+// typedRuleGapHeading is `GAPS.md` 6, the rules cohere judges only with a type checker.
 const typedRuleGapHeading = "## 6. Rules cohere judges only with a type checker (#45rq89s)"
 
-// typedRuleGapWitnesses are the rules whose owned witnesses report nothing on either side, by GAPS.md 6: Go judges
+// typedRuleGapWitnesses are the rules whose owned witnesses report nothing on either side, by `GAPS.md` 6: Go judges
 // them only with a type checker, and stage 1 has none. TestOwnedWitnesses accepts a silent witness for these alone,
 // and TestNoWrapperObjectTypesWaitsForATypeChecker holds the list to the gap.
 var typedRuleGapWitnesses = map[string]bool{"@typescript-eslint/no-wrapper-object-types": true}
@@ -21,7 +21,7 @@ var typedRuleGapWitnesses = map[string]bool{"@typescript-eslint/no-wrapper-objec
 // changes, and the gap below has to close with it.
 const noCheckerDeclaration = "readonly hasTypeChecker: boolean = false;"
 
-// TestNoWrapperObjectTypesWaitsForATypeChecker holds GAPS.md 6 in place. Go's no-wrapper-object-types returns no
+// TestNoWrapperObjectTypesWaitsForATypeChecker holds `GAPS.md` 6 in place. Go's no-wrapper-object-types returns no
 // listeners without a checker, the port takes the same branch, and so every agreement the rule is in compares two
 // empty answers. That is a skip in effect, so this test ends in a skip named for the gap, which the census counts.
 // Before it does, it fails if the port reports the rule without a checker, or if the gap's entry is missing while

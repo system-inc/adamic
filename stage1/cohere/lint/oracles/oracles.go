@@ -465,9 +465,13 @@ func yepestaInputs() build_cache.Inputs {
 func jsxGoOracle(test *testing.T, name, root, side, virtualName string) string {
 	test.Helper()
 	inputs := jsxProductInputs{
-		Name:      name,
-		Files:     jsxInputFiles(test, side, filepath.Join(repository, "cohere")),
-		Flags:     []string{"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "), "-overlay", virtualName},
+		Name:  name,
+		Files: jsxInputFiles(test, side, filepath.Join(repository, "cohere")),
+		Flags: []string{
+			"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
+			"-overlay",
+			virtualName,
+		},
 		Toolchain: []string{runtime.Version(), lintGoSettings()},
 	}
 	directory := oracleProduct(test, build_cache.Inputs{
@@ -803,7 +807,11 @@ func compilerAgreementCheckerAllAnswer(test *testing.T, owned []compilerAgreemen
 	return bytes.ReplaceAll(answer, []byte(compilerAgreementCheckerPath), []byte(owned[0].path))
 }
 
-func compilerAgreementCheckerAllInputs(oracle []byte, owned []compilerAgreementCase, files [][]byte) build_cache.Inputs {
+func compilerAgreementCheckerAllInputs(
+	oracle []byte,
+	owned []compilerAgreementCase,
+	files [][]byte,
+) build_cache.Inputs {
 	flags := []string{fmt.Sprintf("Go oracle binary sha256 %x", sha256.Sum256(oracle)), "--manifest"}
 	for index, agreementCase := range owned {
 		flags = append(

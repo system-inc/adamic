@@ -210,7 +210,7 @@ func ownedWitnessUnit(test *testing.T, shard int) {
 		path := strings.SplitN(witness.row, "\t", 2)[0]
 		pair := ownedWitnessRecoveryRows(test, timeoutContext, oracle, []string{witness.row, path + "\tall"})
 		answer := ownedWitnessExecute(test, timeoutContext, oracle, "--manifest", manifest(test, pair[:1]), "--count")
-		// A rule in GAPS.md 6 is the one exception: Go judges it only with a type checker, which neither side has,
+		// A rule in `GAPS.md` 6 is the one exception: Go judges it only with a type checker, which neither side has,
 		// so its witness reports nothing until #45rq89s, and once it reports, the gap has closed.
 		silent := string(answer.output) == "0\n"
 		if silent && !typedRuleGapWitnesses[witness.descriptor.Name] {
