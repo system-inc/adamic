@@ -144,10 +144,12 @@ func AnswerInputs(seed int64, generated int, oracleDigest, libraryDigest, node s
 }
 
 // cohereSideRequest is what cohere's side of the port reads from the JSON file ADAMIC_PORT_REQUEST names: the corpus
-// to generate and where to write its cases, answers and extracted texts.
+// to generate, the fixtures file it reads cohere's inline fixtures from, and where to write its cases, answers and
+// extracted texts.
 type cohereSideRequest struct {
 	Seed      int64  `json:"seed"`
 	Generated int    `json:"generated"`
+	Fixtures  string `json:"fixtures"`
 	Cases     string `json:"cases"`
 	Answers   string `json:"answers"`
 	Corpus    string `json:"corpus"`
@@ -164,12 +166,17 @@ func selectorAnswers(test *testing.T, seed int64, generated int, root string, fi
 	}
 	inputs := AnswerInputs(seed, generated, contentDigest(test, oracle), libraryDigest, node)
 	recipe := func(product string) error {
+		fixtures, absolutePathError := filepath.Abs(filepath.Join("testdata", "selector_fixtures.json"))
+		if absolutePathError != nil {
+			return absolutePathError
+		}
 		directory := test.TempDir()
 		corpus := filepath.Join(directory, "corpus.txt")
 		testTexts := filepath.Join(directory, "test-texts.json")
 		request := cohereSideRequest{
 			Seed:      seed,
 			Generated: generated,
+			Fixtures:  fixtures,
 			Cases:     filepath.Join(product, "cases.txt"),
 			Answers:   filepath.Join(product, "answers.txt"),
 			Corpus:    corpus,
