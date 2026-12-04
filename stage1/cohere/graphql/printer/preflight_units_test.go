@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
+	"github.com/system-inc/adamic/stage1/cohere/graphql/printer/oracles"
 )
 
 // printerModes are the option sets the preflight runs, a shard each, in shard order.
@@ -21,16 +22,12 @@ var printerModes = []string{"defaults", "narrow", "tight", "tabs"}
 // answers there, a directory for each mode, to be committed here.
 const printerForkAnswers = "testdata/forkanswers"
 
-// printerEscaper and printerUnescaper write and read a text as one line of the corpus protocol, as prettier.mjs and the
-// Go oracle's escapePrinter do.
-var (
-	printerEscaper   = strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
-	printerUnescaper = strings.NewReplacer(`\\`, `\`, `\n`, "\n", `\r`, "\r", `\t`, "\t")
-)
+// printerUnescaper reads a text written as one line of the corpus protocol, as prettier.mjs and the Go oracle's
+// escapePrinter write it.
+var printerUnescaper = strings.NewReplacer(`\\`, `\`, `\n`, "\n", `\r`, "\r", `\t`, "\t")
 
 // printerKnownDifferences are the Go oracle's rows for the inputs, as the cases file escapes them, where Go cohere
-// refuses and Prettier prints the empty text (GAPS.md's whitespace-only files). The preflight reads a difference there
-// by the fork's text, so the fork's answers to them are always kept whole.
+// refuses and Prettier prints the empty text (GAPS.md's whitespace-only files).
 var printerKnownDifferences = map[string]string{
 	">":       "error\tSyntax Error: Unexpected <EOF>. (1:1)",
 	"> ":      "error\tSyntax Error: Unexpected <EOF>. (1:2)",
@@ -38,24 +35,22 @@ var printerKnownDifferences = map[string]string{
 	">\\r":    "error\tSyntax Error: Unexpected <EOF>. (2:1)",
 }
 
-// printerFingerprintOver is the size in bytes past which the fork's output is recorded as its fingerprint: it takes the
-// deep-nesting texts, whose answers run to a megabyte, and leaves every other answer whole and readable in review.
-const printerFingerprintOver = 16 * 1024
+// printerPortOnly is the kind of case the fork is never asked: the parser's hundreds-deep texts, which hold the port's
+// recursion to Go's in its own comparison. Their answers run to a megabyte; the fork's comparison reads the same
+// shapes at depth 60, kind deep, printed by the same path (the overlay's adamicPrinterNestedTexts).
+const printerPortOnly = "recursion"
 
-// printerFingerprintPolicy keeps as its fingerprint each output over printerFingerprintOver that the preflight compares
-// for equality alone, which is every output but a known difference's.
-func printerFingerprintPolicy(question forkanswers.Question, output string) bool {
-	_, known := printerKnownDifferences[">"+printerEscaper.Replace(question.Input)]
-	return len(output) > printerFingerprintOver && !known
-}
+// printerKinds is each case's kind in mode's corpus, in case order.
+func printerKinds(test *testing.T, mode string) []string { return oracles.Kinds(test, mode) }
 
 type printerPreflightCounts struct {
-	accepted, refused, known, unexpected int
-	details                              []string
+	accepted, refused, known, unexpected, notAsked int
+	details                                        []string
 }
 
-// printerPreflightDisagreement holds Prettier's answer for each of the shard's cases to the Go oracle's row. A
-// difference prints the Go row in full beside Prettier's answer, which is the fork's fingerprint where it kept one.
+// printerPreflightDisagreement holds Prettier's answer for each of the shard's cases to the Go oracle's row; a case
+// whose answer is the zero Answer was not asked of that Prettier, and is counted as such. A difference shows the line
+// that moved, Prettier's beside Go's, and both texts whole.
 func printerPreflightDisagreement(
 	number int,
 	shard printerShard,
@@ -70,6 +65,8 @@ func printerPreflightDisagreement(
 		kind, escaped, _ := strings.Cut(want, "\t")
 		text := printerUnescaper.Replace(escaped)
 		switch {
+		case answer.Output == nil && answer.Error == nil:
+			counts.notAsked++
 		case kind == "ok" && answer.Matches(text), kind == "error" && answer.IsRefusal() && *answer.Error == text:
 			counts.accepted++
 		case kind == "error" && answer.IsRefusal():
@@ -79,7 +76,11 @@ func printerPreflightDisagreement(
 		default:
 			counts.unexpected++
 			if counts.unexpected <= 5 {
-				counts.details = append(counts.details, fmt.Sprintf("%s: Prettier %s; Go %q", item.id, answer, want))
+				difference := fmt.Sprintf("Go refused, %q, and Prettier's answer is %s", text, answer)
+				if kind == "ok" {
+					difference = answer.Against(text)
+				}
+				counts.details = append(counts.details, item.id+": "+difference)
 			}
 		}
 	}
@@ -179,17 +180,25 @@ func printerPrettierAnswers(
 	return answers, nil
 }
 
-// printerForkSide is the fork's answer to every case in the shard: read from the shard's recording, or, with
-// ADAMIC_RECORD_FORK set, asked of the fork's bundles in ADAMIC_FORK_BUNDLES and recorded.
+// printerForkSide is the fork's answer to every case in the shard but the port's own (printerPortOnly), whose answer is
+// left the zero Answer: read from the shard's recording, or, with ADAMIC_RECORD_FORK set, asked of the fork's bundles
+// in ADAMIC_FORK_BUNDLES and recorded.
 func printerForkSide(test *testing.T, number int, shard printerShard) ([]forkanswers.Answer, error) {
 	test.Helper()
 	if directory := os.Getenv("ADAMIC_RECORD_FORK"); directory != "" {
 		return printerRecordFork(test, number, shard, filepath.Join(directory, shard.mode))
 	}
+	kinds := printerKinds(test, shard.mode)
+	if len(kinds) != len(shard.cases) {
+		return nil, fmt.Errorf("shard-%03d: %d kinds for %d cases", number, len(kinds), len(shard.cases))
+	}
 	recording := forkanswers.Open(test, filepath.Join(printerForkAnswers, shard.mode))
 	answers := make([]forkanswers.Answer, len(shard.cases))
 	unrecorded := 0
 	for index, item := range shard.cases {
+		if kinds[index] == printerPortOnly {
+			continue
+		}
 		answer, recorded := recording.Answer(item.id, printerForkQuestion(test, shard.mode, item))
 		if !recorded {
 			unrecorded++
@@ -204,7 +213,7 @@ func printerForkSide(test *testing.T, number int, shard printerShard) ([]forkans
 }
 
 // printerRecordFork asks the fork's bundles in ADAMIC_FORK_BUNDLES for every case in the shard and records each answer
-// into directory, which must be new, under printerFingerprintPolicy.
+// but the port's own into directory, which must be new, a file for each kind of case.
 func printerRecordFork(
 	test *testing.T,
 	number int,
@@ -216,7 +225,11 @@ func printerRecordFork(
 	if bundles == "" {
 		test.Fatal("ADAMIC_RECORD_FORK records the fork's answers, and ADAMIC_FORK_BUNDLES names no bundles to ask")
 	}
-	recorder, recorderError := forkanswers.NewRecorder(directory, bundles, printerFingerprintPolicy)
+	kinds := printerKinds(test, shard.mode)
+	if len(kinds) != len(shard.cases) {
+		return nil, fmt.Errorf("shard-%03d: %d kinds for %d cases", number, len(kinds), len(shard.cases))
+	}
+	recorder, recorderError := forkanswers.NewRecorder(directory, bundles)
 	if recorderError != nil {
 		return nil, recorderError
 	}
@@ -224,21 +237,29 @@ func printerRecordFork(
 	if answersError != nil {
 		return nil, answersError
 	}
+	recorded := 0
 	for index, item := range shard.cases {
-		if recordError := recorder.Record(printerForkQuestion(test, shard.mode, item), answers[index]); recordError != nil {
+		if kinds[index] == printerPortOnly {
+			answers[index] = forkanswers.Answer{}
+			continue
+		}
+		recorded++
+		question := printerForkQuestion(test, shard.mode, item)
+		if recordError := recorder.Record(kinds[index], item.id, question, answers[index]); recordError != nil {
 			return nil, fmt.Errorf("%s: %w", item.id, recordError)
 		}
 	}
 	if writeError := recorder.Write(); writeError != nil {
 		return nil, writeError
 	}
-	test.Logf("recorded the fork's %d answers into %s", len(shard.cases), directory)
+	test.Logf("recorded the fork's %d answers into %s, a file for each kind of case", recorded, directory)
 	return answers, nil
 }
 
-// printerForkAnswersAreTheModes holds printerForkAnswers to a recording for each mode and nothing else, since a
-// recording no shard reads would never be held to its cases.
-func printerForkAnswersAreTheModes(test *testing.T) {
+// printerForkUnion is the union check of the fork's recordings: printerForkAnswers holds a recording for each mode and
+// nothing else, and each mode's recording answers exactly the cases its shard asks the fork, no more and no fewer,
+// each for the question it asks. The units are shards that only read; this holds the whole.
+func printerForkUnion(test *testing.T, shards []printerShard) {
 	test.Helper()
 	entries, readDirectoryError := os.ReadDir(printerForkAnswers)
 	if readDirectoryError != nil {
@@ -254,6 +275,20 @@ func printerForkAnswersAreTheModes(test *testing.T) {
 	want := slices.Sorted(slices.Values(printerModes))
 	if !slices.Equal(names, want) {
 		test.Errorf("%s holds %q, and it holds a recording for each of %q", printerForkAnswers, names, want)
+	}
+	for _, shard := range shards {
+		kinds := printerKinds(test, shard.mode)
+		if len(kinds) != len(shard.cases) {
+			test.Fatalf("%s: %d kinds for %d cases", shard.mode, len(kinds), len(shard.cases))
+		}
+		asked := map[string]forkanswers.Question{}
+		for index, item := range shard.cases {
+			if kinds[index] != printerPortOnly {
+				asked[item.id] = printerForkQuestion(test, shard.mode, item)
+			}
+		}
+		forkanswers.Open(test, filepath.Join(printerForkAnswers, shard.mode)).RequireExactly(asked)
+		test.Logf("%s: the recording answers exactly the %d cases its shard asks the fork", shard.mode, len(asked))
 	}
 }
 
@@ -283,7 +318,7 @@ func printerUpstreamUnit(test *testing.T, unit int) {
 	test.Logf("union: %d unique mode/case ids across %d shards", len(whole), len(shards))
 	if unit < 0 {
 		if os.Getenv("ADAMIC_RECORD_FORK") == "" {
-			printerForkAnswersAreTheModes(test)
+			printerForkUnion(test, shards)
 		}
 		test.Logf("setup wall %.3fs", time.Since(setupStart).Seconds())
 		return
@@ -325,13 +360,15 @@ func printerUpstreamUnit(test *testing.T, unit int) {
 				}
 				counts, printerPreflightDisagreementError := printerPreflightDisagreement(number, shard, answers)
 				test.Logf(
-					"%s: %d texts: %d byte-identical formatted, %d shared refusals, %d known whitespace differences, %d unexpected differences",
+					"%s: %d texts: %d byte-identical formatted, %d shared refusals, %d known whitespace differences, "+
+						"%d unexpected differences, %d not asked (the port's own)",
 					side.name,
 					len(shard.cases),
 					counts.accepted,
 					counts.refused,
 					counts.known,
 					counts.unexpected,
+					counts.notAsked,
 				)
 				if printerPreflightDisagreementError != nil {
 					test.Errorf("%s: %v", side.name, printerPreflightDisagreementError)
@@ -387,10 +424,10 @@ func TestPrinterPreflightPlantedDisagreement(test *testing.T) {
 	}
 }
 
-// A one-byte change to the Go oracle's output for a case whose recorded answer is the fork's fingerprint reads as an
-// unexpected difference, naming the case and printing the fingerprint beside the Go row; the same answers unchanged
-// read clean.
-func TestPrinterPreflightFingerprintCatchesOneByte(test *testing.T) {
+// A one-byte change to the Go oracle's output for a depth-60 case, which the fork's comparison reads in place of the
+// parser's hundreds-deep texts, reads as an unexpected difference naming the case and showing the line that moved; the
+// same answers unchanged read clean.
+func TestPrinterPreflightDeepCaseCatchesOneByte(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_RECORD_FORK") != "" {
 		test.Skip("recording: the preflight units record each mode once, and this test reads their recordings")
@@ -408,14 +445,21 @@ func TestPrinterPreflightFingerprintCatchesOneByte(test *testing.T) {
 	); printerPreflightDisagreementError != nil {
 		test.Fatal(printerPreflightDisagreementError)
 	}
-	planted := slices.IndexFunc(answers, func(answer forkanswers.Answer) bool { return answer.Fingerprint != nil })
+	kinds := printerKinds(test, "defaults")
+	planted := -1
+	for index, kind := range kinds {
+		if kind == "deep" && answers[index].Output != nil && len(*answers[index].Output) > 1024 {
+			planted = index
+			break
+		}
+	}
 	if planted < 0 {
-		test.Fatal("the defaults recording keeps no output as its fingerprint")
+		test.Fatal("the defaults recording holds no deep case's output past a kilobyte")
 	}
 	item := &shard.cases[planted]
-	// A letter that no backslash escapes, so the change is one byte of the output and not of an escape.
+	// The last letter that no backslash escapes, at the bottom of the nesting, so the change is one byte of the output.
 	letter := -1
-	for index := len("ok\t"); index < len(item.want); index++ {
+	for index := len(item.want) - 1; index > len("ok\t"); index-- {
 		if 'a' <= item.want[index] && item.want[index] <= 'z' && item.want[index-1] != '\\' {
 			letter = index
 			break
@@ -428,8 +472,8 @@ func TestPrinterPreflightFingerprintCatchesOneByte(test *testing.T) {
 	_, printerPreflightDisagreementError := printerPreflightDisagreement(0, shard, answers)
 	if printerPreflightDisagreementError == nil ||
 		!strings.Contains(printerPreflightDisagreementError.Error(), item.id) ||
-		!strings.Contains(printerPreflightDisagreementError.Error(), *answers[planted].Fingerprint) {
-		test.Fatalf("a one-byte change under %s's fingerprint read as %v", item.id, printerPreflightDisagreementError)
+		!strings.Contains(printerPreflightDisagreementError.Error(), "part at line") {
+		test.Fatalf("a one-byte change to deep case %s read as %v", item.id, printerPreflightDisagreementError)
 	}
-	test.Logf("one byte changed under a fingerprint caught: %.300s", printerPreflightDisagreementError)
+	test.Logf("one byte changed in a deep case caught: %.400s", printerPreflightDisagreementError)
 }

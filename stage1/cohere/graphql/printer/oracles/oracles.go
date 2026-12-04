@@ -99,8 +99,8 @@ func Printer(test *testing.T) string {
 var printerCorpora sync.Map
 
 type printerCorpus struct {
-	once       sync.Once
-	path, want string
+	once              sync.Once
+	path, want, kinds string
 }
 
 var printerGeneratedSums sync.Map
@@ -113,12 +113,27 @@ var printerUpstream struct {
 // printerCases is one mode's corpus: the cases file and the Go oracle's answers to it.
 func Cases(test *testing.T, mode string) (string, string) {
 	test.Helper()
+	corpus := printerCorpusOf(test, mode)
+	return corpus.path, corpus.want
+}
+
+// Kinds is the kind of each case in mode's corpus, in the cases file's order, as the overlay names it: width,
+// arguments, format_cases, generated_tame, generated_wild, recursion or deep.
+func Kinds(test *testing.T, mode string) []string {
+	test.Helper()
+	corpus := printerCorpusOf(test, mode)
+	return strings.Split(strings.TrimSuffix(corpus.kinds, "\n"), "\n")
+}
+
+// printerCorpusOf is mode's corpus, prepared once per process.
+func printerCorpusOf(test *testing.T, mode string) *printerCorpus {
+	test.Helper()
 	value, _ := printerCorpora.LoadOrStore(mode, &printerCorpus{})
 	corpus, isCorpus := value.(*printerCorpus)
 	if !isCorpus {
 		test.Fatalf("GraphQL %s corpus: printerCorpora holds a %T, not a *printerCorpus", mode, value)
 	}
-	corpus.once.Do(func() { corpus.path, corpus.want = printerCorpusProduct(test, mode) })
+	corpus.once.Do(func() { corpus.path, corpus.want, corpus.kinds = printerCorpusProduct(test, mode) })
 	// A preparation that failed inside the Once leaves the path empty for every later caller in this process.
 	if corpus.path == "" {
 		test.Fatalf(
@@ -126,10 +141,10 @@ func Cases(test *testing.T, mode string) (string, string) {
 			mode,
 		)
 	}
-	return corpus.path, corpus.want
+	return corpus
 }
 
-func printerCorpusProduct(test *testing.T, mode string) (string, string) {
+func printerCorpusProduct(test *testing.T, mode string) (string, string, string) {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
@@ -170,6 +185,7 @@ func printerCorpusProduct(test *testing.T, mode string) (string, string) {
 			"Answers":  directory + "/answers.txt",
 			"Mode":     mode,
 			"Coverage": directory + "/coverage.json",
+			"Kinds":    directory + "/kinds.txt",
 		})
 		if encodeError != nil {
 			return encodeError
@@ -214,7 +230,7 @@ func printerCorpusProduct(test *testing.T, mode string) (string, string) {
 		test.Fatal(readError)
 	}
 	if keep := os.Getenv("ADAMIC_GRAPHQL_PRINTER_KEEP"); keep != "" {
-		for _, name := range []string{"cases.txt", "answers.txt", "coverage.json"} {
+		for _, name := range []string{"cases.txt", "answers.txt", "coverage.json", "kinds.txt"} {
 			data, readError := os.ReadFile(filepath.Join(directory, name))
 			if readError != nil {
 				test.Fatal(readError)
@@ -224,7 +240,11 @@ func printerCorpusProduct(test *testing.T, mode string) (string, string) {
 			}
 		}
 	}
-	return cases, string(data)
+	kinds, readError := os.ReadFile(directory + "/kinds.txt")
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	return cases, string(data), string(kinds)
 }
 
 type Inputs struct {

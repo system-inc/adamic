@@ -28,11 +28,17 @@ ADAMIC_GRAPHQL_PRINTER_KEEP=/tmp/graphql-printer-corpus ADAMIC_GRAPHQL_PRINTER_B
 ```
 
 The preflight holds every case to cohere's Prettier 3.9.6 fork through the fork's
-answers, recorded once under `testdata/forkanswers/`, a recording for each option
-set, read through `stage1/cohere/forkanswers`; the fork's bundles are gone from
-cohere, so no test runs them. An output over 16 KB, which the preflight compares
-for equality alone, is kept as its SHA-256 and length; a mismatch there prints the
-Go side in full beside that fingerprint. With `ADAMIC_GRAPHQL_PRETTIER` it also asks npm
+answers, recorded once under `testdata/forkanswers/<mode>/`, a readable file for
+each kind of case (`width.json`, `arguments.json`, `format_cases.json`,
+`generated_tame.json`, `generated_wild.json`, `deep.json`), each entry naming its
+case, read through `stage1/cohere/forkanswers`; the fork's bundles are gone from
+cohere, so no test runs them. A mismatch shows the line that moved, the fork's
+beside Go's. The parser's 12 hundreds-deep texts (kind `recursion`) hold the
+port's recursion to Go's alone: the fork's comparison reads the same 12 shapes at
+depth 60 (kind `deep`), where every level of a list or an object already breaks
+under each option set, as it does hundreds deep, in answers of kilobytes rather
+than a megabyte. `TestPrinterUpstreamPreflight_Setup` holds each mode's recording
+to exactly the cases its unit asks. With `ADAMIC_GRAPHQL_PRETTIER` it also asks npm
 Prettier 3.9.6; without it, only that comparison skips. Native, Node, Go, compiler
 gap and mutant checks always run. Benchmarks are opt-in. Go oracle programs use
 overlays, leaving the submodule untouched.
@@ -40,7 +46,9 @@ overlays, leaving the submodule untouched.
 To record the fork's answers again, set `ADAMIC_FORK_BUNDLES` to the bundles
 directory of cohere `5360753e`'s Prettier fork and `ADAMIC_RECORD_FORK` to a new
 directory, run the `TestPrinterUpstreamPreflight` units, and commit the four
-directories they write there as `testdata/forkanswers/`.
+directories they write there as `testdata/forkanswers/`. Each file stays under
+1 MiB, the push hook's limit for a public repository; a kind that outgrows it is
+cut to the cases that earn their place, never split.
 `--cases <path> [defaults|narrow|tight|tabs]` is the test's escaped batch transport.
 
 At base main `5d4c8012a0877094134e6c6bac367ff68f9313e8` and cohere
