@@ -319,9 +319,9 @@ func compositionCatchesMutant(test *testing.T, index int) {
 		}()
 	}
 	group.Wait()
-	for _, err := range failures {
-		if err != nil {
-			test.Fatal(err)
+	for _, nodeRunError := range failures {
+		if nodeRunError != nil {
+			test.Fatal(nodeRunError)
 		}
 	}
 	baseline, result := runs[0], runs[1]
@@ -401,7 +401,7 @@ func compositionCases(test *testing.T) string {
 		"internal/format/css/postcss/adamic_port_side_test.go",
 		"./internal/format/css/postcss",
 	)
-	command, ctx := compositionSetupCommand(
+	command, commandContext := compositionSetupCommand(
 		test,
 		oracle,
 		"-test.timeout=0",
@@ -412,7 +412,7 @@ func compositionCases(test *testing.T) string {
 	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
 	// Read through childguard.Capture for compositionExecute's reason: a WaitDelay could fail a run that had finished.
 	// The run has no deadline of its own, and the unit's own ceiling bounds it.
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	output := append(stdout, stderr...)
 	if captureError != nil {
 		test.Fatalf("composition corpus: %v\n%s", captureError, output)
@@ -688,11 +688,11 @@ func compositionExecute(test *testing.T, environment []string, name string, argu
 // compositionRun is compositionExecute returning its failure to start or read the command instead of failing the
 // test, so a caller can run commands on goroutines of its own and fail on the test's.
 func compositionRun(test *testing.T, environment []string, name string, arguments ...string) (run, error) {
-	command, ctx := compositionCommand(test, name, arguments...)
+	command, commandContext := compositionCommand(test, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	var exit *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exit) {
 		return run{}, fmt.Errorf("running %s: %w", name, captureError)

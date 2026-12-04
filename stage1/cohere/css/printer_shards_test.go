@@ -371,8 +371,8 @@ func cssModeUnion(lines []string, plan []cssModeShard, witnesses [][][]int) erro
 			return fmt.Errorf("incorrect mutant/mode in shard %d", index)
 		}
 		ids := witnesses[variant][modeIndex]
-		if err := cssPrinterWitnessError(printerMutants[variant].name, unit.mode, ids); err != nil {
-			return err
+		if witnessError := cssPrinterWitnessError(printerMutants[variant].name, unit.mode, ids); witnessError != nil {
+			return witnessError
 		}
 		for _, id := range ids {
 			if id < 0 || id >= len(lines) {

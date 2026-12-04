@@ -36,8 +36,8 @@ func cssParserUnionError(keys []string, units []oracles.ParserShard, witnesses [
 		expected[id] = true
 	}
 	for mutation, ids := range witnesses {
-		if err := cssParserWitnessError(mutants[mutation].name, ids); err != nil {
-			return err
+		if witnessError := cssParserWitnessError(mutants[mutation].name, ids); witnessError != nil {
+			return witnessError
 		}
 		for _, index := range ids {
 			if index < 0 || index >= len(keys) {
@@ -97,8 +97,8 @@ func verifyCssParserUnion(test *testing.T, keys []string, units []oracles.Parser
 	if len(units) != oracles.ParserShardCount {
 		test.Fatalf("enumerated %d shards, constant %d", len(units), oracles.ParserShardCount)
 	}
-	if err := cssParserUnionError(keys, units, witnesses); err != nil {
-		test.Fatal(err)
+	if unionError := cssParserUnionError(keys, units, witnesses); unionError != nil {
+		test.Fatal(unionError)
 	}
 	witnessCases := 0
 	for _, unit := range units {
@@ -346,20 +346,20 @@ func TestThePortParsesAsGoCohereDoesUnion(test *testing.T) {
 			test.Fatalf("adding a file moved %s from %s to %s", id, owner, after[id])
 		}
 	}
-	if err := cssParserUnionError(expanded, grown, witnesses); err != nil {
-		test.Fatal(err)
+	if unionError := cssParserUnionError(expanded, grown, witnesses); unionError != nil {
+		test.Fatal(unionError)
 	}
-	if err := cssParserUnionError(keys, units[1:], witnesses); err == nil {
+	if unionError := cssParserUnionError(keys, units[1:], witnesses); unionError == nil {
 		test.Fatal("missing cases survived")
 	}
 	duplicate := append(append([]oracles.ParserShard{}, units...), units[0])
 	duplicate[len(duplicate)-1].Name = "repeated-range"
-	if err := cssParserUnionError(
+	if unionError := cssParserUnionError(
 		keys,
 		duplicate,
 		witnesses,
-	); err == nil || !strings.Contains(err.Error(), "repeated case") {
-		test.Fatalf("duplicate: %v", err)
+	); unionError == nil || !strings.Contains(unionError.Error(), "repeated case") {
+		test.Fatalf("duplicate: %v", unionError)
 	}
 	// A mutant's witness group split across two shards holds the same cases but runs the mutant twice.
 	split := oracles.ParserWithMutants(oracles.ParserAgreementShards(keys), keys, witnesses)
@@ -377,12 +377,12 @@ func TestThePortParsesAsGoCohereDoesUnion(test *testing.T) {
 			split[other].Groups = append(split[other].Groups, moved)
 		}
 	}
-	if err := cssParserUnionError(
+	if unionError := cssParserUnionError(
 		keys,
 		split,
 		witnesses,
-	); err == nil || !strings.Contains(err.Error(), "runs in 2 shards") {
-		test.Fatalf("split mutant group: %v", err)
+	); unionError == nil || !strings.Contains(unionError.Error(), "runs in 2 shards") {
+		test.Fatalf("split mutant group: %v", unionError)
 	}
 	// A mutant group missing one witness, or holding a case that isn't one, is refused.
 	for _, edit := range []struct {
@@ -404,7 +404,7 @@ func TestThePortParsesAsGoCohereDoesUnion(test *testing.T) {
 				edited[owner].Groups[index].Cases = edit.cases(group.Cases)
 			}
 		}
-		if err := cssParserUnionError(keys, edited, witnesses); err == nil {
+		if unionError := cssParserUnionError(keys, edited, witnesses); unionError == nil {
 			test.Fatalf("a mutant group %s was accepted", edit.name)
 		}
 	}
@@ -417,8 +417,8 @@ func TestThePortParsesAsGoCohereDoesUnion(test *testing.T) {
 			}
 			all = append(all, selected...)
 		}
-		if err := cssParserUnionError(keys, all, witnesses); err != nil {
-			test.Fatal(err)
+		if unionError := cssParserUnionError(keys, all, witnesses); unionError != nil {
+			test.Fatal(unionError)
 		}
 	}
 	for _, bad := range []string{"1", "0/0", "-1/2", "2/2", "x/2", "0/1/2"} {

@@ -239,14 +239,15 @@ func TestCssPrinterMutantThatDiffersNowhereFails(test *testing.T) {
 		test.Fatal(cssPrinterDeriveWitnessesError)
 	}
 	for mode, ids := range witnesses {
-		if err := cssPrinterWitnessError("that differs nowhere", cssPrinterModes[mode], ids); err == nil {
+		witnessError := cssPrinterWitnessError("that differs nowhere", cssPrinterModes[mode], ids)
+		if witnessError == nil {
 			test.Fatalf(
 				"%s: the unmutated printer has %d witnesses, and its shard would pass",
 				cssPrinterModes[mode],
 				len(ids),
 			)
 		} else {
-			test.Logf("refused: %v", err)
+			test.Logf("refused: %v", witnessError)
 		}
 	}
 	ids, cssPrinterDifferingCasesError := cssPrinterDifferingCases(

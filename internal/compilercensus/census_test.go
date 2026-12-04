@@ -65,7 +65,7 @@ var compilerSites = map[string]string{
 	"internal/oracle/wasi_test.go:TestWasiRunnerCatchesMutants":                                       "the WASI SDK's clang, into a t.TempDir(), never a product",
 	"stage1/cohere/css/profile_test.go:TestCSSProfileArtifacts":                                       "a profiling build into a scratch directory, never a product",
 	"stage1/cohere/css/setup_products_test.go:TestCSSGoOraclesRekeyCompiler":                          "keys the Go oracles with named compilers and compares keys; compiles nothing",
-	"stage1/cohere/css/setup_products_test.go:TestCSSGoOraclesKeyTheCompilersEnvGivesGo":              "sets CC and CXX to check the key reads them from toolchain.Env; compiles nothing",
+	"stage1/cohere/css/setup_products_test.go:TestCSSGoOraclesKeyTheCompilersEnvironmentGivesGo":      "sets CC and CXX to check the key reads them from toolchain.Env; compiles nothing",
 	"stage1/cohere/estree/misc_shards_test.go:miscArchiverTool":                                       "finds the archiver beside clang to name it in a key; compiles nothing",
 	"stage1/cohere/estree/recovery_tools_root_test.go:TestRecoveryClangMapsTheToolsRoot":              "finds clang's installation to check the port build's command maps it; compiles nothing",
 	"stage1/cohere/estree/recovery_cache_test.go:recoveryClang":                                       "the sanitized port build's clang, through native_runtime.ClangIn, from its own work directory by relative names, with that directory's prefix maps",

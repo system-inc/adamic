@@ -192,8 +192,12 @@ func runCssPrinterShard(test *testing.T, shard int) {
 	} else {
 		variant, modeIndex := (shard-2*cssPrinterPartitions)/2, (shard-2*cssPrinterPartitions)%2
 		ids := cssPrinterWitnesses(test, variant)[modeIndex]
-		if err := cssPrinterWitnessError(printerMutants[variant].name, cssPrinterModes[modeIndex], ids); err != nil {
-			test.Fatal(err)
+		if witnessError := cssPrinterWitnessError(
+			printerMutants[variant].name,
+			cssPrinterModes[modeIndex],
+			ids,
+		); witnessError != nil {
+			test.Fatal(witnessError)
 		}
 		unit = cssPrinterMutantShard(lines, variant, modeIndex, ids)
 	}

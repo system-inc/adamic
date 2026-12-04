@@ -22,11 +22,11 @@ import (
 // sooner.
 func cssParserExecute(test *testing.T, environment []string, name string, arguments ...string) run {
 	test.Helper()
-	command, ctx := cssParserCommand(test, name, arguments...)
+	command, commandContext := cssParserCommand(test, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)
