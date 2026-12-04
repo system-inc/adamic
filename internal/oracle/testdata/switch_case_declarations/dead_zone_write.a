@@ -1,19 +1,21 @@
 function replacement(): string {
-	console.log('right side');
-	return `new${1}`;
+    console.log('right side');
+    return `new1`;
 }
 function show(input: number): void {
-	switch (input) {
-		case 1:
-			let value = `value${input}`;
-			console.log(value);
-			break;
-		case 2:
-			write();
-			break;
-		default:
-			function write(): void { value = replacement(); }
-	}
+    switch(input) {
+        case 1:
+            let value = `value${input}`;
+            console.log(value);
+            break;
+        case 2:
+            write();
+            break;
+        default:
+            function write(): void {
+                value = replacement();
+            }
+    }
 }
 console.log('before');
 show(2);

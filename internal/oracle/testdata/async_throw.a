@@ -4,5 +4,5 @@ async function fail(value: string): Promise<void> {
     console.log(`before throw ${held}`);
     throw new Error('boom');
 }
-await fail(`dynamic${2}`);
+await fail(`dynamic2`);
 console.log('unreachable');

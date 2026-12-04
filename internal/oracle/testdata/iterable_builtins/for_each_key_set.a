@@ -1,31 +1,37 @@
-// tsc's forEachKey (utilities.ts:758) and hasSameKeys' reads (builder.ts:311), verbatim but for the
-// parameter's nullability, handed a ReadonlySet as builder.ts:395 hands it one (#8vcnjma, wave 2).
-// ReadonlyCollection<K> is tsc's own (corePublic.ts:30), declared here as tsc declares it. keys()
-// through the view is the Set's own keys() iterator, which the for-of steps, and the callback's first
-// truthy answer comes back. size and has read the Set itself.
+/*
+ * tsc's forEachKey (utilities.ts:758) and hasSameKeys' reads (builder.ts:311), verbatim but for the
+ * parameter's nullability, handed a ReadonlySet as builder.ts:395 hands it one (#8vcnjma, wave 2).
+ * ReadonlyCollection<K> is tsc's own (corePublic.ts:30), declared here as tsc declares it. keys()
+ * through the view is the Set's own keys() iterator, which the for-of steps, and the callback's first
+ * truthy answer comes back. size and has read the Set itself.
+ */
 export interface ReadonlyCollection<K> {
     readonly size: number;
-    has(key: K): boolean;
-    keys(): IterableIterator<K>;
+    has: (key: K) => boolean;
+    keys: () => IterableIterator<K>;
 }
 export function forEachKey<K, T>(map: ReadonlyCollection<K>, callback: (key: K) => T | undefined): T | undefined {
     const iterator = map.keys();
-    for (const key of iterator) {
+    for(const key of iterator) {
         const result = callback(key);
-        if (result) {
+        if(result) {
             return result;
         }
     }
     return undefined;
 }
 function sameKeys(map1: ReadonlyCollection<string>, map2: ReadonlySet<string>): boolean {
-    return map1.size === map2.size && !map2.has(`${"none"}`) && map1.has(`/a${".ts"}`);
+    return map1.size === map2.size && !map2.has('none') && map1.has(`/a.ts`);
 }
 const references = new Set<string>();
-for (const name of ["a", "b", "c"]) {
+for(const name of ['a', 'b', 'c']) {
     references.add(`/${name}.ts`);
 }
 const seen: ReadonlySet<string> = references;
-console.log(String(forEachKey(seen, (path: string): string | undefined => path.startsWith("/b") ? `found ${path}` : undefined)));
-console.log(String(forEachKey(seen, (path: string): string | undefined => path.length > 10 ? path : undefined)));
+console.log(
+    String(
+        forEachKey(seen, (path: string): string | undefined => (path.startsWith('/b') ? `found ${path}` : undefined)),
+    ),
+);
+console.log(String(forEachKey(seen, (path: string): string | undefined => (path.length > 10 ? path : undefined))));
 console.log(String(sameKeys(seen, references)));
