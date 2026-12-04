@@ -15,18 +15,19 @@ from declared import Package  # noqa: E402
 
 repo = pathlib.Path(__file__).resolve().parents[3]
 LOWER_REWRITES = [
-    ('defer func() { err = lowering.hostMemberPending(lowering.regexpServedPending(err)) }()', 'defer func() { if err != nil { stop := scoutDescribe(err); scoutUnderlying = &stop }; err = lowering.hostMemberPending(lowering.regexpServedPending(err)) }()'),
+    ('defer func() { loweringError = lowering.hostMemberPending(lowering.regexpServedPending(loweringError)) }()', 'defer func() { if loweringError != nil { stop := scoutDescribe(loweringError); scoutUnderlying = &stop }; loweringError = lowering.hostMemberPending(lowering.regexpServedPending(loweringError)) }()'),
     ('func LowerWithOptions(', 'func scoutLowerWithOptions('),
     ('return LowerWithOptions(callerContext, program, environmentOptions())', 'return scoutLowerWithOptions(callerContext, program, environmentOptions())'),
     ('func Lower(', 'func scoutLower('),
     ('lowering.refuse(module)', 'lowering.scoutRefuse(module)'),
-    ('modules, err := lowering.moduleOrder(entry)', 'scoutPhase = "lowering.moduleOrder"\nmodules, err := lowering.moduleOrder(entry)'),
-    ('body, err := lowering.moduleStatements(module)', 'scoutPhase = "lowering.moduleStatements"\nbody, err := lowering.moduleStatements(module)'),
+    ('modules, moduleOrderError := lowering.moduleOrder(entry)', 'scoutPhase = "lowering.moduleOrder"\nmodules, moduleOrderError := lowering.moduleOrder(entry)'),
+    ('body, moduleStatementsError := lowering.moduleStatements(module)', 'scoutPhase = "lowering.moduleStatements"\nbody, moduleStatementsError := lowering.moduleStatements(module)'),
     ('if lowering.unlowerable != nil {', 'scoutPhase = "lowering.unlowerable"\nif lowering.unlowerable != nil {'),
 ]
-# A first-link lowering hands every whole-program pass to firstLinkPass, stopped or not, so its sites read
-# `err != nil || lowering.firstLinkTraps`, and each is still the pipeline site of the call it names.
-PIPELINE_PATTERN = r'(\t*)(if err := ([^;\n]+); err != nil(?: \|\| lowering\.firstLinkTraps)? \{)'
+# A pipeline site names its error for what it holds, `<name>Error`. A first-link lowering hands every whole-program
+# pass to firstLinkPass, stopped or not, so its sites read `passError != nil || lowering.firstLinkTraps`, and each is
+# still the pipeline site of the call it names.
+PIPELINE_PATTERN = r'(\t*)(if (\w+Error) := ([^;\n]+); \3 != nil(?: \|\| lowering\.firstLinkTraps)? \{)'
 PREFLIGHT_PATTERN = r'if (\w+)Error := lowering\.\1\(module\); \1Error != nil \{'
 REFUSE_SIGNATURE = 'func (lowering *lowering) refuse(module *ast.SourceFile) error {'
 PRAGMA_ANCHOR = 'for _, pragma := range module.Pragmas {'
@@ -119,7 +120,7 @@ for old, new in LOWER_REWRITES:
 # Name the actual pipeline call at each error boundary. Preserve its abort.
 for match in sites(PIPELINE_PATTERN, s, 'generated '+lower_file+' pipeline-site', required=True):
     anchor = match.group(0)
-    s = once(s, anchor, match[1]+'scoutPhase = '+json.dumps(match[3].split('(')[0])+'\n'+anchor)
+    s = once(s, anchor, match[1]+'scoutPhase = '+json.dumps(match[4].split('(')[0])+'\n'+anchor)
 
 s += '''
 func Lower(ctx context.Context, p *load.Program) (*ir.Program,error) { return nil, fmt.Errorf("scan-all: measurement only; no IR output") }

@@ -27,7 +27,7 @@ done
 # These operator proofs run the unchanged named Go test on isolated source copies.
 # The test itself only runs Python --check, never Go or a compiler build.
 python3 - "$repo" "$SCAN_ALL_SCRATCH" <<'PYTHON'
-import os, pathlib, shutil, subprocess, sys, tempfile
+import os, pathlib, re, shutil, subprocess, sys, tempfile
 repo, scratch = map(pathlib.Path, sys.argv[1:])
 sys.path.insert(0, str(repo/'stage3/census/latent'))
 from declared import Package
@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory(prefix='scan-all-anchor-copies-', dir=scratch) 
         elif case == 'refusal-duplicated':
             refusal.write_text(refusal.read_text().replace(signature, signature+'\n// duplicate anchor: '+refusal_anchor, 1))
         elif case == 'pipeline-empty':
-            lower.write_text(lower.read_text().replace('if err :=', 'if missingErr :='))
+            lower.write_text(re.sub(r'if (\w+)Error := ', r'if \1Missing := ', lower.read_text()))
         else:
             lower.write_text('// Unrelated comment added; no anchor changed.\n'+lower.read_text())
         run = subprocess.run([real_go, 'test', '-v', '-count=1', '-timeout=60s',

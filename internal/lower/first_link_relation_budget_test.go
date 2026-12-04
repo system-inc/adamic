@@ -154,7 +154,7 @@ func TestFirstLinkPassNeverRunsPastASpentRelationBudget(test *testing.T) {
 }
 
 // A pass that never stops can still spend the budget, and it's named on that pass, never on the next one. The
-// budget is planted before a pass that doesn't stop (its err nil, as lower.go hands every pass to firstLinkPass
+// budget is planted before a pass that doesn't stop (its passError nil, as lower.go hands every pass to firstLinkPass
 // in a first-link lowering), and that pass gets the Error row and is abandoned first. The pass after it stops at
 // first, and abandons on entry with the same words, its stop never trapped, since its run was past the budget.
 func TestFirstLinkSpentBudgetIsNamedOnThePassThatSpentIt(test *testing.T) {

@@ -103,20 +103,20 @@ func lowerTarget(
 	typeChecker, release := program.Checker(callerContext, entry)
 	defer release()
 	if worker {
-		// One call, never an else-if: stage3/census/scan-all's overlay marks every `if err := ...` in this file
-		// as a pipeline phase by inserting a line before it, which an else-if can't take.
+		// One call, never an else-if: stage3/census/scan-all's overlay marks every `if <name>Error := ...` in this
+		// file as a pipeline phase by inserting a line before it, which an else-if can't take.
 		var environmentType *checker.Type
 		if environment != nil {
 			environmentType = typeChecker.GetDeclaredTypeOfSymbol(environment)
 		}
-		if err := checkWorkerBindings(program, typeChecker, environmentType, nil); err != nil {
-			return nil, err
+		if bindingsError := checkWorkerBindings(program, typeChecker, environmentType, nil); bindingsError != nil {
+			return nil, bindingsError
 		}
 	}
 
 	var plan *programMembership
 	if options.ProgramRegion {
-		discovery, err := lowerCheckedWithCycleTypes(
+		discovery, discoveryError := lowerCheckedWithCycleTypes(
 			program,
 			typeChecker,
 			entry,
@@ -127,12 +127,12 @@ func lowerTarget(
 			options.FirstLinkTraps,
 			nil,
 		)
-		if err != nil {
-			return nil, err
+		if discoveryError != nil {
+			return nil, discoveryError
 		}
 		plan = discovery.programPlan
 	}
-	built, err := lowerCheckedWithCycleTypes(
+	built, lowerCheckedWithCycleTypesError := lowerCheckedWithCycleTypes(
 		program,
 		typeChecker,
 		entry,
@@ -144,8 +144,8 @@ func lowerTarget(
 		nil,
 		options.OwnershipQuery,
 	)
-	if err != nil {
-		return nil, err
+	if lowerCheckedWithCycleTypesError != nil {
+		return nil, lowerCheckedWithCycleTypesError
 	}
 
 	return built.result, nil
@@ -190,7 +190,7 @@ func lowerCheckedWithCycleTypes(
 	ownershipQuery ...bool,
 ) (*lowering, error) {
 	key := &viewElementKey{}
-	built, err := lowerWithElementKey(
+	built, lowerWithElementKeyError := lowerWithElementKey(
 		key,
 		program,
 		typeChecker,
@@ -204,7 +204,7 @@ func lowerCheckedWithCycleTypes(
 		ownershipQuery...,
 	)
 	if len(key.misses) != 0 {
-		built, err = lowerWithElementKey(
+		built, lowerWithElementKeyError = lowerWithElementKey(
 			&viewElementKey{every: true},
 			program,
 			typeChecker,
@@ -218,8 +218,8 @@ func lowerCheckedWithCycleTypes(
 			ownershipQuery...,
 		)
 	}
-	if err != nil {
-		return built, err
+	if lowerWithElementKeyError != nil {
+		return built, lowerWithElementKeyError
 	}
 	// A relation the checker gave up on answered "not related", and lowering may have read that answer
 	// as a fact, so a program whose checker holds one is NotYet (#apyq5ve). Checked here, after the
@@ -250,7 +250,7 @@ func lowerWithElementKey(
 	firstLinkTraps bool,
 	cycleTypes map[int]*checker.Type,
 	ownershipQuery ...bool,
-) (built *lowering, err error) {
+) (built *lowering, loweringError error) {
 	lowering := &lowering{
 		cycleTypes:       cycleTypes,
 		program:          program,
@@ -264,7 +264,7 @@ func lowerWithElementKey(
 		elementKey:       key,
 	}
 	// A stop before checkHostMemberWrites judges a deferred host member write is main's stop at that write.
-	defer func() { err = lowering.hostMemberPending(lowering.regexpServedPending(err)) }()
+	defer func() { loweringError = lowering.hostMemberPending(lowering.regexpServedPending(loweringError)) }()
 	// The program hands back every trap the lowering recorded, wherever it returns (lowering_first_link_traps.go).
 	defer func() { lowering.result.Traps = lowering.traps }()
 	lowering.debug = debug
@@ -280,31 +280,31 @@ func lowerWithElementKey(
 	// Before any representation is asked, so a closed range type is held one way for the whole lowering
 	// (lowering_range_types.go).
 	lowering.rangeArraysPresent()
-	modules, err := lowering.moduleOrder(entry)
-	if err != nil {
-		return nil, err
+	modules, moduleOrderError := lowering.moduleOrder(entry)
+	if moduleOrderError != nil {
+		return nil, moduleOrderError
 	}
 	// Before any walk over the program's types, so a generic that instantiates itself deeper at each
 	// level is refused where it's declared and no walk meets it (expansive_graph.go).
-	if err := lowering.expansiveGenerics(modules); err != nil {
-		return nil, err
+	if expansiveGenericsError := lowering.expansiveGenerics(modules); expansiveGenericsError != nil {
+		return nil, expansiveGenericsError
 	}
 	// Before any view is made or any element read lowers, so every read is keyed by the whole program.
-	if err := lowering.collectViewedElements(modules); err != nil {
-		return nil, err
+	if collectViewedElementsError := lowering.collectViewedElements(modules); collectViewedElementsError != nil {
+		return nil, collectViewedElementsError
 	}
 	lowering.noteInheritance(modules)
-	if err := lowering.enumInitialization(modules); err != nil {
-		return nil, err
+	if enumInitializationError := lowering.enumInitialization(modules); enumInitializationError != nil {
+		return nil, enumInitializationError
 	}
 	lowering.noteAccessorNames(modules)
 	lowering.noteOmittedOptionals(modules)
-	if err := lowering.namespaceInitialization(modules); err != nil {
-		return nil, err
+	if namespaceInitializationError := lowering.namespaceInitialization(modules); namespaceInitializationError != nil {
+		return nil, namespaceInitializationError
 	}
 	for _, module := range modules {
-		if err := lowering.refuse(module); err != nil {
-			return nil, err
+		if refuseError := lowering.refuse(module); refuseError != nil {
+			return nil, refuseError
 		}
 	}
 	// Link every declaration before lowering any function body, including across back edges.
@@ -312,16 +312,16 @@ func lowerWithElementKey(
 	for _, module := range modules {
 		declarations = append(declarations, module.Statements.Nodes...)
 	}
-	if err := lowering.declareModule(declarations); err != nil {
-		return nil, err
+	if declareModuleError := lowering.declareModule(declarations); declareModuleError != nil {
+		return nil, declareModuleError
 	}
-	if err := lowering.recordExports(entry); err != nil {
-		return nil, err
+	if recordExportsError := lowering.recordExports(entry); recordExportsError != nil {
+		return nil, recordExportsError
 	}
 	for _, module := range modules {
-		body, err := lowering.moduleStatements(module)
-		if err != nil {
-			return nil, err
+		body, moduleStatementsError := lowering.moduleStatements(module)
+		if moduleStatementsError != nil {
+			return nil, moduleStatementsError
 		}
 		lowering.result.Main = append(lowering.result.Main, body...)
 	}
@@ -335,21 +335,26 @@ func lowerWithElementKey(
 		return nil, lowering.unlowerable
 	}
 	lowering.checkOverloadResults(modules)
-	if err := lowering.checkOverloadVerdictCalls(modules); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkOverloadVerdictCalls(modules); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkOverloadVerdictCalls",
 			false,
-			err,
+			passError,
 			func() error { return lowering.checkOverloadVerdictCalls(modules) },
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	lowering.result.Main = append(lowering.forwarderValues, lowering.result.Main...)
 	lowering.finishClassCalls()
-	if err := lowering.finishWeakHeapReads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("finishWeakHeapReads", true, err, lowering.finishWeakHeapReads); err != nil {
-			return nil, err
+	if passError := lowering.finishWeakHeapReads(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"finishWeakHeapReads",
+			true,
+			passError,
+			lowering.finishWeakHeapReads,
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// Before certifySourceSlots and every stop: a recorded read a spread copy's stop would meet is read by name, and
@@ -357,122 +362,142 @@ func lowerWithElementKey(
 	lowering.spreadAccessorReads()
 	// Before the accessors' dispatchers: a read this makes checked can't go through a dispatcher's
 	// unchecked fallback, which finishAccessors stops by asking CheckedField.
-	if err := lowering.certifySourceSlots(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("certifySourceSlots", true, err, lowering.certifySourceSlots); err != nil {
-			return nil, err
+	if passError := lowering.certifySourceSlots(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"certifySourceSlots",
+			true,
+			passError,
+			lowering.certifySourceSlots,
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// Before the accessors' dispatchers: in .a a spread whose type declares as a field a member a class
 	// holds on its prototype is refused at the spread, ahead of the stop at its copy's read
 	// (lowering_spread_prototype_members.go).
-	if err := lowering.checkSpreadPrototypeMembers(modules); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkSpreadPrototypeMembers(modules); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkSpreadPrototypeMembers",
 			false,
-			err,
+			passError,
 			func() error { return lowering.checkSpreadPrototypeMembers(modules) },
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// Before finishAccessors, while a getter's or setter's read is still the ir.Property lowering made: a
 	// read of a prototype member from a generic spread's copy stops (#y4gjeb8).
-	if err := lowering.checkGenericSpreadCopyReads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkGenericSpreadCopyReads(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkGenericSpreadCopyReads",
 			false,
-			err,
+			passError,
 			lowering.checkGenericSpreadCopyReads,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.finishAccessors(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("finishAccessors", true, err, lowering.finishAccessors); err != nil {
-			return nil, err
+	if passError := lowering.finishAccessors(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"finishAccessors",
+			true,
+			passError,
+			lowering.finishAccessors,
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	lowering.finishToPrimitive()
 	// Before exceptions: a view a generator feeds is rewritten into its dispatch here, and the
 	// dispatch's steps are throws the fixed point must see, each its own generator's ResumeMayThrow.
-	if err := lowering.checkIterableViews(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkIterableViews", true, err, lowering.checkIterableViews); err != nil {
-			return nil, err
+	if passError := lowering.checkIterableViews(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"checkIterableViews",
+			true,
+			passError,
+			lowering.checkIterableViews,
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.exceptions(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("exceptions", true, err, lowering.exceptions); err != nil {
-			return nil, err
+	if passError := lowering.exceptions(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass("exceptions", true, passError, lowering.exceptions); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkLibrarySpreads(modules); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkLibrarySpreads(modules); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkLibrarySpreads",
 			false,
-			err,
+			passError,
 			func() error { return lowering.checkLibrarySpreads(modules) },
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// All relations are recorded before judging whether a served method escapes as a value.
-	if err := lowering.checkRegExpServedValues(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkRegExpServedValues(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkRegExpServedValues",
 			false,
-			err,
+			passError,
 			lowering.checkRegExpServedValues,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkAccessorSpreads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkAccessorSpreads", false, err, lowering.checkAccessorSpreads); err != nil {
-			return nil, err
+	if passError := lowering.checkAccessorSpreads(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"checkAccessorSpreads",
+			false,
+			passError,
+			lowering.checkAccessorSpreads,
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkRecordGuardedReads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkRecordGuardedReads(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkRecordGuardedReads",
 			false,
-			err,
+			passError,
 			lowering.checkRecordGuardedReads,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkDynamicKeyedGetters(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkDynamicKeyedGetters(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkDynamicKeyedGetters",
 			false,
-			err,
+			passError,
 			lowering.checkDynamicKeyedGetters,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := checkGeneratorRoads(lowering.result); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := checkGeneratorRoads(lowering.result); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkGeneratorRoads",
 			false,
-			err,
+			passError,
 			func() error { return checkGeneratorRoads(lowering.result) },
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := flow.NormalizeAsync(lowering.result); err != nil || lowering.firstLinkTraps {
+	if passError := flow.NormalizeAsync(lowering.result); passError != nil || lowering.firstLinkTraps {
 		var stop error
-		if err != nil {
+		if passError != nil {
 			where := entry.AsNode()
 			var located *flow.AsyncError
-			if errors.As(err, &located) && located.Site > 0 && located.Site <= len(lowering.asyncSites) {
+			if errors.As(passError, &located) && located.Site > 0 && located.Site <= len(lowering.asyncSites) {
 				where = lowering.asyncSites[located.Site-1]
 			}
-			stop = &NotYet{Where: lowering.program.Where(where), What: err.Error()}
+			stop = &NotYet{Where: lowering.program.Where(where), What: passError.Error()}
 		}
-		if err = lowering.firstLinkPass("NormalizeAsync", true, stop, nil); err != nil {
-			return nil, err
+		if passError = lowering.firstLinkPass("NormalizeAsync", true, stop, nil); passError != nil {
+			return nil, passError
 		}
 	}
 	if lowering.result.AsyncEntry > 0 {
@@ -486,168 +511,193 @@ func lowerWithElementKey(
 		lowering.result.Functions[lowering.result.AsyncEntry-1].Source = source
 		lowering.result.MainModules = []ir.MainModule{{Module: source.Module, Statements: len(lowering.result.Main)}}
 	}
-	if err := lowering.findCycles(modules); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.findCycles(modules); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"findCycles",
 			false,
-			err,
+			passError,
 			func() error { return lowering.findCycles(modules) },
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkBoundArguments(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkBoundArguments", false, err, lowering.checkBoundArguments); err != nil {
-			return nil, err
+	if passError := lowering.checkBoundArguments(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"checkBoundArguments",
+			false,
+			passError,
+			lowering.checkBoundArguments,
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkSlotWrites(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkSlotWrites", false, err, lowering.checkSlotWrites); err != nil {
-			return nil, err
+	if passError := lowering.checkSlotWrites(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"checkSlotWrites",
+			false,
+			passError,
+			lowering.checkSlotWrites,
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// Once every checked view is made: no view puts a getter-bearing object, unread, at a type an enumeration
 	// the accessor guard admitted reads (#1atvfp5).
-	if err := lowering.checkEnumerationReachViews(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkEnumerationReachViews(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkEnumerationReachViews",
 			false,
-			err,
+			passError,
 			lowering.checkEnumerationReachViews,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// Once every checked view is made: no view puts a value stored as an array behind an arm Array.isArray's brand
 	// decides, unread (#9z2ksv7).
-	if err := lowering.checkArrayArmViews(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkArrayArmViews", false, err, lowering.checkArrayArmViews); err != nil {
-			return nil, err
+	if passError := lowering.checkArrayArmViews(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"checkArrayArmViews",
+			false,
+			passError,
+			lowering.checkArrayArmViews,
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// Each admitted allocator getter road, by the seal, the uses and the reach of every new it feeds (#837zjkt).
-	if err := lowering.checkFunctionConstructorRoads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkFunctionConstructorRoads(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkFunctionConstructorRoads",
 			false,
-			err,
+			passError,
 			lowering.checkFunctionConstructorRoads,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// Each built function constructor's instance laid by its construction window, once the program's exceptions
 	// are known (#w8nanzw (B)).
-	if err := lowering.layFunctionConstructorWindows(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.layFunctionConstructorWindows(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"layFunctionConstructorWindows",
 			true,
-			err,
+			passError,
 			lowering.layFunctionConstructorWindows,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkCheckedPredicateParameters(modules); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkCheckedPredicateParameters(modules); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkCheckedPredicateParameters",
 			false,
-			err,
+			passError,
 			func() error { return lowering.checkCheckedPredicateParameters(modules) },
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// After findCycles, whose lazy view rule keeps a checked view's read of an optional callable its own
 	// stop, and after finishAccessors, whose dispatcher a presence test mustn't have become.
-	if err := lowering.checkOptionalMemberPresence(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkOptionalMemberPresence(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkOptionalMemberPresence",
 			false,
-			err,
+			passError,
 			lowering.checkOptionalMemberPresence,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkViewCopies(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkViewCopies", false, err, lowering.checkViewCopies); err != nil {
-			return nil, err
+	if passError := lowering.checkViewCopies(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"checkViewCopies",
+			false,
+			passError,
+			lowering.checkViewCopies,
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// Before checkViewWidenedReads weighs the views: a relation rule 3300 let cross that no lowering viewed
 	// is refused in that rule's words, never read raw.
-	if err := lowering.checkRelationViewsTaken(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkRelationViewsTaken(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkRelationViewsTaken",
 			false,
-			err,
+			passError,
 			lowering.checkRelationViewsTaken,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkViewWidenedReads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkViewWidenedReads(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkViewWidenedReads",
 			false,
-			err,
+			passError,
 			lowering.checkViewWidenedReads,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// Every road that reads an object operand's layout raw, by range_unions.go's table, where that operand
 	// may be a range type's Union a NodeArray stands for (#hae423v, Lower's Must 2).
-	if err := lowering.checkRangeUnionReads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkRangeUnionReads", false, err, lowering.checkRangeUnionReads); err != nil {
-			return nil, err
+	if passError := lowering.checkRangeUnionReads(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"checkRangeUnionReads",
+			false,
+			passError,
+			lowering.checkRangeUnionReads,
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkHostMemberWrites(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkHostMemberWrites(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkHostMemberWrites",
 			false,
-			err,
+			passError,
 			lowering.checkHostMemberWrites,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	if len(lowering.asyncPayloadFailures) > 0 {
 		return nil, lowering.asyncPayloadFailures[0]
 	}
-	if err := lowering.checkPromiseConsumption(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkPromiseConsumption(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkPromiseConsumption",
 			false,
-			err,
+			passError,
 			lowering.checkPromiseConsumption,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkViewLogicalWrites(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkViewLogicalWrites(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkViewLogicalWrites",
 			false,
-			err,
+			passError,
 			lowering.checkViewLogicalWrites,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// After findCycles, whose resolveCountTypes fills FunctionTypeTargets, the target set each closure call's
 	// layout packs for: a spread through a function value is judged against every target its layout admits
 	// (#wzr4atz).
-	if err := lowering.checkClosureSpreadLayouts(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkClosureSpreadLayouts(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkClosureSpreadLayouts",
 			false,
-			err,
+			passError,
 			lowering.checkClosureSpreadLayouts,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	if discovery || plan != nil {
@@ -686,8 +736,8 @@ func lowerWithElementKey(
 		// links, and these pins are that work's done-when.
 	}
 	if plan != nil {
-		if err := lowering.applyProgramMetadata(plan); err != nil {
-			return nil, err
+		if applyProgramMetadataError := lowering.applyProgramMetadata(plan); applyProgramMetadataError != nil {
+			return nil, applyProgramMetadataError
 		}
 	}
 	if len(ownershipQuery) > 0 && ownershipQuery[0] && lowering.hasMovedParallelMap {
@@ -702,14 +752,14 @@ func lowerWithElementKey(
 			}
 		}
 	}
-	if err := lowering.checkUnionReferenceReads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkUnionReferenceReads(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkUnionReferenceReads",
 			false,
-			err,
+			passError,
 			lowering.checkUnionReferenceReads,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	readiness(lowering.result)
@@ -717,43 +767,48 @@ func lowerWithElementKey(
 	counters(lowering.result)
 	// Last, once nothing more changes the program: its walk of the method tables is the one the
 	// emitter reads too (ir.Program's MethodsNamed).
-	if err := lowering.voidDiscards(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("voidDiscards", false, err, lowering.voidDiscards); err != nil {
-			return nil, err
+	if passError := lowering.voidDiscards(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"voidDiscards",
+			false,
+			passError,
+			lowering.voidDiscards,
+		); passError != nil {
+			return nil, passError
 		}
 	}
-	if err := lowering.checkInspectorDoomedContracts(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkInspectorDoomedContracts(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkInspectorDoomedContracts",
 			false,
-			err,
+			passError,
 			lowering.checkInspectorDoomedContracts,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// After the last pass: no function reference is added past here, so every function a flow graph
 	// took to never run must still be named by nothing (view_flow.go's runningFunctions).
-	if err := checkFlowLiveness(lowering.result, lowering.flowDead); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := checkFlowLiveness(lowering.result, lowering.flowDead); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkFlowLiveness",
 			false,
-			err,
+			passError,
 			func() error { return checkFlowLiveness(lowering.result, lowering.flowDead) },
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// Last, after every pass that lowers a body or makes IR: a write Rule C held at the view walk stops only
 	// where its statement was lowered, and none is lowered past here (lowering_source_slot_certificate.go, #5qx6qv4).
-	if err := lowering.checkSourceSlotPending(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass(
+	if passError := lowering.checkSourceSlotPending(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
 			"checkSourceSlotPending",
 			false,
-			err,
+			passError,
 			lowering.checkSourceSlotPending,
-		); err != nil {
-			return nil, err
+		); passError != nil {
+			return nil, passError
 		}
 	}
 	// Once no pass builds or changes a view contract: each admission reads its fields' finished
