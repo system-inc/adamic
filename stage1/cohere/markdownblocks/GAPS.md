@@ -565,7 +565,11 @@ that assertion so the report cannot silently become stale.
 `gaps/embedded_jsonc.md` is a minimal proving document. Go preserves the contents
 because `native/json.go` registers only `.json`, while embedded `jsonc` maps to
 `embedded.jsonc`. The fork formats it and inserts a trailing comma. One output
-cannot equal both. `gaps/embedded_flow.md` proves the Flow embedding difference:
+cannot equal both. Closed by cohere 7b2fc08a (December 1, 2026): `native/json.go`
+registers `.jsonc` for files and for embedding, so Go formats the fence as the
+fork does, trailing comma and all. Adamic's cohere pin holds it from aba50ec7 on,
+and since December 4, 2026 the preflight's named auto gaps leave out both jsonc
+documents. `gaps/embedded_flow.md` proves the Flow embedding difference:
 the native JavaScript path does not format that Flow program as the Babel/Flow
 printer in the fork does. These dependencies are outside this unit's territory.
 These auto-mode differences are historical witnesses, outside the agreed
