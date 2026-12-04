@@ -1144,7 +1144,7 @@ func portGitTracked(test *testing.T, tree tree) []string {
 	arguments, environment := portGitEnvironment(test, tree)
 	command := toolchain.GitCommandIn(tree.Disk, append(arguments, "ls-files", "-z")...)
 	command.Env = append(command.Env, environment...)
-	output, standardError, captureError := childguard.Capture(test.Context(), command)
+	output, standardError, captureError := child_guard.Capture(test.Context(), command)
 	if captureError != nil {
 		test.Fatalf("git ls-files in %s: %v\n%s", tree.Disk, captureError, standardError)
 	}
