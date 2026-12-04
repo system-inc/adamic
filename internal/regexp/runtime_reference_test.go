@@ -147,7 +147,7 @@ func runtimeReferenceMutantShards(test testing.TB, source string) []runtimeRefer
 		{
 			"silently accept clamped reversed bounds",
 			divergenceReturn,
-			"return &Quantifier{Atom: atom, Min: minimum, Max: maximum, Greedy: true}, nil",
+			"return &Quantifier{Atom: atom, Min: minimum, Maximum: maximum, Greedy: true}, nil",
 		},
 		{
 			"classify divergence as SyntaxError",
