@@ -2,7 +2,7 @@ import pathlib,subprocess,os
 root=pathlib.Path(__file__).resolve().parents[3]
 logs=pathlib.Path(os.environ.get('ADAMIC_LOOP_LOGS', '/tmp/adamic-loop-mutants'))
 logs.mkdir(parents=True, exist_ok=True)
-paths=['internal/native/element_borrow.go','internal/native/borrow.go','internal/native/emit_statements.go']
+paths=['internal/native/element_borrow.go','internal/native/emitter.go','internal/native/emitter_statements.go']
 original={p:(root/p).read_text() for p in paths}
 oracle=['go','test','./internal/oracle','-run','TestNativeAgreesWithNode/internal/oracle/testdata/borrow_(loop|global_call)','-count=1']
 plan=['go','test','./internal/native','-run','TestLoopBorrowPlan|TestNbodyBorrowedLoopC','-count=1']

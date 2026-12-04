@@ -18,7 +18,7 @@ type checkerMutant struct {
 }
 
 const (
-	checkerFacts   = "bridge/tsgo/checker/facts.go"
+	checkerFacts   = "bridge/tsgo/checker/program.go"
 	checkerProgram = "bridge/tsgo/checker/program.go"
 	checkerArchive = "bridge/tsgo/archive/main.go"
 )

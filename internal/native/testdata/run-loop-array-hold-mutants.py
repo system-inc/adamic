@@ -4,7 +4,7 @@ import pathlib
 import subprocess
 
 root = pathlib.Path(__file__).resolve().parents[3]
-path = root / 'internal/native/emit_statements.go'
+path = root / 'internal/native/emitter_statements.go'
 original = path.read_text()
 logs = pathlib.Path(os.environ.get('ADAMIC_HOLD_LOGS', '/tmp/adamic-loop-array-hold-mutants'))
 logs.mkdir(parents=True, exist_ok=True)

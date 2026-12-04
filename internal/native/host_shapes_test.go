@@ -669,7 +669,7 @@ var hostShapeTable = []hostShapeRow{
 	// passes as a plain object; and the emitter's own, a literal's or a class's layout, which the
 	// program makes and Node calls plain.
 	{
-		file:    "internal/regexp/native.go",
+		file:    "internal/regexp/program.go",
 		scope:   "NativeDeclarations",
 		verdict: hostShapeHost,
 		stop:    "stop_host_groups.a",
@@ -684,7 +684,7 @@ var hostShapeTable = []hostShapeRow{
 		runs:    "'recordKey'",
 	},
 	{
-		file:    "internal/native/emit_objects.go",
+		file:    "internal/native/emitter_objects.go",
 		scope:   "shapeWith",
 		index:   0,
 		verdict: hostShapePlain,
@@ -692,7 +692,7 @@ var hostShapeTable = []hostShapeRow{
 		row:     "propertyOf({}, 'toString')",
 	},
 	{
-		file:    "internal/native/emit_objects.go",
+		file:    "internal/native/emitter_objects.go",
 		scope:   "shapeWith",
 		index:   1,
 		verdict: hostShapePlain,
@@ -827,7 +827,7 @@ func entranceSources(test *testing.T) (string, map[string]string, string) {
 		}
 		headers[filepath.Base(path)] = string(text)
 	}
-	emitter, readError := os.ReadFile("emit_expressions.go")
+	emitter, readError := os.ReadFile("emitter.go")
 	if readError != nil {
 		test.Fatal(readError)
 	}

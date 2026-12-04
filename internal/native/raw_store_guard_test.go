@@ -19,20 +19,20 @@ import (
 // so a line moving doesn't move a key. The list only shrinks: an entry that matches no site fails as
 // stale.
 var rawStoreAllowed = map[string]string{
-	"class_errors.go:emitter.makeError:1":              "a fresh error object's name, a string; the error is never adopted",
-	"constant_tables.go:emitter.emitConstantRecords:1": "a fresh constant-table object and its fresh number array; constant tables exclude graph literals",
-	"emit_locals.go:emitter.replaceIterationCell:1":    "an async or generator frame cell, never a graph member (frames are unmovable)",
-	"emit_locals.go:emitter.store:1":                   "an async frame cell borrowing its source's value, never a graph member (async frames are unmovable)",
-	"emit_locals.go:emitter.store:2":                   "a counted cell, not a GraphCell, so never adopted (GraphCell spreads to every cell of an adopted environment)",
-	"emit_objects.go:emitter.objectLiteral:1":          "a region value, stored only into a region-allocated literal, which is never adopted",
-	"emit_records.go:emitter.recordCall:1":             "a fresh entries pair's key, a string, before the pair's adoption",
-	"emit_statements.go:emitter.writeProperty:1":       "a number or boolean box behind a checked field, which graph programs refuse",
-	"emit_statements.go:emitter.writeProperty:2":       "keptValue is e.keptIn(object, value), made above for every reference",
-	"exceptions.go:emitter.throwNamed:1":               "a fresh error object's name, a static string; the error is never adopted",
-	"foreign.go:emitter.blockFunctions:1":              "an Apple block's deliver filling its own stack array of arguments for the closure call with a retained box, never an object's slot",
-	"foreign.go:emitter.blockFunctions:2":              "an Apple block's deliver filling its own stack array of arguments for the closure call with a fresh string, never an object's slot",
-	"reuse.go:emitter.checkDefinedWhen:1":              "a fresh error object's name, a static string; the error is never adopted",
-	"reuse.go:emitter.reused:1":                        "a reused spread bails on graph literals, and reuses only a source adamic_graph_counted says is no member",
+	"emitter_class_errors.go:emitter.makeError:1":              "a fresh error object's name, a string; the error is never adopted",
+	"emitter_constant_tables.go:emitter.emitConstantRecords:1": "a fresh constant-table object and its fresh number array; constant tables exclude graph literals",
+	"emitter_locals.go:emitter.replaceIterationCell:1":         "an async or generator frame cell, never a graph member (frames are unmovable)",
+	"emitter_locals.go:emitter.store:1":                        "an async frame cell borrowing its source's value, never a graph member (async frames are unmovable)",
+	"emitter_locals.go:emitter.store:2":                        "a counted cell, not a GraphCell, so never adopted (GraphCell spreads to every cell of an adopted environment)",
+	"emitter_objects.go:emitter.objectLiteral:1":               "a region value, stored only into a region-allocated literal, which is never adopted",
+	"emitter_records.go:emitter.recordCall:1":                  "a fresh entries pair's key, a string, before the pair's adoption",
+	"emitter_statements.go:emitter.writeProperty:1":            "a number or boolean box behind a checked field, which graph programs refuse",
+	"emitter_statements.go:emitter.writeProperty:2":            "keptValue is e.keptIn(object, value), made above for every reference",
+	"emitter_exceptions.go:emitter.throwNamed:1":               "a fresh error object's name, a static string; the error is never adopted",
+	"emitter_foreign.go:emitter.blockFunctions:1":              "an Apple block's deliver filling its own stack array of arguments for the closure call with a retained box, never an object's slot",
+	"emitter_foreign.go:emitter.blockFunctions:2":              "an Apple block's deliver filling its own stack array of arguments for the closure call with a fresh string, never an object's slot",
+	"emitter_reuse.go:emitter.checkDefinedWhen:1":              "a fresh error object's name, a static string; the error is never adopted",
+	"emitter_reuse.go:emitter.reused:1":                        "a reused spread bails on graph literals, and reuses only a source adamic_graph_counted says is no member",
 }
 
 // rawStoreSite is one string literal an emitter call is handed that stores a reference into a slot

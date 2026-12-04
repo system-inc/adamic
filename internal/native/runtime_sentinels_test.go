@@ -68,7 +68,7 @@ var groupsSentinelHomes = []string{
 	"internal/native_runtime/c/adamic.h",
 	"internal/native_runtime/c/exceptions.c",
 	"internal/native_runtime/c/regexp_compile_runtime.c",
-	"internal/regexp/native.go",
+	"internal/regexp/program.go",
 }
 
 // adamic.h says a groups object's sentinel is written into a groups shape and no other; this holds every C file under

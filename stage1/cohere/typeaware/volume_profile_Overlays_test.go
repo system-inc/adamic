@@ -100,7 +100,7 @@ func volumeProfileOverlayBinary(test *testing.T, change volumeProfileOverlayChan
 		test.Fatal(absolutePathError)
 	}
 	binary = buildcache.GoTestMutated(test, "", "checker-"+change.name+".test", "./bridge/tsgo/checker", nil,
-		[]buildcache.Mutation{{File: "bridge/tsgo/checker/facts.go", Before: change.from, After: change.to}})
+		[]buildcache.Mutation{{File: "bridge/tsgo/checker/program.go", Before: change.from, After: change.to}})
 	return binary, filepath.Join(repository, "bridge/tsgo/checker")
 }
 

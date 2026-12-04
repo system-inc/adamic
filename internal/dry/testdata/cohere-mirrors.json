@@ -16,7 +16,7 @@
     "retiring_task": "#5jxpf6r"
   },
   {
-    "path": "internal/flow/ssa.go",
+    "path": "internal/flow/ssa_builder.go",
     "kind": "lift",
     "counterpart": "cohere/internal/lint/ecmascript/high_level_intermediate_representation/ssa.go",
     "decision": "delete",
@@ -40,7 +40,7 @@
     "retiring_task": "#2kb2kje"
   },
   {
-    "path": "internal/lower/cast_proof.go",
+    "path": "internal/lower/lowering.go",
     "kind": "rule",
     "rule_id": "adamic/no-unchecked-cast",
     "counterpart": "cohere/internal/lint/rules/adamic/no_unchecked_cast.go",
@@ -49,7 +49,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/cast_stop.go",
+    "path": "internal/lower/lowering_cast_stop.go",
     "kind": "rule",
     "rule_id": "adamic/no-unchecked-cast",
     "counterpart": "cohere/internal/lint/rules/adamic/no_unchecked_cast.go",
@@ -58,7 +58,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/cast_stop.go",
+    "path": "internal/lower/lowering_cast_stop.go",
     "kind": "rule",
     "rule_id": "adamic/invariant-mutable",
     "counterpart": "cohere/internal/lint/rules/adamic/invariant_mutable.go",
@@ -67,7 +67,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/class_generic_calls.go",
+    "path": "internal/lower/lowering_class_generic_calls.go",
     "kind": "rule",
     "rule_id": "adamic/nominal-class",
     "counterpart": "cohere/internal/lint/rules/adamic/nominal_class.go",
@@ -76,7 +76,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/class_inheritance.go",
+    "path": "internal/lower/lowering_class_inheritance.go",
     "kind": "rule",
     "rule_id": "adamic/invariant-mutable",
     "counterpart": "cohere/internal/lint/rules/adamic/invariant_mutable.go",
@@ -85,7 +85,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/class_inheritance.go",
+    "path": "internal/lower/lowering_class_inheritance.go",
     "kind": "rule",
     "rule_id": "adamic/nominal-class",
     "counterpart": "cohere/internal/lint/rules/adamic/nominal_class.go",
@@ -94,7 +94,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/generic.go",
+    "path": "internal/lower/lowering_generic.go",
     "kind": "rule",
     "rule_id": "adamic/invariant-mutable",
     "counterpart": "cohere/internal/lint/rules/adamic/invariant_mutable.go",
@@ -112,7 +112,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/object.go",
+    "path": "internal/lower/lowering_object.go",
     "kind": "rule",
     "rule_id": "adamic/single-spread",
     "counterpart": "cohere/internal/lint/rules/adamic/single_spread.go",
@@ -121,7 +121,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/optional_widening.go",
+    "path": "internal/lower/lowering_optional_widening.go",
     "kind": "rule",
     "rule_id": "adamic/no-optional-widening",
     "counterpart": "cohere/internal/lint/rules/adamic/no_optional_widening.go",
@@ -139,7 +139,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/predicates_proof.go",
+    "path": "internal/lower/lowering_predicates_proof.go",
     "kind": "rule",
     "rule_id": "adamic/no-type-predicate",
     "counterpart": "cohere/internal/lint/rules/adamic/no_type_predicate.go",
@@ -148,7 +148,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/proven_relations.go",
+    "path": "internal/lower/lowering_proven_relations.go",
     "kind": "rule",
     "rule_id": "adamic/no-optional-widening",
     "counterpart": "cohere/internal/lint/rules/adamic/no_optional_widening.go",
@@ -157,7 +157,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/proven_relations.go",
+    "path": "internal/lower/lowering_proven_relations.go",
     "kind": "rule",
     "rule_id": "adamic/nominal-class",
     "counterpart": "cohere/internal/lint/rules/adamic/nominal_class.go",
@@ -166,7 +166,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/records.go",
+    "path": "internal/lower/lowering_records.go",
     "kind": "rule",
     "rule_id": "adamic/invariant-mutable",
     "counterpart": "cohere/internal/lint/rules/adamic/invariant_mutable.go",
@@ -175,7 +175,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/records.go",
+    "path": "internal/lower/lowering_records.go",
     "kind": "rule",
     "rule_id": "adamic/single-spread",
     "counterpart": "cohere/internal/lint/rules/adamic/single_spread.go",
@@ -184,7 +184,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/refusals.go",
+    "path": "internal/lower/lowering_refusals.go",
     "kind": "rule",
     "rule_id": "@typescript-eslint/unbound-method",
     "counterpart": "cohere/internal/lint/rules/typescript/unbound_method.go",
@@ -193,7 +193,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/void_widening.go",
+    "path": "internal/lower/lowering_void_widening.go",
     "kind": "rule",
     "rule_id": "adamic/no-void-widening",
     "counterpart": "cohere/internal/lint/rules/adamic/no_void_widening.go",
@@ -211,7 +211,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/object.go",
+    "path": "internal/lower/lowering_object.go",
     "kind": "rule",
     "rule_id": "@typescript-eslint/unbound-method",
     "counterpart": "cohere/internal/lint/rules/typescript/unbound_method.go",
@@ -220,7 +220,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/prototype.go",
+    "path": "internal/lower/lowering_prototype.go",
     "kind": "rule",
     "rule_id": "@typescript-eslint/unbound-method",
     "counterpart": "cohere/internal/lint/rules/typescript/unbound_method.go",
@@ -229,7 +229,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/refusals.go",
+    "path": "internal/lower/lowering_refusals.go",
     "kind": "rule",
     "rule_id": "@typescript-eslint/ban-ts-comment",
     "counterpart": "cohere/internal/lint/rules/typescript/ban_ts_comment.go",

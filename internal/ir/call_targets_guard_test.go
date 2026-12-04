@@ -26,15 +26,15 @@ import (
 type targetReader struct{ owner, reason string }
 
 var targetReaders = map[string]targetReader{
-	"internal/native/region.go:environmentEscapes:CallClosure.Closure": {
+	"internal/native/region_plan.go:environmentEscapes:CallClosure.Closure": {
 		"runtime",
 		"follows carrier lifetime during evaluation; target identity comes from ClosureTargets",
 	},
-	"internal/lower/library_node_process.go:nodeProcessStorageABI:CallClosure.Closure": {
+	"internal/lower/lowering_library_node_process.go:nodeProcessStorageAbi:CallClosure.Closure": {
 		"compiler",
 		"inspects the property spelling to validate a possible performance host method ABI, not its function targets",
 	},
-	"internal/lower/iterable_views.go:handNextReceiver:CallClosure.Closure": {
+	"internal/lower/lowering_iterable_views.go:handNextReceiver:CallClosure.Closure": {
 		"compiler",
 		"inspects the property spelling to recognize a hand-driven next() on a parameter, not its function targets",
 	},
@@ -42,19 +42,19 @@ var targetReaders = map[string]targetReader{
 		"compiler",
 		"asks whether a closure value is the callee operand, to tell a direct call of it from an escape; the call's targets come from ClosureTargets",
 	},
-	"internal/lower/optional_method_call.go:optionalMethodCall:CallClosure.Closure": {
+	"internal/lower/lowering_optional_method_call.go:optionalMethodCall:CallClosure.Closure": {
 		"compiler",
 		"checks the interface callee it just lowered is a method read, not its function targets",
 	},
-	"internal/lower/optional_method_call.go:optionalValueCall:CallClosure.Closure": {
+	"internal/lower/lowering_optional_method_call.go:optionalValueCall:CallClosure.Closure": {
 		"compiler",
 		"checks the plain callee it just lowered is a function value, not a method read, not its function targets",
 	},
-	"internal/lower/view_lazy.go:unemittableCheckedViewRead:CallClosure.Closure": {
+	"internal/lower/lowering_view_lazy.go:unemittableCheckedViewRead:CallClosure.Closure": {
 		"compiler",
 		"finds the checked view read an optional call makes, not its function targets",
 	},
-	"internal/lower/function_bind.go:checkBoundArguments:CallClosure.Closure": {
+	"internal/lower/lowering_function_bind.go:checkBoundArguments:CallClosure.Closure": {
 		"compiler",
 		"asks the flow graph which values reach a bound function's target cell, which ClosureTargets answers Unknown, only to narrow the parameter-count stop below the type's every function; unknown reach falls back to that whole set (#04f5s0s)",
 	},
@@ -62,11 +62,11 @@ var targetReaders = map[string]targetReader{
 		"compiler",
 		"reads a call's property spelling and receiver through ir.MethodCallee for the allocator seal and the lexical initializer capture check; reach and targets still come from the flow graph and CallTargets",
 	},
-	"internal/lower/collection_views.go:collectionViewCall:CallClosure.Closure": {
+	"internal/lower/lowering_collection_views.go:collectionViewCall:CallClosure.Closure": {
 		"compiler",
 		"reads a call's property spelling and receiver through ir.MethodCallee to find a member's call on a collection view parameter, which it rewrites into the direct Map or Set node (#8vcnjma); not its function targets",
 	},
-	"internal/native/arguments_length.go:spreadArguments:Call.Function": {
+	"internal/native/emitter_arguments_length.go:spreadArguments:Call.Function": {
 		"runtime",
 		"names the spread call signature",
 	},
@@ -74,11 +74,11 @@ var targetReaders = map[string]targetReader{
 		"compiler",
 		"MayThrow and library failure propagation, routed in step 2",
 	},
-	"internal/lower/exceptions.go:libraryFailure:ArraySort.Comparator": {
+	"internal/lower/lowering_exceptions.go:libraryFailure:ArraySort.Comparator": {
 		"compiler",
 		"MayThrow and library failure propagation, routed in step 2",
 	},
-	"internal/lower/exceptions.go:throwsOut:ArraySort.Comparator": {
+	"internal/lower/lowering_exceptions.go:throwsOut:ArraySort.Comparator": {
 		"compiler",
 		"MayThrow and library failure propagation, routed in step 2",
 	},
@@ -98,35 +98,35 @@ var targetReaders = map[string]targetReader{
 		"compiler",
 		"inspects the required and optional callee check's representation and located message, not its function targets",
 	},
-	"internal/lower/view_widened.go:checkViewWidenedReads:Call.Function": {
+	"internal/lower/lowering_view_widened.go:checkViewWidenedReads:Call.Function": {
 		"compiler",
 		"asks whether a direct call is lowering's own overload result check, whose call is a view entry (overloadCheckCalls), not its function targets",
 	},
-	"internal/native/class_inheritance.go:callCode:Call.Function": {
+	"internal/native/emitter_class_inheritance.go:callCode:Call.Function": {
 		"runtime",
 		"names the function to call",
 	},
-	"internal/native/emit_arrays.go:comparator:ArraySort.Comparator": {
+	"internal/native/emitter_arrays.go:comparator:ArraySort.Comparator": {
 		"runtime",
 		"names the function to call",
 	},
-	"internal/native/emit_expressions.go:evaluate:Call.Function": {
+	"internal/native/emitter.go:evaluate:Call.Function": {
 		"runtime",
 		"names the function to call",
 	},
-	"internal/native/emit_expressions.go:evaluate:CallClosure.Closure": {
+	"internal/native/emitter.go:evaluate:CallClosure.Closure": {
 		"runtime",
 		"names the function to call",
 	},
-	"internal/native/emit_functions.go:arguments:Call.Function": {
+	"internal/native/emitter_functions.go:arguments:Call.Function": {
 		"runtime",
 		"names the function to call",
 	},
-	"internal/native/emit_functions.go:callThrough:CallClosure.Closure": {
+	"internal/native/emitter_functions.go:callThrough:CallClosure.Closure": {
 		"runtime",
 		"names the function to call",
 	},
-	"internal/native/emit_functions.go:calledThrough:CallClosure.Closure": {
+	"internal/native/emitter_functions.go:calledThrough:CallClosure.Closure": {
 		"runtime",
 		"names the function to call",
 	},

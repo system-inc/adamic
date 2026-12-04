@@ -5,7 +5,7 @@ import os
 import subprocess
 
 repository = Path(__file__).resolve().parents[3]
-emitter = repository / "internal/javascript/javascript.go"
+emitter = repository / "internal/javascript/emitter.go"
 original = emitter.read_text()
 guard = 'javascriptEmitter.line(\n\t\t\t\t"if (%s instanceof RangeError && %s.message === %s) panic(%s);",\n\t\t\t\tcaught,\n\t\t\t\tcaught,\n\t\t\t\tquote("Maximum call stack size exceeded"),\n\t\t\t\tquote(stackOverflowMessage),\n\t\t\t)'
 mutants = [

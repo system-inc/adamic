@@ -22,7 +22,7 @@ selected=os.environ.get('ADAMIC_CONSTANT_MUTANTS','').split(',')
 with tempfile.TemporaryDirectory(prefix='constant-mutants-') as d:
  for name,before,after,test in mutants:
   if selected!=[''] and name not in selected:continue
-  file='emit_arrays.go' if name=='number-table-identity' else 'constant_tables.go'
+  file='emitter_arrays.go' if name=='number-table-identity' else 'emitter_constant_tables.go'
   path=root/'internal/native'/file;source=path.read_text()
   if before not in source:raise RuntimeError('anchor '+name)
   changed=source.replace(before,after,1)

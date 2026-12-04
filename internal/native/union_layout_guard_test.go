@@ -31,73 +31,73 @@ const unionCoalesceTypeHolds = ". The value is the checker's type of an expressi
 // ordinal counting the function's Union layout sites in source order, so a line moving doesn't move a
 // key. An entry that matches no such site fails as stale.
 var unionLayoutListed = map[string]unionLayoutListing{
-	"class_accessors.go:emitter.accessorCall:1": {
+	"emitter_class_accessors.go:emitter.accessorCall:1": {
 		reason: "the checker typed this accessor read as number, so the getter the descriptor names returns a number; one held as Union hands it in a box, which the descriptor's `->type`, compared with Union's tag, picks out before this reads the box. The checker's type at the read is the getter's own only because internal/lower/object.go refuses \"a narrowed accessor reread, which can return a different value\": after a typeof test the read's type can be narrower than the getter's, and a getter run again can return something else. Whoever lifts that stop has to kind-test this read",
 	},
-	"class_accessors.go:emitter.accessorCall:2": {
+	"emitter_class_accessors.go:emitter.accessorCall:2": {
 		reason: "the checker typed this accessor read as boolean, so the getter the descriptor names returns a boolean; one held as Union hands it in a box, which the descriptor's `->type`, compared with Union's tag, picks out before this reads the box. The checker's type at the read is the getter's own only because internal/lower/object.go refuses \"a narrowed accessor reread, which can return a different value\": after a typeof test the read's type can be narrower than the getter's, and a getter run again can return something else. Whoever lifts that stop has to kind-test this read",
 	},
-	"emit_branches.go:emitter.coalesce:1": {
+	"emitter_branches.go:emitter.coalesce:1": {
 		reason: "the checker typed value ?? fallback as number, and this read is used only past the present test (`!= NULL && != &adamic_null`), so the present union is a number and this reads its box" +
 			unionCoalesceTypeHolds,
 	},
-	"emit_branches.go:emitter.coalesce:2": {
+	"emitter_branches.go:emitter.coalesce:2": {
 		reason: "the checker typed value ?? fallback as boolean, and this read is used only past the present test (`!= NULL && != &adamic_null`), so the present union is a boolean and this reads its box" +
 			unionCoalesceTypeHolds,
 	},
-	"emit_branches.go:emitter.coalesce:3": {
+	"emitter_branches.go:emitter.coalesce:3": {
 		reason: "the checker typed value ?? fallback as number | undefined, and this read is used only past the present test, so the present union is a number and this reads its box" +
 			unionCoalesceTypeHolds,
 	},
-	"emit_branches.go:emitter.coalesce:4": {
+	"emitter_branches.go:emitter.coalesce:4": {
 		reason: "the checker typed value ?? fallback as boolean | undefined, and this read is used only past the present test, so the present union is a boolean and this reads its box" +
 			unionCoalesceTypeHolds,
 	},
-	"emit_branches.go:emitter.coalesce:5": {
+	"emitter_branches.go:emitter.coalesce:5": {
 		reason: "the checker typed value ?? fallback as the reference type Of, and this cast is used only past the present test; by Adamic's (b1) a value whose heap kind can differ from Of's is held as Union, never as Of, so a present value of type Of has Of's layout" +
 			unionCoalesceTypeHolds,
 	},
-	"taste.go:logicalConverted:1": {
+	"emitter_taste.go:logicalConverted:1": {
 		reason: "the checker typed this && or || as number, and logicalValue reads the left only on the branch that keeps it, so the union it keeps is a number and this reads its box",
 	},
-	"taste.go:logicalConverted:2": {
+	"emitter_taste.go:logicalConverted:2": {
 		reason: "the checker typed this && or || as boolean, and logicalValue reads the left only on the branch that keeps it, so the union it keeps is a boolean and this reads its box",
 	},
-	"taste.go:logicalConverted:3": {
+	"emitter_taste.go:logicalConverted:3": {
 		reason: "the checker typed this && as number | undefined: undefined is the `NULL` tested first, and the falsy union kept otherwise is a number, whose box this reads",
 	},
-	"taste.go:logicalConverted:4": {
+	"emitter_taste.go:logicalConverted:4": {
 		reason: "the checker typed this && as boolean | undefined: undefined is the `NULL` tested first, and the falsy union kept otherwise is a boolean, whose box this reads",
 	},
-	"taste.go:logicalConverted:5": {
+	"emitter_taste.go:logicalConverted:5": {
 		reason: "the checker typed this && or || as the reference type to, so the union left it keeps is a to; by Adamic's (b1) a value whose heap kind can differ from to's is held as Union, never as to, so it has to's layout",
 	},
-	"union.go:converted:1": {
+	"emitter_union.go:converted:1": {
 		reason: "no caller reaches this case with a Union: every call of converted spells its to as ir.Union or ir.Weak, which this case can't take, or is listed in unionConvertedCallers with why its from is never a Union there, and TestConvertedUnionCallersAreListed holds that list exact",
 	},
-	"union.go:emitter.narrow:1": {
+	"emitter_union.go:emitter.narrow:1": {
 		reason: "the record test is written into the Checked narrow's own line after `->kind != adamic_kind_object ||`, so C's short circuit reads the record flag only off an object",
 	},
-	"union.go:emitter.narrow:2": {
+	"emitter_union.go:emitter.narrow:2": {
 		reason: "the record test is written into the Checked narrow's own line after `->kind != adamic_kind_object ||`, so C's short circuit reads the record flag only off an object",
 	},
-	"union.go:emitter.narrow:3": {
+	"emitter_union.go:emitter.narrow:3": {
 		tested: "narrow.Checked || narrow.Checked && narrow.ReferencesMessage != \"\"",
 		reason: unionNarrowProof + unionNarrowArrayArm,
 	},
-	"union.go:emitter.narrow:4": {
+	"emitter_union.go:emitter.narrow:4": {
 		tested: "narrow.Checked || narrow.Checked && narrow.ReferencesMessage != \"\"",
 		reason: unionNarrowProof + unionNarrowArrayArm,
 	},
-	"union.go:emitter.narrow:5": {
+	"emitter_union.go:emitter.narrow:5": {
 		tested: "narrow.Checked || narrow.Checked && narrow.ReferencesMessage != \"\"",
 		reason: unionNarrowProof + unionNarrowArrayArm,
 	},
-	"union.go:emitter.narrow:6": {
+	"emitter_union.go:emitter.narrow:6": {
 		tested: "narrow.Checked || narrow.Checked && narrow.ReferencesMessage != \"\"",
 		reason: unionNarrowProof + unionNarrowArrayArm,
 	},
-	"union.go:emitter.narrow:7": {
+	"emitter_union.go:emitter.narrow:7": {
 		tested: "narrow.Checked || narrow.Checked && narrow.ReferencesMessage != \"\"",
 		reason: unionNarrowProof + unionNarrowArrayArm,
 	},
@@ -108,10 +108,10 @@ var unionLayoutListed = map[string]unionLayoutListing{
 // Union going there. A key is file:function:ordinal, the ordinal counting the function's such calls in
 // source order.
 var unionConvertedCallers = map[string]string{
-	"emit_arrays.go:emitter.arrayVisit:1":   "from is the array's element and to its search callback's SearchFirst, which internal/lower/array_search_contract.go makes the element, Union or the element's Maybe, stopping anything else as \"with an unsupported callback value representation\": a Union element goes to Union",
-	"emit_branches.go:emitter.coalesce:1":   "the branch above takes every Union value whose Of isn't Union, so here from is a Present that isn't Union, or a Union going to Union",
-	"emit_functions.go:emitter.arguments:1": "to is takes, the parameter's type, which the branch it sits in tests is Union or Weak",
-	"taste.go:logicalConverted:1":           "the branch above returns for every Union from whose to isn't Union, so here from isn't Union, or goes to Union",
+	"emitter_arrays.go:emitter.arrayVisit:1":   "from is the array's element and to its search callback's SearchFirst, which internal/lower/array_search_contract.go makes the element, Union or the element's Maybe, stopping anything else as \"with an unsupported callback value representation\": a Union element goes to Union",
+	"emitter_branches.go:emitter.coalesce:1":   "the branch above takes every Union value whose Of isn't Union, so here from is a Present that isn't Union, or a Union going to Union",
+	"emitter_functions.go:emitter.arguments:1": "to is takes, the parameter's type, which the branch it sits in tests is Union or Weak",
+	"emitter_taste.go:logicalConverted:1":      "the branch above returns for every Union from whose to isn't Union, so here from isn't Union, or goes to Union",
 }
 
 // unionLayoutListing is one entry of unionLayoutListed.
