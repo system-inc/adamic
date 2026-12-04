@@ -13,7 +13,7 @@ import (
 	"sync"
 	"unsafe"
 
-	bridge "github.com/system-inc/adamic/bridge/tsgo/checker"
+	bridge "github.com/system-inc/adamic/bridge/typescript_go/checker"
 )
 
 var programs = struct {

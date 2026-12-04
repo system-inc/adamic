@@ -1,4 +1,4 @@
-package tsgo_test
+package typescript_go_test
 
 import (
 	"os"

@@ -9,7 +9,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/microsoft/TypeScript/tsc/shim/scanner"
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
-	bridge "github.com/system-inc/adamic/bridge/tsgo/checker"
+	bridge "github.com/system-inc/adamic/bridge/typescript_go/checker"
 	"os"
 	"path/filepath"
 )

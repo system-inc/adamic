@@ -1,7 +1,7 @@
 package native
 
 import (
-	bridge "github.com/system-inc/adamic/bridge/tsgo"
+	bridge "github.com/system-inc/adamic/bridge/typescript_go"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )

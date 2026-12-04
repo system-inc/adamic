@@ -14,7 +14,7 @@ import (
 	"sync"
 	"testing"
 
-	bridge "github.com/system-inc/adamic/bridge/tsgo"
+	bridge "github.com/system-inc/adamic/bridge/typescript_go"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native_runtime"

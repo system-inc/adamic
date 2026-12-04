@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/system-inc/adamic/bridge/tsgo/spec"
+	"github.com/system-inc/adamic/bridge/typescript_go/spec"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )

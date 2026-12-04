@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode/utf16"
 
-	bridge "github.com/system-inc/adamic/bridge/tsgo/checker"
+	bridge "github.com/system-inc/adamic/bridge/typescript_go/checker"
 )
 
 func main() {

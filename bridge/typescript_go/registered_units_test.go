@@ -1,5 +1,5 @@
 // Each original bridge observation has one independently selectable root.
-package tsgo_test
+package typescript_go_test
 
 import "testing"
 

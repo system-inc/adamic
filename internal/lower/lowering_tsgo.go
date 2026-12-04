@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/bridge/tsgo/spec"
+	"github.com/system-inc/adamic/bridge/typescript_go/spec"
 	"github.com/system-inc/adamic/internal/ir"
 )
 
