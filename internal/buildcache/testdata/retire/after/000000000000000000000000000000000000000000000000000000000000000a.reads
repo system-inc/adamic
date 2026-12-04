@@ -1,0 +1,21 @@
+{
+	"version": "buildcache reads v4",
+	"name": "probe",
+	"sets": [
+		{
+			"recorded": "2026-12-01T10:00:00Z",
+			"key": "0000000000000000000000000000000000000000000000000000000000000011",
+			"trace": "t1",
+			"entries": [
+				{
+					"kind": "content",
+					"path": "go.mod",
+					"value": "aaaaaaaaaaaaaaaa"
+				}
+			]
+		}
+	],
+	"retired": [
+		"1bec3ca96e169f1ac97c486b78ca37cbf8b8be7c50cc34e8e14f2cfce57075f9"
+	]
+}
