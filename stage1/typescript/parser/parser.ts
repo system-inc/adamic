@@ -250,11 +250,13 @@ export class Parser {
             typeTrailing: () => this.lastTypeTrailing,
         });
     }
-    // typescript-go's isIdentifier: an identifier, or a keyword that isn't a reserved word, except that `await` in an
-    // await context and `yield` in a yield context are keywords. A recording reading asks it where parser.go does, in
-    // primary and for a label, so a module reading refuses `await:` and `await in x` as Go's does; the default reading
-    // keeps taking any keyword there, as it always has, so no other reader of this parser sees a change. A binding name
-    // never asks it: parser.go's isBindingIdentifier takes `await` and `yield` and leaves them to the binder.
+    /*
+     * typescript-go's isIdentifier: an identifier, or a keyword that isn't a reserved word, except that `await` in an
+     * await context and `yield` in a yield context are keywords. A recording reading asks it where parser.go does, in
+     * primary and for a label, so a module reading refuses `await:` and `await in x` as Go's does; the default reading
+     * keeps taking any keyword there, as it always has, so no other reader of this parser sees a change. A binding name
+     * never asks it: parser.go's isBindingIdentifier takes `await` and `yield` and leaves them to the binder.
+     */
     isIdentifier(): boolean {
         const kind = this.kind();
         if(kind === 'Identifier') {
