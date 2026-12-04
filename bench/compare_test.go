@@ -563,6 +563,7 @@ func TestThePlantIsItsMilliseconds(test *testing.T) {
 // A planted copy sits where the source's relative imports still reach their modules: devirtualize.a imports
 // ./devirtualize/visitor.a, and a copy written alone into the work directory built with that import unresolved.
 func TestThePlantedCopyReachesTheModulesBesideItsSource(test *testing.T) {
+	test.Parallel()
 	sourceDirectory := test.TempDir()
 	if createError := os.MkdirAll(filepath.Join(sourceDirectory, "program"), 0o755); createError != nil {
 		test.Fatal(createError)

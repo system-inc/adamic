@@ -3,7 +3,7 @@ import { panic } from 'adamic';
 import { quote } from '../selector/nodes.ts';
 import type { Input } from './input.ts';
 import type { Position } from './position.ts';
-import { RawValue } from './raw_value.ts';
+import type { RawValue } from './raw_value.ts';
 
 export class CssNode {
     type: string;

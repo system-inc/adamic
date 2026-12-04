@@ -309,7 +309,12 @@ func checkCompilerFixturesOverride(root string, project compilerFixtureProject, 
 	for _, block := range []struct{ marker, class, reason, ruling string }{
 		{problemBlockMarker, "problem", programIsTheTestReason, kirk},
 		{correctnessBlockMarker, "correctness", programIsTheTestReason, kirk},
-		{adamicBlockMarker, "adamic", adamicVerdictReason, "Adamic's ruling that the oracle pins the compiler's verdict"},
+		{
+			adamicBlockMarker,
+			"adamic",
+			adamicVerdictReason,
+			"Adamic's ruling that the oracle pins the compiler's verdict",
+		},
 	} {
 		classed, classedMissing := overrideGiving(overrides, block.marker, "the "+block.class+" block's reason")
 		if classedMissing != "" {
