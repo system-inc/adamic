@@ -57,7 +57,7 @@ func TestSdkCheckCompilerFailureIsOrdinary(test *testing.T) {
 }
 
 // Not parallel: PATH is process-wide; discovery succeeds and the generator's clang fails.
-func TestSDKGeneratorFailureIsOrdinary(test *testing.T) {
+func TestSdkGeneratorFailureIsOrdinary(test *testing.T) {
 	dir := test.TempDir()
 	headers, absolutePathError := filepath.Abs("testdata/SDK")
 	if absolutePathError != nil {

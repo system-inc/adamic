@@ -20,7 +20,7 @@ import (
 // are the same two, checked in, so a new SDK that adds a reference path, or a declaration deprecated
 // or put back, changes a reviewed file instead of changing what the cycle finder believes silently.
 // ADAMIC_UPDATE_LEAVES=1 writes them from the SDK.
-func TestLeafTableIsTheSDKs(test *testing.T) {
+func TestLeafTableIsTheSdks(test *testing.T) {
 	test.Parallel()
 	output, fromSdkError := generate.FromSdk(
 		context.Background(),
@@ -47,7 +47,7 @@ func TestLeafTableIsTheSDKs(test *testing.T) {
 		"leaves-macos.txt": output.Leaves,
 		"deprecated-macos.txt": []byte(
 			"# Declarations the bindings leave out because they're deprecated on macOS: Apple's \"don't use\"\n" +
-				"# (docs/apple.md). Generated with the leaf table; TestLeafTableIsTheSDKs holds it to the SDK.\n" +
+				"# (docs/apple.md). Generated with the leaf table; TestLeafTableIsTheSdks holds it to the SDK.\n" +
 				strings.Join(deprecated, "\n") +
 				"\n",
 		),
@@ -65,7 +65,7 @@ func TestLeafTableIsTheSDKs(test *testing.T) {
 		}
 		if string(checkedIn) != string(content) {
 			test.Errorf(
-				"%s differs from what this SDK generates: review the difference, then ADAMIC_UPDATE_LEAVES=1 go test -run TestLeafTableIsTheSDKs ./internal/apple/",
+				"%s differs from what this SDK generates: review the difference, then ADAMIC_UPDATE_LEAVES=1 go test -run TestLeafTableIsTheSdks ./internal/apple/",
 				name,
 			)
 		}
@@ -78,7 +78,7 @@ func TestLeafTableIsTheSDKs(test *testing.T) {
 
 // The ruling's fixtures (#91ha8gs), against the bindings generated from this Mac's SDK: each program
 // says on a want: line whether it's accepted or what refuses it.
-func TestDelegateCyclesAgainstTheSDK(test *testing.T) {
+func TestDelegateCyclesAgainstTheSdk(test *testing.T) {
 	test.Parallel()
 	programs, globError := filepath.Glob(filepath.Join("testdata", "cycles", "*.a"))
 	if globError != nil || len(programs) == 0 {

@@ -27,7 +27,7 @@ var compilerSites = map[string]string{
 	"internal/apple/generate/generate_test.go:clangPath":                         "finds clang for fixture header syntax and AST inspection; builds no executable product",
 	"internal/apple/generate/sdk.go:FromSdk":                                     "resolves the SDK clang for header AST inspection and binding generation; builds no executable product",
 	"internal/apple/generate/sdk.go:CheckSdk":                                    "syntax-checks generated binding declarations against SDK headers; builds no executable product",
-	"internal/apple/generate/platform_test.go:TestSDKGeneratorFailureIsOrdinary": "writes a fake xcrun and a fake clang that fail, to show a generator failure stays an ordinary error; compiles nothing",
+	"internal/apple/generate/platform_test.go:TestSdkGeneratorFailureIsOrdinary": "writes a fake xcrun and a fake clang that fail, to show a generator failure stays an ordinary error; compiles nothing",
 	"internal/apple/witness_test.go:TestProgramsAgreeWithTheirWitnesses":         "compiles independent Objective-C witnesses into t.TempDir(); Adamic programs use native.BuildApple",
 	"internal/benchmark/benchmark.go:BuildReaper":                                "compiles the reaper, the process bench and cmd/adamic-performance measure every program through, for the host's triple into a scratch directory; a measuring tool that must carry none of native's runtime or flags, never a product",
 	"internal/benchmark/benchmark_test.go:TestPeakIsTheProgramsOwn":              "checks clang is installed before calling BuildReaper, which names its target; compiles nothing itself",
