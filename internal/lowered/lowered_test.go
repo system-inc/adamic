@@ -454,7 +454,7 @@ func TestEveryEnvironmentReadOfTheLoweringIsKeyed(test *testing.T) {
 				continue
 			}
 			for _, file := range append(slices.Clone(item.GoFiles), item.CgoFiles...) {
-				files[filepath.Join(item.Dir, file)] = true
+				files[filepath.Join(item.Directory, file)] = true
 			}
 		}
 	}

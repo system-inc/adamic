@@ -27,19 +27,25 @@ const ownPackage = "./internal/lowered"
 const modulePath = "github.com/system-inc/adamic"
 
 // A closurePackage is one package go list names, as much of it as a key reads.
+// Directory and the error's Message keep go list's field names, Dir and Err, as json tags.
 type closurePackage struct {
 	ImportPath string
-	Dir        string
+	Directory  string `json:"Dir"`
 	Standard   bool
 	// Every file the package's build reads, by kind, as go list -json names them.
 	GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
 	CxxFiles                                                         []string `json:"CXXFiles"`
 	Module                                                           *closureModule
-	Error                                                            *struct{ Err string }
+	Error                                                            *struct {
+		Message string `json:"Err"`
+	}
 }
 
-// closureModule is the module go list reports a package in.
-type closureModule struct{ Path, Version, GoMod, Dir string }
+// closureModule is the module go list reports a package in; Directory keeps go list's Dir as its json tag.
+type closureModule struct {
+	Path, Version, GoMod string
+	Directory            string `json:"Dir"`
+}
 
 // A closure is a set of packages and the inputs that key them: the files in the repository, by their path from its
 // root, and each file outside it (go's module cache) as an external= flag, by module, version and its path in the
@@ -106,7 +112,7 @@ func listed(root string, extra []string, deps bool, patterns ...string) ([]closu
 			return nil, decodeError
 		}
 		if item.Error != nil {
-			return nil, fmt.Errorf("go list %s: %s", item.ImportPath, item.Error.Err)
+			return nil, fmt.Errorf("go list %s: %s", item.ImportPath, item.Error.Message)
 		}
 		if !item.Standard {
 			packages = append(packages, item)
@@ -134,8 +140,8 @@ func closureOf(root string, packages []closurePackage) (closure, error) {
 			return readError
 		}
 		name := path
-		if module != nil && module.Dir != "" {
-			inside, relativePathError := filepath.Rel(module.Dir, path)
+		if module != nil && module.Directory != "" {
+			inside, relativePathError := filepath.Rel(module.Directory, path)
 			if relativePathError != nil {
 				return relativePathError
 			}
@@ -156,7 +162,7 @@ func closureOf(root string, packages []closurePackage) (closure, error) {
 			item.EmbedFiles,
 		} {
 			for _, file := range group {
-				if addError := add(filepath.Join(item.Dir, file), item.Module); addError != nil {
+				if addError := add(filepath.Join(item.Directory, file), item.Module); addError != nil {
 					return closure{}, addError
 				}
 			}
