@@ -63,6 +63,11 @@ func generate(source, output, formatter string, check bool) error {
 		names = append(names, name)
 	}
 	sort.Strings(names)
+	// The header names the files the tables come from, so a reader finds their source without the generator.
+	partNames := make([]string, 0, len(parts))
+	for _, part := range parts {
+		partNames = append(partNames, filepath.Base(part))
+	}
 	// Reference names are case-sensitive. Uppercase/lowercase keys and values are
 	// separate data concerns, and callers import each table's home directly.
 	for _, upper := range []bool{true, false} {
@@ -72,10 +77,11 @@ func generate(source, output, formatter string, check bool) error {
 		}
 		for _, kind := range []string{"Names", "Values"} {
 			var buffer bytes.Buffer
-			fmt.Fprint(
+			fmt.Fprintf(
 				&buffer,
-				"// Pinned cohere named entities, from its micromark package's entities_table_part_*.go.\n"+
+				"// Pinned cohere named entities, from its micromark package's %s,\n// joined in entities_table.go.\n"+
 					"// Regenerate: go run ./stage1/cohere/markdownblocks/tools/generate_entities\n",
+				strings.Join(partNames, " and "),
 			)
 			field := prefix + "Entity" + kind
 			fmt.Fprintf(&buffer, "export const %s: readonly string[] = [\n", field)
@@ -169,26 +175,12 @@ func stringLiteral(expression ast.Expr) (string, error) {
 	return text, nil
 }
 
+// formatData formats data, the table for output, with formatter and writes it there, or with check compares it to what
+// output holds.
 func formatData(formatter, output string, data []byte, check bool) error {
-	temporary, temporaryFileError := os.CreateTemp("", "adamic-entities-*.ts")
-	if temporaryFileError != nil {
-		return fmt.Errorf("creating the formatter's input: %w", temporaryFileError)
-	}
-	// Ignored: the temporary file is outside output, so a failed removal leaves litter and changes no table.
-	defer os.Remove(temporary.Name())
-	if _, writeError := temporary.Write(data); writeError != nil {
-		return fmt.Errorf("writing %s: %w", temporary.Name(), writeError)
-	}
-	if closeError := temporary.Close(); closeError != nil {
-		return fmt.Errorf("closing %s: %w", temporary.Name(), closeError)
-	}
-	out, combinedOutputError := exec.Command(formatter, "--no-cache", "--fix", temporary.Name()).CombinedOutput()
-	if combinedOutputError != nil {
-		return fmt.Errorf("cohere: %w %s", combinedOutputError, out)
-	}
-	result, readError := os.ReadFile(temporary.Name())
-	if readError != nil {
-		return fmt.Errorf("reading the formatted %s: %w", temporary.Name(), readError)
+	result, formatDraftError := formatDraft(formatter, filepath.Base(output), data)
+	if formatDraftError != nil {
+		return formatDraftError
 	}
 	if !check {
 		if writeError := os.WriteFile(output, result, 0o644); writeError != nil {
@@ -204,4 +196,39 @@ func formatData(formatter, output string, data []byte, check bool) error {
 		return fmt.Errorf("generated entities changed: %s", output)
 	}
 	return nil
+}
+
+// formatDraft is draft as cohere formats it, by way of a file named name in a new directory that cohere is run in and
+// given as its root, formatting alone. Cohere writes no file it reaches through a path outside its root: a draft in
+// the system's temporary directory, named from the repository's root, came back as it went in, cohere saying "not
+// written" and exiting 0. The directory is resolved past symbolic links first (macOS's /var is one), and a report
+// saying a file was not written is an error here.
+func formatDraft(formatter, name string, draft []byte) (formatted []byte, formatDraftError error) {
+	temporary, temporaryDirectoryError := os.MkdirTemp("", "adamic-entities-")
+	if temporaryDirectoryError != nil {
+		return nil, fmt.Errorf("creating the formatter's directory: %w", temporaryDirectoryError)
+	}
+	defer func() { formatDraftError = errors.Join(formatDraftError, os.RemoveAll(temporary)) }()
+	directory, evalSymlinksError := filepath.EvalSymlinks(temporary)
+	if evalSymlinksError != nil {
+		return nil, fmt.Errorf("resolving %s: %w", temporary, evalSymlinksError)
+	}
+	path := filepath.Join(directory, name)
+	if writeError := os.WriteFile(path, draft, 0o644); writeError != nil {
+		return nil, fmt.Errorf("writing %s: %w", path, writeError)
+	}
+	command := exec.Command(formatter, "--no-cache", "--format-only", "--directory", directory, path)
+	command.Dir = directory
+	out, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		return nil, fmt.Errorf("cohere: %w %s", combinedOutputError, out)
+	}
+	if bytes.Contains(out, []byte("not written")) {
+		return nil, fmt.Errorf("cohere did not write %s: %s", path, out)
+	}
+	formatted, readError := os.ReadFile(path)
+	if readError != nil {
+		return nil, fmt.Errorf("reading the formatted %s: %w", path, readError)
+	}
+	return formatted, nil
 }

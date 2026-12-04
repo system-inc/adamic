@@ -12,6 +12,7 @@ import (
 	"go/token"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 )
 
@@ -95,24 +96,9 @@ func generate() (generateError error) {
 	if count != 5 {
 		return errors.New("expected five classes")
 	}
-	temporary, temporaryFileError := os.CreateTemp("", "adamic-text-classes-*.ts")
-	if temporaryFileError != nil {
-		return fmt.Errorf("creating the file to format: %w", temporaryFileError)
-	}
-	defer func() { generateError = errors.Join(generateError, os.Remove(temporary.Name())) }()
-	if _, writeError := temporary.Write(buffer.Bytes()); writeError != nil {
-		return errors.Join(fmt.Errorf("writing the file to format: %w", writeError), temporary.Close())
-	}
-	if closeError := temporary.Close(); closeError != nil {
-		return fmt.Errorf("closing the file to format: %w", closeError)
-	}
-	out, combinedOutputError := exec.Command(*formatter, "--no-cache", "--fix", temporary.Name()).CombinedOutput()
-	if combinedOutputError != nil {
-		return fmt.Errorf("cohere: %w %s", combinedOutputError, out)
-	}
-	result, readError := os.ReadFile(temporary.Name())
-	if readError != nil {
-		return fmt.Errorf("reading the formatted classes: %w", readError)
+	result, formatDraftError := formatDraft(*formatter, filepath.Base(*output), buffer.Bytes())
+	if formatDraftError != nil {
+		return formatDraftError
 	}
 	if *check {
 		actual, outputReadError := os.ReadFile(*output)
@@ -125,4 +111,39 @@ func generate() (generateError error) {
 		return nil
 	}
 	return os.WriteFile(*output, result, 0o644)
+}
+
+// formatDraft is draft as cohere formats it, by way of a file named name in a new directory that cohere is run in and
+// given as its root, formatting alone. Cohere writes no file it reaches through a path outside its root: a draft in
+// the system's temporary directory, named from the repository's root, came back as it went in, cohere saying "not
+// written" and exiting 0. The directory is resolved past symbolic links first (macOS's /var is one), and a report
+// saying a file was not written is an error here.
+func formatDraft(formatter, name string, draft []byte) (formatted []byte, formatDraftError error) {
+	temporary, temporaryDirectoryError := os.MkdirTemp("", "adamic-text-classes-")
+	if temporaryDirectoryError != nil {
+		return nil, fmt.Errorf("creating the formatter's directory: %w", temporaryDirectoryError)
+	}
+	defer func() { formatDraftError = errors.Join(formatDraftError, os.RemoveAll(temporary)) }()
+	directory, evalSymlinksError := filepath.EvalSymlinks(temporary)
+	if evalSymlinksError != nil {
+		return nil, fmt.Errorf("resolving %s: %w", temporary, evalSymlinksError)
+	}
+	path := filepath.Join(directory, name)
+	if writeError := os.WriteFile(path, draft, 0o644); writeError != nil {
+		return nil, fmt.Errorf("writing the file to format: %w", writeError)
+	}
+	command := exec.Command(formatter, "--no-cache", "--format-only", "--directory", directory, path)
+	command.Dir = directory
+	out, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		return nil, fmt.Errorf("cohere: %w %s", combinedOutputError, out)
+	}
+	if bytes.Contains(out, []byte("not written")) {
+		return nil, fmt.Errorf("cohere did not write %s: %s", path, out)
+	}
+	formatted, readError := os.ReadFile(path)
+	if readError != nil {
+		return nil, fmt.Errorf("reading the formatted classes: %w", readError)
+	}
+	return formatted, nil
 }

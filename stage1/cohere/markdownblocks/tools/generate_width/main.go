@@ -268,36 +268,9 @@ func generate(source, output, formatter string, check bool) (generateError error
 		filepath.Join(filepath.Dir(output), "widthRuneRanges.ts"),
 		[]byte("// Generated rune classes used by the finite emoji matchers.\n" + runeData.String()),
 	}} {
-		temporary, temporaryFileError := os.CreateTemp("", "adamic-width-*.ts")
-		if temporaryFileError != nil {
-			return temporaryFileError
-		}
-		// The temporary copy only carries the bytes through the formatter, and generating leaves nothing behind.
-		defer func() {
-			if removeError := os.Remove(temporary.Name()); removeError != nil && generateError == nil {
-				generateError = removeError
-			}
-		}()
-		_, writeError := temporary.Write(item.data)
-		closeError := temporary.Close()
-		if writeError != nil {
-			return writeError
-		}
-		if closeError != nil {
-			return closeError
-		}
-		formatted, combinedOutputError := exec.Command(
-			formatter,
-			"--no-cache",
-			"--fix",
-			temporary.Name(),
-		).CombinedOutput()
-		if combinedOutputError != nil {
-			return fmt.Errorf("formatter: %w %s", combinedOutputError, formatted)
-		}
-		result, formattedReadError := os.ReadFile(temporary.Name())
-		if formattedReadError != nil {
-			return formattedReadError
+		result, formatDraftError := formatDraft(formatter, filepath.Base(item.path), item.data)
+		if formatDraftError != nil {
+			return formatDraftError
 		}
 		if check {
 			actual, actualReadError := os.ReadFile(item.path)
@@ -312,4 +285,35 @@ func generate(source, output, formatter string, check bool) (generateError error
 		}
 	}
 	return nil
+}
+
+// formatDraft is draft as cohere formats it, by way of a file named name in a new directory that cohere is run in and
+// given as its root, formatting alone; generating leaves nothing behind. Cohere writes no file it reaches through a
+// path outside its root: a draft in the system's temporary directory, named from the repository's root, came back as
+// it went in, cohere saying "not written" and exiting 0. The directory is resolved past symbolic links first (macOS's
+// /var is one), and a report saying a file was not written is an error here.
+func formatDraft(formatter, name string, draft []byte) (formatted []byte, formatDraftError error) {
+	temporary, temporaryDirectoryError := os.MkdirTemp("", "adamic-width-")
+	if temporaryDirectoryError != nil {
+		return nil, temporaryDirectoryError
+	}
+	defer func() { formatDraftError = errors.Join(formatDraftError, os.RemoveAll(temporary)) }()
+	directory, evalSymlinksError := filepath.EvalSymlinks(temporary)
+	if evalSymlinksError != nil {
+		return nil, evalSymlinksError
+	}
+	path := filepath.Join(directory, name)
+	if writeError := os.WriteFile(path, draft, 0o644); writeError != nil {
+		return nil, writeError
+	}
+	command := exec.Command(formatter, "--no-cache", "--format-only", "--directory", directory, path)
+	command.Dir = directory
+	out, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		return nil, fmt.Errorf("formatter: %w %s", combinedOutputError, out)
+	}
+	if bytes.Contains(out, []byte("not written")) {
+		return nil, fmt.Errorf("the formatter did not write %s: %s", path, out)
+	}
+	return os.ReadFile(path)
 }
