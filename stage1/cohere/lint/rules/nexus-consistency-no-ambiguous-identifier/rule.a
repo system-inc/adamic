@@ -9,8 +9,7 @@ export class Rule {
         this.context = context;
     }
     visit(node: ParseNode, index: number): void {
-        const text = node.text;
-        if(!singleLowercaseLetter.test(text)) {
+        if(!singleLowercaseLetter.test(node.text)) {
             return;
         }
         if(!ambiguousDeclarationName(this.context, index)) {
@@ -19,14 +18,14 @@ export class Rule {
         if(foreignName(this.context, index, node)) {
             return;
         }
-        if(text === 'x' || text === 'y' || text === 'z') {
+        if(node.text === 'x' || node.text === 'y' || node.text === 'z') {
             return;
         }
-        if(text === 'e') {
+        if(node.text === 'e') {
             this.report(node, 'noAmbiguousE', messageNoAmbiguousE(eventContext(this.context, index)));
             return;
         }
-        this.report(node, 'noSingleLetter', messageNoSingleLetter(text));
+        this.report(node, 'noSingleLetter', messageNoSingleLetter(node.text));
     }
     report(node: ParseNode, id: string, message: string): void {
         this.context.scanAt(node.pos);

@@ -1,22 +1,9 @@
 import { prefixMatches, segmentMatches, replaceSegment } from './patterns.a';
-import { panic } from 'adamic';
-import { allowedNames, allowedSegments, vocabulary } from './policy_data.a';
+import { allowedSegments } from './policy_data.a';
+import { Abbreviation } from './abbreviation.a';
+import { Policy } from './policy.a';
+import { capitalized, type Word } from './word.a';
 
-export class Abbreviation {
-    readonly form: string;
-    readonly word: string;
-    readonly id: string;
-    readonly fields: string[];
-    constructor(form: string, word: string, id: string, fields: string[]) {
-        this.form = form;
-        this.word = word;
-        this.id = id;
-        this.fields = fields;
-    }
-}
-function capitalized(value: string): string {
-    return value.slice(0, 1).toUpperCase() + value.slice(1);
-}
 // Reads as abbreviation.quoted and useAdvice, preserving every meaning in policy order.
 function quoted(names: readonly string[]): string {
     const words = names.map((name) => `"${name}"`);
@@ -27,51 +14,6 @@ function quoted(names: readonly string[]): string {
 }
 function useAdvice(names: readonly string[]): string {
     return `Use ${quoted(names)}${names.length === 1 ? '.' : ', whichever it means.'}`;
-}
-// The policy is prepared in vocabulary order once, never mutated by a walk.
-class Word {
-    readonly entry: string[];
-    readonly word: string;
-    readonly capitalizedWord: string;
-    readonly expansions: string[];
-    constructor(entry: string[]) {
-        this.entry = entry;
-        this.word = entry[0] ?? panic('word');
-        this.capitalizedWord = capitalized(this.word);
-        const first = entry[1] ?? '';
-        this.expansions = first === '' ? [] : [first].concat(entry.slice(12));
-    }
-}
-class Policy {
-    readonly allowed: Set<string> = new Set<string>();
-    readonly whole: Map<string, Word> = new Map<string, Word>();
-    readonly early: Word[] = [];
-    readonly suffix: Word[] = [];
-    readonly late: Word[] = [];
-    readonly segment: Word[] = [];
-    constructor() {
-        for(const text of allowedNames) {
-            this.allowed.add(text);
-        }
-        for(const entry of vocabulary) {
-            const item = new Word(entry);
-            if(entry[3] !== '') {
-                this.whole.set(item.word, item);
-            }
-            if(entry[4] === 'early') {
-                this.early.push(item);
-            }
-            if(entry[6] === 'true') {
-                this.suffix.push(item);
-            }
-            if(entry[4] === 'late') {
-                this.late.push(item);
-            }
-            if(entry[10] === 'true') {
-                this.segment.push(item);
-            }
-        }
-    }
 }
 const policy = new Policy();
 const millisecondWord = /([a-z])Ms((?![\s\S])|[A-Z])/u;
@@ -147,13 +89,11 @@ export function abbreviation(text: string, binds: boolean): Abbreviation | undef
     }
     const whole = policy.whole.get(text);
     if(whole !== undefined) {
-        const entry = whole.entry;
-        const word = whole.word;
-        if(text === word && entry[3] !== '') {
-            const style = entry[3];
+        if(text === whole.word && whole.entry[3] !== '') {
+            const style = whole.entry[3];
             let advice =
                 style === 'advice'
-                    ? (entry[2] ?? '')
+                    ? (whole.entry[2] ?? '')
                     : style === 'plain'
                       ? useAdvice(whole.expansions)
                       : `Use ${quoted(whole.expansions)}${whole.expansions.length > 1 ? ', whichever it means,' : ''} or a more descriptive name.`;
@@ -161,7 +101,7 @@ export function abbreviation(text: string, binds: boolean): Abbreviation | undef
             if(binds && whole.expansions.length === 1 && unbindable(expansion)) {
                 advice = `Use a descriptive name ending in "${capitalized(expansion)}", since strict code cannot bind "${expansion}".`;
             }
-            return new Abbreviation('whole', word, 'abbreviatedIdentifier', ['name', text, 'advice', advice]);
+            return new Abbreviation('whole', whole.word, 'abbreviatedIdentifier', ['name', text, 'advice', advice]);
         }
     }
     for(const item of policy.early) {
@@ -179,30 +119,29 @@ export function abbreviation(text: string, binds: boolean): Abbreviation | undef
         }
     }
     for(const item of policy.suffix) {
-        const entry = item.entry;
-        if(entry[7] === 'millisecondWord') {
+        if(item.entry[7] === 'millisecondWord') {
             if(text.includes('Ms') && millisecondWord.test(text)) {
                 return new Abbreviation('suffix', item.word, 'millisecondSuffix', [
                     'name',
                     text,
                     'suggestion',
-                    text.replace(millisecondWord, `$1${entry[8] ?? ''}$2`),
+                    text.replace(millisecondWord, `$1${item.entry[8] ?? ''}$2`),
                 ]);
             }
         }
         else if(text.endsWith(item.capitalizedWord)) {
             const head = text.slice(0, text.length - item.capitalizedWord.length);
             const names =
-                entry[8] === ''
+                item.entry[8] === ''
                     ? item.expansions.map((expansion) => head + capitalized(expansion))
-                    : [head + (entry[8] ?? '')];
+                    : [head + (item.entry[8] ?? '')];
             return new Abbreviation('suffix', item.word, 'abbreviatedSuffix', [
                 'name',
                 text,
                 'suffix',
                 item.capitalizedWord,
                 'advice',
-                entry[9] === '' ? useAdvice(names) : (entry[9] ?? ''),
+                item.entry[9] === '' ? useAdvice(names) : (item.entry[9] ?? ''),
             ]);
         }
     }

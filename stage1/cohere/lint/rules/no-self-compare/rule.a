@@ -28,13 +28,13 @@ export class Rule {
         if(left < 0 || right < 0) {
             return;
         }
-        const a = this.context.node(left);
-        const b = this.context.node(right);
+        const leftNode = this.context.node(left);
+        const rightNode = this.context.node(right);
         const empty =
-            a.children.length === 0 &&
-            b.children.length === 0 &&
-            ['ArrayLiteralExpression', 'ObjectLiteralExpression'].includes(a.kind) &&
-            a.kind === b.kind;
+            leftNode.children.length === 0 &&
+            rightNode.children.length === 0 &&
+            ['ArrayLiteralExpression', 'ObjectLiteralExpression'].includes(leftNode.kind) &&
+            leftNode.kind === rightNode.kind;
         if(empty || this.context.signature(left) === this.context.signature(right)) {
             this.context.report(index, 'no-self-compare', 'comparingToSelf', comparingToSelf, '', '', '');
         }

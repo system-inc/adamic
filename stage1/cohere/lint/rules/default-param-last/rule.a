@@ -32,10 +32,9 @@ export class Rule {
         return false;
     }
     visit(node: ParseNode, index: number): void {
-        const children = node.children;
         const parameters: number[] = [];
         let hasBody = false;
-        for(const child of children) {
+        for(const child of node.children) {
             const kind = this.context.node(child).kind;
             if(kind === 'Parameter') {
                 parameters.push(child);

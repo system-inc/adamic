@@ -25,29 +25,28 @@ export class Rule {
         this.context = context;
     }
     visit(node: ParseNode, index: number): void {
-        const context = this.context;
         const operator = node.children[1] ?? panic('binary expression without operator');
-        const operatorNode = context.node(operator);
+        const operatorNode = this.context.node(operator);
         if(operatorNode.kind !== 'PlusToken') {
             return;
         }
-        let left = context.unwrap(node.children[0] ?? panic('binary expression without left operand'));
-        let right = context.unwrap(node.children[2] ?? panic('binary expression without right operand'));
-        while(concatenation(context, left)) {
-            left = context.unwrap(context.child(left, 2));
+        let left = this.context.unwrap(node.children[0] ?? panic('binary expression without left operand'));
+        let right = this.context.unwrap(node.children[2] ?? panic('binary expression without right operand'));
+        while(concatenation(this.context, left)) {
+            left = this.context.unwrap(this.context.child(left, 2));
         }
-        while(concatenation(context, right)) {
-            right = context.unwrap(context.child(right, 0));
+        while(concatenation(this.context, right)) {
+            right = this.context.unwrap(this.context.child(right, 0));
         }
-        if(!literal(context, left) || !literal(context, right)) {
+        if(!literal(this.context, left) || !literal(this.context, right)) {
             return;
         }
-        const gap = context.source.slice(context.node(left).end, context.start(right));
+        const gap = this.context.source.slice(this.context.node(left).end, this.context.start(right));
         if(gap.includes('\n') || gap.includes('\r')) {
             return;
         }
-        context.reportRange(
-            context.start(operator),
+        this.context.reportRange(
+            this.context.start(operator),
             operatorNode.end,
             'no-useless-concat',
             'unexpectedConcat',

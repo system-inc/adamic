@@ -36,29 +36,32 @@ export class Rule {
         this.context = context;
     }
     visit(node: ParseNode, index: number): void {
-        const context = this.context;
-        const path = context.parser.path;
-        if(!path.endsWith('.ts') && !path.endsWith('.tsx') && !path.endsWith('.mts') && !path.endsWith('.cts')) {
+        if(
+            !this.context.parser.path.endsWith('.ts') &&
+            !this.context.parser.path.endsWith('.tsx') &&
+            !this.context.parser.path.endsWith('.mts') &&
+            !this.context.parser.path.endsWith('.cts')
+        ) {
             return;
         }
-        let target = -1;
-        let right = -1;
+        let target: number;
+        let right: number;
         if(node.kind === 'VariableDeclaration') {
             target = node.children[0] ?? panic('missing declaration name');
             right = node.children[node.children.length - 1] ?? panic('missing declaration child');
         }
         else {
             const token = node.children[1] ?? panic('missing binary operator');
-            if(!operators.includes(context.node(token).kind)) {
+            if(!operators.includes(this.context.node(token).kind)) {
                 return;
             }
             target = node.children[0] ?? panic('missing binary left');
             right = node.children[2] ?? panic('missing binary right');
         }
-        if(context.node(right).kind !== 'ThisKeyword') {
+        if(this.context.node(right).kind !== 'ThisKeyword') {
             return;
         }
-        const original = context.node(target).kind;
+        const original = this.context.node(target).kind;
         const pattern = [
             'ObjectBindingPattern',
             'ArrayBindingPattern',
@@ -66,25 +69,25 @@ export class Rule {
             'ArrayLiteralExpression',
         ].includes(original);
         if(pattern) {
-            if(context.settings.read('reportdestructuring', 'false') !== 'true') {
+            if(this.context.settings.read('reportdestructuring', 'false') !== 'true') {
                 return;
             }
-            context.report(target, '@typescript-eslint/no-this-alias', 'thisDestructure', destructure, '', '', '');
+            this.context.report(target, '@typescript-eslint/no-this-alias', 'thisDestructure', destructure, '', '', '');
             return;
         }
         if(node.kind === 'BinaryExpression') {
-            while(wrappers.includes(context.node(target).kind)) {
-                target = context.node(target).children[0] ?? panic('missing wrapper operand');
+            while(wrappers.includes(this.context.node(target).kind)) {
+                target = this.context.node(target).children[0] ?? panic('missing wrapper operand');
             }
         }
-        const name = context.node(target);
+        const name = this.context.node(target);
         if(name.kind !== 'Identifier') {
             return;
         }
-        if(context.settings.list('allowednames', []).includes(name.text)) {
+        if(this.context.settings.list('allowednames', []).includes(name.text)) {
             return;
         }
-        context.report(target, '@typescript-eslint/no-this-alias', 'thisAssignment', assignment, '', '', '');
+        this.context.report(target, '@typescript-eslint/no-this-alias', 'thisAssignment', assignment, '', '', '');
     }
 }
 export function create(context: RuleContext): Rule {

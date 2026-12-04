@@ -9,9 +9,10 @@ export function initializer(context: RuleContext, node: ParseNode, bound: number
     for(const child of node.children) {
         if(child === bound) continue;
         const start = context.start(child);
-        context.scanner.pos = position;
-        while(context.scanner.scan() !== 'EndOfFile' && context.scanner.start < start) {
-            if(context.scanner.kind === 'EqualsToken') return child;
+        let scanned = context.scanAt(position);
+        while(scanned !== 'EndOfFile' && context.scanStart() < start) {
+            if(context.scanKind() === 'EqualsToken') return child;
+            scanned = context.scanner.scan();
         }
         position = context.node(child).end;
     }

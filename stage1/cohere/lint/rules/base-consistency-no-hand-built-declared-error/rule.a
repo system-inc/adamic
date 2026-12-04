@@ -9,8 +9,10 @@ export class Rule {
     }
     // The registry hands this listener only NewExpression nodes.
     visit(node: ParseNode, index: number): void {
-        const path = this.context.parser.path;
-        if(path.endsWith('/BaseError.ts') || path.endsWith('/CreateBaseErrors.ts')) {
+        if(
+            this.context.parser.path.endsWith('/BaseError.ts') ||
+            this.context.parser.path.endsWith('/CreateBaseErrors.ts')
+        ) {
             return;
         }
         const calleeIndex = node.children[0] ?? -1;

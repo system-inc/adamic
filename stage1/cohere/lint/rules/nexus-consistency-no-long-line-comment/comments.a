@@ -58,72 +58,74 @@ export function trim(value: string): string {
     }
     return value.slice(start, end);
 }
-export function commentRanges(context: RuleContext, node: ParseNode, index: number): readonly CommentRange[] {
+// commentAnchors is, for each position in the source, whether a comment there is reachable from a token
+// boundary of the node at index or any node under it: each node's start and end, and each slot of its lists.
+export function commentAnchors(context: RuleContext, index: number): boolean[] {
     const anchors = new Array<boolean>(context.source.length + 1).fill(false);
-    commentAnchors(context, index, anchors, node);
-    anchors[0] = true;
-    return collectComments(context.source, context.literalEnds(), reachableComments(context, anchors));
-}
-export function commentAnchors(context: RuleContext, index: number, anchors: boolean[], node: ParseNode): void {
-    anchors[node.pos] = true;
-    anchors[node.end] = true;
-    const parameterList = isParameterListKind(node.kind);
-    const argumentsList = node.kind === 'CallExpression' || node.kind === 'NewExpression';
-    const bracedList = isBracedListKind(node.kind);
-    const arrayList = node.kind === 'ArrayLiteralExpression' || node.kind === 'ArrayBindingPattern';
-    const caseList = node.kind === 'CaseClause' || node.kind === 'DefaultClause';
-    if(parameterList || argumentsList || bracedList || arrayList || caseList) {
-        const children = new Map<number, number>();
-        const start = context.start(index);
-        for(const child of node.children) {
-            const childStart = Math.max(start, context.node(child).pos);
-            children.set(childStart, Math.max(children.get(childStart) ?? 0, context.node(child).end));
-        }
-        let depth = 0;
-        for(let position = start; position < node.end; position++) {
-            const childEnd = children.get(position);
-            if(childEnd !== undefined && childEnd > position) {
-                position = childEnd - 1;
-                continue;
+    const pending: number[] = [index];
+    for(let current = pending.pop(); current !== undefined; current = pending.pop()) {
+        const node = context.node(current);
+        anchors[node.pos] = true;
+        anchors[node.end] = true;
+        const parameterList = isParameterListKind(node.kind);
+        const argumentsList = node.kind === 'CallExpression' || node.kind === 'NewExpression';
+        const bracedList = isBracedListKind(node.kind);
+        const arrayList = node.kind === 'ArrayLiteralExpression' || node.kind === 'ArrayBindingPattern';
+        const caseList = node.kind === 'CaseClause' || node.kind === 'DefaultClause';
+        if(parameterList || argumentsList || bracedList || arrayList || caseList) {
+            const children = new Map<number, number>();
+            const start = context.start(current);
+            for(const child of node.children) {
+                const childStart = Math.max(start, context.node(child).pos);
+                children.set(childStart, Math.max(children.get(childStart) ?? 0, context.node(child).end));
             }
-            const code = context.source.charCodeAt(position);
-            if(code === 47) {
-                const next = context.source.charCodeAt(position + 1);
-                if(next === 47) {
-                    while(position < node.end && !isLineBreak(context.source.charCodeAt(position))) {
-                        position++;
+            let depth = 0;
+            for(let position = start; position < node.end; position++) {
+                const childEnd = children.get(position);
+                if(childEnd !== undefined && childEnd > position) {
+                    position = childEnd - 1;
+                    continue;
+                }
+                const code = context.source.charCodeAt(position);
+                if(code === 47) {
+                    const next = context.source.charCodeAt(position + 1);
+                    if(next === 47) {
+                        while(position < node.end && !isLineBreak(context.source.charCodeAt(position))) {
+                            position++;
+                        }
+                        continue;
                     }
-                    continue;
+                    if(next === 42) {
+                        const close = context.source.indexOf('*/', position + 2);
+                        position = close < 0 ? node.end : close + 1;
+                        continue;
+                    }
                 }
-                if(next === 42) {
-                    const close = context.source.indexOf('*/', position + 2);
-                    position = close < 0 ? node.end : close + 1;
-                    continue;
+                const opening =
+                    parameterList || argumentsList ? (node.kind === 'IndexSignature' ? 91 : 40) : arrayList ? 91 : 123;
+                const closing = opening === 40 ? 41 : opening === 91 ? 93 : 125;
+                if(code === opening) {
+                    depth++;
+                    if(depth === 1) {
+                        anchors[position + 1] = true;
+                    }
                 }
-            }
-            const opening =
-                parameterList || argumentsList ? (node.kind === 'IndexSignature' ? 91 : 40) : arrayList ? 91 : 123;
-            const closing = opening === 40 ? 41 : opening === 91 ? 93 : 125;
-            if(code === opening) {
-                depth++;
-                if(depth === 1) {
+                if(code === closing) {
+                    depth--;
+                }
+                if(code === 44 && depth === 1) {
+                    anchors[position + 1] = true;
+                }
+                if(caseList && code === 58) {
                     anchors[position + 1] = true;
                 }
             }
-            if(code === closing) {
-                depth--;
-            }
-            if(code === 44 && depth === 1) {
-                anchors[position + 1] = true;
-            }
-            if(caseList && code === 58) {
-                anchors[position + 1] = true;
-            }
+        }
+        for(const child of node.children) {
+            pending.push(child);
         }
     }
-    for(const child of node.children) {
-        commentAnchors(context, child, anchors, context.node(child));
-    }
+    return anchors;
 }
 export function reachableComments(context: RuleContext, anchors: readonly boolean[]): boolean[] {
     const reachable = new Array<boolean>(context.source.length + 1).fill(false);
@@ -172,4 +174,9 @@ export function reachableComments(context: RuleContext, anchors: readonly boolea
         }
     }
     return reachable;
+}
+export function commentRanges(context: RuleContext, index: number): readonly CommentRange[] {
+    const anchors = commentAnchors(context, index);
+    anchors[0] = true;
+    return collectComments(context.source, context.literalEnds(), reachableComments(context, anchors));
 }

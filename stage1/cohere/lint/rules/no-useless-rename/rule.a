@@ -14,17 +14,19 @@ export class Rule {
             : '';
     }
     target(index: number): boolean {
-        const c = this.context;
         let current = index;
         for(;;) {
-            const parent = c.parent(current);
+            const parent = this.context.parent(current);
             if(parent < 0) return false;
-            const kind = c.kind(parent);
+            const kind = this.context.kind(parent);
             if(kind === 'BinaryExpression')
-                return c.kind(c.child(parent, 1)) === 'EqualsToken' && c.child(parent, 0) === current;
+                return (
+                    this.context.kind(this.context.child(parent, 1)) === 'EqualsToken' &&
+                    this.context.child(parent, 0) === current
+                );
             if(kind === 'ForInStatement' || kind === 'ForOfStatement') {
-                const first = c.child(parent, 0);
-                const initializer = c.kind(first) === 'AwaitKeyword' ? c.child(parent, 1) : first;
+                const first = this.context.child(parent, 0);
+                const initializer = this.context.kind(first) === 'AwaitKeyword' ? this.context.child(parent, 1) : first;
                 return initializer === current;
             }
             if(
@@ -40,74 +42,84 @@ export class Rule {
         }
     }
     count(start: number, end: number): number {
-        const c = this.context;
-        const first = utf8Length(c.source.slice(0, start));
-        const last = utf8Length(c.source.slice(0, end));
+        const first = utf8Length(this.context.source.slice(0, start));
+        const last = utf8Length(this.context.source.slice(0, end));
         let count = 0;
-        for(const comment of forFile(c.parser, c.root, undefined)) {
+        for(const comment of forFile(this.context.parser, this.context.root, undefined)) {
             if(comment.start >= first && comment.end <= last) count++;
         }
         return count;
     }
     report(index: number, start: number, end: number): void {
-        const c = this.context;
         let repair = '';
         let text = '';
-        if(start >= 0 && this.count(c.start(index), c.node(index).end) <= this.count(start, end)) {
+        if(
+            start >= 0 &&
+            this.count(this.context.start(index), this.context.node(index).end) <= this.count(start, end)
+        ) {
             repair = 'fix';
-            text = c.source.slice(start, end);
+            text = this.context.source.slice(start, end);
         }
-        c.report(index, 'no-useless-rename', 'unnecessarilyRenamed', unnecessarilyRenamed, repair, text, '');
+        this.context.report(index, 'no-useless-rename', 'unnecessarilyRenamed', unnecessarilyRenamed, repair, text, '');
     }
     visit(index: number): void {
-        const c = this.context;
-        const kind = c.kind(index);
+        const kind = this.context.kind(index);
         if(kind === 'ImportSpecifier' || kind === 'ExportSpecifier') {
-            if(c.settings.read(kind === 'ImportSpecifier' ? 'ignoreimport' : 'ignoreexport', 'false') === 'true')
-                return;
-            const children = c.node(index).children;
+            const ignoreOption = kind === 'ImportSpecifier' ? 'ignoreimport' : 'ignoreexport';
+            if(this.context.settings.read(ignoreOption, 'false') === 'true') return;
+            const children = this.context.node(index).children;
             if(children.length !== 2) return;
             const first = children[0] ?? -1;
             const second = children[1] ?? -1;
             if(this.nameText(first) !== this.nameText(second)) return;
             const keep = kind === 'ImportSpecifier' ? second : first;
-            this.report(index, c.start(keep), c.node(keep).end);
+            this.report(index, this.context.start(keep), this.context.node(keep).end);
             return;
         }
-        if(c.settings.read('ignoredestructuring', 'false') === 'true') return;
+        if(this.context.settings.read('ignoredestructuring', 'false') === 'true') return;
         if(kind === 'ObjectLiteralExpression' && !this.target(index)) return;
-        for(const child of c.node(index).children) {
+        for(const child of this.context.node(index).children) {
             if(kind === 'ObjectBindingPattern') {
-                if(c.kind(child) !== 'BindingElement') continue;
-                const parts = c.node(child).children;
-                if(parts.length < 2 || c.kind(parts[0] ?? -1) === 'DotDotDotToken') continue;
+                if(this.context.kind(child) !== 'BindingElement') continue;
+                const parts = this.context.node(child).children;
+                if(parts.length < 2 || this.context.kind(parts[0] ?? -1) === 'DotDotDotToken') continue;
                 const property = parts[0] ?? -1;
                 const local = parts[1] ?? -1;
                 // A default on a shorthand binding is another child, not a property rename.
-                c.scanAt(c.node(property).end);
-                if(c.scanKind() !== 'ColonToken' || c.kind(local) !== 'Identifier') continue;
-                if(this.nameText(property) !== c.node(local).text) continue;
-                this.report(child, c.start(local), c.node(child).end);
+                this.context.scanAt(this.context.node(property).end);
+                if(this.context.scanKind() !== 'ColonToken' || this.context.kind(local) !== 'Identifier') continue;
+                if(this.nameText(property) !== this.context.node(local).text) continue;
+                this.report(child, this.context.start(local), this.context.node(child).end);
             }
             else {
-                if(c.kind(child) !== 'PropertyAssignment') continue;
-                const property = c.child(child, 0);
-                if(c.kind(property) === 'ComputedPropertyName') continue;
-                const value = c.child(child, 1);
-                let local = c.unwrap(value);
-                if(c.kind(local) === 'BinaryExpression') {
-                    if(c.kind(c.child(local, 1)) !== 'EqualsToken') continue;
-                    local = c.unwrap(c.child(local, 0));
+                if(this.context.kind(child) !== 'PropertyAssignment') continue;
+                const property = this.context.child(child, 0);
+                if(this.context.kind(property) === 'ComputedPropertyName') continue;
+                const value = this.context.child(child, 1);
+                let local = this.context.unwrap(value);
+                if(this.context.kind(local) === 'BinaryExpression') {
+                    if(this.context.kind(this.context.child(local, 1)) !== 'EqualsToken') continue;
+                    local = this.context.unwrap(this.context.child(local, 0));
                 }
-                if(c.kind(local) !== 'Identifier' || this.nameText(property) !== c.node(local).text) continue;
-                if(c.kind(value) === 'BinaryExpression' && c.kind(c.child(value, 0)) === 'ParenthesizedExpression') {
+                if(
+                    this.context.kind(local) !== 'Identifier' ||
+                    this.nameText(property) !== this.context.node(local).text
+                )
+                    continue;
+                if(
+                    this.context.kind(value) === 'BinaryExpression' &&
+                    this.context.kind(this.context.child(value, 0)) === 'ParenthesizedExpression'
+                ) {
                     this.report(child, -1, -1);
                     continue;
                 }
                 let keep = value;
-                while(c.kind(keep) === 'ParenthesizedExpression' && c.kind(c.child(keep, 0)) === 'Identifier')
-                    keep = c.child(keep, 0);
-                this.report(child, c.start(keep), c.node(keep).end);
+                while(
+                    this.context.kind(keep) === 'ParenthesizedExpression' &&
+                    this.context.kind(this.context.child(keep, 0)) === 'Identifier'
+                )
+                    keep = this.context.child(keep, 0);
+                this.report(child, this.context.start(keep), this.context.node(keep).end);
             }
         }
     }

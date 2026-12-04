@@ -126,67 +126,74 @@ function isBracedListKind(kind: string): boolean {
             return false;
     }
 }
-function commentAnchors(context: RuleContext, node: ParseNode, anchors: boolean[]): void {
-    anchors[node.pos] = true;
-    anchors[node.end] = true;
-    const parameterList = isParameterListKind(node.kind);
-    const argumentsList = node.kind === 'CallExpression' || node.kind === 'NewExpression';
-    const bracedList = isBracedListKind(node.kind);
-    const arrayList = node.kind === 'ArrayLiteralExpression' || node.kind === 'ArrayBindingPattern';
-    const caseList = node.kind === 'CaseClause' || node.kind === 'DefaultClause';
-    if(parameterList || argumentsList || bracedList || arrayList || caseList) {
-        const children = new Map<number, number>();
-        context.scanAt(node.pos);
-        const start = context.scanStart();
-        for(const child of node.children) {
-            const childStart = Math.max(start, context.node(child).pos);
-            children.set(childStart, Math.max(children.get(childStart) ?? 0, context.node(child).end));
-        }
-        let depth = 0;
-        for(let position = start; position < node.end; position++) {
-            const childEnd = children.get(position);
-            if(childEnd !== undefined && childEnd > position) {
-                position = childEnd - 1;
-                continue;
+// commentAnchors is, for each position in the source, whether a comment there is reachable from a token
+// boundary of root or any node under it: each node's start and end, and each slot of its lists.
+function commentAnchors(context: RuleContext, root: ParseNode): boolean[] {
+    const anchors = new Array<boolean>(context.source.length + 1).fill(false);
+    const pending: ParseNode[] = [root];
+    for(let node = pending.pop(); node !== undefined; node = pending.pop()) {
+        anchors[node.pos] = true;
+        anchors[node.end] = true;
+        const parameterList = isParameterListKind(node.kind);
+        const argumentsList = node.kind === 'CallExpression' || node.kind === 'NewExpression';
+        const bracedList = isBracedListKind(node.kind);
+        const arrayList = node.kind === 'ArrayLiteralExpression' || node.kind === 'ArrayBindingPattern';
+        const caseList = node.kind === 'CaseClause' || node.kind === 'DefaultClause';
+        if(parameterList || argumentsList || bracedList || arrayList || caseList) {
+            const children = new Map<number, number>();
+            context.scanAt(node.pos);
+            const start = context.scanStart();
+            for(const child of node.children) {
+                const childStart = Math.max(start, context.node(child).pos);
+                children.set(childStart, Math.max(children.get(childStart) ?? 0, context.node(child).end));
             }
-            const code = context.source.charCodeAt(position);
-            if(code === 47) {
-                const next = context.source.charCodeAt(position + 1);
-                if(next === 47) {
-                    while(position < node.end && !isLineBreak(context.source.charCodeAt(position))) {
-                        position++;
+            let depth = 0;
+            for(let position = start; position < node.end; position++) {
+                const childEnd = children.get(position);
+                if(childEnd !== undefined && childEnd > position) {
+                    position = childEnd - 1;
+                    continue;
+                }
+                const code = context.source.charCodeAt(position);
+                if(code === 47) {
+                    const next = context.source.charCodeAt(position + 1);
+                    if(next === 47) {
+                        while(position < node.end && !isLineBreak(context.source.charCodeAt(position))) {
+                            position++;
+                        }
+                        continue;
                     }
-                    continue;
+                    if(next === 42) {
+                        const close = context.source.indexOf('*/', position + 2);
+                        position = close < 0 ? node.end : close + 1;
+                        continue;
+                    }
                 }
-                if(next === 42) {
-                    const close = context.source.indexOf('*/', position + 2);
-                    position = close < 0 ? node.end : close + 1;
-                    continue;
+                const opening =
+                    parameterList || argumentsList ? (node.kind === 'IndexSignature' ? 91 : 40) : arrayList ? 91 : 123;
+                const closing = opening === 40 ? 41 : opening === 91 ? 93 : 125;
+                if(code === opening) {
+                    depth++;
+                    if(depth === 1) {
+                        anchors[position + 1] = true;
+                    }
                 }
-            }
-            const opening =
-                parameterList || argumentsList ? (node.kind === 'IndexSignature' ? 91 : 40) : arrayList ? 91 : 123;
-            const closing = opening === 40 ? 41 : opening === 91 ? 93 : 125;
-            if(code === opening) {
-                depth++;
-                if(depth === 1) {
+                if(code === closing) {
+                    depth--;
+                }
+                if(code === 44 && depth === 1) {
+                    anchors[position + 1] = true;
+                }
+                if(caseList && code === 58) {
                     anchors[position + 1] = true;
                 }
             }
-            if(code === closing) {
-                depth--;
-            }
-            if(code === 44 && depth === 1) {
-                anchors[position + 1] = true;
-            }
-            if(caseList && code === 58) {
-                anchors[position + 1] = true;
-            }
+        }
+        for(const child of node.children) {
+            pending.push(context.node(child));
         }
     }
-    for(const child of node.children) {
-        commentAnchors(context, context.node(child), anchors);
-    }
+    return anchors;
 }
 
 function reachableComments(source: string, anchors: readonly boolean[]): boolean[] {
@@ -239,8 +246,7 @@ function reachableComments(source: string, anchors: readonly boolean[]): boolean
 
 // The comment collector is private to this rule; no shared context or harness is changed.
 export function fileComments(context: RuleContext, root: ParseNode): CommentRange[] {
-    const anchors = new Array<boolean>(context.source.length + 1).fill(false);
-    commentAnchors(context, root, anchors);
+    const anchors = commentAnchors(context, root);
     anchors[0] = true;
     return comments(context.source, context.literalEnds(), reachableComments(context.source, anchors));
 }

@@ -5,7 +5,7 @@ import type { Scanner } from '../../typescript/scanner/scanner.ts';
 
 import { Finding } from './finding.ts';
 import type { Settings } from './settings.ts';
-import { SuggestionEdit } from './suggestions.a';
+import { SuggestionEdit } from './suggestion_edit.a';
 import type { Suggestion } from './suggestions.a';
 
 export const noEdits: readonly SuggestionEdit[] = [];
@@ -191,9 +191,7 @@ export class RuleContext {
         return new SuggestionEdit(this.start(index), this.node(index).end, text);
     }
     line(position: number): number {
-        if(this.lineStarts === undefined) {
-            this.lineStarts = lineStartsOf(this.source);
-        }
+        this.lineStarts ??= lineStartsOf(this.source);
         const starts = this.lineStarts;
         let low = 0;
         let high = starts.length;
@@ -219,6 +217,7 @@ export class RuleContext {
         }
         return this.literalEndsByStart;
     }
+    /** @mutates ends literalEnds hands it the fresh table it fills, one literal at a time down the tree */
     literalSpans(index: number, ends: number[]): void {
         const node = this.node(index);
         if(isLiteralPartKind(node.kind)) {

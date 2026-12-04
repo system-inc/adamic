@@ -1,7 +1,8 @@
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
 import { panic } from 'adamic';
 import type { RuleContext } from '../../context.ts';
-import { Suggestion, SuggestionEdit } from '../../suggestions.a';
+import { SuggestionEdit } from '../../suggestion_edit.a';
+import { Suggestion } from '../../suggestions.a';
 export class Rule {
     readonly context: RuleContext;
     constructor(context: RuleContext) {

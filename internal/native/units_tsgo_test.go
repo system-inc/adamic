@@ -40,7 +40,8 @@ var splitTsGoOptions = native_runtime.Options{Sanitize: true, Jobs: 5}
 // built ahead by TestProduct_SplitTsGoSource. Every unit used to load and lower it again, a few seconds each. Built
 // in process, so its declared inputs are every file go compiles into the packages that make it (load, lowering and
 // emission), the program's own sources with everything they import (typeaware's unary_minus.ts reaches lint's
-// finding.ts and its suggestions.a) and this recipe; under the tree builder's trace its key is what it read.
+// finding.ts, its suggestions.a and suggestion_edit.a) and this recipe; under the tree builder's trace its key is
+// what it read.
 func splitTsGoSource(test *testing.T) string {
 	test.Helper()
 	compiler, goInputsError := buildcache.GoInputs(
@@ -55,8 +56,14 @@ func splitTsGoSource(test *testing.T) string {
 	directory := buildcache.Product(test, buildcache.Inputs{
 		Name: "split-tsgo-source",
 		Files: append(
-			[]string{"stage1/cohere/typeaware", "stage1/cohere/lint/finding.ts", "stage1/cohere/lint/suggestions.a",
-				"stage1/typescript", "internal/native/units_tsgo_test.go"},
+			[]string{
+				"stage1/cohere/typeaware",
+				"stage1/cohere/lint/finding.ts",
+				"stage1/cohere/lint/suggestion_edit.a",
+				"stage1/cohere/lint/suggestions.a",
+				"stage1/typescript",
+				"internal/native/units_tsgo_test.go",
+			},
 			compiler.Files...,
 		),
 		Flags:     compiler.Flags,

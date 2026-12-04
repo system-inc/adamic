@@ -5,11 +5,17 @@ import { written } from '../../../../typescript/parser/nodes.ts';
 import { RuleContext } from '../../context.ts';
 import { Settings } from '../../settings.ts';
 import { create, type Rule } from './rule.a';
-function ancestry(context: RuleContext, parents: number[], index: number, parent: number): void {
-    parents[index] = parent;
-    for(const child of context.node(index).children) {
-        ancestry(context, parents, child, index);
+// ancestry is each node's parent, by index, from the walk down from root: -1 for the root's.
+function ancestry(parser: Parser, root: number): number[] {
+    const parents = new Array<number>(parser.nodes.length).fill(-1);
+    const pending: number[] = [root];
+    for(let index = pending.pop(); index !== undefined; index = pending.pop()) {
+        for(const child of parser.node(index).children) {
+            parents[child] = index;
+            pending.push(child);
+        }
     }
+    return parents;
 }
 function visit(context: RuleContext, rule: Rule, index: number): void {
     const node = context.node(index);
@@ -42,10 +48,9 @@ function run(row: string, countOnly: boolean): number {
     const source = read.text;
     const parser = new Parser(source, path);
     const root = parser.file();
-    const parents = new Array<number>(parser.nodes.length).fill(-1);
+    const parents = ancestry(parser, root);
     const context = new RuleContext(source, parser, new Scanner(source), '', '', '', false, parents, settings, root);
     const rule = create(context);
-    ancestry(context, parents, root, -1);
     visit(context, rule, root);
     if(countOnly) {
         return context.findings.length;

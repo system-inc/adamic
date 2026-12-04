@@ -12,7 +12,7 @@ const helper=`export function observe(regex: RegExp, text: string, input: number
   const end = start + value.length;
   if(value.length > 0 || start !== previousEnd) {
    let units = '';
-   for(let i = 0; i < value.length; i++) units += \`\${value.charCodeAt(i)},\`;
+   for(let unitIndex = 0; unitIndex < value.length; unitIndex++) units += \`\${value.charCodeAt(unitIndex)},\`;
    console.log(\`\${input}:\${start}:\${end}:\${units}\`);
    previousEnd = end;
   }

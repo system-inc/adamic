@@ -9,38 +9,37 @@ export class Rule {
         this.context = context;
     }
     visit(node: ParseNode, index: number): void {
-        const context = this.context;
         const call = node.children[0] ?? -1;
-        if(context.kind(call) !== 'CallExpression') {
+        if(this.context.kind(call) !== 'CallExpression') {
             return;
         }
-        const callee = context.node(call).children[0] ?? -1;
-        if(context.kind(callee) !== 'Identifier' || context.node(callee).text !== 'GraphQlArgument') {
+        const callee = this.context.node(call).children[0] ?? -1;
+        if(this.context.kind(callee) !== 'Identifier' || this.context.node(callee).text !== 'GraphQlArgument') {
             return;
         }
-        const parent = context.parent(index);
-        if(context.kind(parent) !== 'Parameter') {
+        const parent = this.context.parent(index);
+        if(this.context.kind(parent) !== 'Parameter') {
             return;
         }
-        const name = context.name(parent);
-        if(context.kind(name) !== 'Identifier') {
+        const name = this.context.name(parent);
+        if(this.context.kind(name) !== 'Identifier') {
             return;
         }
-        const callArguments = context.arguments(call);
+        const callArguments = this.context.arguments(call);
         let pagination = false;
         for(const argument of callArguments) {
-            if(context.kind(argument) === 'ArrowFunction') {
-                const children = context.node(argument).children;
+            if(this.context.kind(argument) === 'ArrowFunction') {
+                const children = this.context.node(argument).children;
                 const body = children[children.length - 1] ?? -1;
-                if(context.kind(body) === 'Identifier' && paginationType(context.node(body).text)) {
+                if(this.context.kind(body) === 'Identifier' && paginationType(this.context.node(body).text)) {
                     pagination = true;
                 }
             }
         }
-        for(const part of context.node(parent).children) {
-            if(context.kind(part) === 'TypeReference') {
-                const typeName = context.node(part).children[0] ?? -1;
-                if(context.kind(typeName) === 'Identifier' && paginationType(context.node(typeName).text)) {
+        for(const part of this.context.node(parent).children) {
+            if(this.context.kind(part) === 'TypeReference') {
+                const typeName = this.context.node(part).children[0] ?? -1;
+                if(this.context.kind(typeName) === 'Identifier' && paginationType(this.context.node(typeName).text)) {
                     pagination = true;
                 }
             }
@@ -50,14 +49,22 @@ export class Rule {
         }
         let reported = name;
         const first = callArguments[0] ?? -1;
-        if(context.kind(first) === 'StringLiteral' || context.kind(first) === 'NoSubstitutionTemplateLiteral') {
+        if(
+            this.context.kind(first) === 'StringLiteral' ||
+            this.context.kind(first) === 'NoSubstitutionTemplateLiteral'
+        ) {
             reported = first;
         }
-        const spelling = context.node(reported).text;
+        const spelling = this.context.node(reported).text;
         if(spelling === 'pagination' || paginationName(spelling)) {
             return;
         }
-        context.reportNode(reported, 'base/consistency-require-pagination-argument-name', 'invalidName', invalidName);
+        this.context.reportNode(
+            reported,
+            'base/consistency-require-pagination-argument-name',
+            'invalidName',
+            invalidName,
+        );
     }
 }
 export function create(context: RuleContext): Rule {

@@ -1,6 +1,6 @@
 import type { RuleContext } from '../../context.ts';
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
-import { SuggestionEdit } from '../../suggestions.a';
+import { SuggestionEdit } from '../../suggestion_edit.a';
 import { messageUnicodeBomExpected, messageUnicodeBomUnexpected } from './messages.ts';
 
 export class Rule {
