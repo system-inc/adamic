@@ -1,15 +1,17 @@
-// The visits that break out of their loop, with a rest packed in each iteration (#9grybqc): wide's
-// type is admitted by each callback's, so each call collects wide's rest from the element, the
-// index's number and the array. A search that finds lets go of the iteration's pack before it
-// breaks, and so does a some or an every that settles early. Node prints:
-//
-//	true false
-//	wasp
-//	bee
-//	2
-//	true
-//	false
-//	ant wasp
+/*
+ * The visits that break out of their loop, with a rest packed in each iteration (#9grybqc): wide's
+ * type is admitted by each callback's, so each call collects wide's rest from the element, the
+ * index's number and the array. A search that finds lets go of the iteration's pack before it
+ * breaks, and so does a some or an every that settles early. Node prints:
+ *
+ * 	true false
+ * 	wasp
+ * 	bee
+ * 	2
+ * 	true
+ * 	false
+ * 	ant wasp
+ */
 const wide = (...items: (string | number | string[])[]): boolean => items.length > 2;
 console.log(`${wide('x', 1, ['y'])} ${wide('x')}`);
 const words = 'ant bee wasp cat'.split(' ');

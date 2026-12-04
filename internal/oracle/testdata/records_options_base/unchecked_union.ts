@@ -5,12 +5,10 @@ interface Options {
     kind?: string | number;
     [option: string]: string | number | boolean | undefined;
 }
-interface OptionsBase {
-    [option: string]: string | number | boolean | undefined;
-}
+type OptionsBase = Record<string, string | number | boolean | undefined>;
 function count(options: OptionsBase): number {
     let keys = 0;
-    for (const name in options) {
+    for(const name in options) {
         keys += name.length > 0 ? 1 : 0;
     }
     return keys;

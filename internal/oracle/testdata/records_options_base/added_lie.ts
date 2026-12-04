@@ -7,9 +7,9 @@ interface Options {
 }
 function parsed(): Record<string, Value> {
     const bag: Record<string, Value> = {};
-    bag["strict"] = "yes";
+    bag.strict = 'yes';
     return bag;
 }
 const options: Options = parsed();
-console.log("before");
+console.log('before');
 console.log(String(options.strict));

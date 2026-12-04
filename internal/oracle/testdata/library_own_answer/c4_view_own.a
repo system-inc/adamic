@@ -1,5 +1,5 @@
 interface Stepper {
-	next(): unknown;
+    next: () => unknown;
 }
 const own: Stepper = { next: (): unknown => 1 };
 console.log(own.toString());

@@ -1,9 +1,17 @@
-let saved: (() => string) | undefined = undefined;
+let saved: (() => string) | undefined;
 function fill(keep: (read: () => string) => void, start: number): void {
- const scratch = 'scratch' + String(start);
- function read(): string { return scratch; }
- keep(read);
+    const scratch = `scratch${String(start)}`;
+    function read(): string {
+        return scratch;
+    }
+    keep(read);
 }
-fill((read) => { saved = read; }, 3);
-function show(): void { if (saved !== undefined) { console.log(saved()); } }
+fill(function(read) {
+    saved = read;
+}, 3);
+function show(): void {
+    if(saved !== undefined) {
+        console.log(saved());
+    }
+}
 show();

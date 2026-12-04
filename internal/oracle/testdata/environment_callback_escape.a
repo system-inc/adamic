@@ -1,9 +1,17 @@
-let saved: (() => string) | undefined = undefined;
+let saved: (() => string) | undefined;
 function check(start: number): void {
- const scratch = 'scratch' + String(start);
- function read(): string { return scratch; }
- [1].forEach(() => { saved = (): string => scratch; });
+    const scratch = `scratch${String(start)}`;
+    function read(): string {
+        return scratch;
+    }
+    [1].forEach(function() {
+        saved = (): string => scratch;
+    });
 }
 check(3);
-function show(): void { if (saved !== undefined) { console.log(saved()); } }
+function show(): void {
+    if(saved !== undefined) {
+        console.log(saved());
+    }
+}
 show();

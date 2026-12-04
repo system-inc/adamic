@@ -1,2 +1,4 @@
-export let later: number | undefined = undefined;
-export function fill(): void { later = 4; }
+export let later: number | undefined;
+export function fill(): void {
+    later = 4;
+}

@@ -3,7 +3,7 @@
 // nothing. Adamic stops it as the global object as a value.
 import { mark } from './performance.ts';
 
-Reflect.set(globalThis, "onProfilerEvent", (eventName: string): void => {
+Reflect.set(globalThis, 'onProfilerEvent', function(eventName: string): void {
     console.log(`set ${eventName}`);
 });
 mark('mark');

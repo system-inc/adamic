@@ -1,7 +1,10 @@
 // a-check: refused a downcast to Holder whose tag test is vacuous
 // A wrong view's function-valued field called through a string-literal key.
-interface Holder { readonly kind: 'Holder'; readonly compute: (value: number) => number; }
+interface Holder {
+    readonly kind: 'Holder';
+    readonly compute: (value: number) => number;
+}
 const raw = { kind: 'Holder' as const, compute: (value: string): number => value.length };
 const base: { readonly kind: 'Holder' } = raw;
 const view = base as Holder;
-console.log(`${view['compute'](41)}`);
+console.log(`${view.compute(41)}`);

@@ -9,13 +9,11 @@ interface WatchOptions {
     watchFile?: number;
     [option: string]: Value;
 }
-interface OptionsBase {
-    [option: string]: Value | Source;
-}
+type OptionsBase = Record<string, Value | Source>;
 function writable(options: Readonly<OptionsBase>): OptionsBase {
     return options;
 }
 const watch: WatchOptions = { watchFile: 4 };
 const alias = writable(watch);
-alias["k"] = { fileName: "x" };
-console.log(typeof watch["k"]);
+alias.k = { fileName: 'x' };
+console.log(typeof watch.k);

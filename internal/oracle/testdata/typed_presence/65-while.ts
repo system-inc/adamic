@@ -6,9 +6,9 @@ function copy(source: { readonly code: number } | undefined) {
 }
 let index = 0;
 let current = copy(pick(index));
-while ("code" in current) {
+while('code' in current) {
     console.log(String(current.code));
-    index = index + 1;
+    index += 1;
     current = copy(pick(index));
 }
 console.log(String(index));

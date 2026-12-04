@@ -3,21 +3,29 @@
 // shows under the sanitizer (Compiler's pin on #vx8qdwg). A task with no step gives none.
 interface Task {
     readonly name: string;
-    step?(input: string): string;
+    step?: (input: string) => string;
 }
 function attempt(task: Task, input: string): string {
     try {
         const kept = `held:${input}`;
-        const result = task.step?.(`${kept}+${String(input.length)}`) ?? "none";
+        const result = task.step?.(`${kept}+${String(input.length)}`) ?? 'none';
         return `${result}|${kept}`;
-    } catch (error) {
-        if (error instanceof Error) { return `caught ${error.message}`; }
-        return "caught";
+    }
+    catch(error) {
+        if(error instanceof Error) {
+            return `caught ${error.message}`;
+        }
+        return 'caught';
     }
 }
-const failing: Task = { name: "failing", step: (input: string): string => { throw new Error(`bad ${input}`); } };
-const working: Task = { name: "working", step: (input: string): string => `${input}!` };
-const empty: Task = { name: "empty" };
+const failing: Task = {
+    name: 'failing',
+    step: function(input: string): string {
+        throw new Error(`bad ${input}`);
+    },
+};
+const working: Task = { name: 'working', step: (input: string): string => `${input}!` };
+const empty: Task = { name: 'empty' };
 console.log(attempt(working, `a${String(1)}`));
 console.log(attempt(failing, `b${String(2)}`));
 console.log(attempt(empty, `c${String(3)}`));

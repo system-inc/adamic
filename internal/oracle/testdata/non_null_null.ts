@@ -1,3 +1,3 @@
 console.log('before');
-console.log(`${'a'.match(/z/)! === null}`);
+console.log(`${/z/.exec('a')! === null}`);
 console.log('after');

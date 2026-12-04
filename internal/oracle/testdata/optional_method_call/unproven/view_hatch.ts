@@ -7,7 +7,7 @@
  */
 interface Probe {
     readonly kind: 'Probe';
-    enabled?(): boolean;
+    enabled?: () => boolean;
 }
 
 function probe(raw: { readonly kind: string }): string {

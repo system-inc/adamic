@@ -23,15 +23,18 @@ function toggle(flags: Flags): Flags {
     return flags ^ Flags.C;
 }
 function describe(flags: Flags): string {
-    switch (flags) {
-        case Flags.None: return 'none';
-        case Flags.A: return 'a';
-        default: return 'combination';
+    switch(flags) {
+        case Flags.None:
+            return 'none';
+        case Flags.A:
+            return 'a';
+        default:
+            return 'combination';
     }
 }
 const flags: Flags = combine(Flags.A, Flags.C);
 const box: { flags: Flags } = { flags: Flags.A | Flags.C };
-box.flags = box.flags | Flags.High;
+box.flags |= Flags.High;
 class Holder {
     flags: Flags = Flags.A | Flags.C;
     set(flags: Flags): Flags {

@@ -11,12 +11,12 @@ type Test = typeof isS;
 let calls = 0;
 // Unproven, and it lies on false: it says no to a Statement.
 function isS(n: Node): n is Statement {
-    calls = calls + 1;
+    calls += 1;
     return calls > 1000;
 }
 const statement: Node = { kind: 'S', s: 'x' };
 function f(n: Node, tests: Test[]): number {
-    if (!tests[0]!(n)) {
+    if(!tests[0]!(n)) {
         return n.e;
     }
     return 0;

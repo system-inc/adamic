@@ -5,7 +5,7 @@
 function consume(items: Iterable<string>, before: () => void): string {
     before();
     let joined = '';
-    for (const item of items) {
+    for(const item of items) {
         joined += `[${item}]`;
     }
     return joined;
@@ -13,15 +13,15 @@ function consume(items: Iterable<string>, before: () => void): string {
 function host(start: string): string {
     let prefix = `${start}0`;
     function* tagged(count: number): Generator<string, void, undefined> {
-        for (let index = 0; index < count; index++) {
+        for(let index = 0; index < count; index++) {
             yield `${prefix}:${String(index)}`;
         }
     }
-    for (const value of tagged(2)) {
+    for(const value of tagged(2)) {
         console.log(value);
         prefix = `${start}${String(value.length)}`;
     }
-    return consume(tagged(3), (): void => {
+    return consume(tagged(3), function(): void {
         prefix = `${prefix}!`;
     });
 }

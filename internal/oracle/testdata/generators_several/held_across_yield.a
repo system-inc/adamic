@@ -1,11 +1,13 @@
-// One view fed in one run by names and in another by repeated (#qk8rztp S3c-2), each holding a
-// string built at run time across its yields, in its frame. Two calls break out of the loop early,
-// one of them at its first step, so the view's block closes a frame still holding its string, and
-// the line each generator logs after the yield it was stopped at never prints, as in Node; the other
-// two run to the end. A missed release of the held string is a leak, and an extra one a use after
-// free.
+/*
+ * One view fed in one run by names and in another by repeated (#qk8rztp S3c-2), each holding a
+ * string built at run time across its yields, in its frame. Two calls break out of the loop early,
+ * one of them at its first step, so the view's block closes a frame still holding its string, and
+ * the line each generator logs after the yield it was stopped at never prints, as in Node; the other
+ * two run to the end. A missed release of the held string is a leak, and an extra one a use after
+ * free.
+ */
 function* names(prefix: string, count: number): Generator<string, void, undefined> {
-    for (let index = 0; index < count; index++) {
+    for(let index = 0; index < count; index++) {
         const held = `${prefix}-${String(index)}`;
         yield held;
         console.log(`after ${held}`);
@@ -19,8 +21,8 @@ function* repeated(word: string): Generator<string, void, undefined> {
 }
 function upTo(steps: Iterable<string>, stop: string): string {
     let seen = '';
-    for (const step of steps) {
-        if (step === stop) {
+    for(const step of steps) {
+        if(step === stop) {
             break;
         }
         seen += `${step},`;

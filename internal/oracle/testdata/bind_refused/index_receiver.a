@@ -1,5 +1,11 @@
 // Node binds the indexed method and prints host.
-interface H { m(): string }
-const host: H = { m(): string { return "host"; } };
-const key: "m" = "m";
+interface H {
+    m: () => string;
+}
+const host: H = {
+    m(): string {
+        return 'host';
+    },
+};
+const key = 'm' as const;
 console.log(host[key].bind(host)());
