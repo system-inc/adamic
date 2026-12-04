@@ -51,8 +51,15 @@ func generate(source, output, formatter string, check bool) error {
 		if parseFileError != nil {
 			return fmt.Errorf("parsing %s: %w", part, parseFileError)
 		}
-		if readEntitiesError := readEntities(tree, entities); readEntitiesError != nil {
+		partEntities, readEntitiesError := readEntities(tree)
+		if readEntitiesError != nil {
 			return fmt.Errorf("%s: %w", part, readEntitiesError)
+		}
+		for key, text := range partEntities {
+			if _, exists := entities[key]; exists {
+				return fmt.Errorf("%s: duplicate entity %s", part, key)
+			}
+			entities[key] = text
 		}
 	}
 	if len(entities) != 2125 {
@@ -113,9 +120,10 @@ func generate(source, output, formatter string, check bool) error {
 	return nil
 }
 
-// readEntities adds to entities each name in tree's part of cohere's entity table, a characterEntitiesPart map
-// literal, with its text. A name already in entities, from this part or another, is refused.
-func readEntities(tree *ast.File, entities map[string]string) error {
+// readEntities is each name in tree's part of cohere's entity table, a characterEntitiesPart map literal, with its
+// text. A name the part holds twice is refused; generate refuses one another part holds too.
+func readEntities(tree *ast.File) (map[string]string, error) {
+	entities := map[string]string{}
 	var inspectError error
 	ast.Inspect(tree, func(node ast.Node) bool {
 		if inspectError != nil {
@@ -159,7 +167,10 @@ func readEntities(tree *ast.File, entities map[string]string) error {
 		}
 		return false
 	})
-	return inspectError
+	if inspectError != nil {
+		return nil, inspectError
+	}
+	return entities, nil
 }
 
 // stringLiteral is the text of expression, a quoted string literal.

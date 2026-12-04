@@ -89,21 +89,22 @@ func layoutForkWhitespaceCase(input auditInput, rows string) (string, forkanswer
 func layoutForkSegments(test *testing.T, stream []byte, count int) []string {
 	test.Helper()
 	var segments []string
-	for len(stream) > 0 {
-		length := 0
+	// start is where the next document begins and end where its rows read so far end, both offsets into stream.
+	for start := 0; start < len(stream); {
+		end := start
 		for {
-			end := bytes.IndexByte(stream[length:], '\n')
-			if end < 0 {
+			newline := bytes.IndexByte(stream[end:], '\n')
+			if newline < 0 {
 				test.Fatalf("the Go list oracle's stream holds rows after its R row %d", len(segments))
 			}
-			row := stream[length : length+end+1]
-			length += end + 1
+			row := stream[end : end+newline+1]
+			end += newline + 1
 			if bytes.HasPrefix(row, []byte("R\t")) {
 				break
 			}
 		}
-		segments = append(segments, string(stream[:length]))
-		stream = stream[length:]
+		segments = append(segments, string(stream[start:end]))
+		start = end
 	}
 	if len(segments) != count {
 		test.Fatalf("the Go list oracle's stream holds %d documents for %d inputs", len(segments), count)
