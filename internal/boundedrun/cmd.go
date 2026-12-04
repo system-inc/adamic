@@ -29,8 +29,8 @@ const (
 // deadline; nonparallel tests may replace it to arm only after child readiness.
 var WithTimeout = context.WithTimeout
 
-// Cmd owns a child and its bounded wait.
-type Cmd struct {
+// BoundedCommand owns a child and its bounded wait.
+type BoundedCommand struct {
 	*exec.Cmd
 	context context.Context
 	// descendantsMutex guards the descendant record, which exec's cancel goroutine and Wait may both write.
@@ -42,7 +42,7 @@ type Cmd struct {
 
 // Command bounds execution and pipe draining. Release its context after reaping,
 // including failed starts. Successful completion also stops residual descendants.
-func Command(limit time.Duration, name string, arguments ...string) (*Cmd, func()) {
+func Command(limit time.Duration, name string, arguments ...string) (*BoundedCommand, func()) {
 	childLimit := limit
 	if cap, parseError := strconv.ParseFloat(
 		os.Getenv("ADAMIC_CHILD_DEADLINE"),
@@ -56,7 +56,7 @@ func Command(limit time.Duration, name string, arguments ...string) (*Cmd, func(
 }
 
 // recordDescendants names the child's live descendants once, before the group kill ends them.
-func (command *Cmd) recordDescendants() {
+func (command *BoundedCommand) recordDescendants() {
 	command.descendantsMutex.Lock()
 	defer command.descendantsMutex.Unlock()
 	if command.descendantsRecorded {
@@ -66,7 +66,7 @@ func (command *Cmd) recordDescendants() {
 	command.descendantsRecorded = true
 }
 
-func (command *Cmd) finish(sourceError error) error {
+func (command *BoundedCommand) finish(sourceError error) error {
 	// Ignored: this sweeps descendants the leader left in its group, which answers os.ErrProcessDone when none are,
 	// and the leader's own result below is the outcome either way.
 	Kill(command.Cmd)
@@ -90,7 +90,7 @@ func (command *Cmd) finish(sourceError error) error {
 	}
 	return sourceError
 }
-func (command *Cmd) Wait() error {
+func (command *BoundedCommand) Wait() error {
 	done := make(chan error, 1)
 	go func() { done <- command.Cmd.Wait() }()
 	select {
@@ -113,13 +113,13 @@ func (command *Cmd) Wait() error {
 		}
 	}
 }
-func (command *Cmd) Run() error {
+func (command *BoundedCommand) Run() error {
 	if startError := command.Start(); startError != nil {
 		return startError
 	}
 	return command.Wait()
 }
-func (command *Cmd) CombinedOutput() ([]byte, error) {
+func (command *BoundedCommand) CombinedOutput() ([]byte, error) {
 	if command.Stdout != nil || command.Stderr != nil {
 		return nil, errors.New("boundedrun: output already set")
 	}
@@ -128,7 +128,7 @@ func (command *Cmd) CombinedOutput() ([]byte, error) {
 	runError := command.Run()
 	return output.Bytes(), runError
 }
-func (command *Cmd) Output() ([]byte, error) {
+func (command *BoundedCommand) Output() ([]byte, error) {
 	if command.Stdout != nil {
 		return nil, errors.New("boundedrun: stdout already set")
 	}
@@ -138,13 +138,13 @@ func (command *Cmd) Output() ([]byte, error) {
 	return output.Bytes(), runError
 }
 
-func CommandContext(callerContext context.Context, name string, arguments ...string) *Cmd {
+func CommandContext(callerContext context.Context, name string, arguments ...string) *BoundedCommand {
 	if _, ok := callerContext.Deadline(); !ok {
 		// Invariant: Command, the one caller, makes this context with WithTimeout, and every clock installed there,
 		// the default and the test fixtures' ready clocks, sets a deadline.
 		panic("boundedrun: child deadline required")
 	}
-	bounded := &Cmd{Cmd: exec.CommandContext(callerContext, name, arguments...), context: callerContext}
+	bounded := &BoundedCommand{Cmd: exec.CommandContext(callerContext, name, arguments...), context: callerContext}
 	bounded.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	// exec runs this when the deadline passes, naming the group for finish's error before the kill ends it.
 	bounded.Cancel = func() error {
