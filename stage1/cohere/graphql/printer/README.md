@@ -27,10 +27,18 @@ mkdir -p /tmp/graphql-printer-corpus
 ADAMIC_GRAPHQL_PRINTER_KEEP=/tmp/graphql-printer-corpus ADAMIC_GRAPHQL_PRINTER_BENCH=1 go test -v -count=1 ./stage1/cohere/graphql/printer > /tmp/graphql-printer-tests.log 2>&1
 ```
 
-The test asserts Prettier 3.9.6 and also runs cohere's embedded fork at that version.
-Without `ADAMIC_GRAPHQL_PRETTIER`, only the external comparison and whitespace
-proof skip; native, Node, Go, compiler gap and mutant checks still run. Benchmarks
-are opt-in. Go oracle programs use overlays, leaving the submodule untouched.
+The preflight holds every case to cohere's Prettier 3.9.6 fork through the fork's
+answers, recorded once under `testdata/forkanswers/`, a recording for each option
+set, read through `stage1/cohere/forkanswers`; the fork's bundles are gone from
+cohere, so no test runs them. With `ADAMIC_GRAPHQL_PRETTIER` it also asks npm
+Prettier 3.9.6; without it, only that comparison skips. Native, Node, Go, compiler
+gap and mutant checks always run. Benchmarks are opt-in. Go oracle programs use
+overlays, leaving the submodule untouched.
+
+To record the fork's answers again, set `ADAMIC_FORK_BUNDLES` to the bundles
+directory of cohere `5360753e`'s Prettier fork and `ADAMIC_RECORD_FORK` to a new
+directory, run the `TestPrinterUpstreamPreflight` units, and commit the four
+directories they write there as `testdata/forkanswers/`.
 `--cases <path> [defaults|narrow|tight|tabs]` is the test's escaped batch transport.
 
 At base main `5d4c8012a0877094134e6c6bac367ff68f9313e8` and cohere

@@ -1,12 +1,31 @@
 package printer
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
+)
+
+// printerModes are the option sets the preflight runs, a shard each, in shard order.
+var printerModes = []string{"defaults", "narrow", "tight", "tabs"}
+
+// printerForkAnswers holds what cohere's Prettier fork answered for every case, a recording for each mode. With
+// ADAMIC_RECORD_FORK set to a directory, the preflight asks the fork in ADAMIC_FORK_BUNDLES instead and records its
+// answers there, a directory for each mode, to be committed here.
+const printerForkAnswers = "testdata/forkanswers"
+
+// printerEscaper and printerUnescaper write and read a text as one line of the corpus protocol, as prettier.mjs and the
+// Go oracle's escapePrinter do.
+var (
+	printerEscaper   = strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
+	printerUnescaper = strings.NewReplacer(`\\`, `\`, `\n`, "\n", `\r`, "\r", `\t`, "\t")
 )
 
 type printerPreflightCounts struct {
@@ -14,14 +33,12 @@ type printerPreflightCounts struct {
 	details                              []string
 }
 
-func printerPreflightDisagreement(number int, shard printerShard, result run) (printerPreflightCounts, error) {
+// printerPreflightDisagreement holds Prettier's rows, a line of the corpus protocol for each of the shard's cases, to
+// the Go oracle's.
+func printerPreflightDisagreement(number int, shard printerShard, rows []string) (printerPreflightCounts, error) {
 	counts := printerPreflightCounts{}
-	if result.exitCode != 0 || len(result.stderr) > 0 {
-		return counts, fmt.Errorf("shard-%03d: exit %d, %s", number, result.exitCode, result.stderr)
-	}
-	rows := strings.Split(string(result.stdout), "\n")
-	if len(rows) != len(shard.cases)+1 || rows[len(rows)-1] != "" {
-		return counts, fmt.Errorf("shard-%03d answer count: %d vs %d", number, len(rows)-1, len(shard.cases))
+	if len(rows) != len(shard.cases) {
+		return counts, fmt.Errorf("shard-%03d answer count: %d vs %d", number, len(rows), len(shard.cases))
 	}
 	exactKnown := map[string]string{
 		">":       "error\tSyntax Error: Unexpected <EOF>. (1:1)",
@@ -66,31 +83,168 @@ func printerPreflightDisagreement(number int, shard printerShard, result run) (p
 	return counts, nil
 }
 
-func printerPreflightInputs(test *testing.T) (script, library, embedded string) {
+// printerForkOptions is what Prettier is given in mode, as JSON that prettier.mjs spreads into its options. It is the
+// options part of every recorded answer's key too, so an answer is read only under the options it was recorded with.
+func printerForkOptions(test *testing.T, mode string) string {
 	test.Helper()
-	library = os.Getenv("ADAMIC_GRAPHQL_PRETTIER")
-	if library == "" {
-		test.Skip("set ADAMIC_GRAPHQL_PRETTIER to prettier@3.9.6 and graphql@17.0.2")
+	if !slices.Contains(printerModes, mode) {
+		test.Fatalf("no GraphQL printer mode %q", mode)
 	}
-	var absolutePathError error
-	script, absolutePathError = filepath.Abs("testdata/prettier.mjs")
+	options := struct {
+		Parser         string `json:"parser"`
+		PrintWidth     int    `json:"printWidth"`
+		TabWidth       int    `json:"tabWidth"`
+		UseTabs        bool   `json:"useTabs"`
+		BracketSpacing bool   `json:"bracketSpacing"`
+	}{Parser: "graphql", PrintWidth: 120, TabWidth: 4, UseTabs: mode == "tabs", BracketSpacing: mode != "tight"}
+	if mode == "narrow" {
+		options.PrintWidth = 80
+		options.TabWidth = 2
+	}
+	encoded, encodeError := json.Marshal(options)
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
+	return string(encoded)
+}
+
+// printerForkQuestion is what the fork is asked for a case: its text, under mode's options.
+func printerForkQuestion(test *testing.T, mode string, item printerCase) forkanswers.Question {
+	test.Helper()
+	return forkanswers.Question{
+		Options: printerForkOptions(test, mode),
+		Input:   printerUnescaper.Replace(strings.TrimPrefix(item.input, ">")),
+	}
+}
+
+// printerRow is an answer as prettier.mjs prints it, a line of the corpus protocol.
+func printerRow(answer forkanswers.Answer) string {
+	if answer.IsRefusal() {
+		return "error\t" + printerEscaper.Replace(*answer.Error)
+	}
+	return "ok\t" + printerEscaper.Replace(*answer.Output)
+}
+
+// printerAnswer is a line prettier.mjs printed, as an answer.
+func printerAnswer(row string) (forkanswers.Answer, error) {
+	kind, text, found := strings.Cut(row, "\t")
+	switch {
+	case found && kind == "ok":
+		return forkanswers.Printed(printerUnescaper.Replace(text)), nil
+	case found && kind == "error":
+		return forkanswers.Refusal(printerUnescaper.Replace(text)), nil
+	}
+	return forkanswers.Answer{}, fmt.Errorf("prettier.mjs printed %q, which is neither an output nor an error", row)
+}
+
+// printerPrettierRows asks the Prettier in directory, the npm package's or the fork's bundles as engine says, for
+// every case in the shard, and returns the line it printed for each.
+func printerPrettierRows(test *testing.T, number int, shard printerShard, directory, engine string) ([]string, error) {
+	test.Helper()
+	script, absolutePathError := filepath.Abs("testdata/prettier.mjs")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	embedded, absolutePathError = filepath.Abs(filepath.Join(repository, "cohere/internal/format/prettier/bundles"))
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
+	result := execute(test, nil, "node", script, directory, shard.path, printerForkOptions(test, shard.mode), engine)
+	if result.exitCode != 0 || len(result.stderr) > 0 {
+		return nil, fmt.Errorf("shard-%03d: exit %d, %s", number, result.exitCode, result.stderr)
 	}
-	return
+	rows := strings.Split(string(result.stdout), "\n")
+	if len(rows) != len(shard.cases)+1 || rows[len(rows)-1] != "" {
+		return nil, fmt.Errorf("shard-%03d answer count: %d vs %d", number, len(rows)-1, len(shard.cases))
+	}
+	return rows[:len(rows)-1], nil
+}
+
+// printerForkRows is the fork's line for every case in the shard: read from the shard's recording, or, with
+// ADAMIC_RECORD_FORK set, asked of the fork's bundles in ADAMIC_FORK_BUNDLES and recorded.
+func printerForkRows(test *testing.T, number int, shard printerShard) ([]string, error) {
+	test.Helper()
+	if directory := os.Getenv("ADAMIC_RECORD_FORK"); directory != "" {
+		return printerRecordFork(test, number, shard, filepath.Join(directory, shard.mode))
+	}
+	recording := forkanswers.Open(test, filepath.Join(printerForkAnswers, shard.mode))
+	rows := make([]string, len(shard.cases))
+	unrecorded := 0
+	for index, item := range shard.cases {
+		answer, recorded := recording.Answer(item.id, printerForkQuestion(test, shard.mode, item))
+		if !recorded {
+			unrecorded++
+			continue
+		}
+		rows[index] = printerRow(answer)
+	}
+	if unrecorded != 0 {
+		return nil, fmt.Errorf("shard-%03d: %d cases have no recorded answer", number, unrecorded)
+	}
+	return rows, nil
+}
+
+// printerRecordFork asks the fork's bundles in ADAMIC_FORK_BUNDLES for every case in the shard and records each answer
+// into directory, which must be new.
+func printerRecordFork(test *testing.T, number int, shard printerShard, directory string) ([]string, error) {
+	test.Helper()
+	bundles := os.Getenv("ADAMIC_FORK_BUNDLES")
+	if bundles == "" {
+		test.Fatal("ADAMIC_RECORD_FORK records the fork's answers, and ADAMIC_FORK_BUNDLES names no bundles to ask")
+	}
+	recorder, recorderError := forkanswers.NewRecorder(directory, bundles)
+	if recorderError != nil {
+		return nil, recorderError
+	}
+	rows, rowsError := printerPrettierRows(test, number, shard, bundles, "embedded")
+	if rowsError != nil {
+		return nil, rowsError
+	}
+	for index, item := range shard.cases {
+		answer, answerError := printerAnswer(rows[index])
+		if answerError != nil {
+			return nil, fmt.Errorf("%s: %w", item.id, answerError)
+		}
+		if recordError := recorder.Record(printerForkQuestion(test, shard.mode, item), answer); recordError != nil {
+			return nil, fmt.Errorf("%s: %w", item.id, recordError)
+		}
+	}
+	if writeError := recorder.Write(); writeError != nil {
+		return nil, writeError
+	}
+	test.Logf("recorded the fork's %d answers into %s", len(shard.cases), directory)
+	return rows, nil
+}
+
+// printerForkAnswersAreTheModes holds printerForkAnswers to a recording for each mode and nothing else, since a
+// recording no shard reads would never be held to its cases.
+func printerForkAnswersAreTheModes(test *testing.T) {
+	test.Helper()
+	entries, readDirectoryError := os.ReadDir(printerForkAnswers)
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
+	}
+	var names []string
+	for _, entry := range entries {
+		// A name starting with a dot is the disk's, as macOS's .DS_Store is, and never a recording.
+		if !strings.HasPrefix(entry.Name(), ".") {
+			names = append(names, entry.Name())
+		}
+	}
+	want := slices.Sorted(slices.Values(printerModes))
+	if !slices.Equal(names, want) {
+		test.Errorf("%s holds %q, and it holds a recording for each of %q", printerForkAnswers, names, want)
+	}
+}
+
+// printerPreflightSide is one Prettier the preflight holds the Go oracle to: its name, and its rows for a shard.
+type printerPreflightSide struct {
+	name string
+	rows func() ([]string, error)
 }
 
 func printerUpstreamUnit(test *testing.T, unit int) {
 	setupStart := time.Now()
 	test.Helper()
-	script, library, embedded := printerPreflightInputs(test)
 	var whole []printerCase
 	var shards []printerShard
-	for _, mode := range []string{"defaults", "narrow", "tight", "tabs"} {
+	for _, mode := range printerModes {
 		cases, want := printerCases(test, mode)
 		enumeration := enumeratePrinter(test, mode, cases, want)
 		whole = append(whole, enumeration...)
@@ -104,6 +258,9 @@ func printerUpstreamUnit(test *testing.T, unit int) {
 	}
 	test.Logf("union: %d unique mode/case ids across %d shards", len(whole), len(shards))
 	if unit < 0 {
+		if os.Getenv("ADAMIC_RECORD_FORK") == "" {
+			printerForkAnswersAreTheModes(test)
+		}
 		test.Logf("setup wall %.3fs", time.Since(setupStart).Seconds())
 		return
 	}
@@ -125,12 +282,24 @@ func printerUpstreamUnit(test *testing.T, unit int) {
 				}
 			})
 			test.Logf("mode %s, cases 0..%d", shard.mode, len(shard.cases)-1)
-			for _, side := range []struct{ name, directory, engine string }{
-				{"npm Prettier", library, "npm"},
-				{"embedded fork", embedded, "embedded"},
-			} {
-				got := execute(test, nil, "node", script, side.directory, shard.path, shard.mode, side.engine)
-				counts, printerPreflightDisagreementError := printerPreflightDisagreement(number, shard, got)
+			sides := []printerPreflightSide{
+				{"cohere's fork", func() ([]string, error) { return printerForkRows(test, number, shard) }},
+			}
+			// npm Prettier is a second oracle beside the fork, where a box installs it.
+			if library := os.Getenv("ADAMIC_GRAPHQL_PRETTIER"); library != "" {
+				sides = append(sides, printerPreflightSide{"npm Prettier", func() ([]string, error) {
+					return printerPrettierRows(test, number, shard, library, "npm")
+				}})
+			} else {
+				test.Log("npm Prettier: not compared; set ADAMIC_GRAPHQL_PRETTIER to prettier@3.9.6 and graphql@17.0.2")
+			}
+			for _, side := range sides {
+				rows, rowsError := side.rows()
+				if rowsError != nil {
+					test.Errorf("%s: %v", side.name, rowsError)
+					continue
+				}
+				counts, printerPreflightDisagreementError := printerPreflightDisagreement(number, shard, rows)
 				test.Logf(
 					"%s: %d texts: %d byte-identical formatted, %d shared refusals, %d known whitespace differences, %d unexpected differences",
 					side.name,
@@ -150,13 +319,18 @@ func printerUpstreamUnit(test *testing.T, unit int) {
 
 func TestPrinterPreflightPlantedDisagreement(test *testing.T) {
 	test.Parallel()
-	script, library, _ := printerPreflightInputs(test)
+	if os.Getenv("ADAMIC_RECORD_FORK") != "" {
+		test.Skip("recording: the preflight units record each mode once, and this test reads their recordings")
+	}
 	var shards []printerShard
-	var results []run
+	var results [][]string
 	for number, mode := range []string{"defaults", "tabs"} {
 		cases, want := printerCases(test, mode)
 		shard := printerShard{mode: mode, path: cases, cases: enumeratePrinter(test, mode, cases, want)}
-		got := execute(test, nil, "node", script, library, shard.path, mode, "npm")
+		got, rowsError := printerForkRows(test, number, shard)
+		if rowsError != nil {
+			test.Fatal(rowsError)
+		}
 		if _, printerPreflightDisagreementError := printerPreflightDisagreement(
 			number,
 			shard,
