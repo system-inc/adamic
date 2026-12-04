@@ -65,7 +65,7 @@ The whole oracle passes its original guards: 106366 passes, the same one
 expected failure and zero skips. It records 30782 calls and 61568 argument
 appearances in the accepted traversal. A retained hook-timeout attempt adds
 one call and two appearances, for 30783 calls and 61570 appearances across
-all actual attempts. The only accessor is inherited Object.prototype.**proto**;
+all actual attempts. The only accessor is inherited `Object.prototype.__proto__`;
 there are no inherited enumerable properties, own accessors or symbol keys.
 
 comparison.json, AFTER-PHASES.json, REPLAY-COMPARISON.json, CENSUS.json and the

@@ -53,7 +53,7 @@ measured only. B leaves getStrictOptionValue itself untouched.
   inherited value and its kind. The guard performs just the own-key
   query. XML unknown and single-line param also replace the missing
   read with an own-key query. The multi-line JSDoc input queries param,
-  then skips the old missing read. Multi-line **proto** also skips the
+  then skips the old missing read. Multi-line `__proto__` also skips the
   inherited value and kind reads. See every trace in test.cjs output.
   These reads differ for source comments, but the ordinary tsc table
   produces the same parser result. The additional Proxy hook and any

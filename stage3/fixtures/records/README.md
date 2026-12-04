@@ -137,7 +137,7 @@ Logs are committed in logs/global-*.log.
 
 ## Limits
 
-The standalone native fixtures do not cover JSON.parse/fromEntries, null-prototype construction, **proto** writes,
+The standalone native fixtures do not cover JSON.parse/fromEntries, null-prototype construction, `__proto__` writes,
 prototype mutation, record spread/freeze, number index signatures, or cycle
 ownership probes. JSON/unknown and runtime mutation need their feature owners;
 this bucket prioritizes the requested original compiler operations. No compiler
@@ -171,7 +171,7 @@ limitation and all 79 ownership-row IDs.
 
 Run both probes and verify.py with output redirected to logs. The new mutants
 replace each missing key with an own key, add the missing equality ownership
-check, replace **proto** in a real path mapping with constructor, and omit one
+check, replace `__proto__` in a real path mapping with constructor, and omit one
 ownership-review row. The compiler/runtime was not changed. Three unknown reads
 have no established real CLI/config counterexample, and no full watch-mode
 wrong result from compareDataObjects is claimed. UPSTREAM_CANDIDATES.md gives

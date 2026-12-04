@@ -37,7 +37,7 @@ balance.
   including nullable cycles, record cycles and Promise cycles. Run whole.
 - `internal/native`: OptionalWriteMissingSlot and PrototypeDebugSiteRefusals /
   PrototypeMixedCountedCycleProbe pin lowering outcomes. Runtime refusal tests
-  (graph concurrency, JSON cycles, record **proto**) assert runtime contracts,
+  (graph concurrency, JSON cycles, record `__proto__`) assert runtime contracts,
   rather than recorded front-end outcomes.
 - `internal/conformance`: `// Spec:` and `// Expect:` first-line contracts,
   judged by TestEveryCaseKeepsTheSpecsPromise. Run whole.

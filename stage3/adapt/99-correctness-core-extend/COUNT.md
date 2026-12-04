@@ -17,7 +17,7 @@ For each argument of each owner: non-plain objects, inherited enumerable strings
 user accessors, own symbol keys, null-prototype objects, arrays and sparse arrays
 all have count 0. All invocations returned normally. The observer records throws
 as well, preserves exact exception identity, and does not invoke getters.
-The standard inherited Object.prototype **proto** accessor is excluded from the
+The standard inherited Object.prototype `__proto__` accessor is excluded from the
 user-accessor category. Node witnesses agree on all 14 owner/class pairs,
 including inherited properties, accessors, symbols and sparse arrays.
 

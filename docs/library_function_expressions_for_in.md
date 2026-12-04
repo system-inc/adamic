@@ -20,7 +20,7 @@ values, creates per-iteration let/const bindings, and supports an existing strin
 and continue. The runtime obtains keys from the actual shape, not the static interface.
 Arrays and tuples are refused explicitly because holes and enumerable array properties are not
 represented. Literal origins, their aliases, and all direct assignments must be proved plain.
-Parameters, call results, classes, prototype-setting **proto** literals, optional structural fields,
+Parameters, call results, classes, prototype-setting `__proto__` literals, optional structural fields,
 possibly absent spread fields, and destructuring writes are conservatively refused. No symbols,
 prototype enumeration, property deletion/addition, or getters are admitted by this slice.
 

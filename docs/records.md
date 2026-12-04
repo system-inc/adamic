@@ -567,7 +567,7 @@ loop early requires releasing the iterator. Independent and nested iterators eac
 own their own snapshot. This is an own-key snapshot contract, not Map's live-addition
 iterator contract; the V8 for...in mutation probe holds the ordinary case to Node.
 
-## Object.prototype and **proto**
+## Object.prototype and `__proto__`
 
 Node's literal objects have Object.prototype, but Adamic's ruled record interface
 holds own keys only. `get` returns the own slot, borrowed, or NULL for an ordinary
@@ -579,9 +579,9 @@ name reads normally, including one whose value is undefined. After deleting it,
 stop. Compile-time refusal of literal keys belongs to the compiler.
 
 The member list is taken from `Object.getOwnPropertyNames(Object.prototype)` on
-Node v24.19.0: constructor, **defineGetter**, **defineSetter**, hasOwnProperty,
-**lookupGetter**, **lookupSetter**, isPrototypeOf, propertyIsEnumerable, toString,
-valueOf, **proto** and toLocaleString. The check dispatches on byte length before
+Node v24.19.0: constructor, `__defineGetter__`, `__defineSetter__`, hasOwnProperty,
+`__lookupGetter__`, `__lookupSetter__`, isPrototypeOf, propertyIsEnumerable, toString,
+valueOf, `__proto__` and toLocaleString. The check dispatches on byte length before
 comparing bytes, with at most four candidate comparisons at any length. It uses
 neither strlen nor allocation and runs only after an own miss. `has` shares the
 same lookup and guard as `get`, so neither scans member names on the hit path.

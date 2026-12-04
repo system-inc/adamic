@@ -35,7 +35,7 @@ See COUNT.md for every argument shape and caller count.
 The observer adds wrappers only in a scratch tree. It records own symbol keys,
 user accessors, inherited enumerable strings, and plain/non-plain prototypes
 without reading getter values. The ordinary inherited Object.prototype
-**proto** accessor is excluded from the user-accessor category. Standard
+`__proto__` accessor is excluded from the user-accessor category. Standard
 Object.prototype is recognized across VM realms; null-prototype records are
 listed separately. The complete 80520-file fixture corpus and all 81504
 non-build inputs were independently verified before the accepted rerun. Every invocation is recorded, including throws. Seeds,

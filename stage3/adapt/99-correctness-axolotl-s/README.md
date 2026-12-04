@@ -148,7 +148,7 @@ The earlier unknown[] clear attempt in clear-erased-attempt-*.log remains histor
 
 direct-mutant-result.json records exact diagnostics, exits, source hashes and
 the ordinary compiler hash. The C output and diagnostics are retained in the
-corresponding _-mutant-_.log files. No compiler or meter diagnostic is relabeled.
+corresponding `*-mutant-*.log` files. No compiler or meter diagnostic is relabeled.
 
 Current main says NotYet for length assignment, implemented by class.go:471.
 The ruling in docs/rulings.md:285 and :439 says Refused; enforcement is owed by

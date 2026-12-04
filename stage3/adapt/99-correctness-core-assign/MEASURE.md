@@ -66,7 +66,7 @@ Across all actual attempts, including the retained timeout: 30783 calls and 6157
 | Prototype-chain symbols         |     0 |
 
 All arguments are objects; none is undefined. The only accessor is the
-ordinary inherited Object.prototype.**proto** accessor. No getter is invoked
+ordinary inherited `Object.prototype.__proto__` accessor. No getter is invoked
 by the observer. Intrinsic prototypes are registered across VM contexts. Excluded
 seeds prove detection of null prototypes, cross-realm objects, inherited
 enumerable keys, own/inherited accessors and symbols. Every argument's raw
