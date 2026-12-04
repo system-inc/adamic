@@ -1022,7 +1022,10 @@ func GrainWidthInputs(test *testing.T) (string, []AuditInput, int) {
 	for _, first := range atoms {
 		for _, second := range atoms {
 			for _, third := range atoms {
-				inputs = append(inputs, AuditInput{Name: "sequence/" + first + second + third, Text: first + second + third})
+				inputs = append(
+					inputs,
+					AuditInput{Name: "sequence/" + first + second + third, Text: first + second + third},
+				)
 			}
 		}
 	}

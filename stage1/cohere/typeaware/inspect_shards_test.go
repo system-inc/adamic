@@ -30,7 +30,13 @@ func TestInspectRequestRefusals(test *testing.T) {
 			test.Fatal(createDirectoryError)
 		}
 	}
-	typeawareHarness := &harness{t: test, repository: repository, directory: directory, sixBuilds: true, setupStarted: started}
+	typeawareHarness := &harness{
+		t:            test,
+		repository:   repository,
+		directory:    directory,
+		sixBuilds:    true,
+		setupStarted: started,
+	}
 	traceGroup(test)
 	stage0 := typeawareHarness.stage0()
 	normal := typeawareHarness.archive(false)
@@ -84,11 +90,23 @@ func TestInspectRequestRefusals(test *testing.T) {
 		})
 		// The guard mutant's native is a product over its checker mutant archive (TestProduct_inspect_<name>_native),
 		// where h.build linked it here, keyed by nothing, since its archive isn't the unchanged checker.
-		mutant := typeawareHarness.mutantNative("inspect-"+change.name, entry, checkerMutantArchive(test, change.name), false)
+		mutant := typeawareHarness.mutantNative(
+			"inspect-"+change.name,
+			entry,
+			checkerMutantArchive(test, change.name),
+			false,
+		)
 		add(change.name+"/mutant", func(harness *harness) {
 			harness.must(change.name+"-mutant-run", exec.Command(mutant, args...))
 			harness.t.Logf("%s guard mutant exits 0", change.name)
 		})
 	}
-	sixRunShards(test, typeawareHarness, expected, shards, os.Getenv("ADAMIC_TEST_SHARD"), testInspectRequestRefusalsShards)
+	sixRunShards(
+		test,
+		typeawareHarness,
+		expected,
+		shards,
+		os.Getenv("ADAMIC_TEST_SHARD"),
+		testInspectRequestRefusalsShards,
+	)
 }

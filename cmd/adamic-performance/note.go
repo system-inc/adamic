@@ -92,10 +92,10 @@ func compareCompile(previous, current compile) (moved, named []string) {
 // movedDirection is how a spread moved: faster when its new range is wholly below the old one and slower when it is
 // wholly above, and only when its median moved more than the floor (movedFloor) as well. Otherwise it is empty, and the
 // number reads level, an end shared between the ranges included, and a median that moved exactly the floor too: on a
-// loaded box sort's 163 to 168 ms, 5 ms at a 5 ms floor, read slower for a commit that changed nothing (J-n5vnrtq). Ranges alone fire on noise at few rounds: for a
-// number that didn't change, the chance its new rounds land wholly on one side is 2 in C(2n, n), 2 in 20 at 3
-// rounds, so nine execute numbers named a false move on about 61% of commits that changed nothing (#hed1mkb, Adamic's
-// ruling, from J-45rkvr9's sort 239 to 236 ms).
+// loaded box sort's 163 to 168 ms, 5 ms at a 5 ms floor, read slower for a commit that changed nothing (J-n5vnrtq).
+// Ranges alone fire on noise at few rounds: for a number that didn't change, the chance its new rounds land wholly on
+// one side is 2 in C(2n, n), 2 in 20 at 3 rounds, so nine execute numbers named a false move on about 61% of commits
+// that changed nothing (#hed1mkb, Adamic's ruling, from J-45rkvr9's sort 239 to 236 ms).
 func movedDirection(before, after spread) string {
 	if delta := after.Median - before.Median; max(delta, -delta) <= movedFloor(before.Median) {
 		return ""

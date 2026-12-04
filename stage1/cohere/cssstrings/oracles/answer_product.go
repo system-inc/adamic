@@ -18,7 +18,11 @@ type answerProduct struct {
 }
 
 // answersDirectory is the product's directory, keyed and looked up by the first caller and kept for every later one.
-func (state *answerProduct) answersDirectory(test *testing.T, name, binary, identity string, cases []AnswerCase) string {
+func (state *answerProduct) answersDirectory(
+	test *testing.T,
+	name, binary, identity string,
+	cases []AnswerCase,
+) string {
 	test.Helper()
 	state.once.Do(func() {
 		state.err = fmt.Errorf("answer product: %s stopped before its lookup; its log has the failure", test.Name())

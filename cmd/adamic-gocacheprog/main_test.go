@@ -100,7 +100,8 @@ func helperSettings(dir, url, trust, token string) map[string]string {
 	}
 }
 
-// helperEnvironment is this process's environment with helperSettings over it, for the helper, a copy of this test binary.
+// helperEnvironment is this process's environment with helperSettings over it, for the helper, a copy of this test
+// binary.
 func helperEnvironment(dir, url, trust, token string) []string {
 	overrides := helperSettings(dir, url, trust, token)
 	result := []string{}
@@ -306,10 +307,10 @@ func runGo(test *testing.T, dir, url, token string, arguments ...string) (string
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
-	// `runtime.GOROOT` is empty in a test binary built with -trimpath, so the go command is toolchain's, and it runs with
-	// toolchain's environment, the helper's settings over it: go hands them to the helper it starts as `GOCACHEPROG`.
-	// A go test that's running has a Go, so toolchain not finding one is the box's, said red: a skip here is recorded
-	// as a pass, a green that never ran the case, and no key holds where toolchain looks.
+	// `runtime.GOROOT` is empty in a test binary built with -trimpath, so the go command is toolchain's, and it runs
+	// with toolchain's environment, the helper's settings over it: go hands them to the helper it starts as
+	// `GOCACHEPROG`. A go test that's running has a Go, so toolchain not finding one is the box's, said red: a skip
+	// here is recorded as a pass, a green that never ran the case, and no key holds where toolchain looks.
 	goCommand, pathError := toolchain.Path("go")
 	if pathError != nil {
 		test.Fatalf("no go command: %v", pathError)

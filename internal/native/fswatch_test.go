@@ -90,7 +90,12 @@ func TestFileSystemWatchRenameMatchesNode(test *testing.T) {
 		test.Fatalf("Node: %+v", truth)
 	}
 	for _, variant := range fileSystemWatchVariants {
-		got, expired := fileSystemWatchRun(test, variant.env, fileSystemWatchProduct(test, variant.name, variant.options), "rename")
+		got, expired := fileSystemWatchRun(
+			test,
+			variant.env,
+			fileSystemWatchProduct(test, variant.name, variant.options),
+			"rename",
+		)
 		if expired || got.ExitCode != 0 || string(got.Stdout) != string(truth.Stdout) {
 			test.Fatalf("%s: %+v", variant.name, got)
 		}
@@ -107,7 +112,12 @@ func TestFileSystemWatchRenameMatchesNode(test *testing.T) {
 func TestFSWatchErrorClosesTheWatcher(test *testing.T) {
 	test.Parallel()
 	for _, variant := range fileSystemWatchVariants {
-		got, expired := fileSystemWatchRun(test, variant.env, fileSystemWatchProduct(test, variant.name, variant.options), "error")
+		got, expired := fileSystemWatchRun(
+			test,
+			variant.env,
+			fileSystemWatchProduct(test, variant.name, variant.options),
+			"error",
+		)
 		if expired || got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchErrorLine+"done\n" {
 			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
 		}
@@ -133,7 +143,12 @@ const (
 func TestFSWatchDrainsJobsPerEvent(test *testing.T) {
 	test.Parallel()
 	for _, variant := range fileSystemWatchVariants {
-		got, expired := fileSystemWatchRun(test, variant.env, fileSystemWatchProduct(test, variant.name, variant.options), "drain")
+		got, expired := fileSystemWatchRun(
+			test,
+			variant.env,
+			fileSystemWatchProduct(test, variant.name, variant.options),
+			"drain",
+		)
 		if expired || got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchDrained {
 			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
 		}
@@ -227,7 +242,12 @@ const fileSystemWatchAddErrorKeys = "keys name message errno syscall code path f
 func TestFSWatchAddErrorCarriesNodeKeys(test *testing.T) {
 	test.Parallel()
 	for _, variant := range fileSystemWatchVariants {
-		got, expired := fileSystemWatchRun(test, variant.env, fileSystemWatchProduct(test, variant.name, variant.options), "add-error")
+		got, expired := fileSystemWatchRun(
+			test,
+			variant.env,
+			fileSystemWatchProduct(test, variant.name, variant.options),
+			"add-error",
+		)
 		if expired || got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchAddErrorKeys {
 			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
 		}
@@ -352,7 +372,12 @@ func fileSystemWatchProduct(test *testing.T, variant string, options native_runt
 			}
 			return native.BuildWithRuntime(code, output, options, library)
 		case "mutant-add-error-drops-syscall":
-			changed := timerMutant(test, "node_fs_watch_impl.h", fileSystemWatchAddErrorShape, fileSystemWatchAddErrorMutant)
+			changed := timerMutant(
+				test,
+				"node_fs_watch_impl.h",
+				fileSystemWatchAddErrorShape,
+				fileSystemWatchAddErrorMutant,
+			)
 			library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
 				changed.directory,
 				code,
@@ -693,7 +718,11 @@ func TestFileSystemWatchMutantPersistentCountKeepsSource(test *testing.T) {
 	got, expired := fileSystemWatchRun(
 		test,
 		fileSystemWatchSanitizers,
-		fileSystemWatchProduct(test, "shared-mutant-persistent-count", native_runtime.Options{Sanitize: true, Count: true}),
+		fileSystemWatchProduct(
+			test,
+			"shared-mutant-persistent-count",
+			native_runtime.Options{Sanitize: true, Count: true},
+		),
 		"unref",
 	)
 	if !expired || len(got.Stdout) != 0 || len(got.Stderr) != 0 {

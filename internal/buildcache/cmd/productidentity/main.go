@@ -965,8 +965,8 @@ func say(format string, arguments ...any) {
 // elsewhere proves a candidate at another commit and another checkout path gets main's product: a second checkout of
 // the same commit, at a different path, with one unrelated commit on top, builds every product fresh and fetches main's
 // (warm-main), and the two must be the same bytes as main's own fresh build. It runs twice: with buildFlags, where the
-// three must agree and the fetch must hit main's key, and without them (`GOFLAGS=-buildvcs=auto`, which also overrides a
-// -trimpath from the go env file), the mutant, where the fresh builds must differ, or the first run proves nothing.
+// three must agree and the fetch must hit main's key, and without them (`GOFLAGS=-buildvcs=auto`, which also overrides
+// a -trimpath from the go env file), the mutant, where the fresh builds must differ, or the first run proves nothing.
 // On macOS a product holding an archive is reported, not required: macOS's ar stamps the archive's symbol table with
 // the time it ran, so two builds of an archive differ there anywhere (byte-identical with ZERO_AR_DATE=1).
 func elsewhere(

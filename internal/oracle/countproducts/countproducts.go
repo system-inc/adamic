@@ -71,9 +71,9 @@ type Row struct {
 	// Directory is an Input row's working directory, from the repository's root, and Arguments its arguments.
 	Directory string
 	Arguments []string
-	// Unreadable, Writes and FileSystemFile are an Input row's other doors: the path of a file it may not read as its last
-	// argument, a directory of its own to write in as its first, and a node:fs file fixture's prepared directory in
-	// place of both (fsFilePrepare).
+	// Unreadable, Writes and FileSystemFile are an Input row's other doors: the path of a file it may not read as its
+	// last argument, a directory of its own to write in as its first, and a node:fs file fixture's prepared directory
+	// in place of both (fsFilePrepare).
 	Unreadable, Writes, FileSystemFile bool
 	// Inputs is the digest of the trees an Input row reads as it runs, there only so they key its shard.
 	Inputs string

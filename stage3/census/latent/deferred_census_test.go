@@ -25,12 +25,18 @@ func TestLatentWrittenAnyDeferredCensusStopsZb0q0zd(t *testing.T) {
 `
 			unitName := "writtenAny"
 			if generic {
-				source = strings.Replace(source, "function writtenAny(", "function writtenAny<T>(", 1) + "function callWrittenAny(values: any[]): string[] { return writtenAny<number>(values); }\n"
+				source = strings.Replace(source, "function writtenAny(", "function writtenAny<T>(", 1) +
+					"function callWrittenAny(values: any[]): string[] { return writtenAny<number>(values); }\n"
 				unitName = "callWrittenAny"
 			}
 			source += "function ledgerBodySuccessPb47(): number { return 1; }\n"
 			if ordinary {
-				source = strings.Replace(source, "return values as string[];", "const result = values as string[]; const box: { tag?: number } = { tag: 1 }; delete box.tag; return result;", 1)
+				source = strings.Replace(
+					source,
+					"return values as string[];",
+					"const result = values as string[]; const box: { tag?: number } = { tag: 1 }; delete box.tag; return result;",
+					1,
+				)
 			}
 			if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 				t.Fatal(err)
@@ -43,7 +49,11 @@ func TestLatentWrittenAnyDeferredCensusStopsZb0q0zd(t *testing.T) {
 				t.Fatal(diagnostics)
 			}
 			var records []lower.LatentFile
-			lower.Latent(context.Background(), program, func(record lower.LatentFile) { records = append(records, record) })
+			lower.Latent(
+				context.Background(),
+				program,
+				func(record lower.LatentFile) { records = append(records, record) },
+			)
 			if len(records) != 1 {
 				t.Fatalf("records: %+v", records)
 			}
@@ -70,7 +80,13 @@ func TestLatentWrittenAnyDeferredCensusStopsZb0q0zd(t *testing.T) {
 						t.Fatalf("stopped body: %+v", step)
 					}
 				}
-				wantWhole := []string{"checkRegExpServedValues", "findCycles", "programRegion", "applyProgramMetadata", "ownershipQuery"}
+				wantWhole := []string{
+					"checkRegExpServedValues",
+					"findCycles",
+					"programRegion",
+					"applyProgramMetadata",
+					"ownershipQuery",
+				}
 				if observed.Name == "ledgerBodySuccessPb47" && !slices.Equal(whole, wantWhole) {
 					t.Fatalf("whole-program omissions: got %v, want %v", whole, wantWhole)
 				}
@@ -88,7 +104,10 @@ func TestLatentWrittenAnyDeferredCensusStopsZb0q0zd(t *testing.T) {
 			}
 			stopped := false
 			for _, finding := range record.Findings {
-				if !ordinary && finding.Kind != "Boundary" && finding.Phase != "deferred" && finding.Phase != "deferred_scan" {
+				if !ordinary &&
+					finding.Kind != "Boundary" &&
+					finding.Phase != "deferred" &&
+					finding.Phase != "deferred_scan" {
 					t.Fatalf("fixture has another stop: %+v", finding)
 				}
 				if finding.Phase == "deferred" || finding.Phase == "deferred_scan" {
@@ -96,7 +115,8 @@ func TestLatentWrittenAnyDeferredCensusStopsZb0q0zd(t *testing.T) {
 						t.Fatalf("deferred displaced an ordinary refusal: %+v", finding)
 					}
 					if finding.Phase == "deferred" && finding.Unit == unit.Where {
-						if finding.Kind != "NotYet" || finding.Reason != "a member typed any ([]) related to string at the assertion site" {
+						if finding.Kind != "NotYet" ||
+							finding.Reason != "a member typed any ([]) related to string at the assertion site" {
 							t.Fatalf("wrong deferred stop: %+v", finding)
 						}
 						stopped = true

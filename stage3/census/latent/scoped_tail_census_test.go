@@ -22,13 +22,29 @@ func TestLatentScopedTailEntryFindingLoom03dg(t *testing.T) {
 	if os.Getenv("LATENT_TAIL_ENTRY_GUARD_CHILD") != "1" {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		child := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestLatentScopedTailEntryFindingLoom03dg$", "-test.timeout=19s")
+		child := exec.CommandContext(
+			ctx,
+			os.Args[0],
+			"-test.run=^TestLatentScopedTailEntryFindingLoom03dg$",
+			"-test.timeout=19s",
+		)
 		for _, value := range os.Environ() {
-			if !strings.HasPrefix(value, "LATENT_TAIL=") && !strings.HasPrefix(value, "LATENT_FULL=") && !strings.HasPrefix(value, "LATENT_SPECULATIVE=") && !strings.HasPrefix(value, "LATENT_TAIL_ENTRY_GUARD_CHILD=") && !strings.HasPrefix(value, "LATENT_TAIL_TEST_STOP=") {
+			if !strings.HasPrefix(value, "LATENT_TAIL=") &&
+				!strings.HasPrefix(value, "LATENT_FULL=") &&
+				!strings.HasPrefix(value, "LATENT_SPECULATIVE=") &&
+				!strings.HasPrefix(value, "LATENT_TAIL_ENTRY_GUARD_CHILD=") &&
+				!strings.HasPrefix(value, "LATENT_TAIL_TEST_STOP=") {
 				child.Env = append(child.Env, value)
 			}
 		}
-		child.Env = append(child.Env, "LATENT_TAIL=1", "LATENT_FULL=0", "LATENT_SPECULATIVE=0", "LATENT_TAIL_ENTRY_GUARD_CHILD=1", "LATENT_TAIL_TEST_STOP="+scopedTailTestStop)
+		child.Env = append(
+			child.Env,
+			"LATENT_TAIL=1",
+			"LATENT_FULL=0",
+			"LATENT_SPECULATIVE=0",
+			"LATENT_TAIL_ENTRY_GUARD_CHILD=1",
+			"LATENT_TAIL_TEST_STOP="+scopedTailTestStop,
+		)
 		output, err := child.CombinedOutput()
 		if err != nil {
 			t.Fatalf("entry guard child exit: %v\n%s", err, output)
@@ -83,7 +99,10 @@ func TestLatentScopedTailEntryFindingLoom03dg(t *testing.T) {
 			}
 		}
 		for _, finding := range record.Findings {
-			if finding.Phase == "tail" && finding.Pass == stopPass && finding.Kind == "NotYet" && finding.Reason == stopReason {
+			if finding.Phase == "tail" &&
+				finding.Pass == stopPass &&
+				finding.Kind == "NotYet" &&
+				finding.Reason == stopReason {
 				t.Logf("scoped tail stop: %+v", finding)
 				found = true
 				if finding.Unit != owner {

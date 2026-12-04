@@ -292,7 +292,12 @@ func textShardSelected(test *testing.T, shard int) bool {
 	}
 	index, parseError := strconv.Atoi(fields[0])
 	count, countError := strconv.Atoi(fields[1])
-	if parseError != nil || countError != nil || count < 1 || index < 0 || index >= count || count > testMarkdownTextSplittingShards {
+	if parseError != nil ||
+		countError != nil ||
+		count < 1 ||
+		index < 0 ||
+		index >= count ||
+		count > testMarkdownTextSplittingShards {
 		test.Fatalf("invalid ADAMIC_TEST_SHARD %q", value)
 	}
 	return shard%count == index

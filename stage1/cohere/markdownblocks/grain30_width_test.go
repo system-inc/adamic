@@ -88,7 +88,13 @@ func runGrainWidth(test *testing.T, shard int) {
 				wantLines := strings.Split(string(want.stdout), "\n")
 				for index := range wantLines {
 					if index >= len(gotLines) || gotLines[index] != wantLines[index] {
-						test.Fatalf("%s mismatch %q got %q want %q", side.name, inputs[index].Name, gotLines[index], wantLines[index])
+						test.Fatalf(
+							"%s mismatch %q got %q want %q",
+							side.name,
+							inputs[index].Name,
+							gotLines[index],
+							wantLines[index],
+						)
 					}
 				}
 			}

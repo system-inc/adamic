@@ -155,7 +155,9 @@ func (sourceFileSystem *sourceFileSystem) Realpath(path tspath.RootedPath) tspat
 		return path
 	}
 	if adamicPath, isAdamic := sourceFileSystem.adamicFile(tspath.RootedFilePathFromPath(path)); isAdamic {
-		return tspath.RootedFilePathFromPath(sourceFileSystem.FS.Realpath(adamicPath.AsPath())).AppendSuffix(".ts").AsPath()
+		return tspath.RootedFilePathFromPath(sourceFileSystem.FS.Realpath(adamicPath.AsPath())).AppendSuffix(
+			".ts",
+		).AsPath()
 	}
 	return sourceFileSystem.FS.Realpath(path)
 }

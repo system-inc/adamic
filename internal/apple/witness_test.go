@@ -81,7 +81,11 @@ func TestProgramsAgreeWithTheirWitnesses(test *testing.T) {
 				witnessSource = strings.TrimSuffix(program, ".a") + ".swift"
 			}
 			if _, statError := os.Stat(witnessSource); statError != nil {
-				test.Fatalf("%s has no witness: write %s.m or .swift, the same calls in Objective-C or Swift", program, strings.TrimSuffix(program, ".a"))
+				test.Fatalf(
+					"%s has no witness: write %s.m or .swift, the same calls in Objective-C or Swift",
+					program,
+					strings.TrimSuffix(program, ".a"),
+				)
 			}
 			directory := test.TempDir()
 
@@ -89,7 +93,22 @@ func TestProgramsAgreeWithTheirWitnesses(test *testing.T) {
 			if strings.HasSuffix(witnessSource, ".swift") {
 				compile(test, "xcrun", "swiftc", "-O", "-sanitize=address", witnessSource, "-o", witness)
 			} else {
-				compile(test, "clang", "--target="+platform.Target, "-fobjc-arc", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-g", "-Wall", "-Werror", witnessSource, "-framework", "AppKit", "-o", witness)
+				compile(
+					test,
+					"clang",
+					"--target="+platform.Target,
+					"-fobjc-arc",
+					"-fsanitize=address,undefined",
+					"-fno-sanitize-recover=all",
+					"-g",
+					"-Wall",
+					"-Werror",
+					witnessSource,
+					"-framework",
+					"AppKit",
+					"-o",
+					witness,
+				)
 			}
 			expected := run(test, witness, address)
 

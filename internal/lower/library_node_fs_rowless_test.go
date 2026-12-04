@@ -12,21 +12,24 @@ import (
 // nodeFileSystemRealpathClosureGuard is nodeFSDirectoryClosureABI's own words.
 const nodeFileSystemRealpathClosureGuard = "node:fs.realpathSync function value outside one string argument and string result"
 
-// nodeFileSystemRowlessHostSource holds realpathSync as a const, the one road a realpathSync host closure is admitted by. Its
-// declaration's initializer is where the hand-built host record below points.
+// nodeFileSystemRowlessHostSource holds realpathSync as a const, the one road a realpathSync host closure is admitted
+// by. Its declaration's initializer is where the hand-built host record below points.
 const nodeFileSystemRowlessHostSource = "import { realpathSync } from 'node:fs';\nconst resolve = realpathSync;\nconsole.log(resolve('.'));\n"
 
-// nodeFileSystemRowlessKey is a function type id no count target has, a key FunctionTypeTargets holds no row for unless a
-// test gives it one.
+// nodeFileSystemRowlessKey is a function type id no count target has, a key FunctionTypeTargets holds no row for unless
+// a test gives it one.
 const nodeFileSystemRowlessKey = 1 << 30
 
-// nodeFileSystemRowlessLowering is a lowering holding a realpathSync host wrapper, function 0, whose body is exactly the host
-// call nodeFSDirectoryClosureABI looks for, with a closure record for it, and function 1, which calls its parameter, a
-// function value ClosureTargets can't bound, keyed by nodeFsRowlessKey with two arguments. rows is FunctionTypeTargets.
-// It gives the lowering and the host record's node.
+// nodeFileSystemRowlessLowering is a lowering holding a realpathSync host wrapper, function 0, whose body is exactly
+// the host call nodeFSDirectoryClosureABI looks for, with a closure record for it, and function 1, which calls its
+// parameter, a function value ClosureTargets can't bound, keyed by nodeFsRowlessKey with two arguments. rows is
+// FunctionTypeTargets. It gives the lowering and the host record's node.
 func nodeFileSystemRowlessLowering(test *testing.T, rows map[int][]int) (*lowering, *ast.Node) {
 	test.Helper()
-	program, check, _ := viewedElementsProgram(test, writeAgreementSource(test, "main.ts", nodeFileSystemRowlessHostSource))
+	program, check, _ := viewedElementsProgram(
+		test,
+		writeAgreementSource(test, "main.ts", nodeFileSystemRowlessHostSource),
+	)
 	host := countTypeClassesFind(program.Files()[0], func(node *ast.Node) bool {
 		return ast.IsIdentifier(node) &&
 			node.Text() == "realpathSync" &&

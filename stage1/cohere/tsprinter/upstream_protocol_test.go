@@ -127,7 +127,9 @@ func TestTscCorpusUpstreamDifferences(test *testing.T) {
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
-		bundles, absolutePathError := filepath.Abs(filepath.Join(oracles.Repository, "cohere/internal/format/prettier/bundles"))
+		bundles, absolutePathError := filepath.Abs(
+			filepath.Join(oracles.Repository, "cohere/internal/format/prettier/bundles"),
+		)
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}

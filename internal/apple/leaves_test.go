@@ -35,14 +35,21 @@ func TestLeafTableIsTheSDKs(test *testing.T) {
 	for _, file := range output.Files {
 		for _, line := range strings.Split(string(file.Content), "\n") {
 			if strings.HasPrefix(line, "// Skipped ") && strings.HasSuffix(line, ": deprecated on macos.") {
-				deprecated = append(deprecated, strings.TrimPrefix(line, "// Skipped ")+" ("+strings.TrimSuffix(file.Path, ".d.ts")+")")
+				deprecated = append(
+					deprecated,
+					strings.TrimPrefix(line, "// Skipped ")+" ("+strings.TrimSuffix(file.Path, ".d.ts")+")",
+				)
 			}
 		}
 	}
 	sort.Strings(deprecated)
 	generated := map[string][]byte{
-		"leaves-macos.txt":     output.Leaves,
-		"deprecated-macos.txt": []byte("# Declarations the bindings leave out because they're deprecated on macOS: Apple's \"don't use\"\n# (docs/apple.md). Generated with the leaf table; TestLeafTableIsTheSDKs holds it to the SDK.\n" + strings.Join(deprecated, "\n") + "\n"),
+		"leaves-macos.txt": output.Leaves,
+		"deprecated-macos.txt": []byte(
+			"# Declarations the bindings leave out because they're deprecated on macOS: Apple's \"don't use\"\n# (docs/apple.md). Generated with the leaf table; TestLeafTableIsTheSDKs holds it to the SDK.\n" +
+				strings.Join(deprecated, "\n") +
+				"\n",
+		),
 	}
 	for name, content := range generated {
 		if os.Getenv("ADAMIC_UPDATE_LEAVES") != "" {
@@ -56,10 +63,14 @@ func TestLeafTableIsTheSDKs(test *testing.T) {
 			test.Fatal(readError)
 		}
 		if string(checkedIn) != string(content) {
-			test.Errorf("%s differs from what this SDK generates: review the difference, then ADAMIC_UPDATE_LEAVES=1 go test -run TestLeafTableIsTheSDKs ./internal/apple/", name)
+			test.Errorf(
+				"%s differs from what this SDK generates: review the difference, then ADAMIC_UPDATE_LEAVES=1 go test -run TestLeafTableIsTheSDKs ./internal/apple/",
+				name,
+			)
 		}
 	}
-	if !strings.Contains(string(output.Leaves), "\nleaf NSURL\n") || strings.Contains(string(output.Leaves), "\nleaf NSTimer\n") {
+	if !strings.Contains(string(output.Leaves), "\nleaf NSURL\n") ||
+		strings.Contains(string(output.Leaves), "\nleaf NSTimer\n") {
 		test.Error("the ruling's leaves moved: Url should be one, Timer not")
 	}
 }

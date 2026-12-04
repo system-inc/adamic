@@ -439,7 +439,10 @@ func TestTypeAwareKeysCarryNoMachinePath(test *testing.T) {
 		keys []string
 	}{{"native", natives}, {"emitted C", lowered}} {
 		first, second := typeAwareSharedInputs(keys.keys[0]), typeAwareSharedInputs(keys.keys[1])
-		if firstKey, secondKey := buildcache.NameKey(repository, first), buildcache.NameKey(repository, second); firstKey != secondKey {
+		if firstKey, secondKey := buildcache.NameKey(
+			repository,
+			first,
+		), buildcache.NameKey(repository, second); firstKey != secondKey {
 			test.Fatalf(
 				"%s: name key %s on one machine, %s on the other (%q, %q)",
 				keys.name,
@@ -587,7 +590,13 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			test.Fatal(createDirectoryError)
 		}
 	}
-	typeawareHarness := &harness{t: test, repository: repository, directory: directory, sixBuilds: true, setupStarted: started}
+	typeawareHarness := &harness{
+		t:            test,
+		repository:   repository,
+		directory:    directory,
+		sixBuilds:    true,
+		setupStarted: started,
+	}
 	traceGroup(test)
 	stage0 := "" // Native builds use the in-process compiler; only refusal shards need stage zero.
 	normal := func(harness *harness) string { return typeAwareArchive(harness, "checker", false) }

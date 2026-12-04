@@ -141,12 +141,12 @@ printf 'cache=%s\ncopy=%s\n' "$ADAMIC_BUILD_CACHE_DIR" "$ADAMIC_TYPESCRIPT_SOURC
 }
 
 // sandboxed-job.sh puts Go's work directory (`$WORK`, where every action of a build writes its scratch files) under
-// LOOM_JOB_SCRATCH where the runner names one. go makes it under `GOTMPDIR`, else `TMPDIR`, and a house box's `TMPDIR` is a
-// 16 GB /tmp held in memory, which stage1/cohere/markdownblocks' oracle builds filled while the job's scratch on the
-// data disk sat empty (J-3y63xbt, J-ramwydp; #7k79mkn). Where the runner names none, `GOTMPDIR` stays the caller's (unset
-// here) and go works under `TMPDIR` as before. The test sources the script in a temporary tree holding a module of one
-// empty main, runs a real `go build -work` there with `GOTOOLCHAIN=local` and nothing to fetch, and reads the `WORK=` line
-// go prints on stderr.
+// LOOM_JOB_SCRATCH where the runner names one. go makes it under `GOTMPDIR`, else `TMPDIR`, and a house box's `TMPDIR`
+// is a 16 GB /tmp held in memory, which stage1/cohere/markdownblocks' oracle builds filled while the job's scratch on
+// the data disk sat empty (J-3y63xbt, J-ramwydp; #7k79mkn). Where the runner names none, `GOTMPDIR` stays the caller's
+// (unset here) and go works under `TMPDIR` as before. The test sources the script in a temporary tree holding a module
+// of one empty main, runs a real `go build -work` there with `GOTOOLCHAIN=local` and nothing to fetch, and reads the
+// `WORK=` line go prints on stderr.
 //
 // Mutant: the `GOTMPDIR` export dropped (the scratch case red, its `WORK` under `TMPDIR`).
 func TestSandboxedJobGivesGoTheScratchToWorkIn(test *testing.T) {
@@ -193,8 +193,8 @@ go build -work -o "$TMPDIR/probe" .
 			if environment == nil {
 				environment = os.Environ()
 			}
-			// The caller's `GOFLAGS`, workspace, toolchain policy and shared cache (`GOCACHEPROG`, which may read a store
-			// over HTTP) are left out, so the build reads its own module and the local release's standard library
+			// The caller's `GOFLAGS`, workspace, toolchain policy and shared cache (`GOCACHEPROG`, which may read a
+			// store over HTTP) are left out, so the build reads its own module and the local release's standard library
 			// alone.
 			kept := make([]string, 0, len(environment)+8)
 			for _, variable := range environment {
@@ -267,9 +267,9 @@ go build -work -o "$TMPDIR/probe" .
 //
 // Mutants: the `export TMPDIR="$sandboxedJobTemporary"` line dropped (red on the scratch beside the tree, its `TMPDIR` the
 // caller's); the `case` that refuses a path inside the tree dropped, so it always exports (red on the link into the
-// tree, its `TMPDIR` the link); `chmod 0700` dropped (red on the scratch beside the tree's mode, since `umask 022` leaves
-// mkdir's 0755); the chmod moved ahead of the refusal (red on the link into the tree, whose inside turns 0700); the
-// XDG_CACHE_HOME export dropped (red on both scratch cases, whose user cache would be `HOME`'s on /tmp).
+// tree, its `TMPDIR` the link); `chmod 0700` dropped (red on the scratch beside the tree's mode, since `umask 022`
+// leaves mkdir's 0755); the chmod moved ahead of the refusal (red on the link into the tree, whose inside turns 0700);
+// the XDG_CACHE_HOME export dropped (red on both scratch cases, whose user cache would be `HOME`'s on /tmp).
 func TestSandboxedJobGivesTheScratchItsTemporaryDirectory(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -279,7 +279,8 @@ func TestSandboxedJobGivesTheScratchItsTemporaryDirectory(test *testing.T) {
 	for _, testCase := range []struct {
 		name string
 		// scratch names LOOM_JOB_SCRATCH; linked makes the scratch's tmp a link to a directory inside the tree before
-		// the source; stays is what the output says where `TMPDIR` stays the caller's, or "" where nothing says it stays.
+		// the source; stays is what the output says where `TMPDIR` stays the caller's, or "" where nothing says it
+		// stays.
 		scratch bool
 		linked  bool
 		stays   string
@@ -793,8 +794,8 @@ sandboxed_git && echo "sandboxed_git=ok"`)
 }
 
 // sandboxed_repositories lays each submodule as a repository at its pin from the files the runner laid and its
-// manifest, `.tracked/<path>/{HEAD,commit,files}`, and proves the pin rather than taking the manifest's word (Operations
-// on
+// manifest, `.tracked/<path>/{HEAD,commit,files}`, and proves the pin rather than taking the manifest's word
+// (Operations on
 // #52cxm6c): the gitlink in the parent's index, the commit object hashing to it, and the laid files writing its tree.
 // The test makes a stand-in tree as the runner lays one: a .git whose index holds sub's gitlink, sub's files and those
 // of its own submodule, inner, unpacked from git archive, and the manifest, git's own output for each pin. sub's pin
@@ -806,13 +807,14 @@ sandboxed_git && echo "sandboxed_git=ok"`)
 //
 // Mutants: the info/attributes line dropped (red on the trees laid as they were: sub's CRLF blob is added as LF, so its
 // tree isn't the pin's); the commit's hash check taken out (`[ "$made" = "$gitlink" ] ||` and its refusal made `:`, red
-// on the forged commit, which then refuses only at `HEAD`, saying something else); the pin read from `.tracked/<path>/HEAD`
-// rather than from the parent's index (`gitlink=$(head -c 64 "$manifest/HEAD")` after the gitlink's refusal, red on the
-// .tracked naming another commit, which is then laid); the tree check taken out (`[ "$built" = "$tree" ] ||` and its
-// refusal made `:`, red on both changed files, which then refuse only at git status, whose `HEAD` names a tree the
-// repository lacks, saying something else); the gitlinks-first update-index step taken out (red on the trees laid as
-// they were, but before the index's assertion: inner's files go in as sub's own, and the tree check refuses first, so
-// no mutant that leaves that check reaches the assertion, which holds the shape lay.sh's repository has).
+// on the forged commit, which then refuses only at `HEAD`, saying something else); the pin read from
+// `.tracked/<path>/HEAD` rather than from the parent's index (`gitlink=$(head -c 64 "$manifest/HEAD")` after the
+// gitlink's refusal, red on the .tracked naming another commit, which is then laid); the tree check taken out (`[
+// "$built" = "$tree" ] ||` and its refusal made `:`, red on both changed files, which then refuse only at git status,
+// whose `HEAD` names a tree the repository lacks, saying something else); the gitlinks-first update-index step taken
+// out (red on the trees laid as they were, but before the index's assertion: inner's files go in as sub's own, and the
+// tree check refuses first, so no mutant that leaves that check reaches the assertion, which holds the shape lay.sh's
+// repository has).
 func TestSandboxedRepositoriesProvesEachPin(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -1251,9 +1253,10 @@ func standInGitBytes(test *testing.T, directory string, arguments ...string) []b
 // are the tree's go.sum and go.work.sum files exactly, each with its sha256. The lay is found by the name the cache
 // gives it, the hex sha256 of the repository, a newline and the commit, in a lays/ of mode 0711, and a file at the old
 // per-repository path is never read. Every other case keeps the image's `GOMODCACHE` and says why,
-// a lay that doesn't parse included, and the preamble still returns 0. `GOPROXY`, `GOSUMDB` and `GOFLAGS` are the image's in
-// every case. The test sources the script in a temporary tree with two go.sum files (one in a submodule) and a root
-// go.work.sum, and decoys under the .git directories the walk skips, beside a temporary lays directory and laid cache.
+// a lay that doesn't parse included, and the preamble still returns 0. `GOPROXY`, `GOSUMDB` and `GOFLAGS` are the
+// image's in every case. The test sources the script in a temporary tree with two go.sum files (one in a submodule) and
+// a root go.work.sum, and decoys under the .git directories the walk skips, beside a temporary lays directory and laid
+// cache.
 //
 // Mutants: the no-lay branch taking the laid cache (`image('no lay for this commit')` made `sys.exit(print('laid 214'))`,
 // red on no lay); the sha256 check taken out (its `if hashlib.sha256(...) != named[path]:` made `if False:`, red on a

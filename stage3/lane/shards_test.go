@@ -108,8 +108,8 @@ func runManifestShard(test *testing.T, name string) {
 	timeoutContext, cancel := context.WithDeadline(context.Background(), deadline)
 	defer cancel()
 	// Every shard runs under python3, the one program the lane runs its shards with, so a manifest naming another is
-	// refused here, never run unread. -E and -S keep python off the box's `PYTHON*` settings and site directories, as the
-	// adapted tree's build runs it.
+	// refused here, never run unread. -E and -S keep python off the box's `PYTHON*` settings and site directories, as
+	// the adapted tree's build runs it.
 	if selected.Command[0] != "python3" {
 		test.Fatalf(
 			"%s: the manifest runs %q, and the lane runs its shards under python3 alone",

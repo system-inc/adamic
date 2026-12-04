@@ -335,7 +335,11 @@ func jsonPortAgree(
 			side := present[index]
 			runner := sides[side]
 			began := time.Now()
-			results[side].result, results[side].err = executeResult(runner.environment, runner.binary, runner.arguments...)
+			results[side].result, results[side].err = executeResult(
+				runner.environment,
+				runner.binary,
+				runner.arguments...,
+			)
 			timings[side] = time.Since(began)
 		})
 	}

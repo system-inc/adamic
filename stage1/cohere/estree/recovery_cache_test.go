@@ -160,7 +160,9 @@ func recoveryDependencies(test *testing.T, repo string) recoverySources {
 		}
 		if listedPackage.Module != nil && listedPackage.Module.GoMod != "" {
 			add(listedPackage.Module.GoMod)
-			if _, statError := os.Stat(filepath.Join(filepath.Dir(listedPackage.Module.GoMod), "go.sum")); statError == nil {
+			if _, statError := os.Stat(
+				filepath.Join(filepath.Dir(listedPackage.Module.GoMod), "go.sum"),
+			); statError == nil {
 				add(filepath.Join(filepath.Dir(listedPackage.Module.GoMod), "go.sum"))
 			}
 		}

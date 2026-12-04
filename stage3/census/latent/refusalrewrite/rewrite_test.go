@@ -205,10 +205,10 @@ func TestBehavior(t *testing.T){
 }
 `
 
-// probeToolchain is the probe's go, asked as its build runs go: toolchain's, under toolchain's environment with `GOWORK`
-// off, at the repository, whose go and toolchain directives the probe's module declares, so `GOTOOLCHAIN` selects the
-// same release for the key as for the build, and a go env file (which toolchain's `GOENV=off` never reads) reaches
-// neither.
+// probeToolchain is the probe's go, asked as its build runs go: toolchain's, under toolchain's environment with
+// `GOWORK` off, at the repository, whose go and toolchain directives the probe's module declares, so `GOTOOLCHAIN`
+// selects the same release for the key as for the build, and a go env file (which toolchain's `GOENV=off` never reads)
+// reaches neither.
 func probeToolchain(test *testing.T) []string {
 	test.Helper()
 	var reports []string

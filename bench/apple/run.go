@@ -70,7 +70,17 @@ func main() {
 		command("xcrun", "swiftc", "-O", "bench/apple/testdata/"+name+".swift", "-o", binaries[name]["swift"])
 	}
 	binaries["crossing"]["objc"] = filepath.Join(directory, "crossing-objc")
-	command("clang", "--target="+platform.Target, "-fobjc-arc", "-O2", "bench/apple/testdata/crossing.m", "-framework", "AppKit", "-o", binaries["crossing"]["objc"])
+	command(
+		"clang",
+		"--target="+platform.Target,
+		"-fobjc-arc",
+		"-O2",
+		"bench/apple/testdata/crossing.m",
+		"-framework",
+		"AppKit",
+		"-o",
+		binaries["crossing"]["objc"],
+	)
 
 	// A frame's loop takes its count as its only argument; a crossing's names the loop first.
 	type loop struct {

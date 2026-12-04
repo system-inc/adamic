@@ -123,10 +123,10 @@ func typeAwareTrackedTypeScript(repository string, roots ...string) ([]string, e
 	return files, err
 }
 
-// typeAwareCompilerKey is inputs keyed also by a volume product's compilers' sources, the TypeScript it compiles, the Go
-// release and the C compiler the archive's cgo runs. It asks go nothing: go env and go list answer for the machine and checkout
-// they run in, and a runner's answers keyed Workshop's products apart (#nm31pcn: typeaware_volume_lowered, and the
-// corpus's stage 0, archives and oracle, on landable-6's tree a221706a).
+// typeAwareCompilerKey is inputs keyed also by a volume product's compilers' sources, the TypeScript it compiles, the
+// Go release and the C compiler the archive's cgo runs. It asks go nothing: go env and go list answer for the machine
+// and checkout they run in, and a runner's answers keyed Workshop's products apart (#nm31pcn: typeaware_volume_lowered,
+// and the corpus's stage 0, archives and oracle, on landable-6's tree a221706a).
 func typeAwareCompilerKey(harness *harness, inputs buildcache.Inputs, sanitize bool) buildcache.Inputs {
 	harness.t.Helper()
 	keyed := inputs

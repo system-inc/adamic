@@ -74,5 +74,12 @@ func TestLooseSlotStopCensus(test *testing.T) {
 			test.Logf("ENTRY-ONLY %s: %v", relative, lowerError)
 		}
 	}
-	test.Logf("CENSUS fixtures %d lowered %d entry-only %d waiting %d stopped-otherwise %d", len(paths), counts["lowered"], counts["entry"], counts["waiting"], counts["stopped otherwise"])
+	test.Logf(
+		"CENSUS fixtures %d lowered %d entry-only %d waiting %d stopped-otherwise %d",
+		len(paths),
+		counts["lowered"],
+		counts["entry"],
+		counts["waiting"],
+		counts["stopped otherwise"],
+	)
 }

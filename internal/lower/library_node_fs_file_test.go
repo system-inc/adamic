@@ -80,7 +80,10 @@ func TestNodeFileSystemFileNamespaceImport(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(
 		test,
-		fileSystemAgreementSource(test, `import * as fs from 'node:fs'; console.log(fs.existsSync('x')?'present':'absent');`),
+		fileSystemAgreementSource(
+			test,
+			`import * as fs from 'node:fs'; console.log(fs.existsSync('x')?'present':'absent');`,
+		),
 	)
 }
 

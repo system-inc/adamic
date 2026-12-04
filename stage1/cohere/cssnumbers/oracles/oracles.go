@@ -53,7 +53,10 @@ func BatchCases(corpus Corpus) []AnswerCase {
 	for _, batchRange := range BatchRanges(len(corpus.Texts)) {
 		cases = append(
 			cases,
-			AnswerCase{fmt.Sprintf("batch-%06d-%06d.txt", batchRange[0], batchRange[1]-1), Input(corpus.Texts[batchRange[0]:batchRange[1]])},
+			AnswerCase{
+				fmt.Sprintf("batch-%06d-%06d.txt", batchRange[0], batchRange[1]-1),
+				Input(corpus.Texts[batchRange[0]:batchRange[1]]),
+			},
 		)
 	}
 	return cases
@@ -64,7 +67,10 @@ func RawCases(corpus Corpus) []AnswerCase {
 		for _, prefix := range []string{"d", "s"} {
 			cases = append(
 				cases,
-				AnswerCase{fmt.Sprintf("raw-%06d-%s.txt", index, prefix), []byte(prefix + numbersEncode.Replace(text) + "\n")},
+				AnswerCase{
+					fmt.Sprintf("raw-%06d-%s.txt", index, prefix),
+					[]byte(prefix + numbersEncode.Replace(text) + "\n"),
+				},
 			)
 		}
 	}

@@ -128,7 +128,12 @@ func main() {
 	if err := os.WriteFile(*output, formatted, 0o644); err != nil {
 		log.Fatal(err)
 	}
-	writeCanonicalize(filepath.Join(filepath.Dir(*output), "canonicalize_tables.go"), files["CaseFolding.txt"], files["SpecialCasing.txt"], files["UnicodeData.txt"])
+	writeCanonicalize(
+		filepath.Join(filepath.Dir(*output), "canonicalize_tables.go"),
+		files["CaseFolding.txt"],
+		files["SpecialCasing.txt"],
+		files["UnicodeData.txt"],
+	)
 }
 
 func download(url string, path string) error {
@@ -355,7 +360,12 @@ func writeCanonicalize(path string, caseFolding, specialCasing, unicodeData []by
 	sort.Slice(unicodePairs, func(i, j int) bool { return unicodePairs[i].from < unicodePairs[j].from })
 	for _, mapping := range unicodePairs {
 		if next, mapped := fold[mapping.to]; mapped && next != mapping.to {
-			log.Fatalf("simple case fold of U+%04X is U+%04X, which itself folds to U+%04X", mapping.from, mapping.to, next)
+			log.Fatalf(
+				"simple case fold of U+%04X is U+%04X, which itself folds to U+%04X",
+				mapping.from,
+				mapping.to,
+				next,
+			)
 		}
 	}
 
@@ -480,7 +490,13 @@ func writeCanonicalize(path string, caseFolding, specialCasing, unicodeData []by
 		log.Fatal(err)
 	}
 	fmt.Fprintf(os.Stderr, "simple case folds %d, unicode classes %d\n", len(unicodePairs), len(unicodeClasses))
-	fmt.Fprintf(os.Stderr, "legacy non-identity %d, legacy classes %d, non-ASCII-to-ASCII kept %d\n", len(legacyPairs), len(legacyClasses), len(keptASCII))
+	fmt.Fprintf(
+		os.Stderr,
+		"legacy non-identity %d, legacy classes %d, non-ASCII-to-ASCII kept %d\n",
+		len(legacyPairs),
+		len(legacyClasses),
+		len(keptASCII),
+	)
 }
 
 // simpleCaseFold is CaseFolding.txt's C and S mappings, which together are the
@@ -605,7 +621,12 @@ func specialUpper(contents []byte, simple map[uint32]uint32) map[uint32][]uint32
 				want = upper
 			}
 			if mapped[0] != want {
-				log.Fatalf("SpecialCasing.txt: U+%04X uppercases to U+%04X where UnicodeData.txt says U+%04X", code, mapped[0], want)
+				log.Fatalf(
+					"SpecialCasing.txt: U+%04X uppercases to U+%04X where UnicodeData.txt says U+%04X",
+					code,
+					mapped[0],
+					want,
+				)
 			}
 			continue
 		}

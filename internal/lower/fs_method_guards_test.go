@@ -27,25 +27,34 @@ func TestFileSystemOpenStringFlagsLower(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(
 		test,
-		fileSystemAgreementSource(test, `import {writeFileSync,openSync,closeSync,readFileSync,unlinkSync} from 'node:fs';
+		fileSystemAgreementSource(
+			test,
+			`import {writeFileSync,openSync,closeSync,readFileSync,unlinkSync} from 'node:fs';
  writeFileSync('x','opened bytes'); const fd=openSync('x','r'); closeSync(fd);
- console.log(readFileSync('x','utf8')); unlinkSync('x');`),
+ console.log(readFileSync('x','utf8')); unlinkSync('x');`,
+		),
 	)
 }
 
 func TestFileSystemRemoveDefaultRetryDelayLowers(test *testing.T) {
 	test.Parallel()
-	lowersAndAgreesWithNode(test, fileSystemAgreementSource(test, `import {writeFileSync,existsSync,rmSync} from 'node:fs';
+	lowersAndAgreesWithNode(
+		test,
+		fileSystemAgreementSource(test, `import {writeFileSync,existsSync,rmSync} from 'node:fs';
  writeFileSync('x','remove me'); console.log(existsSync('x')?'present':'absent');
- rmSync('x',{retryDelay:100}); console.log(existsSync('x')?'present':'absent');`))
+ rmSync('x',{retryDelay:100}); console.log(existsSync('x')?'present':'absent');`),
+	)
 }
 
 func TestFileSystemExistsOperation(test *testing.T) {
 	test.Parallel()
-	lowersAndAgreesWithNode(test, fileSystemAgreementSource(test, `import {existsSync,writeFileSync,unlinkSync} from 'node:fs';
+	lowersAndAgreesWithNode(
+		test,
+		fileSystemAgreementSource(test, `import {existsSync,writeFileSync,unlinkSync} from 'node:fs';
  console.log(existsSync('x')?'present':'absent'); writeFileSync('x','exists');
  console.log(existsSync('x')?'present':'absent'); unlinkSync('x');
- console.log(existsSync('x')?'present':'absent');`))
+ console.log(existsSync('x')?'present':'absent');`),
+	)
 }
 
 func TestFileSystemStatThrowsByDefault(test *testing.T) {

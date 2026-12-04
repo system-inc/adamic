@@ -111,7 +111,14 @@ func sixRanges(paths []string, width int) [][]string {
 	return result
 }
 
-func sixRunShards(test *testing.T, typeawareHarness *harness, expected []string, shards []sixShard, value string, required int) {
+func sixRunShards(
+	test *testing.T,
+	typeawareHarness *harness,
+	expected []string,
+	shards []sixShard,
+	value string,
+	required int,
+) {
 	test.Helper()
 	if len(shards) != required {
 		test.Fatalf("enumerated shard count %d differs from declared %d", len(shards), required)

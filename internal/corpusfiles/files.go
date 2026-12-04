@@ -244,10 +244,10 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 
 // selectManifest is selectFiles for a source with no .git: the commit and the tracked entries come from the tree's
 // manifest, and the checks git makes against `HEAD` are made against it, file by file. There is no index, so the
-// manifest is `HEAD` and index at once. Upstream's status becomes: every file under a root is a recorded entry (anything
-// else is untracked, ignored or not), and every entry under it is on disk as recorded. Repository's worktree check
-// becomes: every matching entry is on disk as recorded, and no matching file that the .gitignore files leave in is
-// missing from the record, which would make the selection smaller than git's.
+// manifest is `HEAD` and index at once. Upstream's status becomes: every file under a root is a recorded entry
+// (anything else is untracked, ignored or not), and every entry under it is on disk as recorded. Repository's worktree
+// check becomes: every matching entry is on disk as recorded, and no matching file that the .gitignore files leave in
+// is missing from the record, which would make the selection smaller than git's.
 func selectManifest(checkout, pin string, roots, patterns, skip []string) ([]string, string, []int, error) {
 	actual, headError := tracked.Head(checkout)
 	if headError != nil {

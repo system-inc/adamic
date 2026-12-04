@@ -121,7 +121,12 @@ func runCommentMutant(test *testing.T, index int) {
 	gotLines, wantLines := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
 	for index := 0; index < len(gotLines) && index < len(wantLines); index++ {
 		if gotLines[index] != wantLines[index] {
-			test.Logf("compiled semantic mutant caught at line %d: got %q; Go %q", index+1, gotLines[index], wantLines[index])
+			test.Logf(
+				"compiled semantic mutant caught at line %d: got %q; Go %q",
+				index+1,
+				gotLines[index],
+				wantLines[index],
+			)
 			break
 		}
 	}

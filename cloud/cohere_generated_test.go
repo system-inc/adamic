@@ -29,10 +29,10 @@ var (
 	jsoncTrailingComma = regexp.MustCompile(`,(\s*[}\]])`)
 )
 
-// checkCohereGeneratedEntries holds every single-file generated entry in settings to its claim: the file is in the tree,
-// and the generator its reason names is in the tree and names the file in its own source, so an entry whose generator
-// stops writing its file fails here instead of hiding a hand-made file from cohere. A glob entry (npm's lockfiles) names
-// a tool outside the tree and is left to its own reason.
+// checkCohereGeneratedEntries holds every single-file generated entry in settings to its claim: the file is in the
+// tree, and the generator its reason names is in the tree and names the file in its own source, so an entry whose
+// generator stops writing its file fails here instead of hiding a hand-made file from cohere. A glob entry (npm's
+// lockfiles) names a tool outside the tree and is left to its own reason.
 func checkCohereGeneratedEntries(root string, settings []byte) []string {
 	cleaned := jsoncTrailingComma.ReplaceAll(jsoncComment.ReplaceAll(settings, nil), []byte("$1"))
 	var document struct {
@@ -62,11 +62,17 @@ func checkCohereGeneratedEntries(root string, settings []byte) []string {
 		}
 		match := generatorOfReason.FindStringSubmatch(entry.Reason)
 		if match == nil {
-			problems = append(problems, fmt.Sprintf("%s: its reason doesn't open with \"Written by <generator>\"", entry.Pattern))
+			problems = append(
+				problems,
+				fmt.Sprintf("%s: its reason doesn't open with \"Written by <generator>\"", entry.Pattern),
+			)
 			continue
 		}
 		if !generatorNames(filepath.Join(root, filepath.FromSlash(match[1])), filepath.Base(entry.Pattern)) {
-			problems = append(problems, fmt.Sprintf("%s: %s doesn't name it, so nothing shows it still writes it", entry.Pattern, match[1]))
+			problems = append(
+				problems,
+				fmt.Sprintf("%s: %s doesn't name it, so nothing shows it still writes it", entry.Pattern, match[1]),
+			)
 		}
 	}
 	if generated == 0 {
@@ -119,8 +125,8 @@ func TestCohereGeneratedEntriesNameTheirGenerators(test *testing.T) {
 	}
 }
 
-// TestCohereGeneratedEntriesCheckCanFail plants the two ways an entry goes stale, a generator that doesn't name the file
-// and a file that isn't there, and requires both to be reported.
+// TestCohereGeneratedEntriesCheckCanFail plants the two ways an entry goes stale, a generator that doesn't name the
+// file and a file that isn't there, and requires both to be reported.
 func TestCohereGeneratedEntriesCheckCanFail(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -146,7 +152,10 @@ func TestCohereGeneratedEntriesCheckCanFail(test *testing.T) {
     ],
 }`
 	problems := strings.Join(checkCohereGeneratedEntries(root, []byte(settings)), "\n")
-	for _, want := range []string{"out/orphan.json: tools/make.py doesn't name it", "out/missing.json is excluded as generated but isn't in the tree"} {
+	for _, want := range []string{
+		"out/orphan.json: tools/make.py doesn't name it",
+		"out/missing.json is excluded as generated but isn't in the tree",
+	} {
 		if !strings.Contains(problems, want) {
 			test.Errorf("a stale entry went unreported: want %q in:\n%s", want, problems)
 		}

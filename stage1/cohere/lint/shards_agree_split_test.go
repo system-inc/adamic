@@ -649,7 +649,11 @@ func testShardsAgreeReferences(test *testing.T) string {
 						if buildcache.Absolute(relative) != string(output) {
 							err = fmt.Errorf("%s%s does not read back through Absolute", job.label, mode.extension)
 						} else {
-							err = os.WriteFile(filepath.Join(referencesDirectory, job.label+mode.extension), []byte(relative), 0o644)
+							err = os.WriteFile(
+								filepath.Join(referencesDirectory, job.label+mode.extension),
+								[]byte(relative),
+								0o644,
+							)
 						}
 					}
 					failures[2*index+modeIndex] = err

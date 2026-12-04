@@ -89,7 +89,13 @@ func buildProduct(test *testing.T, name string, command *exec.Cmd, directory str
 		}
 		report, readError := os.ReadFile(stderr.Name())
 		if readError != nil {
-			return fmt.Errorf("%s: %w\n%s\n(its stderr unread: %w)", name, typeAwareRunBuildCommandError, out, readError)
+			return fmt.Errorf(
+				"%s: %w\n%s\n(its stderr unread: %w)",
+				name,
+				typeAwareRunBuildCommandError,
+				out,
+				readError,
+			)
 		}
 		return fmt.Errorf("%s: %w\n%s\n%s", name, typeAwareRunBuildCommandError, out, report)
 	}

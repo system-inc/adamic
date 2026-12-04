@@ -176,7 +176,10 @@ func prepareCssNumbersSetup(test *testing.T) {
 					if bytes.Equal(run.stdout, want.stdout) {
 						test.Fatal("mutant survived")
 					}
-					gotLines, wantLines := strings.Split(string(run.stdout), "\n"), strings.Split(string(want.stdout), "\n")
+					gotLines, wantLines := strings.Split(
+						string(run.stdout),
+						"\n",
+					), strings.Split(string(want.stdout), "\n")
 					for index := range wantLines {
 						if index >= len(gotLines) || gotLines[index] != wantLines[index] {
 							test.Logf("mutant %s caught by %s holding batch case %d", mutation.name, unit.name, index)

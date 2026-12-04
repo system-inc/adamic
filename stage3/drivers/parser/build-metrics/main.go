@@ -45,9 +45,13 @@ func metrics(arguments []string) (bool, error) {
 	options := native_runtime.Options{Split: arguments[3] != "unsplit", Jobs: jobs}
 	started := time.Now()
 	buildError := native.Build(string(source), arguments[2], options)
-	result := map[string]any{"mode": arguments[3], "jobs": jobs,
+	result := map[string]any{
+		"mode":                      arguments[3],
+		"jobs":                      jobs,
 		"native_build_wall_seconds": time.Since(started).Seconds(),
-		"timing_scope":              "native.Build only: runtime preparation, splitting, preprocessing, object cache, clang compilation and linking; excludes checking, lowering and C emission", "flags": native_runtime.Flags(options)}
+		"timing_scope":              "native.Build only: runtime preparation, splitting, preprocessing, object cache, clang compilation and linking; excludes checking, lowering and C emission",
+		"flags":                     native_runtime.Flags(options),
+	}
 	if buildError != nil {
 		result["error"] = buildError.Error()
 	} else {

@@ -37,7 +37,10 @@ func textSplittingInputs(test *testing.T) (string, []auditInput) {
 	for _, first := range atoms {
 		for _, second := range atoms {
 			for _, third := range atoms {
-				inputs = append(inputs, auditInput{Name: "sequence/" + first + second + third, Text: first + second + third})
+				inputs = append(
+					inputs,
+					auditInput{Name: "sequence/" + first + second + third, Text: first + second + third},
+				)
 			}
 		}
 	}
