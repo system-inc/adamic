@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -52,7 +52,7 @@ func TestDelimiterExpressionMatchesNode(test *testing.T) {
 // Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
 // are enabled).
 func TestProduct_MarkdownInlineDelimiterExpressionSanitized(test *testing.T) {
-	buildcache.RequireArtifacts(test, delimiterExpressionSanitized(test), buildcache.Artifact{Name: "port"})
+	build_cache.RequireArtifacts(test, delimiterExpressionSanitized(test), build_cache.Artifact{Name: "port"})
 }
 
 // delimiterExpressionSanitized is gaps/1_delimiter_expression.ts lowered in this process and built by clang under the
@@ -76,7 +76,7 @@ func delimiterExpressionSanitized(test *testing.T) string {
 		value, set := os.LookupEnv(name)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", name, set, value))
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "markdowninline gap 1_delimiter_expression native sanitized",
 		Files: append(
 			compiler_inputs.Lowering(),
@@ -84,9 +84,9 @@ func delimiterExpressionSanitized(test *testing.T) string {
 			"stage1/cohere/markdowninline/gaps_test.go",
 		),
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		path, absolutePathError := filepath.Abs("gaps/1_delimiter_expression.ts")
 		if absolutePathError != nil {
 			return absolutePathError

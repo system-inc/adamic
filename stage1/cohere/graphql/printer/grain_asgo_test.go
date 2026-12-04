@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native"
@@ -101,7 +101,7 @@ func printerAsGoNative(test *testing.T, sanitize bool) string {
 				filepath.Join(repository, "internal/native"),
 				filepath.Join(repository, "internal/native_runtime"),
 			)...),
-			Flags: flags, Toolchain: buildcache.CompilerReport("clang"),
+			Flags: flags, Toolchain: build_cache.CompilerReport("clang"),
 		}, func(dir string) error { return native.Build(string(data), dir+"/port", options) }) + "/port"
 	})
 }

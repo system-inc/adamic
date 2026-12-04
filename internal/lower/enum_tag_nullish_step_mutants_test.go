@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -51,13 +51,13 @@ var nullishStepMutations = []nullishStepMutation{
 
 func nullishStepMutantBinary(test *testing.T, mutation nullishStepMutation) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"nullish-step-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{
+		[]build_cache.Mutation{
 			{File: "internal/lower/enum_tag_walk_nullish_step.go", Before: mutation.before, After: mutation.after},
 		},
 	)

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -27,7 +27,7 @@ import (
 
 // yamlPortInputs are a build's declared inputs: the compiler (compiler_inputs.Lowering), this package's TypeScript and
 // gaps/ programs, and this file, which holds the recipe.
-func yamlPortInputs(test *testing.T, name string) buildcache.Inputs {
+func yamlPortInputs(test *testing.T, name string) build_cache.Inputs {
 	test.Helper()
 	files := append(
 		compiler_inputs.Lowering(),
@@ -43,7 +43,7 @@ func yamlPortInputs(test *testing.T, name string) buildcache.Inputs {
 			files = append(files, "stage1/cohere/yaml/"+source)
 		}
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:      name,
 		Files:     files,
 		Toolchain: []string{runtime.Version()},
@@ -234,8 +234,8 @@ func (mutants yamlMutants) product(test *testing.T, index int) string {
 		inputs.Flags = append(inputs.Flags, native_runtime.Flags(options)...)
 		inputs.Flags = append(inputs.Flags, fmt.Sprintf("options=%+v", options))
 		inputs.Flags = append(inputs.Flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-		inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-		return buildcache.Product(test, inputs, func(directory string) error {
+		inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+		return build_cache.Product(test, inputs, func(directory string) error {
 			sources := filepath.Join(directory, "sources")
 			if createDirectoryError := os.Mkdir(sources, 0o755); createDirectoryError != nil {
 				return createDirectoryError

@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // A copied source tree must keep its product address, while a surviving-mutant
@@ -22,7 +22,7 @@ func TestRecoveryCacheInputKeys(test *testing.T) {
 	keys := make([]string, 3)
 	for index, path := range []string{main, identical, mutant} {
 		var keyError error
-		keys[index], keyError = buildcache.Key(root(test), recoveryCacheInputs(test, path))
+		keys[index], keyError = build_cache.Key(root(test), recoveryCacheInputs(test, path))
 		if keyError != nil {
 			test.Fatal(keyError)
 		}

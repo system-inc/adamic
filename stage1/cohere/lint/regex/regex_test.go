@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -125,7 +125,7 @@ func runnerProduct(test *testing.T, mutant bool) string {
 
 func buildRunnerProduct(test *testing.T, mutant bool) string {
 	test.Helper()
-	compiler, goInputsError := buildcache.GoInputs(
+	compiler, goInputsError := build_cache.GoInputs(
 		"regex-runner",
 		"./internal/load ./internal/lower ./internal/javascript ./internal/native",
 		nil,
@@ -134,7 +134,7 @@ func buildRunnerProduct(test *testing.T, mutant bool) string {
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "regex-runner",
 		Files: slices.Concat([]string{
 			"stage1/cohere/lint/regex/patterns.a",
@@ -146,7 +146,7 @@ func buildRunnerProduct(test *testing.T, mutant bool) string {
 			native_runtime.Flags(native_runtime.Options{Sanitize: true}),
 			[]string{"ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT")},
 		),
-		Toolchain: slices.Concat(compiler.Toolchain, []string{buildcache.CompilerReport("clang")}),
+		Toolchain: slices.Concat(compiler.Toolchain, []string{build_cache.CompilerReport("clang")}),
 	}
 	if mutant {
 		inputs.Name = "regex-runner-mutant"
@@ -155,7 +155,7 @@ func buildRunnerProduct(test *testing.T, mutant bool) string {
 			"mutant "+strconv.Quote(translationMutant[0])+" "+strconv.Quote(translationMutant[1]),
 		)
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		root, absolutePathError := filepath.Abs(".")
 		if absolutePathError != nil {
 			return absolutePathError

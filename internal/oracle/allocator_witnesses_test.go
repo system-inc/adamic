@@ -3,7 +3,7 @@ package oracle
 import (
 	"bytes"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
@@ -43,7 +43,7 @@ func allocatorSlabProduct(test *testing.T) string {
 	if runtimeRequestForError != nil {
 		test.Fatal(runtimeRequestForError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "allocator-slab-sizes",
 		Files: append(
 			compiler_inputs.Lowering(),
@@ -52,12 +52,12 @@ func allocatorSlabProduct(test *testing.T) string {
 		),
 		Flags: append(request.Portable, code, "ADAMIC_SLABS=1"),
 		Toolchain: []string{
-			buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-			buildcache.Tool(request.Archiver, "--version"),
-			buildcache.Tool("node", "--version"),
+			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+			build_cache.Tool(request.Archiver, "--version"),
+			build_cache.Tool("node", "--version"),
 		},
 	}
-	return buildcache.Product(test, inputs, func(output string) error {
+	return build_cache.Product(test, inputs, func(output string) error {
 		truth := onNode(test, path)
 		if truth.exitCode != 0 || len(truth.stderr) != 0 {
 			return fmt.Errorf("Node failed: %+v", truth)
@@ -207,7 +207,7 @@ func TestAllocatorSlabSizesUndersizeMutant(test *testing.T) {
 
 // Giving a fresh temporary up before later arguments finish strands it when
 // a later argument throws. Plant that compiler defect only through an overlay.
-var allocatorFreshMutation = buildcache.Mutation{
+var allocatorFreshMutation = build_cache.Mutation{
 	File:   "internal/native/emitter_reuse.go",
 	Before: "if slices.Contains(nativeEmitter.owned, value) {\n\t\treturn value\n\t}",
 	After:  "if index := slices.Index(nativeEmitter.owned, value); index >= 0 {\n\t\tnativeEmitter.owned = slices.Delete(nativeEmitter.owned, index, index+1)\n\t\treturn value\n\t}",
@@ -215,13 +215,13 @@ var allocatorFreshMutation = buildcache.Mutation{
 
 func allocatorFreshCompiler(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoBuildInMutated(
+	return build_cache.GoBuildInMutated(
 		test,
 		"",
 		"allocator-fresh-mutant",
 		"./cmd/adamic",
 		nil,
-		[]buildcache.Mutation{allocatorFreshMutation},
+		[]build_cache.Mutation{allocatorFreshMutation},
 	)
 }
 func TestProduct_AllocatorFreshHandoverCompiler(test *testing.T) {

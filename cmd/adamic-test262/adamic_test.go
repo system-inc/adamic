@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // prepare is a subprocess engine over this checkout, running the shared stage 0 compiler product.
@@ -18,11 +18,11 @@ func prepare(test testing.TB, test262 string, work string) (*engine, error) {
 // runs go build.
 func productAdamic(test testing.TB) adamicBuilder {
 	test.Helper()
-	adamic := buildcache.Adamic(test)
+	adamic := build_cache.Adamic(test)
 	return func(output string) error { return os.Symlink(adamic, output) }
 }
 
 func TestProduct_Adamic(test *testing.T) {
 	test.Parallel()
-	buildcache.AdamicBuiltElsewhere(test)
+	build_cache.AdamicBuiltElsewhere(test)
 }

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/internal/tracked"
 )
@@ -75,7 +75,7 @@ func git(checkout string, arguments ...string) ([]byte, error) {
 	command := toolchain.GitCommand(append([]string{"-C", checkout}, arguments...)...)
 	var output []byte
 	var runError error
-	buildcache.Keying(func() { output, runError = command.CombinedOutput() })
+	build_cache.Keying(func() { output, runError = command.CombinedOutput() })
 	if runError != nil {
 		return nil, fmt.Errorf("git %s in %s: %w: %s", strings.Join(arguments, " "), checkout, runError, output)
 	}

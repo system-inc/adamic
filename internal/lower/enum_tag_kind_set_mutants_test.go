@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -129,13 +129,13 @@ func kindSetMutantBinary(test *testing.T, mutation kindSetMutation) string {
 	case "FirstKindFit", "UnionClaimFit":
 		file = "internal/lower/enum_tag_walk.go"
 	}
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"kind-set-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{File: file, Before: mutation.before, After: mutation.after}},
+		[]build_cache.Mutation{{File: file, Before: mutation.before, After: mutation.after}},
 	)
 }
 func TestProduct_KindSetDisjunctionMutant(test *testing.T) {

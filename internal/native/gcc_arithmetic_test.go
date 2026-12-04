@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/bounded_run"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -32,7 +32,7 @@ func gccArithmeticProduct(test *testing.T) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "gcc-arithmetic",
 		Files: []string{
 			"go.mod",
@@ -46,9 +46,9 @@ func gccArithmeticProduct(test *testing.T) string {
 			"internal/native_runtime/target.go",
 		},
 		Flags:     native_runtime.PortableKeyParts(files, flags, compiler, headers),
-		Toolchain: []string{buildcache.Tool(compiler, "--version"), buildcache.Tool("node", "--version")},
+		Toolchain: []string{build_cache.Tool(compiler, "--version"), build_cache.Tool("node", "--version")},
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		if writeError := os.WriteFile(
 			filepath.Join(directory, "main.c"),
 			[]byte(fusedHarness),

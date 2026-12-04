@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -30,7 +30,7 @@ func TestProduct_WitnessScriptKindNative(test *testing.T) {
 func witnessScriptKindLoweredProduct(test *testing.T) string {
 	test.Helper()
 	inputs := witnessScriptKindInputs()
-	return buildcache.Product(test, inputs, func(out string) error {
+	return build_cache.Product(test, inputs, func(out string) error {
 		// The manifest selects only no-debugger. Compile that unchanged rule
 		// with the unchanged scanner and serializers, avoiding every unrelated
 		// rule's lowering. Node and Go still use the complete registry.
@@ -71,7 +71,7 @@ func witnessScriptKindLoweredProduct(test *testing.T) string {
 			return writeError
 		}
 		// The source's imports name this checkout for the lowering above; the product names it <repository> (#tqrqx60).
-		return buildcache.RelativeFiles(out)
+		return build_cache.RelativeFiles(out)
 	})
 }
 
@@ -82,8 +82,8 @@ func witnessScriptKindNativeProduct(test *testing.T) string {
 	options := native_runtime.Options{Sanitize: true, Split: true}
 	inputs.Name = "witness-script-kind-native-no-debugger-v1"
 	inputs.Flags = append(native_runtime.Flags(options), "Split=true")
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	return buildcache.Product(test, inputs, func(out string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	return build_cache.Product(test, inputs, func(out string) error {
 		data, readError := os.ReadFile(filepath.Join(lowered, "main.c"))
 		if readError != nil {
 			return readError

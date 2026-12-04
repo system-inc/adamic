@@ -3,7 +3,7 @@ package lower
 import (
 	"context"
 	"errors"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"os/exec"
 	"strings"
@@ -14,34 +14,34 @@ import (
 func inspectorDoomedMutant(test *testing.T, mode string) string {
 	test.Helper()
 	file := "internal/lower/lowering_inspector_doomed.go"
-	var mutations []buildcache.Mutation
+	var mutations []build_cache.Mutation
 	switch mode {
 	case "Gate":
-		mutations = []buildcache.Mutation{{
+		mutations = []build_cache.Mutation{{
 			File:   file,
 			Before: "func (lowering *lowering) inspectorProgramHasRequire() bool {",
 			After:  "func (lowering *lowering) inspectorProgramHasRequire() bool {\n return false // mutant: ignore every inspector require",
 		}}
 	case "AnyRequire":
-		mutations = []buildcache.Mutation{{
+		mutations = []build_cache.Mutation{{
 			File:   file,
 			Before: "if initializer.Kind == ast.KindCallExpression &&\n\t\t\tlowering.nodeLibraryMember(initializer) == nodeRequireMember &&\n\t\t\tnodeInspectorRequireThrows(initializer) {\n\t\t\treturn lowering.nodeCommonJsRequireRoot(initializer), false\n\t\t}",
 			After:  "if initializer.Kind == ast.KindCallExpression && lowering.nodeLibraryMember(initializer) == nodeRequireMember { return initializer, false }",
 		}}
 	case "Let":
-		mutations = []buildcache.Mutation{{
+		mutations = []build_cache.Mutation{{
 			File:   file,
 			Before: "if list.Flags&ast.NodeFlagsConst != 0 {",
 			After:  "if list.Flags&(ast.NodeFlagsConst|ast.NodeFlagsLet) != 0 {",
 		}}
 	case "Receiver":
-		mutations = []buildcache.Mutation{{
+		mutations = []build_cache.Mutation{{
 			File:   file,
 			Before: "if require == nil {\n\t\treturn nil, nil\n\t}",
 			After:  "// mutant: every inspector receiver is doomed",
 		}}
 	case "ReadDrop":
-		mutations = []buildcache.Mutation{
+		mutations = []build_cache.Mutation{
 			{
 				File:   file,
 				Before: "read, expressionError := lowering.expression(root)",
@@ -50,45 +50,45 @@ func inspectorDoomedMutant(test *testing.T, mode string) string {
 			{File: file, Before: "ir.Evaluate{Value: read}, ", After: ""},
 		}
 	case "ValueHook":
-		mutations = []buildcache.Mutation{{
+		mutations = []build_cache.Mutation{{
 			File:   "internal/lower/lowering_expression.go",
 			Before: "\tif value, handled, inspectorDoomedValueError := lowering.inspectorDoomedValue(node); handled {\n\t\treturn value, inspectorDoomedValueError\n\t}\n",
 			After:  "\t// mutant: omit the value trap hook\n",
 		}}
 	case "Fallthrough":
-		mutations = []buildcache.Mutation{{
+		mutations = []build_cache.Mutation{{
 			File:   file,
 			Before: "func (lowering *lowering) checkInspectorDoomedContracts() error {",
 			After:  "func (lowering *lowering) checkInspectorDoomedContracts() error {\n return nil // mutant: a contract skip may fall through without its Panic",
 		}}
 	case "AnyLet":
-		mutations = []buildcache.Mutation{{
+		mutations = []build_cache.Mutation{{
 			File:   file,
 			Before: "if list.Flags&ast.NodeFlagsConst != 0 {",
 			After:  "if list.Flags&(ast.NodeFlagsConst|ast.NodeFlagsLet) != 0 {",
 		}}
 	case "WriteScan":
-		mutations = []buildcache.Mutation{{
+		mutations = []build_cache.Mutation{{
 			File:   file,
 			Before: "function.Body().ForEachChild(visit)",
 			After:  "_ = visit // mutant: ignore assignments",
 		}}
 	case "FlowGate":
-		mutations = []buildcache.Mutation{{File: file, Before: "if viaLet {", After: "if false && viaLet {"}}
+		mutations = []build_cache.Mutation{{File: file, Before: "if viaLet {", After: "if false && viaLet {"}}
 	case "DeclaredType":
-		mutations = []buildcache.Mutation{{
+		mutations = []build_cache.Mutation{{
 			File:   file,
 			Before: "if initializer == nil && !inspectorDeclaredUndefined(lowering.checker.GetTypeOfSymbol(symbol)) {",
 			After:  "if false && initializer == nil && !inspectorDeclaredUndefined(lowering.checker.GetTypeOfSymbol(symbol)) {",
 		}}
 	case "DerivedWrite":
-		mutations = []buildcache.Mutation{{
+		mutations = []build_cache.Mutation{{
 			File:   file,
 			Before: "if doomed, viaLet := lowering.inspectorDoomedBinding(\n\t\t\t\troot,\n\t\t\t\tseen,\n\t\t\t); doomed != nil && (!viaLet || ast.IsIdentifier(ast.SkipOuterExpressions(value, ast.OEKAll))) {",
 			After:  "if doomed, _ := lowering.inspectorDoomedBinding(root, seen); doomed != nil {",
 		}}
 	case "FifthWrite":
-		mutations = []buildcache.Mutation{{
+		mutations = []build_cache.Mutation{{
 			File:   "internal/lower/inspector_doomed_let_test.go",
 			Before: "return string(data)",
 			After:  `return strings.Replace(string(data), "return disable();", "function fifth(other: Session): void { activeSession = other; } return disable();", 1)`,
@@ -97,7 +97,7 @@ func inspectorDoomedMutant(test *testing.T, mode string) string {
 	default:
 		test.Fatalf("unknown inspector mutant %s", mode)
 	}
-	return buildcache.GoTestMutated(test, "", "inspector-doomed-"+mode+".test", "./internal/lower", nil, mutations)
+	return build_cache.GoTestMutated(test, "", "inspector-doomed-"+mode+".test", "./internal/lower", nil, mutations)
 }
 func TestProduct_InspectorDoomedAnyRequireMutant(test *testing.T) {
 	test.Parallel()

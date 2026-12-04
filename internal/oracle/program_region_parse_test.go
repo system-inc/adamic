@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
@@ -25,7 +25,7 @@ func programParseBuild(test *testing.T, enabled bool) string {
 }
 func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 	test.Helper()
-	return buildcache.Product(test, buildcache.Inputs{
+	return build_cache.Product(test, build_cache.Inputs{
 		Name: fmt.Sprint("program-parse-", enabled, "-", sanitized),
 		Files: []string{
 			"internal/oracle/program_region_parse_test.go",
@@ -185,7 +185,7 @@ func TestProduct_ProgramParseSanitizedOff(test *testing.T) {
 
 func programParseLower(test *testing.T, enabled bool) string {
 	test.Helper()
-	return buildcache.Product(test, buildcache.Inputs{
+	return build_cache.Product(test, build_cache.Inputs{
 		Name: fmt.Sprint("program-parse-source-", enabled),
 		Files: []string{
 			"internal/oracle/program_region_parse_test.go",

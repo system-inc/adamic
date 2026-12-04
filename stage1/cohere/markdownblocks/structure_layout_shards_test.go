@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/gatesample"
+	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/internal/gate_sample"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -229,7 +229,7 @@ func structureLayoutBuildProduct(test *testing.T, root, target string) structure
 	for _, source := range sources {
 		files = append(files, "stage1/cohere/markdownblocks/"+source)
 	}
-	lowerDirectory := buildcache.Product(test, buildcache.Inputs{
+	lowerDirectory := build_cache.Product(test, build_cache.Inputs{
 		Name:      "markdown-structure-lowered",
 		Files:     files,
 		Flags:     []string{main},
@@ -270,11 +270,11 @@ func structureLayoutBuildProduct(test *testing.T, root, target string) structure
 			fmt.Sprintf("source=%x", sha256.Sum256(source)),
 			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		)
-		nativeDirectory := buildcache.Product(test, buildcache.Inputs{
+		nativeDirectory := build_cache.Product(test, build_cache.Inputs{
 			Name:      "markdown-structure-native-modes",
 			Files:     files,
 			Flags:     flags,
-			Toolchain: []string{buildcache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
+			Toolchain: []string{build_cache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
 		}, func(dir string) error {
 			var workers sync.WaitGroup
 			sanitized := startFixtureTask(&workers, func() (struct{}, error) {
@@ -422,7 +422,7 @@ func structureLayoutFixture(test *testing.T, inputs []auditInput, products struc
 		}
 	}
 	fullInputs := inputs
-	selection := gatesample.Selection{}
+	selection := gate_sample.Selection{}
 	dir := test.TempDir()
 	var batch bytes.Buffer
 	encoder := json.NewEncoder(&batch)

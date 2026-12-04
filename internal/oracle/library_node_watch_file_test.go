@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -173,7 +173,7 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
 		value, set := os.LookupEnv(name)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", name, set, value))
 	}
-	inputs := buildcache.Inputs{Name: "oracle-watch-file-" + fixture + "-" + variant, Files: append(
+	inputs := build_cache.Inputs{Name: "oracle-watch-file-" + fixture + "-" + variant, Files: append(
 		compiler_inputs.Lowering(),
 		"internal/oracle/library_node_watch_file_test.go",
 		"internal/oracle/testdata/host_watch_file/"+fixture+".a",
@@ -182,10 +182,10 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
 		Toolchain: []string{
 			runtime.Version(),
 			runtime.GOOS + "/" + runtime.GOARCH,
-			buildcache.CompilerReport("clang"),
-			buildcache.Tool("ar", "--version"),
+			build_cache.CompilerReport("clang"),
+			build_cache.Tool("ar", "--version"),
 		}}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		program, loweredError := lowered(test, watchFilePath(test, fixture))
 		if loweredError != nil {
 			return loweredError

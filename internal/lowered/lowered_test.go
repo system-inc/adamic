@@ -18,8 +18,8 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/shim/bundled"
-	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/buildcache/location"
+	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/internal/build_cache/location"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -118,13 +118,13 @@ func sameC(test *testing.T, what, want, got string) {
 }
 
 // keyOf is the key inputs address, on this tree.
-func keyOf(test *testing.T, inputs buildcache.Inputs) string {
+func keyOf(test *testing.T, inputs build_cache.Inputs) string {
 	test.Helper()
 	root, repositoryRootError := repositoryRoot()
 	if repositoryRootError != nil {
 		test.Fatal(repositoryRootError)
 	}
-	key, keyError := buildcache.Key(root, inputs)
+	key, keyError := build_cache.Key(root, inputs)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -16,10 +16,10 @@ import (
 // lookup work: no Go build or go run is needed to fetch a settled product.
 func scanAllProduct(test *testing.T, instrumented bool) string {
 	test.Helper()
-	inputs, goInputsError := buildcache.GoInputs(
+	inputs, goInputsError := build_cache.GoInputs(
 		"scan-all-probe",
 		"./internal/lower",
-		buildcache.ReproducibleGoFlags(),
+		build_cache.ReproducibleGoFlags(),
 		nil,
 	)
 	if goInputsError != nil {
@@ -37,8 +37,8 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 	if instrumented {
 		inputs.Name = "scan-all-instrumented"
 	}
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool("python3", "--version"))
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.Tool("python3", "--version"))
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		root, absolutePathError := filepath.Abs("../../..")
 		if absolutePathError != nil {
 			return absolutePathError
@@ -78,11 +78,11 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 				return writeError
 			}
 		}
-		arguments := append([]string{"build"}, buildcache.ReproducibleGoFlags()...)
+		arguments := append([]string{"build"}, build_cache.ReproducibleGoFlags()...)
 		arguments = append(arguments, "-overlay", overlay, "-o", filepath.Join(directory, "probe"), "./"+main)
 		return run("go", arguments...)
 	})
-	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "probe"})
+	build_cache.RequireArtifacts(test, directory, build_cache.Artifact{Name: "probe"})
 	test.Logf("%s probe: %s", inputs.Name, filepath.Join(directory, "probe"))
 	return filepath.Join(directory, "probe")
 }

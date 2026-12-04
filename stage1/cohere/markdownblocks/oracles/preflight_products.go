@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -76,14 +76,14 @@ func PreflightGoProducts(test *testing.T, stderr io.Writer) (string, []string) {
 			test.Fatal(statError)
 		}
 	}
-	product := oracleProduct(test, buildcache.Inputs{
+	product := oracleProduct(test, build_cache.Inputs{
 		Name:  "markdownblocks-whole-document-preflight-go-products",
 		Files: buildFiles,
 		Flags: []string{
 			"go build -overlay -o cmd/adamic_markdown_blocks/main.go",
-			"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+			"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
 		},
-		Toolchain: []string{buildcache.Tool("go", "version"), buildcache.Tool(
+		Toolchain: []string{build_cache.Tool("go", "version"), build_cache.Tool(
 			"go",
 			"env",
 			"GOOS",
@@ -109,7 +109,7 @@ func PreflightGoProducts(test *testing.T, stderr io.Writer) (string, []string) {
 			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
 			defer func() { buildError = errors.Join(buildError, os.Remove(overlayPath)) }()
 			if output, preflightGoError := preflightGo(budget, cohere, append(
-				append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+				append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 				"-overlay="+overlayPath,
 				"-o",
 				binary,

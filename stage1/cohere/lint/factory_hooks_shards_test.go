@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -263,13 +263,13 @@ func factoryHooksLowered(test *testing.T, callerContext context.Context, index i
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		inputs := buildcache.Inputs{
+		inputs := build_cache.Inputs{
 			Name:      fmt.Sprintf("factory-hooks-lowered-%d", index),
 			Files:     []string{"stage1/cohere/lint", "stage1/typescript", "internal", "cohere", "go.mod"},
 			Flags:     []string{"rules=no-debugger", fmt.Sprintf("mutated=%t", index == 1), string(module)},
 			Toolchain: []string{runtime.Version()},
 		}
-		product := buildcache.Product(test, inputs, func(destination string) error {
+		product := build_cache.Product(test, inputs, func(destination string) error {
 			if _, generateError := registry.Generate(hooksProduct.directory); generateError != nil {
 				return generateError
 			}
@@ -306,7 +306,7 @@ func factoryHooksNative(test *testing.T, callerContext context.Context, javascri
 			test.Fatal(readError)
 		}
 		options := native_runtime.Options{Sanitize: true}
-		inputs := buildcache.Inputs{
+		inputs := build_cache.Inputs{
 			Name:  "factory-hooks-native",
 			Files: []string{"internal/native", "internal/native_runtime", "cohere", "internal/load"},
 			Flags: append(
@@ -314,9 +314,9 @@ func factoryHooksNative(test *testing.T, callerContext context.Context, javascri
 				fmt.Sprintf("source=%x", sha256.Sum256(source)),
 				"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 			),
-			Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+			Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 		}
-		binary := buildcache.Product(test, inputs, func(destination string) error {
+		binary := build_cache.Product(test, inputs, func(destination string) error {
 			return factoryHooksBuildNative(
 				callerContext,
 				filepath.Join(filepath.Dir(javascript), "lint.c"),

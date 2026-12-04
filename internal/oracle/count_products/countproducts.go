@@ -25,7 +25,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
@@ -239,7 +239,7 @@ func Product(test testing.TB, rows string, repository string, archives []string)
 	test.Helper()
 	// A rows file a test wrote outside every product is a read under the temporary directory, which a traced window can
 	// only refuse as temp not made by this run (agreement_products' C, #egjbcre): refused here first, on every machine.
-	if !strings.HasPrefix(buildcache.Relative(rows), "<build cache>/") {
+	if !strings.HasPrefix(build_cache.Relative(rows), "<build cache>/") {
 		test.Fatalf(
 			"count_products: the rows file %s isn't a product's: hand a shard's rows as internal/oracle's countRowsFile writes them",
 			rows,
@@ -271,9 +271,9 @@ func Product(test testing.TB, rows string, repository string, archives []string)
 		test.Fatal(keyingOfError)
 	}
 	paths := append([]string{rows, compiler, repository}, archives...)
-	return buildcache.LeanProductOf(
+	return build_cache.LeanProductOf(
 		test,
-		buildcache.Handed{Inputs: keyed.inputs(), Paths: paths},
+		build_cache.Handed{Inputs: keyed.inputs(), Paths: paths},
 		BuildCountMeasurements,
 	)
 }
@@ -295,7 +295,7 @@ func keyingOf(rows []byte, compiler string) (keying, error) {
 		harness:  Harness,
 		runtime:  sources,
 		flags:    native_runtime.Flags(options()),
-		compiler: buildcache.Tool(compiler, "--target="+resolved.Target, "--version"),
+		compiler: build_cache.Tool(compiler, "--target="+resolved.Target, "--version"),
 		platform: []string{goos, goarch},
 	}, nil
 }
@@ -337,7 +337,7 @@ const countWorkers = 4
 // (compiler_job_server.Process), as agreement_products' BuildAgreementNative takes it, which decides when clang runs
 // and never what it writes. Rows run countWorkers at a time, and every worker is done before it returns, so nothing it
 // starts reads past its window.
-func BuildCountMeasurements(handed buildcache.Handed, directory string) error {
+func BuildCountMeasurements(handed build_cache.Handed, directory string) error {
 	if len(handed.Paths) < 3 {
 		return fmt.Errorf(
 			"count_products: handed %q, want the rows file, clang, the repository and an archive for each feature set",

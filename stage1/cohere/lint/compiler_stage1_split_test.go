@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -192,7 +192,7 @@ func compilerAgreementCommand(name string, arguments ...string) (*exec.Cmd, cont
 var compilerAgreementInputMutex sync.Mutex
 var compilerAgreementFiles []string
 
-func compilerAgreementInputs(test *testing.T, name string, flags []string) buildcache.Inputs {
+func compilerAgreementInputs(test *testing.T, name string, flags []string) build_cache.Inputs {
 	compilerAgreementInputMutex.Lock()
 	defer compilerAgreementInputMutex.Unlock()
 	test.Helper()
@@ -218,8 +218,8 @@ func compilerAgreementInputs(test *testing.T, name string, flags []string) build
 		compilerAgreementFiles = files
 	}
 	splitFlags := append(append([]string(nil), flags...), "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-	return buildcache.Inputs{Name: name, Files: compilerAgreementFiles, Flags: splitFlags,
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang"), buildcache.Tool(
+	return build_cache.Inputs{Name: name, Files: compilerAgreementFiles, Flags: splitFlags,
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang"), build_cache.Tool(
 			"go",
 			"env",
 			"GOOS",
@@ -242,14 +242,14 @@ type compilerAgreementPreparedProduct struct {
 
 var compilerAgreementPreparedProducts sync.Map
 
-func compilerAgreementProduct(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
+func compilerAgreementProduct(test *testing.T, inputs build_cache.Inputs, build func(string) error) string {
 	test.Helper()
 	stored, _ := compilerAgreementPreparedProducts.LoadOrStore(inputs.Name, &compilerAgreementPreparedProduct{})
 	prepared, isPrepared := stored.(*compilerAgreementPreparedProduct)
 	if !isPrepared {
 		test.Fatalf("product %s is held as %T, not a prepared product", inputs.Name, stored)
 	}
-	prepared.once.Do(func() { prepared.path = buildcache.Product(test, inputs, build) })
+	prepared.once.Do(func() { prepared.path = build_cache.Product(test, inputs, build) })
 	if prepared.path == "" {
 		test.Fatalf("product %s failed preparation", inputs.Name)
 	}

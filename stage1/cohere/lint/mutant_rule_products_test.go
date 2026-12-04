@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -50,7 +50,7 @@ func mutantRuleMutation(test *testing.T, descriptor registry.Descriptor) mutantR
 var mutantRuleInputsOnce sync.Once
 var mutantRuleFiles, mutantRuleTools []string
 
-func mutantRuleInputs(test *testing.T, slug string) buildcache.Inputs {
+func mutantRuleInputs(test *testing.T, slug string) build_cache.Inputs {
 	test.Helper()
 	mutantRuleInputsOnce.Do(func() {
 		mutantRuleFiles, mutantRuleTools = ownedWitnessInputs(test)
@@ -62,7 +62,7 @@ func mutantRuleInputs(test *testing.T, slug string) buildcache.Inputs {
 	if len(mutantRuleFiles) == 0 {
 		test.Fatal("mutant product input preparation failed earlier in this process")
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:  "lint-mutant-javascript-" + slug,
 		Files: append([]string(nil), mutantRuleFiles...),
 		// Copied port imports outside this package resolve against this checkout.
@@ -90,7 +90,7 @@ func mutantRuleProduct(test *testing.T, slug string) string {
 	value.once.Do(func() {
 		descriptor := mutantRuleDescriptor(test, slug)
 		change := mutantRuleMutation(test, descriptor)
-		value.directory = buildcache.Product(test, mutantRuleInputs(test, slug), func(out string) error {
+		value.directory = build_cache.Product(test, mutantRuleInputs(test, slug), func(out string) error {
 			started := time.Now()
 			port := copyPort(
 				test,
@@ -120,14 +120,14 @@ func mutantRuleProduct(test *testing.T, slug string) string {
 			test.Logf("cold mutant %s JavaScript=%s", slug, time.Since(started))
 			// The port's imports name this checkout for the build's own lowering; the product names it <repository>
 			// (#tqrqx60).
-			return buildcache.RelativeFiles(out)
+			return build_cache.RelativeFiles(out)
 		})
 	})
 	if value.directory == "" {
 		test.Fatalf("mutant %s product failed earlier in this process", slug)
 	}
 	// Node and the loader read the port, so callers get the copy whose imports name this checkout.
-	directory, resolvedError := buildcache.Resolved(value.directory)
+	directory, resolvedError := build_cache.Resolved(value.directory)
 	if resolvedError != nil {
 		test.Fatal(resolvedError)
 	}

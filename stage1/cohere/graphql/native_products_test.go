@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -44,7 +44,7 @@ func TestProduct_GraphQlPortMutantsSanitized(test *testing.T) {
 
 func requirePort(test *testing.T, directory string) {
 	test.Helper()
-	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "port"})
+	build_cache.RequireArtifacts(test, directory, build_cache.Artifact{Name: "port"})
 }
 
 // gapSanitized is the closed gap at path, relative to this package, lowered in this process and built by clang under
@@ -52,7 +52,7 @@ func requirePort(test *testing.T, directory string) {
 func gapSanitized(test *testing.T, path string) string {
 	test.Helper()
 	inputs := sanitizedInputs("graphql gap "+path+" native sanitized", "stage1/cohere/graphql/"+path)
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		entry, absolutePathError := filepath.Abs(path)
 		if absolutePathError != nil {
 			return absolutePathError
@@ -78,7 +78,7 @@ func portSanitized(test *testing.T, applied *mutant) string {
 	}
 	inputs := sanitizedInputs(name, sources...)
 	inputs.Flags = append(inputs.Flags, mutation)
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		source := filepath.Join(directory, "source")
 		if createDirectoryError := os.Mkdir(source, 0o755); createDirectoryError != nil {
 			return createDirectoryError
@@ -106,7 +106,7 @@ func portSanitized(test *testing.T, applied *mutant) string {
 // sanitizedInputs keys a sanitized build lowered in this process: the compiler is linked into this test binary, where
 // no trace sees it read, so its paths are named (compiler_inputs.Lowering) beside the sources and this file, with the
 // native options and flags, the environment native.Build and clang read, and clang's version.
-func sanitizedInputs(name string, sources ...string) buildcache.Inputs {
+func sanitizedInputs(name string, sources ...string) build_cache.Inputs {
 	options := native_runtime.Options{Sanitize: true}
 	flags := append(
 		[]string{"load.Load", "lower.Lower", "native.C", fmt.Sprintf("options=%+v", options)},
@@ -124,11 +124,11 @@ func sanitizedInputs(name string, sources ...string) buildcache.Inputs {
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
 	files := append(compiler_inputs.Lowering(), sources...)
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:      name,
 		Files:     append(files, "stage1/cohere/graphql/native_products_test.go"),
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}
 }
 

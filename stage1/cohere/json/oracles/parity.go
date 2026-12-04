@@ -13,10 +13,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/corpus_files"
-	"github.com/system-inc/adamic/internal/gatesample"
+	"github.com/system-inc/adamic/internal/gate_sample"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -60,12 +60,12 @@ var upstreamParityFiles = []string{
 func UpstreamParityInputFiles() []string { return append([]string(nil), upstreamParityFiles...) }
 
 // UpstreamParityInputs is shared with the parent json tests.
-func UpstreamParityInputs(root, cohereCommit, corpusCommit string, oracle, audit []byte) (buildcache.Inputs, error) {
+func UpstreamParityInputs(root, cohereCommit, corpusCommit string, oracle, audit []byte) (build_cache.Inputs, error) {
 	pin, readPrettierPinError := readPrettierPin(root)
 	if readPrettierPinError != nil {
-		return buildcache.Inputs{}, readPrettierPinError
+		return build_cache.Inputs{}, readPrettierPinError
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:  "json upstream parity verdict oracle-owner-v1",
 		Files: upstreamParityFiles,
 		Flags: []string{
@@ -75,7 +75,7 @@ func UpstreamParityInputs(root, cohereCommit, corpusCommit string, oracle, audit
 			"repository JSON at " + corpusCommit,
 			"Prettier " + pin.Version + " package-lock.json sha256 " + pin.PackageLockSha256,
 		},
-		Toolchain: []string{buildcache.Tool("node", "--version")},
+		Toolchain: []string{build_cache.Tool("node", "--version")},
 	}, nil
 }
 
@@ -364,7 +364,7 @@ func UpstreamParity(test *testing.T) string {
 		test.Skip("set ADAMIC_JSON_PRETTIER for the separate upstream report")
 	}
 	jsonUpstreamParity.once.Do(func() {
-		if validateError := gatesample.Validate(); validateError != nil {
+		if validateError := gate_sample.Validate(); validateError != nil {
 			test.Fatal(validateError)
 		}
 		root, absolutePathError := filepath.Abs(repository)

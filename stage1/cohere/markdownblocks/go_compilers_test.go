@@ -6,14 +6,14 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
 // markdownGoBuild is one Go build's key, by the compilers go builds it with.
 type markdownGoBuild struct {
 	name   string
-	inputs func(markdownCompilers) buildcache.Inputs
+	inputs func(markdownCompilers) build_cache.Inputs
 }
 
 // markdownGoBuilds are every Go build in the package whose key names the compilers: the text builds and each grain
@@ -23,13 +23,13 @@ func markdownGoBuilds() []markdownGoBuild {
 	for _, target := range []string{"go", "formatter", "generator"} {
 		builds = append(builds, markdownGoBuild{
 			"text " + target,
-			func(compilers markdownCompilers) buildcache.Inputs { return textGoProductInputs(target, compilers) },
+			func(compilers markdownCompilers) build_cache.Inputs { return textGoProductInputs(target, compilers) },
 		})
 	}
 	for _, name := range slices.Sorted(maps.Keys(grainRecipes)) {
 		builds = append(builds, markdownGoBuild{
 			"grain " + name,
-			func(compilers markdownCompilers) buildcache.Inputs { return grainGoInputs(name, compilers) },
+			func(compilers markdownCompilers) build_cache.Inputs { return grainGoInputs(name, compilers) },
 		})
 	}
 	return builds
@@ -42,13 +42,13 @@ func TestMarkdownGoBuildsRekeyCompiler(test *testing.T) {
 	root := markdownLayoutProductRoot(test)
 	compilers := markdownCompilers{"clang", "clang++", "clang version 18.1.8"}
 	for _, build := range markdownGoBuilds() {
-		key := buildcache.NameKey(root, build.inputs(compilers))
+		key := build_cache.NameKey(root, build.inputs(compilers))
 		for _, other := range []markdownCompilers{
 			{"gcc", "clang++", compilers.report},
 			{"clang", "g++", compilers.report},
 			{"clang", "clang++", "clang version 19.1.7"},
 		} {
-			if otherKey := buildcache.NameKey(root, build.inputs(other)); otherKey == key {
+			if otherKey := build_cache.NameKey(root, build.inputs(other)); otherKey == key {
 				test.Fatalf("%s: compilers %+v kept its key %s", build.name, other, key[:12])
 			}
 		}
@@ -73,14 +73,14 @@ func TestMarkdownGoBuildsKeyTheCompilersEnvironmentGivesGo(test *testing.T) {
 		inputs := build.inputs(defaults)
 		if !slices.Contains(inputs.Flags, "CC="+cCompiler) ||
 			!slices.Contains(inputs.Flags, "CXX="+cPlusPlus) ||
-			!slices.Contains(inputs.Toolchain, buildcache.CompilerReport("clang")) {
+			!slices.Contains(inputs.Toolchain, build_cache.CompilerReport("clang")) {
 			test.Fatalf(
 				"with CC and CXX unset, %s's key names %+v, want clang, clang++ and clang's report",
 				build.name,
 				defaults,
 			)
 		}
-		keys[build.name] = buildcache.NameKey(root, inputs)
+		keys[build.name] = build_cache.NameKey(root, inputs)
 	}
 	test.Setenv("CC", "cc")
 	moved := markdownGoCompilers()
@@ -88,7 +88,7 @@ func TestMarkdownGoBuildsKeyTheCompilersEnvironmentGivesGo(test *testing.T) {
 		test.Fatalf("CC=cc read as %+v", moved)
 	}
 	for _, build := range builds {
-		if buildcache.NameKey(root, build.inputs(moved)) == keys[build.name] {
+		if build_cache.NameKey(root, build.inputs(moved)) == keys[build.name] {
 			test.Fatalf("CC=cc kept %s's key", build.name)
 		}
 	}

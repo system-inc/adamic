@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // Ask Go itself which tests ran. A regex-only check would miss Go's slash splitting rules. The probe
@@ -79,7 +79,7 @@ func TestAnchoredSelectors(test *testing.T) {
 // selectorProbe is testdata/selectorprobe's test binary and go's test2json, both products built ahead.
 func selectorProbe(test *testing.T) (string, string) {
 	test.Helper()
-	probe := buildcache.GoTest(
+	probe := build_cache.GoTest(
 		test,
 		"cmd/adamic-gate/testdata/selectorprobe",
 		"selectorprobe.test",
@@ -87,7 +87,7 @@ func selectorProbe(test *testing.T) (string, string) {
 		nil,
 		"GOWORK=off",
 	)
-	return probe, buildcache.GoBuild(test, "test2json", "cmd/test2json", nil)
+	return probe, build_cache.GoBuild(test, "test2json", "cmd/test2json", nil)
 }
 
 func TestProduct_SelectorProbe(test *testing.T) {

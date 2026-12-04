@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -191,7 +191,7 @@ func checkThreePortCase(pair threePortCase, want, source, native []byte) error {
 // Products are addressed by live source content and built once across shard processes.
 func threePortLoweredProduct(test *testing.T, mutation threePortMutation) string {
 	test.Helper()
-	inputs := buildcache.Inputs{Name: "three-port-mutant-lowered-" + mutation.name,
+	inputs := build_cache.Inputs{Name: "three-port-mutant-lowered-" + mutation.name,
 		Files: []string{
 			"stage1/cohere/estree",
 			"stage1/typescript",
@@ -203,7 +203,7 @@ func threePortLoweredProduct(test *testing.T, mutation threePortMutation) string
 		},
 		Flags:     []string{mutation.file, mutation.from, mutation.to, "repository=" + root(test)},
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH}}
-	lowered := buildcache.Product(test, inputs, func(dir string) error {
+	lowered := build_cache.Product(test, inputs, func(dir string) error {
 		source := filepath.Join(dir, "source")
 		if createDirectoryError := os.Mkdir(source, 0o755); createDirectoryError != nil {
 			return createDirectoryError
@@ -245,7 +245,7 @@ func threePortLoweredProduct(test *testing.T, mutation threePortMutation) string
 			return writeError
 		}
 		// The source's imports name this checkout for the lowering above; the product names it <repository> (#tqrqx60).
-		return buildcache.RelativeFiles(source)
+		return build_cache.RelativeFiles(source)
 	})
 	return lowered
 }
@@ -253,7 +253,7 @@ func threePortLoweredProduct(test *testing.T, mutation threePortMutation) string
 func threePortNativeProduct(test *testing.T, mutation threePortMutation) string {
 	test.Helper()
 	lowered := threePortLoweredProduct(test, mutation)
-	inputs := buildcache.Inputs{Name: "three-port-mutant-native-" + mutation.name,
+	inputs := build_cache.Inputs{Name: "three-port-mutant-native-" + mutation.name,
 		Files: []string{
 			"stage1/cohere/estree",
 			"stage1/typescript",
@@ -268,8 +268,8 @@ func threePortNativeProduct(test *testing.T, mutation threePortMutation) string 
 	inputs.Flags = append(inputs.Flags, "split=true")
 	inputs.Flags = append(inputs.Flags, native_runtime.Flags(native_runtime.Options{Sanitize: true, Split: true})...)
 	inputs.Flags = append(inputs.Flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	binary := buildcache.Product(test, inputs, func(dir string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	binary := build_cache.Product(test, inputs, func(dir string) error {
 		content, readError := os.ReadFile(filepath.Join(lowered, "program.c"))
 		if readError != nil {
 			return readError

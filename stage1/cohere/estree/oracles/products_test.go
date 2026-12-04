@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func boundedAnswers(test *testing.T) {
@@ -43,10 +43,10 @@ func TestProduct_ScalarEdgesGoOracle(test *testing.T) {
 	if writeError := os.WriteFile(manifest, nil, 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		filepath.Dir(binary),
-		buildcache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"--manifest", manifest}},
+		build_cache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"--manifest", manifest}},
 	)
 }
 

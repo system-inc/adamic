@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -114,7 +114,7 @@ func StatementLibraryHashOnce(test *testing.T) string {
 	return shared.hash
 }
 
-func statementProduct(test *testing.T, inputs buildcache.Inputs, build func(dir string) error) string {
+func statementProduct(test *testing.T, inputs build_cache.Inputs, build func(dir string) error) string {
 	test.Helper()
 	return oracleProduct(test, inputs, func(dir string) error {
 		start, cpu := time.Now(), StatementCpu()
@@ -453,7 +453,7 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 			"input="+tsPrinterOutputLabel(path, root, upstream, true)+" sha256="+statementFileHash(test, file),
 		)
 	}
-	product := statementProduct(test, buildcache.Inputs{
+	product := statementProduct(test, build_cache.Inputs{
 		Name: "tsprinter-statements-oracle-output-v1",
 		Files: []string{
 			"stage1/cohere/tsprinter/oracles/oracles.go",
@@ -565,7 +565,7 @@ func libraryOracle(
 	cases := StatementBytesHash(
 		[]byte(strings.ReplaceAll(strings.ReplaceAll(string(data), upstream+"/", "typescript/"), root+"/", "repo/")),
 	)
-	inputs := oracleInputs(buildcache.Inputs{
+	inputs := oracleInputs(build_cache.Inputs{
 		Name: fmt.Sprintf("tsprinter-%s-npm-oracle-shard-%03d-v1", family, number),
 		Files: []string{
 			"stage1/cohere/tsprinter/testdata/expressions.mjs",
@@ -579,12 +579,12 @@ func libraryOracle(
 			"width=80",
 			"NODE_OPTIONS=" + os.Getenv("NODE_OPTIONS"),
 		},
-		Toolchain: []string{runtime.GOOS, runtime.GOARCH, buildcache.Tool("node", "--version")},
+		Toolchain: []string{runtime.GOOS, runtime.GOARCH, build_cache.Tool("node", "--version")},
 	})
 	if directory, found, oracleFoundError := oracleFound(
 		inputs,
 		oracleProducer,
-		buildcache.Tracing(),
+		build_cache.Tracing(),
 	); oracleFoundError != nil {
 		test.Fatal(oracleFoundError)
 	} else if found {
@@ -607,9 +607,9 @@ func libraryOracle(
 		)
 	}
 	start, cpu := time.Now(), StatementCpu()
-	directory := buildcache.LeanProductOf(
+	directory := build_cache.LeanProductOf(
 		test,
-		buildcache.Handed{Inputs: inputs, Paths: []string{scriptPath, library, held}},
+		build_cache.Handed{Inputs: inputs, Paths: []string{scriptPath, library, held}},
 		libraryOracleBuild,
 	)
 	test.Logf("%s: %.3fs, %.3f CPU s", inputs.Name, time.Since(start).Seconds(), StatementCpu()-cpu)
@@ -622,7 +622,7 @@ func libraryOracle(
 // through child_guard.Capture for StatementExecute's reason: under a five-second WaitDelay an exec.ErrWaitDelay passed
 // the exit check as code 0, and the product stored the answers cut where the reads were closed. Capture kills the group
 // once node exits, so nothing node left behind can hold a read open; the product unit's ceiling bounds the run.
-func libraryOracleBuild(handed buildcache.Handed, directory string) error {
+func libraryOracleBuild(handed build_cache.Handed, directory string) error {
 	backgroundContext := context.Background()
 	command := toolchain.CommandContextIn(backgroundContext, "", "node", handed.Paths...)
 	command.Env = os.Environ()
@@ -649,7 +649,7 @@ func statementShards(test *testing.T) string {
 	test.Helper()
 	return PrinterGateOnce(test, "statement-shards", func() string {
 		corpus := filepath.Dir(StatementGateShardsOnce(test).Cases)
-		return buildcache.LeanProductOf(test, buildcache.Handed{
+		return build_cache.LeanProductOf(test, build_cache.Handed{
 			Inputs: shardsInputs("statements", StatementsAgainstGoAndPrettierShards),
 			Paths:  []string{corpus},
 		}, statementShardsBuild)
@@ -662,7 +662,7 @@ func expressionShards(test *testing.T) string {
 	test.Helper()
 	return PrinterGateOnce(test, "expression-shards", func() string {
 		corpus := ExpressionGateUnitsOnce(test).corpus
-		return buildcache.LeanProductOf(test, buildcache.Handed{
+		return build_cache.LeanProductOf(test, build_cache.Handed{
 			Inputs: shardsInputs("expressions", ExpressionsAgainstGoAndPrettierShards-1),
 			Paths:  []string{corpus},
 		}, expressionShardsBuild)
@@ -671,8 +671,8 @@ func expressionShards(test *testing.T) string {
 
 // shardsInputs key a family's shards product: the corpus product it's handed keys it through its window, and the code
 // that partitions it through the recipe.
-func shardsInputs(family string, count int) buildcache.Inputs {
-	return oracleInputs(buildcache.Inputs{
+func shardsInputs(family string, count int) build_cache.Inputs {
+	return oracleInputs(build_cache.Inputs{
 		Name: "tsprinter-" + family + "-shards-v1",
 		Files: []string{
 			"stage1/cohere/tsprinter/oracles/oracles.go",
@@ -686,7 +686,7 @@ func shardsInputs(family string, count int) buildcache.Inputs {
 
 // statementShardsBuild partitions the statement corpus product it's handed as StatementShards does, each shard's cases
 // as StatementShards writes them.
-func statementShardsBuild(handed buildcache.Handed, directory string) error {
+func statementShardsBuild(handed build_cache.Handed, directory string) error {
 	cases, corpusCasesError := corpusCases(handed.Paths[0])
 	if corpusCasesError != nil {
 		return corpusCasesError
@@ -703,7 +703,7 @@ func statementShardsBuild(handed buildcache.Handed, directory string) error {
 }
 
 // expressionShardsBuild partitions the expression corpus product it's handed as ExpressionUnits does.
-func expressionShardsBuild(handed buildcache.Handed, directory string) error {
+func expressionShardsBuild(handed build_cache.Handed, directory string) error {
 	cases, corpusCasesError := corpusCases(handed.Paths[0])
 	if corpusCasesError != nil {
 		return corpusCasesError

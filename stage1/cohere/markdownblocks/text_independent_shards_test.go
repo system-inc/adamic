@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -94,7 +94,7 @@ func markdownGoCompilers() markdownCompilers {
 	// By every word of CC, as cgo runs it: Environment's default names the build's triple, which picks clang's config
 	// files (#5xsd2ha).
 	if fields := strings.Fields(compilers.cCompiler); len(fields) > 0 {
-		compilers.report = buildcache.Tool(fields[0], append(fields[1:], "--version")...)
+		compilers.report = build_cache.Tool(fields[0], append(fields[1:], "--version")...)
 	}
 	return compilers
 }
@@ -344,14 +344,14 @@ func textBuildProducts(test *testing.T, root string) textProducts {
 func textBuildProduct(test *testing.T, root, target string) textProducts {
 	test.Helper()
 	started := time.Now()
-	tools := []string{buildcache.Tool("go", "version"), buildcache.CompilerReport("clang")}
+	tools := []string{build_cache.Tool("go", "version"), build_cache.CompilerReport("clang")}
 	// The lowered port is keyed by what lowering reads (whitespaceLayoutBuildFiles, which
 	// TestLoweringInputsCoverCompilerDependencies keeps complete); the native builds by its C.
 	files := whitespaceLayoutBuildFiles()
 	main := filepath.Join(root, "stage1/cohere/markdownblocks/testdata/text_probe.ts")
 	products := textProducts{main: main}
 	if target == "" || target == "lowered" || target == "sanitized" || target == "release" {
-		lowerDirectory := buildcache.Product(test, buildcache.Inputs{
+		lowerDirectory := build_cache.Product(test, build_cache.Inputs{
 			Name:      "markdownblocks-text-lowered",
 			Files:     files,
 			Toolchain: tools,
@@ -380,7 +380,7 @@ func textBuildProduct(test *testing.T, root, target string) textProducts {
 				continue
 			}
 			options := native_runtime.Options{Sanitize: sanitize}
-			inputs := buildcache.Inputs{
+			inputs := build_cache.Inputs{
 				Name:  fmt.Sprintf("markdownblocks-text-native-%t", sanitize),
 				Files: []string{"internal/native", "internal/native_runtime"},
 				Flags: append(
@@ -390,7 +390,7 @@ func textBuildProduct(test *testing.T, root, target string) textProducts {
 				),
 				Toolchain: tools,
 			}
-			dir := buildcache.Product(
+			dir := build_cache.Product(
 				test,
 				inputs,
 				func(dir string) error { return native.Build(string(source), filepath.Join(dir, "port"), options) },
@@ -436,7 +436,7 @@ func textBuildProduct(test *testing.T, root, target string) textProducts {
 // textGoProductInputs keys the text Go build target names: "go", "formatter" or "generator". Each runs go under
 // toolchain.Environment (oracles' toolchainGo), so its key names the C and C++ compilers that environment gives go, and
 // the C compiler by its report: one the key didn't name could change a cgo dependency's bytes unseen.
-func textGoProductInputs(target string, compilers markdownCompilers) buildcache.Inputs {
+func textGoProductInputs(target string, compilers markdownCompilers) build_cache.Inputs {
 	return oracles.TextGoProductInputs(target, compilers.cCompiler, compilers.cPlusPlus, compilers.report)
 }
 

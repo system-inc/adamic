@@ -18,7 +18,7 @@ import (
 
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -56,7 +56,7 @@ func TestTscAgreementKeyIsItsCorpusAndRecipe(test *testing.T) {
 	write("internal/unrelated.go", "package unrelated")
 	key := func(oracle string) string {
 		test.Helper()
-		key, keyError := buildcache.Key(root, oracles.TscAgreementKeyInputs(oracle))
+		key, keyError := build_cache.Key(root, oracles.TscAgreementKeyInputs(oracle))
 		if keyError != nil {
 			test.Fatal(keyError)
 		}
@@ -98,7 +98,7 @@ func tscAgreementLoad(test *testing.T) oracles.TscAgreementData {
 	for familyIndex := range data.Families {
 		data.Families[familyIndex].Directory = filepath.Join(directory, data.Families[familyIndex].Directory)
 		for caseIndex := range data.Families[familyIndex].Cases {
-			data.Families[familyIndex].Cases[caseIndex].Label = buildcache.Absolute(
+			data.Families[familyIndex].Cases[caseIndex].Label = build_cache.Absolute(
 				data.Families[familyIndex].Cases[caseIndex].Label,
 			)
 		}

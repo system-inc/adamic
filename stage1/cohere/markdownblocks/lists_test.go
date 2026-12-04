@@ -3,7 +3,7 @@ package markdownblocks
 import (
 	"testing"
 
-	"github.com/system-inc/adamic/internal/gatesample"
+	"github.com/system-inc/adamic/internal/gate_sample"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/stage1/cohere/markdownblocks/oracles"
 )
@@ -35,7 +35,7 @@ func TestMarkdownTableLayout(test *testing.T) {
 }
 
 type layoutFixture struct {
-	selection                                                    gatesample.Selection
+	selection                                                    gate_sample.Selection
 	mutantNativeCases                                            string
 	mutantInputs                                                 []auditInput
 	mutantWant                                                   []byte

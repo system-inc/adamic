@@ -8,7 +8,7 @@ import (
 
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/tracked"
 )
 
@@ -22,11 +22,11 @@ func TestTsPrinterPinnedCorpusRekeysWithThePin(test *testing.T) {
 	}
 	keys := func(pin string) (string, string) {
 		inputs := oracles.TsPrinterPinnedCorpusInputs(pin)
-		declared, keyError := buildcache.Key(root, inputs)
+		declared, keyError := build_cache.Key(root, inputs)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}
-		return buildcache.NameKey(root, inputs), declared
+		return build_cache.NameKey(root, inputs), declared
 	}
 	nameKey, declared := keys(oracles.RepositoryCorpusCommit)
 	// The pin with its last hex digit changed: the smallest move to another commit id.

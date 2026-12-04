@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -174,7 +174,7 @@ func TestDecodedOptionsAndMutantPlantedFailure(test *testing.T) {
 	test.Logf("planted case %s caught by exactly shard-%03d", decodedOptionsCases()[planted], caught[0])
 }
 
-func decodedOptionsInputs(test *testing.T, name string) buildcache.Inputs {
+func decodedOptionsInputs(test *testing.T, name string) build_cache.Inputs {
 	test.Helper()
 	prepareRegistry(test, ".")
 	files := []string{
@@ -218,7 +218,7 @@ func decodedOptionsInputs(test *testing.T, name string) buildcache.Inputs {
 		test.Fatal(walkError)
 	}
 	sort.Strings(files)
-	return buildcache.Inputs{Name: name, Files: files, Flags: []string{
+	return build_cache.Inputs{Name: name, Files: files, Flags: []string{
 		"Sanitize=true",
 		"Target=native",
 		"Split=true",
@@ -230,7 +230,7 @@ func decodedOptionsInputs(test *testing.T, name string) buildcache.Inputs {
 		"GOFLAGS=" + os.Getenv("GOFLAGS"),
 		"GOEXPERIMENT=" + os.Getenv("GOEXPERIMENT"),
 		"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
-	}, Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")}}
+	}, Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")}}
 }
 
 type decodedOptionsProducts struct {
@@ -273,12 +273,12 @@ func decodedOptionsSetupTest(test *testing.T) {
 	// product, rather than in a setup test's TempDir.
 	lowered := decodedOptionsFoundLowered(test, false)
 	// Node runs the changed port, so it reads the copy whose imports name this checkout.
-	changed, resolvedError := buildcache.Resolved(decodedOptionsFoundLowered(test, true))
+	changed, resolvedError := build_cache.Resolved(decodedOptionsFoundLowered(test, true))
 	if resolvedError != nil {
 		test.Fatal(resolvedError)
 	}
 	inputs, build := decodedOptionsNative(test)
-	nativeProduct := buildcache.BuiltElsewhere(
+	nativeProduct := build_cache.BuiltElsewhere(
 		test,
 		"decoded options' native scanner",
 		inputs,
@@ -311,10 +311,10 @@ func decodedOptionsSetupTest(test *testing.T) {
 func decodedOptionsNativeProduct(test *testing.T) string {
 	test.Helper()
 	inputs, build := decodedOptionsNative(test)
-	return buildcache.Product(test, inputs, build)
+	return build_cache.Product(test, inputs, build)
 }
 
-func decodedOptionsNative(test *testing.T) (buildcache.Inputs, func(output string) error) {
+func decodedOptionsNative(test *testing.T) (build_cache.Inputs, func(output string) error) {
 	test.Helper()
 	lowered := decodedOptionsFoundLowered(test, false)
 	inputs := decodedOptionsInputs(test, "lint-decoded-options-native-setup-v2")
@@ -336,7 +336,7 @@ func decodedOptionsNative(test *testing.T) (buildcache.Inputs, func(output strin
 func decodedOptionsSetupLowered(test *testing.T, mutated bool) string {
 	test.Helper()
 	inputs, build := decodedOptionsLowered(test, mutated)
-	return buildcache.Product(test, inputs, build)
+	return build_cache.Product(test, inputs, build)
 }
 
 // decodedOptionsFoundLowered is a lowered port for every reader but its owner.
@@ -347,10 +347,10 @@ func decodedOptionsFoundLowered(test *testing.T, mutated bool) string {
 	if mutated {
 		what, owner = "decoded options' lowered mutant port", decodedOptionsMutantLoweredOwner
 	}
-	return buildcache.BuiltElsewhere(test, what, inputs, owner, build)
+	return build_cache.BuiltElsewhere(test, what, inputs, owner, build)
 }
 
-func decodedOptionsLowered(test *testing.T, mutated bool) (buildcache.Inputs, func(output string) error) {
+func decodedOptionsLowered(test *testing.T, mutated bool) (build_cache.Inputs, func(output string) error) {
 	test.Helper()
 	name := "lint-decoded-options-lowered-setup-v2"
 	if mutated {
@@ -402,7 +402,7 @@ func decodedOptionsLowered(test *testing.T, mutated bool) (buildcache.Inputs, fu
 		}
 		// The port's imports name this checkout for the build's own lowering; the product names it <repository>
 		// (#tqrqx60).
-		return buildcache.RelativeFiles(output)
+		return build_cache.RelativeFiles(output)
 	}
 }
 

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -88,7 +88,7 @@ var typeAwareCompilerFiles = []string{
 func typeAwareTrackedTypeScript(repository string, roots ...string) ([]string, error) {
 	var files []string
 	var walkError error
-	buildcache.Keying(func() {
+	build_cache.Keying(func() {
 		for _, root := range roots {
 			walkError = filepath.WalkDir(filepath.Join(
 				repository,
@@ -100,7 +100,7 @@ func typeAwareTrackedTypeScript(repository string, roots ...string) ([]string, e
 				// Only what the tree carries: lint's tests write stage1/cohere/lint/.generated/registry.ts into a
 				// checkout, which a runner's source never has, and keyed it on Workshop alone (Planner's diff of
 				// landable-7's tree).
-				if !buildcache.Tracked(repository, path, entry.IsDir()) {
+				if !build_cache.Tracked(repository, path, entry.IsDir()) {
 					if entry.IsDir() {
 						return filepath.SkipDir
 					}
@@ -127,7 +127,7 @@ func typeAwareTrackedTypeScript(repository string, roots ...string) ([]string, e
 // Go release and the C compiler the archive's cgo runs. It asks go nothing: go env and go list answer for the machine
 // and checkout they run in, and a runner's answers keyed Workshop's products apart (#nm31pcn: typeaware_volume_lowered,
 // and the corpus's stage 0, archives and oracle, on landable-6's tree a221706a).
-func typeAwareCompilerKey(harness *harness, inputs buildcache.Inputs, sanitize bool) buildcache.Inputs {
+func typeAwareCompilerKey(harness *harness, inputs build_cache.Inputs, sanitize bool) build_cache.Inputs {
 	harness.test.Helper()
 	keyed := inputs
 	keyed.Files = append(slices.Clone(inputs.Files), typeAwareCompilerFiles...)
@@ -151,7 +151,7 @@ func typeAwareCompilerKey(harness *harness, inputs buildcache.Inputs, sanitize b
 	keyed.Flags = append(slices.Clone(inputs.Flags), "CC="+compiler)
 	keyed.Toolchain = []string{
 		runtime.Version(),
-		buildcache.CompilerReport("clang"),
+		build_cache.CompilerReport("clang"),
 		typeAwareCompilerReport(compiler),
 	}
 	return keyed
@@ -163,15 +163,15 @@ func volumeProfileNativeInputs(
 	sanitize bool,
 	name string,
 	variant ...string,
-) buildcache.Inputs {
+) build_cache.Inputs {
 	harness.test.Helper()
 	archiveName, archiveFlags := "typeaware checker archive", ""
 	if sanitize {
 		archiveName += " asan"
 		archiveFlags = "CC=clang CGO_CFLAGS=-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all"
 	}
-	reproducible := strings.Join(buildcache.ReproducibleGoFlags(), " ")
-	inputs := buildcache.Inputs{
+	reproducible := strings.Join(build_cache.ReproducibleGoFlags(), " ")
+	inputs := build_cache.Inputs{
 		Name: name,
 		Flags: []string{
 			"build",
@@ -199,7 +199,7 @@ func volumeProfileNative(
 	variant ...string,
 ) string {
 	inputs := volumeProfileNativeInputs(typeawareHarness, stage0, archive, sanitize, name, variant...)
-	directory := buildcache.Product(typeawareHarness.test, inputs, func(directory string) error {
+	directory := build_cache.Product(typeawareHarness.test, inputs, func(directory string) error {
 		local := &harness{test: typeawareHarness.test, repository: typeawareHarness.repository, directory: directory}
 		product := build(local)
 		return os.Rename(product, filepath.Join(directory, "volume"))
@@ -212,7 +212,7 @@ func volumeProfileNative(
 // exact same lowered C and the original BuildTsGo flags and runtime.
 func volumeProfileControlsLowered(harness *harness, stage0 string) string {
 	inputs := volumeProfileNativeInputs(harness, stage0, "", false, "typeaware volume lowered")
-	directory := buildcache.Product(harness.test, inputs, func(directory string) error {
+	directory := build_cache.Product(harness.test, inputs, func(directory string) error {
 		program, loadError := load.Load(
 			[]string{filepath.Join(harness.repository, "stage1/cohere/typeaware/volume_suite.ts")},
 		)

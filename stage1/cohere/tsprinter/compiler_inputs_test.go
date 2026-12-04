@@ -9,7 +9,7 @@ import (
 
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/load"
 )
@@ -202,7 +202,7 @@ func TestMutantNativeKeyMovesWithTheScanner(test *testing.T) {
 	write("cohere/libraries/typescript/README.md", "submodule")
 	key := func() string {
 		test.Helper()
-		key, keyError := buildcache.Key(root, buildcache.Inputs{Name: "mutant native probe", Files: declared})
+		key, keyError := build_cache.Key(root, build_cache.Inputs{Name: "mutant native probe", Files: declared})
 		if keyError != nil {
 			test.Fatal(keyError)
 		}

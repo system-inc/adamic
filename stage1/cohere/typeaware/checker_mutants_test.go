@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // A checkerMutant is the checker archive (./bridge/typescript_go/archive as a c-archive) with one change planted, which
@@ -14,7 +14,7 @@ import (
 type checkerMutant struct {
 	name     string
 	sanitize bool
-	buildcache.Mutation
+	build_cache.Mutation
 }
 
 const (
@@ -25,7 +25,7 @@ const (
 
 // A malformed frame replaces the answer the archive hands back with value, so the native decoder must refuse it.
 func checkerFrameMutant(name, buffer, value string) checkerMutant {
-	return checkerMutant{name: name, Mutation: buildcache.Mutation{
+	return checkerMutant{name: name, Mutation: build_cache.Mutation{
 		File:   checkerArchive,
 		Before: "*" + buffer + " = buffer(answer)",
 		After:  "_ = answer; *" + buffer + " = buffer(" + strconv.Quote(value) + ")",
@@ -34,49 +34,49 @@ func checkerFrameMutant(name, buffer, value string) checkerMutant {
 
 var checkerMutants = []checkerMutant{
 	// TestInspectRequestRefusals.
-	{name: "wrong-kind", Mutation: buildcache.Mutation{
+	{name: "wrong-kind", Mutation: build_cache.Mutation{
 		File:   checkerFacts,
 		Before: `candidate.Kind.String() == "Kind"+kind`,
 		After:  `kind != ""`,
 	}},
-	{name: "unknown-question", Mutation: buildcache.Mutation{
+	{name: "unknown-question", Mutation: build_cache.Mutation{
 		File:   checkerFacts,
 		Before: `return "", fmt.Errorf("unsupported checker question: %s", question)`,
 		After:  `return out.String(), nil`,
 	}},
 	// TestSixRuleAgreementAndMutants.
-	{name: "declaration-source", Mutation: buildcache.Mutation{
+	{name: "declaration-source", Mutation: build_cache.Mutation{
 		File:   checkerFacts,
 		Before: "scanner.GetTokenPosOfNode(name, source, false)",
 		After:  "scanner.GetTokenPosOfNode(name, file, false)",
 	}},
-	{name: "type-name", Mutation: buildcache.Mutation{
+	{name: "type-name", Mutation: build_cache.Mutation{
 		File:   checkerFacts,
 		Before: "out.text(typeChecker.TypeToString(program.typesById[id-1]))",
 		After:  "out.text(typeChecker.TypeToString(program.typesById[0]))",
 	}},
-	{name: "raw-shape-constraint", Mutation: buildcache.Mutation{
+	{name: "raw-shape-constraint", Mutation: build_cache.Mutation{
 		File:   checkerFacts,
 		Before: `if mode != "raw-type" && mode != "raw-shape"`,
 		After:  `if mode != "raw-type"`,
 	}},
-	{name: "assignability-direction", Mutation: buildcache.Mutation{
+	{name: "assignability-direction", Mutation: build_cache.Mutation{
 		File:   checkerFacts,
 		Before: "checker.CheckerIsTypeAssignableTo(\n\t\t\ttypeChecker,\n\t\t\ttypeChecker.GetTypeAtLocation(node),\n\t\t\ttypeChecker.GetTypeAtLocation(target),\n\t\t)",
 		After:  "checker.CheckerIsTypeAssignableTo(\n\t\t\ttypeChecker,\n\t\t\ttypeChecker.GetTypeAtLocation(target),\n\t\t\ttypeChecker.GetTypeAtLocation(node),\n\t\t)",
 	}},
-	{name: "resolved-signature", Mutation: buildcache.Mutation{
+	{name: "resolved-signature", Mutation: build_cache.Mutation{
 		File:   checkerFacts,
 		Before: "signature := typeChecker.GetResolvedSignature(node)",
 		After:  `var firstCall *ast.Node; var findCall func(*ast.Node) bool; findCall = func(n *ast.Node) bool { if n.Kind == ast.KindCallExpression { firstCall = n; return true }; return n.ForEachChild(findCall) }; findCall(source.AsNode()); selected := node; if node.Kind == ast.KindCallExpression && firstCall != nil { selected = firstCall }; signature := typeChecker.GetResolvedSignature(selected)`,
 	}},
 	// TestTypeAwareAgreementAndMutants' stale-handle check plants this same change, so both read one product.
-	{name: "retained-handle", Mutation: buildcache.Mutation{
+	{name: "retained-handle", Mutation: build_cache.Mutation{
 		File:   checkerArchive,
 		Before: "delete(programs.live, uint64(handle))",
 		After:  "// Mutant retains released roots.",
 	}},
-	{name: "facts-length", sanitize: true, Mutation: buildcache.Mutation{
+	{name: "facts-length", sanitize: true, Mutation: build_cache.Mutation{
 		File:   checkerArchive,
 		Before: "*facts = buffer(answer)",
 		After:  "*facts = buffer(answer); facts.length++",
@@ -89,7 +89,7 @@ var checkerMutants = []checkerMutant{
 	checkerFrameMutant("empty-frame", "parts", ""),
 	checkerFrameMutant("missing-header", "parts", "x"),
 	checkerFrameMutant("bad-length", "parts", "1\n-1\n"),
-	{name: "ignored-kind", Mutation: buildcache.Mutation{
+	{name: "ignored-kind", Mutation: build_cache.Mutation{
 		File:   checkerProgram,
 		Before: `strings.TrimPrefix(candidate.Kind.String(), "Kind") == kind`,
 		After:  `kind != ""`,
@@ -111,13 +111,13 @@ func checkerMutantArchive(test *testing.T, name string) string {
 		if mutant.sanitize {
 			environment = checkerSanitized
 		}
-		return buildcache.GoBuildInMutated(
+		return build_cache.GoBuildInMutated(
 			test,
 			"",
 			name+"-checker.a",
 			"./bridge/typescript_go/archive",
 			[]string{"-buildmode=c-archive"},
-			[]buildcache.Mutation{mutant.Mutation},
+			[]build_cache.Mutation{mutant.Mutation},
 			environment...,
 		)
 	}
@@ -129,15 +129,15 @@ func checkerMutantArchive(test *testing.T, name string) string {
 // the type-symbol mutant, the volume guard's strict-this and the volume agreement's. It is checkerMutantArchive's
 // GoBuildInMutated, keyed by the archive's own graph and the change, where each was an ordinary product keyed by this
 // package's test binary, which links the compiler, so every compiler edit rebuilt it (#gr5y0yf).
-func plantedCheckerArchive(test *testing.T, output string, mutation buildcache.Mutation) string {
+func plantedCheckerArchive(test *testing.T, output string, mutation build_cache.Mutation) string {
 	test.Helper()
-	return buildcache.GoBuildInMutated(
+	return build_cache.GoBuildInMutated(
 		test,
 		"",
 		output,
 		"./bridge/typescript_go/archive",
 		[]string{"-buildmode=c-archive"},
-		[]buildcache.Mutation{mutation},
+		[]build_cache.Mutation{mutation},
 	)
 }
 

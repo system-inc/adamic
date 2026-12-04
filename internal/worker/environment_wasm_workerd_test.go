@@ -12,14 +12,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 	test.Helper()
 	requireWasm(test)
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
@@ -33,7 +33,7 @@ func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 		"workers/environment-wasm/handler.a",
 		"workers/environment-wasm/twin/worker.ts",
 	)
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool("node", "--version"))
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.Tool("node", "--version"))
 	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(
 		native_runtime.Options{Release: true, Target: "wasm32-wasi"},
 	)
@@ -44,8 +44,8 @@ func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 	inputs.Flags = append(inputs.Flags, "selected compute")
 	inputs.Toolchain = append(
 		inputs.Toolchain,
-		buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-		buildcache.Tool(request.Archiver, "--version"),
+		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+		build_cache.Tool(request.Archiver, "--version"),
 	)
 	if !build {
 		return findWorkerProduct(test, inputs)
@@ -55,7 +55,7 @@ func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		command := exec.CommandContext(
 			test.Context(),
 			compiler,

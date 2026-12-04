@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // A small source tree stands in for the recipe's real dependencies. Its exact
@@ -40,12 +40,12 @@ func checkBridgeProductInput(test *testing.T, name string) {
 		if writeError := os.WriteFile(recipe, []byte(version), 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
-		key, keyError := buildcache.Key(root, inputs)
+		key, keyError := build_cache.Key(root, inputs)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}
 		keys = append(keys, key)
-		directory, getError := buildcache.Get(buildcache.Inputs{
+		directory, getError := build_cache.Get(build_cache.Inputs{
 			Name:  "bridge-input-proof-" + name,
 			Flags: []string{key},
 		}, func(directory string) error {

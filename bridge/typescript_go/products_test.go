@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -47,11 +47,11 @@ var bridgeProductNames = []string{
 // The same recipe is called by the product unit and every consumer. Dependency
 // discovery does not compile: Files retain the source and embed content, including
 // local module replacements, rather than an exported package's build ID.
-func bridgeProductInputs(test testing.TB, repository, name string) buildcache.Inputs {
+func bridgeProductInputs(test testing.TB, repository, name string) build_cache.Inputs {
 	test.Helper()
 	sources := bridgeDependencies(test, repository)
-	reproducible := strings.Join(buildcache.ReproducibleGoFlags(), " ")
-	inputs := buildcache.Inputs{Name: "bridge-test-" + name, Flags: []string{
+	reproducible := strings.Join(build_cache.ReproducibleGoFlags(), " ")
+	inputs := build_cache.Inputs{Name: "bridge-test-" + name, Flags: []string{
 		"product=" + name,
 		"go build " +
 			reproducible +
@@ -64,13 +64,13 @@ func bridgeProductInputs(test testing.TB, repository, name string) buildcache.In
 		"clang -std=c11 -Wall -Wextra -Werror -pedantic -O1 -g -fsanitize=address,undefined -ffile-compilation-dir=. -I bridge/typescript_go -lpthread -ldl -lm, by relative names from <repository>",
 		"native build --tsgo <archive>; --sanitize; --count",
 		"repository=" + repository,
-	}, Toolchain: []string{runtime.Version(), buildcache.Tool("go", "version"), buildcache.CompilerReport("clang")}}
+	}, Toolchain: []string{runtime.Version(), build_cache.Tool("go", "version"), build_cache.CompilerReport("clang")}}
 	inputs.Files = append(inputs.Files, sources.files...)
 	inputs.Flags = append(inputs.Flags, sources.external...)
 
 	// Go reports effective values, including settings loaded from `GOENV`. Runtime
 	// cache locations and logging switches do not change the compiled product.
-	inputs.Flags = append(inputs.Flags, buildcache.Tool(
+	inputs.Flags = append(inputs.Flags, build_cache.Tool(
 		"go",
 		"env",
 		"GOOS",
@@ -119,18 +119,18 @@ func bridgeProductInputs(test testing.TB, repository, name string) buildcache.In
 	} {
 		inputs.Flags = append(inputs.Flags, variable+"="+os.Getenv(variable))
 	}
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool("go", "env", "GOVERSION", "GOTOOLDIR"))
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.Tool("go", "env", "GOVERSION", "GOTOOLDIR"))
 	for _, options := range []native_runtime.Options{{}, {Sanitize: true}, {Sanitize: true, Count: true}} {
 		inputs.Flags = append(inputs.Flags, native_runtime.Flags(options)...)
 	}
 	for _, variable := range []string{"CC", "CXX", "AR", "PKG_CONFIG"} {
 		fields := strings.Fields(
-			strings.TrimPrefix(buildcache.Tool("go", "env", variable), "go env "+variable+": "+variable+"="),
+			strings.TrimPrefix(build_cache.Tool("go", "env", variable), "go env "+variable+": "+variable+"="),
 		)
 		// By every word, as go runs it: CC's and CXX's name the build's triple, which picks clang's config files
 		// (#5xsd2ha).
 		if len(fields) != 0 {
-			inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool(fields[0], append(fields[1:], "--version")...))
+			inputs.Toolchain = append(inputs.Toolchain, build_cache.Tool(fields[0], append(fields[1:], "--version")...))
 		}
 	}
 	// "repository=" names the checkout by role: Key spells its path <repository> (#t37sw0f), so a checkout at any path
@@ -302,7 +302,7 @@ func bridgeProduct(test testing.TB, repository, name string) string {
 func fetchBridgeProduct(test testing.TB, repository, name string) string {
 	test.Helper()
 	inputs := bridgeProductInputs(test, repository, name)
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		if buildBridgeProductError := buildBridgeProduct(
 			test,
 			repository,
@@ -403,7 +403,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 	}
 	if strings.HasSuffix(name, ".a") {
 		arguments := append(
-			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 			"-buildmode=c-archive",
 			"-o",
 			destination,
@@ -456,7 +456,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 		}
 		return run(command(
 			"go",
-			append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-o", destination, packagePath)...,
+			append(append([]string{"build"}, build_cache.ReproducibleGoFlags()...), "-o", destination, packagePath)...,
 		))
 	}
 	if name == "region-stage0" || name == "linkage.test" {
@@ -472,7 +472,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 		}
 		if name == "linkage.test" {
 			return run(command("go", append(
-				append([]string{"test"}, buildcache.ReproducibleGoFlags()...),
+				append([]string{"test"}, build_cache.ReproducibleGoFlags()...),
 				"-c",
 				"-overlay",
 				replacement,
@@ -482,7 +482,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 			)...))
 		}
 		return run(command("go", append(
-			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 			"-overlay",
 			replacement,
 			"-o",

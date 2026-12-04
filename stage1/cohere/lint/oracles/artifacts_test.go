@@ -5,24 +5,24 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func requireOracleArtifacts(test *testing.T, directory string, names ...string) {
 	test.Helper()
-	var artifacts []buildcache.Artifact
+	var artifacts []build_cache.Artifact
 	for _, name := range names {
-		artifacts = append(artifacts, buildcache.Artifact{Name: name})
+		artifacts = append(artifacts, build_cache.Artifact{Name: name})
 	}
-	buildcache.RequireArtifacts(test, directory, artifacts...)
+	build_cache.RequireArtifacts(test, directory, artifacts...)
 }
 
 func requireOracleExecutable(test *testing.T, binary string, arguments ...string) {
 	test.Helper()
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		filepath.Dir(binary),
-		buildcache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: arguments},
+		build_cache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: arguments},
 	)
 }
 

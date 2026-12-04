@@ -5,7 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -160,7 +160,7 @@ func TestVolumeAgreementAndMutantsUnion(test *testing.T) {
 
 // Product declarations and selected shards use this same recipe. Preparation
 // has no test-side deadline; the build phase owns cache misses.
-func volumeAgreementInputs(name string, sanitize bool) buildcache.Inputs {
+func volumeAgreementInputs(name string, sanitize bool) build_cache.Inputs {
 	inputs := volumeGuardInputs(context.Background(), "agreement-"+name, sanitize)
 	for _, key := range []string{
 		"ADAMIC_NATIVE_SPLIT",
@@ -197,7 +197,7 @@ func volumeAgreementOracle(harness *volumeGuardHarness) string {
 		"oracle",
 		"adamic_volume_shard_oracle.go",
 		"oracle_volume.go",
-		buildcache.Mutation{File: "stage1/cohere/typeaware/testdata/oracle_volume.go", Before: from, After: to},
+		build_cache.Mutation{File: "stage1/cohere/typeaware/testdata/oracle_volume.go", Before: from, After: to},
 	)
 }
 func volumeAgreementSource(harness *volumeGuardHarness, name string) string {
@@ -233,7 +233,7 @@ const program = tsgoProgram(config, rootsManifest.text.split('\n').filter((path)
 	}
 	inputs := volumeAgreementInputs(name, false)
 	inputs.Flags = append(inputs.Flags, name)
-	dir := buildcache.Product(harness.test, inputs, func(dir string) error {
+	dir := build_cache.Product(harness.test, inputs, func(dir string) error {
 		loaded, loadError := load.Load([]string{entry})
 		if loadError != nil {
 			return loadError
@@ -261,7 +261,7 @@ func volumeAgreementNative(harness *volumeGuardHarness, name, archive, source st
 		}
 		inputs.Flags = append(inputs.Flags, sum)
 	}
-	dir := buildcache.Product(harness.test, inputs, func(dir string) error {
+	dir := build_cache.Product(harness.test, inputs, func(dir string) error {
 		data, readError := os.ReadFile(source)
 		if readError != nil {
 			return readError
@@ -297,9 +297,9 @@ func volumeAgreementProduct(harness *volumeGuardHarness, name string) string {
 		)
 	}
 	archiveName := strings.TrimSuffix(name, "-native")
-	var mutation *buildcache.Mutation
+	var mutation *build_cache.Mutation
 	if archiveName == "released-registry" {
-		mutation = &buildcache.Mutation{
+		mutation = &build_cache.Mutation{
 			File:   checkerArchive,
 			Before: "delete(programs.live, uint64(handle))",
 			After:  "// Mutant keeps released program live.",
@@ -307,7 +307,7 @@ func volumeAgreementProduct(harness *volumeGuardHarness, name string) string {
 	} else if archiveName != "released-handle" {
 		for _, change := range volumeAgreementChanges() {
 			if change.name == archiveName {
-				mutation = &buildcache.Mutation{File: change.path, Before: change.from, After: change.to}
+				mutation = &build_cache.Mutation{File: change.path, Before: change.from, After: change.to}
 			}
 		}
 		if mutation == nil {

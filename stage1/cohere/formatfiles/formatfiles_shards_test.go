@@ -18,7 +18,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/ir"
@@ -198,7 +198,7 @@ func formatfilesBinary(test *testing.T, program *ir.Program, mutant *mutant) str
 func formatfilesBinaryWithOptions(test *testing.T, program *ir.Program, mutant *mutant, sanitize bool) string {
 	test.Helper()
 	source := native.C(program)
-	directory := buildcache.Product(test, formatfilesNativeInputs(
+	directory := build_cache.Product(test, formatfilesNativeInputs(
 		source,
 		mutant,
 		sanitize,
@@ -211,7 +211,7 @@ func formatfilesBinaryWithOptions(test *testing.T, program *ir.Program, mutant *
 // formatfilesNativeInputs keys the native port built from source: the compiler that lowered and builds it
 // (compiler_inputs.Lowering), the port's and its gitignore slice's .ts files, and the init in
 // formatfiles_prepare_test.go that runs native.Build for it.
-func formatfilesNativeInputs(source string, mutant *mutant, sanitize bool) buildcache.Inputs {
+func formatfilesNativeInputs(source string, mutant *mutant, sanitize bool) build_cache.Inputs {
 	name := "formatfiles-native"
 	if !sanitize {
 		name += "-unsanitized"
@@ -226,7 +226,7 @@ func formatfilesNativeInputs(source string, mutant *mutant, sanitize bool) build
 		"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		fmt.Sprintf("C-sha256=%x", sha256.Sum256([]byte(source))),
 	)
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name: name,
 		Files: append(
 			compiler_inputs.Lowering(),
@@ -246,7 +246,7 @@ func formatfilesNativeInputs(source string, mutant *mutant, sanitize bool) build
 			"stage1/cohere/formatfiles/formatfiles_prepare_test.go",
 		),
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, build_cache.CompilerReport("clang")},
 	}
 }
 
@@ -254,7 +254,7 @@ func formatfilesNativeInputs(source string, mutant *mutant, sanitize bool) build
 // nothing links, must keep it.
 func TestFormatfilesCompilerProductsKeyWhatTheCompilerLinks(test *testing.T) {
 	test.Parallel()
-	products := []buildcache.Inputs{formatfilesNativeInputs("", nil, true), formatfilesNativeInputs("", nil, false)}
+	products := []build_cache.Inputs{formatfilesNativeInputs("", nil, true), formatfilesNativeInputs("", nil, false)}
 	for index := range mutants {
 		products = append(products, formatfilesNativeInputs("", &mutants[index], true))
 	}

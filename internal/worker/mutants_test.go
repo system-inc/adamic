@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -123,11 +123,11 @@ func requireMutants(test *testing.T, wasm bool) {
 	}
 }
 
-func mutationOf(mutant *workerMutation) []buildcache.Mutation {
+func mutationOf(mutant *workerMutation) []build_cache.Mutation {
 	if mutant == nil {
 		return nil
 	}
-	return []buildcache.Mutation{{File: mutant.file, Before: mutant.before, After: mutant.after}}
+	return []build_cache.Mutation{{File: mutant.file, Before: mutant.before, After: mutant.after}}
 }
 
 func runWorkerMutant(test *testing.T, mutant workerMutation) {

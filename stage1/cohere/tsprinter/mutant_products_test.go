@@ -12,7 +12,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native"
 )
 
@@ -42,7 +42,7 @@ func mutantNativeProduct(test *testing.T, index int) string {
 				"jobs=4",
 				fmt.Sprintf("mutation=%+v", oracles.Mutations[index]),
 			),
-			Toolchain: runtime.Version() + "\n" + buildcache.CompilerReport("clang"),
+			Toolchain: runtime.Version() + "\n" + build_cache.CompilerReport("clang"),
 		}, func(directory string) error {
 			path := mutatedPort(test, oracles.Mutations[index])
 			started := time.Now()
@@ -95,7 +95,7 @@ func TestMutantOracleCorpusKeyIsItsOracle(test *testing.T) {
 	}
 	key := func() string {
 		test.Helper()
-		oracle, keyError := buildcache.Key(stand, buildcache.Inputs{
+		oracle, keyError := build_cache.Key(stand, build_cache.Inputs{
 			Name:      "stand-in oracle",
 			Files:     []string{compiled},
 			Toolchain: []string{runtime.Version()},
@@ -104,11 +104,11 @@ func TestMutantOracleCorpusKeyIsItsOracle(test *testing.T) {
 			test.Fatal(keyError)
 		}
 		inputs := oracles.MutantOracleCorpusInputs(stand, 3, oracle)
-		corpus := buildcache.Inputs{Name: inputs.Name, Flags: inputs.Flags, Toolchain: []string{inputs.Toolchain}}
+		corpus := build_cache.Inputs{Name: inputs.Name, Flags: inputs.Flags, Toolchain: []string{inputs.Toolchain}}
 		for _, file := range inputs.Files {
 			corpus.Files = append(corpus.Files, filepath.ToSlash(mustRelative(test, stand, file)))
 		}
-		key, keyError := buildcache.Key(stand, corpus)
+		key, keyError := build_cache.Key(stand, corpus)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}

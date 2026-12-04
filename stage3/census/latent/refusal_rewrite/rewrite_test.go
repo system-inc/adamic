@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/stage3/census/latent/declared"
 )
@@ -233,7 +233,7 @@ func probeToolchain(test *testing.T) []string {
 // without go. Rewrite runs in this process, so its source and this file key it.
 func behaviorProbe(test *testing.T) string {
 	test.Helper()
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "refusalrewrite behavior probe",
 		Files: []string{
 			"go.mod",
@@ -243,7 +243,7 @@ func behaviorProbe(test *testing.T) string {
 		Flags:     []string{"go test -c -trimpath -ldflags=-buildid= -buildvcs=false", "GOWORK=off"},
 		Toolchain: probeToolchain(test),
 	}
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		output, rewriteError := Rewrite([]byte(behaviorSource))
 		if rewriteError != nil {
 			return rewriteError

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -82,28 +82,28 @@ func TestClosedComparatorGaps(test *testing.T) {
 
 // Not parallel: native.Build writes the shared adamic/runtime and adamic/units caches and native.runtimeBuilds map.
 func TestProduct_ClosedComparatorGapNumericOr(test *testing.T) {
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		closedComparatorGapNative(test, "3_numeric_or.ts"),
-		buildcache.Artifact{Name: "gap"},
+		build_cache.Artifact{Name: "gap"},
 	)
 }
 
 // Not parallel: native.Build writes the shared adamic/runtime and adamic/units caches and native.runtimeBuilds map.
 func TestProduct_ClosedComparatorGapOptionalIndex(test *testing.T) {
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		closedComparatorGapNative(test, "2_optional_index.ts"),
-		buildcache.Artifact{Name: "gap"},
+		build_cache.Artifact{Name: "gap"},
 	)
 }
 
 // Not parallel: native.Build writes the shared adamic/runtime and adamic/units caches and native.runtimeBuilds map.
 func TestProduct_ClosedComparatorGapLastIndexPosition(test *testing.T) {
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		closedComparatorGapNative(test, "4_last_index_position.ts"),
-		buildcache.Artifact{Name: "gap"},
+		build_cache.Artifact{Name: "gap"},
 	)
 }
 
@@ -119,7 +119,7 @@ func closedComparatorGapNative(test *testing.T, file string) string {
 	)
 	// native.Build splits by ADAMIC_NATIVE_SPLIT when its options don't, so the switch is an input.
 	flags = append(flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "lint-closed-comparator-gap-" + strings.TrimSuffix(file, ".ts") + "-sanitized",
 		Files: append(
 			compiler_inputs.Lowering(),
@@ -127,9 +127,9 @@ func closedComparatorGapNative(test *testing.T, file string) string {
 			"stage1/cohere/lint/closed_gaps_test.go",
 		),
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, build_cache.CompilerReport("clang")},
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		lowered, closedComparatorGapLoweredError := closedComparatorGapLowered(file)
 		if closedComparatorGapLoweredError != nil {
 			return closedComparatorGapLoweredError

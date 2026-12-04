@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -303,7 +303,7 @@ var shapesGateBinary string
 func shapesGate(test *testing.T) string {
 	test.Helper()
 	shapesGateOnce.Do(func() {
-		shapesGateBinary = buildcache.GoBuild(
+		shapesGateBinary = build_cache.GoBuild(
 			test,
 			"shapes-gate",
 			"./stage1/cohere/lint/regex/testdata/shapes/gate.go",

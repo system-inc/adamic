@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // Request shares the owner's exact key and offline builder with BuiltElsewhere readers.
-func Request(test testing.TB, repository string) (buildcache.Inputs, func(string) error) {
+func Request(test testing.TB, repository string) (build_cache.Inputs, func(string) error) {
 	test.Helper()
 	source := os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")
 	if source == "" {
@@ -33,7 +33,7 @@ func Request(test testing.TB, repository string) (buildcache.Inputs, func(string
 	if decodeError := json.Unmarshal(data, &pin); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "program-tsc-source",
 		Files: []string{
 			"stage3/source.json",
@@ -41,10 +41,10 @@ func Request(test testing.TB, repository string) (buildcache.Inputs, func(string
 			"internal/oracle/testdata/program_region/parse_manifest.json",
 		},
 		Flags:     []string{"typescript " + pin.Commit},
-		Toolchain: []string{buildcache.Tool("git", "--version"), buildcache.Tool("node", "--version")},
+		Toolchain: []string{build_cache.Tool("git", "--version"), build_cache.Tool("node", "--version")},
 	}
 	return inputs, func(directory string) error {
-		files, pinnedFilesError := buildcache.PinnedFiles(source, inputs, pin.Commit, "Program compiler", func(
+		files, pinnedFilesError := build_cache.PinnedFiles(source, inputs, pin.Commit, "Program compiler", func(
 			path string,
 		) bool {
 			return strings.HasPrefix(path, "src/compiler/") || path == "scripts/processDiagnosticMessages.mjs"

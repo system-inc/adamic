@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 const testVolumeProfileMutantsShards = 3
@@ -153,7 +153,7 @@ func volumeProfileMutantProduct(typeawareHarness *harness, change volumeProfileM
 		}
 		inputs = append(inputs, relative)
 	}
-	toolchain := []string{buildcache.CompilerReport("clang"), buildcache.Tool("go", "version")}
+	toolchain := []string{build_cache.CompilerReport("clang"), build_cache.Tool("go", "version")}
 	// Include mutated source bytes explicitly, independent of scratch paths.
 	digest := sha256.New()
 	for _, path := range files {
@@ -176,7 +176,7 @@ func volumeProfileMutantProduct(typeawareHarness *harness, change volumeProfileM
 		"repository=" + repository,
 		fmt.Sprintf("mutated-source=%x", digest.Sum(nil)),
 	}, products...)
-	directory := buildcache.Product(test, buildcache.Inputs{
+	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:  "typeaware volume mutant " + change.name,
 		Files: inputs, Flags: flags, Toolchain: toolchain,
 	}, func(directory string) error {
@@ -238,7 +238,7 @@ func volumeProfileSourceMutant(harness *harness, stage0, archive, name, from, to
 		exec.Command(stage0, "build", filepath.Join(directory, "volume_suite.ts"), "-o", binary, "--tsgo", archive),
 	)
 	// The source's imports name this checkout for the build above; the product names it <repository> (#tqrqx60).
-	if relativeFilesError := buildcache.RelativeFiles(directory); relativeFilesError != nil {
+	if relativeFilesError := build_cache.RelativeFiles(directory); relativeFilesError != nil {
 		harness.test.Fatal(relativeFilesError)
 	}
 	return binary

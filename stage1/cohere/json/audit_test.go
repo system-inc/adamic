@@ -12,7 +12,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 
@@ -226,11 +226,11 @@ var jsonPrinterMutations = func() []printerMutation {
 // planted, a product built ahead (buildcache.GoTestMutated): the mutated sources live in the product, never in a
 // directory of this unit's.
 func printerMutantOracle(test *testing.T, mutations ...printerMutation) string {
-	var planted []buildcache.Mutation
+	var planted []build_cache.Mutation
 	for _, mutation := range mutations {
 		planted = append(
 			planted,
-			buildcache.Mutation{
+			build_cache.Mutation{
 				File:   "cohere/internal/format/javascript/" + mutation.file,
 				Before: mutation.from,
 				After:  mutation.to,

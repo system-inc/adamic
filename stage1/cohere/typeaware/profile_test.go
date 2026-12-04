@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func profileSourceMutant(harness *harness, stage0, archive, name, from, to string) string {
@@ -51,7 +51,7 @@ func profileSourceMutant(harness *harness, stage0, archive, name, from, to strin
 	}
 	binary := harness.build(stage0, name, filepath.Join(directory, "volume_suite.ts"), archive, false)
 	// The source's imports name this checkout for the build above; the product names it <repository> (#tqrqx60).
-	if relativeFilesError := buildcache.RelativeFiles(directory); relativeFilesError != nil {
+	if relativeFilesError := build_cache.RelativeFiles(directory); relativeFilesError != nil {
 		harness.test.Fatal(relativeFilesError)
 	}
 	return binary

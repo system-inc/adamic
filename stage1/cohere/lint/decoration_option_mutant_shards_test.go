@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 )
 
@@ -85,7 +85,7 @@ func TestProduct_DecorationOptionMutantJavaScript(test *testing.T) {
 // (compiler_inputs.Lowering) beside the port, whose copy the build edits, and the parser and scanner it imports.
 func decorationOptionMutantJavaScript(test *testing.T) string {
 	test.Helper()
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:  "lint-decoration-option-mutant-javascript",
 		Files: append(compiler_inputs.Lowering(), "stage1/cohere/lint", "stage1/typescript"),
 		Flags: []string{
@@ -99,7 +99,7 @@ func decorationOptionMutantJavaScript(test *testing.T) string {
 		},
 		Toolchain: []string{runtime.Version()},
 	}
-	product := buildcache.Product(test, inputs, func(directory string) error {
+	product := build_cache.Product(test, inputs, func(directory string) error {
 		source, temporaryDirectoryError := os.MkdirTemp("", "decoration-option-mutant-")
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError

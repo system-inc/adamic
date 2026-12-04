@@ -10,7 +10,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -43,11 +43,11 @@ func printerGateLowered(test *testing.T, family string) string {
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
-		return buildcache.Product(test, buildcache.Inputs{
+		return build_cache.Product(test, build_cache.Inputs{
 			Name:      "tsprinter-lowered-" + family + "-v3",
 			Files:     printerGateLoweredFiles(),
 			Flags:     []string{"entry=" + entry},
-			Toolchain: []string{buildcache.Tool("go", "version"), runtime.Version(), runtime.GOOS, runtime.GOARCH},
+			Toolchain: []string{build_cache.Tool("go", "version"), runtime.Version(), runtime.GOOS, runtime.GOARCH},
 		}, func(dir string) error {
 			program := lowered(test, path)
 			if writeError := os.WriteFile(dir+"/port.c", []byte(native.C(program)), 0o644); writeError != nil {
@@ -82,16 +82,16 @@ func printerGateNative(test *testing.T, family string, sanitize bool) string {
 		} {
 			flags = append(flags, variable+"="+os.Getenv(variable))
 		}
-		return buildcache.Product(test, buildcache.Inputs{
+		return build_cache.Product(test, build_cache.Inputs{
 			Name: "tsprinter-" + name + "-v2", Files: []string{
 				"internal/native",
 				"internal/native_runtime",
 				"stage1/cohere/tsprinter/printer_gate_products_test.go",
 			}, Flags: flags,
 			Toolchain: []string{
-				buildcache.CompilerReport("clang"),
-				buildcache.Tool("ar", "--version"),
-				buildcache.Tool("ld", "--version"),
+				build_cache.CompilerReport("clang"),
+				build_cache.Tool("ar", "--version"),
+				build_cache.Tool("ld", "--version"),
 				runtime.Version(),
 				runtime.GOOS,
 				runtime.GOARCH,

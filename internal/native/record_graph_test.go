@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -399,7 +399,7 @@ var recordGraphMutations = []struct{ name, before, after, reds string }{
 func recordGraphMutants(test *testing.T) string {
 	test.Helper()
 	flags := native_runtime.Flags(native_runtime.Options{Sanitize: true, Count: true})
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "record-graph-mutants",
 		Files: []string{
 			"internal/native_runtime/c",
@@ -413,9 +413,9 @@ func recordGraphMutants(test *testing.T) string {
 			"internal/native_runtime/runtime_request.go",
 		},
 		Flags:     slices.Clone(flags),
-		Toolchain: []string{buildcache.CompilerReport("clang")},
+		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}
-	return buildcache.Product(test, inputs, func(directory string) (productError error) {
+	return build_cache.Product(test, inputs, func(directory string) (productError error) {
 		files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
 		if readRuntimeError != nil {
 			return readRuntimeError

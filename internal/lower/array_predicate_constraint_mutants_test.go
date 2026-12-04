@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -15,13 +15,13 @@ import (
 // never read, as before rulings.md:260's amendment (Nov 27, @system_adamic on #67fpbxv), a product.
 func arrayStoredConstraintMutantBinary(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"array-stored-constraint.test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "internal/lower/lowering_library_array_predicate.go",
 			Before: "\t\t\t\tbounded = append(bounded, proven)\n",
 			After:  "\t\t\t\tadd(proven)\n",

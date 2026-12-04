@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -18,13 +18,13 @@ var overloadValueStopRows = []string{"module_const_into_a_narrower_slot", "neste
 // function as a value" return deleted, as lever 1 read loosely would delete it, a product.
 func overloadValueStopMutantBinary(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"overload-value-stop.test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "internal/lower/lowering_expression_calls.go",
 			Before: "\t\t\treturn lowering.notYet(node, \"an overloaded function as a value\")\n",
 			After:  "",

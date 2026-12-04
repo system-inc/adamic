@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -48,13 +48,13 @@ var kindAliasMutations = []kindAliasMutation{
 
 func kindAliasMutantBinary(test *testing.T, mutation kindAliasMutation) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"kind-alias-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{
+		[]build_cache.Mutation{
 			{File: "internal/lower/enum_tag_walk_kind_alias.go", Before: mutation.before, After: mutation.after},
 		},
 	)

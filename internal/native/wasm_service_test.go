@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -142,22 +142,22 @@ func runServiceHost(repository, host, module, directory, counted, regions string
 // The compiler's own files are declared too, as a lowered product's are: a traced key reads the compiler as the product
 // its build ran, but this machine's untraced key reads only declared files, and without them it would keep a product a
 // changed compiler made.
-func serviceCompiledInputs(test *testing.T, repository, name string, options native_runtime.Options) buildcache.Inputs {
+func serviceCompiledInputs(test *testing.T, repository, name string, options native_runtime.Options) build_cache.Inputs {
 	test.Helper()
 	resolved, resolveTargetError := native_runtime.ResolveTarget(options)
 	if resolveTargetError != nil {
 		test.Fatal(resolveTargetError)
 	}
-	adamic, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	adamic, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:  name,
 		Files: append([]string{serviceSource, serviceTests}, adamic.Files...),
-		Flags: []string{"compiler " + buildcache.NameKey(repository, adamic)},
+		Flags: []string{"compiler " + build_cache.NameKey(repository, adamic)},
 		Toolchain: []string{
-			buildcache.Tool(native_runtime.CompilerName(resolved), "--target="+resolved.Target, "--version"),
+			build_cache.Tool(native_runtime.CompilerName(resolved), "--target="+resolved.Target, "--version"),
 		},
 	}
 }
@@ -188,8 +188,8 @@ func serviceModules(test *testing.T) string {
 			" appending "+
 			strconv.Quote(mutant.appended))
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
-		compiler := buildcache.Adamic(test)
+	return build_cache.Product(test, inputs, func(directory string) error {
+		compiler := build_cache.Adamic(test)
 		source := filepath.Join(repository, serviceSource)
 		contents, readError := os.ReadFile(source)
 		if readError != nil {
@@ -283,11 +283,11 @@ func serviceNative(test *testing.T) string {
 	inputs := serviceCompiledInputs(test, repository, "wasi-service-native", native_runtime.Options{})
 	inputs.Files = append(inputs.Files, serviceCommand)
 	inputs.Flags = append(inputs.Flags, "--sanitize", "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		wasiCommand(
 			test,
 			repository,
-			buildcache.Adamic(test),
+			build_cache.Adamic(test),
 			"build",
 			filepath.Join(repository, serviceCommand),
 			"-o",

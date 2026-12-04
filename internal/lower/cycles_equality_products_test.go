@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 )
 
@@ -55,7 +55,7 @@ func cycleEqualityProduct(test *testing.T, path string) string {
 		modes = []bool{false}
 	}
 	expected := fmt.Sprintf("%s: equal scanning/indexed outcomes in modes %v\n", path, modes)
-	directory := buildcache.Product(test, buildcache.Inputs{
+	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:      "cycle-equality-" + name,
 		Files:     append(compiler_inputs.Lowering(), cycleEqualityProgramFiles(path)...),
 		Toolchain: []string{runtime.Version()},

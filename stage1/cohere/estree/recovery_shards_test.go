@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -45,10 +45,10 @@ func (setup *recoverySetup) report(test *testing.T) {
 }
 
 // recoveryProduct is the product in, built by build when no cache holds it, its time counted in setup's builds.
-func (setup *recoverySetup) recoveryProduct(test *testing.T, in buildcache.Inputs, build func(string) error) string {
+func (setup *recoverySetup) recoveryProduct(test *testing.T, in build_cache.Inputs, build func(string) error) string {
 	test.Helper()
 	start := time.Now()
-	dir := buildcache.Product(test, in, func(dir string) error {
+	dir := build_cache.Product(test, in, func(dir string) error {
 		cold := time.Now()
 		buildError := build(dir)
 		test.Logf("BUILD %s cold wall=%.6fs", in.Name, time.Since(cold).Seconds())
@@ -88,7 +88,7 @@ func recoveryPort(test *testing.T, setup *recoverySetup, path string) (string, s
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	inputs = buildcache.Inputs{
+	inputs = build_cache.Inputs{
 		Name: "estree-sanitized-native",
 		Files: []string{
 			"internal/native_runtime/c",
@@ -106,8 +106,8 @@ func recoveryPort(test *testing.T, setup *recoverySetup, path string) (string, s
 		Toolchain: []string{
 			runtime.GOOS,
 			runtime.GOARCH,
-			buildcache.CompilerReport("clang"),
-			buildcache.Tool("getconf", "GNU_LIBC_VERSION"),
+			build_cache.CompilerReport("clang"),
+			build_cache.Tool("getconf", "GNU_LIBC_VERSION"),
 		},
 	}
 	binary := setup.recoveryProduct(

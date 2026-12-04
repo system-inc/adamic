@@ -8,7 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -154,9 +154,9 @@ func FullAnswers(test *testing.T, binary string, arguments []string, data []byte
 		Name:      "Go oracle answers oracle-owner-v1",
 		Files:     []string{"testdata/library.mjs", "oracles/oracles.go", "oracles/answer_product.go"},
 		Flags:     []string{identity, fmt.Sprintf("input-sha256=%x", sha256.Sum256(data))},
-		Toolchain: buildcache.Tool("node", "--version"),
+		Toolchain: build_cache.Tool("node", "--version"),
 	})
-	dir := buildcache.Product(test, in, func(dir string) error {
+	dir := build_cache.Product(test, in, func(dir string) error {
 		if !oracleProducer {
 			return fmt.Errorf("settle the Go full-answer owner first")
 		}
@@ -259,13 +259,13 @@ func Printer(test *testing.T) string {
 	const output = "go-printer-oracle-owner-v1"
 	arguments := []string{"-overlay=" + overlayPath}
 	if oracleProducer {
-		return buildcache.GoBuildIn(test, "cohere", output, mainPath, arguments)
+		return build_cache.GoBuildIn(test, "cohere", output, mainPath, arguments)
 	}
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("cohere", output, mainPath, arguments, nil)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("cohere", output, mainPath, arguments, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(
+	directory := build_cache.BuiltElsewhere(
 		test,
 		output,
 		inputs,
@@ -285,16 +285,16 @@ func Input(texts []string) []byte {
 	return []byte(input.String())
 }
 
-func CacheInputs(test *testing.T, inputs Inputs) buildcache.Inputs {
+func CacheInputs(test *testing.T, inputs Inputs) build_cache.Inputs {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	keyed := buildcache.Inputs{
+	keyed := build_cache.Inputs{
 		Name:      "cssstrings " + inputs.Name,
 		Flags:     append([]string{}, inputs.Flags...),
-		Toolchain: []string{inputs.Toolchain, buildcache.Tool("go", "version"), runtime.GOOS + "/" + runtime.GOARCH},
+		Toolchain: []string{inputs.Toolchain, build_cache.Tool("go", "version"), runtime.GOOS + "/" + runtime.GOARCH},
 	}
 	keyed.Files = append(
 		keyed.Files,

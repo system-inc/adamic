@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // jsonTypes is oracle/json_types.go built as a product, keyed by everything it compiles: the tool node.mjs runs to
@@ -13,7 +13,7 @@ import (
 // so Loom's builder and its runners named it differently and no tree with it could publish.
 func jsonTypes(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoBuild(test, "json-types", "./oracle/json_types.go", nil)
+	return build_cache.GoBuild(test, "json-types", "./oracle/json_types.go", nil)
 }
 
 // TestProduct_JsonTypes builds jsonTypes ahead, so no fixture's run pays for it.

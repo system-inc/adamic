@@ -19,7 +19,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache/location"
+	"github.com/system-inc/adamic/internal/build_cache/location"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 

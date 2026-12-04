@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -329,7 +329,7 @@ func caseMappingHarness(test *testing.T) (binary, oracle string) {
 	source := strings.Replace(caseHarness, "ALPHABET", alphabet, 1)
 	options := native_runtime.Options{Sanitize: true}
 	// Build reads ADAMIC_NATIVE_SPLIT, and the source's bytes, alphabet and all, key it beside the flags.
-	directory := buildcache.Product(test, buildcache.Inputs{
+	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:  "case-mapping-probe",
 		Files: []string{"internal/native", "internal/native_runtime"},
 		Flags: append(
@@ -337,7 +337,7 @@ func caseMappingHarness(test *testing.T) (binary, oracle string) {
 			fmt.Sprintf("source=%x", sha256.Sum256([]byte(source))),
 			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		),
-		Toolchain: []string{buildcache.CompilerReport("clang")},
+		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}, func(directory string) error {
 		return Build(source, filepath.Join(directory, "harness"), options)
 	})

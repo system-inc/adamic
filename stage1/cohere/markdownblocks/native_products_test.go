@@ -10,7 +10,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -67,13 +67,13 @@ func TestProduct_MarkdownblocksProbesRelease(test *testing.T) {
 func TestProduct_MarkdownblocksProbesEmitted(test *testing.T) {
 	test.Parallel()
 	for _, probe := range emittedProbes {
-		buildcache.RequireArtifacts(test, probeEmitted(test, probe), buildcache.Artifact{Name: "port.mjs"})
+		build_cache.RequireArtifacts(test, probeEmitted(test, probe), build_cache.Artifact{Name: "port.mjs"})
 	}
 }
 
 func requirePort(test *testing.T, directory string) {
 	test.Helper()
-	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "port"})
+	build_cache.RequireArtifacts(test, directory, build_cache.Artifact{Name: "port"})
 }
 
 // gapSanitized is the gap at path, relative to this package, lowered in this process and built by clang under the
@@ -82,7 +82,7 @@ func gapSanitized(test *testing.T, path string) string {
 	test.Helper()
 	options := native_runtime.Options{Sanitize: true}
 	inputs := loweredNativeInputs("markdownblocks gap "+path+" native sanitized", options, importClosure(test, path)...)
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		return buildLoweredNative(path, directory, options)
 	})
 }
@@ -96,7 +96,7 @@ func probeNative(test *testing.T, path string, options native_runtime.Options) s
 		mode = "sanitized"
 	}
 	inputs := loweredNativeInputs("markdownblocks probe "+path+" native "+mode, options, importClosure(test, path)...)
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		return buildLoweredNative(path, directory, options)
 	})
 }
@@ -106,7 +106,7 @@ func probeNative(test *testing.T, path string, options native_runtime.Options) s
 func probeEmitted(test *testing.T, path string) string {
 	test.Helper()
 	inputs := loweredEmittedInputs("markdownblocks probe "+path+" emitted JavaScript", importClosure(test, path)...)
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		entry, absolutePathError := filepath.Abs(path)
 		if absolutePathError != nil {
 			return absolutePathError
@@ -168,7 +168,7 @@ func importClosure(test *testing.T, path string) []string {
 // no trace sees it read, so its paths are named (compiler_inputs.Lowering) beside the sources, relative to the
 // repository, and this file, with the native options and flags, the environment native.Build and clang read, and
 // clang's version.
-func loweredNativeInputs(name string, options native_runtime.Options, sources ...string) buildcache.Inputs {
+func loweredNativeInputs(name string, options native_runtime.Options, sources ...string) build_cache.Inputs {
 	flags := append(
 		[]string{"load.Load", "lower.Lower", "native.C", fmt.Sprintf("options=%+v", options)},
 		native_runtime.Flags(options)...,
@@ -185,19 +185,19 @@ func loweredNativeInputs(name string, options native_runtime.Options, sources ..
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
 	files := append(compiler_inputs.Lowering(), sources...)
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:      name,
 		Files:     append(files, "stage1/cohere/markdownblocks/native_products_test.go"),
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}
 }
 
 // loweredEmittedInputs keys a lowering emitted as JavaScript in this process: as loweredNativeInputs, without the
 // native build's options, the environment clang reads, or clang.
-func loweredEmittedInputs(name string, sources ...string) buildcache.Inputs {
+func loweredEmittedInputs(name string, sources ...string) build_cache.Inputs {
 	files := append(compiler_inputs.Lowering(), sources...)
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:      name,
 		Files:     append(files, "stage1/cohere/markdownblocks/native_products_test.go"),
 		Flags:     []string{"load.Load", "lower.Lower", "javascript.JavaScript"},

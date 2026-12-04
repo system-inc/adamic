@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/apple_imports"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/platform"
 )
 
@@ -39,7 +39,7 @@ var evidenceDirectories = []string{"documentation/verification", "notes", "revie
 // internal/native's TestProduct_WasiCompiler builds it (buildcache.AdamicOwner), and this one finds it.
 func TestProduct_Adamic(test *testing.T) {
 	test.Parallel()
-	buildcache.AdamicBuiltElsewhere(test)
+	build_cache.AdamicBuiltElsewhere(test)
 }
 
 // Every .a program outside a Go package keeps the promise its first line makes, through stage 0's front end (adamic c:
@@ -54,7 +54,7 @@ func TestProduct_Adamic(test *testing.T) {
 // carries no adamic c run for it.
 func TestEveryProgramOutsideAPackageKeepsItsPromise(test *testing.T) {
 	test.Parallel()
-	adamic := buildcache.Adamic(test)
+	adamic := build_cache.Adamic(test)
 	programs, programsOutsidePackagesError := programsOutsidePackages(repository)
 	if programsOutsidePackagesError != nil {
 		test.Fatal(programsOutsidePackagesError)

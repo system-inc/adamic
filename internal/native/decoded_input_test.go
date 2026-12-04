@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/bounded_run"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -51,7 +51,7 @@ func decodedReadProduct(test *testing.T) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{Name: "decoded-input-read", Files: []string{
+	inputs := build_cache.Inputs{Name: "decoded-input-read", Files: []string{
 		"internal/native_runtime/c",
 		"internal/native/decoded_input_test.go",
 		"internal/native/native.go",
@@ -61,11 +61,11 @@ func decodedReadProduct(test *testing.T) string {
 		"internal/native/build_runtime.go",
 		"internal/native_runtime/target.go",
 	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
-		buildcache.CompilerReport(compiler),
-		buildcache.Tool(native_runtime.ArchiverName(compiler), "--version"),
-		buildcache.Tool("node", "--version"),
+		build_cache.CompilerReport(compiler),
+		build_cache.Tool(native_runtime.ArchiverName(compiler), "--version"),
+		build_cache.Tool("node", "--version"),
 	}}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		cache, cacheDirectoryError := native_runtime.CacheDirectory("decoded-input-read")
 		if cacheDirectoryError != nil {
 			return cacheDirectoryError
@@ -82,7 +82,7 @@ func TestProduct_DecodedInputReads(test *testing.T) { test.Parallel(); decodedRe
 // Keep the emitted native and JavaScript read paths on the same source fixture.
 func decodedBackendProduct(test *testing.T) string {
 	test.Helper()
-	inputs, goInputsError := buildcache.GoInputs("decoded-input-backends", "./cmd/adamic", nil, nil)
+	inputs, goInputsError := build_cache.GoInputs("decoded-input-backends", "./cmd/adamic", nil, nil)
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
@@ -94,10 +94,10 @@ func decodedBackendProduct(test *testing.T) string {
 	)
 	inputs.Toolchain = append(
 		inputs.Toolchain,
-		buildcache.CompilerReport("clang"),
-		buildcache.Tool("node", "--version"),
+		build_cache.CompilerReport("clang"),
+		build_cache.Tool("node", "--version"),
 	)
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		entry, absolutePathError := filepath.Abs("testdata/decoded_input.a")
 		if absolutePathError != nil {
 			return absolutePathError

@@ -6,13 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func TestRuntimeFeaturesMatchNode(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
-	checkout, prepareBuiltError := PrepareBuilt("../..", buildcache.Adamic(test), filepath.Join(directory, "checkout"))
+	checkout, prepareBuiltError := PrepareBuilt("../..", build_cache.Adamic(test), filepath.Join(directory, "checkout"))
 	if prepareBuiltError != nil {
 		test.Fatal(prepareBuiltError)
 	}

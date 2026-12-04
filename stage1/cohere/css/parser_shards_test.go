@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -249,7 +249,7 @@ func buildCssParserBinaries(test *testing.T, programs []cssParserProgram) []stri
 			Name:      program.name + " sanitized",
 			Files:     []string{program.cFile, repository + "/internal/native", repository + "/go.mod"},
 			Flags:     native_runtime.Flags(options),
-			Toolchain: buildcache.CompilerReport("clang"),
+			Toolchain: build_cache.CompilerReport("clang"),
 		}, func(dir string) error {
 			source, readError := os.ReadFile(program.cFile)
 			if readError != nil {
@@ -269,7 +269,7 @@ func buildCssParserUnsanitized(test *testing.T, program cssParserProgram) string
 		Name:      "parser unsanitized for leaks",
 		Files:     []string{program.cFile, repository + "/internal/native", repository + "/go.mod"},
 		Flags:     native_runtime.Flags(options),
-		Toolchain: buildcache.CompilerReport("clang"),
+		Toolchain: build_cache.CompilerReport("clang"),
 	}, func(dir string) error {
 		source, readError := os.ReadFile(program.cFile)
 		if readError != nil {

@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -170,7 +170,7 @@ func (product *numbersAnswerProduct) answerDirectory(
 		)
 		inputs, cases := prepare()
 		keyed := numbersCacheInputs(test, inputs)
-		product.directory, product.lookupError = buildcache.Get(keyed, func(dir string) error {
+		product.directory, product.lookupError = build_cache.Get(keyed, func(dir string) error {
 			pending := make(chan numbersAnswerCase)
 			failures := make(chan error, len(cases))
 			var workers sync.WaitGroup
@@ -261,7 +261,7 @@ func numbersPrettierBatchAnswersDirectory(
 		return numbersAnswerProductInputs(
 			"Prettier batch oracle answers",
 			libraryIdentity,
-			buildcache.Tool("node", "--version"),
+			build_cache.Tool("node", "--version"),
 			[]string{"testdata/library.mjs"},
 			cases,
 		), cases
@@ -391,11 +391,11 @@ func TestCssNumbersAnswerProductsRekey(test *testing.T) {
 				test,
 				numbersAnswerProductInputs(product.name, identity, "toolchain", product.files, product.cases(corpus)),
 			)
-			declared, keyError := buildcache.Key(root, inputs)
+			declared, keyError := build_cache.Key(root, inputs)
 			if keyError != nil {
 				test.Fatal(keyError)
 			}
-			return buildcache.NameKey(root, inputs), declared
+			return build_cache.NameKey(root, inputs), declared
 		}
 		nameKey, declared := keys(corpus, "oracle-content-sha256=0")
 		editedNameKey, editedDeclared := keys(edited, "oracle-content-sha256=0")

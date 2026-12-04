@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/lean_census"
 )
 
@@ -14,7 +14,7 @@ import (
 // go.
 func censusExports(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoExports(test, "./stage1/cohere/tsprinter/oracles")
+	return build_cache.GoExports(test, "./stage1/cohere/tsprinter/oracles")
 }
 
 func TestProduct_TsPrinterOraclesCensusExports(test *testing.T) {
@@ -72,7 +72,7 @@ func TestAProcessThatMayNotBuildAnOracleOnlyFindsIt(test *testing.T) {
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
 	test.Setenv("ADAMIC_BUILD_OUTPUT_DIR", "")
 	test.Setenv("ADAMIC_BUILD_STORE", "off")
-	inputs := oracleInputs(buildcache.Inputs{Name: "tsprinter-oracle-found-test", Flags: []string{"never built"}})
+	inputs := oracleInputs(build_cache.Inputs{Name: "tsprinter-oracle-found-test", Flags: []string{"never built"}})
 	for _, each := range []struct {
 		name              string
 		producer, tracing bool

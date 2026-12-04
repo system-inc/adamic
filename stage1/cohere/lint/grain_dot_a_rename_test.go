@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -45,7 +45,7 @@ type dotARenameProducts struct {
 	Before, After                                                                   []byte
 }
 
-func dotARenameInputs(test *testing.T, name string, flags []string) buildcache.Inputs {
+func dotARenameInputs(test *testing.T, name string, flags []string) build_cache.Inputs {
 	test.Helper()
 	files := append(rulesAgreeSourceInputs(test), "stage1/cohere/lint/testdata/oracle.go")
 	// copyPort also copies witnesses and option sidecars; those enter its key.
@@ -57,8 +57,8 @@ func dotARenameInputs(test *testing.T, name string, flags []string) buildcache.I
 			test.Fatal(statError)
 		}
 	}
-	return buildcache.Inputs{Name: "dot-a-rename-" + name, Files: files, Flags: flags,
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang"), buildcache.Tool(
+	return build_cache.Inputs{Name: "dot-a-rename-" + name, Files: files, Flags: flags,
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang"), build_cache.Tool(
 			"go",
 			"env",
 			"GOOS",
@@ -76,10 +76,10 @@ func dotARenameInputs(test *testing.T, name string, flags []string) buildcache.I
 var dotARenameProductOnce [6]sync.Once
 var dotARenameProductDirectories [6]string
 
-func dotARenameProduct(test *testing.T, slot int, inputs buildcache.Inputs, recipe func(string) error) string {
+func dotARenameProduct(test *testing.T, slot int, inputs build_cache.Inputs, recipe func(string) error) string {
 	test.Helper()
 	dotARenameProductOnce[slot].Do(func() {
-		dotARenameProductDirectories[slot] = buildcache.Product(test, inputs, recipe)
+		dotARenameProductDirectories[slot] = build_cache.Product(test, inputs, recipe)
 	})
 	if dotARenameProductDirectories[slot] == "" {
 		test.Fatal("DotARename product preparation failed")
@@ -102,10 +102,10 @@ func dotARenameSource(test *testing.T) string {
 			return renameError
 		}
 		// The port's imports name this checkout; the product names it <repository> (#tqrqx60).
-		return buildcache.RelativeFiles(dir)
+		return build_cache.RelativeFiles(dir)
 	})
 	// The loader and Node read the port, so callers get the copy whose imports name this checkout.
-	directory, resolvedError := buildcache.Resolved(product)
+	directory, resolvedError := build_cache.Resolved(product)
 	if resolvedError != nil {
 		test.Fatal(resolvedError)
 	}
@@ -226,7 +226,7 @@ func TestProduct_DotARenameRenamedNative(test *testing.T) {
 // copy Resolved made of it read alike.
 func dotARenameFiles(test *testing.T, directory string) map[string]string {
 	test.Helper()
-	root, productRootError := buildcache.ProductRoot(directory)
+	root, productRootError := build_cache.ProductRoot(directory)
 	if productRootError != nil {
 		test.Fatal(productRootError)
 	}
@@ -240,7 +240,7 @@ func dotARenameFiles(test *testing.T, directory string) map[string]string {
 			return readError
 		}
 		relative, relativePathError := filepath.Rel(root, path)
-		files[filepath.ToSlash(relative)] = buildcache.Absolute(string(data))
+		files[filepath.ToSlash(relative)] = build_cache.Absolute(string(data))
 		return relativePathError
 	})
 	if walkError != nil {

@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -52,17 +52,17 @@ func volumeGuardUnion(test *testing.T, buckets [][]volumeGuardCase, controls []s
 
 }
 
-func volumeGuardInputs(callerContext context.Context, name string, sanitize bool) buildcache.Inputs {
-	return buildcache.Inputs{
+func volumeGuardInputs(callerContext context.Context, name string, sanitize bool) build_cache.Inputs {
+	return build_cache.Inputs{
 		Name:  "volume-guard-" + name,
 		Files: []string{"stage1", "bridge", "internal", "cmd", "cohere", "go.mod"},
 		Flags: append(
-			[]string{fmt.Sprint(sanitize), "go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ")},
+			[]string{fmt.Sprint(sanitize), "go build " + strings.Join(build_cache.ReproducibleGoFlags(), " ")},
 			typeAwareBuildSettings("CC", "CGO_CFLAGS", "CGO_LDFLAGS", "GOFLAGS")...,
 		),
 		Toolchain: []string{
-			buildcache.CompilerReport("clang"),
-			buildcache.Tool("go", "version"),
+			build_cache.CompilerReport("clang"),
+			build_cache.Tool("go", "version"),
 			typeAwareCompilerReport(typeAwareBuildSetting("CC")),
 		},
 	}
@@ -77,7 +77,7 @@ func volumeGuardNative(guardHarness *volumeGuardHarness, stage0, name, entry, ar
 		}
 		inputs.Flags = append(inputs.Flags, fmt.Sprintf("%x", sha256.Sum256(data)))
 	}
-	directory := buildcache.Product(guardHarness.test, inputs, func(directory string) error {
+	directory := build_cache.Product(guardHarness.test, inputs, func(directory string) error {
 		builder := &volumeGuardHarness{
 			harness: &harness{
 				test:       guardHarness.test,
@@ -278,13 +278,13 @@ func volumeGuardProduct(harness *volumeGuardHarness, name string) string {
 	harness.test.Helper()
 	switch name {
 	case "stage0":
-		directory := buildcache.Product(harness.test, volumeGuardInputs(
+		directory := build_cache.Product(harness.test, volumeGuardInputs(
 			harness.deadlineContext,
 			name,
 			false,
 		), func(directory string) error {
 			command, cancel := volumeGuardCommand(harness.deadlineContext, "go", append(
-				append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+				append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 				"-o",
 				filepath.Join(directory, "adamic"),
 				"./cmd/adamic",
@@ -309,7 +309,7 @@ func volumeGuardProduct(harness *volumeGuardHarness, name string) string {
 	case "archive-checker-asan":
 		return harness.archive(true)
 	case "archive-strict-this-checker":
-		return plantedCheckerArchive(harness.test, "strict-this-checker.a", buildcache.Mutation{
+		return plantedCheckerArchive(harness.test, "strict-this-checker.a", build_cache.Mutation{
 			File:   checkerFacts,
 			Before: "option = program.Compiler.Options().NoImplicitThis",
 			After:  "option = program.Compiler.Options().StrictNullChecks",

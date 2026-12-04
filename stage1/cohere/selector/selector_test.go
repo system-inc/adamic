@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -211,7 +211,7 @@ func askedCases(test *testing.T) (string, string) { return oracles.Cases(test) }
 
 // selectorAnswersInputs keys the answers product: the request, the oracle's content digest, and, when the
 // library extracts the corpus, its content digest and node's report. libraryDigest is "" without the library.
-func selectorAnswersInputs(seed int64, generated int, oracleDigest, libraryDigest, node string) buildcache.Inputs {
+func selectorAnswersInputs(seed int64, generated int, oracleDigest, libraryDigest, node string) build_cache.Inputs {
 	return oracles.AnswerInputs(seed, generated, oracleDigest, libraryDigest, node)
 }
 
@@ -224,17 +224,17 @@ func TestSelectorAnswersRekey(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	keys := func(inputs buildcache.Inputs) (string, string) {
-		declared, keyError := buildcache.Key(root, inputs)
+	keys := func(inputs build_cache.Inputs) (string, string) {
+		declared, keyError := build_cache.Key(root, inputs)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}
-		return buildcache.NameKey(root, inputs), declared
+		return build_cache.NameKey(root, inputs), declared
 	}
 	nameKey, declared := keys(selectorAnswersInputs(generatedSeed, 4000, "0", "1", "node"))
 	for _, change := range []struct {
 		name   string
-		inputs buildcache.Inputs
+		inputs build_cache.Inputs
 	}{
 		{"no library", selectorAnswersInputs(generatedSeed, 4000, "0", "", "")},
 		{"another seed", selectorAnswersInputs(generatedSeed+1, 4000, "0", "1", "node")},

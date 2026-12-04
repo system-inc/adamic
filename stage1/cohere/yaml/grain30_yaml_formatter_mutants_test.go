@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/load"
@@ -327,7 +327,7 @@ func formatterMutantsBuildProduct(test *testing.T, index, level int) (string, st
 	if level > 0 {
 		sources, _ = formatterMutantsProduct(test, index, 0)
 	} else {
-		sources = buildcache.Product(test, buildcache.Inputs{
+		sources = build_cache.Product(test, build_cache.Inputs{
 			Name:      "yaml-formatter-mutant-sources",
 			Files:     copied,
 			Flags:     flags,
@@ -359,7 +359,7 @@ func formatterMutantsBuildProduct(test *testing.T, index, level int) (string, st
 	if level > 1 {
 		_, lowered = formatterMutantsProduct(test, index, 1)
 	} else {
-		lowered = buildcache.Product(test, buildcache.Inputs{
+		lowered = build_cache.Product(test, build_cache.Inputs{
 			Name:      "yaml-formatter-mutant-lowered",
 			Files:     files,
 			Flags:     flags,
@@ -380,11 +380,11 @@ func formatterMutantsBuildProduct(test *testing.T, index, level int) (string, st
 		return sources, lowered
 	}
 	options := native_runtime.Options{}
-	product := buildcache.Product(test, buildcache.Inputs{
+	product := build_cache.Product(test, build_cache.Inputs{
 		Name:      "yaml-formatter-mutant-native",
 		Files:     files,
 		Flags:     append(flags, native_runtime.Flags(options)...),
-		Toolchain: append(tools, buildcache.CompilerReport("clang")),
+		Toolchain: append(tools, build_cache.CompilerReport("clang")),
 	}, func(directory string) error {
 		code, readError := os.ReadFile(filepath.Join(lowered, "mutant.c"))
 		if readError != nil {

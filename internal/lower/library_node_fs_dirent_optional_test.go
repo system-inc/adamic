@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
 )
@@ -94,12 +94,12 @@ func TestNodeFileSystemDirentOptionalFunctionsAndContinuationsStop(test *testing
 
 func direntOptionalReceiverMarkMutant(test *testing.T) string {
 	test.Helper()
-	mutations := []buildcache.Mutation{{
+	mutations := []build_cache.Mutation{{
 		File:   "internal/lower/lowering_library_node_fs_directory.go",
 		Before: "(!receiverOptional || lowering.optionalReceiverCall != node)",
 		After:  "!receiverOptional",
 	}}
-	return buildcache.GoTestMutated(test, "", "dirent-optional-mark-lower.test", "./internal/lower", nil, mutations)
+	return build_cache.GoTestMutated(test, "", "dirent-optional-mark-lower.test", "./internal/lower", nil, mutations)
 }
 
 func TestProduct_DirentOptionalReceiverMarkMutant(test *testing.T) {

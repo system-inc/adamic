@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -48,16 +48,16 @@ var cssOptimizedNatives [2]string
 func cssOptimizedNative(test *testing.T, index int) string {
 	test.Helper()
 	cssOptimizedOnce[index].Do(func() {
-		inputs := buildcache.Inputs{
+		inputs := build_cache.Inputs{
 			Name:  "css-optimized-native-" + cssOptimizedMains[index],
 			Files: cssLoweringFiles,
 			Flags: append(
 				native_runtime.Flags(native_runtime.Options{}),
 				"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 			),
-			Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
+			Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
 		}
-		directory := buildcache.Product(test, inputs, func(dir string) error {
+		directory := build_cache.Product(test, inputs, func(dir string) error {
 			main, absolutePathError := filepath.Abs(cssOptimizedMains[index])
 			if absolutePathError != nil {
 				return absolutePathError

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -76,7 +76,7 @@ func portMatchesPrepareProducts(test *testing.T) {
 }
 
 // Build inputs use the shared cache API; no package-local disk cache.
-type portMatchesJsonBuildInputs = buildcache.Inputs
+type portMatchesJsonBuildInputs = build_cache.Inputs
 
 func portMatchesJsonBuildEnvironment(names ...string) []string {
 	var flags []string
@@ -110,8 +110,8 @@ func portMatchesJsonClangToolchain() ([]string, error) {
 	}
 	// Each tool by its report, which names what it is and not where this machine keeps it (#t37sw0f).
 	return []string{
-		buildcache.CompilerReport(clang),
-		buildcache.Tool(archiver, "--version"),
+		build_cache.CompilerReport(clang),
+		build_cache.Tool(archiver, "--version"),
 		"GOOS=" + runtime.GOOS,
 		"GOARCH=" + runtime.GOARCH,
 	}, nil
@@ -229,7 +229,7 @@ func portMatchesProduct(test *testing.T, name string) string {
 		case "oracle":
 			product.dir = oracles.FormatterOracle(test)
 		case "lowered":
-			product.dir = buildcache.Product(test, portMatchesJsonLoweredPortInputs(), portMatchesBuildJsonLoweredPort)
+			product.dir = build_cache.Product(test, portMatchesJsonLoweredPortInputs(), portMatchesBuildJsonLoweredPort)
 		case "release", "sanitized":
 			lowered := portMatchesProduct(test, "lowered")
 			source, readError := os.ReadFile(filepath.Join(lowered, "main.c"))
@@ -244,7 +244,7 @@ func portMatchesProduct(test *testing.T, name string) string {
 			if name == "sanitized" {
 				build = portMatchesBuildJsonSanitizedPort(string(source))
 			}
-			product.dir = buildcache.Product(
+			product.dir = build_cache.Product(
 				test,
 				portMatchesJsonNativePortInputs(string(source), name == "sanitized", clangTools),
 				build,

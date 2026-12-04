@@ -40,7 +40,7 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -77,7 +77,7 @@ var unkeyedEnvironment = map[string]string{
 // Lowered is the program lowered from paths, the entry first and then each file its imports read, with options: a
 // fresh decode of the stored IR, built on a miss, and stage 1's key, the Inputs a stage 2 product extends with emit's
 // closure.
-func Lowered(test testing.TB, paths []string, options Options) (*ir.Program, buildcache.Inputs) {
+func Lowered(test testing.TB, paths []string, options Options) (*ir.Program, build_cache.Inputs) {
 	test.Helper()
 	program, inputs, _ := stored(test, sourcesOf(test, paths), options, build)
 	return program, inputs
@@ -147,13 +147,13 @@ func processEnvironment(test testing.TB) environment {
 }
 
 // inputsOf is stage 1's key for the program from sources with options, under environment.
-func inputsOf(test testing.TB, read sources, options Options, under environment) buildcache.Inputs {
+func inputsOf(test testing.TB, read sources, options Options, under environment) build_cache.Inputs {
 	test.Helper()
 	lowering, loweringClosureError := loweringClosure()
 	if loweringClosureError != nil {
 		test.Fatal(loweringClosureError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      productName,
 		Files:     slices.Clone(lowering.files),
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
@@ -215,10 +215,10 @@ func stored(
 	read sources,
 	options Options,
 	builder func(directory string, read sources, options Options) error,
-) (*ir.Program, buildcache.Inputs, string) {
+) (*ir.Program, build_cache.Inputs, string) {
 	test.Helper()
 	inputs := inputsOf(test, read, options, processEnvironment(test))
-	directory := buildcache.Product(
+	directory := build_cache.Product(
 		test,
 		inputs,
 		func(directory string) error { return builder(directory, read, options) },
@@ -230,7 +230,7 @@ func stored(
 	test.Logf("lowered: the IR stored in %s doesn't read back, a miss: %v", directory, readStoredError)
 	rebuilt := inputs
 	rebuilt.Flags = append(slices.Clone(inputs.Flags), "replaces="+storedDigest(directory))
-	directory = buildcache.Product(
+	directory = build_cache.Product(
 		test,
 		rebuilt,
 		func(directory string) error { return builder(directory, read, options) },
@@ -303,7 +303,7 @@ func build(directory string, read sources, options Options) error {
 		return writeError
 	}
 	// The sources' imports may name this checkout; the product names it <repository> (#tqrqx60).
-	return buildcache.RelativeFiles(filepath.Join(directory, "source"))
+	return build_cache.RelativeFiles(filepath.Join(directory, "source"))
 }
 
 // loaded is the program from sources, laid out under directory's source/ and loaded from there, refused when the
@@ -324,7 +324,7 @@ func loaded(directory string, read sources, options Options) (*load.Program, err
 	// Named placelessly: the IR's positions would otherwise carry this build directory, random per build (#tqrqx60).
 	program, loadDisplayedError := load.LoadDisplayed(
 		[]string{filepath.Join(source, filepath.FromSlash(read.entry))},
-		buildcache.Relative,
+		build_cache.Relative,
 	)
 	if loadDisplayedError != nil {
 		return nil, loadDisplayedError

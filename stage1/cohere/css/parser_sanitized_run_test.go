@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/stage1/cohere/css/oracles"
@@ -31,7 +31,7 @@ func cssParserReleaseMutant(test *testing.T) string {
 		Name:      "parser release mutant sanitized",
 		Files:     []string{program.cFile, repository + "/internal/native", repository + "/go.mod"},
 		Flags:     append(native_runtime.Flags(options), "mutation=adamic_release dropped"),
-		Toolchain: buildcache.CompilerReport("clang"),
+		Toolchain: build_cache.CompilerReport("clang"),
 	}, func(dir string) error {
 		source, readError := os.ReadFile(program.cFile)
 		if readError != nil {

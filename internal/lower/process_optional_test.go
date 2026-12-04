@@ -11,7 +11,7 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
@@ -80,13 +80,13 @@ func TestProcessOptionalAbsentReceiverStopsByName(test *testing.T) {
 
 func processOptionalEverywhereMutant(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"process-optional-everywhere.test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "internal/lower/lowering_process.go",
 			Before: "func (lowering *lowering) processPathPresent(node *ast.Node, path string) bool {\n",
 			After:  "func (lowering *lowering) processPathPresent(node *ast.Node, path string) bool {\n return true // mutant: every receiver is present\n",
@@ -289,13 +289,13 @@ func TestProcessOptionalFlagIsRedundantForReachableMembers(test *testing.T) {
 
 func processOptionalNullableMutant(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"process-optional-nullable.test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "internal/lower/lowering_process.go",
 			Before: " &&\n\t\tlowering.checker.GetNonNullableType(declared) == declared",
 			After:  "",

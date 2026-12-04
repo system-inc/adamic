@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -25,7 +25,7 @@ func decodeAsciiCorpus(test *testing.T) string {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	return buildcache.Product(test, buildcache.Inputs{
+	return build_cache.Product(test, build_cache.Inputs{
 		Name: "decode-ascii-corpus",
 		Files: []string{
 			"internal/native/decode_ascii/corpus.mjs",
@@ -34,7 +34,7 @@ func decodeAsciiCorpus(test *testing.T) string {
 			"internal/native/test_shard_test.go",
 		},
 		Flags:     []string{fmt.Sprintf("prefixes=%d", decodePrefixes), fmt.Sprintf("range=%d", decodePrefixUnitSize)},
-		Toolchain: []string{buildcache.Tool("node", "--version")},
+		Toolchain: []string{build_cache.Tool("node", "--version")},
 	}, func(directory string) error {
 		corpus := filepath.Join(directory, "corpus.bin")
 		command := toolchain.CommandIn(repository, "node", "internal/native/decode_ascii/corpus.mjs", corpus)
@@ -89,7 +89,7 @@ func decodeAsciiDecoder(test *testing.T, target string) string {
 	}
 	// Reads: internal/native_runtime/c/*.c
 	runtimeDirectory := "internal/native_runtime/c"
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "decode-ascii-" + target,
 		Files: []string{
 			runtimeDirectory,
@@ -167,8 +167,8 @@ func decodeAsciiDecoder(test *testing.T, target string) string {
 		flags = append(flags, "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=all")
 	}
 	inputs.Flags = append(inputs.Flags, flags...)
-	inputs.Toolchain = []string{buildcache.Tool(compiler, report...)}
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	inputs.Toolchain = []string{build_cache.Tool(compiler, report...)}
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		objectDirectory, temporaryDirectoryError := os.MkdirTemp("", "adamic-decode-")
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError

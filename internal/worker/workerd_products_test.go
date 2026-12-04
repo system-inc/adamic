@@ -7,14 +7,14 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // The two products compile inputs only: corpus observations always run fresh.
 func workerdComputeProduct(test *testing.T, wasm, build bool) string {
 	test.Helper()
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
@@ -35,8 +35,8 @@ func workerdComputeProduct(test *testing.T, wasm, build bool) string {
 		inputs.Flags = append(inputs.Flags, request.Portable...)
 		inputs.Toolchain = append(
 			inputs.Toolchain,
-			buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-			buildcache.Tool(request.Archiver, "--version"),
+			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+			build_cache.Tool(request.Archiver, "--version"),
 		)
 	}
 	if !build {
@@ -47,7 +47,7 @@ func workerdComputeProduct(test *testing.T, wasm, build bool) string {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		commandArguments := []string{"worker", "workers/compute/handler.a", "--out", filepath.Join(directory, "worker")}
 		if wasm {
 			commandArguments = append(commandArguments, "--wasm", "primes,summarize")

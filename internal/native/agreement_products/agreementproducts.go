@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -65,7 +65,7 @@ func Product(test testing.TB, source string, archive string, split string) strin
 	// A C its test wrote, outside every product, is a read under the temporary directory, which a traced window can
 	// only refuse as temp not made by this run (#egjbcre): refused here first, on every machine, naming where it came
 	// from.
-	if !strings.HasPrefix(buildcache.Relative(source), "<build cache>/") {
+	if !strings.HasPrefix(build_cache.Relative(source), "<build cache>/") {
 		test.Fatalf(
 			"agreement_products: the C at %s isn't a product's: hand a native the lower agreement C's <name>/main.c (FindC)",
 			source,
@@ -84,7 +84,7 @@ func Product(test testing.TB, source string, archive string, split string) strin
 	if resolveTargetError != nil {
 		test.Fatal(resolveTargetError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		// v3: a lean build of what it's handed, keyed by its own window (#egjbcre).
 		Name:  "lower agreement native v3",
 		Files: append(slices.Clone(NativeFiles), "internal/native/agreement_products"),
@@ -94,11 +94,11 @@ func Product(test testing.TB, source string, archive string, split string) strin
 			"archive="+digest,
 			"ADAMIC_NATIVE_SPLIT="+split,
 		),
-		Toolchain: append(platform(), buildcache.Tool(compiler, "--target="+resolved.Target, "--version")),
+		Toolchain: append(platform(), build_cache.Tool(compiler, "--target="+resolved.Target, "--version")),
 	}
-	return buildcache.LeanProductOf(
+	return build_cache.LeanProductOf(
 		test,
-		buildcache.Handed{Inputs: inputs, Paths: []string{source, archive, compiler}},
+		build_cache.Handed{Inputs: inputs, Paths: []string{source, archive, compiler}},
 		BuildAgreementNative,
 	)
 }
@@ -109,7 +109,7 @@ func Product(test testing.TB, source string, archive string, split string) strin
 // named build can't close over its caller's. The jobserver decides when clang runs, never what it writes: BuildLean's
 // binary is the same bytes under none, one token and eight (internal/lower's
 // TestNativeAgreementLeanBuildIsBuildsBytes).
-func BuildAgreementNative(handed buildcache.Handed, directory string) error {
+func BuildAgreementNative(handed build_cache.Handed, directory string) error {
 	if len(handed.Paths) != 3 {
 		return fmt.Errorf("agreement_products: handed %q, want the C, the archive's directory and clang", handed.Paths)
 	}

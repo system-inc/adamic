@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
@@ -82,12 +82,12 @@ func TestNodeFileSystemStatsOptionalReceiverFullLower(test *testing.T) {
 
 func statsOptionalReceiverMarkMutant(test *testing.T) string {
 	test.Helper()
-	mutations := []buildcache.Mutation{{
+	mutations := []build_cache.Mutation{{
 		File:   "internal/lower/lowering_library_node_fs_file.go",
 		Before: "(!receiverOptional || lowering.optionalReceiverCall != node)",
 		After:  "!receiverOptional",
 	}}
-	return buildcache.GoTestMutated(test, "", "stats-optional-mark-lower.test", "./internal/lower", nil, mutations)
+	return build_cache.GoTestMutated(test, "", "stats-optional-mark-lower.test", "./internal/lower", nil, mutations)
 }
 
 func TestProduct_StatsOptionalReceiverMarkMutant(test *testing.T) {

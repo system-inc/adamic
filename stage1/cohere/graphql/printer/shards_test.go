@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -25,11 +25,11 @@ type printerBuildInputs = oracles.Inputs
 
 func printerBuild(test *testing.T, inputs printerBuildInputs, build func(dir string) error) string {
 	test.Helper()
-	return buildcache.Product(test, printerKey(test, inputs), build)
+	return build_cache.Product(test, printerKey(test, inputs), build)
 }
 
 // printerKey is the buildcache inputs printerBuild keys a product by.
-func printerKey(test *testing.T, inputs printerBuildInputs) buildcache.Inputs {
+func printerKey(test *testing.T, inputs printerBuildInputs) build_cache.Inputs {
 	return oracles.Key(test, inputs)
 }
 
@@ -88,7 +88,7 @@ func TestPrinterLoweredKeyFollowsALinkedSource(test *testing.T) {
 	directory := test.TempDir()
 	key := func(source string) string {
 		test.Helper()
-		return buildcache.NameKey(directory, printerKey(test, printerLoweredInputs(test, source)))
+		return build_cache.NameKey(directory, printerKey(test, printerLoweredInputs(test, source)))
 	}
 	keys := map[string]string{}
 	for _, mutant := range []string{"000", "001"} {
@@ -208,7 +208,7 @@ func TestPrinterPortFilesAreMainsImports(test *testing.T) {
 // absolute as given: walked as the link itself it lists nothing, and mega's run 2 keyed all three mutants' lowered
 // products by the repository alone, so they ran one sanitized binary and escaped the oracle.
 func printerWalk(tree, absolute string) ([]string, error) {
-	start, productRootError := buildcache.ProductRoot(absolute)
+	start, productRootError := build_cache.ProductRoot(absolute)
 	if productRootError != nil {
 		return nil, productRootError
 	}
@@ -225,7 +225,7 @@ func printerWalk(tree, absolute string) ([]string, error) {
 		// Only what the tree carries: a checkout's untracked files aren't in a runner's source (#smkk3et).
 		if entry.Name() == ".git" ||
 			entry.Name() == "node_modules" ||
-			named != absolute && !buildcache.Tracked(tree, named, entry.IsDir()) {
+			named != absolute && !build_cache.Tracked(tree, named, entry.IsDir()) {
 			if entry.IsDir() {
 				return filepath.SkipDir
 			}
@@ -282,7 +282,7 @@ func printerCompiledProduct(test *testing.T, loweredProduct string, options nati
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	clang := buildcache.CompilerReport("clang")
+	clang := build_cache.CompilerReport("clang")
 	name := "release GraphQL printer"
 	if options.Sanitize {
 		name = "sanitized GraphQL printer"

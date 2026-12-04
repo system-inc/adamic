@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/load"
@@ -56,7 +56,7 @@ func acceptanceMutantCheck(want, got []byte) error {
 
 func acceptanceMutantProducts(test *testing.T, item acceptanceMutant, compile bool) (string, string) {
 	test.Helper()
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:  "estree-acceptance-mutant-lowered-" + item.name,
 		Files: []string{"stage1/cohere/estree", "stage1/typescript", "internal", "cohere", "go.mod"},
 		Flags: []string{
@@ -67,7 +67,7 @@ func acceptanceMutantProducts(test *testing.T, item acceptanceMutant, compile bo
 			"ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		}, Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 	}
-	lowered := buildcache.Product(test, inputs, func(dir string) error {
+	lowered := build_cache.Product(test, inputs, func(dir string) error {
 		main := mutantPort(test, item.file, item.from, item.to)
 		program, loadError := load.Load([]string{main})
 		if loadError != nil {
@@ -99,15 +99,15 @@ func acceptanceMutantProducts(test *testing.T, item acceptanceMutant, compile bo
 			}
 		}
 		// mutantPort's imports name this checkout; the product names it <repository> (#tqrqx60).
-		return buildcache.RelativeFiles(dir)
+		return build_cache.RelativeFiles(dir)
 	})
 	if !compile {
 		return resolvedPort(test, lowered, "main.ts"), ""
 	}
 	inputs.Name = "estree-acceptance-mutant-native-" + item.name
 	inputs.Flags = append(inputs.Flags, native_runtime.Flags(native_runtime.Options{Sanitize: true, Split: true})...)
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	product := buildcache.Product(test, inputs, func(dir string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	product := build_cache.Product(test, inputs, func(dir string) error {
 		data, readError := os.ReadFile(filepath.Join(lowered, "port.c"))
 		if readError != nil {
 			return readError

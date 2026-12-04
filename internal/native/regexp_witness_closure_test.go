@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -119,7 +119,7 @@ func regexpWitnessClosureInventory(test testing.TB) string {
 		test.Fatal(runtimeRequestOfError)
 	}
 	libraries := regexpClosureLibraries(test, compiler)
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "regexp-witness-closure-inventory",
 		Files: []string{
 			"internal/native/regexp_witness_closure_test.go",
@@ -134,9 +134,9 @@ func regexpWitnessClosureInventory(test testing.TB) string {
 		},
 		Flags: slices.Clone(request.Portable),
 		Toolchain: []string{
-			buildcache.CompilerReport(compiler),
-			buildcache.Tool(request.Archiver, "--version"),
-			buildcache.Tool("nm", "--version"),
+			build_cache.CompilerReport(compiler),
+			build_cache.Tool(request.Archiver, "--version"),
+			build_cache.Tool("nm", "--version"),
 		},
 	}
 	for _, path := range libraries {
@@ -149,7 +149,7 @@ func regexpWitnessClosureInventory(test testing.TB) string {
 			fmt.Sprintf("symbol library %s %x", filepath.Base(path), sha256.Sum256(data)),
 		)
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		inventory := regexpClosureInventory{Members: map[string]regexpMemberSymbols{}}
 		scanArchive := func(path string) map[string]regexpMemberSymbols {
 			test.Helper()

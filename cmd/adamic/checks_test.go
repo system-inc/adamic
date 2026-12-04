@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache/location"
+	"github.com/system-inc/adamic/internal/build_cache/location"
 )
 
 // Each subprocess owns its stdout/stderr; other driver tests capture those globals.

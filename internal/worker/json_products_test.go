@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -43,7 +43,7 @@ func workerJsonProduct(test *testing.T, key string, build bool) string {
 	if !ok {
 		test.Fatal(key)
 	}
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
@@ -71,15 +71,15 @@ func workerJsonProduct(test *testing.T, key string, build bool) string {
 	inputs.Flags = append(inputs.Flags, request.Portable...)
 	inputs.Toolchain = append(
 		inputs.Toolchain,
-		buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-		buildcache.Tool(request.Archiver, "--version"),
-		buildcache.Tool("node", "--version"),
+		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+		build_cache.Tool(request.Archiver, "--version"),
+		build_cache.Tool("node", "--version"),
 	)
 	if !build {
 		return findWorkerProduct(test, inputs)
 	}
 	compiler := workerCompilerProduct(test, nil, false)
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		root, absolutePathError := filepath.Abs("../..")
 		if absolutePathError != nil {
 			return absolutePathError

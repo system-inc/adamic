@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -46,13 +46,13 @@ func gapNative(test *testing.T, relative, directory string, options native_runti
 	} {
 		flags = append(flags, name+"="+os.Getenv(name))
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      fmt.Sprintf("parser gap %s native %+v", relative, options),
 		Files:     files,
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}
-	product := buildcache.Product(test, inputs, func(out string) error {
+	product := build_cache.Product(test, inputs, func(out string) error {
 		path, absolutePathError := filepath.Abs(relative)
 		if absolutePathError != nil {
 			return absolutePathError

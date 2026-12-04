@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -87,13 +87,13 @@ print(json.dumps({'Name':'stage3-fixture-oracle-hook','Files':sorted(files),'Fla
 // fixtureHookKeys holds each repository's oracle hook key once fixtureHookInputs has discovered it.
 var fixtureHookKeys struct {
 	sync.Mutex
-	inputs map[string]buildcache.Inputs
+	inputs map[string]build_cache.Inputs
 }
 
 // fixtureHookInputs is the oracle hook's key for repository, discovered once per process: every fixture asks for the
 // product, and discovery runs python, go list, go env and go version (16 callers ran it 16 times). Parallel fixtures
 // wait on the first discovery; a failed one isn't remembered.
-func fixtureHookInputs(test testing.TB, repository string) buildcache.Inputs {
+func fixtureHookInputs(test testing.TB, repository string) build_cache.Inputs {
 	test.Helper()
 	fixtureHookKeys.Lock()
 	defer fixtureHookKeys.Unlock()
@@ -102,19 +102,19 @@ func fixtureHookInputs(test testing.TB, repository string) buildcache.Inputs {
 	}
 	inputs := fixtureHookInputsEnvironment(test, repository, nil)
 	if fixtureHookKeys.inputs == nil {
-		fixtureHookKeys.inputs = map[string]buildcache.Inputs{}
+		fixtureHookKeys.inputs = map[string]build_cache.Inputs{}
 	}
 	fixtureHookKeys.inputs[repository] = inputs
 	return inputs
 }
 
-func fixtureHookInputsEnvironment(test testing.TB, repository string, environment []string) buildcache.Inputs {
+func fixtureHookInputsEnvironment(test testing.TB, repository string, environment []string) build_cache.Inputs {
 	test.Helper()
 	result := hookPython(test, repository, environment, "-c", fixtureHookInputsScript, repository)
 	if result.Exit != 0 {
 		test.Fatalf("oracle product input discovery: %s%s", result.Stdout, result.Stderr)
 	}
-	var inputs buildcache.Inputs
+	var inputs build_cache.Inputs
 	if decodeError := json.Unmarshal([]byte(result.Stdout), &inputs); decodeError != nil {
 		test.Fatal(decodeError)
 	}
@@ -137,7 +137,7 @@ func hookPython(test testing.TB, directory string, environment []string, argumen
 // is allowed on a cache miss, without order dependence or a building sync.Once.
 func fixtureOracleHook(test testing.TB, repository string) string {
 	test.Helper()
-	directory := buildcache.Product(test, fixtureHookInputs(test, repository), func(directory string) error {
+	directory := build_cache.Product(test, fixtureHookInputs(test, repository), func(directory string) error {
 		// The helper's store names its manifest, build log and lock by an action key that hashes absolute paths (the
 		// checkout, each package's directory, `GOTOOLDIR`), so they differ by box: it builds into a store of its own
 		// here, and only the executable stays (#dhm3wav: Workshop and Adam held the same 47 MB executable under
@@ -249,7 +249,7 @@ func TestFixtureOracleProductTracksInputs(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
-	before, keyError := buildcache.Key(scratch, inputs)
+	before, keyError := build_cache.Key(scratch, inputs)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
@@ -262,7 +262,7 @@ func TestFixtureOracleProductTracksInputs(test *testing.T) {
 	if writeError := os.WriteFile(helper, []byte("# changed oracle build recipe\n"), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	after, keyError := buildcache.Key(scratch, inputs)
+	after, keyError := build_cache.Key(scratch, inputs)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
@@ -293,7 +293,7 @@ func TestFixtureOracleProductIgnoresGoCacheLocation(test *testing.T) {
 			)
 		}
 		inputs := fixtureHookInputsEnvironment(test, repository, environment)
-		key, keyError := buildcache.Key(repository, inputs)
+		key, keyError := build_cache.Key(repository, inputs)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}

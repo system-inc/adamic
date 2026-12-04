@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/lean_census"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -23,7 +23,7 @@ const importPath = lean_census.ModulePath + "/internal/oracle/count_products"
 // (TestProduct_CountProductsCensusExports), so the census type-checks with real types.
 func censusExports(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoExports(test, "./internal/oracle/count_products")
+	return build_cache.GoExports(test, "./internal/oracle/count_products")
 }
 
 func TestProduct_CountProductsCensusExports(test *testing.T) {

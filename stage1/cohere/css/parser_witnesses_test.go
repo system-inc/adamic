@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/stage1/cohere/css/oracles"
 )
 
@@ -25,7 +25,7 @@ var cssParserWitnessSets [3][]int
 
 // cssParserWitnessKey keys a mutant's witnesses by the bytes they're derived from: the mutant's port as Node runs it
 // and the corpus with Go's answers, plus this file, which holds the derivation.
-func cssParserWitnessKey(test *testing.T, mutation int, port, cases, answers string) buildcache.Inputs {
+func cssParserWitnessKey(test *testing.T, mutation int, port, cases, answers string) build_cache.Inputs {
 	test.Helper()
 	flags := []string{"mutation=" + strconv.Itoa(mutation)}
 	for _, input := range []struct{ name, path string }{{"port", port}, {"cases", cases}, {"answers", answers}} {
@@ -35,15 +35,15 @@ func cssParserWitnessKey(test *testing.T, mutation int, port, cases, answers str
 		}
 		flags = append(flags, fmt.Sprintf("%s-sha256=%x", input.name, sha256.Sum256(content)))
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:      "css-parser-mutant-witnesses-" + strconv.Itoa(mutation),
 		Files:     []string{"stage1/cohere/css/parser_witnesses_test.go"},
 		Flags:     flags,
-		Toolchain: []string{buildcache.Tool("node", "--version"), runtime.GOOS, runtime.GOARCH},
+		Toolchain: []string{build_cache.Tool("node", "--version"), runtime.GOOS, runtime.GOARCH},
 	}
 }
 
-func cssParserWitnessInputs(test *testing.T, mutation int) buildcache.Inputs {
+func cssParserWitnessInputs(test *testing.T, mutation int) build_cache.Inputs {
 	test.Helper()
 	cases, _ := oracles.CachedParserOutputs(test)
 	return cssParserWitnessKey(
@@ -60,7 +60,7 @@ func cssParserWitnesses(test *testing.T, mutation int) []int {
 	test.Helper()
 	cssParserWitnessOnce[mutation].Do(func() {
 		port := cssParserPreparedProgram(test, mutation).main
-		directory := buildcache.Product(test, cssParserWitnessInputs(test, mutation), func(dir string) error {
+		directory := build_cache.Product(test, cssParserWitnessInputs(test, mutation), func(dir string) error {
 			ids, cssParserDeriveWitnessesError := cssParserDeriveWitnesses(test, port)
 			if cssParserDeriveWitnessesError != nil {
 				return cssParserDeriveWitnessesError
@@ -179,8 +179,8 @@ func TestCssParserMutantWitnessesRekey(test *testing.T) {
 		"cases":   cases,
 		"answers": filepath.Join(filepath.Dir(cases), "answers.txt"),
 	}
-	key := buildcache.NameKey(root, cssParserWitnessKey(test, 0, inputs["port"], inputs["cases"], inputs["answers"]))
-	if buildcache.NameKey(
+	key := build_cache.NameKey(root, cssParserWitnessKey(test, 0, inputs["port"], inputs["cases"], inputs["answers"]))
+	if build_cache.NameKey(
 		root,
 		cssParserWitnessKey(test, 1, inputs["port"], inputs["cases"], inputs["answers"]),
 	) == key {
@@ -197,7 +197,7 @@ func TestCssParserMutantWitnessesRekey(test *testing.T) {
 		}
 		moved := map[string]string{"port": inputs["port"], "cases": inputs["cases"], "answers": inputs["answers"]}
 		moved[name] = edited
-		if buildcache.NameKey(
+		if build_cache.NameKey(
 			root,
 			cssParserWitnessKey(test, 0, moved["port"], moved["cases"], moved["answers"]),
 		) == key {

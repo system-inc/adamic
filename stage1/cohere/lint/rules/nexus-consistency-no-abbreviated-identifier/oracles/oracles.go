@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 var producer bool
@@ -36,13 +36,13 @@ func typedOwnership(test *testing.T, repository string) string {
 	arguments := []string{"-overlay=" + overlay}
 	const output = "typed-ownership-oracle"
 	if producer {
-		return buildcache.GoBuildIn(test, "cohere", output, virtual, arguments)
+		return build_cache.GoBuildIn(test, "cohere", output, virtual, arguments)
 	}
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("cohere", output, virtual, arguments, nil)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("cohere", output, virtual, arguments, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(test, "typed ownership oracle", inputs,
+	directory := build_cache.BuiltElsewhere(test, "typed ownership oracle", inputs,
 		"stage1/cohere/lint/rules/nexus-consistency-no-abbreviated-identifier/oracles TestProduct_TypedOwnership",
 		func(string) error { return fmt.Errorf("settle the typed ownership oracle owner first") })
 	return filepath.Join(directory, output)

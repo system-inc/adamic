@@ -8,7 +8,7 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"regexp"
 	"testing"
 )
@@ -199,13 +199,13 @@ func runtimeReferenceMutantProduct(test testing.TB, index int) string {
 		test.Fatal(readError)
 	}
 	mutant := runtimeReferenceMutantShards(test, string(source))[index]
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		fmt.Sprintf("runtime-reference-mutant-%d.test", index),
 		regexpMutantSources(test, "capture_facts_test.go", "runtime_reference_test.go", "shards_test.go"),
 		nil,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File: "internal/regexp/parser.go", Before: mutant.old, After: mutant.new,
 		}},
 	)

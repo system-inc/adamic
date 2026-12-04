@@ -20,7 +20,7 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -381,11 +381,11 @@ func regexWitnessRuntime(test testing.TB, request native_runtime.RuntimeRequest,
 	for _, file := range request.Files {
 		files = append(files, "internal/native_runtime/c/"+file.Name)
 	}
-	return buildcache.Product(test, buildcache.Inputs{
+	return build_cache.Product(test, build_cache.Inputs{
 		Name: fmt.Sprintf("regexp-bytecode-witness-runtime-%d", part), Files: files, Flags: request.Portable,
 		Toolchain: []string{
-			buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-			buildcache.Tool(request.Archiver, "--version"),
+			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+			build_cache.Tool(request.Archiver, "--version"),
 		},
 	}, func(directory string) error { return request.Build(directory, 4, nil) })
 }

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/corpus_files"
 
 	"github.com/system-inc/adamic/stage1/cohere/json/oracles"
@@ -35,7 +35,7 @@ var jsonUpstreamParityFiles = oracles.UpstreamParityInputFiles()
 func jsonUpstreamParityInputs(
 	root, cohereCommit, corpusCommit string,
 	oracle, audit []byte,
-) (buildcache.Inputs, error) {
+) (build_cache.Inputs, error) {
 	return oracles.UpstreamParityInputs(root, cohereCommit, corpusCommit, oracle, audit)
 }
 
@@ -147,11 +147,11 @@ func TestJsonUpstreamParityRekeys(test *testing.T) {
 		if jsonUpstreamParityInputsError != nil {
 			test.Fatal(jsonUpstreamParityInputsError)
 		}
-		declared, keyError := buildcache.Key(stand, inputs)
+		declared, keyError := build_cache.Key(stand, inputs)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}
-		return keyed{buildcache.NameKey(stand, inputs), declared}
+		return keyed{build_cache.NameKey(stand, inputs), declared}
 	}
 	other := func(commit string) string {
 		if commit[39] == '1' {

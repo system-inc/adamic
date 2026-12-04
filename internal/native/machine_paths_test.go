@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	bridge "github.com/system-inc/adamic/bridge/typescript_go"
-	"github.com/system-inc/adamic/internal/buildcache/location"
+	"github.com/system-inc/adamic/internal/build_cache/location"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )

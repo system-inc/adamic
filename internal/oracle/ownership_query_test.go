@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/fresh"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -78,7 +78,7 @@ func ownershipProgram(test *testing.T, path string) (string, run) {
 func ownershipProduct(test *testing.T, tsan bool) string {
 	test.Helper()
 	options := native_runtime.Options{Sanitize: !tsan, ThreadSanitize: tsan}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:  fmt.Sprintf("ownership-query-native-%t", tsan),
 		Files: append(compiler_inputs.Lowering(), "internal/oracle/ownership_query_test.go"),
 	}
@@ -89,11 +89,11 @@ func ownershipProduct(test *testing.T, tsan bool) string {
 	}
 	inputs.Flags = append(inputs.Flags, request.Portable...)
 	inputs.Toolchain = []string{
-		buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-		buildcache.Tool(request.Archiver, "--version"),
-		buildcache.Tool("node", "--version"),
+		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+		build_cache.Tool(request.Archiver, "--version"),
+		build_cache.Tool("node", "--version"),
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		for index, path := range ownershipProvenPaths {
 			code, truth := ownershipProgram(test, path)
 			if writeError := os.WriteFile(

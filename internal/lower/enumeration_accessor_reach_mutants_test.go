@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -111,13 +111,13 @@ var enumerationReachMutations = []enumerationReachMutation{
 
 func enumerationReachMutantBinary(test *testing.T, mutation enumerationReachMutation) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"enumeration-reach-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{
+		[]build_cache.Mutation{
 			{
 				File:   "internal/lower/lowering_enumeration_accessor_reach.go",
 				Before: mutation.before,

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -81,7 +81,7 @@ func gccInvariantProduct(test *testing.T, kind string) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{Name: "gcc-invariant-" + kind, Files: []string{
+	inputs := build_cache.Inputs{Name: "gcc-invariant-" + kind, Files: []string{
 		"go.mod",
 		"bridge/typescript_go/tsgo.h",
 		"internal/native_runtime/c",
@@ -93,10 +93,10 @@ func gccInvariantProduct(test *testing.T, kind string) string {
 		"internal/native/build_runtime.go",
 		"internal/native_runtime/target.go",
 	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
-		buildcache.CompilerReport(compiler),
-		buildcache.Tool(native_runtime.ArchiverName(compiler), "--version"),
+		build_cache.CompilerReport(compiler),
+		build_cache.Tool(native_runtime.ArchiverName(compiler), "--version"),
 	}}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		cache, cacheDirectoryError := native_runtime.CacheDirectory("gcc-invariant")
 		if cacheDirectoryError != nil {
 			return cacheDirectoryError

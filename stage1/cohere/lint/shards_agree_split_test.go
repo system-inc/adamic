@@ -7,7 +7,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -198,7 +198,7 @@ func testShardsAgreeLeafFor(test *testing.T, products testShardsAgreeProducts, r
 			*file.path = filepath.Join(directory, label+file.extension)
 			if writeError := os.WriteFile(
 				*file.path,
-				[]byte(buildcache.Absolute(string(data))),
+				[]byte(build_cache.Absolute(string(data))),
 				0o644,
 			); writeError != nil {
 				test.Fatal(writeError)
@@ -259,7 +259,7 @@ func testShardsAgreeRows(test *testing.T, rows []string) []string {
 	}
 	var matches []string
 	var globError error
-	buildcache.Keying(func() { matches, globError = filepath.Glob(filepath.Join(source, "src/compiler/*.ts")) })
+	build_cache.Keying(func() { matches, globError = filepath.Glob(filepath.Join(source, "src/compiler/*.ts")) })
 	if globError != nil {
 		test.Fatal(globError)
 	}
@@ -271,7 +271,7 @@ func testShardsAgreeRows(test *testing.T, rows []string) []string {
 
 // These products include implementation, runtime, rule and toolchain inputs. No
 // artifact belongs to a shard's TempDir, so parallel leaves can safely reuse it.
-func testShardsAgreeInputs(test *testing.T, name string) buildcache.Inputs {
+func testShardsAgreeInputs(test *testing.T, name string) build_cache.Inputs {
 	test.Helper()
 	files := []string{
 		"internal",
@@ -293,7 +293,7 @@ func testShardsAgreeInputs(test *testing.T, name string) buildcache.Inputs {
 	for _, path := range portFiles(test) {
 		files = append(files, "stage1/cohere/lint/"+filepath.ToSlash(path))
 	}
-	tools := []string{runtime.Version(), buildcache.Tool("go", "version"), buildcache.CompilerReport("clang")}
+	tools := []string{runtime.Version(), build_cache.Tool("go", "version"), build_cache.CompilerReport("clang")}
 	if name == "capture" || strings.HasPrefix(name, "prepared") {
 		// The capture runs cohere's go test with toolchain's go, and the prepared corpus holds its rows. go's settings
 		// are asked here, under the root's go.work; the capture runs in cohere, under cohere's, so both workspaces are
@@ -301,7 +301,7 @@ func testShardsAgreeInputs(test *testing.T, name string) buildcache.Inputs {
 		tools = append(tools, lintGoSettings())
 		files = append(files, "go.work", "cohere/go.work", "cohere/go.work.sum")
 	}
-	return buildcache.Inputs{Name: "shards-agree-" + name, Files: files, Flags: append(
+	return build_cache.Inputs{Name: "shards-agree-" + name, Files: files, Flags: append(
 		native_runtime.Flags(native_runtime.Options{}),
 		"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 	), Toolchain: tools}
@@ -311,7 +311,7 @@ func testShardsAgreeUpstream(test *testing.T) []string {
 	return oracles.ShardsAgreeCapture(test)
 }
 func testShardsAgreeLowered(test *testing.T, directory string) string {
-	return buildcache.Product(test, testShardsAgreeInputs(test, "lowered"), func(loweredDirectory string) error {
+	return build_cache.Product(test, testShardsAgreeInputs(test, "lowered"), func(loweredDirectory string) error {
 		prepareRegistry(test, directory)
 		program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
 		if loadError != nil {
@@ -328,7 +328,7 @@ func testShardsAgreeBinary(test *testing.T, directory string) string {
 	loweredDirectory := testShardsAgreeLowered(test, directory)
 	inputs := testShardsAgreeInputs(test, "native")
 	// The lowered input is already content-addressed by all its source inputs.
-	product := buildcache.Product(test, inputs, func(output string) error {
+	product := build_cache.Product(test, inputs, func(output string) error {
 		data, readError := os.ReadFile(filepath.Join(loweredDirectory, "main.c"))
 		if readError != nil {
 			return readError
@@ -445,7 +445,7 @@ func testShardsAgreePrepare(test *testing.T) string {
 	test.Helper()
 	started := time.Now()
 	inputs, sources := testShardsAgreePreparedInputs(test)
-	product := buildcache.Product(test, inputs, func(output string) error {
+	product := build_cache.Product(test, inputs, func(output string) error {
 		binary := testShardsAgreeBinary(test, packageDirectory)
 		oracle := lintGoOracleProduct(test)
 		generatedRows := generated(test)
@@ -496,7 +496,7 @@ func testShardsAgreePrepare(test *testing.T) string {
 		// This product, the scanner, the capture's cases and TypeScript's sources are each named by a root the reader
 		// supplies: Product publishes this scratch directory by rename, and a runner holds all four elsewhere
 		// (#tqrqx60).
-		return os.WriteFile(filepath.Join(output, "prepared.json"), []byte(buildcache.Relative(string(data))), 0o644)
+		return os.WriteFile(filepath.Join(output, "prepared.json"), []byte(build_cache.Relative(string(data))), 0o644)
 	})
 	test.Logf("TestShardsAgree (setup): %.3fs; %s", time.Since(started).Seconds(), product)
 	return product
@@ -511,7 +511,7 @@ type testShardsAgreeProducts struct {
 	Heavy   [][]string
 }
 
-func testShardsAgreePreparedInputs(test *testing.T) (buildcache.Inputs, map[string][]byte) {
+func testShardsAgreePreparedInputs(test *testing.T) (build_cache.Inputs, map[string][]byte) {
 	sources := map[string][]byte{}
 	inputs := testShardsAgreeInputs(test, "prepared-v1")
 	inputs.Files = append(
@@ -532,7 +532,7 @@ func testShardsAgreePreparedInputs(test *testing.T) (buildcache.Inputs, map[stri
 	}
 	var paths []string
 	var globError error
-	buildcache.Keying(func() { paths, globError = filepath.Glob(filepath.Join(source, "src/compiler/*.ts")) })
+	build_cache.Keying(func() { paths, globError = filepath.Glob(filepath.Join(source, "src/compiler/*.ts")) })
 	if globError != nil {
 		test.Fatal(globError)
 	}
@@ -543,7 +543,7 @@ func testShardsAgreePreparedInputs(test *testing.T) (buildcache.Inputs, map[stri
 	for _, path := range paths {
 		var data []byte
 		var readError error
-		buildcache.Keying(func() { data, readError = os.ReadFile(path) })
+		build_cache.Keying(func() { data, readError = os.ReadFile(path) })
 		if readError != nil {
 			test.Fatal(readError)
 		}
@@ -602,7 +602,7 @@ func testShardsAgreeReferences(test *testing.T) string {
 	inputs, sources := testShardsAgreePreparedInputs(test)
 	inputs.Name = "shards-agree-references-v1"
 	inputs.Flags = append(inputs.Flags, "reads shards-agree-prepared-v1 shards-agree-native lint-rules-agree-capture")
-	return buildcache.Product(test, inputs, func(referencesDirectory string) error {
+	return build_cache.Product(test, inputs, func(referencesDirectory string) error {
 		products := testShardsAgreeRead(test, root)
 		type job struct {
 			label string
@@ -647,8 +647,8 @@ func testShardsAgreeReferences(test *testing.T) string {
 						// (#tqrqx60); a text Absolute would not read back as it was is refused rather than compared
 						// wrongly.
 						output = restore(output)
-						relative := buildcache.Relative(string(output))
-						if buildcache.Absolute(relative) != string(output) {
+						relative := build_cache.Relative(string(output))
+						if build_cache.Absolute(relative) != string(output) {
 							referenceError = fmt.Errorf(
 								"%s%s does not read back through Absolute",
 								job.label,
@@ -682,7 +682,7 @@ func testShardsAgreeRead(test *testing.T, preparedDirectory string) testShardsAg
 		test.Fatal(readError)
 	}
 	var products testShardsAgreeProducts
-	if decodeError := json.Unmarshal([]byte(buildcache.Absolute(string(data))), &products); decodeError != nil {
+	if decodeError := json.Unmarshal([]byte(build_cache.Absolute(string(data))), &products); decodeError != nil {
 		test.Fatal(decodeError)
 	}
 	products.Root = preparedDirectory

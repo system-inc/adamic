@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -517,7 +517,7 @@ const admissionCompilerOwner = "cmd/adamic-admission-delta TestProduct_Admission
 // Not parallel: build the owner before this package's parallel readers in a developer run.
 func TestProduct_AdmissionCompiler(test *testing.T) {
 	_, sha := compilerFixture(test)
-	buildcache.Product(test, compilerInputs(sha), func(product string) error {
+	build_cache.Product(test, compilerInputs(sha), func(product string) error {
 		// Generate the build's inputs inside its trace, rather than reading another test's temporary files.
 		root, builtSha := compilerFixture(test)
 		if builtSha != sha {
@@ -529,7 +529,7 @@ func TestProduct_AdmissionCompiler(test *testing.T) {
 
 func findAdmissionCompiler(test *testing.T, sha string) string {
 	test.Helper()
-	directory := buildcache.BuiltElsewhere(test, "the admission compiler", compilerInputs(
+	directory := build_cache.BuiltElsewhere(test, "the admission compiler", compilerInputs(
 		sha,
 	), admissionCompilerOwner, func(string) error {
 		return fmt.Errorf("admission compiler is %s's to build", admissionCompilerOwner)

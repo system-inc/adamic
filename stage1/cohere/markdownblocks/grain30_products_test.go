@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -84,8 +84,8 @@ func grainProduct(test *testing.T, name, target string) grainProducts {
 	root := markdownLayoutProductRoot(test)
 	main := filepath.Join(root, "stage1/cohere/markdownblocks/testdata", recipe.probe)
 	products := grainProducts{main: main}
-	goTools := []string{buildcache.Tool("go", "version")}
-	nativeTools := []string{runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang")}
+	goTools := []string{build_cache.Tool("go", "version")}
+	nativeTools := []string{runtime.GOOS, runtime.GOARCH, build_cache.CompilerReport("clang")}
 	// GoBuild cannot key a newly synthesized overlay target yet: GoInputs stats that
 	// nonexistent target. Rule 7 permits this Go build as a Product, with all inputs
 	// and reproducible flags declared. Generator/formatter products use GoBuild below.
@@ -98,7 +98,7 @@ func grainProduct(test *testing.T, name, target string) grainProducts {
 	}
 	// Keyed by what lowering reads, the package's and markdowninline's TypeScript, the checker and the compiler, as
 	// the pilot families' lowering is; the whole package directory would rebuild every grain port on any test edit.
-	lowerDirectory := buildcache.Product(test, buildcache.Inputs{
+	lowerDirectory := build_cache.Product(test, build_cache.Inputs{
 		Name:      "markdown-grain-" + name + "-lowered",
 		Files:     whitespaceLayoutBuildFiles(),
 		Toolchain: goTools,
@@ -134,7 +134,7 @@ func grainProduct(test *testing.T, name, target string) grainProducts {
 			fmt.Sprintf("source=%x", sha256.Sum256(source)),
 			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		)
-		dir := buildcache.Product(test, buildcache.Inputs{
+		dir := build_cache.Product(test, build_cache.Inputs{
 			Name:      fmt.Sprintf("markdown-grain-%s-native-%t", name, sanitize),
 			Files:     []string{"internal/native", "internal/native_runtime"},
 			Flags:     flags,
@@ -152,7 +152,7 @@ func grainProduct(test *testing.T, name, target string) grainProducts {
 // grainGoInputs keys name's Go oracle. The build runs go under toolchain.Environment (oracles' toolchainGo), so the key
 // names the C and C++ compilers that environment gives go, and the C compiler by its report: the caller's CC and CXX
 // are empty on a box where go runs clang. The other variables pass to go as the caller set them.
-func grainGoInputs(name string, compilers markdownCompilers) buildcache.Inputs {
+func grainGoInputs(name string, compilers markdownCompilers) build_cache.Inputs {
 	return oracles.GrainGoProductInputs(name, compilers.cCompiler, compilers.cPlusPlus, compilers.report)
 }
 

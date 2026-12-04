@@ -6,17 +6,17 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // Owner rows check their outputs; finders leave executable probes to the owner.
 func requireLintArtifacts(test *testing.T, directory string, names ...string) {
 	test.Helper()
-	artifacts := make([]buildcache.Artifact, 0, len(names))
+	artifacts := make([]build_cache.Artifact, 0, len(names))
 	for _, name := range names {
-		artifacts = append(artifacts, buildcache.Artifact{Name: name})
+		artifacts = append(artifacts, build_cache.Artifact{Name: name})
 	}
-	buildcache.RequireArtifacts(test, directory, artifacts...)
+	build_cache.RequireArtifacts(test, directory, artifacts...)
 }
 
 // An empty manifest exercises startup and argument handling without walking a type graph.
@@ -26,7 +26,7 @@ func requireLintExecutable(test *testing.T, binary string) {
 	if writeError := os.WriteFile(manifest, nil, 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	buildcache.RequireArtifacts(test, filepath.Dir(binary), buildcache.Artifact{
+	build_cache.RequireArtifacts(test, filepath.Dir(binary), build_cache.Artifact{
 		Name: filepath.Base(binary), Executable: true, Arguments: []string{"--manifest", manifest},
 	})
 }

@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/gatesample"
+	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/internal/gate_sample"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -174,12 +174,12 @@ func tableLayoutBuildProduct(test *testing.T, target string) tableLayoutProducts
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "markdown table lowered",
 		Files:     tableLayoutBuildFiles(test),
 		Toolchain: []string{runtime.Version()},
 	}
-	loweredDirectory := buildcache.Product(test, inputs, func(directory string) error {
+	loweredDirectory := build_cache.Product(test, inputs, func(directory string) error {
 		program, loweredResultError := loweredResult(products.main)
 		if loweredResultError != nil {
 			return loweredResultError
@@ -219,9 +219,9 @@ func tableLayoutBuildProduct(test *testing.T, target string) tableLayoutProducts
 			native_runtime.Flags(native_runtime.Options{Sanitize: sanitize}),
 			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		)
-		modeInputs.Toolchain = []string{runtime.Version(), buildcache.CompilerReport("clang")}
+		modeInputs.Toolchain = []string{runtime.Version(), build_cache.CompilerReport("clang")}
 		builds = append(builds, startFixtureTask(&workers, func() (string, error) {
-			directory := buildcache.Product(test, modeInputs, func(directory string) error {
+			directory := build_cache.Product(test, modeInputs, func(directory string) error {
 				return native.Build(
 					string(source),
 					filepath.Join(directory, "program"),
@@ -262,7 +262,7 @@ func tableLayoutFixture(
 	}
 	files := 0
 	fullInputs := inputs
-	selection := gatesample.Selection{}
+	selection := gate_sample.Selection{}
 	dir := test.TempDir()
 	var batch bytes.Buffer
 	encoder := json.NewEncoder(&batch)

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/lean_census"
 )
 
@@ -29,7 +29,7 @@ var buildcacheSlice = []string{
 // (TestProduct_AdaptedTreeCensusExports), so the build's census type-checks with real types and runs no go.
 func censusExports(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoExports(test, "./stage3/lane/adapted_tree")
+	return build_cache.GoExports(test, "./stage3/lane/adapted_tree")
 }
 
 func TestProduct_AdaptedTreeCensusExports(test *testing.T) {

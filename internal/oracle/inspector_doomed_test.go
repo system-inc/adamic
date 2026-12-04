@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -164,16 +164,16 @@ func TestInspectorDoomedReadBehavior(test *testing.T) {
 }
 func inspectorDoomedOracleMutant(test *testing.T, mode string) string {
 	test.Helper()
-	var changes []buildcache.Mutation
+	var changes []build_cache.Mutation
 	switch mode {
 	case "Axiom":
-		changes = []buildcache.Mutation{{
+		changes = []build_cache.Mutation{{
 			File:   "internal/lower/lowering_library_node_commonjs.go",
 			Before: "effects.Body = append(\n\t\t\teffects.Body,\n\t\t\tir.Evaluate{Value: ir.NodeFsFile{Operation: \"host_inspector_unavailable\", Of: ir.Number}},\n\t\t)",
 			After:  "// mutant: the no-inspector require returns its placeholder",
 		}}
 	case "ReadDropOracle":
-		changes = []buildcache.Mutation{{
+		changes = []build_cache.Mutation{{
 			File:   "internal/lower/lowering_inspector_doomed.go",
 			Before: "read, expressionError := lowering.expression(root)",
 			After:  "_, expressionError := ir.Expression(nil), error(nil)",
@@ -181,7 +181,7 @@ func inspectorDoomedOracleMutant(test *testing.T, mode string) string {
 	default:
 		test.Fatal(mode)
 	}
-	return buildcache.GoTestMutated(test, "", "inspector-doomed-"+mode+".test", "./internal/oracle", nil, changes)
+	return build_cache.GoTestMutated(test, "", "inspector-doomed-"+mode+".test", "./internal/oracle", nil, changes)
 }
 func TestProduct_InspectorDoomedAxiomMutant(test *testing.T) {
 	test.Parallel()

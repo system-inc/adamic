@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/buildcache/location"
+	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/internal/build_cache/location"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -22,7 +22,7 @@ import (
 // Only witness tools map their disposable entry directory, through a keyed Go
 // overlay. Shipped compilers and the ordinary command.test below keep the real
 // directory, which TestDebugSourcePaths proves a debugger can open (#gd4csnt).
-var debugWitnessMutations = []buildcache.Mutation{{
+var debugWitnessMutations = []build_cache.Mutation{{
 	File:   "internal/native/native.go",
 	Before: `return []string{"-fdebug-compilation-dir=" + options.DebugDirectory}`,
 	After:  `return append([]string{"-fdebug-compilation-dir=" + options.DebugDirectory}, native_runtime.PrefixMaps(options.DebugDirectory, "/adamic-debug-witness")...)`,
@@ -37,7 +37,7 @@ var debugBuildOptions = []native_runtime.Options{
 // The compiler is linked into this test binary, so declare its inputs as values
 // does. The fixtures and this recipe are under internal too. No assertion is
 // cached: products hold executables only, and the consumer observes each run.
-func debugProductInputs(name string, options native_runtime.Options) buildcache.Inputs {
+func debugProductInputs(name string, options native_runtime.Options) build_cache.Inputs {
 	flags := append([]string{fmt.Sprintf("options=%+v", options)}, native_runtime.Flags(options)...)
 	for _, variable := range []string{
 		"ADAMIC_PROGRAM_REGION",
@@ -51,11 +51,11 @@ func debugProductInputs(name string, options native_runtime.Options) buildcache.
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:      name,
 		Files:     append(compiler_inputs.Lowering(), "cmd/adamic"),
 		Flags:     flags,
-		Toolchain: []string{goruntime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{goruntime.Version(), build_cache.CompilerReport("clang")},
 	}
 }
 
@@ -77,13 +77,13 @@ func debugCacheEnvironment(test *testing.T, environment []string) []string {
 	return append(environment, "ADAMIC_BUILD_CACHE_DIR="+cache, "ADAMIC_BUILD_OUTPUT_DIR="+output)
 }
 
-func debugProduct(test *testing.T, inputs buildcache.Inputs, build bool, recipe func(string) error) string {
+func debugProduct(test *testing.T, inputs build_cache.Inputs, build bool, recipe func(string) error) string {
 	test.Helper()
 	debugCacheEnvironment(test, nil)
 	if build {
-		return buildcache.Product(test, inputs, recipe)
+		return build_cache.Product(test, inputs, recipe)
 	}
-	directory, builtAheadError := buildcache.BuiltAhead(
+	directory, builtAheadError := build_cache.BuiltAhead(
 		inputs,
 		fmt.Errorf("debug product %s not built ahead; run TestProduct_Debug tests first", inputs.Name),
 	)
@@ -119,7 +119,7 @@ func runDebugReviewProducts(test *testing.T, shard, mode int) {
 		test.Run(filepath.Base(path), func(test *testing.T) {
 			test.Parallel()
 			directory := debugReviewProduct(test, path, mode, true)
-			buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "program"})
+			build_cache.RequireArtifacts(test, directory, build_cache.Artifact{Name: "program"})
 		})
 	}
 }
@@ -130,7 +130,7 @@ func debugLineProduct(test *testing.T, build bool) string {
 		"debug-line-table",
 		native_runtime.Options{Debug: true, Release: true},
 	), build, func(directory string) error {
-		compiler := buildcache.GoBuildInMutated(
+		compiler := build_cache.GoBuildInMutated(
 			test,
 			"",
 			"adamic-debug-lines",
@@ -220,7 +220,7 @@ func debugCommandProduct(test *testing.T, build bool) string {
 		"debug-command-driver",
 		native_runtime.Options{Debug: true},
 	), build, func(directory string) error {
-		driver := buildcache.GoTest(test, "", "command.test", "./cmd/adamic", nil)
+		driver := build_cache.GoTest(test, "", "command.test", "./cmd/adamic", nil)
 		contents, readError := os.ReadFile(driver)
 		if readError != nil {
 			return readError
@@ -230,7 +230,7 @@ func debugCommandProduct(test *testing.T, build bool) string {
 		}
 		// Read the runtime dependency in this build's window, so native's test units
 		// fetch it as an upstream, rather than merely depending on producer order.
-		witnessDriver := buildcache.GoTestMutated(
+		witnessDriver := build_cache.GoTestMutated(
 			test,
 			"",
 			"command-witness.test",
@@ -259,7 +259,7 @@ func debugCommandProduct(test *testing.T, build bool) string {
 				filepath.Join(directory, name),
 				"--debug",
 			)
-			command.Dir = buildcache.Absolute("<repository>/cmd/adamic")
+			command.Dir = build_cache.Absolute("<repository>/cmd/adamic")
 			command.Env = debugCacheEnvironment(test, append(os.Environ(), "ADAMIC_BUILD_DEBUG_DRIVER=1"))
 			output, combinedOutputError := command.CombinedOutput()
 			cancel()
@@ -283,7 +283,7 @@ func debugSharingProduct(test *testing.T, build bool) string {
 		"debug-runtime-sharing",
 		native_runtime.Options{Debug: true, Release: true},
 	), build, func(directory string) (sharingError error) {
-		compiler := buildcache.GoBuildInMutated(
+		compiler := build_cache.GoBuildInMutated(
 			test,
 			"",
 			"adamic-debug-sharing",

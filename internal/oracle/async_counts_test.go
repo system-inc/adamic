@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/leak_check"
@@ -141,17 +141,17 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
 	if runtimeRequestForError != nil {
 		test.Fatal(runtimeRequestForError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:  fmt.Sprintf("async-count-%t-%s", original, name),
 		Files: append(compiler_inputs.Lowering(), key, "internal/oracle/async_counts_test.go"),
 		Flags: request.Portable,
 		Toolchain: []string{
-			buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-			buildcache.Tool(request.Archiver, "--version"),
-			buildcache.Tool("node", "--version"),
+			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+			build_cache.Tool(request.Archiver, "--version"),
+			build_cache.Tool("node", "--version"),
 		},
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		if original {
 			return native.Build(code, filepath.Join(directory, "counted"), native_runtime.Options{Count: true})
 		}

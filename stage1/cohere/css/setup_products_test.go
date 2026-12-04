@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/stage1/cohere/css/oracles"
 )
@@ -97,12 +97,12 @@ func TestCssGoOraclesRekeyCompiler(test *testing.T) {
 	}
 	for _, oracle := range []struct {
 		name   string
-		inputs func(oracles.CompilerConfiguration) buildcache.Inputs
+		inputs func(oracles.CompilerConfiguration) build_cache.Inputs
 	}{
-		{"parser oracle", func(compilers oracles.CompilerConfiguration) buildcache.Inputs {
+		{"parser oracle", func(compilers oracles.CompilerConfiguration) build_cache.Inputs {
 			return oracles.ParserOracleInputs("Go parser oracle", compilers)
 		}},
-		{"composition corpus oracle", func(compilers oracles.CompilerConfiguration) buildcache.Inputs {
+		{"composition corpus oracle", func(compilers oracles.CompilerConfiguration) build_cache.Inputs {
 			return oracles.CompositionOracleInputs(
 				"css-composition-corpus-oracle",
 				"stage1/cohere/css/testdata/composition_corpus_side_test.go",
@@ -111,7 +111,7 @@ func TestCssGoOraclesRekeyCompiler(test *testing.T) {
 				compilers,
 			)
 		}},
-		{"composition Go oracle", func(compilers oracles.CompilerConfiguration) buildcache.Inputs {
+		{"composition Go oracle", func(compilers oracles.CompilerConfiguration) build_cache.Inputs {
 			return oracles.CompositionOracleInputs(
 				"css-composition-go-oracle",
 				"stage1/cohere/css/testdata/compose_side_test.go",
@@ -121,13 +121,13 @@ func TestCssGoOraclesRekeyCompiler(test *testing.T) {
 			)
 		}},
 	} {
-		key := buildcache.NameKey(root, oracle.inputs(compilers))
+		key := build_cache.NameKey(root, oracle.inputs(compilers))
 		for _, other := range []oracles.CompilerConfiguration{
 			{CCompiler: "gcc", CPlusPlusCompiler: "clang++", Report: compilers.Report},
 			{CCompiler: "clang", CPlusPlusCompiler: "g++", Report: compilers.Report},
 			{CCompiler: "clang", CPlusPlusCompiler: "clang++", Report: "clang version 19.1.7"},
 		} {
-			if otherKey := buildcache.NameKey(root, oracle.inputs(other)); otherKey == key {
+			if otherKey := build_cache.NameKey(root, oracle.inputs(other)); otherKey == key {
 				test.Fatalf("%s: compilers %+v kept its key %s", oracle.name, other, key[:12])
 			}
 		}
@@ -152,7 +152,7 @@ func TestCssGoOraclesKeyTheCompilersEnvironmentGivesGo(test *testing.T) {
 	cCompiler, cPlusPlus := toolchain.Compilers(os.Environ())
 	if !slices.Contains(inputs.Flags, "CC="+cCompiler) ||
 		!slices.Contains(inputs.Flags, "CXX="+cPlusPlus) ||
-		!slices.Contains(inputs.Toolchain, buildcache.CompilerReport("clang")) {
+		!slices.Contains(inputs.Toolchain, build_cache.CompilerReport("clang")) {
 		test.Fatalf(
 			"with CC and CXX unset, the parser oracle's key names %+v, want clang, clang++ and clang's report",
 			defaults,
@@ -163,10 +163,10 @@ func TestCssGoOraclesKeyTheCompilersEnvironmentGivesGo(test *testing.T) {
 	if moved.CCompiler != "cc" || moved.Report == defaults.Report {
 		test.Fatalf("CC=cc read as %+v", moved)
 	}
-	if buildcache.NameKey(
+	if build_cache.NameKey(
 		root,
 		oracles.ParserOracleInputs("Go parser oracle", moved),
-	) == buildcache.NameKey(root, inputs) {
+	) == build_cache.NameKey(root, inputs) {
 		test.Fatal("CC=cc kept the parser oracle's key")
 	}
 	test.Logf("unset: %s and %s; CC=cc moves the key", defaults.CCompiler, defaults.CPlusPlusCompiler)

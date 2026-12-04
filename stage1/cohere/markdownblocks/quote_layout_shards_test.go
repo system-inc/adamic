@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -31,7 +31,7 @@ type quoteLayoutProducts struct {
 	goBinary, goLayout, sanitized, release string
 	backend                                []byte
 	source                                 string
-	inputs                                 buildcache.Inputs
+	inputs                                 build_cache.Inputs
 }
 
 func quoteLayoutShard(name string) int {
@@ -220,7 +220,7 @@ func quoteLayoutBuildProduct(test *testing.T, root, target string) quoteLayoutPr
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "markdown-quote-layout-lowered",
 		// What lowering reads (whitespaceLayoutBuildFiles, which TestLoweringInputsCoverCompilerDependencies keeps
 		// complete); the native builds keep the same Files.
@@ -228,7 +228,7 @@ func quoteLayoutBuildProduct(test *testing.T, root, target string) quoteLayoutPr
 		Flags:     []string{"C and JavaScript"},
 		Toolchain: []string{runtime.Version()},
 	}
-	loweredDirectory := buildcache.Product(test, inputs, func(dir string) error {
+	loweredDirectory := build_cache.Product(test, inputs, func(dir string) error {
 		program, loweredResultError := loweredResult(main)
 		if loweredResultError != nil {
 			return loweredResultError
@@ -643,8 +643,8 @@ func quoteLayoutNativeProduct(test *testing.T, products quoteLayoutProducts, san
 	nativeInputs.Name = fmt.Sprintf("markdown-quote-layout-native-%t", sanitize)
 	nativeInputs.Flags = append(append([]string{}, products.inputs.Flags...), native_runtime.Flags(options)...)
 	nativeInputs.Flags = append(nativeInputs.Flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-	nativeInputs.Toolchain = append([]string{runtime.Version()}, buildcache.CompilerReport("clang"))
-	dir := buildcache.Product(
+	nativeInputs.Toolchain = append([]string{runtime.Version()}, build_cache.CompilerReport("clang"))
+	dir := build_cache.Product(
 		test,
 		nativeInputs,
 		func(dir string) error { return native.Build(products.source, filepath.Join(dir, "port"), options) },

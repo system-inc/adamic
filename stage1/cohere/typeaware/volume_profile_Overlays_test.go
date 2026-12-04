@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 const testVolumeProfileOverlaysShards = 3
@@ -99,8 +99,8 @@ func volumeProfileOverlayBinary(test *testing.T, change volumeProfileOverlayChan
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	binary = buildcache.GoTestMutated(test, "", "checker-"+change.name+".test", "./bridge/typescript_go/checker", nil,
-		[]buildcache.Mutation{{File: "bridge/typescript_go/checker/program.go", Before: change.from, After: change.to}})
+	binary = build_cache.GoTestMutated(test, "", "checker-"+change.name+".test", "./bridge/typescript_go/checker", nil,
+		[]build_cache.Mutation{{File: "bridge/typescript_go/checker/program.go", Before: change.from, After: change.to}})
 	return binary, filepath.Join(repository, "bridge/typescript_go/checker")
 }
 

@@ -12,7 +12,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -149,8 +149,8 @@ func moveCountedBinary(test *testing.T, mutant bool) string {
 	inputs := moveSourceInputs()
 	inputs.Name = "moves-counted-" + variant
 	inputs.Flags = native_runtime.Flags(native_runtime.Options{Count: true})
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		generated := moveSourceFile(test, "program.c")
 		if !strings.Contains(generated, "adamic_parallel_map_move(") {
 			return fmt.Errorf("no move ABI")
@@ -211,8 +211,8 @@ func TestMovesCleanupAgreesWithNode(test *testing.T) {
 	parallelFixtureUnit(test, "internal/oracle/testdata/moves/accepted/cleanup.a", "asan", "all", -1)
 }
 
-func moveSourceInputs() buildcache.Inputs {
-	return buildcache.Inputs{
+func moveSourceInputs() build_cache.Inputs {
+	return build_cache.Inputs{
 		Name:      "moves-source",
 		Files:     append(compiler_inputs.Lowering(), moveObjectsPath),
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
@@ -222,7 +222,7 @@ func moveSourceInputs() buildcache.Inputs {
 // Generation and native compilation are separate independent units. Neither drops a program.
 func moveSource(test *testing.T) string {
 	test.Helper()
-	return buildcache.Product(test, moveSourceInputs(), func(directory string) error {
+	return build_cache.Product(test, moveSourceInputs(), func(directory string) error {
 		path, absolutePathError := filepath.Abs(filepath.Join(repository, moveObjectsPath))
 		if absolutePathError != nil {
 			return absolutePathError
@@ -259,7 +259,7 @@ func TestProduct_MovesSource(test *testing.T) {
 func TestMovesSourceKeyNamesCompiler(test *testing.T) {
 	test.Parallel()
 	if checkKeyError := compiler_inputs.CheckKey([]string{moveObjectsPath}, func(root string) (string, error) {
-		return buildcache.Key(root, moveSourceInputs())
+		return build_cache.Key(root, moveSourceInputs())
 	}); checkKeyError != nil {
 		test.Fatal(checkKeyError)
 	}
@@ -290,8 +290,8 @@ func moveBinary(test *testing.T, build string) string {
 	if options.Split {
 		inputs.Flags = append(inputs.Flags, fmt.Sprintf("split=true jobs=%d", options.Jobs))
 	}
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		buildParallelProgram(
 			test,
 			moveSourceFile(test, "program.c"),
@@ -363,8 +363,8 @@ func moveDeterminism(test *testing.T) string {
 	test.Helper()
 	inputs := moveSourceInputs()
 	inputs.Name = "moves-determinism"
-	return buildcache.Product(test, inputs, func(directory string) error {
-		binary := buildcache.AdamicBuiltElsewhere(test)
+	return build_cache.Product(test, inputs, func(directory string) error {
+		binary := build_cache.AdamicBuiltElsewhere(test)
 		// Independent processes need no ordering. Run both on this product's CPU
 		// share so two quadratic lowerings do not consume two leaf budgets.
 		emissions := make(chan emitted, 2)

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -33,8 +33,8 @@ func scalarEdgeRanges(count int) [testScalarEdgesShards][2]int {
 	return ranges
 }
 
-func scalarEdgeInputs() buildcache.Inputs {
-	return buildcache.Inputs{
+func scalarEdgeInputs() build_cache.Inputs {
+	return build_cache.Inputs{
 		Name:      "scalar-edges-lowered",
 		Files:     []string{"stage1/cohere/estree", "stage1/typescript", "internal", "cohere", "go.mod"},
 		Toolchain: []string{runtime.Version()},
@@ -43,7 +43,7 @@ func scalarEdgeInputs() buildcache.Inputs {
 
 func scalarEdgeLowered(test *testing.T, main string) string {
 	test.Helper()
-	return buildcache.Product(test, scalarEdgeInputs(), func(dir string) error {
+	return build_cache.Product(test, scalarEdgeInputs(), func(dir string) error {
 		program, loadError := load.Load([]string{main})
 		if loadError != nil {
 			return loadError
@@ -63,12 +63,12 @@ func scalarEdgeNative(test *testing.T, lowered string) string {
 	test.Helper()
 	inputs := scalarEdgeInputs()
 	inputs.Name = "scalar-edges-sanitized-native-v2"
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
 	inputs.Flags = append(
 		native_runtime.Flags(native_runtime.Options{Sanitize: true, Split: true}),
 		[]string{"Sanitize=true", "Split=true", "ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT")}...,
 	)
-	product := buildcache.Product(test, inputs, func(dir string) error {
+	product := build_cache.Product(test, inputs, func(dir string) error {
 		source, readError := os.ReadFile(filepath.Join(lowered, "port.c"))
 		if readError != nil {
 			return readError

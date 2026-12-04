@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -65,13 +65,13 @@ func cssPrinterCounted(test *testing.T, index int) string {
 			name = "css-printer-prefix-cost-mutant-counted"
 			flags = append(flags, applied.from, applied.to)
 		}
-		inputs := buildcache.Inputs{
+		inputs := build_cache.Inputs{
 			Name:      name,
 			Files:     cssLoweringFiles,
 			Flags:     flags,
-			Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
+			Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
 		}
-		directory := buildcache.Product(test, inputs, func(dir string) error {
+		directory := build_cache.Product(test, inputs, func(dir string) error {
 			copied := portDirectory(test, cssPrinterCostMutants[index])
 			if moveTreeError := moveTree(filepath.Dir(copied), filepath.Join(dir, "sources")); moveTreeError != nil {
 				return moveTreeError

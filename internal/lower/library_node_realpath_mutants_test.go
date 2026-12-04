@@ -8,19 +8,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 func realpathUseCountMutant(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"realpath-use-mutant.test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "internal/lower/lowering_library_node_realpath_uses.go",
 			Before: "if len(arguments) != 1 {",
 			After:  "if false {",

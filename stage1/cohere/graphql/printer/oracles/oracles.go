@@ -7,7 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -61,9 +61,9 @@ func Printer(test *testing.T) string {
 		const output = "oracle-oracle-owner-v1"
 		arguments := []string{"-overlay=" + path}
 		if oracleProducer {
-			printerOraclePath = buildcache.GoTest(test, "cohere", output, "./internal/format/graphql", arguments)
+			printerOraclePath = build_cache.GoTest(test, "cohere", output, "./internal/format/graphql", arguments)
 		} else {
-			inputs, goTestInputsError := buildcache.GoTestInputs(
+			inputs, goTestInputsError := build_cache.GoTestInputs(
 				"cohere",
 				output,
 				"./internal/format/graphql",
@@ -73,7 +73,7 @@ func Printer(test *testing.T) string {
 			if goTestInputsError != nil {
 				test.Fatal(goTestInputsError)
 			}
-			product := buildcache.BuiltElsewhere(
+			product := build_cache.BuiltElsewhere(
 				test,
 				output,
 				inputs,
@@ -214,9 +214,9 @@ func printerCorpusProduct(test *testing.T, mode string) (string, string, string)
 	}
 	var directory string
 	if oracleProducer {
-		directory = buildcache.Product(test, inputs, recipe)
+		directory = build_cache.Product(test, inputs, recipe)
 	} else {
-		directory = buildcache.BuiltElsewhere(
+		directory = build_cache.BuiltElsewhere(
 			test,
 			inputs.Name,
 			inputs,
@@ -253,13 +253,13 @@ type Inputs struct {
 	Toolchain    string
 }
 
-func Key(test *testing.T, inputs Inputs) buildcache.Inputs {
+func Key(test *testing.T, inputs Inputs) build_cache.Inputs {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	key := buildcache.Inputs{
+	key := build_cache.Inputs{
 		Name:      inputs.Name,
 		Flags:     append([]string{}, inputs.Flags...),
 		Toolchain: []string{inputs.Toolchain, runtime.Version(), runtime.GOOS, runtime.GOARCH},

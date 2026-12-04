@@ -11,7 +11,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/native"
 )
@@ -70,7 +70,7 @@ func TestProduct_TsPrinterNumberConstructorSanitized(test *testing.T) {
 
 func requirePort(test *testing.T, directory string) {
 	test.Helper()
-	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "port"})
+	build_cache.RequireArtifacts(test, directory, build_cache.Artifact{Name: "port"})
 }
 
 // rewritten is text with each replacement made in order, refusing one that doesn't change exactly one place.
@@ -97,7 +97,7 @@ func sourceSanitized(test *testing.T, source sanitizedSource) string {
 	for _, made := range source.replacements {
 		inputs.Flags = append(inputs.Flags, fmt.Sprintf("replacement=%q=>%q", made.from, made.to))
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		contents, readError := os.ReadFile(source.path)
 		if readError != nil {
 			return readError
@@ -121,7 +121,7 @@ func sourceSanitized(test *testing.T, source sanitizedSource) string {
 // sanitizedInputs keys a sanitized build lowered in this process: the compiler is linked into this test binary, where
 // no trace sees it read, so its paths are named (compiler_inputs.Lowering) beside the sources and this file, with the
 // native options and flags, the environment native.Build and clang read, and clang's version.
-func sanitizedInputs(name string, sources ...string) buildcache.Inputs {
+func sanitizedInputs(name string, sources ...string) build_cache.Inputs {
 	options := native_runtime.Options{Sanitize: true}
 	flags := append(
 		[]string{"load.Load", "lower.Lower", "native.C", fmt.Sprintf("options=%+v", options)},
@@ -139,11 +139,11 @@ func sanitizedInputs(name string, sources ...string) buildcache.Inputs {
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
 	files := append(compiler_inputs.Lowering(), sources...)
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:      name,
 		Files:     append(files, "stage1/cohere/tsprinter/native_products_test.go"),
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}
 }
 

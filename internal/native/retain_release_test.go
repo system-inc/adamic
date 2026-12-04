@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/bounded_run"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -136,7 +136,7 @@ func retainReleaseProduct(test *testing.T, tsan bool) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{Name: fmt.Sprintf("retain-release-inline-%t", tsan), Files: []string{
+	inputs := build_cache.Inputs{Name: fmt.Sprintf("retain-release-inline-%t", tsan), Files: []string{
 		"internal/native_runtime/c",
 		"internal/native/retain_release_test.go",
 		"internal/native/native.go",
@@ -145,10 +145,10 @@ func retainReleaseProduct(test *testing.T, tsan bool) string {
 		"internal/native_runtime/runtime_request.go",
 		"internal/native_runtime/target.go",
 	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
-		buildcache.CompilerReport(compiler),
-		buildcache.Tool(native_runtime.ArchiverName(compiler), "--version"),
+		build_cache.CompilerReport(compiler),
+		build_cache.Tool(native_runtime.ArchiverName(compiler), "--version"),
 	}}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		cache, cacheDirectoryError := native_runtime.CacheDirectory("retain-release-inline")
 		if cacheDirectoryError != nil {
 			return cacheDirectoryError

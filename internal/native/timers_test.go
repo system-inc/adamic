@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"os"
@@ -543,14 +543,14 @@ func timerProduct(test *testing.T, variant string, options native_runtime.Option
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
-	inputs := buildcache.Inputs{Name: "native-timers-" + variant, Files: compiler_inputs.Lowering(), Flags: flags,
+	inputs := build_cache.Inputs{Name: "native-timers-" + variant, Files: compiler_inputs.Lowering(), Flags: flags,
 		Toolchain: []string{
 			goruntime.Version(),
 			goruntime.GOOS + "/" + goruntime.GOARCH,
-			buildcache.CompilerReport("clang"),
-			buildcache.Tool("ar", "--version"),
+			build_cache.CompilerReport("clang"),
+			build_cache.Tool("ar", "--version"),
 		}}
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		code := timerHarness(test)
 		output := filepath.Join(directory, "probe")
 		for _, mutation := range timerMutations {
@@ -564,7 +564,7 @@ func timerProduct(test *testing.T, variant string, options native_runtime.Option
 		}
 		return native.Build(code, output, options)
 	})
-	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "probe"})
+	build_cache.RequireArtifacts(test, directory, build_cache.Artifact{Name: "probe"})
 	return filepath.Join(directory, "probe")
 }
 func copyTimerProduct(source, destination string) error {

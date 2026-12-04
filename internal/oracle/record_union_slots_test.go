@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
@@ -31,7 +31,7 @@ func init() {
 // Runtime archives retain their existing oracle owners in product-order.json.
 func recordUnionSlotsProduct(test *testing.T) string {
 	test.Helper()
-	inputs := buildcache.Inputs{Name: "record-union-slots", Files: compiler_inputs.Lowering()}
+	inputs := build_cache.Inputs{Name: "record-union-slots", Files: compiler_inputs.Lowering()}
 	variants := []struct {
 		name    string
 		options native_runtime.Options
@@ -48,11 +48,11 @@ func recordUnionSlotsProduct(test *testing.T) string {
 		inputs.Flags = append(inputs.Flags, request.Portable...)
 		inputs.Toolchain = append(
 			inputs.Toolchain,
-			buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-			buildcache.Tool(request.Archiver, "--version"),
+			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+			build_cache.Tool(request.Archiver, "--version"),
 		)
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		for _, name := range []string{"null", "presence"} {
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/records_union_"+name+".a"),

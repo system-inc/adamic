@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -86,7 +86,7 @@ var columnsMutants = []columnsMutant{
 // plain destinations use the emitted fixture, not this runtime host-loop probe.
 func stdoutColumnsProducts(test *testing.T) string {
 	test.Helper()
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "stdout-columns-probes",
 		Files: append(
 			compiler_inputs.Lowering(),
@@ -97,9 +97,9 @@ func stdoutColumnsProducts(test *testing.T) string {
 			"ADAMIC_PROGRAM_REGION=" + os.Getenv("ADAMIC_PROGRAM_REGION"),
 			"ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		},
-		Toolchain: []string{buildcache.CompilerReport("clang")},
+		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		read := func(path string) (string, error) {
 			content, readError := os.ReadFile(filepath.Join(repository, path))
 			return string(content), readError

@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
@@ -18,13 +18,13 @@ import (
 func flowCorpusRemainderProduct(test *testing.T, path string, build bool) string {
 	test.Helper()
 	files := append(compiler_inputs.Lowering(), "dedication")
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "flow corpus lowering " + filepath.ToSlash(path),
 		Files:     files,
 		Toolchain: []string{runtime.Version()},
 	}
 	if !build {
-		directory, builtAheadError := buildcache.BuiltAhead(
+		directory, builtAheadError := build_cache.BuiltAhead(
 			inputs,
 			fmt.Errorf("flow corpus lowering not built ahead; run TestProduct_FlowCorpusRemainder tests first"),
 		)
@@ -33,12 +33,12 @@ func flowCorpusRemainderProduct(test *testing.T, path string, build bool) string
 		}
 		return directory
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		absolute, absolutePathError := filepath.Abs(path)
 		if absolutePathError != nil {
 			return absolutePathError
 		}
-		source, loadDisplayedError := load.LoadDisplayed([]string{absolute}, buildcache.Relative)
+		source, loadDisplayedError := load.LoadDisplayed([]string{absolute}, build_cache.Relative)
 		if loadDisplayedError != nil {
 			return loadDisplayedError
 		}
@@ -90,7 +90,7 @@ func installFlowCorpusRemainderProduct(test *testing.T, path string) {
 	// Declaration positions are metadata; restore their checkout spelling.
 	for index := range program.Functions {
 		position := &program.Functions[index].Position
-		position.File = buildcache.Absolute(position.File)
+		position.File = build_cache.Absolute(position.File)
 	}
 	absolute, absolutePathError := filepath.Abs(path)
 	if absolutePathError != nil {

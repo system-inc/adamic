@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/native"
 )
@@ -34,7 +34,7 @@ func watchProviderProduct(test *testing.T, variant string) string {
 	}
 	inputs := watchProviderInputs(variant, options)
 
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		code, readError := os.ReadFile("testdata/watchfile/hooks.c")
 		if readError != nil {
 			return readError
@@ -71,7 +71,7 @@ func watchProviderProduct(test *testing.T, variant string) string {
 		}
 		return native.BuildWithRuntime(string(code), output, options, library)
 	})
-	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "probe"})
+	build_cache.RequireArtifacts(test, directory, build_cache.Artifact{Name: "probe"})
 	return filepath.Join(directory, "probe")
 }
 func TestWatchFileCustomHooksRefused(test *testing.T) {
@@ -178,7 +178,7 @@ func TestProduct_WatchFileBatchCheckpointMutant(test *testing.T) {
 	watchProviderProduct(test, "batch-early-jobs")
 }
 
-func watchProviderInputs(variant string, options native_runtime.Options) buildcache.Inputs {
+func watchProviderInputs(variant string, options native_runtime.Options) build_cache.Inputs {
 	flags := append(native_runtime.Flags(options), "ADAMIC_NODE_HOST")
 	for _, name := range []string{
 		"ADAMIC_PROGRAM_REGION",
@@ -192,7 +192,7 @@ func watchProviderInputs(variant string, options native_runtime.Options) buildca
 		value, set := os.LookupEnv(name)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", name, set, value))
 	}
-	return buildcache.Inputs{Name: "native-watch-file-hooks-" + variant,
+	return build_cache.Inputs{Name: "native-watch-file-hooks-" + variant,
 		Files: append(
 			compiler_inputs.Lowering(),
 			"internal/native/watchfile_test.go",
@@ -202,8 +202,8 @@ func watchProviderInputs(variant string, options native_runtime.Options) buildca
 		Toolchain: []string{
 			goruntime.Version(),
 			goruntime.GOOS + "/" + goruntime.GOARCH,
-			buildcache.CompilerReport("clang"),
-			buildcache.Tool("ar", "--version"),
+			build_cache.CompilerReport("clang"),
+			build_cache.Tool("ar", "--version"),
 		}}
 }
 
@@ -213,14 +213,14 @@ func TestWatchFileProductKeyIncludesBuildEnvironment(test *testing.T) {
 	test.Setenv("CPATH", "/first/include")
 	first := watchProviderInputs("control", native_runtime.Options{Release: true})
 	first.Files = nil
-	before, keyError := buildcache.Key(root, first)
+	before, keyError := build_cache.Key(root, first)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
 	test.Setenv("CPATH", "/second/include")
 	second := watchProviderInputs("control", native_runtime.Options{Release: true})
 	second.Files = nil
-	after, keyError := buildcache.Key(root, second)
+	after, keyError := build_cache.Key(root, second)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
@@ -255,7 +255,7 @@ func TestWatchFileProductKeyIncludesItsHarness(test *testing.T) {
 	if writeError := os.WriteFile(path, code, 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	before, keyError := buildcache.Key(root, inputs)
+	before, keyError := build_cache.Key(root, inputs)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
@@ -266,7 +266,7 @@ func TestWatchFileProductKeyIncludesItsHarness(test *testing.T) {
 	); writeError != nil {
 		test.Fatal(writeError)
 	}
-	after, keyError := buildcache.Key(root, inputs)
+	after, keyError := build_cache.Key(root, inputs)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}

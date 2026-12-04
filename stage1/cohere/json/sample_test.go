@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/gatesample"
+	"github.com/system-inc/adamic/internal/gate_sample"
 )
 
 // The seat measured 888s for port agreement and 226s for upstream parity.
@@ -26,7 +26,7 @@ func sampledCorpusCases(test *testing.T, stride int) []textCase {
 	}
 	// This recorded upstream witness is a fixed check in both modes. Keeping it
 	// also leaves the exact known-discrepancy report and its comparisons untouched.
-	selection, selectError := gatesample.Select(root, names, stride, "stage1/cohere/json/gaps/numeric-separators.json")
+	selection, selectError := gate_sample.Select(root, names, stride, "stage1/cohere/json/gaps/numeric-separators.json")
 	if selectError != nil {
 		test.Fatalf("%s: %v", test.Name(), selectError)
 	}

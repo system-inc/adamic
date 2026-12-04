@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -17,7 +17,7 @@ import (
 func prepareParallelRunner(test *testing.T) (string, *Checkout) {
 	test.Helper()
 	directory := test.TempDir()
-	checkout, prepareBuiltError := PrepareBuilt("../..", buildcache.Adamic(test), filepath.Join(directory, "checkout"))
+	checkout, prepareBuiltError := PrepareBuilt("../..", build_cache.Adamic(test), filepath.Join(directory, "checkout"))
 	if prepareBuiltError != nil {
 		test.Fatal(prepareBuiltError)
 	}

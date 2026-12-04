@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -316,12 +316,12 @@ func TestAProductKeysEachArchApart(test *testing.T) {
 	for _, arch := range []string{"amd64", "arm64"} {
 		test.Setenv("GOOS", "linux")
 		test.Setenv("GOARCH", arch)
-		inputs := buildcache.Inputs{
+		inputs := build_cache.Inputs{
 			Name:      "native triple probe",
 			Flags:     Flags(Options{Sanitize: true}),
 			Toolchain: []string{"clang version 20.1.8"},
 		}
-		keys[arch] = buildcache.NameKey(repository, inputs)
+		keys[arch] = build_cache.NameKey(repository, inputs)
 	}
 	if keys["amd64"] == keys["arm64"] {
 		test.Fatalf(

@@ -7,12 +7,12 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // Main owns the cache; this adapter verifies every member of the test bundle.
 func bridgeProductGet(key string, build func(string) error) (string, error) {
-	directory, getError := buildcache.Get(buildcache.Inputs{Name: "bridge-test-bundle", Flags: []string{key}}, build)
+	directory, getError := build_cache.Get(build_cache.Inputs{Name: "bridge-test-bundle", Flags: []string{key}}, build)
 	if getError != nil {
 		return directory, getError
 	}

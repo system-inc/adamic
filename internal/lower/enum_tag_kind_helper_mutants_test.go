@@ -2,7 +2,7 @@ package lower
 
 import (
 	"errors"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"os/exec"
 	"strings"
@@ -199,13 +199,13 @@ var kindHelperMutations = []kindHelperMutation{
 
 func kindHelperMutantBinary(test *testing.T, mutation kindHelperMutation) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"kind-helper-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{File: mutation.file, Before: mutation.before, After: mutation.after}},
+		[]build_cache.Mutation{{File: mutation.file, Before: mutation.before, After: mutation.after}},
 	)
 }
 func TestProduct_KindHelperDepthMutant(test *testing.T) {

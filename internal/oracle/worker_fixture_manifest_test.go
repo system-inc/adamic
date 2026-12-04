@@ -7,19 +7,19 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // The registry is assembled by this package's init functions. Export its data,
 // rather than duplicating the table or parsing just the literal in oracle_test.go.
 func TestProduct_OracleCompilingFixtures(test *testing.T) {
 	test.Parallel()
-	inputs, goTestInputsError := buildcache.GoTestInputs("", "oracle.test", "./internal/oracle", nil, nil)
+	inputs, goTestInputsError := build_cache.GoTestInputs("", "oracle.test", "./internal/oracle", nil, nil)
 	if goTestInputsError != nil {
 		test.Fatal(goTestInputsError)
 	}
 	inputs.Name = "oracle compiling fixtures"
-	buildcache.Product(test, inputs, func(directory string) error {
+	build_cache.Product(test, inputs, func(directory string) error {
 		paths := make([]string, 0, len(fixtures))
 		for _, fixture := range fixtures {
 			if fixture.lowers {

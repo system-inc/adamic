@@ -4,7 +4,7 @@ package oracles
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -45,13 +45,13 @@ func stockOracle(test *testing.T, arguments []string) string {
 	const module = "cohere"
 	const packagePath = "./internal/format/format_files"
 	if producer {
-		return buildcache.GoTest(test, module, output, packagePath, arguments)
+		return build_cache.GoTest(test, module, output, packagePath, arguments)
 	}
-	inputs, goTestInputsError := buildcache.GoTestInputs(module, output, packagePath, arguments, nil)
+	inputs, goTestInputsError := build_cache.GoTestInputs(module, output, packagePath, arguments, nil)
 	if goTestInputsError != nil {
 		test.Fatal(goTestInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(
+	directory := build_cache.BuiltElsewhere(
 		test,
 		"formatfiles Go oracle",
 		inputs,

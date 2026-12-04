@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -26,7 +26,7 @@ func (build yamlBuild) lowered(test *testing.T) string {
 	return yamlProduct(test, "lowered "+build.name+" "+recipe, func() string {
 		inputs := yamlPortInputs(test, "yaml-"+build.name+"-lowered")
 		inputs.Flags = append(inputs.Flags, recipe)
-		return buildcache.Product(test, inputs, func(directory string) error {
+		return build_cache.Product(test, inputs, func(directory string) error {
 			for _, entry := range build.entries {
 				if yamlLowerError := yamlLower(directory, entry); yamlLowerError != nil {
 					return yamlLowerError
@@ -49,8 +49,8 @@ func (build yamlBuild) native(test *testing.T) string {
 		inputs.Flags = append(inputs.Flags, recipe)
 		inputs.Flags = append(inputs.Flags, flags...)
 		inputs.Flags = append(inputs.Flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-		inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-		return buildcache.Product(test, inputs, func(directory string) error {
+		inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+		return build_cache.Product(test, inputs, func(directory string) error {
 			for _, entry := range build.entries {
 				source, readError := os.ReadFile(filepath.Join(lowered, yamlStem(entry)+".c"))
 				if readError != nil {

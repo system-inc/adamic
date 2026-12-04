@@ -15,7 +15,7 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -142,7 +142,7 @@ func emitJavaScriptTo(directory, module string) error {
 // is the compiler a cgo build runs, which the caller's CC isn't when the caller sets none (toolchain names clang then).
 // A product that builds with toolchain's go keys it.
 func lintGoSettings() string {
-	return buildcache.Tool("go", append([]string{"env"}, toolchain.GoSettings...)...)
+	return build_cache.Tool("go", append([]string{"env"}, toolchain.GoSettings...)...)
 }
 
 // lintCommand is a child for a test's own deadline, run in directory (the caller's when empty) and killed with its

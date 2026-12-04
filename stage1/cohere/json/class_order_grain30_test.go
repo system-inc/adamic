@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 
 	"github.com/system-inc/adamic/stage1/cohere/json/oracles"
 )
@@ -118,7 +118,7 @@ func jsonPortDedicatedUnion(all, ordinary []textCase, shards []nativeChunk, dedi
 // jsonClassOrderAnswerInputs keys the Go oracle's answer to the class-order parts by the oracle binary's bytes and each
 // part's, so a different oracle or a changed fixture is a different product. The binary's digest is stricter than the
 // oracle product's key: an oracle rebuilt to the same bytes keeps the answer, which is the same answer.
-func jsonClassOrderAnswerInputs(oracle []byte, items []textCase) buildcache.Inputs {
+func jsonClassOrderAnswerInputs(oracle []byte, items []textCase) build_cache.Inputs {
 	cases := make([]oracles.ComparisonCase, len(items))
 	for index, item := range items {
 		cases[index] = oracles.ComparisonCase(item)
@@ -146,7 +146,7 @@ func TestJsonClassOrderAnswerKey(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	key := func(oracle string, items ...textCase) string {
-		declared, keyError := buildcache.Key(root, jsonClassOrderAnswerInputs([]byte(oracle), items))
+		declared, keyError := build_cache.Key(root, jsonClassOrderAnswerInputs([]byte(oracle), items))
 		if keyError != nil {
 			test.Fatal(keyError)
 		}

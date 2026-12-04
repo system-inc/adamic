@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -34,13 +34,13 @@ var unionViewStrictMutations = []unionViewStrictMutation{
 
 func unionViewStrictMutantBinary(test *testing.T, mutation unionViewStrictMutation) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"union-view-strict-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{
+		[]build_cache.Mutation{
 			{File: "internal/lower/lowering_interface_cast.go", Before: mutation.before, After: mutation.after},
 		},
 	)

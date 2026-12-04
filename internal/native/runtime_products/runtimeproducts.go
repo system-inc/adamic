@@ -25,7 +25,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -160,7 +160,7 @@ func Supply(request native_runtime.RuntimeRequest) (string, error) {
 	if processError != nil {
 		return "", processError
 	}
-	return buildcache.LeanGet(
+	return build_cache.LeanGet(
 		Inputs(request),
 		func(directory string) error { return request.Build(directory, 1, jobserver) },
 	)
@@ -215,14 +215,14 @@ var runtimeFiles = []string{
 // what they report (buildcache.Tool), never by where this machine reached them. Workshop's tree build reaches clang
 // through ~/.adamic-tools/bin and a runner through $ADAMIC_TOOLS/bin, and a key that named either would never be found
 // by the other (#94aa17s's class).
-func Inputs(request native_runtime.RuntimeRequest) buildcache.Inputs {
-	return buildcache.Inputs{
+func Inputs(request native_runtime.RuntimeRequest) build_cache.Inputs {
+	return build_cache.Inputs{
 		Name:  "native-runtime",
 		Files: slices.Clone(runtimeFiles),
 		Flags: slices.Clone(request.Portable),
 		Toolchain: []string{
-			buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-			buildcache.Tool(request.Archiver, "--version"),
+			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+			build_cache.Tool(request.Archiver, "--version"),
 		},
 	}
 }
@@ -248,7 +248,7 @@ func Build(test *testing.T, name string, group int) {
 		if processError != nil {
 			test.Fatal(processError)
 		}
-		buildcache.LeanProduct(
+		build_cache.LeanProduct(
 			test,
 			Inputs(request),
 			func(directory string) error { return request.Build(directory, 4, jobserver) },
@@ -276,7 +276,7 @@ func Find(test *testing.T, name string, group int, owner string) {
 			test.Fatal(processError)
 		}
 		what := fmt.Sprintf("the %s runtime archive for %v", variant.Name, set.Features)
-		buildcache.BuiltElsewhere(
+		build_cache.BuiltElsewhere(
 			test,
 			what,
 			Inputs(request),
@@ -323,7 +323,7 @@ func Archive(test testing.TB, name string, features []string, owners string, gro
 		test.Fatal(processError)
 	}
 	what := fmt.Sprintf("the %s runtime archive for %v", variant.Name, features)
-	return buildcache.BuiltElsewhere(
+	return build_cache.BuiltElsewhere(
 		test,
 		what,
 		Inputs(request),
@@ -384,7 +384,7 @@ func leanArchive(
 	if processError != nil {
 		test.Fatal(processError)
 	}
-	return buildcache.LeanProduct(
+	return build_cache.LeanProduct(
 		test,
 		Inputs(request),
 		func(directory string) error { return request.Build(directory, workers, jobserver) },

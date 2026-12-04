@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -35,10 +35,10 @@ var oracleProducer bool
 // EnableProductProduction is called only by this package's product-test binary.
 func EnableProductProduction() { oracleProducer = true }
 
-func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
+func oracleProduct(test *testing.T, inputs build_cache.Inputs, build func(string) error) string {
 	test.Helper()
 	inputs.Name += " oracle-owner-v1"
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		if !oracleProducer {
 			return fmt.Errorf("oracle %s is missing: settle stage1/cohere/estree/oracles owners first", inputs.Name)
 		}
@@ -46,9 +46,9 @@ func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string)
 	})
 }
 
-func oracleInputs(test *testing.T, name string) buildcache.Inputs {
+func oracleInputs(test *testing.T, name string) build_cache.Inputs {
 	test.Helper()
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:  name,
 		Files: []string{"cohere", "go.mod", "go.work", "stage1/cohere/estree/testdata/oracle.go"},
 		Flags: []string{
@@ -56,7 +56,7 @@ func oracleInputs(test *testing.T, name string) buildcache.Inputs {
 			"GOFLAGS=" + os.Getenv("GOFLAGS"),
 			"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
 		},
-		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, buildcache.Tool("go", "version")},
+		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, build_cache.Tool("go", "version")},
 	}
 }
 
@@ -209,7 +209,7 @@ func ParserOracle(test *testing.T) string {
 	estreeGoOracleReady.once.Do(func() {
 		inputs := oracleInputs(test, "estree-go-oracle-v1")
 		inputs.Name = "estree-go-oracle-v1"
-		inputs.Flags = append(inputs.Flags, "go build "+strings.Join(buildcache.ReproducibleGoFlags(), " "))
+		inputs.Flags = append(inputs.Flags, "go build "+strings.Join(build_cache.ReproducibleGoFlags(), " "))
 		dir := oracleProduct(test, inputs, func(dir string) error {
 			estreeGoOracleBuild(test, dir)
 			return nil
@@ -246,7 +246,7 @@ func estreeGoOracleBuild(test *testing.T, dir string) string {
 	}()
 	binary := filepath.Join(dir, "oracle")
 	command := toolchain.CommandContextIn(test.Context(), filepath.Join(repo, "cohere"), "go", append(
-		append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+		append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 		"-overlay="+path,
 		"-o",
 		binary,
@@ -267,15 +267,15 @@ var acceptanceOraclePath string
 func AcceptanceMutantsOracle(test *testing.T) string {
 	test.Helper()
 	acceptanceOracleOnce.Do(func() {
-		inputs := buildcache.Inputs{Name: "estree-acceptance-mutants-go-oracle",
+		inputs := build_cache.Inputs{Name: "estree-acceptance-mutants-go-oracle",
 			Files: []string{"stage1/cohere/estree", "cohere", "go.mod", "go.work"},
 			Flags: []string{
 				"repository=" + root(test),
 				"GOFLAGS=" + os.Getenv("GOFLAGS"),
 				"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
-				"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+				"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
 			},
-			Toolchain: []string{runtime.Version(), buildcache.Tool("go", "version")}}
+			Toolchain: []string{runtime.Version(), build_cache.Tool("go", "version")}}
 		directory := oracleProduct(test, inputs, func(directory string) error {
 			// Keep this copy product distinct from the underlying parser oracle.
 			binary := ParserOracle(test)
@@ -296,11 +296,11 @@ func ScalarEdgesOracle(test *testing.T) string {
 	repo := root(test)
 	source := filepath.Join(repo, "stage1/cohere/estree/testdata/oracle.go")
 	virtual := filepath.Join(repo, "cohere/adamic_estree_oracle.go")
-	product := oracleProduct(test, buildcache.Inputs{
+	product := oracleProduct(test, build_cache.Inputs{
 		Name:      "scalar-edges-go-oracle",
 		Files:     []string{"cohere", "stage1/cohere/estree/testdata/oracle.go"},
-		Flags:     []string{"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ") + " overlay oracle"},
-		Toolchain: []string{buildcache.Tool("go", "version")},
+		Flags:     []string{"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " ") + " overlay oracle"},
+		Toolchain: []string{build_cache.Tool("go", "version")},
 	}, func(dir string) (buildError error) {
 		overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{virtual: source}})
 		if encodeError != nil {
@@ -317,7 +317,7 @@ func ScalarEdgesOracle(test *testing.T) string {
 			}
 		}()
 		command := toolchain.CommandContextIn(test.Context(), filepath.Join(repo, "cohere"), "go", append(
-			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 			"-overlay="+path,
 			"-o",
 			filepath.Join(dir, "oracle"),
@@ -337,7 +337,7 @@ func SyntaxMutantsOracle(test *testing.T) string {
 	test.Helper()
 	inputs := oracleInputs(test, "syntax-mutants-go-oracle-v1")
 	inputs.Name = "syntax-mutants-go-oracle-v1"
-	inputs.Flags = append(inputs.Flags, "go build "+strings.Join(buildcache.ReproducibleGoFlags(), " "))
+	inputs.Flags = append(inputs.Flags, "go build "+strings.Join(build_cache.ReproducibleGoFlags(), " "))
 	return oracleProduct(test, inputs, func(dir string) error {
 		data, readError := os.ReadFile(ParserOracle(test))
 		if readError != nil {
@@ -372,7 +372,7 @@ func ThreePortMutantsOracle(test *testing.T) string {
 		cancelContext, cancel := context.WithCancel(context.Background())
 		defer cancel()
 		command := toolchain.CommandContextIn(cancelContext, "", "go", append(
-			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 			"-overlay="+path,
 			"-o",
 			filepath.Join(dir, "oracle"),
@@ -404,7 +404,7 @@ func DeepMutantsFixture(test *testing.T) string {
 	test.Helper()
 	deepMutantsFixturePrepared.once.Do(func() {
 		oracle := ThreePortMutantsOracle(test)
-		inputs := buildcache.Inputs{
+		inputs := build_cache.Inputs{
 			Name:      "deep-mutants-oracle-output-v2",
 			Files:     []string{"stage1/cohere/estree/deep_mutants_product_shards_test.go"},
 			Flags:     []string{DeepMutantsInput, "oracle=" + miscDigest(test, oracle)},
@@ -429,7 +429,7 @@ func CachedComparisonAnswers(test *testing.T, oracle string, cases []ComparisonI
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "estree-misc-oracle-answers",
 		Files:     []string{"stage1/cohere/estree/misc_shards_test.go"},
 		Flags:     []string{string(encoded)},
@@ -544,7 +544,7 @@ func CachedRecoveryAnswer(test *testing.T, oracle, list, mode string) []byte {
 		sources = append(sources, string(content))
 		flags = append(flags, string(content))
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "estree-oracle-answer",
 		Files:     []string{"stage1/cohere/estree/recovery_cache_test.go"},
 		Flags:     flags,

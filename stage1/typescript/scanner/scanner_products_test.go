@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -46,7 +46,7 @@ type scannerPrepared struct {
 
 var scannerProducts sync.Map
 
-func scannerFetch(test *testing.T, inputs buildcache.Inputs, recipe func(string) error) string {
+func scannerFetch(test *testing.T, inputs build_cache.Inputs, recipe func(string) error) string {
 	test.Helper()
 	identity, encodeError := json.Marshal(inputs)
 	if encodeError != nil {
@@ -59,7 +59,7 @@ func scannerFetch(test *testing.T, inputs buildcache.Inputs, recipe func(string)
 		// with a *scannerPrepared.
 		panic(fmt.Sprintf("scanner: scannerProducts holds a %T", value))
 	}
-	prepared.once.Do(func() { prepared.directory = buildcache.Product(test, inputs, recipe) })
+	prepared.once.Do(func() { prepared.directory = build_cache.Product(test, inputs, recipe) })
 	if prepared.directory == "" {
 		test.Fatal("scanner product preparation failed")
 	}
@@ -84,11 +84,11 @@ func scannerPortProduct(test *testing.T, source string, sanitize bool) string {
 		contents[name] = data
 		flags = append(flags, name+"="+string(data))
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "scanner-native",
 		Files:     []string{"internal", "cohere", "go.mod", "go.work"},
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}
 	return scannerFetch(test, inputs, func(directory string) error {
 		for _, name := range portFiles {

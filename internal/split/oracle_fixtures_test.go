@@ -8,17 +8,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func compilingOracleFixtures(test *testing.T) []string {
 	test.Helper()
-	inputs, goTestInputsError := buildcache.GoTestInputs("", "oracle.test", "./internal/oracle", nil, nil)
+	inputs, goTestInputsError := build_cache.GoTestInputs("", "oracle.test", "./internal/oracle", nil, nil)
 	if goTestInputsError != nil {
 		test.Fatal(goTestInputsError)
 	}
 	inputs.Name = "oracle compiling fixtures"
-	directory := buildcache.BuiltElsewhere(test, "oracle's compiling fixture registry", inputs,
+	directory := build_cache.BuiltElsewhere(test, "oracle's compiling fixture registry", inputs,
 		"internal/oracle TestProduct_OracleCompilingFixtures", func(string) error {
 			return fmt.Errorf("run internal/oracle TestProduct_OracleCompilingFixtures ahead")
 		})

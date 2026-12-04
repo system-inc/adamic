@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/gatesample"
+	"github.com/system-inc/adamic/internal/gate_sample"
 	"github.com/system-inc/adamic/stage1/cohere/markdownblocks/oracles"
 )
 
@@ -14,13 +14,13 @@ import (
 // scalar/sequence checks and the full mutant streams are retained in full.
 const markdownCorpusStride = 9
 
-func selectMarkdownFiles(test *testing.T, root string, inputs []auditInput, files, stride int) gatesample.Selection {
+func selectMarkdownFiles(test *testing.T, root string, inputs []auditInput, files, stride int) gate_sample.Selection {
 	test.Helper()
 	names := make([]string, files)
 	for index := range names {
 		names[index] = inputs[index].Name
 	}
-	selection, selectError := gatesample.Select(root, names, stride)
+	selection, selectError := gate_sample.Select(root, names, stride)
 	if selectError != nil {
 		test.Fatalf("%s: %v", test.Name(), selectError)
 	}
@@ -33,7 +33,7 @@ func selectMarkdownFiles(test *testing.T, root string, inputs []auditInput, file
 	return selection.Generated(len(inputs)-files, controls...)
 }
 
-func selectedMarkdownInputs(inputs []auditInput, files int, selection gatesample.Selection) ([]auditInput, int) {
+func selectedMarkdownInputs(inputs []auditInput, files int, selection gate_sample.Selection) ([]auditInput, int) {
 	if !selection.Sample {
 		return inputs, files
 	}
@@ -49,7 +49,7 @@ func selectedMarkdownInputs(inputs []auditInput, files int, selection gatesample
 	}
 	checkedFiles := len(selected)
 	for index, input := range inputs[files:] {
-		if included[gatesample.GeneratedKey(index)] {
+		if included[gate_sample.GeneratedKey(index)] {
 			selected = append(selected, input)
 		}
 	}
@@ -60,7 +60,7 @@ func sampledNumericInputs(
 	inputs [][]uint16,
 	names []string,
 	corpus []auditInput,
-	selection gatesample.Selection,
+	selection gate_sample.Selection,
 ) ([][]uint16, []string, []int) {
 	included := map[string]bool{}
 	for _, name := range selection.Paths {
@@ -77,7 +77,7 @@ func sampledNumericInputs(
 			if index-1 < files {
 				keep = keep || included[name]
 			} else {
-				keep = keep || included[gatesample.GeneratedKey(index-1-files)]
+				keep = keep || included[gate_sample.GeneratedKey(index-1-files)]
 			}
 		}
 		if keep {
@@ -109,9 +109,9 @@ func selectedNumericAnswers(test *testing.T, answer run, rows []int, total int) 
 func TestSampleRetainsFixedMarkdownInputs(test *testing.T) {
 	parallelMarkdown(test)
 	inputs := []auditInput{{Name: "a.md"}, {Name: "b.md"}, {Name: "generated/list"}, {Name: "generated/quote"}}
-	selection := gatesample.Selection{
+	selection := gate_sample.Selection{
 		Sample: true,
-		Paths:  []string{"b.md", gatesample.GeneratedKey(0), gatesample.GeneratedKey(1)},
+		Paths:  []string{"b.md", gate_sample.GeneratedKey(0), gate_sample.GeneratedKey(1)},
 	}
 	selected, files := selectedMarkdownInputs(inputs, 2, selection)
 	if files != 1 ||
@@ -121,7 +121,7 @@ func TestSampleRetainsFixedMarkdownInputs(test *testing.T) {
 		selected[2].Name != "generated/quote" {
 		test.Fatalf("lost fixed inputs: %v (%d files)", selected, files)
 	}
-	full, files := selectedMarkdownInputs(inputs, 2, gatesample.Selection{})
+	full, files := selectedMarkdownInputs(inputs, 2, gate_sample.Selection{})
 	if len(full) != len(inputs) || files != 2 {
 		test.Fatal("unset changed corpus counts")
 	}

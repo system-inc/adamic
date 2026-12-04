@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -145,7 +145,7 @@ func (typeawareHarness *harness) write(name, text string) string {
 func (typeawareHarness *harness) archive(sanitize bool) string {
 	typeawareHarness.test.Helper()
 	if sanitize {
-		return buildcache.GoBuildIn(
+		return build_cache.GoBuildIn(
 			typeawareHarness.test,
 			"",
 			"checker-asan.a",
@@ -154,7 +154,7 @@ func (typeawareHarness *harness) archive(sanitize bool) string {
 			checkerSanitized...,
 		)
 	}
-	return buildcache.GoBuildIn(
+	return build_cache.GoBuildIn(
 		typeawareHarness.test,
 		"",
 		"checker.a",
@@ -439,10 +439,10 @@ func TestTypeAwareKeysCarryNoMachinePath(test *testing.T) {
 		keys []string
 	}{{"native", natives}, {"emitted C", lowered}} {
 		first, second := typeAwareSharedInputs(keys.keys[0]), typeAwareSharedInputs(keys.keys[1])
-		if firstKey, secondKey := buildcache.NameKey(
+		if firstKey, secondKey := build_cache.NameKey(
 			repository,
 			first,
-		), buildcache.NameKey(repository, second); firstKey != secondKey {
+		), build_cache.NameKey(repository, second); firstKey != secondKey {
 			test.Fatalf(
 				"%s: name key %s on one machine, %s on the other (%q, %q)",
 				keys.name,
@@ -458,7 +458,7 @@ func TestTypeAwareKeysCarryNoMachinePath(test *testing.T) {
 		test.Logf(
 			"%s: one name key (%s) and the same declared files from two machines",
 			keys.name,
-			buildcache.NameKey(repository, first)[:12],
+			build_cache.NameKey(repository, first)[:12],
 		)
 	}
 }

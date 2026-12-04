@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -31,15 +31,15 @@ const jsxTextnodesPackage = "stage1/cohere/lint"
 // The product names nothing outside itself: the mutated port sits at tree/stage1/cohere/lint with its imports as
 // written, beside every file outside the package they reach, so the same product reads the same from Workshop's cache
 // and a runner's, wherever either checkout is. Its key names the files that change it and never this checkout's path.
-func jsxTextnodesLowered(test *testing.T) (string, buildcache.Inputs) {
+func jsxTextnodesLowered(test *testing.T) (string, build_cache.Inputs) {
 	test.Helper()
 	inputs, build := jsxTextnodesLoweredRecipe(test)
-	return buildcache.Product(test, inputs, build), inputs
+	return build_cache.Product(test, inputs, build), inputs
 }
 
 // jsxTextnodesLoweredRecipe is the lowered mutant's key and its build, apart, so a reader of the native can key the
 // native without building the lowered port it's made from.
-func jsxTextnodesLoweredRecipe(test *testing.T) (buildcache.Inputs, func(out string) error) {
+func jsxTextnodesLoweredRecipe(test *testing.T) (build_cache.Inputs, func(out string) error) {
 	test.Helper()
 	descriptor := jsxTextnodesDescriptor(test)
 	var change struct{ Name, File, From, To string }
@@ -66,7 +66,7 @@ func jsxTextnodesLoweredRecipe(test *testing.T) (buildcache.Inputs, func(out str
 	for _, file := range portFiles(test) {
 		files = append(files, filepath.ToSlash(filepath.Join(jsxTextnodesPackage, file)))
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "jsx-textnodes-mutant-lowered",
 		Files:     files,
 		Flags:     []string{change.From, change.To, change.File},
@@ -113,7 +113,7 @@ func jsxTextnodesLoweredRecipe(test *testing.T) (buildcache.Inputs, func(out str
 		}
 		// The port's imports name this checkout for the build's own lowering; the product names it <repository>
 		// (#tqrqx60).
-		return buildcache.RelativeFiles(out)
+		return build_cache.RelativeFiles(out)
 	}
 }
 
@@ -202,9 +202,9 @@ func jsxTextnodesNative(test *testing.T) string {
 	return jsxTextnodesNativeFrom(test, lowered, inputs)
 }
 
-func jsxTextnodesNativeFrom(test *testing.T, lowered string, inputs buildcache.Inputs) string {
+func jsxTextnodesNativeFrom(test *testing.T, lowered string, inputs build_cache.Inputs) string {
 	test.Helper()
-	built := buildcache.Product(test, jsxTextnodesNativeInputs(inputs), func(out string) error {
+	built := build_cache.Product(test, jsxTextnodesNativeInputs(inputs), func(out string) error {
 		return jsxTextnodesNativeBuild(lowered, out)
 	})
 	return filepath.Join(built, "scanner")
@@ -213,14 +213,14 @@ func jsxTextnodesNativeFrom(test *testing.T, lowered string, inputs buildcache.I
 // jsxTextnodesNativeInputs is the sanitized native's key: the lowered mutant's, whose flags and files carry the
 // mutation (mutant.json's from, to and file, and the rules directory that holds it), with the native build's own
 // options.
-func jsxTextnodesNativeInputs(inputs buildcache.Inputs) buildcache.Inputs {
+func jsxTextnodesNativeInputs(inputs build_cache.Inputs) build_cache.Inputs {
 	inputs.Name = "jsx-textnodes-mutant-native"
 	inputs.Flags = append(
 		inputs.Flags,
 		native_runtime.Flags(native_runtime.Options{Sanitize: true, Split: true, Jobs: 4})...,
 	)
 	inputs.Flags = append(inputs.Flags, "Split=true", "Jobs=4", "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
 	return inputs
 }
 
@@ -248,7 +248,7 @@ const jsxTextnodesNativeOwner = "stage1/cohere/lint TestProduct_JsxTextnodesMuta
 func jsxTextnodesFoundNative(test *testing.T) string {
 	test.Helper()
 	inputs, _ := jsxTextnodesLoweredRecipe(test)
-	built := buildcache.BuiltElsewhere(test, "the JSX textnode mutant's sanitized native", jsxTextnodesNativeInputs(
+	built := build_cache.BuiltElsewhere(test, "the JSX textnode mutant's sanitized native", jsxTextnodesNativeInputs(
 		inputs,
 	), jsxTextnodesNativeOwner, func(out string) error {
 		lowered, _ := jsxTextnodesLowered(test)

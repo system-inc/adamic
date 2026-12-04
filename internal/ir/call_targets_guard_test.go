@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // x/tools is not a dependency here. go list supplies the module-aware export
@@ -155,7 +155,7 @@ func checkCallTargetReaders(test *testing.T, selected string) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	var packages []buildcache.ListedPackage
+	var packages []build_cache.ListedPackage
 	if decodeError := json.Unmarshal(encoded, &packages); decodeError != nil {
 		test.Fatal(decodeError)
 	}
@@ -310,7 +310,7 @@ func checkCallTargetReaders(test *testing.T, selected string) {
 // (#mtvmz1w).
 func callTargetExports(test *testing.T, selected string) string {
 	test.Helper()
-	return buildcache.GoDirectExports(test, "./internal/"+selected, "./internal/leak_check")
+	return build_cache.GoDirectExports(test, "./internal/"+selected, "./internal/leak_check")
 }
 
 // Not parallel: prepare this export group before parallel reader checks on four CPUs.

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -43,14 +43,14 @@ func typeAwareCompilerReport(compiler string) string {
 	if len(fields) == 0 {
 		return "CC: unset"
 	}
-	return buildcache.Tool(fields[0], append(fields[1:], "--version")...)
+	return build_cache.Tool(fields[0], append(fields[1:], "--version")...)
 }
 
 // typeAwareSharedInputs keys a shared product: stage 0 and the checker archives, built by go under
 // toolchain.Environment, whose cgo runs Environment's CC, and the emitted C and native binaries, which native compiles
 // with clang.
-func typeAwareSharedInputs(key string) buildcache.Inputs {
-	return buildcache.Inputs{
+func typeAwareSharedInputs(key string) build_cache.Inputs {
+	return build_cache.Inputs{
 		Name: "typeaware shared " + key,
 		Files: []string{
 			"go.mod",
@@ -67,12 +67,12 @@ func typeAwareSharedInputs(key string) buildcache.Inputs {
 		},
 		Flags: append(
 			typeAwareBuildSettings("CC", "CGO_CFLAGS", "CGO_LDFLAGS", "GOFLAGS", "GOOS", "GOARCH", "CGO_ENABLED"),
-			"go build "+strings.Join(buildcache.ReproducibleGoFlags(), " "),
+			"go build "+strings.Join(build_cache.ReproducibleGoFlags(), " "),
 		),
 		Toolchain: []string{
 			runtime.Version(),
-			buildcache.Tool("go", "version"),
-			buildcache.CompilerReport("clang"),
+			build_cache.Tool("go", "version"),
+			build_cache.CompilerReport("clang"),
 			typeAwareCompilerReport(typeAwareBuildSetting("CC")),
 		},
 	}
@@ -86,14 +86,14 @@ func typeAwareSharedInputs(key string) buildcache.Inputs {
 func TestTypeAwareKeysNameTheBuildsCompiler(test *testing.T) {
 	keys := []struct {
 		name   string
-		inputs func() buildcache.Inputs
+		inputs func() build_cache.Inputs
 	}{
-		{"shared", func() buildcache.Inputs { return typeAwareSharedInputs("compiler probe") }},
+		{"shared", func() build_cache.Inputs { return typeAwareSharedInputs("compiler probe") }},
 		{
 			"volume guard",
-			func() buildcache.Inputs { return volumeGuardInputs(context.Background(), "compiler probe", false) },
+			func() build_cache.Inputs { return volumeGuardInputs(context.Background(), "compiler probe", false) },
 		},
-		{"volume profile", func() buildcache.Inputs {
+		{"volume profile", func() build_cache.Inputs {
 			return volumeProfileNativeInputs(volumeProfileHarness(test), "", "", false, "compiler probe")
 		}},
 	}
@@ -101,7 +101,7 @@ func TestTypeAwareKeysNameTheBuildsCompiler(test *testing.T) {
 	if unsetenvError := os.Unsetenv("CC"); unsetenvError != nil {
 		test.Fatal(unsetenvError)
 	}
-	unset := make([]buildcache.Inputs, len(keys))
+	unset := make([]build_cache.Inputs, len(keys))
 	// clang for the build's triple (toolchain.Compilers, #5xsd2ha).
 	clang, _ := toolchain.Compilers(os.Environ())
 	for index, key := range keys {
@@ -136,7 +136,7 @@ func TestTypeAwareKeysNameTheBuildsCompiler(test *testing.T) {
 func cachedTypeAwareProduct(key string, build func(string) (string, error)) (string, error) {
 	return sharedProduct("cached "+key, func(_ string) (string, error) {
 		inputs := typeAwareSharedInputs(key)
-		directory, getError := buildcache.Get(inputs, func(directory string) error {
+		directory, getError := build_cache.Get(inputs, func(directory string) error {
 			value, buildError := build(directory)
 			if buildError != nil {
 				return buildError

@@ -14,7 +14,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/program_source"
 	"io/fs"
@@ -412,7 +412,7 @@ func programCensusTypeLabel(label string) string {
 func programRegionSource(test *testing.T) string {
 	test.Helper()
 	inputs, build := program_source.Request(test, "../..")
-	return buildcache.BuiltElsewhere(
+	return build_cache.BuiltElsewhere(
 		test,
 		"the pinned tsc corpus",
 		inputs,
@@ -423,7 +423,7 @@ func programRegionSource(test *testing.T) string {
 
 func programRegionCensusProduct(test *testing.T, indexed bool) string {
 	test.Helper()
-	return buildcache.Product(test, buildcache.Inputs{
+	return build_cache.Product(test, build_cache.Inputs{
 		Name: fmt.Sprint("program-region-census-", indexed),
 		Files: []string{
 			"internal/lower",

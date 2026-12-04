@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -77,11 +77,11 @@ func pilotLoweredProduct(test *testing.T, family string) string {
 	} {
 		flags = append(flags, name+"="+os.Getenv(name))
 	}
-	return buildcache.Product(test, buildcache.Inputs{
+	return build_cache.Product(test, build_cache.Inputs{
 		Name:      "markdownblocks-pilot-" + family + "-lowered",
 		Files:     whitespaceLayoutBuildFiles(),
 		Flags:     flags,
-		Toolchain: []string{buildcache.Tool("go", "version")},
+		Toolchain: []string{build_cache.Tool("go", "version")},
 	}, func(dir string) error {
 		program, loweredResultError := loweredResult(
 			filepath.Join(root, "stage1/cohere/markdownblocks/testdata", family+"_probe.ts"),
@@ -116,11 +116,11 @@ func pilotNativeProductFromLowered(test *testing.T, family, lowered string, sani
 	for _, name := range []string{"ADAMIC_NATIVE_SPLIT"} {
 		flags = append(flags, name+"="+os.Getenv(name))
 	}
-	dir := buildcache.Product(test, buildcache.Inputs{
+	dir := build_cache.Product(test, build_cache.Inputs{
 		Name:      fmt.Sprintf("markdownblocks-pilot-%s-native-%t", family, sanitize),
 		Files:     []string{"internal/native", "internal/native_runtime"},
 		Flags:     flags,
-		Toolchain: []string{buildcache.Tool("go", "version"), buildcache.CompilerReport("clang")},
+		Toolchain: []string{build_cache.Tool("go", "version"), build_cache.CompilerReport("clang")},
 	}, func(dir string) error {
 		setupContext, cancel := markdownLayoutSetupContext(test.Context())
 		defer cancel()

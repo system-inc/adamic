@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/system-inc/adamic/internal/apple/naming"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"io"
 	"os"
 	"os/exec"
@@ -402,7 +402,7 @@ func TestGenerationErrors(test *testing.T) {
 // test builds it: a go run in each delegate case built the compiler eight times over.
 func TestProduct_Adamic(test *testing.T) {
 	test.Parallel()
-	buildcache.AdamicBuiltElsewhere(test)
+	build_cache.AdamicBuiltElsewhere(test)
 }
 
 func TestCompilerLowersGeneratedModules(test *testing.T) {
@@ -418,7 +418,7 @@ func TestCompilerLowersGeneratedModules(test *testing.T) {
 	if writeError := fixtureOutput(test).Write(bindings); writeError != nil {
 		test.Fatal(writeError)
 	}
-	command := exec.Command(buildcache.Adamic(test), "c", "internal/apple/generate/testdata/bindings.a")
+	command := exec.Command(build_cache.Adamic(test), "c", "internal/apple/generate/testdata/bindings.a")
 	command.Env = append(os.Environ(), "ADAMIC_APPLE_BINDINGS="+bindings)
 	command.Dir = root
 	// Keep compiler stdout and stderr in a log, as required by the repository.
@@ -483,7 +483,7 @@ func TestDelegateRefusals(test *testing.T) {
 	if writeError := fixtureOutput(test).Write(bindings); writeError != nil {
 		test.Fatal(writeError)
 	}
-	adamic := buildcache.Adamic(test)
+	adamic := build_cache.Adamic(test)
 	header := "import { FixtureRecord } from 'apple/foundation/fixture-record';\nimport type { FixtureTableSource } from 'apple/foundation/fixture-table-source';\n"
 	for name, testCase := range map[string]struct{ source, want string }{
 		"cycle": {

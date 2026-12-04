@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/test_guard"
 )
 
@@ -404,7 +404,7 @@ func TestUnicodeNodeShardCoverage(test *testing.T) {
 
 // unicodeShardPlants are the two planted failures a shard must catch alone, each a change to canonicalize_test.go
 // that leaves valid Node patterns and every width, count and scanner control intact.
-var unicodeShardPlants = map[string]buildcache.Mutation{
+var unicodeShardPlants = map[string]build_cache.Mutation{
 	// A wrong expected equivalence class: only the selected first shard fails its Node comparison.
 	"class": {
 		File:   "internal/unicodeproperties/canonicalize_test.go",
@@ -424,13 +424,13 @@ var unicodeShardPlants = map[string]buildcache.Mutation{
 // (buildcache.GoTestMutated): the mutated source lives in the product, and the unit only runs it (#5qykzj5).
 func unicodeShardPlantBinary(test testing.TB, plant string) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"unicodeproperties.test",
 		"./internal/unicodeproperties",
 		nil,
-		[]buildcache.Mutation{unicodeShardPlants[plant]},
+		[]build_cache.Mutation{unicodeShardPlants[plant]},
 	)
 }
 

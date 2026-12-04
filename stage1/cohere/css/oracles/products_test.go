@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func TestProduct_CssParserPostCssAnswers_0(test *testing.T) {
@@ -60,10 +60,10 @@ func TestProduct_CssPrinterOracle(test *testing.T) {
 // requireComparisonOracle proves a Go comparison oracle exists and runs: the test binary lists no tests (#n1g5604).
 func requireComparisonOracle(test *testing.T, binary string) {
 	test.Helper()
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		filepath.Dir(binary),
-		buildcache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"-test.list=^$"}},
+		build_cache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"-test.list=^$"}},
 	)
 }
 

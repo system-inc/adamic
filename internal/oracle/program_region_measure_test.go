@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -16,7 +16,7 @@ import (
 
 func programHostMeasuredBuild(test *testing.T, enabled bool) string {
 	test.Helper()
-	return buildcache.Product(test, buildcache.Inputs{
+	return build_cache.Product(test, build_cache.Inputs{
 		Name: fmt.Sprint("program-host-counted-", enabled),
 		Files: []string{
 			"internal/oracle/program_region_measure_test.go",

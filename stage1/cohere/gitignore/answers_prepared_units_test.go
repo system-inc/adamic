@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
@@ -211,11 +211,11 @@ func portBuildProduct(test *testing.T, applied *mutant) string {
 	for _, portFile := range portFiles {
 		files = append(files, "stage1/cohere/gitignore/"+portFile)
 	}
-	return buildcache.Product(test, buildcache.Inputs{
+	return build_cache.Product(test, build_cache.Inputs{
 		Name:      "gitignore-port-" + name,
 		Files:     files,
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, build_cache.CompilerReport("clang")},
 	}, func(dir string) error {
 		for _, portFile := range portFiles {
 			data, readError := os.ReadFile(portFile)

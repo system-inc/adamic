@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // The four variants use the existing content-addressed parser recipes. Source
@@ -47,7 +47,7 @@ func expressionSource(test *testing.T, index int) string {
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
-		variant.source = buildcache.Product(test, buildcache.Inputs{
+		variant.source = build_cache.Product(test, build_cache.Inputs{
 			Name:  fmt.Sprintf("expression-source-%03d", index),
 			Files: files,
 			Flags: []string{scanner, "precedence-14-to-12", "optional-false", "parenthesized-to-arrow"},
@@ -83,11 +83,11 @@ func expressionSource(test *testing.T, index int) string {
 				}
 			}
 			// copyPort's scanner import names this checkout; the product names it <repository> (#tqrqx60).
-			return buildcache.RelativeFiles(dir)
+			return build_cache.RelativeFiles(dir)
 		})
 	})
 	// Node and the loader read the port, so callers get the copy whose imports name this checkout.
-	directory, resolvedError := buildcache.Resolved(variant.source)
+	directory, resolvedError := build_cache.Resolved(variant.source)
 	if resolvedError != nil {
 		test.Fatal(resolvedError)
 	}

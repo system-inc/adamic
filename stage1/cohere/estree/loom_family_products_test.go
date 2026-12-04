@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -68,7 +68,7 @@ func estreeFamilyLowerCheckpoint(dir string, snapshot map[string][]byte) error {
 		}
 	}
 	// Named placelessly: the IR's positions would otherwise carry this build directory, random per build (#tqrqx60).
-	program, loadDisplayedError := load.LoadDisplayed([]string{filepath.Join(source, "main.ts")}, buildcache.Relative)
+	program, loadDisplayedError := load.LoadDisplayed([]string{filepath.Join(source, "main.ts")}, build_cache.Relative)
 	if loadDisplayedError != nil {
 		return loadDisplayedError
 	}
@@ -90,7 +90,7 @@ func estreeFamilyLowerCheckpoint(dir string, snapshot map[string][]byte) error {
 		return closeError
 	}
 	// The source's imports name this checkout for the lowering above; the product names it <repository> (#tqrqx60).
-	return buildcache.RelativeFiles(source)
+	return build_cache.RelativeFiles(source)
 }
 func estreeFamilyReadCheckpoint(dir string) (*ir.Program, error) {
 	ir.RegisterGob()

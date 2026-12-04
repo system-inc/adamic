@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -37,7 +37,7 @@ type whitespaceLayoutProducts struct {
 	goBinary, goLayout, sanitized, release string
 	backend                                []byte
 	source                                 string
-	inputs                                 buildcache.Inputs
+	inputs                                 build_cache.Inputs
 }
 
 func whitespaceLayoutShard(name string) int {
@@ -128,7 +128,7 @@ var whitespaceLayoutPolicyPrepared whitespaceLayoutProducts
 func whitespaceLayoutPrepare(test *testing.T) {
 	setupContext, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
-	directory := buildcache.Product(test, whitespaceLayoutSetupInputs(test), func(directory string) error {
+	directory := build_cache.Product(test, whitespaceLayoutSetupInputs(test), func(directory string) error {
 		var workers sync.WaitGroup
 		defer workers.Wait()
 		policyTask := startFixtureTask(
@@ -163,7 +163,7 @@ func whitespaceLayoutPrepare(test *testing.T) {
 			"policy":    policy.sanitized,
 		}
 		for name, path := range paths {
-			paths[name] = buildcache.Relative(path)
+			paths[name] = build_cache.Relative(path)
 		}
 		data, encodeError := json.Marshal(paths)
 		if encodeError != nil {
@@ -334,13 +334,13 @@ func whitespaceLayoutBuildProduct(
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "markdown-whitespace-layout-lowered-" + probe,
 		Files:     whitespaceLayoutBuildFiles(),
 		Flags:     []string{"C and JavaScript"},
 		Toolchain: []string{runtime.Version()},
 	}
-	loweredDirectory := buildcache.Product(test, inputs, func(dir string) error {
+	loweredDirectory := build_cache.Product(test, inputs, func(dir string) error {
 		program, loweredResultError := loweredResult(main)
 		if loweredResultError != nil {
 			return loweredResultError
@@ -908,8 +908,8 @@ func whitespaceLayoutPolicySetup(test *testing.T, callerContext context.Context)
 			"Jobs=2",
 			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		)
-		inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-		dir := buildcache.Product(test, inputs, func(dir string) error {
+		inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+		dir := build_cache.Product(test, inputs, func(dir string) error {
 			return whitespaceLayoutNativeBuild(
 				callerContext,
 				products.source,
@@ -1190,14 +1190,14 @@ func TestMarkdownWhitespaceLayout_023(test *testing.T) {
 	whitespaceLayoutRunShard(test, 23)
 }
 
-func whitespaceLayoutSetupInputs(test *testing.T) buildcache.Inputs {
+func whitespaceLayoutSetupInputs(test *testing.T) build_cache.Inputs {
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
 	files := whitespaceLayoutBuildFiles()
 	files = append(files, "stage1/cohere/markdownblocks/whitespace_layout_split_test.go", "cohere/internal")
-	return buildcache.Inputs{Name: "markdown-whitespace-layout-setup-v2", Files: files,
+	return build_cache.Inputs{Name: "markdown-whitespace-layout-setup-v2", Files: files,
 		Flags: []string{
 			root,
 			os.Getenv("ADAMIC_NATIVE_SPLIT"),
@@ -1210,8 +1210,8 @@ func whitespaceLayoutSetupInputs(test *testing.T) buildcache.Inputs {
 			runtime.Version(),
 			runtime.GOOS,
 			runtime.GOARCH,
-			buildcache.CompilerReport("clang"),
-			buildcache.Tool("go", "version"),
+			build_cache.CompilerReport("clang"),
+			build_cache.Tool("go", "version"),
 		}}
 }
 
@@ -1237,7 +1237,7 @@ func whitespaceLayoutReadProducts(
 		test.Fatal(decodeError)
 	}
 	for name, path := range paths {
-		paths[name] = buildcache.Absolute(path)
+		paths[name] = build_cache.Absolute(path)
 	}
 	backend, readError := os.ReadFile(filepath.Join(directory, "layout.mjs"))
 	if readError != nil {
@@ -1404,8 +1404,8 @@ func whitespaceLayoutNativeProduct(
 		"Jobs=2",
 		"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 	)
-	nativeInputs.Toolchain = append([]string{runtime.Version()}, buildcache.CompilerReport("clang"))
-	dir := buildcache.Product(test, nativeInputs, func(dir string) error {
+	nativeInputs.Toolchain = append([]string{runtime.Version()}, build_cache.CompilerReport("clang"))
+	dir := build_cache.Product(test, nativeInputs, func(dir string) error {
 		return whitespaceLayoutNativeBuild(callerContext, products.source, filepath.Join(dir, "port"), options)
 	})
 	return dir

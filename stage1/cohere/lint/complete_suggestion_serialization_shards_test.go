@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -200,14 +200,14 @@ func completeSuggestionLoweredProduct(
 	mutant bool,
 ) string {
 	test.Helper()
-	return buildcache.Product(test, buildcache.Inputs{
+	return build_cache.Product(test, build_cache.Inputs{
 		Name: fmt.Sprintf("complete-suggestion-lowered-%t", mutant), Files: completeSuggestionProductFiles(test),
 		Flags: []string{
 			packageDirectory,
 			"serialization-only-no-debugger-v1",
 			"second-edit-end+3=" + fmt.Sprint(mutant),
 		},
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}, func(out string) error {
 		prepareRegistry(test, directory)
 		program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
@@ -231,7 +231,7 @@ func completeSuggestionLoweredProduct(
 
 func completeSuggestionNativeProduct(callerContext context.Context, test *testing.T, directory string) string {
 	test.Helper()
-	return buildcache.Product(test, buildcache.Inputs{
+	return build_cache.Product(test, build_cache.Inputs{
 		Name: "complete-suggestion-native", Files: completeSuggestionProductFiles(test),
 		Flags: []string{
 			packageDirectory,
@@ -239,7 +239,7 @@ func completeSuggestionNativeProduct(callerContext context.Context, test *testin
 			"sanitize=true",
 			"ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		},
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}, func(out string) error {
 		product := completeSuggestionLoweredProduct(callerContext, test, directory, false)
 		data, readError := os.ReadFile(filepath.Join(product, "lint.c"))

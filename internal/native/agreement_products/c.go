@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -128,8 +128,8 @@ func Plant(name, code string) (string, error) {
 func C(test testing.TB) string {
 	test.Helper()
 	inputs := cInputs(test)
-	adamic := buildcache.AdamicBuiltElsewhere(test)
-	return buildcache.LeanProductOf(test, buildcache.Handed{Inputs: inputs, Paths: []string{adamic}}, BuildAgreementC)
+	adamic := build_cache.AdamicBuiltElsewhere(test)
+	return build_cache.LeanProductOf(test, build_cache.Handed{Inputs: inputs, Paths: []string{adamic}}, BuildAgreementC)
 }
 
 // FindC is the lower agreement C for a test that reads it and whose product test waits for owner, C's product test, in
@@ -139,21 +139,21 @@ func C(test testing.TB) string {
 func FindC(test testing.TB, owner string) string {
 	test.Helper()
 	inputs := cInputs(test)
-	return buildcache.BuiltElsewhere(test, "the lower agreement C", inputs, owner, func(directory string) error {
-		return BuildAgreementC(buildcache.Handed{Inputs: inputs, Paths: []string{buildcache.Adamic(test)}}, directory)
+	return build_cache.BuiltElsewhere(test, "the lower agreement C", inputs, owner, func(directory string) error {
+		return BuildAgreementC(build_cache.Handed{Inputs: inputs, Paths: []string{build_cache.Adamic(test)}}, directory)
 	})
 }
 
 // cInputs key the lower agreement C: its name, the platform, and as files every file of the tree the stage 0 compiler
 // compiles (cmd/adamic's GoInputs, its go version among its tool reports) and this package, which holds the programs
 // and their plants.
-func cInputs(test testing.TB) buildcache.Inputs {
+func cInputs(test testing.TB) build_cache.Inputs {
 	test.Helper()
-	compiler, goInputsError := buildcache.GoInputs("adamic", "./cmd/adamic", nil, nil)
+	compiler, goInputsError := build_cache.GoInputs("adamic", "./cmd/adamic", nil, nil)
 	if goInputsError != nil {
 		test.Fatalf("go list ./cmd/adamic: %v", goInputsError)
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		// v1: lowered by stage 0's `adamic c` in a build of what it's handed (#egjbcre).
 		Name:      "lower agreement C v1",
 		Files:     append(slices.Clone(compiler.Files), "internal/native/agreement_products"),
@@ -168,7 +168,7 @@ func cInputs(test testing.TB) buildcache.Inputs {
 // sits in the product's own directory, which reads the same every run, never in `TMPDIR`; the C is the same bytes
 // wherever the source is, and the same as internal/lower's tests lower it in process
 // (TestNativeAgreementLeanBuildIsBuildsBytes).
-func BuildAgreementC(handed buildcache.Handed, directory string) error {
+func BuildAgreementC(handed build_cache.Handed, directory string) error {
 	if len(handed.Paths) != 1 {
 		return fmt.Errorf("agreement_products: handed %q, want the stage 0 compiler", handed.Paths)
 	}

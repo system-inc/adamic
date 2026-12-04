@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -119,14 +119,14 @@ func malformedEventsBuildProduct(
 	lowerOnly bool,
 ) (string, string) {
 	test.Helper()
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "markdownblocks-malformed-events-lowered",
 		// What lowering reads (whitespaceLayoutBuildFiles, which TestLoweringInputsCoverCompilerDependencies keeps
 		// complete), not the whole package and cohere; the native build below keeps the same Files.
 		Files:     whitespaceLayoutBuildFiles(),
 		Toolchain: []string{runtime.Version()},
 	}
-	loweredDirectory := buildcache.Product(test, inputs, func(dir string) error {
+	loweredDirectory := build_cache.Product(test, inputs, func(dir string) error {
 		program, loweredResultError := loweredResult(main)
 		if loweredResultError != nil {
 			return loweredResultError
@@ -155,8 +155,8 @@ func malformedEventsBuildProduct(
 	} {
 		inputs.Flags = append(inputs.Flags, name+"="+os.Getenv(name))
 	}
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	nativeDirectory := buildcache.Product(test, inputs, func(dir string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	nativeDirectory := build_cache.Product(test, inputs, func(dir string) error {
 		source, readError := os.ReadFile(filepath.Join(loweredDirectory, "main.c"))
 		if readError != nil {
 			return readError

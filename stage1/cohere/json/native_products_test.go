@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -74,7 +74,7 @@ func TestProduct_JsonMultiplePushGapSanitized(test *testing.T) {
 
 func requireNativePort(test *testing.T, directory string) {
 	test.Helper()
-	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "port"})
+	build_cache.RequireArtifacts(test, directory, build_cache.Artifact{Name: "port"})
 }
 
 // mutantPortProduct is the port with mutation applied, lowered in this process and built by clang with options: keyed,
@@ -87,8 +87,8 @@ func mutantPortProduct(test *testing.T, mutation printerMutation, options native
 	inputs.Files = append(inputs.Files, "stage1/cohere/json/native_products_test.go")
 	inputs.Flags = append(inputs.Flags, fmt.Sprintf("mutation=%s:%q=>%q", mutation.file, mutation.from, mutation.to))
 	inputs.Flags = append(inputs.Flags, nativeBuildFlags(options)...)
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	return buildcache.Product(test, inputs, func(directory string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	return build_cache.Product(test, inputs, func(directory string) error {
 		source := filepath.Join(directory, "source")
 		if createDirectoryError := os.Mkdir(source, 0o755); createDirectoryError != nil {
 			return createDirectoryError
@@ -113,7 +113,7 @@ func mutantPortProduct(test *testing.T, mutation printerMutation, options native
 // gap's source and the native build.
 func gapPortProduct(test *testing.T, file string, options native_runtime.Options) string {
 	test.Helper()
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: fmt.Sprintf("json gap %s native %s", file, nativeBuildName(options)),
 		Files: append(
 			compiler_inputs.Lowering(),
@@ -121,9 +121,9 @@ func gapPortProduct(test *testing.T, file string, options native_runtime.Options
 			"stage1/cohere/json/native_products_test.go",
 		),
 		Flags:     append([]string{"load.Load", "lower.Lower", "native.C"}, nativeBuildFlags(options)...),
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		path, absolutePathError := filepath.Abs(filepath.Join("gaps", file))
 		if absolutePathError != nil {
 			return absolutePathError

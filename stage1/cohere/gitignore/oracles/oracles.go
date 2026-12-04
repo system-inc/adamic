@@ -5,7 +5,7 @@ package oracles
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -41,13 +41,13 @@ func Binary(test *testing.T) string {
 	const output = "oracle-oracle-owner-v1"
 	arguments := []string{"-overlay=" + path}
 	if oracleProducer {
-		return buildcache.GoTest(test, "cohere", output, "./internal/gitignore", arguments)
+		return build_cache.GoTest(test, "cohere", output, "./internal/gitignore", arguments)
 	}
-	inputs, goTestInputsError := buildcache.GoTestInputs("cohere", output, "./internal/gitignore", arguments, nil)
+	inputs, goTestInputsError := build_cache.GoTestInputs("cohere", output, "./internal/gitignore", arguments, nil)
 	if goTestInputsError != nil {
 		test.Fatal(goTestInputsError)
 	}
-	product := buildcache.BuiltElsewhere(
+	product := build_cache.BuiltElsewhere(
 		test,
 		output,
 		inputs,

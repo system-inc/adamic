@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
@@ -220,12 +220,12 @@ type numbersInputs = oracles.Inputs
 func numbersProduct(test *testing.T, inputs numbersInputs, build func(dir string) error) string {
 	test.Helper()
 	keyed := numbersCacheInputs(test, inputs)
-	return buildcache.Product(test, keyed, build)
+	return build_cache.Product(test, keyed, build)
 }
 
 // Temporary generated inputs are keyed by content and logical filename. Their
 // directory names never enter a key; repository inputs stay repository-relative.
-func numbersCacheInputs(test *testing.T, inputs numbersInputs) buildcache.Inputs {
+func numbersCacheInputs(test *testing.T, inputs numbersInputs) build_cache.Inputs {
 	return oracles.CacheInputs(test, inputs)
 }
 
@@ -291,7 +291,7 @@ func numbersClangToolchain(test *testing.T) string {
 	if _, _, captureError := child_guard.Capture(commandContext, command); captureError != nil {
 		test.Fatal(captureError)
 	}
-	return buildcache.CompilerReport("clang")
+	return build_cache.CompilerReport("clang")
 }
 
 // numbersNativeInputs keys the native binary native.Build makes from c: the compiler, whose native.Build links more
@@ -551,7 +551,7 @@ func numbersOracleAnswersWithCommand(
 		Name:      name + " oracle answers",
 		Files:     []string{"testdata/library.mjs"},
 		Flags:     []string{identity, fmt.Sprintf("input-sha256=%x", sha256.Sum256(data))},
-		Toolchain: buildcache.Tool("node", "--version"),
+		Toolchain: build_cache.Tool("node", "--version"),
 	}, func(dir string) error {
 		path := filepath.Join(dir, "input.txt")
 		if writeError := os.WriteFile(path, data, 0o644); writeError != nil {

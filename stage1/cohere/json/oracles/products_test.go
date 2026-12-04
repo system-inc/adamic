@@ -1,7 +1,7 @@
 package oracles
 
 import (
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -24,10 +24,10 @@ func TestProduct_JsonGoOracle(test *testing.T) { test.Parallel(); FormatterOracl
 func TestProduct_JsonAuditOracle(test *testing.T) {
 	test.Parallel()
 	binary := AuditOracle(test)
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		filepath.Dir(binary),
-		buildcache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"-test.list=^$"}},
+		build_cache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"-test.list=^$"}},
 	)
 }
 
@@ -43,7 +43,7 @@ func TestProduct_JsonPrinterMutant_0(test *testing.T) {
 	printerMutation := printerMutations[0]
 	PrinterMutant(
 		test,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "cohere/internal/format/javascript/" + printerMutation.File,
 			Before: printerMutation.From,
 			After:  printerMutation.To,
@@ -57,7 +57,7 @@ func TestProduct_JsonPrinterMutant_1(test *testing.T) {
 	printerMutation := printerMutations[1]
 	PrinterMutant(
 		test,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "cohere/internal/format/javascript/" + printerMutation.File,
 			Before: printerMutation.From,
 			After:  printerMutation.To,
@@ -71,7 +71,7 @@ func TestProduct_JsonPrinterMutant_2(test *testing.T) {
 	printerMutation := printerMutations[2]
 	PrinterMutant(
 		test,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "cohere/internal/format/javascript/" + printerMutation.File,
 			Before: printerMutation.From,
 			After:  printerMutation.To,

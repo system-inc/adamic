@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
@@ -220,12 +220,12 @@ type stringsInputs = oracles.Inputs
 func stringsProduct(test *testing.T, inputs stringsInputs, build func(dir string) error) string {
 	test.Helper()
 	keyed := stringsCacheInputs(test, inputs)
-	return buildcache.Product(test, keyed, build)
+	return build_cache.Product(test, keyed, build)
 }
 
 // Temporary generated inputs are keyed by content and logical filename. Their
 // directory names never enter a key; repository inputs stay repository-relative.
-func stringsCacheInputs(test *testing.T, inputs stringsInputs) buildcache.Inputs {
+func stringsCacheInputs(test *testing.T, inputs stringsInputs) build_cache.Inputs {
 	return oracles.CacheInputs(test, inputs)
 }
 
@@ -286,7 +286,7 @@ func stringsClangToolchain(test *testing.T) string {
 	if _, _, captureError := child_guard.Capture(commandContext, command); captureError != nil {
 		test.Fatal(captureError)
 	}
-	return buildcache.CompilerReport("clang")
+	return build_cache.CompilerReport("clang")
 }
 
 // stringsNativeInputs keys the native port built from programC: the compiler that builds it (compiler_inputs.Lowering,
@@ -580,7 +580,7 @@ func stringsOracleAnswersWithCommand(
 		Name:      name + " oracle answers",
 		Files:     []string{"testdata/library.mjs"},
 		Flags:     []string{identity, fmt.Sprintf("input-sha256=%x", sha256.Sum256(data))},
-		Toolchain: buildcache.Tool("node", "--version"),
+		Toolchain: build_cache.Tool("node", "--version"),
 	}, func(dir string) error {
 		path := filepath.Join(dir, "input.txt")
 		if writeError := os.WriteFile(path, data, 0o644); writeError != nil {

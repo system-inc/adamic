@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/internal/wasitest"
@@ -124,7 +124,7 @@ func runWasiUnit(test *testing.T, unit int) {
 	test.Logf("strict C11 runtime: %d translation units compiled", len(objects))
 	phase = time.Now()
 	// The shared stage 0 product, built ahead by TestProduct_WasiCompiler: a runner never builds it (#5qykzj5).
-	compiler := buildcache.Adamic(test)
+	compiler := build_cache.Adamic(test)
 	test.Logf("WASI compiler fetch phase %.3fs", time.Since(phase).Seconds())
 	generate := func(test *testing.T, fixture string) string {
 		test.Helper()
@@ -322,7 +322,7 @@ func observeWasi(test *testing.T, directory, name string, arguments ...string) w
 // the one product test that builds it (buildcache.AdamicOwner): every other package's finds it, so it has one key.
 func TestProduct_WasiCompiler(test *testing.T) {
 	test.Parallel()
-	buildcache.Adamic(test)
+	build_cache.Adamic(test)
 }
 
 // wasiFlags are what the `WASI` units compile the runtime and link every module with, without the generated-C unused
@@ -363,7 +363,7 @@ func strictWasiRuntime(test *testing.T) string {
 	}
 	flags := wasiFlags(sysroot)
 	variants := slices.Sorted(maps.Keys(strictWasiRuntimeVariants))
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "strict-wasi-runtime",
 		Files: []string{
 			"internal/native_runtime/c",
@@ -374,7 +374,7 @@ func strictWasiRuntime(test *testing.T) string {
 			"internal/native_runtime/runtime_request.go",
 		},
 		Flags:     slices.Clone(flags),
-		Toolchain: []string{buildcache.Tool(wasiCompiler(), "--target=wasm32-wasi", "--version")},
+		Toolchain: []string{build_cache.Tool(wasiCompiler(), "--target=wasm32-wasi", "--version")},
 	}
 	for _, variant := range variants {
 		inputs.Flags = append(
@@ -396,7 +396,7 @@ func strictWasiRuntime(test *testing.T) string {
 			inputs.Flags = append(inputs.Flags, fmt.Sprintf("runtime %s %x", file.Name, sha256.Sum256(file.Contents)))
 		}
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		for _, variant := range variants {
 			destination := filepath.Join(directory, variant)
 			if createDirectoryError := os.Mkdir(destination, 0o755); createDirectoryError != nil {

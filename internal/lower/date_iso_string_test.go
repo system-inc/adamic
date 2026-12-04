@@ -3,7 +3,7 @@ package lower
 import (
 	"context"
 	"errors"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"os/exec"
 	"strings"
@@ -60,13 +60,13 @@ func TestDateIsoStringTscShapeLowers(test *testing.T) {
 
 func dateIsoStringMethodMutant(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"date-iso-method-lower.test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "internal/lower/lowering_library_node_fs_file.go",
 			Before: `if symbol.Name() != "getTime" && symbol.Name() != "valueOf" && symbol.Name() != "toISOString" {`,
 			After:  `if false {`,

@@ -3,7 +3,7 @@ package count_products
 import (
 	"slices"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // A keying is what a shard's key names besides the code that measures it, each apart, so a test can move one alone and
@@ -25,8 +25,8 @@ type keying struct {
 
 // inputs key a shard's product: what keyed names, and as files native's that native.BuildLean reaches (nativeFiles) and
 // this package's own (declaredFiles), which an untraced build keys by content and a traced one by its recipe as well.
-func (keyed keying) inputs() buildcache.Inputs {
-	return buildcache.Inputs{
+func (keyed keying) inputs() build_cache.Inputs {
+	return build_cache.Inputs{
 		// v2: measured lean, here, from a rows file internal/oracle keys (#a4frknq); v1 was oracle's own product.
 		Name:  "count-measurements v2",
 		Files: append(nativeFiles(), declaredFiles()...),

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -26,9 +26,9 @@ var oracleProducer bool
 
 // EnableProductProduction is shared with the parent json tests.
 func EnableProductProduction() { oracleProducer = true }
-func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
+func oracleProduct(test *testing.T, inputs build_cache.Inputs, build func(string) error) string {
 	test.Helper()
-	return buildcache.Product(test, inputs, func(dir string) error {
+	return build_cache.Product(test, inputs, func(dir string) error {
 		if !oracleProducer {
 			return fmt.Errorf("settle json/oracles owners first: %s", inputs.Name)
 		}
@@ -39,30 +39,30 @@ func stockOracle(
 	caller *testing.T,
 	output, packagePath string,
 	arguments []string,
-	mutations []buildcache.Mutation,
+	mutations []build_cache.Mutation,
 	test bool,
 ) string {
 	caller.Helper()
 	if oracleProducer {
 		if !test {
-			return buildcache.GoBuildIn(caller, "cohere", output, packagePath, arguments)
+			return build_cache.GoBuildIn(caller, "cohere", output, packagePath, arguments)
 		}
 		if len(mutations) == 0 {
-			return buildcache.GoTest(caller, "cohere", output, packagePath, arguments)
+			return build_cache.GoTest(caller, "cohere", output, packagePath, arguments)
 		}
-		return buildcache.GoTestMutated(caller, "cohere", output, packagePath, arguments, mutations)
+		return build_cache.GoTestMutated(caller, "cohere", output, packagePath, arguments, mutations)
 	}
-	var inputs buildcache.Inputs
+	var inputs build_cache.Inputs
 	var inputsError error
 	if test {
-		inputs, inputsError = buildcache.GoTestInputs("cohere", output, packagePath, arguments, mutations)
+		inputs, inputsError = build_cache.GoTestInputs("cohere", output, packagePath, arguments, mutations)
 	} else {
-		inputs, inputsError = buildcache.GoBuildInInputs("cohere", output, packagePath, arguments, mutations)
+		inputs, inputsError = build_cache.GoBuildInInputs("cohere", output, packagePath, arguments, mutations)
 	}
 	if inputsError != nil {
 		caller.Fatal(inputsError)
 	}
-	directory := buildcache.BuiltElsewhere(
+	directory := build_cache.BuiltElsewhere(
 		caller,
 		output,
 		inputs,
@@ -235,7 +235,7 @@ var printerMutations = []PrinterMutation{
 func PrinterMutations() []PrinterMutation { return append([]PrinterMutation(nil), printerMutations...) }
 
 // PrinterMutant is shared with the parent json tests.
-func PrinterMutant(test *testing.T, planted []buildcache.Mutation) string {
+func PrinterMutant(test *testing.T, planted []build_cache.Mutation) string {
 	test.Helper()
 	cohere, absolutePathError := filepath.Abs("../../../cohere")
 	if absolutePathError != nil {
@@ -287,12 +287,12 @@ func classOrderParts(count int) []string {
 }
 
 // ClassOrderAnswerInputs is shared with the parent json tests.
-func ClassOrderAnswerInputs(oracle []byte, items []ComparisonCase) buildcache.Inputs {
+func ClassOrderAnswerInputs(oracle []byte, items []ComparisonCase) build_cache.Inputs {
 	flags := []string{fmt.Sprintf("Go oracle binary sha256 %x", sha256.Sum256(oracle))}
 	for _, item := range items {
 		flags = append(flags, fmt.Sprintf("case %s sha256 %x", item.Name, sha256.Sum256([]byte(item.Text))))
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:  "json class-order Go answer oracle-owner-v1",
 		Files: []string{"stage1/cohere/json/class_order_grain30_test.go", "stage1/cohere/json/port_test.go"},
 		Flags: append(flags, "--cases"),

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func TestUnknownMutableContainerFailsLoudly(test *testing.T) {
@@ -87,7 +87,7 @@ func TestUnknownForeignPointerFailsLoudly(test *testing.T) {
 // statecopy is this package's command, a keyed product (`GOWORK=off`, as go run built it), so no test runs go.
 func statecopy(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoBuild(test, "statecopy", "./stage3/census/latent/state_copy", nil, "GOWORK=off")
+	return build_cache.GoBuild(test, "statecopy", "./stage3/census/latent/state_copy", nil, "GOWORK=off")
 }
 
 func TestProduct_Statecopy(test *testing.T) {

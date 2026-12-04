@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -65,8 +65,8 @@ func compilerExpressionsLower(test *testing.T, absolute string) string {
 		"cohere",
 		"go.mod",
 	}
-	tools := []string{buildcache.CompilerReport("clang"), buildcache.Tool("go", "version")}
-	lowered := buildcache.Product(test, buildcache.Inputs{
+	tools := []string{build_cache.CompilerReport("clang"), build_cache.Tool("go", "version")}
+	lowered := build_cache.Product(test, build_cache.Inputs{
 		Name:      "compiler-expressions-lowered",
 		Files:     files,
 		Flags:     []string{"native.C"},
@@ -99,12 +99,12 @@ func compilerExpressionsNative(test *testing.T, absolute string) string {
 		"cohere",
 		"go.mod",
 	}
-	tools := []string{buildcache.CompilerReport("clang"), buildcache.Tool("go", "version")}
+	tools := []string{build_cache.CompilerReport("clang"), build_cache.Tool("go", "version")}
 	flags := append(
 		native_runtime.Flags(native_runtime.Options{Sanitize: true}),
 		"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 	)
-	product := buildcache.Product(test, buildcache.Inputs{
+	product := build_cache.Product(test, build_cache.Inputs{
 		Name:      "compiler-expressions-native",
 		Files:     files,
 		Flags:     flags,

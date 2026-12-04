@@ -18,14 +18,14 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
 // All paths passed to Product are repository-relative. Go dependencies include
 // embedded inputs and local module files; mutant content lives in Flags because
 // its private source directory is deliberately outside the repository.
-func recoveryCacheInputs(test *testing.T, path string) buildcache.Inputs {
+func recoveryCacheInputs(test *testing.T, path string) build_cache.Inputs {
 	test.Helper()
 	repo := root(test)
 	sources := recoveryDependencies(test, repo)
@@ -49,7 +49,7 @@ func recoveryCacheInputs(test *testing.T, path string) buildcache.Inputs {
 		flags = append(flags, filepath.Base(file)+":"+fmt.Sprintf("%x", sha256.Sum256([]byte(normalized))))
 	}
 	flags = append(flags, external...)
-	flags = append(flags, buildcache.Tool(
+	flags = append(flags, build_cache.Tool(
 		"go",
 		"env",
 		"-json",
@@ -69,7 +69,7 @@ func recoveryCacheInputs(test *testing.T, path string) buildcache.Inputs {
 		"CGO_LDFLAGS",
 		"GOTOOLCHAIN",
 	))
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:      "estree-lowered-program",
 		Files:     names,
 		Flags:     flags,
@@ -309,7 +309,7 @@ int main(int argc,char **argv) {
 func recoveryNativeRecipe(test *testing.T, setup *recoverySetup) (string, string) {
 	test.Helper()
 	source := recoveryNativeRecipeSource
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "estree-native-recipe-proof-a",
 		Files: []string{
 			"internal/native_runtime/c",
@@ -322,8 +322,8 @@ func recoveryNativeRecipe(test *testing.T, setup *recoverySetup) (string, string
 		Toolchain: []string{
 			runtime.GOOS,
 			runtime.GOARCH,
-			buildcache.CompilerReport("clang"),
-			buildcache.Tool("getconf", "GNU_LIBC_VERSION"),
+			build_cache.CompilerReport("clang"),
+			build_cache.Tool("getconf", "GNU_LIBC_VERSION"),
 		},
 	}
 	first := setup.recoveryProduct(

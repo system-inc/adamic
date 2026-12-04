@@ -15,7 +15,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -522,14 +522,14 @@ func TestACountRowsChangeMovesExactlyItsShard(test *testing.T) {
 // #egjbcre). It's keyed by the bytes it holds, so building it only writes them.
 func countRowsFile(test *testing.T, shard int, encoded []byte) string {
 	test.Helper()
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "count-measurement rows",
 		Flags: []string{
 			fmt.Sprintf("shard %d of %d", shard, countProductShards),
 			fmt.Sprintf("rows %x", sha256.Sum256(encoded)),
 		},
 	}
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		return os.WriteFile(filepath.Join(directory, "rows.json"), encoded, 0o644)
 	})
 	return filepath.Join(directory, "rows.json")
@@ -573,15 +573,15 @@ func countKeptMeasurements(test *testing.T, shard int, kept []keptCount) map[str
 	if pathError != nil {
 		test.Fatal(pathError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "count-measurements kept",
 		Flags:     []string{fmt.Sprintf("shard %d of %d", shard, countProductShards)},
-		Toolchain: []string{buildcache.CompilerReport(compiler)},
+		Toolchain: []string{build_cache.CompilerReport(compiler)},
 	}
 	for _, each := range kept {
 		inputs.Flags = append(inputs.Flags, each.key+" "+countDigest(test, each.key, each.runs))
 	}
-	return countMeasurementsIn(test, buildcache.Product(test, inputs, func(directory string) error {
+	return countMeasurementsIn(test, build_cache.Product(test, inputs, func(directory string) error {
 		var rows strings.Builder
 		for _, each := range kept {
 			fmt.Fprintf(&rows, "%s\t%s\n", each.key, each.measure())

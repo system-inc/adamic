@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/leak_check"
@@ -21,13 +21,13 @@ import (
 func stableSplitProduct(test *testing.T, name string) string {
 	test.Helper()
 	path := "internal/oracle/testdata/" + name + ".a"
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "stable identity split " + name,
 		Files:     append(compiler_inputs.Lowering(), "internal/native/names_split_test.go", "oracle/node.mjs", path),
 		Flags:     native_runtime.Flags(native_runtime.Options{Split: true, Sanitize: true, Count: true, Jobs: 2}),
-		Toolchain: []string{buildcache.CompilerReport("clang")},
+		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		absolute, absolutePathError := filepath.Abs(filepath.Join("../..", path))
 		if absolutePathError != nil {
 			return absolutePathError

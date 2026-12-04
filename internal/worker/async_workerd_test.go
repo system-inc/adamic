@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func workerdAsyncProduct(test *testing.T, build bool) string {
 	test.Helper()
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
@@ -29,7 +29,7 @@ func workerdAsyncProduct(test *testing.T, build bool) string {
 		"workers/async/handler.a",
 		"workers/async/twin/worker.ts",
 	)
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool("node", "--version"))
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.Tool("node", "--version"))
 	if !build {
 		return findWorkerProduct(test, inputs)
 	}
@@ -38,7 +38,7 @@ func workerdAsyncProduct(test *testing.T, build bool) string {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		command := exec.CommandContext(
 			test.Context(),
 			compiler,

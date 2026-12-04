@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -25,9 +25,9 @@ func ScannerOracleProduct(test *testing.T) string {
 	inputs := oracleInputs()
 	build := func(directory string) error { return buildOracle(test, directory) }
 	if producer {
-		return buildcache.Product(test, inputs, build)
+		return build_cache.Product(test, inputs, build)
 	}
-	return buildcache.BuiltElsewhere(
+	return build_cache.BuiltElsewhere(
 		test,
 		"Scanner Go oracle",
 		inputs,
@@ -42,8 +42,8 @@ func ScannerOracleProduct(test *testing.T) string {
 	)
 }
 
-func oracleInputs() buildcache.Inputs {
-	inputs := buildcache.Inputs{
+func oracleInputs() build_cache.Inputs {
+	inputs := build_cache.Inputs{
 		Name: "scanner-go-oracle",
 		Files: []string{
 			"cohere/libraries/typescript/tsc",
@@ -55,7 +55,7 @@ func oracleInputs() buildcache.Inputs {
 			"stage1/typescript/scanner/testdata/oracle.go",
 		},
 		Flags: []string{
-			"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+			"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
 			"GOFLAGS=" + os.Getenv("GOFLAGS"),
 			"GOEXPERIMENT=" + os.Getenv("GOEXPERIMENT"),
 			"GOAMD64=" + os.Getenv("GOAMD64"),
@@ -64,7 +64,7 @@ func oracleInputs() buildcache.Inputs {
 			"GOOS=" + runtime.GOOS,
 			"GOARCH=" + runtime.GOARCH,
 		},
-		Toolchain: []string{buildcache.Tool("go", "version")},
+		Toolchain: []string{build_cache.Tool("go", "version")},
 	}
 	inputs.Name += " oracle-owner-v1"
 	return inputs
@@ -89,7 +89,7 @@ func buildOracle(test *testing.T, directory string) error {
 		return writeError
 	}
 	command := toolchain.CommandContextIn(test.Context(), root, "go", append(
-		append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+		append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 		"-overlay="+path,
 		"-o",
 		filepath.Join(directory, "oracle"),

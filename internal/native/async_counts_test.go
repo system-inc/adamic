@@ -13,7 +13,7 @@ import (
 	"github.com/system-inc/adamic/internal/bounded_run"
 	"github.com/system-inc/adamic/internal/native_runtime"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 type asyncCountProtocolResult struct {
@@ -85,7 +85,7 @@ func asyncCountProtocolProduct(test *testing.T) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{Name: "async-count-protocol", Files: []string{
+	inputs := build_cache.Inputs{Name: "async-count-protocol", Files: []string{
 		"internal/native/async_counts_test.go",
 		"internal/native_runtime/c",
 		"internal/native/native.go",
@@ -95,10 +95,10 @@ func asyncCountProtocolProduct(test *testing.T) string {
 		"internal/native/build_runtime.go",
 		"internal/native_runtime/target.go",
 	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
-		buildcache.CompilerReport(compiler),
-		buildcache.Tool(native_runtime.ArchiverName(compiler), "--version"),
+		build_cache.CompilerReport(compiler),
+		build_cache.Tool(native_runtime.ArchiverName(compiler), "--version"),
 	}}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		cache, cacheDirectoryError := native_runtime.CacheDirectory("async-count-protocol")
 		if cacheDirectoryError != nil {
 			return cacheDirectoryError

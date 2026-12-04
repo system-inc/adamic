@@ -15,7 +15,7 @@ import (
 
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/corpus_files"
-	"github.com/system-inc/adamic/internal/gatesample"
+	"github.com/system-inc/adamic/internal/gate_sample"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
@@ -179,7 +179,7 @@ func collectInlineCorpus(test *testing.T) inlineCorpusData {
 		}
 		names[index] = filepath.ToSlash(name)
 	}
-	selection, selectError := gatesample.Select(root, names, markdownInlineCorpusStride)
+	selection, selectError := gate_sample.Select(root, names, markdownInlineCorpusStride)
 	if selectError != nil {
 		test.Fatalf("%s: %v", test.Name(), selectError)
 	}

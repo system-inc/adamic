@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -192,7 +192,7 @@ func miscBuild(test *testing.T, path string) (string, string) {
 	for _, name := range []string{"ADAMIC_NATIVE_SPLIT", "CPATH", "C_INCLUDE_PATH", "LIBRARY_PATH", "SDKROOT"} {
 		flags = append(flags, name+"="+os.Getenv(name))
 	}
-	directory := buildcache.Product(test, buildcache.Inputs{
+	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:  "estree-misc-sanitized-emitted",
 		Files: []string{"internal", "bridge", "go.mod", "stage1/typescript", "stage1/cohere/estree"},
 		Flags: flags,
@@ -200,10 +200,10 @@ func miscBuild(test *testing.T, path string) (string, string) {
 		// bytes, which differ wherever it was built, so Workshop's product and a runner's ask are one key (#nm31pcn).
 		Toolchain: []string{
 			runtime.Version(),
-			buildcache.CompilerReport("clang"),
-			buildcache.Tool("clang", "-v"),
+			build_cache.CompilerReport("clang"),
+			build_cache.Tool("clang", "-v"),
 			miscArchiverTool(),
-			buildcache.Tool("ld", "--version"),
+			build_cache.Tool("ld", "--version"),
 		},
 	}, product)
 	test.Logf("build lowered/sanitized/emitted products: %.6fs", time.Since(start).Seconds())
@@ -248,13 +248,13 @@ func TestMiscShardUnionRejectsInvalidEnumeration(test *testing.T) {
 func miscMutant(test *testing.T, file, from, to string) string {
 	test.Helper()
 	repo := root(test)
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "estree-misc-source-mutant",
 		Files:     []string{"stage1/cohere/estree", "stage1/typescript"},
 		Flags:     []string{repo, file, from, to},
 		Toolchain: []string{runtime.Version()},
 	}
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		files, globError := filepath.Glob("*.ts")
 		if globError != nil {
 			return globError
@@ -286,7 +286,7 @@ func miscMutant(test *testing.T, file, from, to string) string {
 			return fmt.Errorf("missing mutant source %s", file)
 		}
 		// The imports name this checkout; the product names it <repository> (#tqrqx60).
-		return buildcache.RelativeFiles(directory)
+		return build_cache.RelativeFiles(directory)
 	})
 	return resolvedPort(test, directory, "main.ts")
 }
@@ -325,10 +325,10 @@ func miscArchiverTool() string {
 		if info, statError := os.Stat(
 			candidate,
 		); statError == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0 {
-			return buildcache.Tool(candidate, "--version")
+			return build_cache.Tool(candidate, "--version")
 		}
 	}
-	return buildcache.Tool("ar", "--version")
+	return build_cache.Tool("ar", "--version")
 }
 
 func miscShard(id string, count int) int {

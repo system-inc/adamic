@@ -23,7 +23,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native/agreement_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -114,7 +114,7 @@ var bareNamers = []string{"CompilerName", "ArchiverName"}
 // on 4de7029d15, as internal/ir's call-target guard does).
 func censusExports(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoExports(test, "./internal/native")
+	return build_cache.GoExports(test, "./internal/native")
 }
 
 func TestProduct_LeanCensusExports(test *testing.T) {
@@ -127,7 +127,7 @@ func TestProduct_LeanCensusExports(test *testing.T) {
 // internal/native's listing may not hold.
 func runtimeCensusExports(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoExports(test, "./internal/native_runtime")
+	return build_cache.GoExports(test, "./internal/native_runtime")
 }
 
 func TestProduct_RuntimeCensusExports(test *testing.T) {
@@ -140,7 +140,7 @@ func TestProduct_RuntimeCensusExports(test *testing.T) {
 // package only agreement_products imports.
 func agreementCensusExports(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoExports(test, "./internal/native/agreement_products")
+	return build_cache.GoExports(test, "./internal/native/agreement_products")
 }
 
 func TestProduct_AgreementCensusExports(test *testing.T) {
@@ -158,7 +158,7 @@ func censusImports(
 	if readError != nil {
 		return nil, nil, nil, readError
 	}
-	var listing []buildcache.ListedPackage
+	var listing []build_cache.ListedPackage
 	if decodeError := json.Unmarshal(encoded, &listing); decodeError != nil {
 		return nil, nil, nil, decodeError
 	}
@@ -1100,7 +1100,7 @@ var buildPath = map[string][]string{
 
 func TestProduct_RuntimeProductsCensusExports(test *testing.T) {
 	test.Parallel()
-	buildcache.GoExports(test, "./internal/native/runtime_products")
+	build_cache.GoExports(test, "./internal/native/runtime_products")
 }
 
 // runtimeproductsEnvironment, requestEnvironment and jobserverEnvironment are the environment variables each package of
@@ -1166,7 +1166,7 @@ func TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds(test *testing.T) {
 	nativeExports, nativeTree, _ := censusTypes(test)
 	runtimeExports, runtimeTree, runtimeLean := runtimeCensusTypes(test)
 	ownExports, ownTree, _, censusImportsError := censusImports(
-		buildcache.GoExports(test, "./internal/native/runtime_products"),
+		build_cache.GoExports(test, "./internal/native/runtime_products"),
 	)
 	if censusImportsError != nil {
 		test.Fatal(censusImportsError)
@@ -1842,7 +1842,7 @@ func TestAnArchivesBuildIsJournaledAsRuntimeproducts(test *testing.T) {
 	trace := test.TempDir()
 	test.Setenv("ADAMIC_BUILD_CACHE", "off")
 	test.Setenv("ADAMIC_BUILD_TRACE", trace)
-	if _, leanGetError := buildcache.LeanGet(buildcache.Inputs{
+	if _, leanGetError := build_cache.LeanGet(build_cache.Inputs{
 		Name: "runtimeproducts journal probe",
 	}, func(directory string) error {
 		return os.WriteFile(filepath.Join(directory, "probe"), []byte("probe\n"), 0o644)

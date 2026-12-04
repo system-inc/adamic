@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -140,7 +140,7 @@ func primitiveMutant(test *testing.T, name string) string {
 func primitiveMutants(test *testing.T) string {
 	test.Helper()
 	flags := native_runtime.Flags(native_runtime.Options{Sanitize: true, Count: true})
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "primitive-mutants",
 		Files: []string{
 			"internal/native_runtime/c",
@@ -155,7 +155,7 @@ func primitiveMutants(test *testing.T) string {
 			"internal/native_runtime/runtime_request.go",
 		},
 		Flags:     slices.Clone(flags),
-		Toolchain: []string{buildcache.CompilerReport("clang")},
+		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}
 	for _, mutation := range primitiveMutations {
 		inputs.Flags = append(inputs.Flags, fmt.Sprintf(
@@ -169,7 +169,7 @@ func primitiveMutants(test *testing.T) string {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
 		if readRuntimeError != nil {
 			return readRuntimeError

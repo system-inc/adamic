@@ -38,7 +38,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -56,7 +56,7 @@ const filesFile = "files"
 // of <dir>/.git per directory the walk entered).
 func Git(directory string) bool {
 	var lstatError error
-	buildcache.Keying(func() { _, lstatError = os.Lstat(filepath.Join(directory, ".git")) })
+	build_cache.Keying(func() { _, lstatError = os.Lstat(filepath.Join(directory, ".git")) })
 	return lstatError == nil
 }
 
@@ -331,7 +331,7 @@ func PathsUnder(directory, root string, skip ...string) ([]string, error) {
 		return nil, absolutePathError
 	}
 	var paths []string
-	if !buildcache.Tracing() || !Git(absolute) {
+	if !build_cache.Tracing() || !Git(absolute) {
 		entries, filesError := Files(absolute)
 		if filesError != nil {
 			return nil, filesError
@@ -351,7 +351,7 @@ func PathsUnder(directory, root string, skip ...string) ([]string, error) {
 		if entry.IsDir() {
 			// A nested repository is its own (git lists only its gitlink), root included; the repository's root never
 			// is.
-			if name != absolute && (Git(name) || !buildcache.Tracked(absolute, name, true)) {
+			if name != absolute && (Git(name) || !build_cache.Tracked(absolute, name, true)) {
 				return filepath.SkipDir
 			}
 			if name != start && slices.Contains(skip, entry.Name()) {
@@ -359,7 +359,7 @@ func PathsUnder(directory, root string, skip ...string) ([]string, error) {
 			}
 			return nil
 		}
-		if buildcache.Tracked(absolute, name, false) {
+		if build_cache.Tracked(absolute, name, false) {
 			relative, relativePathError := filepath.Rel(absolute, name)
 			if relativePathError != nil {
 				return relativePathError
@@ -578,7 +578,7 @@ func manifestOf(directory string) (*manifest, error) {
 }
 
 // asKeying is buildcache.Keying, the way readManifest reads the manifest: a test watches it.
-var asKeying = buildcache.Keying
+var asKeying = build_cache.Keying
 
 // readManifest reads directory's record and checks it against its parent's. The manifest stands where .git would, so
 // reading it is key-time work (buildcache.Keying), as git's own answers are: under Workshop's trace a product test in
@@ -770,7 +770,7 @@ func git(directory string, arguments ...string) ([]byte, error) {
 	command.Stderr = &stderr
 	var output []byte
 	var outputError error
-	buildcache.Keying(func() { output, outputError = command.Output() })
+	build_cache.Keying(func() { output, outputError = command.Output() })
 	if outputError != nil {
 		return nil, fmt.Errorf(
 			"git %s in %s: %w: %s",

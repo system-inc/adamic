@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/ir"
 	regex "github.com/system-inc/adamic/internal/regexp"
 )
@@ -303,7 +303,7 @@ func shapeProbeProduct(test *testing.T) string {
 	code.WriteString(
 		"#include \"adamic.h\"\n#include <string.h>\n_Static_assert(sizeof(adamic_field_kind)==1, \"one byte per slot\");\nint main(int argc,char **argv) {\nadamic_start(argc,argv);\nif(argc!=4) return 2;\nint index=atoi(argv[2]); int mutation=atoi(argv[3]);\n",
 	)
-	inputs := buildcache.Inputs{Name: "shape-kind-producers", Files: []string{
+	inputs := build_cache.Inputs{Name: "shape-kind-producers", Files: []string{
 		"internal/native_runtime/c",
 		"internal/native/shape_kinds_test.go",
 		"internal/native/emit_objects.go",
@@ -344,8 +344,8 @@ func shapeProbeProduct(test *testing.T) string {
 	inputs.Flags = append([]string{source}, request.Portable...)
 	inputs.Files = append(inputs.Files, "internal/native/testdata/parallel/scaling.c")
 	inputs.Toolchain = []string{
-		buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-		buildcache.Tool(request.Archiver, "--version"),
+		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+		build_cache.Tool(request.Archiver, "--version"),
 	}
 	inputs.Files = append(
 		inputs.Files,
@@ -355,7 +355,7 @@ func shapeProbeProduct(test *testing.T) string {
 		"internal/native_runtime/runtime_request.go",
 		"internal/native_runtime/target.go",
 	)
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		if buildError := Build(
 			source,
 			filepath.Join(directory, "probe"),

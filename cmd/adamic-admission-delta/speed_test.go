@@ -9,24 +9,24 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func TestCompilerCacheIncludesSha(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
-	baseKey, keyError := buildcache.Key(root, compilerInputs("base-sha"))
+	baseKey, keyError := build_cache.Key(root, compilerInputs("base-sha"))
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
-	headKey, keyError := buildcache.Key(root, compilerInputs("head-sha"))
+	headKey, keyError := build_cache.Key(root, compilerInputs("head-sha"))
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
 	if baseKey == headKey {
 		test.Fatal("revision SHA missing from compiler cache key")
 	}
-	again, keyError := buildcache.Key(root, compilerInputs("base-sha"))
+	again, keyError := build_cache.Key(root, compilerInputs("base-sha"))
 	if keyError != nil || baseKey != again {
 		test.Fatal("cache key is not stable", keyError)
 	}
@@ -105,18 +105,18 @@ func TestCompilerCacheIgnoresBuildPolicy(test *testing.T) {
 	root := test.TempDir()
 	test.Setenv("GOTOOLCHAIN", "auto")
 	test.Setenv("GOFLAGS", "-trimpath -buildvcs=false -p=4")
-	built, keyError := buildcache.Key(root, compilerInputs("revision"))
+	built, keyError := build_cache.Key(root, compilerInputs("revision"))
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
 	test.Setenv("GOTOOLCHAIN", "local")
 	test.Setenv("GOFLAGS", "-buildvcs=false")
-	read, keyError := buildcache.Key(root, compilerInputs("revision"))
+	read, keyError := build_cache.Key(root, compilerInputs("revision"))
 	if keyError != nil || built != read {
 		test.Fatalf("build and read policies key different compilers: %s != %s: %v", built, read, keyError)
 	}
 	test.Setenv("GOFLAGS", "-tags=other")
-	changed, keyError := buildcache.Key(root, compilerInputs("revision"))
+	changed, keyError := build_cache.Key(root, compilerInputs("revision"))
 	if keyError != nil || changed == read {
 		test.Fatal("output-changing build flags lost", keyError)
 	}

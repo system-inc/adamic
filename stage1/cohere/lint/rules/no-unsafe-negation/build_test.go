@@ -3,7 +3,7 @@ package assertions
 import (
 	"context"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/ir"
@@ -28,19 +28,19 @@ import (
 
 // Not parallel: native.Build writes the shared adamic/runtime and adamic/units caches and native.runtimeBuilds map.
 func TestProduct_NoUnsafeNegationProfileSanitized(test *testing.T) {
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		profileNative(test, native_runtime.Options{Sanitize: true}),
-		buildcache.Artifact{Name: "native"},
+		build_cache.Artifact{Name: "native"},
 	)
 }
 
 // Not parallel: native.Build writes the shared adamic/runtime and adamic/units caches and native.runtimeBuilds map.
 func TestProduct_NoUnsafeNegationProfileRelease(test *testing.T) {
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		profileNative(test, native_runtime.Options{}),
-		buildcache.Artifact{Name: "native"},
+		build_cache.Artifact{Name: "native"},
 	)
 }
 
@@ -78,13 +78,13 @@ func profileNative(test *testing.T, options native_runtime.Options) string {
 	)
 	// native.Build splits by ADAMIC_NATIVE_SPLIT when its options don't, so the switch is an input.
 	flags = append(flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "lint-rule-profile-" + profileRule + "-" + build,
 		Files:     append(compiler_inputs.Lowering(), profileSources(test)...),
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, build_cache.CompilerReport("clang")},
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		lowered, profileLoweredError := profileLowered()
 		if profileLoweredError != nil {
 			return profileLoweredError

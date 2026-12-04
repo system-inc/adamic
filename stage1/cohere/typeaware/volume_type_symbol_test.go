@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"os"
 	"os/exec"
@@ -80,7 +80,7 @@ func typeSymbolFileHash(path string) (string, error) {
 func typeSymbolNativeSpec(
 	repository, stage0, name, entry, archive string,
 	sanitize bool,
-) (buildcache.Inputs, func(string) error, error) {
+) (build_cache.Inputs, func(string) error, error) {
 	files, typeAwareTrackedTypeScriptError := typeAwareTrackedTypeScript(
 		repository,
 		"stage1/typescript",
@@ -88,13 +88,13 @@ func typeSymbolNativeSpec(
 		"stage1/cohere/typeaware",
 	)
 	if typeAwareTrackedTypeScriptError != nil {
-		return buildcache.Inputs{}, nil, typeAwareTrackedTypeScriptError
+		return build_cache.Inputs{}, nil, typeAwareTrackedTypeScriptError
 	}
 	var flags []string
 	for _, input := range []struct{ name, path string }{{"stage0", stage0}, {"archive", archive}, {"entry", entry}} {
 		sum, typeSymbolFileHashError := typeSymbolFileHash(input.path)
 		if typeSymbolFileHashError != nil {
-			return buildcache.Inputs{}, nil, typeSymbolFileHashError
+			return build_cache.Inputs{}, nil, typeSymbolFileHashError
 		}
 		flags = append(flags, input.name+"="+sum)
 	}
@@ -109,10 +109,10 @@ func typeSymbolNativeSpec(
 	} {
 		flags = append(flags, key+"="+os.Getenv(key))
 	}
-	inputs := buildcache.Inputs{Name: "typeaware-" + name, Files: files, Flags: flags, Toolchain: []string{
-		buildcache.CompilerReport("clang"),
-		buildcache.Tool("clang", "-print-search-dirs"),
-		buildcache.Tool("clang", "-print-resource-dir"),
+	inputs := build_cache.Inputs{Name: "typeaware-" + name, Files: files, Flags: flags, Toolchain: []string{
+		build_cache.CompilerReport("clang"),
+		build_cache.Tool("clang", "-print-search-dirs"),
+		build_cache.Tool("clang", "-print-resource-dir"),
 	}}
 	build := func(directory string) error {
 		arguments := []string{"build", entry, "-o", filepath.Join(directory, "native"), "--tsgo", archive}
@@ -206,7 +206,7 @@ func typeSymbolArchive(harness *harness) string {
 	return plantedCheckerArchive(
 		harness.test,
 		"type-symbol-checker.a",
-		buildcache.Mutation{
+		build_cache.Mutation{
 			File:   checkerFacts,
 			Before: "name = symbol.Name()",
 			After:  "name = symbol.Name() + \"wrong\"",
@@ -228,7 +228,7 @@ func typeSymbolNativeProduct(harness *harness) string {
 	if typeSymbolNativeSpecError != nil {
 		harness.test.Fatal(typeSymbolNativeSpecError)
 	}
-	return filepath.Join(buildcache.Product(harness.test, inputs, build), "native")
+	return filepath.Join(build_cache.Product(harness.test, inputs, build), "native")
 }
 
 func typeSymbolFixtures(typeawareHarness *harness) ([]string, string) {
@@ -237,7 +237,7 @@ func typeSymbolFixtures(typeawareHarness *harness) ([]string, string) {
 	if encodeError != nil {
 		typeawareHarness.test.Fatal(encodeError)
 	}
-	directory := buildcache.Product(typeawareHarness.test, buildcache.Inputs{
+	directory := build_cache.Product(typeawareHarness.test, build_cache.Inputs{
 		Name:  "volume-type-symbol-fixtures",
 		Flags: []string{string(data)},
 	}, func(directory string) error {
@@ -291,13 +291,13 @@ func typeSymbolTruth(harness *harness, oracle string, paths []string, manifest s
 		}
 		flags = append(flags, sum)
 	}
-	outputInputs := buildcache.Inputs{
+	outputInputs := build_cache.Inputs{
 		Name:      "volume-type-symbol-oracle-output",
 		Files:     []string{"stage1/cohere/typeaware/testdata/tsconfig.json"},
 		Flags:     flags,
-		Toolchain: []string{buildcache.Tool("go", "version")},
+		Toolchain: []string{build_cache.Tool("go", "version")},
 	}
-	outputDirectory := buildcache.Product(test, outputInputs, func(dir string) error {
+	outputDirectory := build_cache.Product(test, outputInputs, func(dir string) error {
 		// The oracle's run is the product's fill, as typeSymbolCommand's builds are: no clock of its own, the unit
 		// bounds it, so a builder's load never decides the product (#h4hrxpe).
 		cancelContext, cancel := context.WithCancel(context.Background())
@@ -311,13 +311,13 @@ func typeSymbolTruth(harness *harness, oracle string, paths []string, manifest s
 			return fmt.Errorf("oracle: %w %s", captureError, stderr)
 		}
 		// Each finding names its fixture in the fixtures product, by that product's key (#tqrqx60).
-		return os.WriteFile(filepath.Join(dir, "findings"), []byte(buildcache.Relative(string(stdout))), 0o444)
+		return os.WriteFile(filepath.Join(dir, "findings"), []byte(build_cache.Relative(string(stdout))), 0o444)
 	})
 	truthBytes, readError := os.ReadFile(filepath.Join(outputDirectory, "findings"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	return result{stdout: []byte(buildcache.Absolute(string(truthBytes)))}
+	return result{stdout: []byte(build_cache.Absolute(string(truthBytes)))}
 }
 
 func TestVolumeTypeSymbol_000(test *testing.T) {

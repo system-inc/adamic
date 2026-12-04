@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 )
 
@@ -215,7 +215,7 @@ func grainWidthGoAnswers(test *testing.T, goBinary string, batch []byte) []byte 
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "markdown-grain-width-go-answers",
 		Files: []string{
 			"stage1/cohere/markdownblocks/oracles/corpus.go",

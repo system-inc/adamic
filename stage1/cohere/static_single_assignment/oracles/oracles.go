@@ -4,7 +4,7 @@ package oracles
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -49,7 +49,7 @@ func StaticSingleAssignment(test testing.TB) (string, string) {
 func stock(test testing.TB, output, packagePath string, arguments []string, environment ...string) string {
 	test.Helper()
 	if producer {
-		return buildcache.GoTest(
+		return build_cache.GoTest(
 			test,
 			"cohere/modules/static_single_assignment",
 			output,
@@ -58,7 +58,7 @@ func stock(test testing.TB, output, packagePath string, arguments []string, envi
 			environment...,
 		)
 	}
-	inputs, goTestInputsError := buildcache.GoTestInputs(
+	inputs, goTestInputsError := build_cache.GoTestInputs(
 		"cohere/modules/static_single_assignment",
 		output,
 		packagePath,
@@ -69,7 +69,7 @@ func stock(test testing.TB, output, packagePath string, arguments []string, envi
 	if goTestInputsError != nil {
 		test.Fatal(goTestInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(
+	directory := build_cache.BuiltElsewhere(
 		test,
 		"Go oracle",
 		inputs,

@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -263,7 +263,7 @@ func mutantPort(test *testing.T, file, from, to string) string {
 // node and the loader read; the product itself names it <repository> (#tqrqx60).
 func resolvedPort(test *testing.T, product, name string) string {
 	test.Helper()
-	directory, resolvedError := buildcache.Resolved(product)
+	directory, resolvedError := build_cache.Resolved(product)
 	if resolvedError != nil {
 		test.Fatal(resolvedError)
 	}

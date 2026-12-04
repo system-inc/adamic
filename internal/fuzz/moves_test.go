@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func TestMovesFeatureCoverage(test *testing.T) {
@@ -178,7 +178,7 @@ func movesCampaign(test *testing.T, first int) {
 		}
 	}
 	directory := test.TempDir()
-	checkout, prepareBuiltError := PrepareBuilt("../..", buildcache.Adamic(test), filepath.Join(directory, "checkout"))
+	checkout, prepareBuiltError := PrepareBuilt("../..", build_cache.Adamic(test), filepath.Join(directory, "checkout"))
 	if prepareBuiltError != nil {
 		test.Fatal(prepareBuiltError)
 	}
@@ -220,7 +220,7 @@ func movesCampaign(test *testing.T, first int) {
 func TestMovesRunnerCanFail(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
-	checkout, prepareBuiltError := PrepareBuilt("../..", buildcache.Adamic(test), filepath.Join(directory, "checkout"))
+	checkout, prepareBuiltError := PrepareBuilt("../..", build_cache.Adamic(test), filepath.Join(directory, "checkout"))
 	if prepareBuiltError != nil {
 		test.Fatal(prepareBuiltError)
 	}

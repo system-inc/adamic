@@ -2,7 +2,7 @@ package wasm
 
 import (
 	"context"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,13 +14,13 @@ import (
 // Not parallel: full lifetime checks and independent mutant processes share the toolchain.
 func crossingProduct(test *testing.T) string {
 	test.Helper()
-	return buildcache.Product(test, integrationInputs(test, "crossingProduct"), func(directory string) error {
+	return build_cache.Product(test, integrationInputs(test, "crossingProduct"), func(directory string) error {
 		root, absolutePathError := filepath.Abs("../../..")
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
 		run := commandRunner(test, root)
-		compiler := buildcache.AdamicBuiltElsewhere(test)
+		compiler := build_cache.AdamicBuiltElsewhere(test)
 		run(
 			compiler,
 			"build",

@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/load"
@@ -113,8 +113,8 @@ func helpersNative(test *testing.T, mutation nativeMutation) string {
 			"mutation=" + mutation.file + ":" + mutation.old + "=>" + mutation.new,
 			"ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		}
-		tools := []string{buildcache.Tool("go", "version"), buildcache.CompilerReport("clang")}
-		directory := buildcache.Product(test, buildcache.Inputs{
+		tools := []string{build_cache.Tool("go", "version"), build_cache.CompilerReport("clang")}
+		directory := build_cache.Product(test, build_cache.Inputs{
 			Name:      name,
 			Files:     files,
 			Flags:     flags,

@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -56,7 +56,7 @@ func GoCompilerConfiguration() CompilerConfiguration {
 	// By every word of CC, as cgo runs it: Environment's default names the build's triple, which picks clang's config
 	// files (#5xsd2ha).
 	if fields := strings.Fields(compilers.CCompiler); len(fields) > 0 {
-		compilers.Report = buildcache.Tool(fields[0], append(fields[1:], "--version")...)
+		compilers.Report = build_cache.Tool(fields[0], append(fields[1:], "--version")...)
 	}
 	return compilers
 }
@@ -93,7 +93,7 @@ func CompositionOracle(test *testing.T, name, sidePath, overlayTarget, packagePa
 			return writeError
 		}
 		command := toolchain.CommandContextIn(test.Context(), filepath.Join(repo, "cohere"), "go", append(
-			append([]string{"test"}, buildcache.ReproducibleGoFlags()...),
+			append([]string{"test"}, build_cache.ReproducibleGoFlags()...),
 			"-c",
 			"-overlay="+overlayPath,
 			"-o",
@@ -123,12 +123,12 @@ func CompositionOracle(test *testing.T, name, sidePath, overlayTarget, packagePa
 func CompositionOracleInputs(
 	name, sideRelative, overlayTarget, packagePath string,
 	compilers CompilerConfiguration,
-) buildcache.Inputs {
-	return buildcache.Inputs{
+) build_cache.Inputs {
+	return build_cache.Inputs{
 		Name:  name,
 		Files: []string{"cohere", "go.mod", "go.work", sideRelative},
 		Flags: []string{
-			"go test -c " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+			"go test -c " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
 			packagePath,
 			"overlay=" + overlayTarget,
 			"GOFLAGS=" + os.Getenv("GOFLAGS"),
@@ -139,7 +139,7 @@ func CompositionOracleInputs(
 			"CC=" + compilers.CCompiler,
 			"CXX=" + compilers.CPlusPlusCompiler,
 		},
-		Toolchain: []string{buildcache.Tool("go", "version"), runtime.GOOS, runtime.GOARCH, compilers.Report},
+		Toolchain: []string{build_cache.Tool("go", "version"), runtime.GOOS, runtime.GOARCH, compilers.Report},
 	}
 }
 
@@ -288,7 +288,7 @@ type ParserProductInputs struct {
 func ParserProduct(test *testing.T, inputs ParserProductInputs, build func(dir string) error) string {
 	test.Helper()
 	keyed := cssParserCacheInputs(test, inputs)
-	return buildcache.Product(test, keyed, build)
+	return build_cache.Product(test, keyed, build)
 }
 
 // Go overlay builds use the same content-addressed cache as the other products. The build runs go under
@@ -301,8 +301,8 @@ func cssParserGoProduct(test *testing.T, name string, build func(dir string) err
 }
 
 // ParserOracleInputs describes the Go parser oracle without building it.
-func ParserOracleInputs(name string, compilers CompilerConfiguration) buildcache.Inputs {
-	return buildcache.Inputs{
+func ParserOracleInputs(name string, compilers CompilerConfiguration) build_cache.Inputs {
+	return build_cache.Inputs{
 		Name: "css " + name,
 		Files: []string{
 			"cohere",
@@ -312,7 +312,7 @@ func ParserOracleInputs(name string, compilers CompilerConfiguration) buildcache
 			"stage1/cohere/css/parser_shards_test.go",
 		},
 		Flags: []string{
-			"go test -c " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+			"go test -c " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
 			"./internal/format/css/postcss",
 			"overlay=internal/format/css/postcss/adamic_port_side_test.go",
 			name,
@@ -324,22 +324,22 @@ func ParserOracleInputs(name string, compilers CompilerConfiguration) buildcache
 			"CC=" + compilers.CCompiler,
 			"CXX=" + compilers.CPlusPlusCompiler,
 		},
-		Toolchain: []string{buildcache.Tool("go", "version"), runtime.GOOS, runtime.GOARCH, compilers.Report},
+		Toolchain: []string{build_cache.Tool("go", "version"), runtime.GOOS, runtime.GOARCH, compilers.Report},
 	}
 }
 
 // Temporary generated inputs are keyed by content and logical filename. Their
 // directory names never enter a key; repository inputs stay repository-relative.
-func cssParserCacheInputs(test *testing.T, inputs ParserProductInputs) buildcache.Inputs {
+func cssParserCacheInputs(test *testing.T, inputs ParserProductInputs) build_cache.Inputs {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	keyed := buildcache.Inputs{
+	keyed := build_cache.Inputs{
 		Name:      "css " + inputs.Name,
 		Flags:     append([]string{}, inputs.Flags...),
-		Toolchain: []string{inputs.Toolchain, buildcache.Tool("go", "version"), runtime.GOOS + "/" + runtime.GOARCH},
+		Toolchain: []string{inputs.Toolchain, build_cache.Tool("go", "version"), runtime.GOOS + "/" + runtime.GOARCH},
 	}
 	keyed.Files = append(keyed.Files, "stage1/cohere/css/parser_shards_test.go", "stage1/cohere/css/css_test.go")
 	keyed.Flags = append(keyed.Flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
@@ -398,7 +398,7 @@ func cssParserOracle(test *testing.T) string {
 			return writeError
 		}
 		command := toolchain.CommandContextIn(test.Context(), cohere, "go", append(
-			append([]string{"test"}, buildcache.ReproducibleGoFlags()...),
+			append([]string{"test"}, build_cache.ReproducibleGoFlags()...),
 			"-c",
 			"-overlay="+path,
 			"-o",
@@ -479,7 +479,7 @@ func CachedParserOutputs(test *testing.T) (string, string) {
 			filepath.Join(repo, "stage1/cohere/css/testdata/parse_fixtures"),
 		},
 		Flags:     []string{ContentIdentity(test, oracle)},
-		Toolchain: buildcache.Tool("go", "version"),
+		Toolchain: build_cache.Tool("go", "version"),
 	}
 	// The repository's corpus files come from its corpus roots alone (cssCorpusRoots), never a walk of the whole
 	// repository, whose listings would enter every corpus-reading product's read set (#t128y5x).
@@ -593,7 +593,7 @@ func CachedPostCssAnswers(test *testing.T, script, library, path, identity strin
 		Name:      "PostCSS oracle answers",
 		Files:     []string{script},
 		Flags:     []string{identity, fmt.Sprintf("input-sha256=%x", sha256.Sum256(data))},
-		Toolchain: buildcache.Tool("node", "--version"),
+		Toolchain: build_cache.Tool("node", "--version"),
 	}, func(dir string) error {
 		input := filepath.Join(dir, "input.txt")
 		if writeError := os.WriteFile(input, data, 0o644); writeError != nil {
@@ -683,7 +683,7 @@ func ComparisonOracle(test *testing.T, printer bool) string {
 			side, packagePath, target = "print_side_test.go", "", "adamic_print_side_test.go"
 		}
 		sidePath := filepath.Join(repo, "stage1/cohere/css/testdata", side)
-		inputs := buildcache.Inputs{
+		inputs := build_cache.Inputs{
 			Name: "css-printer-oracle-" + strconv.Itoa(index),
 			Files: []string{
 				"stage1/cohere/css/testdata/" + side,
@@ -696,10 +696,10 @@ func ComparisonOracle(test *testing.T, printer bool) string {
 				"cohere/libraries/typescript/tsc/go.sum",
 			},
 			Flags: []string{
-				"go test -c " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+				"go test -c " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
 				"./internal/format/css/" + packagePath,
 			},
-			Toolchain: []string{buildcache.Tool("go", "version"), runtime.GOOS, runtime.GOARCH},
+			Toolchain: []string{build_cache.Tool("go", "version"), runtime.GOOS, runtime.GOARCH},
 		}
 		directory := oracleProduct(test, inputs, func(dir string) error {
 			overlay, encodeError := json.Marshal(map[string]any{
@@ -717,7 +717,7 @@ func ComparisonOracle(test *testing.T, printer bool) string {
 			// A product carries no deadline of its own: a cold Go build of cohere's css package can pass 60 s
 			// on a compiler-changing candidate, and the build phase's 10-minute ceiling bounds it (rule 10).
 			command := toolchain.CommandContextIn(test.Context(), filepath.Join(repo, "cohere"), "go", append(
-				append([]string{"test"}, buildcache.ReproducibleGoFlags()...),
+				append([]string{"test"}, build_cache.ReproducibleGoFlags()...),
 				"-c",
 				"-overlay="+overlayPath,
 				"-o",
@@ -802,13 +802,13 @@ func LoadParserCorpus(test *testing.T) ParserCorpus {
 // fetch the producer's recorded read set instead of attaching its own recipe.
 var oracleProducer bool
 
-func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
+func oracleProduct(test *testing.T, inputs build_cache.Inputs, build func(string) error) string {
 	test.Helper()
 	// A fresh name key prevents recordUnion from retaining an old compiler-linked
 	// recipe that still evaluates unchanged on the migration tree.
 	inputs.Name += " oracle-owner-v1"
-	return buildcache.Product(test, inputs, func(directory string) error {
-		if buildcache.Tracing() && !oracleProducer {
+	return build_cache.Product(test, inputs, func(directory string) error {
+		if build_cache.Tracing() && !oracleProducer {
 			return fmt.Errorf(
 				"oracle %s is missing: build stage1/cohere/css/oracles TestProduct_ units first",
 				inputs.Name,

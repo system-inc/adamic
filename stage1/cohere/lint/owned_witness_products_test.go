@@ -2,7 +2,7 @@ package lint
 
 import (
 	"context"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -108,7 +108,7 @@ func ownedWitnessNative(test *testing.T, directory string) string {
 func buildOwnedWitnessLowered(test *testing.T, directory string) string {
 	test.Helper()
 	files, tools := ownedWitnessInputs(test)
-	lowered := buildcache.Product(test, buildcache.Inputs{
+	lowered := build_cache.Product(test, build_cache.Inputs{
 		Name:      "lint-owned-witnesses-lowered",
 		Files:     files,
 		Toolchain: tools,
@@ -142,8 +142,8 @@ func buildOwnedWitnessNative(test *testing.T, directory string) string {
 		"Jobs=4",
 		"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 	)
-	tools = append(tools, buildcache.CompilerReport("clang"))
-	binary := buildcache.Product(test, buildcache.Inputs{
+	tools = append(tools, build_cache.CompilerReport("clang"))
+	binary := build_cache.Product(test, build_cache.Inputs{
 		Name:      "lint-owned-witnesses-sanitized",
 		Files:     files,
 		Flags:     flags,

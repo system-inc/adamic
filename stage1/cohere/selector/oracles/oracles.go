@@ -7,7 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -49,9 +49,9 @@ func Parser(test testing.TB) (string, string) {
 	arguments := []string{"-overlay=" + overlayPath}
 	var binary string
 	if oracleProducer {
-		binary = buildcache.GoTest(test, "cohere", output, "./internal/format/css/selector", arguments)
+		binary = build_cache.GoTest(test, "cohere", output, "./internal/format/css/selector", arguments)
 	} else {
-		inputs, goTestInputsError := buildcache.GoTestInputs(
+		inputs, goTestInputsError := build_cache.GoTestInputs(
 			"cohere",
 			output,
 			"./internal/format/css/selector",
@@ -61,7 +61,7 @@ func Parser(test testing.TB) (string, string) {
 		if goTestInputsError != nil {
 			test.Fatal(goTestInputsError)
 		}
-		product := buildcache.BuiltElsewhere(
+		product := build_cache.BuiltElsewhere(
 			test,
 			output,
 			inputs,
@@ -118,7 +118,7 @@ func Cases(test *testing.T) (string, string) {
 	return casesPath, string(answers)
 }
 
-func AnswerInputs(seed int64, generated int, oracleDigest, libraryDigest, node string) buildcache.Inputs {
+func AnswerInputs(seed int64, generated int, oracleDigest, libraryDigest, node string) build_cache.Inputs {
 	flags := []string{
 		fmt.Sprintf("seed=%d", seed),
 		fmt.Sprintf("generated=%d", generated),
@@ -129,7 +129,7 @@ func AnswerInputs(seed int64, generated int, oracleDigest, libraryDigest, node s
 		flags = append(flags, "library-content-sha256="+libraryDigest)
 		toolchain = append(toolchain, node)
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name: "selector Go oracle answers oracle-owner-v1",
 		Files: []string{
 			"cohere/internal/format/css",
@@ -162,7 +162,7 @@ func selectorAnswers(test *testing.T, seed int64, generated int, root string, fi
 	var libraryDigest string
 	var node string
 	if library != "" {
-		libraryDigest, node = contentDigest(test, library), buildcache.Tool("node", "--version")
+		libraryDigest, node = contentDigest(test, library), build_cache.Tool("node", "--version")
 	}
 	inputs := AnswerInputs(seed, generated, contentDigest(test, oracle), libraryDigest, node)
 	recipe := func(product string) error {
@@ -213,9 +213,9 @@ func selectorAnswers(test *testing.T, seed int64, generated int, root string, fi
 		return nil
 	}
 	if oracleProducer {
-		return buildcache.Product(test, inputs, recipe)
+		return build_cache.Product(test, inputs, recipe)
 	}
-	return buildcache.BuiltElsewhere(
+	return build_cache.BuiltElsewhere(
 		test,
 		inputs.Name,
 		inputs,

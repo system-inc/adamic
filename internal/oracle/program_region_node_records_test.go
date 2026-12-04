@@ -9,15 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func programNodeApi(test *testing.T) string {
 	test.Helper()
-	return buildcache.Product(test, buildcache.Inputs{
+	return build_cache.Product(test, build_cache.Inputs{
 		Name:      "program-tsc-node-api",
 		Files:     []string{"stage3/api/package-lock.json", "internal/oracle/program_region_node_records_test.go"},
-		Toolchain: []string{buildcache.Tool("tsc", "--version"), buildcache.Tool("node", "--version")},
+		Toolchain: []string{build_cache.Tool("tsc", "--version"), build_cache.Tool("node", "--version")},
 	}, func(directory string) error {
 		data, readError := os.ReadFile("../../stage3/api/package-lock.json")
 		if readError != nil {

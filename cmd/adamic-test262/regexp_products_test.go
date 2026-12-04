@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -24,7 +24,7 @@ func regExpRunnerRuntime(test testing.TB, options native_runtime.Options) (strin
 	if declaredError := runtime_products.Declared(request); declaredError != nil {
 		test.Fatal(declaredError)
 	}
-	directory, builtAheadError := buildcache.BuiltAhead(runtime_products.Inputs(request), fmt.Errorf(
+	directory, builtAheadError := build_cache.BuiltAhead(runtime_products.Inputs(request), fmt.Errorf(
 		"RegExp runner runtime not built ahead for options %+v; run TestProduct_RegExpRunner tests first",
 		options,
 	))

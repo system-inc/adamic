@@ -18,7 +18,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -31,9 +31,9 @@ var oracleProducer bool
 // EnableProductProduction is called only by the owner test binary's TestMain.
 func EnableProductProduction() { oracleProducer = true }
 
-func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
+func oracleProduct(test *testing.T, inputs build_cache.Inputs, build func(string) error) string {
 	test.Helper()
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		if !oracleProducer {
 			return fmt.Errorf("oracle %s is missing: settle yaml/oracles owners first", inputs.Name)
 		}
@@ -387,7 +387,7 @@ func Composition(test *testing.T) string {
 	)...)
 }
 
-func formatterComparisonBuild(test *testing.T, output, adapter string, mutations []buildcache.Mutation) string {
+func formatterComparisonBuild(test *testing.T, output, adapter string, mutations []build_cache.Mutation) string {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
@@ -410,7 +410,7 @@ func formatterComparisonBuild(test *testing.T, output, adapter string, mutations
 	arguments := []string{"-overlay=" + path}
 	ownedOutput := output + "-oracle-owner-v1"
 	if !oracleProducer {
-		inputs, goBuildInInputsError := buildcache.GoBuildInInputs(
+		inputs, goBuildInInputsError := build_cache.GoBuildInInputs(
 			"cohere",
 			ownedOutput,
 			"./command/formatter_comparison",
@@ -420,7 +420,7 @@ func formatterComparisonBuild(test *testing.T, output, adapter string, mutations
 		if goBuildInInputsError != nil {
 			test.Fatal(goBuildInInputsError)
 		}
-		directory := buildcache.BuiltElsewhere(
+		directory := build_cache.BuiltElsewhere(
 			test,
 			ownedOutput,
 			inputs,
@@ -430,9 +430,9 @@ func formatterComparisonBuild(test *testing.T, output, adapter string, mutations
 		return filepath.Join(directory, ownedOutput)
 	}
 	if len(mutations) == 0 {
-		return buildcache.GoBuildIn(test, "cohere", ownedOutput, "./command/formatter_comparison", arguments)
+		return build_cache.GoBuildIn(test, "cohere", ownedOutput, "./command/formatter_comparison", arguments)
 	}
-	return buildcache.GoBuildInMutated(
+	return build_cache.GoBuildInMutated(
 		test,
 		"cohere",
 		ownedOutput,
@@ -442,7 +442,7 @@ func formatterComparisonBuild(test *testing.T, output, adapter string, mutations
 	)
 }
 
-func numbersExports(test *testing.T, imports, exports string) []buildcache.Mutation {
+func numbersExports(test *testing.T, imports, exports string) []build_cache.Mutation {
 	test.Helper()
 	const numbers = "cohere/internal/format/yaml/compose/numbers.go"
 	original, readError := os.ReadFile(filepath.Join(repository, numbers))
@@ -458,7 +458,7 @@ func numbersExports(test *testing.T, imports, exports string) []buildcache.Mutat
 		test.Fatalf("%s has no top-level function to append %s after", numbers, exports)
 	}
 	tail := string(original[last:])
-	return []buildcache.Mutation{
+	return []build_cache.Mutation{
 		{File: numbers, Before: "import (", After: "import (" + imports},
 		{File: numbers, Before: tail, After: tail + string(appended)},
 	}
@@ -471,7 +471,7 @@ type productValue struct {
 	path string
 }
 
-func formatterComparison(test *testing.T, output, adapter string, mutations ...buildcache.Mutation) string {
+func formatterComparison(test *testing.T, output, adapter string, mutations ...build_cache.Mutation) string {
 	test.Helper()
 	key := fmt.Sprintf("go %s %s %q", output, adapter, mutations)
 	stored, _ := products.LoadOrStore(key, &productValue{})
@@ -486,7 +486,7 @@ func formatterComparison(test *testing.T, output, adapter string, mutations ...b
 	return value.path
 }
 
-func formatterMutantsSetupInputs(test *testing.T, oracle string) buildcache.Inputs {
+func formatterMutantsSetupInputs(test *testing.T, oracle string) build_cache.Inputs {
 	test.Helper()
 	binary, readError := os.ReadFile(oracle)
 	if readError != nil {
@@ -498,7 +498,7 @@ func formatterMutantsSetupInputs(test *testing.T, oracle string) buildcache.Inpu
 			files = append(files, corpus.checkout+"/"+root)
 		}
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:  "yaml-formatter-mutants-oracle-and-corpus-v3 oracle-owner-v1",
 		Files: files,
 		Flags: []string{fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary))},

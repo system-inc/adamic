@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
-	"github.com/system-inc/adamic/internal/gatesample"
+	"github.com/system-inc/adamic/internal/gate_sample"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -52,13 +52,13 @@ func leafCompositionShard(key string) int {
 
 func leafCompositionNative(test *testing.T, source string, sanitize bool) string {
 	sum := sha256.Sum256([]byte(source))
-	directory := buildcache.Product(test, buildcache.Inputs{
+	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:  fmt.Sprintf("markdown-leaf-native-%t", sanitize),
 		Files: []string{"internal/native", "internal/native_runtime"},
 		Flags: []string{
 			fmt.Sprintf("source=%x sanitize=%t split=%s", sum, sanitize, os.Getenv("ADAMIC_NATIVE_SPLIT")),
 		},
-		Toolchain: []string{runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.GOOS, runtime.GOARCH, build_cache.CompilerReport("clang")},
 	}, func(directory string) error {
 		return native.Build(source, filepath.Join(directory, "port"), native_runtime.Options{Sanitize: sanitize})
 	})
@@ -382,7 +382,7 @@ func buildLeafCompositionFixture(
 	defer workers.Wait()
 	root := products.root
 	fullInputs := inputs
-	selection := gatesample.Selection{}
+	selection := gate_sample.Selection{}
 	dir := test.TempDir()
 	var batch bytes.Buffer
 	encoder := json.NewEncoder(&batch)
@@ -585,7 +585,7 @@ func prepareLeafCompositionGo(test *testing.T, root string) leafCompositionProdu
 // prepareLeafCompositionLowered lowers main, the list probe under root, and gives the C it emits and the path of the
 // JavaScript backend's program.
 func prepareLeafCompositionLowered(test *testing.T, root, main string) (string, string) {
-	loweredDirectory := buildcache.Product(test, buildcache.Inputs{
+	loweredDirectory := build_cache.Product(test, build_cache.Inputs{
 		Name:      "markdown-leaf-lowered",
 		Files:     leafCompositionLoweredFiles(test, root),
 		Toolchain: []string{runtime.Version()},

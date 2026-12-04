@@ -1,7 +1,7 @@
 package formatfiles
 
 import (
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,10 +12,10 @@ import (
 func TestProduct_FormatfilesFindsGoOracle(test *testing.T) {
 	test.Parallel()
 	binary, _ := formatfilesOracle(test)
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		filepath.Dir(binary),
-		buildcache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"-test.list=^$"}},
+		build_cache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"-test.list=^$"}},
 	)
 }
 
@@ -23,10 +23,10 @@ func TestProduct_FormatfilesNative(test *testing.T) {
 	test.Parallel()
 	product := formatfilesPreparedPort(test)
 	requireFormatfilesBinary(test, product.binary)
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		filepath.Dir(product.javascript),
-		buildcache.Artifact{Name: filepath.Base(product.javascript)},
+		build_cache.Artifact{Name: filepath.Base(product.javascript)},
 	)
 }
 
@@ -142,9 +142,9 @@ func requireFormatfilesBinary(test *testing.T, binary string) {
 	if writeError := os.WriteFile(manifest, nil, 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		filepath.Dir(binary),
-		buildcache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{manifest}},
+		build_cache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{manifest}},
 	)
 }

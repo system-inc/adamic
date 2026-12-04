@@ -20,7 +20,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/test_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -53,8 +53,8 @@ func EnableProductProduction() {
 
 // tsPrinterPinnedCorpusInputs keys the pinned corpus by its commit and roots: a different pin, or another root, is
 // another product.
-func TsPrinterPinnedCorpusInputs(pin string) buildcache.Inputs {
-	return buildcache.Inputs{
+func TsPrinterPinnedCorpusInputs(pin string) build_cache.Inputs {
+	return build_cache.Inputs{
 		Name: "tsprinter pinned corpus",
 		Files: []string{
 			"stage1/cohere/tsprinter/oracles/oracles.go",
@@ -84,13 +84,13 @@ const corpusListName = "corpus.list"
 // buildTsPrinterPinnedCorpus writes each corpus file at the pin under the product, at its repository path, and the list
 // of them. Every byte comes through buildcache.PinnedFiles as key-time work, so the build's read set holds no file of
 // the working tree.
-func buildTsPrinterPinnedCorpus(inputs buildcache.Inputs, pin string) func(directory string) error {
+func buildTsPrinterPinnedCorpus(inputs build_cache.Inputs, pin string) func(directory string) error {
 	return func(directory string) error {
 		root, absolutePathError := filepath.Abs(Repository)
 		if absolutePathError != nil {
 			return absolutePathError
 		}
-		files, pinnedFilesError := buildcache.PinnedFiles(root, inputs, pin, "TypeScript", inRepositoryCorpus)
+		files, pinnedFilesError := build_cache.PinnedFiles(root, inputs, pin, "TypeScript", inRepositoryCorpus)
 		if pinnedFilesError != nil {
 			return pinnedFilesError
 		}
@@ -123,7 +123,7 @@ func PinnedCorpusFiles(test *testing.T) []string {
 	test.Helper()
 	pinnedCorpus.once.Do(func() {
 		inputs := oracleInputs(TsPrinterPinnedCorpusInputs(RepositoryCorpusCommit))
-		directory, getError := buildcache.Get(
+		directory, getError := build_cache.Get(
 			inputs,
 			oracleBuild(inputs.Name, buildTsPrinterPinnedCorpus(inputs, RepositoryCorpusCommit)),
 		)
@@ -181,7 +181,7 @@ func TrackedRootFiles(test *testing.T, checkout, root string) ([]string, error) 
 	// a css gap's or a Go file's, moved tsprinter's keys and every product downstream of them (#0rx19ha).
 	var paths []string
 	var pathsError error
-	buildcache.Keying(func() { paths, pathsError = tracked.PathsUnder(checkout, root) })
+	build_cache.Keying(func() { paths, pathsError = tracked.PathsUnder(checkout, root) })
 	if pathsError != nil {
 		return nil, fmt.Errorf("corpus root %s: tracked files: %w", root, pathsError)
 	}
@@ -195,7 +195,7 @@ func TrackedRootFiles(test *testing.T, checkout, root string) ([]string, error) 
 	// check, never a byte a build reads, so it runs as key-time work too.
 	var extra []string
 	var unrecordedError error
-	buildcache.Keying(func() { extra, unrecordedError = tracked.Unrecorded(checkout, root) })
+	build_cache.Keying(func() { extra, unrecordedError = tracked.Unrecorded(checkout, root) })
 	if unrecordedError != nil {
 		return nil, fmt.Errorf("corpus root %s: %w", root, unrecordedError)
 	}
@@ -238,7 +238,7 @@ func DocumentCorpus(test *testing.T) (string, string, string) {
 	test.Helper()
 	oracle := DocumentOracle(test)
 	product := PrinterGateOnce(test, "document-corpus", func() string {
-		return oracleProduct(test, buildcache.Inputs{
+		return oracleProduct(test, build_cache.Inputs{
 			Name: "tsprinter-documents-oracle-output-v1",
 			Files: []string{
 				"stage1/cohere/tsprinter/oracles/oracles.go",
@@ -299,9 +299,9 @@ func DocumentOracle(test *testing.T) string {
 }
 
 // documentOracleInputs is DocumentOracle's key, computed without building it.
-func documentOracleInputs(test *testing.T) buildcache.Inputs {
+func documentOracleInputs(test *testing.T) build_cache.Inputs {
 	test.Helper()
-	inputs, goTestInputsError := buildcache.GoTestInputs(
+	inputs, goTestInputsError := build_cache.GoTestInputs(
 		"cohere",
 		"doc.test",
 		"./internal/format/doc",
@@ -884,30 +884,30 @@ func oracleExpressionBuild(test *testing.T, inputs PrinterBuildInputs, build fun
 	return expressionBuildKeyed(test, key, oracleBuild(key.Name, build))
 }
 
-func expressionBuildKeyed(test *testing.T, key buildcache.Inputs, build func(dir string) error) string {
+func expressionBuildKeyed(test *testing.T, key build_cache.Inputs, build func(dir string) error) string {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(Repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	digest, keyError := buildcache.Key(root, key)
+	digest, keyError := build_cache.Key(root, key)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
 	return PrinterGateOnce(test, "expression-product-"+digest, func() string {
-		return buildcache.Product(test, key, build)
+		return build_cache.Product(test, key, build)
 	})
 }
 
 // expressionKey is the key expressionBuild builds inputs under: each repository file by its path, and a generated input
 // outside the repository by its bytes.
-func expressionKey(test *testing.T, inputs PrinterBuildInputs) buildcache.Inputs {
+func expressionKey(test *testing.T, inputs PrinterBuildInputs) build_cache.Inputs {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(Repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	key := buildcache.Inputs{
+	key := build_cache.Inputs{
 		Name:      inputs.Name,
 		Flags:     append([]string{}, inputs.Flags...),
 		Toolchain: []string{inputs.Toolchain, runtime.Version(), runtime.GOOS, runtime.GOARCH},
@@ -1230,10 +1230,10 @@ func mutantOracleBinary(test *testing.T, change Mutation) string {
 }
 
 // mutantOracleInputs is mutantOracleBinary's key, computed without building it.
-func mutantOracleInputs(test *testing.T, change Mutation) buildcache.Inputs {
+func mutantOracleInputs(test *testing.T, change Mutation) build_cache.Inputs {
 	test.Helper()
 	arguments, filters := mutantOracleRequest(test, change)
-	inputs, goTestInputsError := buildcache.GoTestInputs(
+	inputs, goTestInputsError := build_cache.GoTestInputs(
 		"cohere",
 		"oracle",
 		"./internal/format/javascript",
@@ -1247,7 +1247,7 @@ func mutantOracleInputs(test *testing.T, change Mutation) buildcache.Inputs {
 }
 
 // mutantOracleRequest is how mutantOracleBinary builds change's oracle: the overlay argument and each planted filter.
-func mutantOracleRequest(test *testing.T, change Mutation) ([]string, []buildcache.Mutation) {
+func mutantOracleRequest(test *testing.T, change Mutation) ([]string, []build_cache.Mutation) {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(Repository)
 	if absolutePathError != nil {
@@ -1263,14 +1263,14 @@ func mutantOracleRequest(test *testing.T, change Mutation) ([]string, []buildcac
 	}
 	allowed += "}"
 	replace := map[string]string{}
-	var filters []buildcache.Mutation
+	var filters []build_cache.Mutation
 	for _, name := range []string{"expressions", "statements"} {
 		if name == "statements" && change.Entry != "statementsMain.ts" {
 			continue
 		}
 		side := "stage1/cohere/tsprinter/testdata/" + name + "_side_test.go"
 		replace[root+"/cohere/internal/format/javascript/adamic_"+name+"_test.go"] = filepath.Join(root, side)
-		filters = append(filters, buildcache.Mutation{File: side, Before: mutantOracleAnchor, After: "allowed := " +
+		filters = append(filters, build_cache.Mutation{File: side, Before: mutantOracleAnchor, After: "allowed := " +
 			allowed +
 			"\nadd := func(label, source string) { if allowed[label] { cases = append(cases, portExpressionCase{Label: label, Source: source}) } }"})
 	}
@@ -1385,13 +1385,13 @@ func MutantOracleCorpusInputs(root string, index int, oracle string) PrinterBuil
 func MutantOracleKey(test *testing.T, root string, index int) string {
 	test.Helper()
 	// Only the doc mutation keys the doc oracle, so its package never joins another mutation's reads.
-	var inputs buildcache.Inputs
+	var inputs build_cache.Inputs
 	if Mutations[index].Entry == "docMain.ts" {
 		inputs = documentOracleInputs(test)
 	} else {
 		inputs = mutantOracleInputs(test, Mutations[index])
 	}
-	key, keyError := buildcache.Key(root, inputs)
+	key, keyError := build_cache.Key(root, inputs)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
@@ -1698,7 +1698,7 @@ var TscAgreementRecipe = []string{
 // tscAgreementInputs are what the corpus product's build reads: the TSC corpus, the gaps file, the Go oracle that
 // answers every case, by its bytes as expressionBuild keys a generated input, and the recipe. Keying every tracked file
 // of the repository cost the first shard of every process 19 s of walking (#4ycgm2n).
-func tscAgreementInputs(test *testing.T) buildcache.Inputs {
+func tscAgreementInputs(test *testing.T) build_cache.Inputs {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(Repository)
 	if absolutePathError != nil {
@@ -1712,8 +1712,8 @@ func tscAgreementInputs(test *testing.T) buildcache.Inputs {
 }
 
 // tscAgreementKeyInputs is tscAgreementInputs for the oracle whose bytes hash to oracle.
-func TscAgreementKeyInputs(oracle string) buildcache.Inputs {
-	return buildcache.Inputs{
+func TscAgreementKeyInputs(oracle string) build_cache.Inputs {
+	return build_cache.Inputs{
 		Name: "TSC agreement corpus v3",
 		Files: append(
 			[]string{"stage3/drivers/tsc/corpus", "stage1/cohere/tsprinter/testdata/notyet.json"},
@@ -1756,7 +1756,7 @@ func TscAgreementPrepare(test *testing.T) string {
 				// A refused file is named by the root the reader supplies (#tqrqx60).
 				if writeError := os.WriteFile(
 					filepath.Join(output, name),
-					[]byte(buildcache.Relative(string(content))),
+					[]byte(build_cache.Relative(string(content))),
 					0o644,
 				); writeError != nil {
 					return writeError
@@ -1764,7 +1764,7 @@ func TscAgreementPrepare(test *testing.T) string {
 			}
 			// Each case's label names its corpus file by the root the reader supplies, never this checkout (#tqrqx60).
 			for index := range cases {
-				cases[index].Label = buildcache.Relative(cases[index].Label)
+				cases[index].Label = build_cache.Relative(cases[index].Label)
 			}
 			data.Families = append(
 				data.Families,
@@ -1835,7 +1835,7 @@ func tscOracle(test *testing.T, root string) string {
 
 // oracleInputs is an oracle product's key: its name with ' oracle-owner-v1', as css's are (#dkzphq7), so recordUnion
 // never keeps a read set a compiler-linked tsprinter recipe settled under the old name.
-func oracleInputs(inputs buildcache.Inputs) buildcache.Inputs {
+func oracleInputs(inputs build_cache.Inputs) build_cache.Inputs {
 	inputs.Name += " oracle-owner-v1"
 	return inputs
 }
@@ -1843,7 +1843,7 @@ func oracleInputs(inputs buildcache.Inputs) buildcache.Inputs {
 // oracleBuild is build, refused under a trace in any process but the oracles binary.
 func oracleBuild(name string, build func(directory string) error) func(directory string) error {
 	return func(directory string) error {
-		if buildcache.Tracing() && !oracleProducer {
+		if build_cache.Tracing() && !oracleProducer {
 			return fmt.Errorf(
 				"oracle %s is missing: stage1/cohere/tsprinter/oracles' TestProduct_ units build it first",
 				name,
@@ -1860,11 +1860,11 @@ var errorOracleElsewhere = errors.New("built by stage1/cohere/tsprinter/oracles"
 // that isn't the oracles binary (producer), it's looked for and never built, so a missing one fails at once, naming its
 // owner, as buildcache.BuiltElsewhere says why. Otherwise it isn't found here (false), and the caller builds it. The
 // guard is read here, outside the build, so the build reads no package state (#zb9268t, Tests' ruling).
-func oracleFound(inputs buildcache.Inputs, producer, tracing bool) (string, bool, error) {
+func oracleFound(inputs build_cache.Inputs, producer, tracing bool) (string, bool, error) {
 	if producer || !tracing {
 		return "", false, nil
 	}
-	directory, getError := buildcache.Get(inputs, func(string) error { return errorOracleElsewhere })
+	directory, getError := build_cache.Get(inputs, func(string) error { return errorOracleElsewhere })
 	if getError != nil {
 		return "", false, fmt.Errorf(
 			"oracle %s is stage1/cohere/tsprinter/oracles' to build, and it isn't here: its TestProduct_ units build it first. %w",
@@ -1876,10 +1876,10 @@ func oracleFound(inputs buildcache.Inputs, producer, tracing bool) (string, bool
 }
 
 // oracleProduct is buildcache.Product for an oracle product, keyed and gated as oracleInputs and oracleBuild say.
-func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(directory string) error) string {
+func oracleProduct(test *testing.T, inputs build_cache.Inputs, build func(directory string) error) string {
 	test.Helper()
 	key := oracleInputs(inputs)
-	return buildcache.Product(test, key, oracleBuild(key.Name, build))
+	return build_cache.Product(test, key, oracleBuild(key.Name, build))
 }
 
 // goTestOracle is cohere's go test -c of pkg, mutated when mutations are given: built by owner, an oracles
@@ -1889,21 +1889,21 @@ func goTestOracle(
 	test *testing.T,
 	owner, output, packagePath string,
 	arguments []string,
-	mutations []buildcache.Mutation,
+	mutations []build_cache.Mutation,
 ) string {
 	test.Helper()
-	if buildcache.Tracing() && !oracleProducer {
-		inputs, goTestInputsError := buildcache.GoTestInputs("cohere", output, packagePath, arguments, mutations)
+	if build_cache.Tracing() && !oracleProducer {
+		inputs, goTestInputsError := build_cache.GoTestInputs("cohere", output, packagePath, arguments, mutations)
 		if goTestInputsError != nil {
 			test.Fatal(goTestInputsError)
 		}
-		return filepath.Join(buildcache.BuiltElsewhere(test, "the Go oracle "+
+		return filepath.Join(build_cache.BuiltElsewhere(test, "the Go oracle "+
 			packagePath, inputs, "stage1/cohere/tsprinter/oracles "+owner, func(string) error {
 			return errors.New("built by stage1/cohere/tsprinter/oracles")
 		}), output)
 	}
 	if len(mutations) > 0 {
-		return buildcache.GoTestMutated(test, "cohere", output, packagePath, arguments, mutations)
+		return build_cache.GoTestMutated(test, "cohere", output, packagePath, arguments, mutations)
 	}
-	return buildcache.GoTest(test, "cohere", output, packagePath, arguments)
+	return build_cache.GoTest(test, "cohere", output, packagePath, arguments)
 }

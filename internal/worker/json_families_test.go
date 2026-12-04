@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // Each 1,000-text case interleaves 250 original texts from each schema. Thus
@@ -69,17 +69,17 @@ func workerJsonShardHasCases(family string, shard int) bool {
 // never native or generated-Worker verdicts. Every behavior case observes those anew.
 func workerJsonCorpusProduct(test *testing.T, mode string, build bool) string {
 	test.Helper()
-	inputs := buildcache.Inputs{Name: "worker JSON corpus " + mode,
+	inputs := build_cache.Inputs{Name: "worker JSON corpus " + mode,
 		Files: []string{
 			"internal/worker/json_families_test.go",
 			"internal/worker/json_corpus_product.mjs",
 			"internal/worker/json_" + mode + "_corpus.mjs",
 		},
-		Flags: []string{mode}, Toolchain: []string{buildcache.Tool("node", "--version")}}
+		Flags: []string{mode}, Toolchain: []string{build_cache.Tool("node", "--version")}}
 	if !build {
 		return findWorkerProduct(test, inputs)
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		command := exec.CommandContext(test.Context(), "node", "json_corpus_product.mjs", mode, directory)
 		if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 			return fmt.Errorf("corpus inputs: %w\n%s", combinedOutputError, output)

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"os"
 	"os/exec"
@@ -30,7 +30,7 @@ func remoteScanProduct(test *testing.T, sanitized bool) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{Name: fmt.Sprintf("heap-remote-scan-%t", sanitized), Files: []string{
+	inputs := build_cache.Inputs{Name: fmt.Sprintf("heap-remote-scan-%t", sanitized), Files: []string{
 		"internal/native_runtime/c",
 		"internal/native/heap_remote_scan_test.go",
 		"internal/native/slab_quarantine_test.go",
@@ -43,10 +43,10 @@ func remoteScanProduct(test *testing.T, sanitized bool) string {
 		"internal/native_runtime/runtime_request.go",
 		"internal/native_runtime/target.go",
 	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
-		buildcache.CompilerReport(compiler),
-		buildcache.Tool(native_runtime.ArchiverName(compiler), "--version"),
+		build_cache.CompilerReport(compiler),
+		build_cache.Tool(native_runtime.ArchiverName(compiler), "--version"),
 	}}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		source, readError := os.ReadFile("testdata/heap_remote_scan.c")
 		if readError != nil {
 			return readError

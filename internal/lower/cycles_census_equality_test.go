@@ -15,7 +15,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/ir"
 	"io/fs"
 	"os"
@@ -328,7 +328,7 @@ func scanProgramRegionCensus(test *testing.T, indexed bool) []byte {
 
 func cycleScanningCensusProduct(test *testing.T) string {
 	test.Helper()
-	return buildcache.Product(test, buildcache.Inputs{Name: "cycle-scanning-census", Files: []string{
+	return build_cache.Product(test, build_cache.Inputs{Name: "cycle-scanning-census", Files: []string{
 		"internal/lower",
 		"internal/ir",
 		"internal/oracle/testdata/program_region/census.csv",

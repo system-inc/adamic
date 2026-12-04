@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // TextFormatterProduct finds the Go cohere text formatter product directory.
@@ -16,7 +16,7 @@ func TextFormatterProduct(test *testing.T, root string) string {
 	test.Helper()
 	directory := oracleProduct(test, textToolInputs("formatter"), func(dir string) error {
 		output, toolchainGoError := toolchainGo(test.Context(), filepath.Join(root, "cohere"), append(
-			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 			"-o",
 			filepath.Join(dir, "cohere"),
 			"./command/cohere",
@@ -34,7 +34,7 @@ func TextGeneratorProduct(test *testing.T, root string) string {
 	test.Helper()
 	directory := oracleProduct(test, textToolInputs("generator"), func(dir string) error {
 		output, toolchainGoError := toolchainGo(test.Context(), root, append(
-			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 			"-o",
 			filepath.Join(dir, "generate"),
 			"./stage1/cohere/markdownblocks/tools/generate_classes",
@@ -47,11 +47,11 @@ func TextGeneratorProduct(test *testing.T, root string) string {
 	return directory
 }
 
-func textToolInputs(target string) buildcache.Inputs {
+func textToolInputs(target string) build_cache.Inputs {
 	return textGoInputs(target, goCompilerIdentity())
 }
 
-func textGoInputs(target string, compilers compilerIdentity) buildcache.Inputs {
+func textGoInputs(target string, compilers compilerIdentity) build_cache.Inputs {
 	flags := []string{
 		"GOFLAGS=" + os.Getenv("GOFLAGS"),
 		"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
@@ -59,25 +59,25 @@ func textGoInputs(target string, compilers compilerIdentity) buildcache.Inputs {
 		"GOARCH=" + os.Getenv("GOARCH"),
 		"CC=" + compilers.C,
 		"CXX=" + compilers.CPlusPlus,
-		"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+		"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
 	}
-	tools := []string{buildcache.Tool("go", "version"), compilers.Report}
+	tools := []string{build_cache.Tool("go", "version"), compilers.Report}
 	switch target {
 	case "go":
-		return buildcache.Inputs{Name: "markdownblocks-text-go", Files: []string{
+		return build_cache.Inputs{Name: "markdownblocks-text-go", Files: []string{
 			"cohere",
 			"stage1/cohere/markdownblocks/testdata/text_go.go",
 			"stage1/cohere/markdownblocks/testdata/text_bridge.go",
 		}, Flags: append(flags, "overlay text_go.go,text_bridge.go"), Toolchain: tools}
 	case "formatter":
-		return buildcache.Inputs{
+		return build_cache.Inputs{
 			Name:      "markdownblocks-text-formatter",
 			Files:     []string{"cohere"},
 			Flags:     flags,
 			Toolchain: tools,
 		}
 	case "generator":
-		return buildcache.Inputs{
+		return build_cache.Inputs{
 			Name:      "markdownblocks-text-generator",
 			Files:     []string{"go.mod", "stage1/cohere/markdownblocks/tools/generate_classes"},
 			Flags:     flags,
@@ -107,7 +107,7 @@ func TextGoBuild(test *testing.T, target string) string {
 		binary, directory, packagePath = "generate", root, "./stage1/cohere/markdownblocks/tools/generate_classes"
 	}
 	dir := oracleProduct(test, textGoInputs(target, goCompilerIdentity()), func(dir string) (productError error) {
-		arguments := append([]string{"build"}, buildcache.ReproducibleGoFlags()...)
+		arguments := append([]string{"build"}, build_cache.ReproducibleGoFlags()...)
 		if target == "go" {
 			overlayPath, writeOverlayError := writeOverlay(dir, "overlay.json", map[string]string{
 				packagePath: filepath.Join(root, "stage1/cohere/markdownblocks/testdata/text_go.go"),
@@ -136,6 +136,6 @@ func TextGoBuild(test *testing.T, target string) string {
 }
 
 // TextGoProductInputs describes the actual text recipe for compiler-key checks.
-func TextGoProductInputs(target, compiler, compilerPlusPlus, report string) buildcache.Inputs {
+func TextGoProductInputs(target, compiler, compilerPlusPlus, report string) build_cache.Inputs {
 	return textGoInputs(target, compilerIdentity{compiler, compilerPlusPlus, report})
 }

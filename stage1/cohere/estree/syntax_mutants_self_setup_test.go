@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native"
 )
 
@@ -51,9 +51,9 @@ func syntaxMutantEnumeration() []syntaxMutant {
 	}
 }
 
-func syntaxMutantProductInputs(test *testing.T, item syntaxMutant) buildcache.Inputs {
+func syntaxMutantProductInputs(test *testing.T, item syntaxMutant) build_cache.Inputs {
 	test.Helper()
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:  "estree-syntax-mutant-lowered-" + item.name,
 		Files: estreeFamilyDependencyFiles(test),
 		Flags: []string{
@@ -73,7 +73,7 @@ func syntaxMutantIrProduct(test *testing.T, item syntaxMutant) string {
 	inputs := syntaxMutantProductInputs(test, item)
 	// v2: the IR's maps are sorted and its positions placeless, so a v1 program.gob isn't one this reads.
 	inputs.Name = "estree-syntax-mutant-ir-v2-" + item.name
-	return buildcache.Product(test, inputs, func(dir string) error {
+	return build_cache.Product(test, inputs, func(dir string) error {
 		main := mutantPort(test, item.file, item.from, item.to)
 		files, globError := filepath.Glob(filepath.Join(filepath.Dir(main), "*.ts"))
 		if globError != nil {
@@ -95,7 +95,7 @@ func syntaxMutantLoweredProduct(test *testing.T, item syntaxMutant) string {
 	checkpoint := syntaxMutantIrProduct(test, item)
 	inputs := syntaxMutantProductInputs(test, item)
 	inputs.Name = "estree-syntax-mutant-emitted-" + item.name
-	return buildcache.Product(test, inputs, func(dir string) error {
+	return build_cache.Product(test, inputs, func(dir string) error {
 		program, estreeFamilyReadCheckpointError := estreeFamilyReadCheckpoint(checkpoint)
 		if estreeFamilyReadCheckpointError != nil {
 			return estreeFamilyReadCheckpointError
@@ -123,8 +123,8 @@ func syntaxMutantNativeProduct(test *testing.T, item syntaxMutant) string {
 	inputs := syntaxMutantProductInputs(test, item)
 	inputs.Name = "estree-syntax-mutant-native-" + item.name
 	inputs.Flags = append(inputs.Flags, native_runtime.Flags(estreeFamilyNativeOptions())...)
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	return buildcache.Product(test, inputs, func(dir string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	return build_cache.Product(test, inputs, func(dir string) error {
 		data, readError := os.ReadFile(filepath.Join(lowered, "port.c"))
 		if readError != nil {
 			return readError
@@ -152,8 +152,8 @@ var syntaxMutantsPrepared []syntaxMutantPrepared
 
 const syntaxMutantsPreparedEnvironment = "ADAMIC_SYNTAX_MUTANTS_PREPARED"
 
-func syntaxMutantSetupInputs(test *testing.T) buildcache.Inputs {
-	inputs := buildcache.Inputs{
+func syntaxMutantSetupInputs(test *testing.T) build_cache.Inputs {
+	inputs := build_cache.Inputs{
 		Name:  "syntax-mutants-setup-v1",
 		Files: estreeFamilyDependencyFiles(test),
 		Flags: []string{
@@ -167,8 +167,8 @@ func syntaxMutantSetupInputs(test *testing.T) buildcache.Inputs {
 			runtime.Version(),
 			runtime.GOOS,
 			runtime.GOARCH,
-			buildcache.Tool("go", "version"),
-			buildcache.CompilerReport("clang"),
+			build_cache.Tool("go", "version"),
+			build_cache.CompilerReport("clang"),
 		},
 	}
 	inputs.Flags = append(inputs.Flags, estreeFamilyDependencyFlags(test)...)
@@ -188,7 +188,7 @@ func syntaxMutantPreparedProduct(test *testing.T, index int) string {
 	// v3: Want names its sources' directory as <sources>, so a v2 product, which named a temporary directory, isn't
 	// one this reads.
 	inputs.Name = "syntax-mutant-ready-v3-" + item.name
-	return buildcache.Product(test, inputs, func(dir string) error {
+	return build_cache.Product(test, inputs, func(dir string) error {
 		main, binary := syntaxMutantProducts(test, item)
 		oracle := filepath.Join(syntaxMutantOracleProduct(test), "oracle")
 		sources := []string{item.source}
@@ -211,8 +211,8 @@ func syntaxMutantPreparedProduct(test *testing.T, index int) string {
 		)
 		// Main and Binary are other products, named by their keys (#tqrqx60).
 		data, encodeError := json.Marshal(syntaxMutantPrepared{
-			Main:    buildcache.Relative(main),
-			Binary:  buildcache.Relative(binary),
+			Main:    build_cache.Relative(main),
+			Binary:  build_cache.Relative(binary),
 			Sources: sources,
 			Want:    want,
 		})
@@ -246,7 +246,7 @@ func prepareSyntaxMutants(test *testing.T) {
 		if decodeError := json.Unmarshal(data, &prepared); decodeError != nil {
 			test.Fatal(decodeError)
 		}
-		prepared.Main, prepared.Binary = buildcache.Absolute(prepared.Main), buildcache.Absolute(prepared.Binary)
+		prepared.Main, prepared.Binary = build_cache.Absolute(prepared.Main), build_cache.Absolute(prepared.Binary)
 		prepared.Main = resolvedPort(test, filepath.Dir(prepared.Main), filepath.Base(prepared.Main))
 		syntaxMutantsPrepared = append(syntaxMutantsPrepared, prepared)
 	}

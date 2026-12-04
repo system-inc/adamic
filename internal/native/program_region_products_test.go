@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -87,7 +87,7 @@ func programCoreProduct(test *testing.T, index int) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: fmt.Sprintf("program-region-core-%d", index),
 		Files: []string{
 			"internal/native_runtime/c",
@@ -104,8 +104,8 @@ func programCoreProduct(test *testing.T, index int) string {
 		},
 		Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers),
 		Toolchain: []string{
-			buildcache.CompilerReport(compiler),
-			buildcache.Tool(native_runtime.ArchiverName(compiler), "--version"),
+			build_cache.CompilerReport(compiler),
+			build_cache.Tool(native_runtime.ArchiverName(compiler), "--version"),
 		},
 	}
 	// Portable parts keep the product independent of a tool installation path.
@@ -118,7 +118,7 @@ func programCoreProduct(test *testing.T, index int) string {
 			sha256.Sum256([]byte(mutation.after)),
 		))
 	}
-	return buildcache.Product(test, inputs, func(directory string) (productError error) {
+	return build_cache.Product(test, inputs, func(directory string) (productError error) {
 		scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-program-core-")
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError

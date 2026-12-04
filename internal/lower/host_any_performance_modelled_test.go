@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -97,13 +97,13 @@ func TestHostAnyModelledPerformanceForms(test *testing.T) {
 
 func hostAnyPerformanceToJsonMutant(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"host-any-performance-tojson.test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "internal/lower/library_node_process.go",
 			Before: `[]string{"timeOrigin", "now", "mark", "measure", "clearMarks", "clearMeasures"}`,
 			After:  `[]string{"timeOrigin", "now", "mark", "measure", "clearMarks", "clearMeasures", "toJSON"}`,

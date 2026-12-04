@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -109,7 +109,7 @@ func (typeawareHarness *harness) stage0() string {
 		command := toolchain.CommandIn(
 			typeawareHarness.repository,
 			"go",
-			append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-o", binary, "./cmd/adamic")...,
+			append(append([]string{"build"}, build_cache.ReproducibleGoFlags()...), "-o", binary, "./cmd/adamic")...,
 		)
 		return binary, buildProduct(typeawareHarness.test, "stage0", command, directory)
 	})

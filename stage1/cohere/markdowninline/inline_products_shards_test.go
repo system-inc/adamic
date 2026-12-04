@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
@@ -72,7 +72,7 @@ type inlineProductSlot struct {
 
 var inlineProducts sync.Map
 
-func inlineBuild(test *testing.T, in buildcache.Inputs, build func(string) error) string {
+func inlineBuild(test *testing.T, in build_cache.Inputs, build func(string) error) string {
 	test.Helper()
 	value, _ := inlineProducts.LoadOrStore(in.Name, &inlineProductSlot{})
 	slot, isSlot := value.(*inlineProductSlot)
@@ -80,7 +80,7 @@ func inlineBuild(test *testing.T, in buildcache.Inputs, build func(string) error
 		// Invariant: inlineBuild is the only writer of inlineProducts, and it stores only *inlineProductSlot.
 		test.Fatalf("product %s: inlineProducts holds a %T, not a slot", in.Name, value)
 	}
-	slot.once.Do(func() { slot.directory = buildcache.Product(test, in, build) })
+	slot.once.Do(func() { slot.directory = build_cache.Product(test, in, build) })
 	if slot.directory == "" {
 		test.Fatalf("product %s failed", in.Name)
 	}
@@ -153,15 +153,15 @@ func (source inlineSource) buildNode(dir string) error {
 // Lowering runs in-process, so a lowered product's key names the compiler linked into this test binary by its sources
 // (compiler_inputs.Lowering), with the port's three .ts files, the lowering recipe here, and the mutations
 // inline_build_products_test.go plants. The overlay Go oracle is a buildcache.GoBuildIn product of its own.
-func inlineLoweredInputs(index int) buildcache.Inputs {
+func inlineLoweredInputs(index int) build_cache.Inputs {
 	name := inlineProductName(index) + " lowered"
 	if index < 0 {
 		name = "markdowninline lowered program"
 	}
-	in := buildcache.Inputs{
+	in := build_cache.Inputs{
 		Name:      name,
 		Files:     compiler_inputs.Lowering(),
-		Toolchain: []string{runtime.Version(), buildcache.Tool("go", "version"), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.Tool("go", "version"), build_cache.CompilerReport("clang")},
 	}
 	for _, file := range []string{
 		"main.ts",
@@ -172,7 +172,7 @@ func inlineLoweredInputs(index int) buildcache.Inputs {
 	} {
 		in.Files = append(in.Files, "stage1/cohere/markdowninline/"+file)
 	}
-	in.Flags = append(in.Flags, buildcache.Tool(
+	in.Flags = append(in.Flags, build_cache.Tool(
 		"go",
 		"env",
 		"GOOS",
@@ -192,7 +192,7 @@ func inlineLoweredInputs(index int) buildcache.Inputs {
 
 // A dependent product is keyed by bytes read from its prerequisite, never by
 // the machine-specific cache path. This also covers each mutation's exact input.
-func inlineProductSources(test *testing.T, in buildcache.Inputs, source string, names ...string) buildcache.Inputs {
+func inlineProductSources(test *testing.T, in build_cache.Inputs, source string, names ...string) build_cache.Inputs {
 	test.Helper()
 	for _, name := range names {
 		data, readError := os.ReadFile(filepath.Join(source, name))
@@ -206,8 +206,8 @@ func inlineProductSources(test *testing.T, in buildcache.Inputs, source string, 
 
 // A native product keys the compiler that builds it (compiler_inputs.Lowering, which holds internal/native), the recipe
 // here, and its C by content.
-func inlineNativeInputs(test *testing.T, name, source string, sanitize bool) buildcache.Inputs {
-	in := buildcache.Inputs{
+func inlineNativeInputs(test *testing.T, name, source string, sanitize bool) build_cache.Inputs {
+	in := build_cache.Inputs{
 		Name: name,
 		Files: append(
 			compiler_inputs.Lowering(),
@@ -215,7 +215,7 @@ func inlineNativeInputs(test *testing.T, name, source string, sanitize bool) bui
 			"stage1/cohere/markdowninline/inline_mutation_test.go",
 		),
 		Flags:     native_runtime.Flags(native_runtime.Options{Sanitize: sanitize}),
-		Toolchain: []string{buildcache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
+		Toolchain: []string{build_cache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
 	}
 	in.Flags = append(in.Flags, inlineEnvironment(
 		"LIBRARY_PATH",
@@ -230,8 +230,8 @@ func inlineNativeInputs(test *testing.T, name, source string, sanitize bool) bui
 	)...)
 	return inlineProductSources(test, in, source, "program.c")
 }
-func inlineNodeInputs(test *testing.T, name, source string) buildcache.Inputs {
-	in := buildcache.Inputs{
+func inlineNodeInputs(test *testing.T, name, source string) build_cache.Inputs {
+	in := build_cache.Inputs{
 		Name: name,
 		Files: []string{
 			"stage1/cohere/markdowninline/testdata/build_node.mjs",
@@ -239,7 +239,7 @@ func inlineNodeInputs(test *testing.T, name, source string) buildcache.Inputs {
 			"stage1/cohere/markdowninline/inline_mutation_test.go",
 		},
 		Flags:     []string{"--disable-warning=ExperimentalWarning", "stripTypeScriptTypes mode=transform"},
-		Toolchain: []string{buildcache.Tool("node", "--version")},
+		Toolchain: []string{build_cache.Tool("node", "--version")},
 	}
 	in.Flags = append(in.Flags, inlineEnvironment("NODE_OPTIONS")...)
 	return inlineProductSources(test, in, source, "main.ts", "inline.ts", "classes.ts")
@@ -674,8 +674,8 @@ func TestMarkdownInlineProductSourceInputs(test *testing.T) {
 	write(test, filepath.Join(first, "program.c"), []byte("original"))
 	write(test, filepath.Join(second, "program.c"), []byte("original"))
 	key := func(dir string) string {
-		in := inlineProductSources(test, buildcache.Inputs{Name: "markdowninline prerequisite"}, dir, "program.c")
-		value, keyError := buildcache.Key(root, in)
+		in := inlineProductSources(test, build_cache.Inputs{Name: "markdowninline prerequisite"}, dir, "program.c")
+		value, keyError := build_cache.Key(root, in)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}
@@ -698,7 +698,7 @@ func TestMarkdownInlineCompilerProductsKeyWhatTheCompilerLinks(test *testing.T) 
 	// A native product keys its C by content, so a stand-in program.c keys it without lowering anything.
 	source := test.TempDir()
 	write(test, filepath.Join(source, "program.c"), nil)
-	var products []buildcache.Inputs
+	var products []build_cache.Inputs
 	for index := -1; index < len(inlineMutations); index++ {
 		products = append(
 			products,

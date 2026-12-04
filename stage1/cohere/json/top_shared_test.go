@@ -4,7 +4,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // Fixed hash buckets have headroom. Keys are repository-relative case paths,
@@ -44,7 +44,7 @@ func jsonTopCorpus(test *testing.T) ([]textCase, []nativeChunk) {
 	}
 	return jsonTopState.cases, jsonTopState.shards
 }
-func jsonTopProduct(test *testing.T, key string, in buildcache.Inputs, build func(string) error) string {
+func jsonTopProduct(test *testing.T, key string, in build_cache.Inputs, build func(string) error) string {
 	test.Helper()
 	portMatchesPrepare(test)
 	stored, ready := jsonTopState.products.Load(key)

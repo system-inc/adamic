@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/stage1/cohere/css/oracles"
 )
 
@@ -28,7 +28,7 @@ var cssPrinterWitnessSets [3][][]int
 
 // cssPrinterWitnessInputs keys a mutant's witnesses by the bytes they're derived from: the mutant's lowered port as
 // Node runs it, the corpus, and the Go printer, plus this file, which holds the derivation.
-func cssPrinterWitnessInputs(test *testing.T, variant int) buildcache.Inputs {
+func cssPrinterWitnessInputs(test *testing.T, variant int) build_cache.Inputs {
 	test.Helper()
 	corpus, _ := oracles.CachedParserOutputs(test)
 	return cssPrinterWitnessKey(
@@ -40,7 +40,7 @@ func cssPrinterWitnessInputs(test *testing.T, variant int) buildcache.Inputs {
 	)
 }
 
-func cssPrinterWitnessKey(test *testing.T, variant int, port, corpus, oracle string) buildcache.Inputs {
+func cssPrinterWitnessKey(test *testing.T, variant int, port, corpus, oracle string) build_cache.Inputs {
 	test.Helper()
 	flags := []string{"variant=" + strconv.Itoa(variant), "modes=" + strings.Join(cssPrinterModes, ",")}
 	for _, input := range []struct{ name, path string }{{"port", port}, {"corpus", corpus}, {"oracle", oracle}} {
@@ -50,11 +50,11 @@ func cssPrinterWitnessKey(test *testing.T, variant int, port, corpus, oracle str
 		}
 		flags = append(flags, fmt.Sprintf("%s-sha256=%x", input.name, sha256.Sum256(content)))
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:      "css-printer-mutant-witnesses-" + strconv.Itoa(variant),
 		Files:     []string{"stage1/cohere/css/printer_witnesses_test.go"},
 		Flags:     flags,
-		Toolchain: []string{buildcache.Tool("node", "--version"), runtime.GOOS, runtime.GOARCH},
+		Toolchain: []string{build_cache.Tool("node", "--version"), runtime.GOOS, runtime.GOARCH},
 	}
 }
 
@@ -64,7 +64,7 @@ func cssPrinterWitnesses(test *testing.T, variant int) [][]int {
 	cssPrinterWitnessOnce[variant].Do(func() {
 		corpus, _ := oracles.CachedParserOutputs(test)
 		port := cssPrinterProduct(test, variant).source
-		directory := buildcache.Product(test, cssPrinterWitnessInputs(test, variant), func(dir string) error {
+		directory := build_cache.Product(test, cssPrinterWitnessInputs(test, variant), func(dir string) error {
 			witnesses, cssPrinterDeriveWitnessesError := cssPrinterDeriveWitnesses(test, port, corpus)
 			if cssPrinterDeriveWitnessesError != nil {
 				return cssPrinterDeriveWitnessesError
@@ -196,8 +196,8 @@ func TestCssPrinterMutantWitnessesRekey(test *testing.T) {
 		"corpus": corpus,
 		"oracle": oracles.ComparisonOracle(test, true),
 	}
-	key := buildcache.NameKey(root, cssPrinterWitnessKey(test, 0, inputs["port"], inputs["corpus"], inputs["oracle"]))
-	if other := buildcache.NameKey(
+	key := build_cache.NameKey(root, cssPrinterWitnessKey(test, 0, inputs["port"], inputs["corpus"], inputs["oracle"]))
+	if other := build_cache.NameKey(
 		root,
 		cssPrinterWitnessKey(test, 1, inputs["port"], inputs["corpus"], inputs["oracle"]),
 	); other == key {
@@ -214,7 +214,7 @@ func TestCssPrinterMutantWitnessesRekey(test *testing.T) {
 		}
 		moved := map[string]string{"port": inputs["port"], "corpus": inputs["corpus"], "oracle": inputs["oracle"]}
 		moved[name] = edited
-		if buildcache.NameKey(
+		if build_cache.NameKey(
 			root,
 			cssPrinterWitnessKey(test, 0, moved["port"], moved["corpus"], moved["oracle"]),
 		) == key {

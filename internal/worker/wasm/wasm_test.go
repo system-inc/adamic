@@ -3,7 +3,7 @@ package wasm
 import (
 	"context"
 	"encoding/json"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,7 +15,7 @@ import (
 // Not parallel: builds several reactors and runs the lifetime and independent mutant probes.
 func workersWasmProduct(test *testing.T) string {
 	test.Helper()
-	return buildcache.Product(test, integrationInputs(test, "workersWASMProduct"), func(directory string) error {
+	return build_cache.Product(test, integrationInputs(test, "workersWASMProduct"), func(directory string) error {
 		root, absolutePathError := filepath.Abs("../../..")
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
@@ -27,7 +27,7 @@ func workersWasmProduct(test *testing.T) string {
 			}
 		}
 		run := commandRunner(test, root)
-		compiler := buildcache.AdamicBuiltElsewhere(test)
+		compiler := build_cache.AdamicBuiltElsewhere(test)
 		fixtures := map[string]string{
 			"driver":  "cmd/adamic/testdata/wasi/request.a",
 			"counted": "internal/native/wasm/request.a",

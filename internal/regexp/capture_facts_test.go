@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 type captureLiteral struct {
@@ -278,13 +278,13 @@ func TestProduct_CaptureFactsOptionalMutant(test *testing.T) {
 
 func captureFactsOptionalMutant(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"capture-facts-optional.test",
 		regexpMutantSources(test, "capture_facts_test.go"),
 		nil,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "internal/regexp/capture_facts.go",
 			Before: "if typed.Minimum.Sign() > 0 {",
 			After:  "if typed.Minimum.Sign() >= 0 {",

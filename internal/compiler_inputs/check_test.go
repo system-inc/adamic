@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // CheckKey passes a key that names Lowering and the product's own files, and fails the two ways a key goes wrong:
@@ -14,7 +14,7 @@ func TestCheckKeyTellsTheCompilerFromTscWhole(test *testing.T) {
 	own := []string{"stage1/stand-in", "stage1/stand-in/port.ts"}
 	keyed := func(files []string) func(string) (string, error) {
 		return func(root string) (string, error) {
-			return buildcache.Key(root, buildcache.Inputs{Name: "stand-in", Files: files})
+			return build_cache.Key(root, build_cache.Inputs{Name: "stand-in", Files: files})
 		}
 	}
 	if checkKeyError := CheckKey(own, keyed(append(Lowering(), own...))); checkKeyError != nil {

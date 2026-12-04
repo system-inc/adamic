@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -15,7 +15,7 @@ import (
 // The mutant plants the wrong arm by exact source text: kindSetBody.switchBody's default arm is never taken, so the
 // default falls to the arm that refuses any clause it can't read as a case, as a merged node read through the case
 // arm would. TestKindSetBodyGrammar/switch, whose predicate ends in a default, must go red.
-var caseDefaultSplitMutation = buildcache.Mutation{
+var caseDefaultSplitMutation = build_cache.Mutation{
 	File: "internal/lower/kind_set_body.go",
 	Before: "} else if clause.Kind == ast.KindDefaultClause {\n" +
 		"\t\t\tif hasDefault {\n" +
@@ -33,13 +33,13 @@ var caseDefaultSplitMutation = buildcache.Mutation{
 
 func caseDefaultSplitMutantBinary(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"case-default-split.test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{caseDefaultSplitMutation},
+		[]build_cache.Mutation{caseDefaultSplitMutation},
 	)
 }
 

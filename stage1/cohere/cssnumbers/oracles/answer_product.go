@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 type answerProduct struct {
@@ -30,7 +30,7 @@ func (state *answerProduct) answersDirectory(
 			test.Name(),
 		)
 		in := CacheInputs(test, AnswerProductInputs(name, identity, runtime.Version(), nil, cases))
-		state.directory, state.lookupError = buildcache.Get(in, func(dir string) error {
+		state.directory, state.lookupError = build_cache.Get(in, func(dir string) error {
 			if !oracleProducer {
 				return fmt.Errorf("settle the Go answer owner first")
 			}

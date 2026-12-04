@@ -17,7 +17,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -61,16 +61,16 @@ func Product(test testing.TB) string {
 		)
 	}
 	pin := typescriptPin(test, repository)
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "stage3-adapted-tree",
 		Files: []string{"stage3/source.json", "stage3/apply.py", "stage3/caches.py", "stage3/adapt",
 			"stage3/api/package.json", "stage3/api/package-lock.json", "stage3/api/node_modules.sha256",
 			"stage3/typescript/package.json", "stage3/typescript/package-lock.json"},
 		Flags: []string{pinFlag + pin},
 		Toolchain: []string{
-			buildcache.Tool("git", "--version"),
-			buildcache.Tool("node", "--version"),
-			buildcache.Tool("python3", "--version"),
+			build_cache.Tool("git", "--version"),
+			build_cache.Tool("node", "--version"),
+			build_cache.Tool("python3", "--version"),
 		},
 	}
 	paths := []string{
@@ -78,7 +78,7 @@ func Product(test testing.TB) string {
 		filepath.Join(repository, "stage3/typescript/node_modules"),
 		filepath.Join(repository, "stage3/api/node_modules"),
 	}
-	return buildcache.LeanProductOf(test, buildcache.Handed{Inputs: inputs, Paths: paths}, build)
+	return build_cache.LeanProductOf(test, build_cache.Handed{Inputs: inputs, Paths: paths}, build)
 }
 
 // build makes the adapted tree in directory from what it's handed: the TypeScript source checkout, stage3/typescript's
@@ -87,7 +87,7 @@ func Product(test testing.TB) string {
 // out the commit handed.Inputs' flag names, so the tree is always the one its key names, and finds the repository as
 // every caller's working directory names it (repositoryFromLane), where apply.py and the adaptations are read as files
 // of the tree.
-func build(handed buildcache.Handed, directory string) error {
+func build(handed build_cache.Handed, directory string) error {
 	if len(handed.Paths) != 3 {
 		return fmt.Errorf(
 			"adapted_tree: handed %q, want the TypeScript source, stage3/typescript's install and stage3/api's",
@@ -103,7 +103,7 @@ func build(handed buildcache.Handed, directory string) error {
 	if pinOfError != nil {
 		return pinOfError
 	}
-	objects, pinnedGitError := buildcache.PinnedGit(
+	objects, pinnedGitError := build_cache.PinnedGit(
 		source,
 		handed.Inputs,
 		pin,
@@ -119,7 +119,7 @@ func build(handed buildcache.Handed, directory string) error {
 	// One thread, so the pack's bytes are a function of its objects: pack-objects' threaded delta search lays the same
 	// objects out differently from build to build, which an audit rebuild reads as Nondeterministic (Node's ruling on
 	// #qwfw9pv). Its objects are the pin's alone, since the source is the gate input's depth-one checkout.
-	pack, pinnedGitError := buildcache.PinnedGit(
+	pack, pinnedGitError := build_cache.PinnedGit(
 		source,
 		handed.Inputs,
 		pin,
@@ -253,7 +253,7 @@ func keepEmptyDirectories(root string) error {
 }
 
 // pinOf is the commit inputs' pin flag names, the one the key holds.
-func pinOf(inputs buildcache.Inputs) (string, error) {
+func pinOf(inputs build_cache.Inputs) (string, error) {
 	for _, flag := range inputs.Flags {
 		if pin, ok := strings.CutPrefix(flag, pinFlag); ok {
 			return pin, nil

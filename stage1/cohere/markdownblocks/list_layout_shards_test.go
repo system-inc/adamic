@@ -8,9 +8,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
-	"github.com/system-inc/adamic/internal/gatesample"
+	"github.com/system-inc/adamic/internal/gate_sample"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -57,7 +57,7 @@ type listLayoutManifest struct {
 	Mutants    []string
 }
 
-func listLayoutSetupInputs(test *testing.T) buildcache.Inputs {
+func listLayoutSetupInputs(test *testing.T) build_cache.Inputs {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
@@ -71,10 +71,10 @@ func listLayoutSetupInputs(test *testing.T) buildcache.Inputs {
 		"internal/javascript",
 		"internal/native_runtime/c",
 	}, listLayoutSources(test, root, false)...)
-	return buildcache.Inputs{Name: "markdown-list-layout-shared-v4", Files: files, Flags: []string{
+	return build_cache.Inputs{Name: "markdown-list-layout-shared-v4", Files: files, Flags: []string{
 		"ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT"),
-		"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
-	}, Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")}}
+		"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
+	}, Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")}}
 }
 
 // listLayoutSourceRoots are the directories whose sources key the list layout's products, each with the repository
@@ -99,7 +99,7 @@ func listLayoutSources(test *testing.T, root string, withTests bool) []string {
 	for _, source := range listLayoutSourceRoots {
 		var paths []string
 		var pathsError error
-		buildcache.Keying(
+		build_cache.Keying(
 			func() { paths, pathsError = tracked.PathsUnder(filepath.Join(root, source.repository), source.root) },
 		)
 		if pathsError != nil {
@@ -128,7 +128,7 @@ func buildListLayoutSetup(test *testing.T) {
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
-		directory := buildcache.Product(test, listLayoutSetupInputs(test), func(directory string) error {
+		directory := build_cache.Product(test, listLayoutSetupInputs(test), func(directory string) error {
 			products := prepareListLayoutProducts(test, root, directory)
 			mutants := make([]string, len(products.mutants))
 			for index, path := range products.mutants {
@@ -155,7 +155,7 @@ func buildListLayoutSetup(test *testing.T) {
 				manifest.Paths[index] = relative
 			}
 			for index := 2; index < len(manifest.Paths); index++ {
-				manifest.Paths[index] = buildcache.Relative(manifest.Paths[index])
+				manifest.Paths[index] = build_cache.Relative(manifest.Paths[index])
 			}
 			data, encodeError := json.Marshal(manifest)
 			if encodeError != nil {
@@ -401,7 +401,7 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 		}()
 		binary := filepath.Join(dir, name)
 		command, commandContext := listLayoutCommand(test, "go", append(
-			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 			"-overlay="+overlayPath,
 			"-o",
 			binary,
@@ -442,7 +442,7 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 		}
 	}
 	emit := func(main, name string) string {
-		return buildcache.Product(test, buildcache.Inputs{
+		return build_cache.Product(test, build_cache.Inputs{
 			Name:      name,
 			Files:     files,
 			Flags:     []string{main},
@@ -470,11 +470,11 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 		sum := sha256.Sum256(source)
 		// v3: built alone (#kfjqsnh), so a v2 set, which may hold a build that ran beside it, isn't one this reads; v2
 		// was native.Build's, whose binary names no build directory, unlike v1's.
-		product := buildcache.Product(test, buildcache.Inputs{Name: name + "-v3", Files: nativeFiles, Flags: append(
+		product := build_cache.Product(test, build_cache.Inputs{Name: name + "-v3", Files: nativeFiles, Flags: append(
 			native_runtime.Flags(native_runtime.Options{Sanitize: sanitize}),
 			fmt.Sprintf("source=%x", sum),
 			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
-		), Toolchain: []string{buildcache.CompilerReport("clang"), runtime.Version()}}, func(directory string) error {
+		), Toolchain: []string{build_cache.CompilerReport("clang"), runtime.Version()}}, func(directory string) error {
 			if writeError := os.WriteFile(filepath.Join(directory, "main.c"), source, 0o644); writeError != nil {
 				return writeError
 			}
@@ -580,7 +580,7 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 		products.mutants = append(products.mutants, mutantMain)
 		if index == 0 { // Cache keys name the stable mutation rather than its temporary path.
 			// The mutant is a deterministic transformation of the hashed repository files.
-			product := buildcache.Product(test, buildcache.Inputs{
+			product := build_cache.Product(test, build_cache.Inputs{
 				Name:      "markdown-list-layout-canary-lowered-v2",
 				Files:     files,
 				Flags:     []string{mutation.from, mutation.to},
@@ -604,11 +604,11 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 				}
 			}
 			// v3: built alone (#kfjqsnh); v2 was native.BuildFlags', which names no build directory, unlike v1's.
-			built := buildcache.Product(test, buildcache.Inputs{
+			built := build_cache.Product(test, build_cache.Inputs{
 				Name:      "markdown-list-layout-canary-sanitized-v3",
 				Files:     nativeFiles,
 				Flags:     append(append([]string{}, flags...), fmt.Sprintf("source=%x", sum)),
-				Toolchain: []string{buildcache.CompilerReport("clang"), runtime.Version()},
+				Toolchain: []string{build_cache.CompilerReport("clang"), runtime.Version()},
 			}, func(directory string) error {
 				if writeError := os.WriteFile(filepath.Join(directory, "main.c"), source, 0o644); writeError != nil {
 					return writeError
@@ -645,7 +645,7 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 		}
 	}
 	fullInputs := inputs
-	selection := gatesample.Selection{}
+	selection := gate_sample.Selection{}
 	selectedInputs, selectedFiles := selectedMarkdownInputs(inputs, files, selection)
 	dir := test.TempDir()
 	if createDirectoryError := os.MkdirAll(dir, 0o755); createDirectoryError != nil {
@@ -972,9 +972,9 @@ func loadListLayoutSetup(test *testing.T, directory string) {
 	listLayoutShared = listLayoutProducts{
 		goList:     filepath.Join(directory, manifest.Paths[0]),
 		goLayout:   filepath.Join(directory, manifest.Paths[1]),
-		sanitized:  buildcache.Absolute(manifest.Paths[2]),
-		release:    buildcache.Absolute(manifest.Paths[3]),
-		canary:     buildcache.Absolute(manifest.Paths[4]),
+		sanitized:  build_cache.Absolute(manifest.Paths[2]),
+		release:    build_cache.Absolute(manifest.Paths[3]),
+		canary:     build_cache.Absolute(manifest.Paths[4]),
 		javascript: manifest.JavaScript,
 	}
 	for _, path := range manifest.Mutants {

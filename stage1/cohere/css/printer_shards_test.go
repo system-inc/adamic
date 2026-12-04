@@ -16,7 +16,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -40,7 +40,7 @@ func cssPrinterProduct(test *testing.T, variant int) cssExecutable {
 	index := variant + 1
 	cssExecutableOnce[index].Do(func() {
 		sanitize := variant != 3
-		inputs := buildcache.Inputs{
+		inputs := build_cache.Inputs{
 			Name: "css-printer-executable-" + strconv.Itoa(variant),
 			Files: []string{
 				"stage1/cohere/css",
@@ -66,9 +66,9 @@ func cssPrinterProduct(test *testing.T, variant int) cssExecutable {
 				"variant="+strconv.Itoa(variant),
 				"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 			),
-			Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
+			Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
 		}
-		directory := buildcache.Product(test, inputs, func(dir string) error {
+		directory := build_cache.Product(test, inputs, func(dir string) error {
 			var mutation *mutant
 			if variant >= 0 && variant < len(printerMutants) {
 				mutation = &printerMutants[variant]

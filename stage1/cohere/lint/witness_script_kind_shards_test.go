@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
 )
@@ -222,8 +222,8 @@ func TestWitnessScriptKindPlantedFailure(test *testing.T) {
 	test.Logf("case %s caught by exactly one shard: %s\n%s", key, caught, output)
 }
 
-func witnessScriptKindInputs() buildcache.Inputs {
-	return buildcache.Inputs{
+func witnessScriptKindInputs() build_cache.Inputs {
+	return build_cache.Inputs{
 		Name: "witness-script-kind-lowered-no-debugger-v1",
 		Files: []string{
 			"internal",

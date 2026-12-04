@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -24,7 +24,7 @@ import (
 // set, so on a runner both skipped (landable-15: internal/native's skip census).
 func tsgoArchive(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoBuild(test, "tsgo.a", "./bridge/typescript_go/archive", []string{"-buildmode=c-archive"})
+	return build_cache.GoBuild(test, "tsgo.a", "./bridge/typescript_go/archive", []string{"-buildmode=c-archive"})
 }
 
 // TestProduct_TsGoArchive builds the checker archive the split units link, so the tree build builds it ahead.
@@ -44,7 +44,7 @@ var splitTsGoOptions = native_runtime.Options{Sanitize: true, Jobs: 5}
 // what it read.
 func splitTsGoSource(test *testing.T) string {
 	test.Helper()
-	compiler, goInputsError := buildcache.GoInputs(
+	compiler, goInputsError := build_cache.GoInputs(
 		"main.c",
 		"./internal/load ./internal/lower ./internal/native",
 		nil,
@@ -53,7 +53,7 @@ func splitTsGoSource(test *testing.T) string {
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
-	directory := buildcache.Product(test, buildcache.Inputs{
+	directory := build_cache.Product(test, build_cache.Inputs{
 		Name: "split-tsgo-source",
 		Files: append(
 			[]string{
@@ -104,7 +104,7 @@ func splitTsGoBaseline(test *testing.T, source, archive string) string {
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	directory := buildcache.Product(test, buildcache.Inputs{
+	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:  "split-tsgo-baseline",
 		Files: []string{"internal/native", "internal/native_runtime", "bridge/typescript_go"},
 		Flags: []string{
@@ -112,7 +112,7 @@ func splitTsGoBaseline(test *testing.T, source, archive string) string {
 			fmt.Sprintf("archive=%x", sha256.Sum256(archiveBytes)),
 			"options=" + string(optionBytes),
 		},
-		Toolchain: []string{buildcache.CompilerReport("clang")},
+		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}, func(directory string) error {
 		// Baseline compilation is a separate product unit, never a behavior unit's setup.
 		if !strings.HasPrefix(test.Name(), "TestProduct_") {
@@ -152,7 +152,7 @@ func splitTsGoSplit(test *testing.T, source, archive string) string {
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	directory := buildcache.Product(test, buildcache.Inputs{
+	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:  "split-tsgo-split",
 		Files: []string{"internal/native", "internal/native_runtime", "bridge/typescript_go"},
 		Flags: []string{
@@ -161,7 +161,7 @@ func splitTsGoSplit(test *testing.T, source, archive string) string {
 			"options=" + string(optionBytes),
 			"uncached=1",
 		},
-		Toolchain: []string{buildcache.CompilerReport("clang")},
+		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}, func(directory string) error {
 		return BuildSplitTsGo(source, filepath.Join(directory, "split"), archive, splitTsGoOptions)
 	})

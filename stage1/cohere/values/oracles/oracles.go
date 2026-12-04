@@ -5,7 +5,7 @@ package oracles
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -42,9 +42,9 @@ func Parser(test testing.TB) (string, string) {
 	arguments := []string{"-overlay=" + overlayPath}
 	var binary string
 	if oracleProducer {
-		binary = buildcache.GoTest(test, "cohere", output, "./internal/format/css/values", arguments)
+		binary = build_cache.GoTest(test, "cohere", output, "./internal/format/css/values", arguments)
 	} else {
-		inputs, goTestInputsError := buildcache.GoTestInputs(
+		inputs, goTestInputsError := build_cache.GoTestInputs(
 			"cohere",
 			output,
 			"./internal/format/css/values",
@@ -54,7 +54,7 @@ func Parser(test testing.TB) (string, string) {
 		if goTestInputsError != nil {
 			test.Fatal(goTestInputsError)
 		}
-		product := buildcache.BuiltElsewhere(
+		product := build_cache.BuiltElsewhere(
 			test,
 			output,
 			inputs,

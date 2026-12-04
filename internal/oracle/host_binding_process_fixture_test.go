@@ -9,14 +9,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/native"
 )
 
 func hostBindingProcessOracleLower(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoTest(test, "", "host-binding-process-oracle-lower.test", "./internal/lower", nil)
+	return build_cache.GoTest(test, "", "host-binding-process-oracle-lower.test", "./internal/lower", nil)
 }
 
 func TestProduct_HostBindingProcessOracleLower(test *testing.T) {

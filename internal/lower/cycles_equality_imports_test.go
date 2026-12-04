@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // Hold fixture dependencies independently of compiler_inputs.Lowering(): today's
@@ -28,8 +28,8 @@ func TestCycleEqualityProgramInputsTrackSiblingChanges(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
-	inputs := buildcache.Inputs{Name: "cycle-equality-import-control", Files: cycleEqualityProgramFiles(path)}
-	before, keyError := buildcache.Key(root, inputs)
+	inputs := build_cache.Inputs{Name: "cycle-equality-import-control", Files: cycleEqualityProgramFiles(path)}
+	before, keyError := build_cache.Key(root, inputs)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
@@ -43,7 +43,7 @@ func TestCycleEqualityProgramInputsTrackSiblingChanges(test *testing.T) {
 	if writeError != nil || closeError != nil {
 		test.Fatalf("append context comment: %v, %v", writeError, closeError)
 	}
-	after, keyError := buildcache.Key(root, inputs)
+	after, keyError := build_cache.Key(root, inputs)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}

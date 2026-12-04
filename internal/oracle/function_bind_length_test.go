@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // Local bound lengths use runtime metadata, while Function-typed graph views
@@ -73,7 +73,7 @@ func TestFunctionBindKeyedLength(test *testing.T) {
 			if loweredError == nil || !strings.Contains(loweredError.Error(), what) {
 				test.Fatalf("want %s, got %v", what, loweredError)
 			}
-			compiler := buildcache.AdamicBuiltElsewhere(test)
+			compiler := build_cache.AdamicBuiltElsewhere(test)
 			for _, backend := range []string{"c", "js"} {
 				stopped := execute(test, compiler, backend, path)
 				if stopped.exitCode == 0 || !strings.Contains(string(stopped.stderr), what) {

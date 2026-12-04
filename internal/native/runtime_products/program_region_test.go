@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -139,7 +139,7 @@ func TestAProgramRegionKeysItsArchiveApart(test *testing.T) {
 				slices.Contains(plainInputs.Flags, flag),
 			)
 		}
-		for _, sides := range [][2]buildcache.Inputs{{regionInputs, plainInputs}, {plainInputs, regionInputs}} {
+		for _, sides := range [][2]build_cache.Inputs{{regionInputs, plainInputs}, {plainInputs, regionInputs}} {
 			for _, part := range sides[0].Flags {
 				if part != flag && !strings.HasPrefix(part, "headers ") && !slices.Contains(sides[1].Flags, part) {
 					test.Errorf(
@@ -160,14 +160,14 @@ func TestAProgramRegionKeysItsArchiveApart(test *testing.T) {
 				plainInputs,
 			)
 		}
-		if buildcache.NameKey(root, regionInputs) == buildcache.NameKey(root, plainInputs) {
+		if build_cache.NameKey(root, regionInputs) == build_cache.NameKey(root, plainInputs) {
 			test.Errorf("%s: the region's archive and the plain one share a name key", variant.Name)
 		}
-		regionKey, keyError := buildcache.Key(root, regionInputs)
+		regionKey, keyError := build_cache.Key(root, regionInputs)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}
-		plainKey, keyError := buildcache.Key(root, plainInputs)
+		plainKey, keyError := build_cache.Key(root, plainInputs)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}

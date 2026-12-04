@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/oracle/count_products"
 )
 
@@ -13,7 +13,7 @@ import (
 // internal/native's TestProduct_WasiCompiler builds it (buildcache.AdamicOwner), and this one finds it.
 func TestProduct_Adamic(test *testing.T) {
 	test.Parallel()
-	buildcache.AdamicBuiltElsewhere(test)
+	build_cache.AdamicBuiltElsewhere(test)
 }
 
 // Default cast fixtures use the same counted runtime and table as ordinary fixtures, each in its own committed count
@@ -76,7 +76,7 @@ func interfaceCastCounted(test *testing.T, path string) (string, func() string) 
 	test.Helper()
 	// The stage 0 compiler is a product built ahead, run here as go run ran it (#5qykzj5): its owner builds it
 	// (buildcache.AdamicOwner), so a count product measuring this row finds it rather than building it again.
-	command := exec.Command(buildcache.AdamicBuiltElsewhere(test), "c", path)
+	command := exec.Command(build_cache.AdamicBuiltElsewhere(test), "c", path)
 	command.Dir = repository
 
 	source, outputError := command.Output()

@@ -6,11 +6,11 @@ import (
 	"io/fs"
 	"path/filepath"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func productDirectory() {
-	_ = filepath.WalkDir(buildcache.Product("native-runtime"), func(path string, entry fs.DirEntry, err error) error {
+	_ = filepath.WalkDir(build_cache.Product("native-runtime"), func(path string, entry fs.DirEntry, err error) error {
 		return err
 	})
 }

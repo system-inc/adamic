@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/worker/test_tools"
@@ -32,9 +32,9 @@ func wasiClang(test *testing.T) string {
 
 // Compilation, fixture bytes and generated reference observations are inputs,
 // built ahead. The harness and each planted mutant still run in every test.
-func integrationInputs(test *testing.T, name string) buildcache.Inputs {
+func integrationInputs(test *testing.T, name string) build_cache.Inputs {
 	test.Helper()
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
@@ -54,9 +54,9 @@ func integrationInputs(test *testing.T, name string) buildcache.Inputs {
 	inputs.Flags = append(append([]string{}, inputs.Flags...), request.Portable...)
 	inputs.Toolchain = append(
 		append([]string{}, inputs.Toolchain...),
-		buildcache.Tool(wasiClang(test), "--target="+request.Options.Target, "--version"),
-		buildcache.Tool(request.Archiver, "--version"),
-		buildcache.Tool("node", "--version"),
+		build_cache.Tool(wasiClang(test), "--target="+request.Options.Target, "--version"),
+		build_cache.Tool(request.Archiver, "--version"),
+		build_cache.Tool("node", "--version"),
 	)
 	return inputs
 }

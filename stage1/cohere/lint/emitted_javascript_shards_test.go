@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -313,7 +313,7 @@ func emittedMismatchLowered(test *testing.T) string {
 	test.Helper()
 	value := shared("emitted-mismatch-lowered", func(value *sharedValue) {
 		files := emittedMismatchInputs(test)
-		lowered := buildcache.Product(test, buildcache.Inputs{
+		lowered := build_cache.Product(test, build_cache.Inputs{
 			Name:      "emitted-mismatch-lowered",
 			Files:     files,
 			Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
@@ -358,11 +358,11 @@ func emittedMismatchNative(test *testing.T) string {
 			"Jobs=4",
 			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		)
-		product := buildcache.Product(test, buildcache.Inputs{
+		product := build_cache.Product(test, build_cache.Inputs{
 			Name:      "emitted-mismatch-native",
 			Files:     files,
 			Flags:     flags,
-			Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang")},
+			Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, build_cache.CompilerReport("clang")},
 		}, func(out string) error {
 			source, readError := os.ReadFile(filepath.Join(lowered, "lint.c"))
 			if readError != nil {

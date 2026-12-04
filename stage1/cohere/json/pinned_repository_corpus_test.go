@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 
 	"github.com/system-inc/adamic/stage1/cohere/json/oracles"
 )
@@ -35,11 +35,11 @@ const repositoryCorpusIdentity = "66cb1846add346a00d20248856ae86bad5e63137673184
 // machines they ran on (/tmp/adamic-gate/..., /private/tmp/...), and buildcache's relocation check passes such a path
 // only when a tracked file the product declares holds it (#arw7837). Those reports are tracked and unchanged since the
 // pin, so the product's key also moves when one of them does.
-func jsonPinnedCorpusInputs() (buildcache.Inputs, error) { return oracles.PinnedCorpusInputs() }
+func jsonPinnedCorpusInputs() (build_cache.Inputs, error) { return oracles.PinnedCorpusInputs() }
 
 // jsonPinnedCorpusInputsAt is the corpus product's key with the repository JSON at pin: the whole commit id is a flag,
 // so a different pin, which any change to a corpus file at it makes, is a different key.
-func jsonPinnedCorpusInputsAt(pin string) (buildcache.Inputs, error) {
+func jsonPinnedCorpusInputsAt(pin string) (build_cache.Inputs, error) {
 	return oracles.PinnedCorpusInputsAt(pin)
 }
 
@@ -57,11 +57,11 @@ func TestJsonPinnedCorpusRekeysWithThePin(test *testing.T) {
 		if jsonPinnedCorpusInputsAtError != nil {
 			test.Fatal(jsonPinnedCorpusInputsAtError)
 		}
-		declared, keyError := buildcache.Key(root, inputs)
+		declared, keyError := build_cache.Key(root, inputs)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}
-		return buildcache.NameKey(root, inputs), declared
+		return build_cache.NameKey(root, inputs), declared
 	}
 	nameKey, declared := keys(repositoryCorpusCommit)
 	// The pin with its last hex digit changed: the smallest move to another commit id.
@@ -88,7 +88,7 @@ func TestJsonPinnedCorpusRekeysWithThePin(test *testing.T) {
 
 // buildJsonPinnedCorpus is the build for the product inputs keys, and PinnedGit checks the pin against those same
 // Inputs: the build never lists them again, so it never lists the tracked JSON, which reads .git, inside its trace.
-func buildJsonPinnedCorpus(inputs buildcache.Inputs) func(directory string) error {
+func buildJsonPinnedCorpus(inputs build_cache.Inputs) func(directory string) error {
 	return oracles.BuildPinnedCorpus(inputs)
 }
 
@@ -99,7 +99,7 @@ func TestProduct_JsonPinnedCorpus(test *testing.T) {
 	if jsonPinnedCorpusInputsError != nil {
 		test.Fatal(jsonPinnedCorpusInputsError)
 	}
-	buildcache.Product(test, inputs, buildJsonPinnedCorpus(inputs))
+	build_cache.Product(test, inputs, buildJsonPinnedCorpus(inputs))
 }
 
 // Every test in a process reads the product once. Callers get slice copies because hash partitioning sorts its
@@ -131,7 +131,7 @@ func readCorpusRecords(path string) ([]textCase, error) {
 // buildcache.PinnedFiles: as key-time work, since inputs names the pin, so a traced build never reads .git (#jwn3n9q).
 // It runs git with no transport and no lazy fetch, so the corpus never fetches. The TypeScript corpus_files selector
 // returns live paths, not pinned bytes.
-func repositoryCasesAtPin(root string, inputs buildcache.Inputs, pin string) ([]textCase, error) {
+func repositoryCasesAtPin(root string, inputs build_cache.Inputs, pin string) ([]textCase, error) {
 	cases, repositoryCasesAtPinError := oracles.RepositoryCasesAtPin(root, inputs, pin)
 	return localCases(cases), repositoryCasesAtPinError
 }
@@ -162,7 +162,7 @@ func TestPinnedRepositoryCorpusIdentity(test *testing.T) {
 func fixtureCasesAtPin(root, pin string) ([]textCase, error) {
 	return repositoryCasesAtPin(
 		root,
-		buildcache.Inputs{Name: "json pinned corpus fixture", Flags: []string{"repository JSON at " + pin}},
+		build_cache.Inputs{Name: "json pinned corpus fixture", Flags: []string{"repository JSON at " + pin}},
 		pin,
 	)
 }

@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -20,7 +20,7 @@ import (
 )
 
 // Build inputs use the shared cache API; no package-local disk cache.
-type jsonBuildInputs = buildcache.Inputs
+type jsonBuildInputs = build_cache.Inputs
 
 func jsonBuildEnvironment(names ...string) []string {
 	var flags []string

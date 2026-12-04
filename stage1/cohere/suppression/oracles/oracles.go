@@ -4,7 +4,7 @@ package oracles
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -46,13 +46,13 @@ func Suppression(test testing.TB) (string, string) {
 func stock(test testing.TB, output, packagePath string, arguments []string, environment ...string) string {
 	test.Helper()
 	if producer {
-		return buildcache.GoTest(test, "cohere", output, packagePath, arguments, environment...)
+		return build_cache.GoTest(test, "cohere", output, packagePath, arguments, environment...)
 	}
-	inputs, goTestInputsError := buildcache.GoTestInputs("cohere", output, packagePath, arguments, nil, environment...)
+	inputs, goTestInputsError := build_cache.GoTestInputs("cohere", output, packagePath, arguments, nil, environment...)
 	if goTestInputsError != nil {
 		test.Fatal(goTestInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(
+	directory := build_cache.BuiltElsewhere(
 		test,
 		"Go oracle",
 		inputs,

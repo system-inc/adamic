@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 const testInventoryEngineShards = 8
@@ -23,7 +23,7 @@ const testInventoryEngineShards = 8
 const inventoryEngineCaseFile = "stage1/cohere/lint/inventory/testdata/engine_test.go"
 
 // inventoryUnknownFrequencyMutant is a real production mutant: unknown frequency becomes measured zero.
-var inventoryUnknownFrequencyMutant = buildcache.Mutation{
+var inventoryUnknownFrequencyMutant = build_cache.Mutation{
 	File:   "stage1/cohere/lint/inventory/testdata/engine.go",
 	Before: "func countText(f frequency) string {\n\tif f.Count == nil {\n\t\treturn \"unknown\"",
 	After:  "func countText(f frequency) string {\n\tif f.Count == nil {\n\t\treturn \"0\"",
@@ -55,16 +55,16 @@ func inventoryEngineBuild(test *testing.T, mutant bool) (string, string) {
 	}
 	arguments := []string{"-overlay=" + path}
 	if mutant {
-		return buildcache.GoTestMutated(
+		return build_cache.GoTestMutated(
 			test,
 			"cohere",
 			"engine.test",
 			virtual+" "+virtualTest,
 			arguments,
-			[]buildcache.Mutation{inventoryUnknownFrequencyMutant},
+			[]build_cache.Mutation{inventoryUnknownFrequencyMutant},
 		), cohere
 	}
-	return buildcache.GoTest(test, "cohere", "engine.test", virtual+" "+virtualTest, arguments), cohere
+	return build_cache.GoTest(test, "cohere", "engine.test", virtual+" "+virtualTest, arguments), cohere
 }
 
 func TestProduct_InventoryEngine(test *testing.T) {

@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -750,8 +750,8 @@ func compositionLeaks(test *testing.T, state compositionProducts, cases string) 
 	return ""
 }
 
-func compositionInputs() buildcache.Inputs {
-	return buildcache.Inputs{Name: "css-composition-lowered", Files: []string{
+func compositionInputs() build_cache.Inputs {
+	return build_cache.Inputs{Name: "css-composition-lowered", Files: []string{
 		"stage1/cohere/css",
 		"stage1/cohere/selector",
 		"stage1/cohere/values",
@@ -772,7 +772,7 @@ func compositionLoweredProduct(test *testing.T) (string, string) {
 		test.Fatal(absolutePathError)
 	}
 	inputs := compositionInputs()
-	product := buildcache.Product(test, inputs, func(dir string) error {
+	product := build_cache.Product(test, inputs, func(dir string) error {
 		program := lowered(test, source)
 		if writeError := os.WriteFile(
 			filepath.Join(dir, "program.c"),
@@ -799,8 +799,8 @@ func compositionNativeProduct(test *testing.T) string {
 		native_runtime.Flags(native_runtime.Options{Sanitize: true}),
 		"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 	)
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	nativeProduct := buildcache.Product(test, inputs, func(dir string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	nativeProduct := build_cache.Product(test, inputs, func(dir string) error {
 		return native.Build(string(content), filepath.Join(dir, "port"), native_runtime.Options{Sanitize: true})
 	})
 	return filepath.Join(nativeProduct, "port")

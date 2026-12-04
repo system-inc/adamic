@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -239,7 +239,7 @@ func normalizeHarnessBinary(test *testing.T) (binary, oracle string) {
 	options := native_runtime.Options{Sanitize: true}
 	// Build reads ADAMIC_NATIVE_SPLIT, and the harness's own #defines choose the runtime's features, so
 	// the source's bytes key it beside the flags.
-	directory := buildcache.Product(test, buildcache.Inputs{
+	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:  "normalization-probe",
 		Files: []string{"internal/native", "internal/native_runtime"},
 		Flags: append(
@@ -247,7 +247,7 @@ func normalizeHarnessBinary(test *testing.T) (binary, oracle string) {
 			fmt.Sprintf("source=%x", sha256.Sum256([]byte(source))),
 			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		),
-		Toolchain: []string{buildcache.CompilerReport("clang")},
+		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}, func(directory string) error {
 		return Build(source, filepath.Join(directory, "harness"), options)
 	})

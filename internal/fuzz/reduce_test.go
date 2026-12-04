@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // A list's items go with their own commas, the trailing one too, and nothing else goes with them.
@@ -79,7 +79,7 @@ const plantedMinimum = `function first(list: number[]): number {
 func TestReduceKeepsTheSignature(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
-	checkout, prepareBuiltError := PrepareBuilt("../..", buildcache.Adamic(test), filepath.Join(directory, "checkout"))
+	checkout, prepareBuiltError := PrepareBuilt("../..", build_cache.Adamic(test), filepath.Join(directory, "checkout"))
 	if prepareBuiltError != nil {
 		test.Fatal(prepareBuiltError)
 	}

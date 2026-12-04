@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -108,13 +108,13 @@ func wholeMutantPortInputs(test *testing.T, directory string) ([]string, []strin
 func wholeMutantLowerProduct(test *testing.T, directory string) string {
 	test.Helper()
 	files, flags := wholeMutantPortInputs(test, directory)
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "typescript-parser-lowered",
 		Files:     files,
 		Flags:     flags,
 		Toolchain: []string{runtime.Version()},
 	}
-	lowered := buildcache.Product(test, inputs, func(dir string) error {
+	lowered := build_cache.Product(test, inputs, func(dir string) error {
 		program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
 		if loadError != nil {
 			return loadError
@@ -137,13 +137,13 @@ func wholeMutantBuildPortProduct(test *testing.T, directory string, sanitize boo
 		test.Fatal(readError)
 	}
 	options := native_runtime.Options{Sanitize: sanitize}
-	nativeInputs := buildcache.Inputs{
+	nativeInputs := build_cache.Inputs{
 		Name:      "typescript-parser-native",
 		Files:     files,
 		Flags:     append(append(flags, native_runtime.Flags(options)...), fmt.Sprintf("C=%x", sha256.Sum256(source))),
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}
-	product := buildcache.Product(test, nativeInputs, func(dir string) error {
+	product := build_cache.Product(test, nativeInputs, func(dir string) error {
 		return native.Build(string(source), filepath.Join(dir, "scanner"), options)
 	})
 	return filepath.Join(product, "scanner")

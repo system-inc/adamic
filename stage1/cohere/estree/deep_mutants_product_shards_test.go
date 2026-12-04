@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 )
@@ -114,7 +114,7 @@ func deepMutantsProof(test *testing.T) {
 
 // Products are addressed by source content, never by shard. Source snapshots live
 // in the product (not a shard's TempDir), so parallel users share persistent builds.
-func deepMutantsSnapshot(test *testing.T, mutation deepMutantsMutation) (map[string][]byte, buildcache.Inputs) {
+func deepMutantsSnapshot(test *testing.T, mutation deepMutantsMutation) (map[string][]byte, build_cache.Inputs) {
 	test.Helper()
 	path := mutantPort(test, mutation.file, mutation.from, mutation.to)
 	files, globError := filepath.Glob(filepath.Join(filepath.Dir(path), "*.ts"))
@@ -122,7 +122,7 @@ func deepMutantsSnapshot(test *testing.T, mutation deepMutantsMutation) (map[str
 		test.Fatal(globError)
 	}
 	snapshot := map[string][]byte{}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "deep-mutants-lowered-v1",
 		Files:     estreeFamilyDependencyFiles(test),
 		Flags:     append([]string{"root=" + root(test)}, estreeFamilyDependencyFlags(test)...),
@@ -146,22 +146,22 @@ func deepMutantsSnapshot(test *testing.T, mutation deepMutantsMutation) (map[str
 	return snapshot, inputs
 }
 
-func deepMutantsIrProduct(test *testing.T, mutation deepMutantsMutation) (string, buildcache.Inputs) {
+func deepMutantsIrProduct(test *testing.T, mutation deepMutantsMutation) (string, build_cache.Inputs) {
 	test.Helper()
 	snapshot, inputs := deepMutantsSnapshot(test, mutation)
 	// v2: the IR's maps are sorted and its positions placeless, so a v1 program.gob isn't one this reads.
 	inputs.Name = "deep-mutants-ir-v2"
-	checkpoint := buildcache.Product(test, inputs, func(dir string) error {
+	checkpoint := build_cache.Product(test, inputs, func(dir string) error {
 		return estreeFamilyLowerCheckpoint(dir, snapshot)
 	})
 	return checkpoint, inputs
 }
 
-func deepMutantsLowered(test *testing.T, mutation deepMutantsMutation) (string, buildcache.Inputs) {
+func deepMutantsLowered(test *testing.T, mutation deepMutantsMutation) (string, build_cache.Inputs) {
 	test.Helper()
 	checkpoint, inputs := deepMutantsIrProduct(test, mutation)
 	inputs.Name = "deep-mutants-emitted-v1"
-	lowered := buildcache.Product(test, inputs, func(dir string) error {
+	lowered := build_cache.Product(test, inputs, func(dir string) error {
 		program, estreeFamilyReadCheckpointError := estreeFamilyReadCheckpoint(checkpoint)
 		if estreeFamilyReadCheckpointError != nil {
 			return estreeFamilyReadCheckpointError
@@ -195,8 +195,8 @@ func deepMutantsNative(test *testing.T, mutation deepMutantsMutation) string {
 	}
 	inputs.Flags = append(inputs.Flags, native_runtime.Flags(estreeFamilyNativeOptions())...)
 	inputs.Flags = append(inputs.Flags, fmt.Sprintf("C=%x", sha256.Sum256(data)))
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	product := buildcache.Product(test, inputs, func(dir string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	product := build_cache.Product(test, inputs, func(dir string) error {
 		return native.Build(string(data), filepath.Join(dir, "port"), estreeFamilyNativeOptions())
 	})
 	return filepath.Join(product, "port")

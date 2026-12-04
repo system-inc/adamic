@@ -4,7 +4,7 @@ package oracles
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"strings"
@@ -89,9 +89,9 @@ func Helpers(test *testing.T) string {
 func stock(test testing.TB, output, packagePath string, arguments []string, environment ...string) string {
 	test.Helper()
 	if producer {
-		return buildcache.GoBuildIn(test, "cohere", output, packagePath, arguments, environment...)
+		return build_cache.GoBuildIn(test, "cohere", output, packagePath, arguments, environment...)
 	}
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs(
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs(
 		"cohere",
 		output,
 		packagePath,
@@ -102,7 +102,7 @@ func stock(test testing.TB, output, packagePath string, arguments []string, envi
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(
+	directory := build_cache.BuiltElsewhere(
 		test,
 		"Go oracle",
 		inputs,

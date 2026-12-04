@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/submodules"
 )
 
@@ -25,9 +25,9 @@ func init() {
 }
 `
 
-func compilerInputs(sha string) buildcache.Inputs {
+func compilerInputs(sha string) build_cache.Inputs {
 	adapter := sha256.Sum256([]byte(loweringAdapter))
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name: "admission-compiler",
 		Flags: []string{
 			sha,
@@ -56,7 +56,7 @@ func compilerGoFlags() string {
 }
 
 func cachedCompiler(root, scratch, sha, name string) (string, error) {
-	directory, getError := buildcache.Get(compilerInputs(sha), func(product string) error {
+	directory, getError := build_cache.Get(compilerInputs(sha), func(product string) error {
 		return buildCompiler(root, scratch, sha, name, product)
 	})
 	if getError != nil {
@@ -96,8 +96,8 @@ func buildCompiler(root, scratch, sha, name, product string) error {
 }
 
 // jsonTypesInputs keys sha's oracle/json_types.go built, as compilerInputs keys its compiler.
-func jsonTypesInputs(sha string) buildcache.Inputs {
-	return buildcache.Inputs{
+func jsonTypesInputs(sha string) build_cache.Inputs {
+	return build_cache.Inputs{
 		Name: "admission-json-types",
 		Flags: []string{
 			sha,
@@ -115,7 +115,7 @@ func jsonTypesInputs(sha string) buildcache.Inputs {
 // beside it, so go.work's modules are all there: the tool the oracle's own tests build ahead (internal/oracle's
 // jsonTypes) and hand node.mjs as ADAMIC_JSON_TYPES.
 func cachedJsonTypes(root, scratch, sha string) (string, error) {
-	directory, getError := buildcache.Get(jsonTypesInputs(sha), func(product string) error {
+	directory, getError := build_cache.Get(jsonTypesInputs(sha), func(product string) error {
 		tree, cleanup, layRevisionError := layRevision(root, scratch, sha, "json-types-build")
 		if layRevisionError != nil {
 			return layRevisionError

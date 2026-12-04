@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -110,7 +110,7 @@ func compilationBudget(test *testing.T) func() {
 
 // These are inputs to the non-Go lowering pipeline, not a hand-keyed Go build.
 // go list enumerates the compiler implementation, embeds and module pins.
-func compilationInputs(test *testing.T) buildcache.Inputs {
+func compilationInputs(test *testing.T) build_cache.Inputs {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
@@ -195,7 +195,7 @@ func compilationInputs(test *testing.T) buildcache.Inputs {
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:      "lint-profile-lowered",
 		Files:     paths,
 		Flags:     []string{"source-root=" + packageDirectory},
@@ -228,7 +228,7 @@ func compilationProductKinds(test *testing.T, kinds []string) string {
 		test.Fatal(readError)
 	}
 	inputs.Flags = append(inputs.Flags, fmt.Sprintf("lowered-sha256=%x", sha256.Sum256(source)))
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
 	directory := test.TempDir()
 	var group sync.WaitGroup
 	for _, kind := range kinds {
@@ -245,7 +245,7 @@ func compilationProductKinds(test *testing.T, kinds []string) string {
 		group.Add(1)
 		go func() {
 			defer group.Done()
-			product := buildcache.Product(test, variant, func(dir string) error {
+			product := build_cache.Product(test, variant, func(dir string) error {
 				if kind != "profiled" {
 					return native.Build(string(source), filepath.Join(dir, kind), options)
 				}
@@ -325,12 +325,12 @@ func compilationOracleOutputs(test *testing.T, oracle, manifestPath string) ([]b
 	return oracles.ProfileOracleOutputs(test, oracle, manifestPath)
 }
 
-func compilationLowered(test *testing.T, inputs buildcache.Inputs) string {
-	return buildcache.Product(test, inputs, func(dir string) error {
+func compilationLowered(test *testing.T, inputs build_cache.Inputs) string {
+	return build_cache.Product(test, inputs, func(dir string) error {
 		// Named placelessly: the IR's positions would otherwise carry this checkout's path (#tqrqx60).
 		program, loadDisplayedError := load.LoadDisplayed(
 			[]string{filepath.Join(packageDirectory, "main.ts")},
-			buildcache.Relative,
+			build_cache.Relative,
 		)
 		if loadDisplayedError != nil {
 			return loadDisplayedError
@@ -352,7 +352,7 @@ func compilationLowered(test *testing.T, inputs buildcache.Inputs) string {
 	})
 }
 
-func compilationEmission(test *testing.T, inputs buildcache.Inputs, kind string) string {
+func compilationEmission(test *testing.T, inputs build_cache.Inputs, kind string) string {
 	lowered := compilationLowered(test, inputs)
 	data, readError := os.ReadFile(filepath.Join(lowered, "program.gob"))
 	if readError != nil {
@@ -360,7 +360,7 @@ func compilationEmission(test *testing.T, inputs buildcache.Inputs, kind string)
 	}
 	inputs.Name = "lint-profile-emit-" + kind
 	inputs.Flags = append(append([]string{}, inputs.Flags...), fmt.Sprintf("ir-sha256=%x", sha256.Sum256(data)))
-	return buildcache.Product(test, inputs, func(dir string) error {
+	return build_cache.Product(test, inputs, func(dir string) error {
 		var value ir.Program
 		if decodeError := gob.NewDecoder(bytes.NewReader(data)).Decode(&value); decodeError != nil {
 			return decodeError

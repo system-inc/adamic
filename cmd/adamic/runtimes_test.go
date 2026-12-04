@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -70,7 +70,7 @@ func commandRuntime(request native_runtime.RuntimeRequest) (string, error) {
 	}
 	// Even an ordinary developer test must build products ahead. A cache miss must
 	// never compile C inside a behavior test, including its driver subprocesses.
-	return buildcache.BuiltAhead(commandRuntimeInputs(request), fmt.Errorf(
+	return build_cache.BuiltAhead(commandRuntimeInputs(request), fmt.Errorf(
 		"cmd/adamic: runtime product not built ahead for features %v with options %+v; run TestProduct_CommandRuntime tests first",
 		request.Features,
 		request.Options,
@@ -78,7 +78,7 @@ func commandRuntime(request native_runtime.RuntimeRequest) (string, error) {
 }
 
 // The shared package owns the identity, so readers and builders cannot drift apart.
-func commandRuntimeInputs(request native_runtime.RuntimeRequest) buildcache.Inputs {
+func commandRuntimeInputs(request native_runtime.RuntimeRequest) build_cache.Inputs {
 	return runtime_products.Inputs(request)
 }
 
@@ -103,7 +103,7 @@ func commandRuntimeProduct(test *testing.T, name string) {
 		if processError != nil {
 			test.Fatal(processError)
 		}
-		buildcache.BuiltElsewhere(
+		build_cache.BuiltElsewhere(
 			test,
 			"the "+product.name+" command runtime archive",
 			commandRuntimeInputs(request),
@@ -148,12 +148,12 @@ func TestCommandRuntimeProductKeyHoldsEveryPart(test *testing.T) {
 	if runtimeRequestForError != nil {
 		test.Fatal(runtimeRequestForError)
 	}
-	key := buildcache.NameKey(root, commandRuntimeInputs(request))
+	key := build_cache.NameKey(root, commandRuntimeInputs(request))
 	for index, part := range request.Portable {
 		changed := request
 		changed.Portable = slices.Clone(request.Portable)
 		changed.Portable[index] += "!"
-		if buildcache.NameKey(root, commandRuntimeInputs(changed)) == key {
+		if build_cache.NameKey(root, commandRuntimeInputs(changed)) == key {
 			test.Errorf("native key part %.60q is missing from the product key", part)
 		}
 	}

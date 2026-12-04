@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
@@ -18,14 +18,14 @@ import (
 func latentCensusOverlayBinary(test *testing.T) string {
 	test.Helper()
 	const binary = "latent-overlay.test"
-	flags := append(buildcache.ReproducibleGoFlags(), "-tags=census_overlay")
+	flags := append(build_cache.ReproducibleGoFlags(), "-tags=census_overlay")
 	// The unoverlaid compiler supplies the Go input closure. The measurements,
 	// tests and generator inputs that are outside that closure are keyed below.
-	inputs, goInputsError := buildcache.GoInputs(binary, "./internal/lower", flags, nil)
+	inputs, goInputsError := build_cache.GoInputs(binary, "./internal/lower", flags, nil)
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool("python3", "--version"))
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.Tool("python3", "--version"))
 	for _, pattern := range []string{
 		"*.go", "*.go.txt", "make_overlay.py", "declared.py", "declared/*.go", "import_clean/*.go",
 		"refusal_rewrite/*.go", "refusal_rewrite/cmd/*.go", "replay/main.go.txt",
@@ -44,7 +44,7 @@ func latentCensusOverlayBinary(test *testing.T) string {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		generate := toolchain.CommandContextIn(
 			test.Context(),
 			root,

@@ -7,7 +7,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -411,9 +411,9 @@ func jsxProduct(test *testing.T, inputs jsxProductInputs, build func(string) err
 			test.Fatal(relativePathError)
 		}
 	}
-	return buildcache.Product(
+	return build_cache.Product(
 		test,
-		buildcache.Inputs{Name: inputs.Name, Files: files, Flags: inputs.Flags, Toolchain: inputs.Toolchain},
+		build_cache.Inputs{Name: inputs.Name, Files: files, Flags: inputs.Flags, Toolchain: inputs.Toolchain},
 		build,
 	)
 }
@@ -459,7 +459,7 @@ func jsxTreeNative(test *testing.T, entry string, sanitize bool) string {
 		native_runtime.Flags(native_runtime.Options{Sanitize: sanitize}),
 		"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 	)
-	inputs.Toolchain = []string{buildcache.CompilerReport("clang")}
+	inputs.Toolchain = []string{build_cache.CompilerReport("clang")}
 	built := jsxProduct(test, inputs, func(dir string) error {
 		data, readError := os.ReadFile(source)
 		if readError != nil {
@@ -496,10 +496,10 @@ type jsxTreeBundle struct {
 var jsxReadyDirectory string
 var jsxPrepareOnce sync.Once
 
-func jsxSetupInputs() buildcache.Inputs {
+func jsxSetupInputs() build_cache.Inputs {
 	// The capture's go test and the oracles' go builds run toolchain's go under toolchain.Environment, so the key reads
 	// go's settings there (TestJsxSetupKeyNamesTheBuildsCompiler), never the caller's `CC`, `CGO_*` or `GOFLAGS`.
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name: "jsx-tree-setup-v1",
 		Files: []string{
 			"cohere",
@@ -520,10 +520,10 @@ func jsxSetupInputs() buildcache.Inputs {
 		},
 		Toolchain: []string{
 			runtime.Version(),
-			buildcache.Tool("go", "version"),
+			build_cache.Tool("go", "version"),
 			lintGoSettings(),
-			buildcache.CompilerReport("clang"),
-			buildcache.Tool("node", "--version"),
+			build_cache.CompilerReport("clang"),
+			build_cache.Tool("node", "--version"),
 		},
 	}
 }
@@ -593,7 +593,7 @@ func TestJsxLintTrees_Setup(test *testing.T) {
 func jsxPrepareTrees(test *testing.T) string {
 	test.Helper()
 	jsxPrepareOnce.Do(func() {
-		jsxReadyDirectory = buildcache.Product(test, jsxSetupInputs(), func(directory string) error {
+		jsxReadyDirectory = build_cache.Product(test, jsxSetupInputs(), func(directory string) error {
 			paths := jsxTreeSources(test)
 			shards, jsxTreeShardsError := jsxTreeShards(paths, jsxStableCaseKeys(test, paths))
 			if jsxTreeShardsError != nil {

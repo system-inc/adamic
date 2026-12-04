@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -23,9 +23,9 @@ import (
 
 // Compiler inputs come from Go's dependency inventory, including embedded runtime
 // bytes. Driver and parser inputs belong to the separate lowering product.
-func driverInputs(test *testing.T, name string) buildcache.Inputs {
+func driverInputs(test *testing.T, name string) build_cache.Inputs {
 	test.Helper()
-	inputs, goInputsError := buildcache.GoInputs("adamic", "./cmd/adamic", nil, nil)
+	inputs, goInputsError := build_cache.GoInputs("adamic", "./cmd/adamic", nil, nil)
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
@@ -38,7 +38,7 @@ func driverSource(test *testing.T, root string) string {
 	test.Helper()
 	inputs := driverInputs(test, root+"-lower")
 	inputs.Flags = append(inputs.Flags, root)
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		program, loadError := load.Load([]string{root + ".a"})
 		if loadError != nil {
 			return loadError
@@ -63,8 +63,8 @@ func driverBinary(test *testing.T, root string) string {
 	source := driverSource(test, root)
 	inputs := driverInputs(test, root+"-native")
 	inputs.Flags = append(inputs.Flags, source)
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		return native.Build(
 			source,
 			filepath.Join(directory, "driver"),
@@ -90,7 +90,7 @@ func parseOracle(test *testing.T) string {
 	if writeError := os.WriteFile(overlay, data, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	return buildcache.GoBuildIn(
+	return build_cache.GoBuildIn(
 		test,
 		"cohere/libraries/typescript/tsc",
 		"oracle",
@@ -639,19 +639,19 @@ func compilerCorpus(test *testing.T) string {
 	if decodeError := json.Unmarshal(pinBytes, &source); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:  "stage1-parse-compiler-corpus",
 		Files: []string{"stage3/source.json", "stage1/cohere/parse/profile_test.go"},
 		Flags: []string{"TypeScript compiler at " + source.Commit},
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		root := os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")
 		if root == "" {
 			return fmt.Errorf(
 				"environment: ADAMIC_TYPESCRIPT_SOURCE must supply stage3/source.json's TypeScript commit; the corpus never fetches",
 			)
 		}
-		files, pinnedFilesError := buildcache.PinnedFiles(root, inputs, source.Commit, "parse compiler", func(
+		files, pinnedFilesError := build_cache.PinnedFiles(root, inputs, source.Commit, "parse compiler", func(
 			name string,
 		) bool {
 			return strings.HasPrefix(name, "src/compiler/") && strings.HasSuffix(name, ".ts")

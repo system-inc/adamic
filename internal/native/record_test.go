@@ -17,7 +17,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -485,7 +485,7 @@ func recordMutants(test *testing.T) string {
 	test.Helper()
 	mutations := recordMutations(test)
 	flags := native_runtime.Flags(native_runtime.Options{Sanitize: true, Count: true})
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "record-mutants",
 		Files: []string{
 			"internal/native_runtime/c",
@@ -500,7 +500,7 @@ func recordMutants(test *testing.T) string {
 			"internal/native_runtime/runtime_request.go",
 		},
 		Flags:     slices.Clone(flags),
-		Toolchain: []string{buildcache.CompilerReport("clang")},
+		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}
 	for _, mutation := range mutations {
 		inputs.Flags = append(inputs.Flags, fmt.Sprintf(
@@ -512,7 +512,7 @@ func recordMutants(test *testing.T) string {
 		))
 	}
 	harness := recordHarness(test)
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
 		if readRuntimeError != nil {
 			return readRuntimeError

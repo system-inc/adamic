@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/test_guard"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -69,13 +69,13 @@ func ensureEnvironment(test *testing.T) {
 	}
 }
 
-func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
+func oracleProduct(test *testing.T, inputs build_cache.Inputs, build func(string) error) string {
 	return oracleProductDirectory(test, inputs, build)
 }
 
 // A nil build resolves a product the caller already prepared, without building it again.
 // Both producers and artifact rows use this one owner identity.
-func oracleProductDirectory(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
+func oracleProductDirectory(test *testing.T, inputs build_cache.Inputs, build func(string) error) string {
 	test.Helper()
 	inputs.Name += " oracle-owner-v1"
 	if build == nil {
@@ -86,9 +86,9 @@ func oracleProductDirectory(test *testing.T, inputs buildcache.Inputs, build fun
 			if absolutePathError != nil {
 				test.Fatal(absolutePathError)
 			}
-			return buildcache.Absolute("<build cache>/" + buildcache.NameKey(root, inputs))
+			return build_cache.Absolute("<build cache>/" + build_cache.NameKey(root, inputs))
 		}
-		directory, getError := buildcache.Get(inputs, func(string) error {
+		directory, getError := build_cache.Get(inputs, func(string) error {
 			return fmt.Errorf("prepare oracle product before checking its artifacts: %s", inputs.Name)
 		})
 		if getError != nil {
@@ -97,9 +97,9 @@ func oracleProductDirectory(test *testing.T, inputs buildcache.Inputs, build fun
 		return directory
 	}
 	if oracleProducer {
-		return buildcache.Product(test, inputs, build)
+		return build_cache.Product(test, inputs, build)
 	}
-	return buildcache.BuiltElsewhere(test, inputs.Name, inputs, "stage1/cohere/lint/oracles owners", func(
+	return build_cache.BuiltElsewhere(test, inputs.Name, inputs, "stage1/cohere/lint/oracles owners", func(
 		string,
 	) error {
 		return fmt.Errorf("settle stage1/cohere/lint/oracles owners first: %s", inputs.Name)
@@ -246,14 +246,14 @@ func lintGoOracleProduct(test *testing.T) string {
 		const output = "oracle-owner-v1"
 		arguments := []string{"-tags=lintoracle", "-overlay=" + path}
 		if oracleProducer {
-			lintOraclePath = buildcache.GoBuildIn(test, "cohere", output, "./"+goOraclePackage, arguments)
+			lintOraclePath = build_cache.GoBuildIn(test, "cohere", output, "./"+goOraclePackage, arguments)
 			return
 		}
-		inputs, inputsError := buildcache.GoBuildInInputs("cohere", output, "./"+goOraclePackage, arguments, nil)
+		inputs, inputsError := build_cache.GoBuildInInputs("cohere", output, "./"+goOraclePackage, arguments, nil)
 		if inputsError != nil {
 			test.Fatal(inputsError)
 		}
-		directory := buildcache.BuiltElsewhere(
+		directory := build_cache.BuiltElsewhere(
 			test,
 			"lint Go oracle",
 			inputs,
@@ -270,14 +270,14 @@ func lintGoOracleProduct(test *testing.T) string {
 
 func completeSuggestionOracleProduct(callerContext context.Context, test *testing.T, directory string) string {
 	test.Helper()
-	return oracleProduct(test, buildcache.Inputs{
+	return oracleProduct(test, build_cache.Inputs{
 		Name: "complete-suggestion-go-oracle", Files: oracleFiles(test),
 		Flags: []string{
 			packageDirectory,
 			"serialization-only-no-debugger-v1",
-			"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+			"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
 		},
-		Toolchain: []string{runtime.Version(), buildcache.Tool("go", "version"), lintGoSettings()},
+		Toolchain: []string{runtime.Version(), build_cache.Tool("go", "version"), lintGoSettings()},
 	}, func(out string) error { return completeSuggestionBuildOracle(callerContext, directory, out) })
 }
 
@@ -285,7 +285,7 @@ func rulesAgreeCapture(test *testing.T) string {
 	test.Helper()
 	rulesAgreeCaptureOnce.Do(func() {
 		directory := packageDirectory
-		captureInputs := buildcache.Inputs{
+		captureInputs := build_cache.Inputs{
 			Name:      "lint-rules-agree-capture",
 			Files:     oracleFiles(test),
 			Flags:     []string{"asserted-cases-overlay", "-count=1", "-timeout=0"},
@@ -345,10 +345,10 @@ func testShardsAgreeUpstream(test *testing.T) []string {
 	return rows
 }
 
-func compilationOracleInputs(test *testing.T, binary, source []byte) buildcache.Inputs {
+func compilationOracleInputs(test *testing.T, binary, source []byte) build_cache.Inputs {
 	test.Helper()
 	witness := strings.SplitN(compilationCase(test), "\t", 2)[0]
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:  "lint-profile-oracle-outputs",
 		Files: []string{witness, "stage1/cohere/lint/oracles"},
 		Flags: []string{
@@ -454,11 +454,11 @@ func yepestaPrepare(test *testing.T) string {
 	return directory
 }
 
-func yepestaInputs() buildcache.Inputs {
-	return buildcache.Inputs{
+func yepestaInputs() build_cache.Inputs {
+	return build_cache.Inputs{
 		Name:      "yepesta-setup-v2",
 		Files:     []string{"go.mod", "go.work", "stage1/cohere/lint/rules", "stage1/cohere/lint/oracles"},
-		Toolchain: []string{buildcache.Tool("go", "version"), lintGoSettings()},
+		Toolchain: []string{build_cache.Tool("go", "version"), lintGoSettings()},
 	}
 }
 
@@ -467,10 +467,10 @@ func jsxGoOracle(test *testing.T, name, root, side, virtualName string) string {
 	inputs := jsxProductInputs{
 		Name:      name,
 		Files:     jsxInputFiles(test, side, filepath.Join(repository, "cohere")),
-		Flags:     []string{"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "), "-overlay", virtualName},
+		Flags:     []string{"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "), "-overlay", virtualName},
 		Toolchain: []string{runtime.Version(), lintGoSettings()},
 	}
-	directory := oracleProduct(test, buildcache.Inputs{
+	directory := oracleProduct(test, build_cache.Inputs{
 		Name:      inputs.Name,
 		Files:     inputs.Files,
 		Flags:     inputs.Flags,
@@ -490,7 +490,7 @@ func jsxGoOracle(test *testing.T, name, root, side, virtualName string) string {
 		defer func() { buildError = errors.Join(buildError, removeOverlay(overlayPath)) }()
 		// toolchain's go, under its environment, in root with PWD set to it: the go and the settings the key reads.
 		command := toolchain.CommandContextIn(test.Context(), root, "go", append(
-			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			append([]string{"build"}, build_cache.ReproducibleGoFlags()...),
 			"-overlay="+overlayPath,
 			"-o",
 			filepath.Join(dir, "oracle"),
@@ -560,7 +560,7 @@ func completeSuggestionBuildOracle(callerContext context.Context, sourceRoot, di
 	defer func() { buildError = errors.Join(buildError, removeOverlay(path)) }()
 	binary := filepath.Join(directory, "oracle")
 	arguments := append(
-		append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+path, "-o", binary),
+		append(append([]string{"build"}, build_cache.ReproducibleGoFlags()...), "-overlay="+path, "-o", binary),
 		virtualFiles...,
 	)
 	command := toolchain.CommandContextIn(callerContext, root, "go", arguments...)
@@ -627,7 +627,7 @@ func suggestionAlongsideGoOracle(test *testing.T, sourceRoot, directory string) 
 	defer func() { buildError = errors.Join(buildError, removeOverlay(path)) }()
 	binary := filepath.Join(directory, "oracle")
 	arguments := append(
-		append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+path, "-o", binary),
+		append(append([]string{"build"}, build_cache.ReproducibleGoFlags()...), "-overlay="+path, "-o", binary),
 		virtualFiles...,
 	)
 	cancelContext, cancel := context.WithCancel(context.Background())
@@ -711,12 +711,12 @@ func suggestionAlongsideFixture(test *testing.T) (string, string) {
 }
 
 func suggestionAlongsideOracleProduct(test *testing.T, directory string) string {
-	inputs := buildcache.Inputs{Name: "suggestion-alongside-go-oracle-v1", Files: oracleFiles(test), Flags: []string{
-		"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+	inputs := build_cache.Inputs{Name: "suggestion-alongside-go-oracle-v1", Files: oracleFiles(test), Flags: []string{
+		"go build " + strings.Join(build_cache.ReproducibleGoFlags(), " "),
 		"overlay=serialization-semicolon",
 		"GOFLAGS=" + os.Getenv("GOFLAGS"),
 		"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
-	}, Toolchain: []string{buildcache.Tool("go", "version"), lintGoSettings(), runtime.GOOS, runtime.GOARCH}}
+	}, Toolchain: []string{build_cache.Tool("go", "version"), lintGoSettings(), runtime.GOOS, runtime.GOARCH}}
 	out := oracleProduct(
 		test,
 		inputs,
@@ -744,7 +744,7 @@ func compilerAgreementCheckerAllAnswer(test *testing.T, owned []compilerAgreemen
 		// The source bytes are key material (their SHA is in Inputs.Flags).
 		// The child reads only the private snapshot of those exact bytes below.
 		var readError error
-		buildcache.Keying(func() { files[index], readError = os.ReadFile(agreementCase.path) })
+		build_cache.Keying(func() { files[index], readError = os.ReadFile(agreementCase.path) })
 		if readError != nil {
 			test.Fatal(readError)
 		}
@@ -803,7 +803,7 @@ func compilerAgreementCheckerAllAnswer(test *testing.T, owned []compilerAgreemen
 	return bytes.ReplaceAll(answer, []byte(compilerAgreementCheckerPath), []byte(owned[0].path))
 }
 
-func compilerAgreementCheckerAllInputs(oracle []byte, owned []compilerAgreementCase, files [][]byte) buildcache.Inputs {
+func compilerAgreementCheckerAllInputs(oracle []byte, owned []compilerAgreementCase, files [][]byte) build_cache.Inputs {
 	flags := []string{fmt.Sprintf("Go oracle binary sha256 %x", sha256.Sum256(oracle)), "--manifest"}
 	for index, agreementCase := range owned {
 		flags = append(
@@ -811,7 +811,7 @@ func compilerAgreementCheckerAllInputs(oracle []byte, owned []compilerAgreementC
 			fmt.Sprintf("row %s sha256 %x rule %s", agreementCase.key, sha256.Sum256(files[index]), agreementCase.rule),
 		)
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name:  "compiler agreement checker.ts combined-rule Go answer",
 		Files: []string{"stage1/cohere/lint/oracles"},
 		Flags: flags,
@@ -1570,7 +1570,7 @@ func goOracleOverlay(sourceRoot, directory string) (string, error) {
 }
 
 func lintGoSettings() string {
-	return buildcache.Tool("go", append([]string{"env"}, toolchain.GoSettings...)...)
+	return build_cache.Tool("go", append([]string{"env"}, toolchain.GoSettings...)...)
 }
 
 func jsxTextnodesDescriptor(test *testing.T) registry.Descriptor {

@@ -1,7 +1,7 @@
 package oracles
 
 import (
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -18,9 +18,9 @@ func TestMain(suite *testing.M) {
 func TestProduct_FormatfilesGoOracle(test *testing.T) {
 	test.Parallel()
 	binary, _ := GoOracle(test)
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		filepath.Dir(binary),
-		buildcache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"-test.list=^$"}},
+		build_cache.Artifact{Name: filepath.Base(binary), Executable: true, Arguments: []string{"-test.list=^$"}},
 	)
 }

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
@@ -319,7 +319,7 @@ func fileSystemWatchProduct(test *testing.T, variant string, options native_runt
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
-	inputs := buildcache.Inputs{Name: "native-fs-watch-" + variant,
+	inputs := build_cache.Inputs{Name: "native-fs-watch-" + variant,
 		Files: append(
 			compiler_inputs.Lowering(),
 			"internal/native/fswatch_test.go",
@@ -331,10 +331,10 @@ func fileSystemWatchProduct(test *testing.T, variant string, options native_runt
 		Toolchain: []string{
 			goruntime.Version(),
 			goruntime.GOOS + "/" + goruntime.GOARCH,
-			buildcache.CompilerReport("clang"),
-			buildcache.Tool("ar", "--version"),
+			build_cache.CompilerReport("clang"),
+			build_cache.Tool("ar", "--version"),
 		}}
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		code := fileSystemWatchHarness(test)
 		output := filepath.Join(directory, "probe")
 		switch variant {
@@ -478,7 +478,7 @@ func fileSystemWatchProduct(test *testing.T, variant string, options native_runt
 		}
 		return fmt.Errorf("unknown fs.watch product %s", variant)
 	})
-	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "probe"})
+	build_cache.RequireArtifacts(test, directory, build_cache.Artifact{Name: "probe"})
 	return filepath.Join(directory, "probe")
 }
 

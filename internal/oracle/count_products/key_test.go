@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native/agreement_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -29,7 +29,7 @@ func planted() keying {
 // keyOf is the key of the shard keyed, as an untraced build keys it (buildcache.Key of its inputs), never built.
 func keyOf(test *testing.T, keyed keying) string {
 	test.Helper()
-	key, keyError := buildcache.Key(repositoryRoot(test), keyed.inputs())
+	key, keyError := build_cache.Key(repositoryRoot(test), keyed.inputs())
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
@@ -94,7 +94,7 @@ func TestAShardsKeyingIsWhatItsCountsRead(test *testing.T) {
 		harness:  Harness,
 		runtime:  sources,
 		flags:    native_runtime.Flags(native_runtime.Options{Count: true}),
-		compiler: buildcache.Tool(compiler, "--target="+resolved.Target, "--version"),
+		compiler: build_cache.Tool(compiler, "--target="+resolved.Target, "--version"),
 		platform: []string{goos, goarch},
 	}
 	if keyed.rows != want.rows ||

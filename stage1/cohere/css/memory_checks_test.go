@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -53,16 +53,16 @@ func composedMemoryProduct(test *testing.T, index int) composedMemoryNatives {
 	test.Helper()
 	composedMemoryOnce[index].Do(func() {
 		mutation := composedMemoryMutations[index]
-		inputs := buildcache.Inputs{
+		inputs := build_cache.Inputs{
 			Name:  "css-composed-memory-mutant-" + strconv.Itoa(index),
 			Files: cssLoweringFiles,
 			Flags: append(append(
 				append([]string{"mutation=" + mutation.name}, native_runtime.Flags(native_runtime.Options{})...),
 				native_runtime.Flags(native_runtime.Options{Sanitize: true})...,
 			), "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT")),
-			Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
+			Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
 		}
-		directory := buildcache.Product(test, inputs, func(dir string) error {
+		directory := build_cache.Product(test, inputs, func(dir string) error {
 			main, absolutePathError := filepath.Abs("print_main.ts")
 			if absolutePathError != nil {
 				return absolutePathError

@@ -1,7 +1,7 @@
 package estree
 
 import (
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/stage1/cohere/estree/oracles"
 	"os"
 	"path/filepath"
@@ -48,11 +48,11 @@ func estreeCookedSurrogateMutantPath(test *testing.T) string {
 // its defaulted method renamed and called through an explicit callback, written into a product so its build is one too.
 func estreeInterfaceControlPath(test *testing.T) string {
 	test.Helper()
-	inputs := buildcache.Inputs{Name: "estree-interface-control-source", Files: []string{
+	inputs := build_cache.Inputs{Name: "estree-interface-control-source", Files: []string{
 		"stage1/cohere/estree/gaps/interfaceTypeMethod.ts",
 		"stage1/cohere/estree/grain30_setup_products_test.go",
 	}, Toolchain: []string{runtime.Version()}}
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		source, readError := os.ReadFile("gaps/interfaceTypeMethod.ts")
 		if readError != nil {
 			return readError

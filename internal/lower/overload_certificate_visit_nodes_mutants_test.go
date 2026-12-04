@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -270,13 +270,13 @@ func visitNodesMutantBinary(test *testing.T, name string) string {
 	test.Helper()
 	for _, visitNodesMutation := range visitNodesMutations {
 		if visitNodesMutation.name == name {
-			return buildcache.GoTestMutated(
+			return build_cache.GoTestMutated(
 				test,
 				"",
 				"visit-nodes-"+visitNodesMutation.name+".test",
 				"./internal/lower",
 				nil,
-				[]buildcache.Mutation{
+				[]build_cache.Mutation{
 					{File: visitNodesMutation.file, Before: visitNodesMutation.before, After: visitNodesMutation.after},
 				},
 			)

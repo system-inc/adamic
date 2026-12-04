@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -45,7 +45,7 @@ var rulesAgreeLowerOnce sync.Once
 var rulesAgreeNativeOnce sync.Once
 var rulesAgreePrepared *rulesAgreeProducts
 var rulesAgreeLoweredDirectory, rulesAgreeBinaryDirectory string
-var rulesAgreeBuildInputs buildcache.Inputs
+var rulesAgreeBuildInputs build_cache.Inputs
 
 // Hash production sources and embedded inputs, including the port's generated
 // registry and compiler dependencies. Test moves and captured test corpora are
@@ -147,7 +147,7 @@ func TestRulesAgreeLoweringCacheKey(test *testing.T) {
 		write(name, "original")
 	}
 	key := func() string {
-		result, keyError := buildcache.Key(root, buildcache.Inputs{
+		result, keyError := build_cache.Key(root, build_cache.Inputs{
 			Name:      "lowering-cache-proof",
 			Files:     rulesAgreeSourceInputsAt(test, root),
 			Flags:     []string{"default lowering"},
@@ -189,7 +189,7 @@ func rulesAgreeLowered(test *testing.T) string {
 	rulesAgreeLowerOnce.Do(func() {
 		directory := packageDirectory
 		prepareRegistry(test, directory)
-		inputs := buildcache.Inputs{
+		inputs := build_cache.Inputs{
 			Name:  "lint-rules-agree-lowered",
 			Files: rulesAgreeSourceInputs(test),
 			Flags: []string{
@@ -201,7 +201,7 @@ func rulesAgreeLowered(test *testing.T) string {
 			Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 		}
 		rulesAgreeBuildInputs = inputs
-		rulesAgreeLoweredDirectory = buildcache.Product(test, inputs, func(output string) error {
+		rulesAgreeLoweredDirectory = build_cache.Product(test, inputs, func(output string) error {
 			phase := time.Now()
 			program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
 			if loadError != nil {
@@ -244,8 +244,8 @@ func rulesAgreeNative(test *testing.T) string {
 		inputs.Flags = append(native_runtime.Flags(native_runtime.Options{Sanitize: true, Split: true, Jobs: 4}),
 			"Split=true", "Jobs=4",
 			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-		inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-		rulesAgreeBinaryDirectory = buildcache.Product(test, inputs, func(output string) error {
+		inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+		rulesAgreeBinaryDirectory = build_cache.Product(test, inputs, func(output string) error {
 			source, readError := os.ReadFile(filepath.Join(lowered, "lint.c"))
 			if readError != nil {
 				return readError

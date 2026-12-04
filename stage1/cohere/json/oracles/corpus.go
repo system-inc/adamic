@@ -16,7 +16,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/tracked"
 )
 
@@ -181,12 +181,12 @@ func verifyCorpusPin(test *testing.T, cases []ComparisonCase) {
 }
 
 // PinnedCorpusInputs is shared with the parent json tests.
-func PinnedCorpusInputs() (buildcache.Inputs, error) {
+func PinnedCorpusInputs() (build_cache.Inputs, error) {
 	return PinnedCorpusInputsAt(RepositoryCorpusCommit)
 }
 
 // PinnedCorpusInputsAt is shared with the parent json tests.
-func PinnedCorpusInputsAt(pin string) (buildcache.Inputs, error) {
+func PinnedCorpusInputsAt(pin string) (build_cache.Inputs, error) {
 	jsonTrackedSources.once.Do(func() {
 		root, absolutePathError := filepath.Abs(repository)
 		if absolutePathError != nil {
@@ -205,9 +205,9 @@ func PinnedCorpusInputsAt(pin string) (buildcache.Inputs, error) {
 		}
 	})
 	if jsonTrackedSources.listError != nil {
-		return buildcache.Inputs{}, jsonTrackedSources.listError
+		return build_cache.Inputs{}, jsonTrackedSources.listError
 	}
-	return buildcache.Inputs{
+	return build_cache.Inputs{
 		Name: "json pinned corpus",
 		Files: append([]string{
 			"stage1/cohere/json/pinned_repository_corpus_test.go",
@@ -223,7 +223,7 @@ func PinnedCorpusInputsAt(pin string) (buildcache.Inputs, error) {
 }
 
 // BuildPinnedCorpus is shared with the parent json tests.
-func BuildPinnedCorpus(inputs buildcache.Inputs) func(directory string) error {
+func BuildPinnedCorpus(inputs build_cache.Inputs) func(directory string) error {
 	return func(directory string) error {
 		root, absolutePathError := filepath.Abs(repository)
 		if absolutePathError != nil {
@@ -256,7 +256,7 @@ func PinnedCorpusProduct(test testing.TB) (tracked, provisioned []ComparisonCase
 			pinnedCorpusRead.readError = fmt.Errorf("json pinned corpus inputs: %w", inputsError)
 			return
 		}
-		directory, productError := buildcache.Get(
+		directory, productError := build_cache.Get(
 			inputs,
 			func(string) error { return fmt.Errorf("settle stage1/cohere/json TestProduct_JsonPinnedCorpus first") },
 		)
@@ -343,7 +343,7 @@ func provisionedCorpusFiles(root string) ([]ComparisonCase, error) {
 		}
 		var data []byte
 		var readError error
-		buildcache.Keying(func() { data, readError = os.ReadFile(filepath.Join(root, filepath.FromSlash(item.Path))) })
+		build_cache.Keying(func() { data, readError = os.ReadFile(filepath.Join(root, filepath.FromSlash(item.Path))) })
 		if readError != nil {
 			return nil, fmt.Errorf(
 				"pinned corpus input %s (npm ci --prefix stage3/api provisions it on the corpus product's builder): %w",
@@ -368,8 +368,8 @@ func provisionedCorpusFiles(root string) ([]ComparisonCase, error) {
 }
 
 // RepositoryCasesAtPin is shared with the parent json tests.
-func RepositoryCasesAtPin(root string, inputs buildcache.Inputs, pin string) ([]ComparisonCase, error) {
-	files, pinnedFilesError := buildcache.PinnedFiles(
+func RepositoryCasesAtPin(root string, inputs build_cache.Inputs, pin string) ([]ComparisonCase, error) {
+	files, pinnedFilesError := build_cache.PinnedFiles(
 		root,
 		inputs,
 		pin,

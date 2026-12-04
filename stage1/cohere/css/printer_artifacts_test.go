@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 func TestProduct_CssPrinterSanitizedAndLowered(test *testing.T) {
@@ -39,12 +39,12 @@ func requireCssPrinter(test *testing.T, product cssExecutable) {
 	if writeError := os.WriteFile(manifest, nil, 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	buildcache.RequireArtifacts(
+	build_cache.RequireArtifacts(
 		test,
 		filepath.Dir(product.binary),
-		buildcache.Artifact{Name: "native", Executable: true, Arguments: []string{manifest}},
-		buildcache.Artifact{Name: "main.c"},
-		buildcache.Artifact{Name: "main.mjs"},
-		buildcache.Artifact{Name: "sources/css/print_main.ts"},
+		build_cache.Artifact{Name: "native", Executable: true, Arguments: []string{manifest}},
+		build_cache.Artifact{Name: "main.c"},
+		build_cache.Artifact{Name: "main.mjs"},
+		build_cache.Artifact{Name: "sources/css/print_main.ts"},
 	)
 }

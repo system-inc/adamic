@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 )
 
@@ -74,7 +74,7 @@ func helperMutantProduct(test *testing.T, index int) string {
 			append([]string{"native.Build", "Sanitize=true"}, mutation...),
 			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		)
-		tools := []string{buildcache.Tool("go", "version"), buildcache.CompilerReport("clang")}
+		tools := []string{build_cache.Tool("go", "version"), build_cache.CompilerReport("clang")}
 		files := append(
 			compiler_inputs.Lowering(),
 			"stage1/cohere/lint/helpers/helpers_test.go",
@@ -85,7 +85,7 @@ func helperMutantProduct(test *testing.T, index int) string {
 			"stage1/cohere/lint/helpers/policy_message.ts",
 			"stage1/cohere/lint/helpers/strict_options.ts",
 		)
-		directory := buildcache.Product(test, buildcache.Inputs{
+		directory := build_cache.Product(test, build_cache.Inputs{
 			Name:      name,
 			Files:     files,
 			Flags:     flags,

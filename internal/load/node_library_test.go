@@ -10,7 +10,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // givenNode reports whether a program was built with Node's declarations: whether it holds the Node prelude, which Load
@@ -214,13 +214,13 @@ func TestProduct_NodeLibraryRequireMutant(test *testing.T) {
 
 func nodeLibraryRequireMutant(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"node-library-require.test",
 		"./internal/load",
 		nil,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "internal/load/node_library.go",
 			Before: "case ast.KindCallExpression:",
 			After:  "case ast.KindUnknown:",

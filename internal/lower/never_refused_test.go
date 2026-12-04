@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/load"
 )
@@ -161,13 +161,13 @@ func neverRefusalMutantBinary(test testing.TB, probe neverRefusalMutant) string 
 		before = strings.Replace(before, "Where(node)", "Where(target)", 1)
 	}
 	before += ` "` + fixes[probe.name] + "\",\n" + indent + "}"
-	return buildcache.GoTestMutated(
+	return build_cache.GoTestMutated(
 		test,
 		"",
 		"never-"+probe.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{
+		[]build_cache.Mutation{{
 			File:   "internal/lower/lowering_never_refused.go",
 			Before: before,
 			After:  `return lowering.notYet(` + where + `, "` + probe.what + `")`,

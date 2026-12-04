@@ -10,7 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/compiler_inputs"
 )
 
@@ -134,7 +134,7 @@ func TestHostAxiomsRefusePublishedDrift(test *testing.T) {
 // key (and Loom's linked compiler input closure) moves when a ruled row changes.
 func TestHostAxiomsAreBuildCacheInputs(test *testing.T) {
 	test.Parallel()
-	inputs, goInputsError := buildcache.GoInputs("host-axioms-load", "./internal/load", nil, nil)
+	inputs, goInputsError := build_cache.GoInputs("host-axioms-load", "./internal/load", nil, nil)
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
@@ -153,7 +153,7 @@ func TestHostAxiomsAreBuildCacheInputs(test *testing.T) {
 		if writeError := os.WriteFile(name, data, 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
-		value, keyError := buildcache.Key(directory, inputs)
+		value, keyError := build_cache.Key(directory, inputs)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}
@@ -172,7 +172,7 @@ func TestHostAxiomsAreBuildCacheInputs(test *testing.T) {
 func TestHostAxiomsAreLoweringProductInputs(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
-	inputs := buildcache.Inputs{Name: "host-axioms-lowering", Files: compiler_inputs.Lowering()}
+	inputs := build_cache.Inputs{Name: "host-axioms-lowering", Files: compiler_inputs.Lowering()}
 	for _, name := range inputs.Files {
 		full := filepath.Join(directory, filepath.FromSlash(name))
 		if filepath.Ext(name) == "" {
@@ -197,7 +197,7 @@ func TestHostAxiomsAreLoweringProductInputs(test *testing.T) {
 		if writeError := os.WriteFile(name, data, 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
-		got, keyError := buildcache.Key(directory, inputs)
+		got, keyError := build_cache.Key(directory, inputs)
 		if keyError != nil {
 			test.Fatal(keyError)
 		}

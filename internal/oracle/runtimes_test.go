@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -140,20 +140,20 @@ func TestRuntimeProductKeyHoldsEveryPart(test *testing.T) {
 	if runtimeRequestForError != nil {
 		test.Fatal(runtimeRequestForError)
 	}
-	key := buildcache.NameKey(root, runtime_products.Inputs(request))
+	key := build_cache.NameKey(root, runtime_products.Inputs(request))
 	for index, part := range request.Portable {
 		changed := request
 		changed.Portable = slices.Clone(request.Portable)
 		changed.Portable[index] += "!"
-		if buildcache.NameKey(root, runtime_products.Inputs(changed)) == key {
+		if build_cache.NameKey(root, runtime_products.Inputs(changed)) == key {
 			test.Errorf("changing the part %.60q kept the product key", part)
 		}
 	}
 	// The parts the portable ones leave out are keyed by their tools' reports.
 	inputs := runtime_products.Inputs(request)
 	if !slices.Equal(inputs.Toolchain, []string{
-		buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-		buildcache.Tool(request.Archiver, "--version"),
+		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+		build_cache.Tool(request.Archiver, "--version"),
 	}) {
 		test.Errorf("the product isn't keyed by the compiler's and archiver's reports: %q", inputs.Toolchain)
 	}
@@ -219,7 +219,7 @@ func TestRuntimeProductKeyHoldsEveryFeatureAndOption(test *testing.T) {
 		for name, ask := range asks {
 			test.Run(name, func(test *testing.T) {
 				test.Parallel()
-				key := buildcache.NameKey(root, runtime_products.Inputs(ask(test)))
+				key := build_cache.NameKey(root, runtime_products.Inputs(ask(test)))
 				mutex.Lock()
 				defer mutex.Unlock()
 				keys[name] = key
@@ -266,7 +266,7 @@ func TestARuntimeProductKeyIsTheSameThroughEitherLink(test *testing.T) {
 				"compiler %s\nkey %v %s\n",
 				request.Compiler,
 				features,
-				buildcache.NameKey(root, runtime_products.Inputs(request)),
+				build_cache.NameKey(root, runtime_products.Inputs(request)),
 			); printError != nil {
 				test.Fatal(printError)
 			}

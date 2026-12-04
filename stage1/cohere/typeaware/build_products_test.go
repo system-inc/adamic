@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // Product declarations and check units use these same builders. Dependencies
@@ -28,7 +28,7 @@ func typeAwareProductHarness(test *testing.T) *harness {
 func typeAwareOverlayOracle(
 	harness *harness,
 	binaryName, virtualName, source string,
-	mutations ...buildcache.Mutation,
+	mutations ...build_cache.Mutation,
 ) string {
 	harness.test.Helper()
 	virtual := filepath.Join(harness.repository, "cohere", virtualName)
@@ -45,7 +45,7 @@ func typeAwareOverlayOracle(
 	if writeError := os.WriteFile(overlay, data, 0o644); writeError != nil {
 		harness.test.Fatal(writeError)
 	}
-	return buildcache.GoBuildInMutated(
+	return build_cache.GoBuildInMutated(
 		harness.test,
 		"cohere",
 		binaryName,
@@ -66,7 +66,7 @@ func typeAwareOracle(harness *harness, kind string) string {
 // sixFactsCostGo is ./bridge/typescript_go/cost, the facts' cost measured straight on the checker, a buildcache.GoBuild
 // product.
 func sixFactsCostGo(harness *harness) string {
-	return buildcache.GoBuild(harness.test, "direct-cost", "./bridge/typescript_go/cost", nil)
+	return build_cache.GoBuild(harness.test, "direct-cost", "./bridge/typescript_go/cost", nil)
 }
 
 func typeAwareNativeProduct(harness *harness, name, entry string, sanitize bool) string {

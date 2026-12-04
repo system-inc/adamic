@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/cmd/adamic/tree_walk"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/wasitest"
@@ -51,7 +51,7 @@ func TestCommandRuntimeArchivesHaveOneBuilder(test *testing.T) {
 		if runtimeRequestForError != nil {
 			test.Fatal(runtimeRequestForError)
 		}
-		key := buildcache.NameKey(root, commandRuntimeInputs(request))
+		key := build_cache.NameKey(root, commandRuntimeInputs(request))
 		var builders []string
 		if productsBuildKey(test, root, key, product.features) {
 			builders = append(builders, tree_walk.RuntimeBuilders...)
@@ -103,7 +103,7 @@ func productsBuildKey(test *testing.T, root, key string, features []string) bool
 		if runtimeRequestForError != nil {
 			test.Fatal(runtimeRequestForError)
 		}
-		if buildcache.NameKey(root, runtime_products.Inputs(request)) == key {
+		if build_cache.NameKey(root, runtime_products.Inputs(request)) == key {
 			return true
 		}
 	}

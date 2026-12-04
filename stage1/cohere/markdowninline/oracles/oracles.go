@@ -5,7 +5,7 @@ package oracles
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -47,13 +47,13 @@ func Printer(test *testing.T) string {
 	const output = "go-printer-oracle-owner-v1"
 	arguments := []string{"-overlay=" + overlayPath}
 	if oracleProducer {
-		return buildcache.GoBuildIn(test, "cohere", output, mainPath, arguments)
+		return build_cache.GoBuildIn(test, "cohere", output, mainPath, arguments)
 	}
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("cohere", output, mainPath, arguments, nil)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("cohere", output, mainPath, arguments, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
-	product := buildcache.BuiltElsewhere(
+	product := build_cache.BuiltElsewhere(
 		test,
 		output,
 		inputs,

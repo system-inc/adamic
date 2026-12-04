@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -28,7 +28,7 @@ func runtimeUnfusedProduct(test *testing.T, profile string) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name: "runtime-unfused-" + profile,
 		Files: []string{
 			"go.mod",
@@ -43,9 +43,9 @@ func runtimeUnfusedProduct(test *testing.T, profile string) string {
 			"internal/native_runtime/target.go",
 		},
 		Flags:     native_runtime.PortableKeyParts(files, flags, compiler, headers),
-		Toolchain: []string{buildcache.CompilerReport(compiler), buildcache.Tool("ar", "--version")},
+		Toolchain: []string{build_cache.CompilerReport(compiler), build_cache.Tool("ar", "--version")},
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return build_cache.Product(test, inputs, func(directory string) error {
 		scratch := test.TempDir()
 		quote := func(text string) string { return "'" + strings.ReplaceAll(text, "'", "'\\''") + "'" }
 		wrapper := filepath.Join(scratch, "clang")

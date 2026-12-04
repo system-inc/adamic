@@ -9,15 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // Products cache builds, never test verdicts. Behavior tests can only find them:
 // even a cold runner must not compile a CLI or runtime inside its unit's clock.
-func findWorkerProduct(test testing.TB, inputs buildcache.Inputs) string {
+func findWorkerProduct(test testing.TB, inputs build_cache.Inputs) string {
 	test.Helper()
-	directory, builtAheadError := buildcache.BuiltAhead(
+	directory, builtAheadError := build_cache.BuiltAhead(
 		inputs,
 		fmt.Errorf("Worker product %s not built ahead; run TestProduct_Worker tests first", inputs.Name),
 	)
@@ -56,11 +56,11 @@ func workerCompilerProduct(test *testing.T, mutant *workerMutation, build bool) 
 	test.Helper()
 	if build {
 		if mutant == nil {
-			return buildcache.AdamicBuiltElsewhere(test)
+			return build_cache.AdamicBuiltElsewhere(test)
 		}
-		return buildcache.GoBuildInMutated(test, "", "adamic", "./cmd/adamic", nil, mutationOf(mutant))
+		return build_cache.GoBuildInMutated(test, "", "adamic", "./cmd/adamic", nil, mutationOf(mutant))
 	}
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, mutationOf(mutant))
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, mutationOf(mutant))
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
@@ -70,9 +70,9 @@ func workerCompilerProduct(test *testing.T, mutant *workerMutation, build bool) 
 func workerTestProduct(test *testing.T, mutant *workerMutation, build bool) string {
 	test.Helper()
 	if build {
-		return buildcache.GoTestMutated(test, "", "worker.test", "./internal/worker", nil, mutationOf(mutant))
+		return build_cache.GoTestMutated(test, "", "worker.test", "./internal/worker", nil, mutationOf(mutant))
 	}
-	inputs, goTestInputsError := buildcache.GoTestInputs(
+	inputs, goTestInputsError := build_cache.GoTestInputs(
 		"",
 		"worker.test",
 		"./internal/worker",
@@ -111,10 +111,10 @@ func wasmVariantNamed(test *testing.T, key string) wasmVariant {
 	return wasmVariant{}
 }
 
-func workerWasmInputs(test *testing.T, key string, mutant *workerMutation) buildcache.Inputs {
+func workerWasmInputs(test *testing.T, key string, mutant *workerMutation) build_cache.Inputs {
 	test.Helper()
 	variant := wasmVariantNamed(test, key)
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, mutationOf(mutant))
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, mutationOf(mutant))
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
@@ -140,9 +140,9 @@ func workerWasmInputs(test *testing.T, key string, mutant *workerMutation) build
 	inputs.Flags = append(inputs.Flags, request.Portable...)
 	inputs.Toolchain = append(
 		inputs.Toolchain,
-		buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-		buildcache.Tool(request.Archiver, "--version"),
-		buildcache.Tool("node", "--version"),
+		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+		build_cache.Tool(request.Archiver, "--version"),
+		build_cache.Tool("node", "--version"),
 	)
 	return inputs
 }
@@ -160,7 +160,7 @@ func workerWasmProduct(test *testing.T, key string, mutant *workerMutation, buil
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	directory := buildcache.Product(test, inputs, func(directory string) error {
+	directory := build_cache.Product(test, inputs, func(directory string) error {
 		output := filepath.Join(directory, "worker")
 		entry := "internal/worker/testdata/wasm/" + variant.entry + ".a"
 		run := func(arguments ...string) error {

@@ -5,14 +5,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 )
 
 // Each package declares the same input-keyed tool product; no TestMain build.
 func jsonTypes(test testing.TB) string {
 	test.Helper()
-	return buildcache.GoBuild(test, "json-types", "./oracle/json_types.go", nil)
+	return build_cache.GoBuild(test, "json-types", "./oracle/json_types.go", nil)
 }
 func TestProduct_JsonTypes(test *testing.T) { test.Parallel(); jsonTypes(test) }
 

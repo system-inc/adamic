@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -101,7 +101,7 @@ func suggestionAlongsidePrepare(test *testing.T) {
 	if writeError := os.WriteFile(path, []byte(source+"\tno-debugger\n"), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	inputs := buildcache.Inputs{Name: "suggestion-alongside-lowered-v2", Files: []string{
+	inputs := build_cache.Inputs{Name: "suggestion-alongside-lowered-v2", Files: []string{
 		"stage1/cohere/lint",
 		"internal",
 		"cohere/libraries/typescript/tsc",
@@ -113,7 +113,7 @@ func suggestionAlongsidePrepare(test *testing.T) {
 		"cohere/go.work",
 		"cohere/go.work.sum",
 	}, Flags: []string{"automatic-fix=semicolon", "serialization-fixture=v1"}, Toolchain: []string{runtime.Version()}}
-	lowered := buildcache.Product(test, inputs, func(out string) error {
+	lowered := build_cache.Product(test, inputs, func(out string) error {
 		program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
 		if loadError != nil {
 			return loadError
@@ -133,8 +133,8 @@ func suggestionAlongsidePrepare(test *testing.T) {
 		inputs.Flags,
 		native_runtime.Flags(native_runtime.Options{Sanitize: true, Split: true, Jobs: 4})...,
 	)
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	built := buildcache.Product(test, inputs, func(out string) error {
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	built := build_cache.Product(test, inputs, func(out string) error {
 		source, readError := os.ReadFile(filepath.Join(lowered, "lint.c"))
 		if readError != nil {
 			return readError

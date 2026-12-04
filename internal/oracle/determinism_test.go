@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/child_guard"
 )
 
@@ -20,7 +20,7 @@ import (
 
 // determinismMutation is the probe's planted nondeterminism: methodList's sort dropped, so a class's dispatch map
 // follows map order.
-var determinismMutation = buildcache.Mutation{
+var determinismMutation = build_cache.Mutation{
 	File:   "internal/lower/instance.go",
 	Before: "\tsort.Strings(names)\n",
 	After:  "\t_ = sort.Strings\n",
@@ -47,13 +47,13 @@ func determinismKeys() []string {
 
 func adamicMapOrderMutant(test *testing.T) string {
 	test.Helper()
-	return buildcache.GoBuildInMutated(
+	return build_cache.GoBuildInMutated(
 		test,
 		"",
 		"adamic",
 		"./cmd/adamic",
 		nil,
-		[]buildcache.Mutation{determinismMutation},
+		[]build_cache.Mutation{determinismMutation},
 	)
 }
 
@@ -91,7 +91,7 @@ func firstDifferingLine(first, second []byte) int {
 
 func runDeterministicEmissionShard(test *testing.T, shard int) {
 	test.Helper()
-	binary := buildcache.Adamic(test)
+	binary := build_cache.Adamic(test)
 	if _, probing := familyProbe("TestStage0EmitsDeterministically"); probing {
 		binary = adamicMapOrderMutant(test)
 	}
