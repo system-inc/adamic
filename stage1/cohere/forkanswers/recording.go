@@ -4,228 +4,183 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
-	"sync"
 	"testing"
 )
 
-// partName is a part's file name in a recording, its number in the one group.
-var partName = regexp.MustCompile(`^part_([1-9][0-9]*)\.json$`)
+// groupName is a recording's file name, its group's name and .json.
+var groupName = regexp.MustCompile(`^[a-z0-9_]+\.json$`)
 
 // keyPattern is the shape of a Key.
 var keyPattern = regexp.MustCompile(`^[0-9a-f]{16}$`)
 
-// Recording is one recorded set of the fork's answers. Its answers are only read, so tests running in parallel share
-// it freely; what each asks for is kept under the mutex, so the recording can say at the end what nothing asked for.
+// recorded is one case's entry as a recording holds it: the key of what it asked, its answer, and the file it is in.
+type recorded struct {
+	key    string
+	answer Answer
+	file   string
+}
+
+// Recording is one recorded set of the fork's answers, by case. It is only read, so tests running in parallel share
+// it freely.
 type Recording struct {
 	test      testing.TB
 	directory string
-	answers   map[string]Answer
-	mutex     sync.Mutex
-	asked     map[string]bool
+	answers   map[string]recorded
 }
 
-// Open reads the recording in directory, failing the test when it can't. When the test ends clean, every answer the
-// recording holds must have been asked for.
+// Open reads the recording in directory, every <group>.json in it, failing the test when it can't. It only reads: a
+// test asking part of a recording, one shard of many, reads this way, and the family's union test holds the whole
+// recording to the whole set of questions (RequireExactly).
 func Open(test testing.TB, directory string) *Recording {
 	test.Helper()
 	answers, readError := read(directory)
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	recording := &Recording{test: test, directory: directory, answers: answers, asked: map[string]bool{}}
-	test.Cleanup(recording.requireEveryAnswerAsked)
-	return recording
+	return &Recording{test: test, directory: directory, answers: answers}
 }
 
-// Answer is the recorded answer to question, which the test names name in a failure. A question the recording never
-// answered fails the test and is reported as not recorded: its input is new or changed since the recording, and the
-// fork that answered is gone.
+// Answer is the recorded answer to the case the test names name, which asked question. A case the recording never
+// answered, or answered for another question, fails the test and is reported as not recorded: its input is new or
+// changed since the recording, and the fork that answered is gone.
 func (recording *Recording) Answer(name string, question Question) (Answer, bool) {
-	key := question.Key()
-	answer, recorded := recording.answers[key]
-	if !recorded {
+	recording.test.Helper()
+	held, answered := recording.answers[name]
+	if !answered {
 		recording.test.Errorf(
-			"%s holds no answer for %s (key %s), so it is new or changed since the fork answered, and the fork's "+
-				"bundles are gone from cohere",
+			"%s holds no answer for %s, so it is new since the fork answered, and the fork's bundles are gone from "+
+				"cohere",
 			recording.directory,
 			name,
+		)
+		return Answer{}, false
+	}
+	if key := question.Key(); held.key != key {
+		recording.test.Errorf(
+			"%s answers %s for key %s, and the case asks key %s: its input or options changed since the fork answered",
+			held.file,
+			name,
+			held.key,
 			key,
 		)
 		return Answer{}, false
 	}
-	recording.mutex.Lock()
-	recording.asked[key] = true
-	recording.mutex.Unlock()
-	return answer, true
+	return held.answer, true
 }
 
-// requireEveryAnswerAsked fails the test for each answer the recording holds that nothing asked for: the input it was
-// recorded for is gone or changed, so the answer compares against nothing. Only a whole clean run judges it. A test
-// that failed or skipped may have stopped before asking, and a run filtered to some subtests (a pattern for test.run
-// or test.skip naming one, with a slash) leaves the others' answers unasked.
-func (recording *Recording) requireEveryAnswerAsked() {
-	if recording.test.Failed() || recording.test.Skipped() || filteredToSubtests() {
-		return
+// RequireExactly holds the whole recording to the whole set of cases that read it, asked, each case's name and its
+// question, as the family's union test enumerates them from the same enumeration its shards use. It fails the test
+// for each case with no answer, each answer recorded for another question, and each answer no case asks, naming each:
+// a case dropped or changed leaves no answer behind that compares against nothing.
+func (recording *Recording) RequireExactly(asked map[string]Question) {
+	recording.test.Helper()
+	names := make([]string, 0, len(asked))
+	for name := range asked {
+		names = append(names, name)
 	}
-	recording.mutex.Lock()
-	defer recording.mutex.Unlock()
+	slices.Sort(names)
+	for _, name := range names {
+		held, answered := recording.answers[name]
+		switch {
+		case !answered:
+			recording.test.Errorf("%s holds no answer for %s, which the union asks", recording.directory, name)
+		case held.key != asked[name].Key():
+			recording.test.Errorf(
+				"%s answers %s for key %s, and the union asks it key %s",
+				held.file,
+				name,
+				held.key,
+				asked[name].Key(),
+			)
+		}
+	}
 	var unasked []string
-	for key := range recording.answers {
-		if !recording.asked[key] {
-			unasked = append(unasked, key)
+	for name := range recording.answers {
+		if _, isAsked := asked[name]; !isAsked {
+			unasked = append(unasked, name)
 		}
 	}
 	slices.Sort(unasked)
-	for _, key := range unasked {
+	for _, name := range unasked {
 		recording.test.Errorf(
-			"%s holds an answer for key %s that nothing here asked for, so its input is gone or changed: record again",
-			recording.directory,
-			key,
+			"%s answers %s, which no case of the union asks, so its case is gone: record again",
+			recording.answers[name].file,
+			name,
 		)
 	}
 }
 
-// filteredToSubtests says the run names subtests in test.run or test.skip, so a test runs only some of its subtests and
-// the rest leave their answers unasked.
-func filteredToSubtests() bool {
-	for _, name := range []string{"test.run", "test.skip"} {
-		if pattern := flag.Lookup(name); pattern != nil && strings.Contains(pattern.Value.String(), "/") {
-			return true
-		}
-	}
-	return false
-}
-
-// read is the answers of the recording in directory: part_1.json up to the count on disk, each under PartLimit,
-// stamped with BundlesDigest and saying it is its own number of that count. Anything else there is refused, so a part
-// deleted, a part added without renumbering the rest, a compressed file or a stray one fails rather than reading as
-// fewer answers.
-func read(directory string) (map[string]Answer, error) {
+// read is the answers of the recording in directory, by case: every <group>.json there, each under FileLimit and
+// stamped with BundlesDigest. Anything else there is refused, a compressed file or a stray one, and so is a case two
+// entries answer.
+func read(directory string) (map[string]recorded, error) {
 	entries, readDirectoryError := os.ReadDir(directory)
 	if readDirectoryError != nil {
 		return nil, fmt.Errorf("%s holds no recorded answers of the fork (%w)", directory, readDirectoryError)
 	}
-	// A file whose name starts with a dot is the disk's, never a part: macOS's Finder leaves a .DS_Store in any
+	// A file whose name starts with a dot is the disk's, never a group: macOS's Finder leaves a .DS_Store in any
 	// directory it shows, and git ignores it, so it would fail the test on one machine and nowhere else.
 	entries = slices.DeleteFunc(entries, func(entry os.DirEntry) bool { return strings.HasPrefix(entry.Name(), ".") })
 	if len(entries) == 0 {
-		return nil, fmt.Errorf("%s holds no parts", directory)
+		return nil, fmt.Errorf("%s holds no recorded answers of the fork", directory)
 	}
+	answers := map[string]recorded{}
 	for _, entry := range entries {
+		path := filepath.Join(directory, entry.Name())
 		if strings.HasSuffix(entry.Name(), ".gz") {
 			return nil, fmt.Errorf(
-				"%s is compressed, and compressed fixtures never land on a public repository: keep it as plain JSON, "+
-					"in part_<n>.json files under 50 KB",
-				filepath.Join(directory, entry.Name()),
+				"%s is compressed, and compressed fixtures never land on a public repository: keep it as plain JSON",
+				path,
 			)
 		}
-		match := partName.FindStringSubmatch(entry.Name())
-		if match == nil || !entry.Type().IsRegular() {
-			return nil, fmt.Errorf("%s holds %s, and a recording holds only part_<n>.json files", directory, entry.Name())
+		if !groupName.MatchString(entry.Name()) || !entry.Type().IsRegular() {
+			return nil, fmt.Errorf("%s holds %s, and a recording holds only <group>.json files", directory, entry.Name())
 		}
-		// Ignored: the pattern admits only digits, so the number always parses.
-		number, _ := strconv.Atoi(match[1])
-		if number > len(entries) {
-			return nil, fmt.Errorf(
-				"%s holds %d files and %s among them, so a part before it is missing",
-				directory,
-				len(entries),
-				entry.Name(),
-			)
-		}
-	}
-	answers := map[string]Answer{}
-	var pending *entry
-	for number := 1; number <= len(entries); number++ {
-		path := filepath.Join(directory, fmt.Sprintf("part_%d.json", number))
 		contents, decodeError := decode(path)
 		if decodeError != nil {
 			return nil, decodeError
 		}
-		if contents.Part != number || contents.Parts != len(entries) {
-			return nil, fmt.Errorf(
-				"%s says it is part %d of %d, and it is part %d of the %d on disk",
-				path,
-				contents.Part,
-				contents.Parts,
-				number,
-				len(entries),
-			)
+		for _, line := range contents.Answers {
+			switch {
+			case line.Case == "":
+				return nil, fmt.Errorf("%s holds an answer that names no case", path)
+			case !keyPattern.MatchString(line.Key):
+				return nil, fmt.Errorf("%s answers %s under %q, which is no key", path, line.Case, line.Key)
+			}
+			if validateError := line.answer().validate(); validateError != nil {
+				return nil, fmt.Errorf("%s: the answer for %s %w", path, line.Case, validateError)
+			}
+			if earlier, repeated := answers[line.Case]; repeated {
+				return nil, fmt.Errorf("%s answers %s, which %s answers too", path, line.Case, earlier.file)
+			}
+			answers[line.Case] = recorded{key: line.Key, answer: line.answer(), file: path}
 		}
-		for _, piece := range contents.Answers {
-			if !keyPattern.MatchString(piece.Key) {
-				return nil, fmt.Errorf("%s holds an answer under %q, which is no key", path, piece.Key)
-			}
-			if validateError := piece.answer().validate(); validateError != nil {
-				return nil, fmt.Errorf("%s: the answer for key %s %w", path, piece.Key, validateError)
-			}
-			if piece.Fingerprint != nil && piece.Continues {
-				return nil, fmt.Errorf("%s: the fingerprint for key %s continues, and a fingerprint is whole", path, piece.Key)
-			}
-			if pending == nil {
-				if _, repeated := answers[piece.Key]; repeated {
-					return nil, fmt.Errorf("%s answers key %s, which an earlier answer gives too", path, piece.Key)
-				}
-				started := piece
-				pending = &started
-			} else {
-				if piece.Key != pending.Key || piece.answer().kind() != pending.answer().kind() {
-					return nil, fmt.Errorf(
-						"%s: the answer for key %s continues, and the next entry is key %s's",
-						path,
-						pending.Key,
-						piece.Key,
-					)
-				}
-				pending = joined(pending, piece)
-			}
-			if piece.Continues {
-				continue
-			}
-			answers[pending.Key] = pending.answer()
-			pending = nil
-		}
-	}
-	if pending != nil {
-		return nil, fmt.Errorf("%s: the answer for key %s continues past the last part", directory, pending.Key)
 	}
 	return answers, nil
 }
 
-// joined is the answer begun in pending with piece's text after its own.
-func joined(pending *entry, piece entry) *entry {
-	if pending.Error != nil {
-		text := *pending.Error + *piece.Error
-		return &entry{Key: pending.Key, Error: &text}
-	}
-	text := *pending.Output + *piece.Output
-	return &entry{Key: pending.Key, Output: &text}
-}
-
-// decode is the part at path, refused when it is at or over PartLimit, holds a field it does not declare or anything
+// decode is the file at path, refused when it is at or over FileLimit, holds a field it does not declare or anything
 // after its one value, or is stamped with any digest but BundlesDigest.
-func decode(path string) (part, error) {
-	var contents part
+func decode(path string) (file, error) {
+	var contents file
 	data, readError := os.ReadFile(path)
 	if readError != nil {
 		return contents, readError
 	}
-	if len(data) >= PartLimit {
-		return contents, fmt.Errorf("%s is %d bytes, and a part stays under %d", path, len(data), PartLimit)
+	if len(data) >= FileLimit {
+		return contents, fmt.Errorf("%s is %d bytes, and a recording's file stays under %d", path, len(data), FileLimit)
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	if decodeError := decoder.Decode(&contents); decodeError != nil {
-		return contents, fmt.Errorf("%s is no part of a recording: %w", path, decodeError)
+		return contents, fmt.Errorf("%s is no recording of the fork's answers: %w", path, decodeError)
 	}
 	var trailing json.RawMessage
 	switch trailingError := decoder.Decode(&trailing); {

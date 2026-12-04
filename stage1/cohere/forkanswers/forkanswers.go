@@ -5,17 +5,18 @@
 // fixtures as plain JSON. Stage 1's comparisons ask the fork about inputs of their own, which cohere's answers don't
 // cover, so each records its own once, from the bundles cohere last held (cohere 5360753e), and then only reads them.
 //
-// A recording is a directory of parts, part_1.json up to part_<n>.json: plain JSON, each under PartLimit bytes, each
-// stamped with BundlesDigest and saying which part it is of how many. Its answers are a list in key order, one a line,
-// each under the Key of its Question: the engine, the options the fork was given and the input. An answer too long for
-// one part is written as pieces in consecutive entries, each but the last marked as continuing. A call site that only
-// compares an output for equality may keep it as its Fingerprint instead (a Recorder's Policy).
+// Every answer is the fork's whole text, output or refusal, never a digest of it, so a red shows the case and the line
+// that moved, ours beside the fork's (Kirk's ruling, #fje72wc). A recording is a directory of readable JSON files, one
+// per group of cases, <group>.json, never cut into parts: each stamped with BundlesDigest, each entry naming its case
+// beside the Key of its Question (the engine, the options the fork was given and the input) and the answer. A group
+// stays under FileLimit; one that won't is cut to the cases that earn their place, never split.
 //
-// Open refuses a recording with a part missing, a stray file, a compressed file, a part at or over PartLimit, a
-// stamp but BundlesDigest, or an answer given twice. Answer fails the test for a question the recording never
-// answered, and a test that ends clean fails for each answer nothing asked for, so an input dropped or changed leaves
-// no answer behind that compares against nothing. A Recorder writes a recording from answers the fork gives; the call
-// site decides when to record (stage1/cohere/graphql/printer's ADAMIC_RECORD_FORK).
+// Open refuses a recording with a stray or compressed file, a file at or over FileLimit, a stamp but BundlesDigest, or
+// a case answered twice, and only reads, so a shard asking part of a recording reads it too. Answer fails the test for
+// a case the recording never answered and for one recorded for another input. The family's union test holds the whole
+// recording to the whole set of cases (RequireExactly), so an input dropped or changed leaves no answer behind that
+// compares against nothing. A Recorder writes a recording from answers the fork gives; the call site decides when to
+// record (stage1/cohere/graphql/printer's ADAMIC_RECORD_FORK).
 package forkanswers
 
 import (
@@ -23,7 +24,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"regexp"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -33,9 +34,9 @@ import (
 // stamped otherwise came from other bundles and is refused.
 const BundlesDigest = "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98"
 
-// PartLimit is the size every part stays under, in bytes: 50 KB, the size cohere's and adamic's landing gates allow a
-// fixture on a public repository.
-const PartLimit = 50 * 1024
+// FileLimit is the size every recording's file stays under, in bytes: the house push hook refuses a file over 1 MiB on
+// a public repository, and adamic is public.
+const FileLimit = 1024 * 1024
 
 // engine names what answered, the first thing every key is hashed over.
 const engine = "Prettier 3.9.6, cohere's fork, bundles " + BundlesDigest
@@ -47,7 +48,8 @@ type Question struct {
 }
 
 // Key is the key an answer to question is recorded under: the first 16 hex digits of a SHA-256 over the engine, the
-// options and the input, each preceded by its length so no two can run together.
+// options and the input, each preceded by its length so no two can run together. It ties an answer to what was asked,
+// so an answer is never read for another input; the answer itself is always kept whole.
 func (question Question) Key() string {
 	hash := sha256.New()
 	for _, part := range []string{engine, question.Options, question.Input} {
@@ -56,25 +58,11 @@ func (question Question) Key() string {
 	return hex.EncodeToString(hash.Sum(nil))[:16]
 }
 
-// Answer is one answer the fork gave: Output, the text it printed, Error, the message it refused with, or Fingerprint,
-// the Fingerprint of the text it printed, kept in its place where a test only compares that text for equality. A
-// recorded answer can never be recorded again, since the fork's bundles are gone from cohere, so a mismatch against a
-// fingerprint is a regression in our own code, found by our own history rather than by reading the fork's text (cohere
-// c075b4a19bd's rule for its recordings). Pointers, so an empty output is an answer and not the absence of one.
+// Answer is one answer the fork gave: Output, the text it printed, or Error, the message it refused with. Pointers, so
+// an empty output is an answer and not the absence of one.
 type Answer struct {
-	Output      *string `json:"output,omitempty"`
-	Error       *string `json:"error,omitempty"`
-	Fingerprint *string `json:"fingerprint,omitempty"`
-}
-
-// fingerprintPattern is the shape of a Fingerprint.
-var fingerprintPattern = regexp.MustCompile(`^[0-9a-f]{64}:(0|[1-9][0-9]*)$`)
-
-// Fingerprint is what an answer keeps of text in its place: the text's SHA-256 in hex, a colon, and its length in
-// bytes, so a failure says at a glance how far apart two texts are.
-func Fingerprint(text string) string {
-	sum := sha256.Sum256([]byte(text))
-	return fmt.Sprintf("%s:%d", hex.EncodeToString(sum[:]), len(text))
+	Output *string `json:"output,omitempty"`
+	Error  *string `json:"error,omitempty"`
 }
 
 // Printed is the answer of a fork that printed text.
@@ -87,61 +75,70 @@ func Refusal(message string) Answer {
 	return Answer{Error: &message}
 }
 
-// Fingerprinted is the answer of a fork that printed text, kept as the text's Fingerprint.
-func Fingerprinted(text string) Answer {
-	fingerprint := Fingerprint(text)
-	return Answer{Fingerprint: &fingerprint}
-}
-
 // IsRefusal says the fork refused rather than printed.
 func (answer Answer) IsRefusal() bool {
 	return answer.Error != nil
 }
 
-// Matches says the fork printed exactly text: byte for byte against an output, and by SHA-256 and length against a
-// fingerprint. A refusal matches no text.
+// Matches says the fork printed exactly text, byte for byte. A refusal matches no text.
 func (answer Answer) Matches(text string) bool {
-	switch {
-	case answer.Output != nil:
-		return *answer.Output == text
-	case answer.Fingerprint != nil:
-		return *answer.Fingerprint == Fingerprint(text)
-	}
-	return false
+	return answer.Output != nil && *answer.Output == text
 }
 
-// String is the answer as a failure names it: a refusal and its message, an output and its text, or a fingerprint.
-// Against a fingerprint, the caller prints its own side in full beside it.
+// String is the answer as a failure names it: a refusal and its message, or an output and its text.
 func (answer Answer) String() string {
 	switch {
 	case answer.Error != nil:
 		return fmt.Sprintf("a refusal, %q", *answer.Error)
 	case answer.Output != nil:
 		return fmt.Sprintf("an output, %q", *answer.Output)
-	case answer.Fingerprint != nil:
-		return "an output kept as its fingerprint, " + *answer.Fingerprint
 	}
 	return "no answer"
 }
 
-// validate refuses an answer that is not exactly one of an output, an error and a fingerprint, an error with no
-// message, a fingerprint of another shape, and text that isn't UTF-8, which JSON would write as something else.
-func (answer Answer) validate() error {
-	held := 0
-	for _, holds := range []bool{answer.Output != nil, answer.Error != nil, answer.Fingerprint != nil} {
-		if holds {
-			held++
-		}
-	}
+// Against is a failure's account of ours beside the fork's answer: the first line where the two texts part, with
+// each side's line, and then both texts whole, so a reader sees the line that moved and everything around it.
+func (answer Answer) Against(ours string) string {
 	switch {
-	case held > 1:
-		return errors.New("holds more than one of an output, an error and a fingerprint")
-	case held == 0:
-		return errors.New("holds none of an output, an error and a fingerprint")
+	case answer.Error != nil:
+		return fmt.Sprintf("the fork refused, %q, and ours printed %q", *answer.Error, ours)
+	case answer.Output == nil:
+		return fmt.Sprintf("the fork's answer is missing, and ours printed %q", ours)
+	case *answer.Output == ours:
+		return "the fork's text and ours are the same"
+	}
+	forkLines, ourLines := strings.Split(*answer.Output, "\n"), strings.Split(ours, "\n")
+	line := 0
+	for line < len(forkLines) && line < len(ourLines) && forkLines[line] == ourLines[line] {
+		line++
+	}
+	var forkLine, ourLine string
+	if line < len(forkLines) {
+		forkLine = forkLines[line]
+	}
+	if line < len(ourLines) {
+		ourLine = ourLines[line]
+	}
+	return fmt.Sprintf(
+		"the fork's text and ours part at line %d, the fork's %q and ours %q; the fork's whole %q; ours whole %q",
+		line+1,
+		forkLine,
+		ourLine,
+		*answer.Output,
+		ours,
+	)
+}
+
+// validate refuses an answer that is not exactly one of an output and an error, an error with no message, and text
+// that isn't UTF-8, which JSON would write as something else.
+func (answer Answer) validate() error {
+	switch {
+	case answer.Output != nil && answer.Error != nil:
+		return errors.New("holds both an output and an error")
+	case answer.Output == nil && answer.Error == nil:
+		return errors.New("holds neither an output nor an error")
 	case answer.Error != nil && *answer.Error == "":
 		return errors.New("holds an error with no message, and a refusal keeps the fork's words")
-	case answer.Fingerprint != nil && !fingerprintPattern.MatchString(*answer.Fingerprint):
-		return fmt.Errorf("holds a fingerprint %q, which is no SHA-256 in hex, a colon and a length", *answer.Fingerprint)
 	case answer.Output != nil && !utf8.ValidString(*answer.Output):
 		return errors.New("holds an output that isn't UTF-8, which JSON can't keep byte for byte")
 	case answer.Error != nil && !utf8.ValidString(*answer.Error):
@@ -150,47 +147,32 @@ func (answer Answer) validate() error {
 	return nil
 }
 
-// kind is the name of what the answer holds, as its entries spell it.
-func (answer Answer) kind() string {
+// same says two answers are one: both refusals with one message, or both outputs with one text.
+func (answer Answer) same(other Answer) bool {
 	switch {
-	case answer.Error != nil:
-		return "error"
-	case answer.Fingerprint != nil:
-		return "fingerprint"
+	case answer.Error != nil && other.Error != nil:
+		return *answer.Error == *other.Error
+	case answer.Output != nil && other.Output != nil:
+		return *answer.Output == *other.Output
 	}
-	return "output"
+	return false
 }
 
-// text is the answer's one text: an output's, an error's or a fingerprint's.
-func (answer Answer) text() string {
-	switch {
-	case answer.Error != nil:
-		return *answer.Error
-	case answer.Fingerprint != nil:
-		return *answer.Fingerprint
-	}
-	return *answer.Output
-}
-
-// entry is one line of a part's answers: an answer, or a piece of an output or an error that Continues into the next
-// entry. A fingerprint is short, and never continues.
+// entry is one line of a recording's file: the case it answers, the key of what that case asked, and the answer.
 type entry struct {
-	Key         string  `json:"key"`
-	Output      *string `json:"output,omitempty"`
-	Error       *string `json:"error,omitempty"`
-	Fingerprint *string `json:"fingerprint,omitempty"`
-	Continues   bool    `json:"continues,omitempty"`
+	Case   string  `json:"case"`
+	Key    string  `json:"key"`
+	Output *string `json:"output,omitempty"`
+	Error  *string `json:"error,omitempty"`
 }
 
-// answer is the answer the entry holds, or the piece of one.
-func (piece entry) answer() Answer {
-	return Answer{Output: piece.Output, Error: piece.Error, Fingerprint: piece.Fingerprint}
+// answer is the answer the entry holds.
+func (line entry) answer() Answer {
+	return Answer{Output: line.Output, Error: line.Error}
 }
 
-// part is one file of a recording.
-type part struct {
+// file is one group's file of a recording.
+type file struct {
 	Digest  string  `json:"digest"`
-	Part    int     `json:"part"`
-	Parts   int     `json:"parts"`
 	Answers []entry `json:"answers"`
 }
