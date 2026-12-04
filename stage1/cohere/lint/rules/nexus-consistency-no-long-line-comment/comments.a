@@ -2,7 +2,6 @@
 // count, so a comment-shaped run inside a literal or a template is never one. Built once per file by the
 // rule's SourceFile visit.
 import type { RuleContext } from '../../context.ts';
-import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
 import type { CommentRange } from '../../comment_ranges.a';
 import { comments as collectComments } from '../../comment_ranges.a';
 import { space as commentSpace } from '../../comments.ts';
