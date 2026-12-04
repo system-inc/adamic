@@ -384,6 +384,8 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 	worktree := filepath.Join(scratch, "worktree")
 	adamicGitIn(t, request, mainCheckout, "worktree", "add", "--quiet", worktree)
 	writeTree(t, worktree, worktreeFiles)
+	// Two files the shared exclude names, tracked in the worktree's own index, as `git add -f` tracks them.
+	adamicGitIn(t, request, worktree, "add", "--force", "secret.go", "sub/b.tmp")
 	cases.Trees = append(cases.Trees, adamicDescribe(t, "a worktree", worktree, adamicWalk(t, worktree), "run"))
 	relativeWorktree := filepath.Join(scratch, "relative-worktree")
 	adamicGitIn(t, request, mainCheckout, "worktree", "add", "--quiet", relativeWorktree)
@@ -489,12 +491,17 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 
 	// cohere's TestTheMatcherAgreesWithGitOnGeneratedTrees, with its generator (adamicGenerateTree) and a
 	// fixed seed.
+	// Each has a real index, as cohere's recorded generated trees do: about a quarter of its files tracked whatever
+	// the patterns say, drawn from a source of the tree's own so the trees are the ones the seed made before, and
+	// written at version 2, 3 or 4 in turn. Every path below it is asked, those in a directory a rule excludes too,
+	// where a tracked file reads not ignored.
 	random := rand.New(rand.NewSource(request.Seed))
 	for index := 0; index < request.Generated; index++ {
 		root := filepath.Join(scratch, fmt.Sprintf("generated-%d", index))
 		exclude := adamicGenerateTree(t, random, root)
 		adamicGitInit(t, request, root, exclude)
-		cases.Trees = append(cases.Trees, adamicDescribe(t, fmt.Sprintf("generated %d (seed %d)", index, request.Seed), root, adamicWalk(t, root), "run"))
+		adamicTrackSome(t, request, rand.New(rand.NewSource(request.Seed+int64(index))), root, 2+index%3)
+		cases.Trees = append(cases.Trees, adamicDescribe(t, fmt.Sprintf("generated %d (seed %d)", index, request.Seed), root, adamicEveryPath(t, root), "run"))
 	}
 
 	// CompilePatterns, which cohere's tests do not ask about: each generated tree's root ignore file read
@@ -676,6 +683,43 @@ func adamicIndexedRepository(t *testing.T, request adamicRequest, root string, o
 		adamicGitIn(t, request, root, "update-index", "--skip-worktree", "build/kept.go")
 	}
 	adamicGitIn(t, request, root, append(append([]string(nil), writing...), "update-index", "--index-version", strconv.Itoa(version))...)
+}
+
+// adamicTrackSome tracks about a quarter of the files below root, ignored or not, each read literally by git
+// update-index, so `star*` is the file of that name, and writes the index at version. At version 3 the first is
+// marked skip-worktree, whose extended flag is what makes git write that version. A tree whose draw tracks nothing
+// keeps having no index, which cohere reads as nothing tracked yet.
+func adamicTrackSome(t *testing.T, request adamicRequest, random *rand.Rand, root string, version int) {
+	t.Helper()
+	var paths []string
+	err := filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() && entry.Name() == ".git" {
+			return filepath.SkipDir
+		}
+		if !entry.Type().IsRegular() || random.Intn(4) != 0 {
+			return nil
+		}
+		relative, err := filepath.Rel(root, full)
+		if err != nil {
+			return err
+		}
+		paths = append(paths, filepath.ToSlash(relative))
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(paths) == 0 {
+		return
+	}
+	adamicGitInput(t, request, root, strings.Join(paths, "\x00")+"\x00", "update-index", "--add", "-z", "--stdin")
+	if version == 3 {
+		adamicGitIn(t, request, root, "update-index", "--skip-worktree", "--", paths[0])
+	}
+	adamicGitIn(t, request, root, "update-index", "--index-version", strconv.Itoa(version))
 }
 
 // adamicChecksummed is an index's body with the SHA-1 checksum git writes after it.
