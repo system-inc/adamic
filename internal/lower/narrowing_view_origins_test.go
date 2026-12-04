@@ -12,14 +12,16 @@ import (
 func init() { narrowingViewOriginsJudged = &narrowingViewOriginsRecord{} }
 
 // narrowingViewTypes is the graphql port's outline() cut down (stage1/cohere/graphql/main.ts): a field whose value
-// is narrowed by its kind, an arm holding a readonly array view contract, and calls that may write the field again,
-// so the floor reads the field through a checked view of each arm it was narrowed to (narrowedArmView).
-const narrowingViewTypes = `type Text = { readonly kind: 'text'; readonly text: string };
-type List = { readonly kind: 'list'; readonly nodes: readonly number[] };
+// is narrowed, an arm holding a readonly array view contract, and calls that may write the field again, so the
+// floor reads the field through a checked view of each arm it was narrowed to (narrowedArmView). The arms are told
+// apart by nodes, which Text declares undefined, never by a literal tag: a narrowing by a literal tag registers no
+// view, its read's tag tested in the view's place (narrowingTagCheck), so these rows keep a narrowing with views.
+const narrowingViewTypes = `type Text = { readonly nodes?: undefined; readonly text: string };
+type List = { readonly nodes: readonly number[] };
 type Value = Text | List;
 interface Field { value: Value }
-const list: List = { kind: 'list', nodes: [1, 2, 3] };
-const text: Text = { kind: 'text', text: 'hi' };
+const list: List = { nodes: [1, 2, 3] };
+const text: Text = { text: 'hi' };
 function keep(field: Field): void { field.value = field.value; }
 function reset(field: Field): void { field.value = text; }
 `
@@ -32,20 +34,17 @@ const narrowingViewLocal = "  return parts.slice(0).join(',');\n}\n"
 var narrowingViewSources = []struct{ name, source string }{
 	{"graphql shape", narrowingViewTypes + `function outline(field: Field): string {
   const parts: string[] = [];
-  switch (field.value.kind) {
-    case 'text':
-      keep(field);
-      parts.push(field.value.text);
-      break;
-    case 'list':
-      keep(field);
-      parts.push(String(field.value.nodes.length));
-      break;
+  if (field.value.nodes === undefined) {
+    keep(field);
+    parts.push(field.value.text);
+  } else {
+    keep(field);
+    parts.push(String(field.value.nodes.length));
   }
 ` + narrowingViewLocal + "console.log(outline({ value: list }));\nconsole.log(outline({ value: text }));\n"},
 	{"stale arm", narrowingViewTypes + `function outline(field: Field): string {
   const parts: string[] = [];
-  if (field.value.kind === 'list') {
+  if (field.value.nodes !== undefined) {
     reset(field);
     const copy = field.value.nodes.slice(0);
     parts.push(String(copy.length));
@@ -63,7 +62,7 @@ func TestNarrowingViewOriginsLower(t *testing.T) {
 	const slice = "a checked view's array read through slice (not checked yet)"
 	writable := narrowingViewTypes + `function outline(field: Field): string {
   const parts: string[] = [];
-  if (field.value.kind === 'list') {
+  if (field.value.nodes !== undefined) {
     keep(field);
     const writable = field.value.nodes as number[];
     writable.push(4);

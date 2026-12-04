@@ -10,12 +10,14 @@ import (
 
 // enumTagSwingTwoSites refines one declared union to one member at two sites, each with a call between the
 // tag test and the read, so the walk can't prove either and the swing takes both. The member holds a callable
-// field, which a checked view can't read: its view registers, and each read stops on its own.
+// field, which a checked view can't read: its view registers, and each read stops on its own. C holds the whole
+// open enum as its kind, so the refinement has no literal tag to test in place of the views (narrowingTagOf).
 const enumTagSwingTwoSites = `enum K { A = 1, B = 2 }
 enum F { X = 1 }
 interface A { readonly kind: K.A; readonly flag: F; readonly f: () => string }
 interface B { readonly kind: K.B; readonly b: string }
-type N = A | B;
+interface C { readonly kind: K; readonly c: number }
+type N = A | B | C;
 interface M { n: N }
 function touch(): void {}
 function one(m: M): string { if (m.n.kind === K.A) { touch(); return m.n.f(); } return 'b'; }

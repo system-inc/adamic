@@ -11,7 +11,8 @@ import (
 // A narrowing site's tag test wraps only the value the site hands its reader (narrowingTagCheck): the cast's value
 // is the site's own read, the binding's local an ir.Read of it and the property's an ir.Property, so every pass that
 // reads the local or the field by its own shape (moves, last use, ownership, the flow graph) still finds it there. A
-// narrowing with no literal tag, as an in test's, keeps its checked view and has no test.
+// narrowing with no literal tag, one by a field another arm declares undefined, keeps its checked view and has no
+// test.
 func TestNarrowingTagCheckWrapsOnlyTheSiteValue(t *testing.T) {
 	t.Parallel()
 	const binding = `type A = { kind: 'A'; readonly nodes: readonly number[] };
@@ -41,13 +42,13 @@ function count(field: Field): string {
 }
 console.log(count({ value: { kind: 'list', nodes: [1] } }));
 `
-	const untagged = `type Text = { readonly text: string };
+	const untagged = `type Text = { readonly nodes?: undefined; readonly text: string };
 type List = { readonly nodes: readonly number[] };
 type Value = Text | List;
 interface Field { value: Value }
 function keep(field: Field): void { field.value = field.value; }
 function count(field: Field): string {
-  if ('nodes' in field.value) {
+  if (field.value.nodes !== undefined) {
     keep(field);
     return String(field.value.nodes.length);
   }

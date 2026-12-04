@@ -15,7 +15,9 @@ import (
 // narrowed field at any type (Language's p3): a plain object, a subclass's instance and a wider enum-tagged build all
 // stop at the tag, and so do two arms whose arrays differ, readonly or element. A value that passes the tag is the
 // member it names, so no view or contract is made for it, and graphql's shape lowers and agrees with Node on
-// sanitized native and the JavaScript backend, where on main it stops at the local's slice. A record slot's origin
+// sanitized native and the JavaScript backend, where on main it stops at the local's slice. With no view, no read is
+// judged by a field name the view would check, so a class's own kind beside it lowers too, as the port's Token's
+// does. A cast to the same arm still makes its own view, so its array stays demanded, and a record slot's origin
 // still demands what it reaches.
 func TestNarrowingTagCheckStopsOrAgrees(t *testing.T) {
 	t.Parallel()
@@ -26,6 +28,7 @@ func TestNarrowingTagCheckStopsOrAgrees(t *testing.T) {
 		name, node, stopped, stop, refused string
 	}{
 		{"graphql_shape.ts", "3\nhi\n", "", "", ""},
+		{"class_kind.ts", "3\nName \"x\"\n", "", "", ""},
 		{"type_parameter.ts", "3\n", "", "", ""},
 		{"readonly_beside_writable.ts", "1,2\nnone\n", "", "", ""},
 		{"upcast_mutable.ts", "x1\n", "", "adamic: panic: narrowing failed: d is no longer kind 'A'\n", ""},
