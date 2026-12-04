@@ -68,7 +68,7 @@ func dateIsoStringMethodMutant(test *testing.T) string {
 		nil,
 		[]buildcache.Mutation{{
 			File:   "internal/lower/lowering_library_node_fs_file.go",
-			Before: `if symbol.Name != "getTime" && symbol.Name != "valueOf" && symbol.Name != "toISOString" {`,
+			Before: `if symbol.Name() != "getTime" && symbol.Name() != "valueOf" && symbol.Name() != "toISOString" {`,
 			After:  `if false {`,
 		}},
 	)

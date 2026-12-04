@@ -39,7 +39,7 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 		{
 			"enum-types",
 			"bridge/tsgo/checker/program.go",
-			"base = typeChecker.GetTypeAtLocation(symbol.ValueDeclaration.Parent)",
+			"base = typeChecker.GetTypeAtLocation(symbol.ValueDeclaration().Parent)",
 			"base = part",
 		},
 		{"scope-locals", "bridge/tsgo/checker/scopes.go", "out.text(name)", "out.text(name + \"wrong\")"},
@@ -65,8 +65,8 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 		{
 			"type-origin",
 			"bridge/tsgo/checker/metadata.go",
-			"out.text(symbol.Name)",
-			"out.text(symbol.Name + \"wrong\")",
+			"out.text(symbol.Name())",
+			"out.text(symbol.Name() + \"wrong\")",
 		},
 		{
 			"property-info",

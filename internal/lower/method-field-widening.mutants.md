@@ -3,8 +3,8 @@
 internal/lower/lowering_invariance.go, `widenedProperties`. Old:
 
 ```go
-		if viewed.Flags&ast.SymbolFlagsMethod == 0 &&
-			inside.Flags&ast.SymbolFlagsMethod != 0 &&
+		if viewed.Flags()&ast.SymbolFlagsMethod == 0 &&
+			inside.Flags()&ast.SymbolFlagsMethod != 0 &&
 			!lowering.hostDeclaredSymbol(inside) &&
 			!fresh
 ```
@@ -12,7 +12,7 @@ internal/lower/lowering_invariance.go, `widenedProperties`. Old:
 New:
 
 ```go
-		if false && viewed.Flags&ast.SymbolFlagsMethod == 0 && inside.Flags&ast.SymbolFlagsMethod != 0 && !lowering.hostDeclaredSymbol(inside) && !fresh
+		if false && viewed.Flags()&ast.SymbolFlagsMethod == 0 && inside.Flags()&ast.SymbolFlagsMethod != 0 && !lowering.hostDeclaredSymbol(inside) && !fresh
 ```
 
 Run: `go test ./internal/lower -count=1 -run 'TestMethodSeenAsWritableFieldIsRefused' -v`

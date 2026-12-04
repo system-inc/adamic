@@ -206,7 +206,11 @@ func typeSymbolArchive(harness *harness) string {
 	return plantedCheckerArchive(
 		harness.test,
 		"type-symbol-checker.a",
-		buildcache.Mutation{File: checkerFacts, Before: "name = symbol.Name", After: "name = symbol.Name + \"wrong\""},
+		buildcache.Mutation{
+			File:   checkerFacts,
+			Before: "name = symbol.Name()",
+			After:  "name = symbol.Name() + \"wrong\"",
+		},
 	)
 }
 

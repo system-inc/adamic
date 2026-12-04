@@ -18,7 +18,7 @@ expression_source = expression_path.read_text()
 javascript_path = root / 'internal/javascript/javascript.go'
 javascript_source = javascript_path.read_text()
 guard = '\t// A structural signature identifies neither the static side nor an instance.'
-old_guard = '''\tif len(lowering.staticGlobals) > 0 && method != nil && len(method.Declarations) > 0 && method.Declarations[0].Kind == ast.KindMethodSignature {
+old_guard = '''\tif len(lowering.staticGlobals) > 0 && method != nil && len(method.Declarations()) > 0 && method.Declarations()[0].Kind == ast.KindMethodSignature {
         return nil, lowering.notYet(node, "a method call through a structural signature in a program with statics; use typeof the declaring class")
     }
 '''

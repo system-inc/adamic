@@ -25,7 +25,7 @@ SEGV in adamic_string_to_upper again, where Node throws.
 Old:
 
 ```go
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 || !lowering.writtenAcrossFunctions(symbol) {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsVariable == 0 || !lowering.writtenAcrossFunctions(symbol) {
 		return nil
 	}
 	if lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 {
@@ -34,7 +34,7 @@ Old:
 New:
 
 ```go
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsVariable == 0 {
 		return nil
 	}
 	if lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 {

@@ -25,7 +25,7 @@ The condition-only arm, inserted before `checkedPredicateDirections`' last `retu
 		}
 		branch := &ast.FlowNode{Flags: flags, Node: condition, Antecedent: &ast.FlowNode{Flags: ast.FlowFlagsStart}}
 		narrowed := predicateFlowType(lowering.checker, argument, source, source, nil, branch)
-		return !checker.Checker_isTypeIdenticalTo(lowering.checker, source, narrowed)
+		return !checker.CheckerIsTypeIdenticalTo(lowering.checker, source, narrowed)
 	}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {

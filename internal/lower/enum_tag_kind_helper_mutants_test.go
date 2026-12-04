@@ -144,8 +144,8 @@ var kindHelperMutations = []kindHelperMutation{
 	{
 		"Overload",
 		"internal/lower/kind_set_body.go",
-		"if symbol == nil || len(symbol.Declarations) != 1 {\n\t\treturn false\n\t}\n\tfunction := symbol.Declarations[0]",
-		"if symbol == nil || len(symbol.Declarations)==0 {return false}; function:=symbol.Declarations[len(symbol.Declarations)-1]",
+		"if symbol == nil || len(symbol.Declarations()) != 1 {\n\t\treturn false\n\t}\n\tfunction := symbol.Declarations()[0]",
+		"if symbol == nil || len(symbol.Declarations())==0 {return false}; function:=symbol.Declarations()[len(symbol.Declarations())-1]",
 		"TestKindHelperFallbacksRejectWholeBody/overload",
 		"kind-helper fallback overload",
 		[]string{},

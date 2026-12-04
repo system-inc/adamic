@@ -172,7 +172,7 @@ never sees the pair again.
 
 ## Source method facing a view property (#ttq1599)
 
-Restore `inside.Flags&ast.SymbolFlagsMethod == 0` in
+Restore `inside.Flags()&ast.SymbolFlagsMethod == 0` in
 `sameKeepingStorage`'s property loop, leaving the view-method `continue` alone.
 
 ```

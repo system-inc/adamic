@@ -31,9 +31,9 @@ var kvCapabilityMutants = []workerMutation{
 		"kv-ingress",
 		"internal/worker/environment.go",
 		"return nil, &lower.NotYet{Where: \"worker\", What: \"environment field \" +\n" +
-			"\t\t\t\tstrconv.Quote(field.Name) +\n" +
+			"\t\t\t\tstrconv.Quote(field.Name()) +\n" +
 			"\t\t\t\t\": a Workers binding in the environment waits on the bridge's KV check\"}",
-		`_ = (*lower.NotYet)(nil); fields = append(fields, field.Name); continue`,
+		`_ = (*lower.NotYet)(nil); fields = append(fields, field.Name()); continue`,
 		"TestWorkerKvIngressWaitsForBridge",
 		"KV ingress contract",
 	},
@@ -41,7 +41,7 @@ var kvCapabilityMutants = []workerMutation{
 		"kv-field-name",
 		"internal/worker/environment.go",
 		`load.WorkerKv(types, types.GetTypeOfSymbol(field))`,
-		`types.GetTypeOfSymbol(field).Symbol()!=nil && types.GetTypeOfSymbol(field).Symbol().Name=="KvNamespace"`,
+		`types.GetTypeOfSymbol(field).Symbol()!=nil && types.GetTypeOfSymbol(field).Symbol().Name()=="KvNamespace"`,
 		"TestWorkerKvFieldIdentityIsPreludeSymbol",
 		"KV field identity",
 	},

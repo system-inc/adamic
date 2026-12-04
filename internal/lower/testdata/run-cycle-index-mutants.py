@@ -10,8 +10,8 @@ root = Path(__file__).resolve().parents[3]
 path = root / "internal/lower/cycle_finder.go"
 source = path.read_text()
 mutants = [
-    ("missing-shape-edge", "finder.shapeIndex[property.Name] = append(finder.shapeIndex[property.Name], shape)", "finder.shapeIndex[property.Name] = nil", "TestCycleShapeIndexKeepsHiddenEdge"),
-    ("optional-filter", "property.Flags&ast.SymbolFlagsOptional == 0 &&", "", "TestCycleShapeIndexOptionalProperties"),
+    ("missing-shape-edge", "finder.shapeIndex[property.Name()] = append(finder.shapeIndex[property.Name()], shape)", "finder.shapeIndex[property.Name()] = nil", "TestCycleShapeIndexKeepsHiddenEdge"),
+    ("optional-filter", "property.Flags()&ast.SymbolFlagsOptional == 0 &&", "", "TestCycleShapeIndexOptionalProperties"),
     ("stale-reach-cache", "finder.reachEdges == nil || finder.reachShapes != len(finder.shapes)", "finder.reachEdges == nil", "TestCycleShapeIndexInvalidatesReachability"),
     ("no-layout-sharing", "actual = prior", "actual = proven", "TestCycleShapeIndexRepeatedLayouts"),
     ("erased-slot-type", "proven:   finder.lowering.checker.GetTypeOfSymbol(property)", "proven: nil", "TestCycleLiteralLayoutsKeepTargetsDistinct"),
@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix="cycle-index-mutants-") as temporary:
         mutation = Path(temporary) / (name + ".go.txt")
         changed = source.replace(before, after, 1)
         if name == "erased-accessor-layout":
-            changed = changed.replace("flags: property.Flags", "flags: 0").replace("held: (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&\n\t\t\t\t\t!accessorSymbol(property)", "held: true").replace("readonly: finder.lowering.checker.IsReadonlySymbol(property)", "readonly: false")
+            changed = changed.replace("flags: property.Flags()", "flags: 0").replace("held: (property.Flags()&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&\n\t\t\t\t\t!accessorSymbol(property)", "held: true").replace("readonly: finder.lowering.checker.IsReadonlySymbol(property)", "readonly: false")
         mutation.write_text(changed)
         overlay = Path(temporary) / "overlay.json"
         overlay.write_text(json.dumps({"Replace": {str(path): str(mutation)}}))

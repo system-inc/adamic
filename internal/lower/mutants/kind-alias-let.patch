@@ -3,7 +3,7 @@ diff --git a/internal/lower/enum_tag_walk_kind_alias.go b/internal/lower/enum_ta
 +++ b/internal/lower/enum_tag_walk_kind_alias.go
 @@ -38,9 +38,7 @@
  	}
- 	declaration := symbol.Declarations[0]
+ 	declaration := symbol.Declarations()[0]
  	list := declaration.Parent
 -	if declaration.Kind != ast.KindVariableDeclaration ||
 -		list == nil ||
