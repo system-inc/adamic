@@ -662,13 +662,13 @@ func mirrorMutant(test *testing.T, mutation string) {
 			test.Fatal(removeError)
 		}
 	case "stale evidence":
-		expected = "internal/lower/refusals.go:"
+		expected = "internal/lower/lowering_refusals.go:"
 		action = "stale rule mirror @typescript-eslint/ban-ts-comment"
-		write("internal/lower/refusals.go", []byte("package retired\n"))
+		write("internal/lower/lowering_refusals.go", []byte("package retired\n"))
 	case "stale rule":
-		expected = "internal/lower/cast_proof.go:"
+		expected = "internal/lower/lowering.go:"
 		action = "stale rule mirror adamic/no-unchecked-cast"
-		write("internal/lower/cast_proof.go", []byte("package retired\n"))
+		write("internal/lower/lowering.go", []byte("package retired\n"))
 	default:
 		test.Fatalf("unknown mutant %s", mutation)
 	}
