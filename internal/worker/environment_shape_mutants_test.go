@@ -8,7 +8,7 @@ var environmentShapeMutants = []workerMutation{
 	{
 		"environment-shape-observed",
 		"internal/lower/worker_environment_rules.go",
-		`return rules.l.notYet(node, "worker environment "+form+workerEnvironmentLift)`,
+		`return rules.lowering.notYet(node, "worker environment "+form+workerEnvironmentLift)`,
 		`return nil`,
 		"TestWorkerEnvironmentShapeStops/keys",
 		"environment boundary keys",
@@ -56,7 +56,7 @@ var environmentShapeMutants = []workerMutation{
 	{
 		"environment-container-methods",
 		"internal/lower/worker_environment_rules.go",
-		`if !rules.l.nodeLibraryContainer(subjectType) {`,
+		`if !rules.lowering.nodeLibraryContainer(subjectType) {`,
 		`if true {`,
 		"TestWorkerEnvironmentFieldReadRoads/async_field_read",
 		"environment field read build:",
@@ -72,8 +72,8 @@ var environmentShapeMutants = []workerMutation{
 	{
 		"environment-parenthesized-argument",
 		"internal/lower/worker_environment_rules.go",
-		"return rules.refused(node, \"a write to a destructured parameter field\")\n\t}\n\tif node.Kind == ast.KindParenthesizedExpression ||\n\t\t!rules.l.isExpression(node)",
-		"return rules.refused(node, \"a write to a destructured parameter field\")\n\t}\n\tif !rules.l.isExpression(node)",
+		"return rules.refused(node, \"a write to a destructured parameter field\")\n\t}\n\tif node.Kind == ast.KindParenthesizedExpression ||\n\t\t!rules.lowering.isExpression(node)",
+		"return rules.refused(node, \"a write to a destructured parameter field\")\n\t}\n\tif !rules.lowering.isExpression(node)",
 		"TestWorkerEnvironmentFieldReadRoads/exact_argument",
 		"environment field read build:",
 	},

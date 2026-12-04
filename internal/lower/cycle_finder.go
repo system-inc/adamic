@@ -47,7 +47,7 @@ type cycleNode struct {
 }
 
 type cycleFinder struct {
-	l *lowering
+	lowering *lowering
 
 	// seen is every type the program uses, in the order first met, with where it was met. A type can be
 	// met with no node (an instantiation lowering made whose type has no declaration, and what use derives
@@ -186,12 +186,12 @@ func (finder *cycleFinder) made(proven *checker.Type, where *ast.Node) {
 		}
 	case proven.Flags()&checker.TypeFlagsObject == 0 || finder.isFunction(proven):
 		finder.use(proven, where)
-	case finder.l.recordElement(proven) != nil:
-		finder.use(finder.l.recordElement(proven), where)
-	case finder.l.isArrayType(proven) ||
+	case finder.lowering.recordElement(proven) != nil:
+		finder.use(finder.lowering.recordElement(proven), where)
+	case finder.lowering.isArrayType(proven) ||
 		checker.IsTupleType(proven) ||
-		finder.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise"):
-		for _, argument := range finder.l.checker.GetTypeArguments(proven) {
+		finder.lowering.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise"):
+		for _, argument := range finder.lowering.checker.GetTypeArguments(proven) {
 			finder.use(argument, where)
 		}
 	default:
@@ -221,7 +221,7 @@ func (finder *cycleFinder) shape(proven *checker.Type, where *ast.Node) {
 	}
 	finder.shapes = append(finder.shapes, proven)
 	for _, field := range finder.fields(proven) {
-		finder.use(finder.l.checker.GetTypeOfSymbol(field), declaredAt(field, where))
+		finder.use(finder.lowering.checker.GetTypeOfSymbol(field), declaredAt(field, where))
 	}
 	// A literal cast to a narrower type ({ name, back } as Named) has no variable to carry its regular type,
 	// and its fresh type never relates to the narrower one, since the relation judges a fresh type for excess
@@ -231,7 +231,7 @@ func (finder *cycleFinder) shape(proven *checker.Type, where *ast.Node) {
 	if !scalar &&
 		proven.Flags()&checker.TypeFlagsObject != 0 &&
 		proven.ObjectFlags()&checker.ObjectFlagsFreshLiteral != 0 {
-		finder.use(finder.l.relatedShape(proven), where)
+		finder.use(finder.lowering.relatedShape(proven), where)
 	}
 }
 
@@ -242,13 +242,13 @@ func (finder *cycleFinder) scalarShapeKey(proven *checker.Type, where *ast.Node)
 	if where == nil || where.Kind != ast.KindObjectLiteralExpression ||
 		proven.Flags() != checker.TypeFlagsObject ||
 		proven.ObjectFlags()&checker.ObjectFlagsFreshLiteral == 0 ||
-		len(finder.l.checker.GetIndexInfosOfType(proven)) != 0 ||
-		len(finder.l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 ||
-		len(finder.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 {
+		len(finder.lowering.checker.GetIndexInfosOfType(proven)) != 0 ||
+		len(finder.lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 ||
+		len(finder.lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 {
 		return "", false
 	}
 	properties := where.AsObjectLiteralExpression().Properties.Nodes
-	fields := finder.l.checker.GetPropertiesOfType(proven)
+	fields := finder.lowering.checker.GetPropertiesOfType(proven)
 	if len(properties) != len(fields) {
 		return "", false
 	}
@@ -262,7 +262,7 @@ func (finder *cycleFinder) scalarShapeKey(proven *checker.Type, where *ast.Node)
 		if field.Name != property.Name().Text() {
 			return "", false
 		}
-		value := finder.l.checker.GetTypeOfSymbol(field)
+		value := finder.lowering.checker.GetTypeOfSymbol(field)
 		// Exact checker identities retain distinct scalar literal values.
 		flags := value.Flags()
 		boolean := flags&checker.TypeFlagsBoolean != 0 &&
@@ -276,7 +276,7 @@ func (finder *cycleFinder) scalarShapeKey(proven *checker.Type, where *ast.Node)
 		key.WriteString(strconv.Itoa(len(field.Name)))
 		key.WriteByte(':')
 		key.WriteString(field.Name)
-		fmt.Fprintf(&key, ":%p:%d:%t;", value, field.Flags, finder.l.checker.IsReadonlySymbol(field))
+		fmt.Fprintf(&key, ":%p:%d:%t;", value, field.Flags, finder.lowering.checker.IsReadonlySymbol(field))
 	}
 	return key.String(), true
 }
@@ -320,14 +320,14 @@ func (finder *cycleFinder) use(proven *checker.Type, where *ast.Node) {
 	if finder.isFunction(proven) {
 		return
 	}
-	if element := finder.l.recordElement(proven); element != nil {
+	if element := finder.lowering.recordElement(proven); element != nil {
 		finder.use(element, where)
 		return
 	}
-	if finder.l.isArrayType(proven) ||
+	if finder.lowering.isArrayType(proven) ||
 		checker.IsTupleType(proven) ||
-		finder.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise") {
-		for _, argument := range finder.l.checker.GetTypeArguments(proven) {
+		finder.lowering.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise") {
+		for _, argument := range finder.lowering.checker.GetTypeArguments(proven) {
 			finder.use(argument, where)
 		}
 		return
@@ -336,7 +336,7 @@ func (finder *cycleFinder) use(proven *checker.Type, where *ast.Node) {
 		finder.shapes = append(finder.shapes, proven)
 	}
 	for _, field := range finder.fields(proven) {
-		finder.use(finder.l.checker.GetTypeOfSymbol(field), declaredAt(field, where))
+		finder.use(finder.lowering.checker.GetTypeOfSymbol(field), declaredAt(field, where))
 	}
 }
 
@@ -380,7 +380,7 @@ func (finder *cycleFinder) whereOf(types ...*checker.Type) *ast.Node {
 	if finder.whereFallback != nil {
 		return finder.whereFallback
 	}
-	return finder.l.program.Files()[0].AsNode()
+	return finder.lowering.program.Files()[0].AsNode()
 }
 
 // declaredAt is where a field is declared, to point at what its type is made of, or otherwise.
@@ -451,7 +451,7 @@ func (finder *cycleFinder) weak(proven *checker.Type) bool {
 // slotsOf refuses the first of a type's mutable slots that can close a cycle, unless every write
 // into it is proven not to (lowering_fresh.go): then it stands, and a refusal names the write that isn't.
 func (finder *cycleFinder) slotsOf(holder *checker.Type) error {
-	lowering := finder.l
+	lowering := finder.lowering
 	if holder.Flags()&checker.TypeFlagsObject == 0 || finder.isFunction(holder) {
 		return nil
 	}
@@ -686,27 +686,27 @@ func (finder *cycleFinder) appleHolds(class string) []cycleNode {
 		kind, name, _ := strings.Cut(entry, " ")
 		switch kind {
 		case "class":
-			if finder.l.appleLeaf(name) {
+			if finder.lowering.appleLeaf(name) {
 				continue
 			}
-			if proven := finder.l.appleType("class " + name); proven != nil {
+			if proven := finder.lowering.appleType("class " + name); proven != nil {
 				nodes = append(nodes, cycleNode{proven: proven})
 			} else {
 				nodes = append(nodes, cycleNode{objc: name})
 			}
 		case "protocol":
-			if proven := finder.l.appleType("protocol " + name); proven != nil {
+			if proven := finder.lowering.appleType("protocol " + name); proven != nil {
 				nodes = append(nodes, cycleNode{proven: proven})
 			}
 		case "object":
-			if proven := finder.l.appleType("class NSObject"); proven != nil {
+			if proven := finder.lowering.appleType("class NSObject"); proven != nil {
 				nodes = append(nodes, cycleNode{proven: proven})
 			}
 			if class != "NSObject" {
 				nodes = append(nodes, cycleNode{objc: "NSObject"})
 			}
 		case "block":
-			for _, handed := range finder.l.appleHanded {
+			for _, handed := range finder.lowering.appleHanded {
 				nodes = append(nodes, cycleNode{proven: handed})
 			}
 		}
@@ -718,24 +718,24 @@ func (finder *cycleFinder) appleHolds(class string) []cycleNode {
 func (finder *cycleFinder) appleObject(proven *checker.Type) bool {
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range proven.Types() {
-			if member.Flags()&checker.TypeFlagsUndefined == 0 && finder.l.foreignClassName(member) == "" {
+			if member.Flags()&checker.TypeFlagsUndefined == 0 && finder.lowering.foreignClassName(member) == "" {
 				return false
 			}
 		}
 		return true
 	}
-	return finder.l.foreignClassName(proven) != ""
+	return finder.lowering.foreignClassName(proven) != ""
 }
 
 // present is a type as written without undefined, as Weak<Target> wants its Target.
 func (finder *cycleFinder) present(proven *checker.Type) string {
 	if proven.Flags()&checker.TypeFlagsUnion == 0 {
-		return finder.l.checker.TypeToString(proven)
+		return finder.lowering.checker.TypeToString(proven)
 	}
 	members := []string{}
 	for _, member := range proven.Types() {
 		if member.Flags()&checker.TypeFlagsUndefined == 0 {
-			members = append(members, finder.l.checker.TypeToString(member))
+			members = append(members, finder.lowering.checker.TypeToString(member))
 		}
 	}
 	return strings.Join(members, " | ")
@@ -775,7 +775,7 @@ func (finder *cycleFinder) deriveTemplate(proven *checker.Type) bool {
 	if proven.Flags()&checker.TypeFlagsObject == 0 || proven.ObjectFlags()&checker.ObjectFlagsReference == 0 {
 		return false
 	}
-	for index, argument := range finder.l.checker.GetTypeArguments(proven) {
+	for index, argument := range finder.lowering.checker.GetTypeArguments(proven) {
 		if argument.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsTypeParameter) != 0 {
 			// An any where the type parameter's own default is any is the lib's, never written: Iterator<string>
 			// is Iterator<string, any, any> by its TReturn and TNext. Treating it as a template made every slot
@@ -817,10 +817,10 @@ func anyByDefault(reference *checker.Type, index int) bool {
 
 func (finder *cycleFinder) deriveFields(proven *checker.Type) []*ast.Symbol {
 	fields := []*ast.Symbol{}
-	for _, property := range finder.l.checker.GetPropertiesOfType(proven) {
+	for _, property := range finder.lowering.checker.GetPropertiesOfType(proven) {
 		if (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&
 			!accessorSymbol(property) &&
-			!(finder.l.isStaticType(proven) && property.Name == "prototype") {
+			!(finder.lowering.isStaticType(proven) && property.Name == "prototype") {
 			fields = append(fields, property)
 		}
 	}
@@ -830,15 +830,15 @@ func (finder *cycleFinder) deriveFields(proven *checker.Type) []*ast.Symbol {
 func (finder *cycleFinder) deriveIsFunction(proven *checker.Type) bool {
 	// The library Function interface has no call or construct signatures. Keep
 	// the scanner's explicit classification so its caller field is not an owned edge.
-	return finder.l.isLibraryType(proven, "Function") ||
-		len(finder.l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 ||
+	return finder.lowering.isLibraryType(proven, "Function") ||
+		len(finder.lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 ||
 		(len(
-			finder.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct),
-		) > 0 && (!finder.l.isStaticType(proven) || len(finder.l.staticGlobals) == 0))
+			finder.lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct),
+		) > 0 && (!finder.lowering.isStaticType(proven) || len(finder.lowering.staticGlobals) == 0))
 }
 
 func (finder *cycleFinder) deriveWeak(proven *checker.Type) bool {
-	representation, _ := finder.l.representation(proven)
+	representation, _ := finder.lowering.representation(proven)
 	return representation == ir.Weak
 }
 
@@ -851,22 +851,22 @@ func (finder *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 		// An interior async cell retains its owner, not just its declared value.
 		// Completion drops private slots; captured slots remain reachable through
 		// any escaped cell. Follow every such slot irrespective of signature.
-		local := finder.l.result.Locals[node.cell-1]
+		local := finder.lowering.result.Locals[node.cell-1]
 		if local.EnvironmentCell && local.Function >= 0 {
-			owner := finder.l.result.Functions[local.Function]
+			owner := finder.lowering.result.Functions[local.Function]
 			if owner.Suspends() {
 				for _, held := range owner.FrameEnvironment {
-					if finder.l.result.Locals[held].Captured {
+					if finder.lowering.result.Locals[held].Captured {
 						links = append(links, cycleNode{cell: held + 1})
 					}
 				}
 			}
 		}
-		if proven := finder.l.localTypes[node.cell-1]; proven != nil {
+		if proven := finder.lowering.localTypes[node.cell-1]; proven != nil {
 			links = append(links, cycleNode{proven: proven})
 		}
 		// A this shared by every instantiation of a class held the same way is each of them.
-		for _, proven := range finder.l.localAlso[node.cell-1] {
+		for _, proven := range finder.lowering.localAlso[node.cell-1] {
 			links = append(links, cycleNode{proven: proven})
 		}
 
@@ -893,7 +893,7 @@ func (finder *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 		links = append(links, cycleNode{proven: held})
 	}
 	switch {
-	case finder.l.isLibraryType(proven, "MapIterator", "SetIterator"):
+	case finder.lowering.isLibraryType(proven, "MapIterator", "SetIterator"):
 		// A type can't say whether it's a collection's iterator or a generator declared as one. No
 		// slot this walks holds a generator's call while generators aren't values (#qk8rztp S1,
 		// TestNoSlotTheIteratorArmWalksHoldsAGenerator); once one can, this arm must add the frame's
@@ -901,11 +901,11 @@ func (finder *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 		links = append(links, finder.libraryIteratorCaptures(proven)...)
 	case finder.isFunction(proven):
 		// Construct signatures can hide constructor objects behind an interface.
-		if finder.l.isLibraryType(proven, "Function") ||
-			len(finder.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
-			for symbol := range finder.l.statics {
-				actual := finder.l.checker.GetTypeOfSymbol(symbol)
-				if finder.l.checker.IsTypeAssignableTo(actual, proven) {
+		if finder.lowering.isLibraryType(proven, "Function") ||
+			len(finder.lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
+			for symbol := range finder.lowering.statics {
+				actual := finder.lowering.checker.GetTypeOfSymbol(symbol)
+				if finder.lowering.checker.IsTypeAssignableTo(actual, proven) {
 					links = append(links, cycleNode{proven: actual})
 				}
 			}
@@ -913,33 +913,33 @@ func (finder *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 		// What a function value holds is what it captured: the cells of every function value the
 		// program makes that can be seen as this type.
 		links = append(links, finder.closureLinksTo(proven)...)
-	case finder.l.recordElement(proven) != nil:
-		links = append(links, cycleNode{proven: finder.l.recordElement(proven)})
-	case finder.l.isArrayType(proven) ||
+	case finder.lowering.recordElement(proven) != nil:
+		links = append(links, cycleNode{proven: finder.lowering.recordElement(proven)})
+	case finder.lowering.isArrayType(proven) ||
 		checker.IsTupleType(proven) ||
-		finder.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise"):
-		for _, argument := range finder.l.checker.GetTypeArguments(proven) {
+		finder.lowering.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise"):
+		for _, argument := range finder.lowering.checker.GetTypeArguments(proven) {
 			links = append(links, cycleNode{proven: argument})
 		}
 	default:
-		if finder.l.isStaticType(proven) {
-			if parent := finder.l.staticBase(finder.l.staticClass(proven, nil)); parent != nil {
+		if finder.lowering.isStaticType(proven) {
+			if parent := finder.lowering.staticBase(finder.lowering.staticClass(proven, nil)); parent != nil {
 				links = append(
 					links,
-					cycleNode{proven: finder.l.checker.GetTypeOfSymbol(finder.l.symbol(parent.Name()))},
+					cycleNode{proven: finder.lowering.checker.GetTypeOfSymbol(finder.lowering.symbol(parent.Name()))},
 				)
 			}
 		}
-		for _, accessor := range finder.l.accessorCaptures {
-			if finder.l.checker.IsTypeAssignableTo(accessor.holder, proven) {
-				for _, local := range finder.l.result.Functions[accessor.function].Environment {
+		for _, accessor := range finder.lowering.accessorCaptures {
+			if finder.lowering.checker.IsTypeAssignableTo(accessor.holder, proven) {
+				for _, local := range finder.lowering.result.Functions[accessor.function].Environment {
 					links = append(links, cycleNode{cell: local + 1})
 				}
 			}
 		}
-		if class := finder.l.foreignClassName(proven); !finder.l.appleLeaf(class) {
+		if class := finder.lowering.foreignClassName(proven); !finder.lowering.appleLeaf(class) {
 			for _, field := range finder.fields(proven) {
-				links = append(links, cycleNode{proven: finder.l.checker.GetTypeOfSymbol(field)})
+				links = append(links, cycleNode{proven: finder.lowering.checker.GetTypeOfSymbol(field)})
 			}
 			if class != "" {
 				links = append(links, cycleNode{objc: class})
@@ -948,7 +948,7 @@ func (finder *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 		// A value seen as this type may be any object type the program has that can be seen as
 		// it, with fields this type doesn't show.
 		for _, shape := range finder.shapeCandidates(proven) {
-			if shape != proven && finder.l.checker.IsTypeAssignableTo(shape, proven) {
+			if shape != proven && finder.lowering.checker.IsTypeAssignableTo(shape, proven) {
 				links = append(links, cycleNode{proven: shape})
 			}
 		}
@@ -1002,13 +1002,13 @@ func groupClosures(lowering *lowering) *closureGroups {
 // proven, which is what a value of that function type holds, in closureRecords' order. Each distinct type
 // of a value that captured something is related to proven once (closureGroups).
 func (finder *cycleFinder) closureLinksTo(proven *checker.Type) []cycleNode {
-	if finder.closures == nil || finder.closures.records != len(finder.l.closureRecords) {
-		finder.closures = groupClosures(finder.l)
+	if finder.closures == nil || finder.closures.records != len(finder.lowering.closureRecords) {
+		finder.closures = groupClosures(finder.lowering)
 	}
 	assignable := make([]bool, len(finder.closures.types))
 	for group, closureType := range finder.closures.types {
 		finder.closureQueries++
-		assignable[group] = finder.l.checker.IsTypeAssignableTo(closureType, proven)
+		assignable[group] = finder.lowering.checker.IsTypeAssignableTo(closureType, proven)
 	}
 	links := []cycleNode{}
 	for _, capture := range finder.closures.captures {
@@ -1032,16 +1032,16 @@ func (finder *cycleFinder) deriveRelated(one *checker.Type, other *checker.Type)
 	// A fresh literal is related by its regular widened type, as shape holds it beside the fresh one
 	// (the census): the relation judges a fresh type for excess properties, so { name, back } as Named would
 	// otherwise never be what a value seen as Named reaches (#sbvnh96).
-	oneShape, otherShape := finder.l.relatedShape(one), finder.l.relatedShape(other)
-	return finder.l.checker.IsTypeAssignableTo(oneShape, otherShape) ||
-		finder.l.checker.IsTypeAssignableTo(otherShape, oneShape)
+	oneShape, otherShape := finder.lowering.relatedShape(one), finder.lowering.relatedShape(other)
+	return finder.lowering.checker.IsTypeAssignableTo(oneShape, otherShape) ||
+		finder.lowering.checker.IsTypeAssignableTo(otherShape, oneShape)
 }
 
 // viewAlsoOf is the source types a checked view can hand out as proven that the finder doesn't relate to it
 // (viewAlsoTable), for this finder's views.
 func (finder *cycleFinder) viewAlsoOf(proven *checker.Type) []*checker.Type {
 	if finder.viewAlso == nil {
-		finder.viewAlso = viewAlsoTable(finder.l, finder.related, finder.isFunction, finder.shapes)
+		finder.viewAlso = viewAlsoTable(finder.lowering, finder.related, finder.isFunction, finder.shapes)
 	}
 	return finder.viewAlso[proven]
 }
@@ -1237,14 +1237,14 @@ func (finder *cycleFinder) shapeCandidates(proven *checker.Type) []*checker.Type
 			}
 			included[shape] = true
 			finder.shapeChoices = append(finder.shapeChoices, shape)
-			for _, property := range finder.l.checker.GetPropertiesOfType(shape) {
+			for _, property := range finder.lowering.checker.GetPropertiesOfType(shape) {
 				finder.shapeIndex[property.Name] = append(finder.shapeIndex[property.Name], shape)
 			}
 		}
 		finder.shapeIndexSize = len(finder.shapes)
 	}
 	candidates := finder.shapeChoices
-	for _, property := range finder.l.checker.GetPropertiesOfType(proven) {
+	for _, property := range finder.lowering.checker.GetPropertiesOfType(proven) {
 		if property.Flags&ast.SymbolFlagsOptional == 0 && len(finder.shapeIndex[property.Name]) < len(candidates) {
 			candidates = finder.shapeIndex[property.Name]
 		}
@@ -1263,8 +1263,8 @@ func (finder *cycleFinder) literalType(proven *checker.Type) *checker.Type {
 	if proven.Flags()&checker.TypeFlagsObject != 0 &&
 		proven.ObjectFlags()&checker.ObjectFlagsObjectLiteral != 0 &&
 		!finder.isFunction(proven) &&
-		len(finder.l.checker.GetIndexInfosOfType(proven)) == 0 {
-		properties := finder.l.checker.GetPropertiesOfType(proven)
+		len(finder.lowering.checker.GetIndexInfosOfType(proven)) == 0 {
+		properties := finder.lowering.checker.GetPropertiesOfType(proven)
 		// A paired setter can have a write type different from its getter's read
 		// type. Keep accessor identities rather than reducing them to read slots.
 		for _, property := range properties {
@@ -1280,9 +1280,9 @@ func (finder *cycleFinder) literalType(proven *checker.Type) *checker.Type {
 				held: (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&
 					!accessorSymbol(property),
 				name:     property.Name,
-				proven:   finder.l.checker.GetTypeOfSymbol(property),
+				proven:   finder.lowering.checker.GetTypeOfSymbol(property),
 				optional: property.Flags&ast.SymbolFlagsOptional != 0,
-				readonly: finder.l.checker.IsReadonlySymbol(property),
+				readonly: finder.lowering.checker.IsReadonlySymbol(property),
 			}
 			if trie.next == nil {
 				trie.next = map[cycleSlotKey]*cycleSlotTrie{}
@@ -1310,7 +1310,7 @@ func (finder *cycleFinder) literalType(proven *checker.Type) *checker.Type {
 
 func (finder *cycleFinder) cycleUnproven(kind fresh.WriteKind, holder *checker.Type, name string) *fresh.Write {
 	if finder.writes == nil {
-		finder.writes = fresh.ProveWrites(finder.l.result)
+		finder.writes = fresh.ProveWrites(finder.lowering.result)
 	}
 	if finder.writeIndex == nil {
 		finder.writeIndex = map[cycleWriteKey][]int{}
@@ -1341,13 +1341,13 @@ func (finder *cycleFinder) cycleUnproven(kind fresh.WriteKind, holder *checker.T
 	// A private field has one source symbol and a written name for each native
 	// instantiation. Match those names once, preserving the old write order.
 	if kind == fresh.WriteField {
-		property := finder.l.checker.GetPropertyOfType(holder, name)
+		property := finder.lowering.checker.GetPropertyOfType(holder, name)
 		if property != nil && len(property.Declarations) == 1 {
 			declared := property.Declarations[0].Name()
 			if declared != nil && declared.Kind == ast.KindPrivateIdentifier {
 				candidates = append([]int(nil), candidates...)
 				for key, indices := range finder.writeIndex {
-					if key.kind == kind && key.name != name && finder.l.cycleFieldMatches(holder, name, key.name) {
+					if key.kind == kind && key.name != name && finder.lowering.cycleFieldMatches(holder, name, key.name) {
 						candidates = append(candidates, indices...)
 					}
 				}
@@ -1364,7 +1364,7 @@ func (finder *cycleFinder) cycleUnproven(kind fresh.WriteKind, holder *checker.T
 			first = index
 			continue
 		}
-		written := finder.l.writeSites[write.Site-1].holder
+		written := finder.lowering.writeSites[write.Site-1].holder
 		if written == nil || finder.template(written) || finder.related(holder, written) {
 			first = index
 		}
@@ -1410,9 +1410,9 @@ type cycleWriteSlot struct {
 // writtenAt names an unproven write: where it is, or, for one lowering didn't record, what it is.
 func (finder *cycleFinder) writtenAt(write *fresh.Write) string {
 	if write.Site == 0 {
-		return "a write in " + finder.l.functionName(write.Function)
+		return "a write in " + finder.lowering.functionName(write.Function)
 	}
-	return "the write at " + finder.l.program.Where(finder.l.writeSites[write.Site-1].node)
+	return "the write at " + finder.lowering.program.Where(finder.lowering.writeSites[write.Site-1].node)
 }
 
 // jsonReferenceReach refuses what an object reference JSON.stringify prints can reach and the
@@ -1423,11 +1423,11 @@ func (finder *cycleFinder) writtenAt(write *fresh.Write) string {
 // A first-link lowering's run gathers each read's stop and judges the next read (cycleFinder.stop): a
 // read stops at most once, so the reads are judged to the end and ask no run again of their own.
 func (finder *cycleFinder) jsonReferenceReach() error {
-	for _, read := range finder.l.jsonReferenceReads {
+	for _, read := range finder.lowering.jsonReferenceReads {
 		// A first-link lowering passes over a read inside a trapped unit: the unit's stub replaced its code, so it
 		// never prints what the value can reach. A live read still stops here, which traps it, and the run again
 		// passes over it, where it met the read again, a Gap that abandoned findCycles' judgment (#wavembw, wall 9).
-		if finder.l.firstLinkSkips(read.node) {
+		if finder.lowering.firstLinkSkips(read.node) {
 			continue
 		}
 		seen := map[*checker.Type]bool{}
@@ -1441,7 +1441,7 @@ func (finder *cycleFinder) jsonReferenceReach() error {
 			seen[proven] = true
 			reason, next := finder.jsonReach(proven)
 			if reason != "" {
-				stop := finder.l.notYet(read.node, "JSON.stringify "+reason)
+				stop := finder.lowering.notYet(read.node, "JSON.stringify "+reason)
 				if finder.stop(stop, false) {
 					return stop
 				}
@@ -1456,7 +1456,7 @@ func (finder *cycleFinder) jsonReferenceReach() error {
 // jsonReach is why JSON.stringify can't print what holds a value of this type, or else the types
 // it holds.
 func (finder *cycleFinder) jsonReach(proven *checker.Type) (string, []*checker.Type) {
-	lowering := finder.l
+	lowering := finder.lowering
 	name := lowering.checker.TypeToString(proven)
 	if finder.weak(proven) {
 		return "a value that can reach a Weak reference, " +
@@ -1518,10 +1518,10 @@ func (finder *cycleFinder) libraryIteratorMade(node *ast.Node) {
 		return
 	}
 	access := callee.AsPropertyAccessExpression()
-	iterator := finder.l.checker.GetTypeAtLocation(node)
-	collection := finder.l.checker.GetTypeAtLocation(access.Expression)
-	if finder.l.isLibraryType(iterator, "MapIterator", "SetIterator") &&
-		finder.l.isLibraryType(collection, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
+	iterator := finder.lowering.checker.GetTypeAtLocation(node)
+	collection := finder.lowering.checker.GetTypeAtLocation(access.Expression)
+	if finder.lowering.isLibraryType(iterator, "MapIterator", "SetIterator") &&
+		finder.lowering.isLibraryType(collection, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
 		finder.libraryIterators = append(finder.libraryIterators, libraryIteratorCapture{iterator, collection})
 	}
 }
@@ -1529,7 +1529,7 @@ func (finder *cycleFinder) libraryIteratorMade(node *ast.Node) {
 func (finder *cycleFinder) libraryIteratorCaptures(proven *checker.Type) []cycleNode {
 	var held []cycleNode
 	for _, capture := range finder.libraryIterators {
-		if finder.l.checker.IsTypeAssignableTo(capture.iterator, proven) {
+		if finder.lowering.checker.IsTypeAssignableTo(capture.iterator, proven) {
 			held = append(held, cycleNode{proven: capture.collection})
 		}
 	}
@@ -1604,17 +1604,17 @@ func (finder *cycleFinder) judgeRecordSlots() {
 			" may close a cycle through it, in a graph program: a record of a type the program's graph doesn't select can't join a graph region"
 		if note.write.Site == 0 {
 			// A write lowering didn't record: still stopped, at the program, and writtenAt names its function.
-			finder.recordStop = &NotYet{Where: finder.l.result.Source, What: what}
+			finder.recordStop = &NotYet{Where: finder.lowering.result.Source, What: what}
 			return
 		}
-		finder.recordStop = finder.l.notYet(finder.l.writeSites[note.write.Site-1].node, what)
+		finder.recordStop = finder.lowering.notYet(finder.lowering.writeSites[note.write.Site-1].node, what)
 		return
 	}
 	// A captured cell assigned again with a value that can be a record seeds a cycle through that record.
 	for _, note := range finder.recordCells {
 		if finder.unselectedRecord(note.records) {
-			finder.recordStop = finder.l.notYet(finder.l.localNodes[note.local], "a record held by '"+
-				finder.l.result.Locals[note.local].Name+
+			finder.recordStop = finder.lowering.notYet(finder.lowering.localNodes[note.local], "a record held by '"+
+				finder.lowering.result.Locals[note.local].Name+
 				"', a variable a function value captures and the program assigns again, on a cycle, in a graph program: a record of a type the program's graph doesn't select can't join a graph region")
 			return
 		}
@@ -1635,20 +1635,20 @@ func (finder *cycleFinder) unselectedRecord(records []*checker.Type) bool {
 // recordSelected reports whether graphTypes selected a record type, by its own identity or by the
 // concrete one a record literal's GraphTypes names (lowering_records.go's recordLiteral).
 func (finder *cycleFinder) recordSelected(record *checker.Type) bool {
-	return finder.l.result.GraphTypes[int(record.Id())] ||
-		finder.l.result.GraphTypes[int(finder.l.concrete(record).Id())]
+	return finder.lowering.result.GraphTypes[int(record.Id())] ||
+		finder.lowering.result.GraphTypes[int(finder.lowering.concrete(record).Id())]
 }
 
 // recordElements is the value types of the records a value of the type can be: its own, or each record
 // arm's of a union.
 func (finder *cycleFinder) recordElements(proven *checker.Type) []*checker.Type {
-	if element := finder.l.recordElement(proven); element != nil {
+	if element := finder.lowering.recordElement(proven); element != nil {
 		return []*checker.Type{element}
 	}
 	var elements []*checker.Type
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range proven.Types() {
-			if element := finder.l.recordElement(member); element != nil {
+			if element := finder.lowering.recordElement(member); element != nil {
 				elements = append(elements, element)
 			}
 		}
@@ -1679,7 +1679,7 @@ func (finder *cycleFinder) heldRecordsSeen(
 		return
 	}
 	seen[proven] = true
-	if finder.l.recordElement(proven) != nil {
+	if finder.lowering.recordElement(proven) != nil {
 		*records = append(*records, proven)
 		return
 	}
@@ -1689,12 +1689,12 @@ func (finder *cycleFinder) heldRecordsSeen(
 		}
 		return
 	}
-	if finder.l.isArrayType(proven) {
-		finder.heldRecordsSeen(finder.l.elementTypeOfArray(proven), seen, records)
+	if finder.lowering.isArrayType(proven) {
+		finder.heldRecordsSeen(finder.lowering.elementTypeOfArray(proven), seen, records)
 		return
 	}
-	if checker.IsTupleType(proven) || finder.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
-		for _, argument := range finder.l.checker.GetTypeArguments(proven) {
+	if checker.IsTupleType(proven) || finder.lowering.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
+		for _, argument := range finder.lowering.checker.GetTypeArguments(proven) {
 			finder.heldRecordsSeen(argument, seen, records)
 		}
 	}
@@ -1715,8 +1715,8 @@ func (finder *cycleFinder) reassigned(local int) bool {
 			}
 			return true
 		}
-		walk(finder.l.result.Main, visit)
-		for _, function := range finder.l.result.Functions {
+		walk(finder.lowering.result.Main, visit)
+		for _, function := range finder.lowering.result.Functions {
 			walk(function.Body, visit)
 		}
 	}
@@ -1731,7 +1731,7 @@ func (finder *cycleFinder) reassigned(local int) bool {
 func (finder *cycleFinder) recordWritten() bool {
 	if finder.recordWrites == 0 {
 		finder.recordWrites = -1
-		for _, site := range finder.l.writeSites {
+		for _, site := range finder.lowering.writeSites {
 			if site.holder != nil && len(finder.recordElementsOf(site.holder)) != 0 {
 				finder.recordWrites = 1
 				break
@@ -1744,13 +1744,13 @@ func (finder *cycleFinder) recordWritten() bool {
 // recordElementsOf is the value types of the records a value of the type can be: its own, or each record
 // arm's of a union.
 func (finder *cycleFinder) recordElementsOf(proven *checker.Type) []*checker.Type {
-	if element := finder.l.recordElement(proven); element != nil {
+	if element := finder.lowering.recordElement(proven); element != nil {
 		return []*checker.Type{element}
 	}
 	var elements []*checker.Type
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range proven.Types() {
-			if element := finder.l.recordElement(member); element != nil {
+			if element := finder.lowering.recordElement(member); element != nil {
 				elements = append(elements, element)
 			}
 		}
@@ -1776,7 +1776,7 @@ func (finder *cycleFinder) reachedRecords(
 	found map[*checker.Type]bool,
 	records *[]*checker.Type,
 ) {
-	for index := range finder.l.graphRecords {
+	for index := range finder.lowering.graphRecords {
 		// An empty literal holds nothing when it's made, and in a program that writes into no record it
 		// holds nothing ever, so nothing in it can lead back to the holder: the empty r: {} a graph object
 		// starts with and never writes stops nothing (TestGraphFlowWriters' programs, a false stop at
@@ -1785,10 +1785,10 @@ func (finder *cycleFinder) reachedRecords(
 		// a later write into that container closes, which only this stop sees for a record of a type the
 		// graph didn't select (Language's e05 on #t5q4prw). TestGraphEmptyRecordFilledLaterStops holds every
 		// road that fills one.
-		if finder.l.graphRecords[index].empty && !finder.recordWritten() {
+		if finder.lowering.graphRecords[index].empty && !finder.recordWritten() {
 			continue
 		}
-		record := finder.l.graphRecords[index].record
+		record := finder.lowering.graphRecords[index].record
 		if found[record] {
 			continue
 		}
@@ -1796,7 +1796,7 @@ func (finder *cycleFinder) reachedRecords(
 		// graph object's record of strings. Both reaches are the finder's, so a view hides neither.
 		var element *checker.Type
 		if record != nil {
-			element = finder.l.recordElement(record)
+			element = finder.lowering.recordElement(record)
 		}
 		if element == nil ||
 			(finder.reaches(value, cycleNode{proven: record}) && finder.reaches(element, cycleNode{proven: holder})) {
@@ -1856,7 +1856,7 @@ func (finder *cycleFinder) writtenFunctionCells(holder *checker.Type, write *fre
 	if write == nil || write.Kind != fresh.WriteField || finder.unknownWrite >= 0 {
 		return nil, false
 	}
-	property := finder.l.checker.GetPropertyOfType(holder, write.Name)
+	property := finder.lowering.checker.GetPropertyOfType(holder, write.Name)
 	if property == nil || len(property.Declarations) != 1 {
 		return nil, false
 	}
@@ -1872,11 +1872,11 @@ func (finder *cycleFinder) writtenFunctionCells(holder *checker.Type, write *fre
 		if each.Site == 0 {
 			return nil, false
 		}
-		function := finder.assignedFunction(finder.l.writeSites[each.Site-1].node)
+		function := finder.assignedFunction(finder.lowering.writeSites[each.Site-1].node)
 		if function < 0 {
 			return nil, false
 		}
-		cells = append(cells, finder.l.result.Functions[function].Environment...)
+		cells = append(cells, finder.lowering.result.Functions[function].Environment...)
 	}
 	return cells, true
 }
@@ -1912,7 +1912,7 @@ func (finder *cycleFinder) assignedFunction(receiver *ast.Node) int {
 	switch written.Kind {
 	case ast.KindArrowFunction, ast.KindFunctionExpression:
 	case ast.KindIdentifier:
-		symbol := finder.l.symbol(written)
+		symbol := finder.lowering.symbol(written)
 		if symbol == nil ||
 			len(symbol.Declarations) != 1 ||
 			symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
@@ -1922,7 +1922,7 @@ func (finder *cycleFinder) assignedFunction(receiver *ast.Node) int {
 	default:
 		return -1
 	}
-	for _, closure := range finder.l.closureRecords {
+	for _, closure := range finder.lowering.closureRecords {
 		if closure.node == target {
 			return closure.function
 		}

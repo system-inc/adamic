@@ -24,7 +24,7 @@ import (
 // read after the false side has no proof of its own and is refused. It is the ruling's own words, so
 // it stays.
 func (walk *enumTagWalk) nullishOnlyStep(at *ast.Node, before, after *checker.Type) (handled bool, passes bool) {
-	typeChecker := walk.l.checker
+	typeChecker := walk.lowering.checker
 	if checker.Checker_isTypeIdenticalTo(typeChecker, after, typeChecker.GetNonNullableType(before)) {
 		if walk.tests == nil || walk.inLocalTests(at) {
 			return true, walk.proves(at)

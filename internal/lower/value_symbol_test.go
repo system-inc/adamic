@@ -465,7 +465,7 @@ func symbolComparisons(body *ast.BlockStmt) []token.Pos {
 		}
 		return symbolCall(operand) == "Resolved"
 	}
-	// loweringTable is one of loweringTables on the lowering, lowering.locals or a helper's x.l.locals.
+	// loweringTable is one of loweringTables on the lowering, lowering.locals or a helper's x.lowering.locals.
 	loweringTable := func(table ast.Expr) bool {
 		field, isField := ast.Unparen(table).(*ast.SelectorExpr)
 		if !isField || !loweringTables[field.Sel.Name] {

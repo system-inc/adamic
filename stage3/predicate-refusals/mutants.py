@@ -4,12 +4,12 @@ import subprocess
 root=Path.cwd()
 mutants=[
  ("1-helper-parameter-index", "internal/lower/lowering_predicates_proof.go", """					claim := predicateOfSignature(
-						verifier.l.checker,
-						verifier.l.checker.GetSignatureFromDeclaration(declaration),
+						verifier.lowering.checker,
+						verifier.lowering.checker.GetSignatureFromDeclaration(declaration),
 					)
 					if claim == nil || claim.ParameterIndex() != 0 {
 						return 0, predicateFailure(
-							verifier.l,
+							verifier.lowering,
 							node,
 							"helper argument 0 does not occupy its predicate parameter; pass the tested value at the helper's predicate parameter index",
 						)

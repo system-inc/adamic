@@ -277,7 +277,7 @@ func (lowering *lowering) censusTrustedTest(test *ast.Node, parameters []*ast.No
 	parameterOf := func(node *ast.Node) int {
 		operand := ast.SkipParentheses(node)
 		for index, parameter := range parameters {
-			proof := predicateFlowProof{l: lowering, parameter: parameter}
+			proof := predicateFlowProof{lowering: lowering, parameter: parameter}
 			if proof.reference(operand) {
 				return index
 			}
@@ -299,7 +299,7 @@ func (lowering *lowering) censusTrustedTest(test *ast.Node, parameters []*ast.No
 				lowering.censusTrustedTest(binary.Right, parameters, initial)
 		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
 			for _, parameter := range parameters {
-				proof := predicateFlowProof{l: lowering, parameter: parameter}
+				proof := predicateFlowProof{lowering: lowering, parameter: parameter}
 				if proof.reference(ast.SkipParentheses(binary.Left)) && proof.literal(binary.Right) ||
 					proof.reference(ast.SkipParentheses(binary.Right)) && proof.literal(binary.Left) {
 					return true

@@ -59,7 +59,7 @@ console.log(String(nodes.length + plain.length + counts.length));
 		for _, each := range selected {
 			lowering.result.GraphTypes[lowering.cycleTypeId(each)] = true
 		}
-		return (&cycleFinder{l: lowering, selected: selected}).graphAdoptionBoundary()
+		return (&cycleFinder{lowering: lowering, selected: selected}).graphAdoptionBoundary()
 	}
 	stops := func(name string, boundaryError error) {
 		var notYet *NotYet

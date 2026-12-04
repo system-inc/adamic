@@ -36,7 +36,7 @@ declare const visitor: Visitor;
 function hold<T>(value: T): T { const held = value; return held; }
 console.log(String(hold(count)));
 `)
-	finder.l.result.GraphTypes = map[int]bool{int(types["node"].Id()): true}
+	finder.lowering.result.GraphTypes = map[int]bool{int(types["node"].Id()): true}
 	judged := map[*checker.Type]bool{}
 	for _, each := range []struct {
 		name    string
@@ -66,7 +66,7 @@ console.log(String(hold(count)));
 			test.Errorf(
 				"%s, %s: mayReachGraph says %t, want %t",
 				each.name,
-				finder.l.checker.TypeToString(proven),
+				finder.lowering.checker.TypeToString(proven),
 				got,
 				each.reaches,
 			)

@@ -22,7 +22,7 @@ func (lowering *lowering) scanFindCycles(modules []*ast.SourceFile) error {
 			}
 		}
 	}
-	finder := &scanCycleFinder{l: lowering, where: map[*checker.Type]*ast.Node{}}
+	finder := &scanCycleFinder{lowering: lowering, where: map[*checker.Type]*ast.Node{}}
 	for _, module := range modules {
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
@@ -68,7 +68,7 @@ func (lowering *lowering) scanFindCycles(modules []*ast.SourceFile) error {
 	}
 	// JSON admission is a post-check added after the frozen cycle algorithm. Use its
 	// independently collected shapes and graph result without replacing that algorithm.
-	json := &cycleFinder{l: lowering, shapes: finder.shapes, shaped: finder.shaped}
+	json := &cycleFinder{lowering: lowering, shapes: finder.shapes, shaped: finder.shaped}
 	if jsonReferenceReachError := json.jsonReferenceReach(); jsonReferenceReachError != nil {
 		return jsonReferenceReachError
 	}
@@ -94,8 +94,8 @@ func (lowering *lowering) scanSelectProgramMembership(
 				return false
 			}
 			if ast.IsExpressionNode(node) {
-				finder.use(finder.l.checker.GetTypeAtLocation(node), node)
-				if contextual := finder.l.checker.GetContextualType(node, checker.ContextFlagsNone); contextual != nil {
+				finder.use(finder.lowering.checker.GetTypeAtLocation(node), node)
+				if contextual := finder.lowering.checker.GetContextualType(node, checker.ContextFlagsNone); contextual != nil {
 					finder.use(contextual, node)
 				}
 			}
@@ -103,7 +103,7 @@ func (lowering *lowering) scanSelectProgramMembership(
 		}
 		module.AsNode().ForEachChild(visit)
 	}
-	for _, closure := range finder.l.closureRecords {
+	for _, closure := range finder.lowering.closureRecords {
 		finder.use(closure.proven, closure.node)
 	}
 	candidates := slices.Collect(maps.Keys(lowering.programCandidates))
@@ -118,17 +118,17 @@ func (lowering *lowering) scanSelectProgramMembership(
 		}
 	}
 	selected := finder.programRegionSelection()
-	program := finder.l.result
+	program := finder.lowering.result
 	program.ProgramTypes = ir.SortedMap[int, bool]{}
 	for node := range selected {
-		if node.proven != nil && !finder.weak(node.proven) && !finder.l.isLibraryType(node.proven, "Promise") {
-			program.ProgramTypes[finder.l.cycleTypeId(node.proven)] = true
+		if node.proven != nil && !finder.weak(node.proven) && !finder.lowering.isLibraryType(node.proven, "Promise") {
+			program.ProgramTypes[finder.lowering.cycleTypeId(node.proven)] = true
 		}
 		if node.cell != 0 {
 			program.Locals[node.cell-1].ProgramRegion = true
 		}
 	}
-	for _, closure := range finder.l.closureRecords {
+	for _, closure := range finder.lowering.closureRecords {
 		program.Functions[closure.function].ProgramRegion = program.ProgramTypes[int(closure.proven.Id())]
 	}
 	// Capture environments are indivisible allocations; retaining an extra sibling
@@ -165,17 +165,17 @@ func (lowering *lowering) scanSelectProgramMembership(
 			}
 		}
 	}
-	for _, instance := range finder.l.instances {
+	for _, instance := range finder.lowering.instances {
 		for _, local := range instance.thisLocals {
-			for _, proven := range append([]*checker.Type{finder.l.localTypes[local]}, finder.l.localAlso[local]...) {
+			for _, proven := range append([]*checker.Type{finder.lowering.localTypes[local]}, finder.lowering.localAlso[local]...) {
 				if proven != nil && program.ProgramTypes[int(proven.Id())] {
 					program.Classes[instance.class-1].ProgramRegion = true
 				}
 			}
 		}
 	}
-	for symbol, instance := range finder.l.statics {
-		if program.ProgramTypes[int(finder.l.checker.GetTypeOfSymbol(symbol).Id())] {
+	for symbol, instance := range finder.lowering.statics {
+		if program.ProgramTypes[int(finder.lowering.checker.GetTypeOfSymbol(symbol).Id())] {
 			program.Classes[instance.class-1].ProgramRegion = true
 		}
 	}
@@ -205,7 +205,7 @@ func (lowering *lowering) scanSelectProgramMembership(
 		identities: programAllocationIdentities(program),
 	}
 	for node := range selected {
-		if node.proven != nil && finder.l.isLibraryType(node.proven, "Promise") {
+		if node.proven != nil && finder.lowering.isLibraryType(node.proven, "Promise") {
 			plan.refusal = &Refused{
 				Where: lowering.result.Source,
 				What:  "a Promise whose payload reaches a Program member",

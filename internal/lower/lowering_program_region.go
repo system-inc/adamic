@@ -20,8 +20,8 @@ func (lowering *lowering) selectProgramMembership(finder *cycleFinder, modules [
 				return false
 			}
 			if ast.IsExpressionNode(node) {
-				finder.use(finder.l.checker.GetTypeAtLocation(node), node)
-				if contextual := finder.l.slotType(node); contextual != nil {
+				finder.use(finder.lowering.checker.GetTypeAtLocation(node), node)
+				if contextual := finder.lowering.slotType(node); contextual != nil {
 					finder.use(contextual, node)
 				}
 			}
@@ -29,7 +29,7 @@ func (lowering *lowering) selectProgramMembership(finder *cycleFinder, modules [
 		}
 		module.AsNode().ForEachChild(visit)
 	}
-	for _, closure := range finder.l.closureRecords {
+	for _, closure := range finder.lowering.closureRecords {
 		finder.use(closure.proven, closure.node)
 	}
 	candidates := slices.Collect(maps.Keys(lowering.programCandidates))
@@ -44,17 +44,17 @@ func (lowering *lowering) selectProgramMembership(finder *cycleFinder, modules [
 		}
 	}
 	selected := finder.programRegionSelection()
-	program := finder.l.result
+	program := finder.lowering.result
 	program.ProgramTypes = ir.SortedMap[int, bool]{}
 	for node := range selected {
-		if node.proven != nil && !finder.weak(node.proven) && !finder.l.isLibraryType(node.proven, "Promise") {
-			program.ProgramTypes[finder.l.cycleTypeId(node.proven)] = true
+		if node.proven != nil && !finder.weak(node.proven) && !finder.lowering.isLibraryType(node.proven, "Promise") {
+			program.ProgramTypes[finder.lowering.cycleTypeId(node.proven)] = true
 		}
 		if node.cell != 0 {
 			program.Locals[node.cell-1].ProgramRegion = true
 		}
 	}
-	for _, closure := range finder.l.closureRecords {
+	for _, closure := range finder.lowering.closureRecords {
 		program.Functions[closure.function].ProgramRegion = program.ProgramTypes[int(closure.proven.Id())]
 	}
 	// Capture environments are indivisible allocations; retaining an extra sibling
@@ -91,17 +91,17 @@ func (lowering *lowering) selectProgramMembership(finder *cycleFinder, modules [
 			}
 		}
 	}
-	for _, instance := range finder.l.instances {
+	for _, instance := range finder.lowering.instances {
 		for _, local := range instance.thisLocals {
-			for _, proven := range append([]*checker.Type{finder.l.localTypes[local]}, finder.l.localAlso[local]...) {
+			for _, proven := range append([]*checker.Type{finder.lowering.localTypes[local]}, finder.lowering.localAlso[local]...) {
 				if proven != nil && program.ProgramTypes[int(proven.Id())] {
 					program.Classes[instance.class-1].ProgramRegion = true
 				}
 			}
 		}
 	}
-	for symbol, instance := range finder.l.statics {
-		if program.ProgramTypes[int(finder.l.checker.GetTypeOfSymbol(symbol).Id())] {
+	for symbol, instance := range finder.lowering.statics {
+		if program.ProgramTypes[int(finder.lowering.checker.GetTypeOfSymbol(symbol).Id())] {
 			program.Classes[instance.class-1].ProgramRegion = true
 		}
 	}
@@ -131,7 +131,7 @@ func (lowering *lowering) selectProgramMembership(finder *cycleFinder, modules [
 		identities: programAllocationIdentities(program),
 	}
 	for node := range selected {
-		if node.proven != nil && finder.l.isLibraryType(node.proven, "Promise") {
+		if node.proven != nil && finder.lowering.isLibraryType(node.proven, "Promise") {
 			plan.refusal = &Refused{
 				Where: lowering.result.Source,
 				What:  "a Promise whose payload reaches a Program member",

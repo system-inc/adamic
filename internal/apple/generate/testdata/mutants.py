@@ -35,7 +35,7 @@ mutants = [
     ("deprecation-ignored", "internal/apple/generate/generator.go",
      "deprecated = deprecated || generator.deprecatedIn(text, child.Begin.File)", "_ = generator.deprecatedIn", "TestPatterns"),
     ("handed-blocks-not-followed", "internal/lower/cycle_finder.go",
-     "\t\t\tfor _, handed := range finder.l.appleHanded {\n\t\t\t\tnodes = append(nodes, cycleNode{proven: handed})\n\t\t\t}\n", "", "TestDelegateRefusals"),
+     "\t\t\tfor _, handed := range finder.lowering.appleHanded {\n\t\t\t\tnodes = append(nodes, cycleNode{proven: handed})\n\t\t\t}\n", "", "TestDelegateRefusals"),
     ("one-parameter-nullability-dropped", "internal/apple/generate/generator_emit.go",
      "natives = append(natives, native)",
      'if node.Name == "takeText:" { native.tag = "string"; native.adamic = "string" }\n\t\tnatives = append(natives, native)', "TestPatterns"),

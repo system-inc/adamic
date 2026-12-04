@@ -32,7 +32,7 @@ func (walk *enumTagWalk) kindAliasField(statement *ast.Node) string {
 	if name.Kind != ast.KindIdentifier || walk.reference.Kind != ast.KindIdentifier {
 		return ""
 	}
-	symbol := walk.l.symbol(name)
+	symbol := walk.lowering.symbol(name)
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return ""
 	}
@@ -66,7 +66,7 @@ func (walk *enumTagWalk) kindAliasField(statement *ast.Node) string {
 // compound or destructuring), a ++ or --, or a declaration. A nested function there counts too, and
 // arguments or eval, which can write a parameter in sloppy code, fail closed.
 func (walk *enumTagWalk) kindAliasRewritten(container *ast.Node, from, to int) bool {
-	binding := walk.l.valueSymbol(walk.reference)
+	binding := walk.lowering.valueSymbol(walk.reference)
 	if container == nil || binding == nil {
 		return true
 	}
@@ -82,7 +82,7 @@ func (walk *enumTagWalk) kindAliasRewritten(container *ast.Node, from, to int) b
 				return true
 			}
 			shorthand := node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment
-			if walk.l.valueSymbol(node) == binding &&
+			if walk.lowering.valueSymbol(node) == binding &&
 				(ast.IsAssignmentTarget(node) || (ast.IsDeclarationName(node) && !shorthand)) {
 				written = true
 				return true

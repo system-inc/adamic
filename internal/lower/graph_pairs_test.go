@@ -65,7 +65,7 @@ console.log(held[0]);
 		if planned {
 			lowering.result.GraphTypes[lowering.cycleTypeId(pairType)] = true
 		}
-		return (&cycleFinder{l: lowering, selected: selected}).graphAdoptionBoundary()
+		return (&cycleFinder{lowering: lowering, selected: selected}).graphAdoptionBoundary()
 	}
 	stops := func(name string, boundaryError error, want string) {
 		var notYet *NotYet

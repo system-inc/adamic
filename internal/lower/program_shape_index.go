@@ -28,7 +28,7 @@ func (index *programShapeIndex) shape(subjectType *checker.Type) *programShape {
 	}
 	shape := &programShape{all: map[string]bool{}, required: map[string]bool{}}
 	all, required := []string{}, []string{}
-	for _, field := range index.finder.l.checker.GetPropertiesOfType(subjectType) {
+	for _, field := range index.finder.lowering.checker.GetPropertiesOfType(subjectType) {
 		shape.all[field.Name] = true
 		all = append(all, field.Name)
 		if field.Flags&ast.SymbolFlagsOptional == 0 {

@@ -138,7 +138,7 @@ func judgeGraphViewGuardRows(
 			test.Fatalf("%s: a type isn't declared", row.name)
 		}
 		lowered.viewSources = []viewSource{view}
-		viewPairGuardError := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
+		viewPairGuardError := (&cycleFinder{lowering: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
 		if row.want == "" {
 			if viewPairGuardError != nil {
 				test.Errorf("%s: got %v, want the view to pass the guard", row.name, viewPairGuardError)
@@ -346,7 +346,7 @@ func TestGraphViewGuardRoads(test *testing.T) {
 		lowered.viewSources = []viewSource{
 			{source: types[row.source], target: types[row.target], node: nodes[row.target]},
 		}
-		viewPairGuardError := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
+		viewPairGuardError := (&cycleFinder{lowering: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
 		var notYet *NotYet
 		if !errors.As(viewPairGuardError, &notYet) || !strings.Contains(notYet.What, row.want) {
 			test.Errorf("%s: got %v, want NotYet holding %q", row.name, viewPairGuardError, row.want)
@@ -423,8 +423,8 @@ func TestGraphHostViewIsNotYet(test *testing.T) {
 			test.Fatalf("%s: a type isn't declared", row.name)
 		}
 		graphAdoptionBoundaryError := (&cycleFinder{
-			l:     lowered,
-			where: map[*checker.Type]*ast.Node{},
+			lowering: lowered,
+			where:    map[*checker.Type]*ast.Node{},
 		}).graphAdoptionBoundary()
 		if row.want == "" {
 			if graphAdoptionBoundaryError != nil {
@@ -464,8 +464,8 @@ func TestGraphDynamicShapeWithoutSiteIsRefused(test *testing.T) {
 		ir.Evaluate{Value: ir.DynamicProperty{Object: ir.Undefined{}, Name: "late"}},
 	)
 	graphAdoptionBoundaryError := (&cycleFinder{
-		l:     lowered,
-		where: map[*checker.Type]*ast.Node{},
+		lowering: lowered,
+		where:    map[*checker.Type]*ast.Node{},
 	}).graphAdoptionBoundary()
 	var refused *Refused
 	if !errors.As(graphAdoptionBoundaryError, &refused) ||
@@ -512,7 +512,7 @@ func TestGraphViewGuardUntaggedArms(test *testing.T) {
 		lowered.viewSources = []viewSource{
 			{source: types[row.source], target: types[row.target], node: nodes[row.target], untagged: row.untagged},
 		}
-		viewPairGuardError := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
+		viewPairGuardError := (&cycleFinder{lowering: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
 		if row.want == nil {
 			if viewPairGuardError != nil {
 				test.Errorf("%s: got %v, want the guard to pass", row.name, viewPairGuardError)

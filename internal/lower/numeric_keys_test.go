@@ -264,7 +264,7 @@ func TestDistinctFieldKeys(test *testing.T) {
 func TestNumericKeyTableIsWalkedOncePerBinding(test *testing.T) {
 	test.Parallel()
 	finder, _ := cycleIndexTypes(test, numericKeyProgram)
-	held := finder.l
+	held := finder.lowering
 	var literal *ast.Node
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {

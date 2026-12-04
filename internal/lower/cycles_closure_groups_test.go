@@ -44,7 +44,7 @@ func TestClosureArmRelatesEachCapturingTypeOnce(test *testing.T) {
 			test.Fatalf("no type for %s", name)
 		}
 	}
-	lowering := finder.l
+	lowering := finder.lowering
 	lowering.result.Locals = []ir.Local{
 		{Name: "held", Function: -1, Captured: true},
 		{Name: "tally", Function: -1, Captured: true},
@@ -156,7 +156,7 @@ func TestClosureArmMatchesThePerValueArm(test *testing.T) {
 			captureless,
 		)
 	}
-	finder := &cycleFinder{l: lowered}
+	finder := &cycleFinder{lowering: lowered}
 	for _, target := range targets {
 		asked := finder.closureQueries
 		links := finder.closureLinksTo(target)

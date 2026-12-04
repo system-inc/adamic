@@ -36,7 +36,7 @@ var kindSetMutations = []kindSetMutation{
 	},
 	{
 		"Alias",
-		"setBody.alias = setBody.l.checker.GetSymbolAtLocation(declaration.Name())",
+		"setBody.alias = setBody.lowering.checker.GetSymbolAtLocation(declaration.Name())",
 		"setBody.alias = nil",
 		"TestKindSetBodyGrammar/alias",
 		"kind-set grammar alias",
@@ -106,15 +106,15 @@ var kindSetMutations = []kindSetMutation{
 	},
 	{
 		"DuplicateCase",
-		"if checker.Checker_isTypeIdenticalTo(setBody.l.checker, earlier, value) {",
-		"if false && checker.Checker_isTypeIdenticalTo(setBody.l.checker, earlier, value) {",
+		"if checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, earlier, value) {",
+		"if false && checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, earlier, value) {",
 		"TestKindSetPredicateFallbacksKeepFamilyOne/(duplicate_case|k04)",
 		"kind-set body fallback duplicate_case",
 	},
 	{
 		"UnionClaimFit",
-		"if !walk.l.closedKindSourcesFit(member, call.field, kind, claimed) {",
-		"if claimed.Flags()&checker.TypeFlagsUnion == 0 && !walk.l.closedKindSourcesFit(member, call.field, kind, claimed) {",
+		"if !walk.lowering.closedKindSourcesFit(member, call.field, kind, claimed) {",
+		"if claimed.Flags()&checker.TypeFlagsUnion == 0 && !walk.lowering.closedKindSourcesFit(member, call.field, kind, claimed) {",
 		"TestKindSetUnionClaimFitsEverySource/odd_.*",
 		"kind-set union claim",
 	},

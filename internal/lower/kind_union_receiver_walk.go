@@ -167,5 +167,5 @@ func (walk *kindUnionReceiverWalk) switchTest(statement *ast.Node) bool {
 // fieldRead is whether node reads the walk's field directly off the receiver, as the enum tag walk reads a field: no
 // optional chain, and no accessor on any member.
 func (walk *kindUnionReceiverWalk) fieldRead(node *ast.Node) bool {
-	return (&enumTagWalk{l: walk.lowering, reference: walk.reference}).fieldRead(node) == walk.field
+	return (&enumTagWalk{lowering: walk.lowering, reference: walk.reference}).fieldRead(node) == walk.field
 }

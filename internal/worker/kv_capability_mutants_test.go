@@ -56,8 +56,8 @@ var kvCapabilityMutants = []workerMutation{
 	{
 		"kv-suspended-callee",
 		"internal/lower/worker_environment_rules.go",
-		`if !handsBinding || !rules.suspendedResult(rules.l.checker.GetTypeAtLocation(node)) {`,
-		`if !handsBinding || !rules.suspendedResult(rules.l.checker.GetTypeAtLocation(node)) ||` +
+		`if !handsBinding || !rules.suspendedResult(rules.lowering.checker.GetTypeAtLocation(node)) {`,
+		`if !handsBinding || !rules.suspendedResult(rules.lowering.checker.GetTypeAtLocation(node)) ||` +
 			` ast.SkipParentheses(node.Expression()).Kind != ast.KindIdentifier {`,
 		"TestWorkerKvSuspendedResultsWait/held_iife",
 		"KV suspended result held_iife",

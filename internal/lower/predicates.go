@@ -28,7 +28,7 @@ func predicateFlowType(
 ) *checker.Type
 
 type predicateFlowProof struct {
-	l          *lowering
+	lowering   *lowering
 	function   *ast.Node
 	parameter  *ast.Node
 	declared   *checker.Type
@@ -48,7 +48,7 @@ type predicateFlowPath struct {
 
 func (proof *predicateFlowProof) refused(node *ast.Node, reason string) *Refused {
 	return &Refused{
-		Where: proof.l.program.Where(node),
+		Where: proof.lowering.program.Where(node),
 		What:  "a type predicate whose return is not proven (" + reason + ")",
 		Fix:   "inline the check where you use it, or return a discriminant comparison on the unmodified parameter (adamic/no-type-predicate)",
 	}
@@ -61,7 +61,7 @@ func (lowering *lowering) proveFlowPredicate(node *ast.Node) error {
 	annotation := node.AsTypePredicateNode()
 	function := node.Parent
 	if !ast.IsFunctionLike(function) || function.Body() == nil || annotation.ParameterName.Kind != ast.KindIdentifier {
-		return (&predicateFlowProof{l: lowering}).refused(node, "there is no body proving this parameter")
+		return (&predicateFlowProof{lowering: lowering}).refused(node, "there is no body proving this parameter")
 	}
 	var parameter *ast.Node
 	for _, candidate := range function.Parameters() {
@@ -71,7 +71,7 @@ func (lowering *lowering) proveFlowPredicate(node *ast.Node) error {
 		}
 	}
 	proof := &predicateFlowProof{
-		l:         lowering,
+		lowering:  lowering,
 		function:  function,
 		parameter: parameter,
 		assertion: annotation.AssertsModifier != nil,
@@ -135,13 +135,13 @@ func (proof *predicateFlowProof) proveBody(node *ast.Node) error {
 	if !proof.assertion &&
 		len(proof.trueTypes) > 0 &&
 		!checker.Checker_isTypeIdenticalTo(
-			proof.l.checker,
-			proof.l.checker.GetUnionType(proof.trueTypes),
+			proof.lowering.checker,
+			proof.lowering.checker.GetUnionType(proof.trueTypes),
 			proof.target,
 		) {
 		return proof.refused(
 			proof.lastReturn,
-			"the body's true narrowing does not match "+proof.l.checker.TypeToString(proof.target),
+			"the body's true narrowing does not match "+proof.lowering.checker.TypeToString(proof.target),
 		)
 	}
 	return nil
@@ -149,19 +149,19 @@ func (proof *predicateFlowProof) proveBody(node *ast.Node) error {
 
 func (proof *predicateFlowProof) narrowed(path predicateFlowPath, initial *checker.Type) *checker.Type {
 	if path.flow.Node != nil &&
-		proof.l.isArrayPredicateCall(path.flow.Node) &&
+		proof.lowering.isArrayPredicateCall(path.flow.Node) &&
 		proof.reference(
 			ast.SkipParentheses(ast.SkipParentheses(path.flow.Node).AsCallExpression().Arguments.Nodes[0]),
 		) {
-		return proof.l.arrayPredicateMembers(initial, path.flow.Flags&ast.FlowFlagsTrueCondition != 0)
+		return proof.lowering.arrayPredicateMembers(initial, path.flow.Flags&ast.FlowFlagsTrueCondition != 0)
 	}
 	initialType := initial
 	if proof.admitted != nil && initial == proof.declared {
 		initialType = proof.admitted
 	}
-	return proof.l.concrete(
+	return proof.lowering.concrete(
 		predicateFlowType(
-			proof.l.checker,
+			proof.lowering.checker,
 			proof.parameter.Name(),
 			proof.declared,
 			initialType,
@@ -190,14 +190,14 @@ func (proof *predicateFlowProof) admittedValueProof() bool {
 func (proof *predicateFlowProof) normalReturn(node *ast.Node, path predicateFlowPath) error {
 	narrowed := proof.narrowed(path, proof.declared)
 	if (!path.checked && !proof.admittedValueProof()) ||
-		!checker.Checker_isTypeIdenticalTo(proof.l.checker, narrowed, proof.target) ||
-		proof.l.nominalMismatch(narrowed, proof.target, map[[2]*checker.Type]bool{}) != nil {
+		!checker.Checker_isTypeIdenticalTo(proof.lowering.checker, narrowed, proof.target) ||
+		proof.lowering.nominalMismatch(narrowed, proof.target, map[[2]*checker.Type]bool{}) != nil {
 		return proof.refused(
 			node,
 			"normal return has not narrowed "+
 				proof.parameter.Name().Text()+
 				" to "+
-				proof.l.checker.TypeToString(proof.target),
+				proof.lowering.checker.TypeToString(proof.target),
 		)
 	}
 	return nil
@@ -239,16 +239,16 @@ func (proof *predicateFlowProof) returned(node, written *ast.Node, paths []predi
 			if truth {
 				narrowed := proof.narrowed(branch, proof.declared)
 				if (!branch.checked && !proof.admittedValueProof()) ||
-					!proof.l.checker.IsTypeAssignableTo(narrowed, proof.target) ||
-					proof.l.nominalMismatch(narrowed, proof.target, map[[2]*checker.Type]bool{}) != nil {
+					!proof.lowering.checker.IsTypeAssignableTo(narrowed, proof.target) ||
+					proof.lowering.nominalMismatch(narrowed, proof.target, map[[2]*checker.Type]bool{}) != nil {
 					return proof.refused(node, "true return narrows to "+
-						proof.l.checker.TypeToString(narrowed)+
+						proof.lowering.checker.TypeToString(narrowed)+
 						", not "+
-						proof.l.checker.TypeToString(proof.target))
+						proof.lowering.checker.TypeToString(proof.target))
 				}
 				proof.trueTypes = append(proof.trueTypes, narrowed)
 			} else if proof.narrowed(branch, proof.target).Flags()&checker.TypeFlagsNever == 0 {
-				return proof.refused(node, "false return can still contain "+proof.l.checker.TypeToString(proof.target))
+				return proof.refused(node, "false return can still contain "+proof.lowering.checker.TypeToString(proof.target))
 			}
 		}
 	}
@@ -306,7 +306,7 @@ func (proof *predicateFlowProof) statement(node *ast.Node, paths []predicateFlow
 		// whose one body is proven never to return and that can't be replaced (neverCall, #8n7eet3), as
 		// debug.ts's assertIsDefined calls fail. Its arguments run first, but nothing after it does.
 		if node.Kind == ast.KindExpressionStatement &&
-			(&predicateVerifier{l: proof.l}).neverCall(node.Expression(), map[*ast.Node]bool{}) {
+			(&predicateVerifier{lowering: proof.lowering}).neverCall(node.Expression(), map[*ast.Node]bool{}) {
 			return nil, nil
 		}
 		if predicateEffects(node) {
@@ -334,12 +334,12 @@ func (proof *predicateFlowProof) check(written *ast.Node) bool {
 		node.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
 		return proof.check(node.AsPrefixUnaryExpression().Operand)
 	}
-	if proof.assertion && proof.target == predicateTrueType(proof.l.checker) && proof.reference(node) {
+	if proof.assertion && proof.target == predicateTrueType(proof.lowering.checker) && proof.reference(node) {
 		return true
 	}
-	if proof.l.isArrayPredicateCall(node) {
+	if proof.lowering.isArrayPredicateCall(node) {
 		return proof.reference(ast.SkipParentheses(node.AsCallExpression().Arguments.Nodes[0])) &&
-			(proof.l.arrayPredicateDomain(proof.declared) || proof.declared.Flags()&checker.TypeFlagsUnknown != 0)
+			(proof.lowering.arrayPredicateDomain(proof.declared) || proof.declared.Flags()&checker.TypeFlagsUnknown != 0)
 	}
 	if node.Kind != ast.KindBinaryExpression {
 		return false
@@ -352,9 +352,9 @@ func (proof *predicateFlowProof) check(written *ast.Node) bool {
 		if !proof.reference(ast.SkipParentheses(binary.Left)) || binary.Right.Kind != ast.KindIdentifier {
 			return false
 		}
-		symbol := proof.l.checker.GetSymbolAtLocation(binary.Right)
+		symbol := proof.lowering.checker.GetSymbolAtLocation(binary.Right)
 		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
-			symbol = proof.l.checker.GetAliasedSymbol(symbol)
+			symbol = proof.lowering.checker.GetAliasedSymbol(symbol)
 		}
 		return symbol != nil && symbol.Flags&ast.SymbolFlagsClass != 0
 	case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
@@ -380,7 +380,7 @@ func (proof *predicateFlowProof) tagCanLie(written *ast.Node) bool {
 		incoming = proof.admitted
 	}
 	field := value.AsPropertyAccessExpression().Name().Text()
-	hazard := proof.l.enumTagHazardOf(incoming, field)
+	hazard := proof.lowering.enumTagHazardOf(incoming, field)
 	if hazard == enumTagNoHazard {
 		return false
 	}
@@ -400,7 +400,7 @@ func (proof *predicateFlowProof) untrusted(node *ast.Node, reason string) error 
 
 func (proof *predicateFlowProof) reference(node *ast.Node) bool {
 	return node.Kind == ast.KindIdentifier &&
-		proof.l.checker.GetSymbolAtLocation(node) == proof.l.checker.GetSymbolAtLocation(proof.parameter.Name())
+		proof.lowering.checker.GetSymbolAtLocation(node) == proof.lowering.checker.GetSymbolAtLocation(proof.parameter.Name())
 }
 
 func (proof *predicateFlowProof) checkedValue(written *ast.Node) bool {
@@ -423,7 +423,7 @@ func (proof *predicateFlowProof) literal(written *ast.Node) bool {
 		return true
 	case ast.KindIdentifier:
 		return node.Text() == "undefined" &&
-			proof.l.checker.GetSymbolAtLocation(node) == proof.l.checker.GetUndefinedSymbol()
+			proof.lowering.checker.GetSymbolAtLocation(node) == proof.lowering.checker.GetUndefinedSymbol()
 	}
 	return false
 }

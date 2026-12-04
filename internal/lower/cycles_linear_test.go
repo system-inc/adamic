@@ -41,7 +41,7 @@ func cycleIndexTypes(test *testing.T, source string) (*cycleFinder, map[string]*
 		return node.ForEachChild(visit)
 	}
 	entry.AsNode().ForEachChild(visit)
-	return &cycleFinder{l: lowering, where: map[*checker.Type]*ast.Node{}}, types
+	return &cycleFinder{lowering: lowering, where: map[*checker.Type]*ast.Node{}}, types
 }
 
 // A structural view hides the only back edge. The property posting list must

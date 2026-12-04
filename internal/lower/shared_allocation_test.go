@@ -63,9 +63,9 @@ declare const unit: "unit";
 // sharedAllocationChecked is the checker's own answer for a pair, as deriveRelated reads one (each by its
 // relatedShape, assignable either way), asked of IsTypeAssignableTo so a function's type is read too.
 func sharedAllocationChecked(finder *cycleFinder, one, other *checker.Type) bool {
-	oneShape, otherShape := finder.l.relatedShape(one), finder.l.relatedShape(other)
-	return finder.l.checker.IsTypeAssignableTo(oneShape, otherShape) ||
-		finder.l.checker.IsTypeAssignableTo(otherShape, oneShape)
+	oneShape, otherShape := finder.lowering.relatedShape(one), finder.lowering.relatedShape(other)
+	return finder.lowering.checker.IsTypeAssignableTo(oneShape, otherShape) ||
+		finder.lowering.checker.IsTypeAssignableTo(otherShape, oneShape)
 }
 
 // The finder's own relation for selection fails closed on every type it can't read by its names, and cuts only a
@@ -122,8 +122,8 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 			), finder.mayShareAllocation(other, one); got != row.want || back != row.want {
 				test.Fatalf(
 					"mayShareAllocation(%s, %s) = %t, and the other way %t, want %t",
-					finder.l.checker.TypeToString(one),
-					finder.l.checker.TypeToString(other),
+					finder.lowering.checker.TypeToString(one),
+					finder.lowering.checker.TypeToString(other),
 					got,
 					back,
 					row.want,
@@ -132,8 +132,8 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 			if checked := sharedAllocationChecked(finder, one, other); checked != row.checked {
 				test.Fatalf(
 					"the checker relates %s and %s: %t, the row says %t",
-					finder.l.checker.TypeToString(one),
-					finder.l.checker.TypeToString(other),
+					finder.lowering.checker.TypeToString(one),
+					finder.lowering.checker.TypeToString(other),
 					checked,
 					row.checked,
 				)
@@ -141,8 +141,8 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 			if !row.want && finder.deriveRelated(one, other) {
 				test.Fatalf(
 					"mayShareAllocation cut %s from %s, which deriveRelated relates",
-					finder.l.checker.TypeToString(one),
-					finder.l.checker.TypeToString(other),
+					finder.lowering.checker.TypeToString(one),
+					finder.lowering.checker.TypeToString(other),
 				)
 			}
 		})
@@ -154,17 +154,17 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 		for name, proven := range types {
 			// A generic mapped type is related to everything already, and the checker reads it through its
 			// constraint, so it holds nothing here.
-			if allocationGeneric(finder.l.checker, proven) {
+			if allocationGeneric(finder.lowering.checker, proven) {
 				continue
 			}
 			if !finder.mayShareAllocation(printable, proven) || !finder.mayBeSeenAs(proven, printable) {
-				test.Errorf("Printable isn't related to %s (%s)", name, finder.l.checker.TypeToString(proven))
+				test.Errorf("Printable isn't related to %s (%s)", name, finder.lowering.checker.TypeToString(proven))
 			}
-			if !finder.l.checker.IsTypeAssignableTo(finder.l.relatedShape(proven), printable) {
+			if !finder.lowering.checker.IsTypeAssignableTo(finder.lowering.relatedShape(proven), printable) {
 				test.Errorf(
 					"the checker doesn't take %s (%s) as a Printable, so the row pins nothing there",
 					name,
-					finder.l.checker.TypeToString(proven),
+					finder.lowering.checker.TypeToString(proven),
 				)
 			}
 		}
@@ -181,7 +181,7 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 				finder.mayBeSeenAs(types["plain"], types["sub"]),
 			)
 		}
-		if finder.l.checker.IsTypeAssignableTo(types["plain"], types["sub"]) {
+		if finder.lowering.checker.IsTypeAssignableTo(types["plain"], types["sub"]) {
 			test.Fatal("the checker takes a Plain as a Sub, so the cut pins nothing")
 		}
 	})
@@ -221,7 +221,7 @@ func TestMayShareAllocationIndexMatchesTheRelation(test *testing.T) {
 		if got := finder.allocationViews(proven); !sameAllocationNodes(got, want) {
 			test.Errorf(
 				"views of %s: index %d, relation %d",
-				finder.l.checker.TypeToString(proven),
+				finder.lowering.checker.TypeToString(proven),
 				len(got),
 				len(want),
 			)
@@ -235,7 +235,7 @@ func TestMayShareAllocationIndexMatchesTheRelation(test *testing.T) {
 		if got := finder.allocationShapesSeenAs(proven); !sameAllocationTypes(got, wantShapes) {
 			test.Errorf(
 				"shapes seen as %s: index %d, relation %d",
-				finder.l.checker.TypeToString(proven),
+				finder.lowering.checker.TypeToString(proven),
 				len(got),
 				len(wantShapes),
 			)
@@ -292,18 +292,18 @@ func TestMayShareAllocationCutsOnlyWhatTheCheckerRefuses(test *testing.T) {
 					if finder.deriveRelated(one, other) {
 						test.Errorf(
 							"mayShareAllocation cut %s from %s, which deriveRelated relates",
-							finder.l.checker.TypeToString(one),
-							finder.l.checker.TypeToString(other),
+							finder.lowering.checker.TypeToString(one),
+							finder.lowering.checker.TypeToString(other),
 						)
 					}
 				}
 				if one != other && !finder.mayBeSeenAs(one, other) {
 					cut++
-					if finder.l.checker.IsTypeAssignableTo(finder.l.relatedShape(one), other) {
+					if finder.lowering.checker.IsTypeAssignableTo(finder.lowering.relatedShape(one), other) {
 						test.Errorf(
 							"mayBeSeenAs cut %s from %s, which the checker takes as one",
-							finder.l.checker.TypeToString(one),
-							finder.l.checker.TypeToString(other),
+							finder.lowering.checker.TypeToString(one),
+							finder.lowering.checker.TypeToString(other),
 						)
 					}
 				}

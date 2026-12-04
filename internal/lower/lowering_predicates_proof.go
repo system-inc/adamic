@@ -75,7 +75,7 @@ func (lowering *lowering) provePredicate(node *ast.Node) (predicateProof, error)
 	target := lowering.checker.GetTypeAtLocation(node.AsTypePredicateNode().Type)
 	field := ""
 	if target.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsUnion) != 0 &&
-		(&predicateVerifier{l: lowering}).kindTarget(target) {
+		(&predicateVerifier{lowering: lowering}).kindTarget(target) {
 		field = "kind"
 		proof.TaggedView = true
 	} else if !predicatePrimitiveTarget(target) {
@@ -159,7 +159,7 @@ func (lowering *lowering) proofs() *predicateProofs {
 
 // runPredicateFixedPoint runs mode field's verifier to its fixed point and keeps it.
 func (lowering *lowering) runPredicateFixedPoint(field string) *predicateFixedPoint {
-	verifier := &predicateVerifier{l: lowering, field: field, summaries: map[*ast.Node][]predicateTruth{}}
+	verifier := &predicateVerifier{lowering: lowering, field: field, summaries: map[*ast.Node][]predicateTruth{}}
 	if field == "" {
 		verifier.cells = []string{"string", "number", "boolean", "undefined", "object", "function", "symbol", "bigint"}
 	} else {
@@ -366,7 +366,7 @@ func copyPredicatePath(path predicatePath) predicatePath {
 // than treating unknown as a boolean or trusting the asserts annotation.
 func (lowering *lowering) proveConditionAssertion(node *ast.Node) (predicateProof, error) {
 	declaration := node.Parent
-	verifier := &predicateVerifier{l: lowering, truthiness: true, cells: []string{"truthy", "falsy"}}
+	verifier := &predicateVerifier{lowering: lowering, truthiness: true, cells: []string{"truthy", "falsy"}}
 	parameter := verifier.parameter(declaration)
 	if parameter == nil || len(declaration.TypeParameters()) != 0 {
 		return predicateProof{}, predicateFailure(lowering, node, "a non-parameter assertion has no truthiness proof")
@@ -491,7 +491,7 @@ func (lowering *lowering) predicateOverloadProven(implementation, overload *ast.
 		target = predicateTrueType(lowering.checker)
 	}
 	proof := predicateFlowProof{
-		l:         lowering,
+		lowering:  lowering,
 		function:  implementation,
 		parameter: parameter,
 		declared:  lowering.checker.GetTypeAtLocation(parameter.Name()),
@@ -1345,7 +1345,7 @@ func (lowering *lowering) proveInferredPredicate(function *ast.Node, target *che
 		return false
 	}
 	proof := predicateFlowProof{
-		l:         lowering,
+		lowering:  lowering,
 		function:  function,
 		parameter: parameter,
 		declared:  lowering.checker.GetTypeAtLocation(parameter.Name()),

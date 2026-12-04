@@ -33,7 +33,7 @@ func TestOptionalAssignmentSysBehindElementWrite(test *testing.T) {
 			node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
 			ast.IsIdentifier(ast.SkipParentheses(node.AsBinaryExpression().Left)) {
 			assignments++
-			if refuseOptionalWideningError := finder.l.refuseOptionalWidening(
+			if refuseOptionalWideningError := finder.lowering.refuseOptionalWidening(
 				node,
 			); refuseOptionalWideningError != nil {
 				test.Fatal(refuseOptionalWideningError)
@@ -41,7 +41,7 @@ func TestOptionalAssignmentSysBehindElementWrite(test *testing.T) {
 		}
 		return node.ForEachChild(visit)
 	}
-	finder.l.program.Files()[0].AsNode().ForEachChild(visit)
+	finder.lowering.program.Files()[0].AsNode().ForEachChild(visit)
 	if assignments != 1 {
 		test.Fatalf("judged %d assignment handles, want 1", assignments)
 	}
@@ -149,7 +149,7 @@ func TestOptionalAssignmentEvolvingJoinRefused(test *testing.T) {
 			node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
 			node.AsBinaryExpression().Left.Kind == ast.KindPropertyAccessExpression {
 			writes++
-			unionSlotWriteRefusalError := finder.l.unionSlotWriteRefusal(node)
+			unionSlotWriteRefusalError := finder.lowering.unionSlotWriteRefusal(node)
 			want := "main.a:5:1: Adamic 0.1 refuses a write through a union to a slot {} doesn't name; narrow to one member before writing (union-write)"
 			var refused *Refused
 			if !errors.As(unionSlotWriteRefusalError, &refused) ||
@@ -159,7 +159,7 @@ func TestOptionalAssignmentEvolvingJoinRefused(test *testing.T) {
 		}
 		return node.ForEachChild(visit)
 	}
-	finder.l.program.Files()[0].AsNode().ForEachChild(visit)
+	finder.lowering.program.Files()[0].AsNode().ForEachChild(visit)
 	if writes != 1 {
 		test.Fatalf("judged %d union writes, want 1", writes)
 	}
@@ -212,7 +212,7 @@ func TestOptionalAssignmentOpaqueHandlesNotYet(test *testing.T) {
 			if node.Kind == ast.KindBinaryExpression &&
 				node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
 				assignments++
-				refuseOptionalWideningError := finder.l.refuseOptionalWidening(node)
+				refuseOptionalWideningError := finder.lowering.refuseOptionalWidening(node)
 				var later *NotYet
 				if !errors.As(refuseOptionalWideningError, &later) ||
 					later.What != "an assignment used as a value without a known target write type" {
@@ -221,7 +221,7 @@ func TestOptionalAssignmentOpaqueHandlesNotYet(test *testing.T) {
 			}
 			return node.ForEachChild(visit)
 		}
-		finder.l.program.Files()[0].AsNode().ForEachChild(visit)
+		finder.lowering.program.Files()[0].AsNode().ForEachChild(visit)
 		if assignments != 1 {
 			test.Fatalf("judged %d assignment handles, want 1", assignments)
 		}
@@ -239,7 +239,7 @@ func TestOptionalAssignmentEvolvingPrimitiveHandle(test *testing.T) {
 		if node.Kind == ast.KindBinaryExpression &&
 			node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
 			assignments++
-			if refuseOptionalWideningError := finder.l.refuseOptionalWidening(
+			if refuseOptionalWideningError := finder.lowering.refuseOptionalWidening(
 				node,
 			); refuseOptionalWideningError != nil {
 				test.Fatal(refuseOptionalWideningError)
@@ -247,7 +247,7 @@ func TestOptionalAssignmentEvolvingPrimitiveHandle(test *testing.T) {
 		}
 		return node.ForEachChild(visit)
 	}
-	finder.l.program.Files()[0].AsNode().ForEachChild(visit)
+	finder.lowering.program.Files()[0].AsNode().ForEachChild(visit)
 	if assignments != 1 {
 		test.Fatalf("judged %d assignments, want 1", assignments)
 	}

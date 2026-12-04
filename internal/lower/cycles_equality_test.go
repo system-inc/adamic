@@ -681,7 +681,7 @@ func TestCycleIndexCandidateEdgeEquality(test *testing.T) {
 		`declare const view:{visible:number};declare const actual:{visible:number;hidden:{target:true}};declare const target:{target:true};`,
 	)
 	indexed.shapes = []*checker.Type{types["actual"]}
-	scanning := &scanCycleFinder{l: indexed.l, where: indexed.where, shapes: indexed.shapes}
+	scanning := &scanCycleFinder{lowering: indexed.lowering, where: indexed.where, shapes: indexed.shapes}
 	target := cycleNode{proven: types["target"]}
 	before, after := scanning.reaches(types["view"], target), indexed.reaches(types["view"], target)
 	if !before || cycleFirstDifferenceResolved(
@@ -734,8 +734,8 @@ func TestCycleIndexLibraryFunctionLinks(test *testing.T) {
 		test.Fatal("IArguments.callee is missing")
 	}
 	function := checked.GetTypeOfSymbol(callee)
-	indexed := &cycleFinder{l: built, where: map[*checker.Type]*ast.Node{}}
-	scanning := &scanCycleFinder{l: built, where: map[*checker.Type]*ast.Node{}}
+	indexed := &cycleFinder{lowering: built, where: map[*checker.Type]*ast.Node{}}
+	scanning := &scanCycleFinder{lowering: built, where: map[*checker.Type]*ast.Node{}}
 	indexed.use(holder, arguments)
 	scanning.use(holder, arguments)
 	test.Logf(

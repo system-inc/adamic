@@ -86,7 +86,7 @@ func TestCycleFinderUseBoundsAGrowingGenericDirectly(test *testing.T) {
 function hold(own: Own<number>): void {}
 `,
 	)
-	finder := &cycleFinder{l: lowering, where: map[*checker.Type]*ast.Node{}}
+	finder := &cycleFinder{lowering: lowering, where: map[*checker.Type]*ast.Node{}}
 	finder.use(parameters["own"], nil)
 	if finder.deepest == nil {
 		test.Fatal("the use walk ended without meeting its bound, so it isn't the bound that ended it")

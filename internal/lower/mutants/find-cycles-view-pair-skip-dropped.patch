@@ -5,8 +5,8 @@ diff --git a/internal/lower/cycle_finder_graph_types.go b/internal/lower/cycle_f
  		// A first-link lowering passes over a view made inside a trapped unit: the unit's stub replaced the cast,
  		// so no value is ever seen through it. A live view still stops here, which traps it, and the run again
  		// passes over it, where it met the view again, a Gap (#wavembw, wall 9).
--		if finder.l.firstLinkSkips(view.node) {
-+		if false && finder.l.firstLinkSkips(view.node) {
+-		if finder.lowering.firstLinkSkips(view.node) {
++		if false && finder.lowering.firstLinkSkips(view.node) {
  			continue
  		}
- 		target := finder.l.concrete(view.target)
+ 		target := finder.lowering.concrete(view.target)

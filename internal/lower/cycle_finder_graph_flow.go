@@ -21,14 +21,14 @@ import (
 // reaches and never stops (#41vb71c). One whose every type can't reach a graph type (mayReachGraph)
 // holds no graph value and isn't followed (#x490w4a).
 func (finder *cycleFinder) graphFlows() error {
-	program := finder.l.result
+	program := finder.lowering.result
 	next := 0
 	program.Main = graphStatementSites(program.Main, &next)
 	for index := range program.Functions {
 		program.Functions[index].Body = graphStatementSites(program.Functions[index].Body, &next)
 	}
 	// Every node holds one site id more now, which a run again of findCycles drops (findCyclesFromStart).
-	finder.l.resultSitings++
+	finder.lowering.resultSitings++
 
 	// Positive nodes are locals, then function results, then generator functions' yields.
 	resultNode := func(function int) int { return len(program.Locals) + function + 1 }
@@ -55,12 +55,12 @@ func (finder *cycleFinder) graphFlows() error {
 			quietQueue = append(quietQueue, node)
 		}
 	}
-	for local, proven := range finder.l.localTypes {
+	for local, proven := range finder.lowering.localTypes {
 		if finder.graphType(proven) {
 			demand(local + 1)
 		}
 	}
-	for local, types := range finder.l.localAlso {
+	for local, types := range finder.lowering.localAlso {
 		for _, proven := range types {
 			if finder.graphType(proven) {
 				demand(local + 1)
@@ -82,10 +82,10 @@ func (finder *cycleFinder) graphFlows() error {
 	quietly := []ir.Expression{}
 	judged := map[*checker.Type]bool{}
 	mayHold := func(id int) bool {
-		if id <= 0 || id > len(finder.l.argumentTypes) || len(finder.l.argumentTypes[id-1]) == 0 {
+		if id <= 0 || id > len(finder.lowering.argumentTypes) || len(finder.lowering.argumentTypes[id-1]) == 0 {
 			return true
 		}
-		for _, proven := range finder.l.argumentTypes[id-1] {
+		for _, proven := range finder.lowering.argumentTypes[id-1] {
 			if finder.mayReachGraph(proven, judged) {
 				return true
 			}
@@ -95,17 +95,17 @@ func (finder *cycleFinder) graphFlows() error {
 	// Site retains the checker view of the actual slot being written. slotType is that slot's type,
 	// or nil, and slot says whether it's a graph type.
 	slotType := func(site int, name string, argument int) *checker.Type {
-		if site <= 0 || site > len(finder.l.writeSites) {
+		if site <= 0 || site > len(finder.lowering.writeSites) {
 			return nil
 		}
-		holder := finder.l.writeSites[site-1].holder
+		holder := finder.lowering.writeSites[site-1].holder
 		if holder == nil {
 			return nil
 		}
 		if name != "" {
 			for _, field := range finder.fields(holder) {
-				if finder.l.cycleFieldMatches(holder, field.Name, name) {
-					return finder.l.checker.GetTypeOfSymbol(field)
+				if finder.lowering.cycleFieldMatches(holder, field.Name, name) {
+					return finder.lowering.checker.GetTypeOfSymbol(field)
 				}
 			}
 			return nil
@@ -122,27 +122,27 @@ func (finder *cycleFinder) graphFlows() error {
 	// recordSlot is the value type of the record a write site writes into, or nil when its holder isn't
 	// a record (#1vb0x5s).
 	recordSlot := func(site int) *checker.Type {
-		if site <= 0 || site > len(finder.l.writeSites) {
+		if site <= 0 || site > len(finder.lowering.writeSites) {
 			return nil
 		}
-		return finder.l.recordElement(finder.l.writeSites[site-1].holder)
+		return finder.lowering.recordElement(finder.lowering.writeSites[site-1].holder)
 	}
 	// A counted aggregate can have graph-typed fields/elements. Seed those
 	// initializer slots individually, rather than promoting its whole payload.
 	returns := map[int]*checker.Type{}
-	for symbol, index := range finder.l.functions {
-		signatures := finder.l.checker.GetSignaturesOfType(
-			finder.l.checker.GetTypeOfSymbol(symbol),
+	for symbol, index := range finder.lowering.functions {
+		signatures := finder.lowering.checker.GetSignaturesOfType(
+			finder.lowering.checker.GetTypeOfSymbol(symbol),
 			checker.SignatureKindCall,
 		)
 		if len(signatures) > 0 {
-			returns[index] = finder.l.checker.GetReturnTypeOfSignature(signatures[0])
+			returns[index] = finder.lowering.checker.GetReturnTypeOfSignature(signatures[0])
 		}
 	}
-	for _, closure := range finder.l.closureRecords {
-		signatures := finder.l.checker.GetSignaturesOfType(closure.proven, checker.SignatureKindCall)
+	for _, closure := range finder.lowering.closureRecords {
+		signatures := finder.lowering.checker.GetSignaturesOfType(closure.proven, checker.SignatureKindCall)
 		if len(signatures) > 0 {
-			returns[closure.function] = finder.l.checker.GetReturnTypeOfSignature(signatures[0])
+			returns[closure.function] = finder.lowering.checker.GetReturnTypeOfSignature(signatures[0])
 		}
 	}
 	var members func(ir.Expression, *checker.Type, graphDemand)
@@ -157,8 +157,8 @@ func (finder *cycleFinder) graphFlows() error {
 		case ir.ObjectLiteral:
 			for _, field := range finder.fields(proven) {
 				for _, initializer := range value.Fields {
-					if finder.l.cycleFieldMatches(proven, field.Name, initializer.Name) {
-						members(initializer.Value, finder.l.checker.GetTypeOfSymbol(field), at)
+					if finder.lowering.cycleFieldMatches(proven, field.Name, initializer.Name) {
+						members(initializer.Value, finder.lowering.checker.GetTypeOfSymbol(field), at)
 					}
 				}
 			}
@@ -199,10 +199,10 @@ func (finder *cycleFinder) graphFlows() error {
 			graphUnknownWriters(node, unknownWriter)
 			switch node := node.(type) {
 			case ir.Declare:
-				members(node.Value, finder.l.localTypes[node.Local], graphDemand{node: node.Local + 1})
+				members(node.Value, finder.lowering.localTypes[node.Local], graphDemand{node: node.Local + 1})
 				sources[node.Local+1] = append(sources[node.Local+1], node.Value)
 			case ir.Assign:
-				members(node.Value, finder.l.localTypes[node.Local], graphDemand{node: node.Local + 1})
+				members(node.Value, finder.lowering.localTypes[node.Local], graphDemand{node: node.Local + 1})
 				sources[node.Local+1] = append(sources[node.Local+1], node.Value)
 			case ir.Return:
 				at := graphDemand{}
@@ -327,21 +327,21 @@ func (finder *cycleFinder) graphFlows() error {
 	// where is a demand's place in the source: the write, the local's declaration, or the function's.
 	where := func(at graphDemand) string {
 		if at.site > 0 {
-			return finder.l.writeSiteWhere(at.site)
+			return finder.lowering.writeSiteWhere(at.site)
 		}
 		var node *ast.Node
 		switch locals, functions := len(program.Locals), len(program.Functions); {
 		case at.node > 0 && at.node <= locals:
-			node = finder.l.localNodes[at.node-1]
+			node = finder.lowering.localNodes[at.node-1]
 		case at.node > locals && at.node <= locals+functions:
-			node = finder.l.functionNodes[at.node-locals-1]
+			node = finder.lowering.functionNodes[at.node-locals-1]
 		case at.node > locals+functions && at.node <= locals+2*functions:
-			node = finder.l.functionNodes[at.node-locals-functions-1]
+			node = finder.lowering.functionNodes[at.node-locals-functions-1]
 		}
 		if node == nil {
 			return program.Source
 		}
-		return finder.l.program.Where(node)
+		return finder.lowering.program.Where(node)
 	}
 	// The stop reported is the least by place and words, so it doesn't hang on map order.
 	var stopped *NotYet
@@ -423,7 +423,7 @@ func (finder *cycleFinder) graphType(proven *checker.Type) bool {
 	if proven == nil || finder.weak(proven) {
 		return false
 	}
-	if finder.l.result.GraphTypes[int(proven.Id())] {
+	if finder.lowering.result.GraphTypes[int(proven.Id())] {
 		return true
 	}
 	if proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
@@ -490,14 +490,14 @@ func (finder *cycleFinder) mayReachGraph(proven *checker.Type, judged map[*check
 		case flags&checker.TypeFlagsObject == 0 ||
 			finder.template(node.proven) ||
 			finder.isFunction(node.proven) ||
-			finder.l.isLibraryType(node.proven, "Promise"):
+			finder.lowering.isLibraryType(node.proven, "Promise"):
 			reaches = true
 		default:
 			queue = append(queue, finder.reachLinks(node)...)
-			for _, info := range finder.l.checker.GetIndexInfosOfType(node.proven) {
+			for _, info := range finder.lowering.checker.GetIndexInfosOfType(node.proven) {
 				queue = append(queue, cycleNode{proven: info.ValueType()})
 			}
-			if finder.l.isArrayType(node.proven) || checker.IsTupleType(node.proven) || finder.l.isLibraryType(
+			if finder.lowering.isArrayType(node.proven) || checker.IsTupleType(node.proven) || finder.lowering.isLibraryType(
 				node.proven,
 				"Map",
 				"ReadonlyMap",
@@ -505,17 +505,17 @@ func (finder *cycleFinder) mayReachGraph(proven *checker.Type, judged map[*check
 				"ReadonlySet",
 				"MapIterator",
 				"SetIterator",
-			) || finder.l.recordElement(node.proven) != nil {
+			) || finder.lowering.recordElement(node.proven) != nil {
 				continue
 			}
-			for _, property := range finder.l.checker.GetPropertiesOfType(node.proven) {
+			for _, property := range finder.lowering.checker.GetPropertiesOfType(node.proven) {
 				if graphReachMethod(property) {
 					reaches = true
 					break
 				}
 				// An accessor's value is what reachLinks' fields leave out; a class method holds nothing.
 				if property.Flags&ast.SymbolFlagsMethod == 0 {
-					queue = append(queue, cycleNode{proven: finder.l.checker.GetTypeOfSymbol(property)})
+					queue = append(queue, cycleNode{proven: finder.lowering.checker.GetTypeOfSymbol(property)})
 				}
 			}
 		}

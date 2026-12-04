@@ -125,14 +125,14 @@ func TestOptionalWideningObjectExemptionsBehindOtherStops(test *testing.T) {
 			finder, _ := cycleIndexTypes(test, probe.source)
 			var visit ast.Visitor
 			visit = func(node *ast.Node) bool {
-				if refuseOptionalWideningError := finder.l.refuseOptionalWidening(
+				if refuseOptionalWideningError := finder.lowering.refuseOptionalWidening(
 					node,
 				); refuseOptionalWideningError != nil {
 					test.Fatal(refuseOptionalWideningError)
 				}
 				return node.ForEachChild(visit)
 			}
-			finder.l.program.Files()[0].AsNode().ForEachChild(visit)
+			finder.lowering.program.Files()[0].AsNode().ForEachChild(visit)
 			_, lowerSourceError := lowerSource(test, probe.source)
 			if lowerSourceError == nil || !strings.HasSuffix(lowerSourceError.Error(), probe.want) {
 				test.Fatalf("got %v, want the existing stop ending %q", lowerSourceError, probe.want)

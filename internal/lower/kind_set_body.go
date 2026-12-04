@@ -10,7 +10,7 @@ import (
 // statement, operand or disjunct invalidates the whole body. The flow walk still
 // judges hazards, the checker's narrowing and accessor names at the call.
 type kindSetBody struct {
-	l                *lowering
+	lowering         *lowering
 	parameter, alias *ast.Symbol
 	field            string
 	enum             *ast.Symbol
@@ -22,13 +22,13 @@ type kindSetBody struct {
 
 func (setBody *kindSetBody) parameterRead(node *ast.Node) bool {
 	unwrapped := ast.SkipParentheses(node)
-	return unwrapped.Kind == ast.KindIdentifier && setBody.l.checker.GetSymbolAtLocation(unwrapped) == setBody.parameter
+	return unwrapped.Kind == ast.KindIdentifier && setBody.lowering.checker.GetSymbolAtLocation(unwrapped) == setBody.parameter
 }
 
 func (setBody *kindSetBody) read(node *ast.Node) bool {
 	unwrapped := ast.SkipParentheses(node)
 	if setBody.alias != nil {
-		return unwrapped.Kind == ast.KindIdentifier && setBody.l.checker.GetSymbolAtLocation(unwrapped) == setBody.alias
+		return unwrapped.Kind == ast.KindIdentifier && setBody.lowering.checker.GetSymbolAtLocation(unwrapped) == setBody.alias
 	}
 	if setBody.scalar {
 		return setBody.parameterRead(unwrapped)
@@ -50,12 +50,12 @@ func (setBody *kindSetBody) read(node *ast.Node) bool {
 
 func (setBody *kindSetBody) member(node *ast.Node) *checker.Type {
 	unwrapped := ast.SkipParentheses(node)
-	symbol := setBody.l.symbol(unwrapped)
+	symbol := setBody.lowering.symbol(unwrapped)
 	if symbol == nil || symbol.Flags&ast.SymbolFlagsEnumMember == 0 {
 		return nil
 	}
-	subjectType := setBody.l.checker.GetTypeAtLocation(unwrapped)
-	identity := setBody.l.enumIdentity(subjectType)
+	subjectType := setBody.lowering.checker.GetTypeAtLocation(unwrapped)
+	identity := setBody.lowering.enumIdentity(subjectType)
 	if identity == nil || setBody.enum != nil && setBody.enum != identity {
 		return nil
 	}
@@ -65,7 +65,7 @@ func (setBody *kindSetBody) member(node *ast.Node) *checker.Type {
 
 func (setBody *kindSetBody) add(subjectType *checker.Type) {
 	for _, held := range setBody.members {
-		if checker.Checker_isTypeIdenticalTo(setBody.l.checker, held, subjectType) {
+		if checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, held, subjectType) {
 			return
 		}
 	}
@@ -88,7 +88,7 @@ func (setBody *kindSetBody) guard(node *ast.Node) bool {
 	if !setBody.parameterRead(tested) {
 		return false
 	}
-	subjectType := setBody.l.checker.GetTypeOfSymbol(setBody.parameter)
+	subjectType := setBody.lowering.checker.GetTypeOfSymbol(setBody.parameter)
 	parts := []*checker.Type{subjectType}
 	if subjectType.Flags()&checker.TypeFlagsUnion != 0 {
 		parts = subjectType.Types()
@@ -162,7 +162,7 @@ func (setBody *kindSetBody) body(node *ast.Node) bool {
 			!setBody.read(declaration.Initializer()) {
 			return false
 		}
-		setBody.alias = setBody.l.checker.GetSymbolAtLocation(declaration.Name())
+		setBody.alias = setBody.lowering.checker.GetSymbolAtLocation(declaration.Name())
 		if setBody.alias == nil {
 			return false
 		}
@@ -214,7 +214,7 @@ func (setBody *kindSetBody) switchBody(node *ast.Node, tailFalse bool) bool {
 			// Duplicate labels are legal TypeScript, but the first wins at runtime.
 			// Reading backwards must never let a later true case replace it.
 			for _, earlier := range seen {
-				if checker.Checker_isTypeIdenticalTo(setBody.l.checker, earlier, value) {
+				if checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, earlier, value) {
 					return false
 				}
 			}
@@ -271,7 +271,7 @@ func (setBody *kindSetBody) kindHelperCall(node *ast.Node) bool {
 	if !setBody.read(call.Arguments.Nodes[0]) {
 		return false
 	}
-	symbol := setBody.l.symbol(callee)
+	symbol := setBody.lowering.symbol(callee)
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return false
 	}
@@ -321,8 +321,8 @@ func (setBody *kindSetBody) kindHelperCall(node *ast.Node) bool {
 	setBody.active[function] = true
 	defer delete(setBody.active, function)
 	child := &kindSetBody{
-		l:         setBody.l,
-		parameter: setBody.l.symbol(parameters[0].Name()),
+		lowering:  setBody.lowering,
+		parameter: setBody.lowering.symbol(parameters[0].Name()),
 		enum:      setBody.enum,
 		scalar:    true,
 		depth:     setBody.depth + 1,
@@ -346,7 +346,7 @@ func (setBody *kindSetBody) kindHelperReassigned(symbol *ast.Symbol) bool {
 	changed := false
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if ast.IsIdentifier(node) && ast.IsAssignmentTarget(node) && setBody.l.valueSymbol(node) == symbol {
+		if ast.IsIdentifier(node) && ast.IsAssignmentTarget(node) && setBody.lowering.valueSymbol(node) == symbol {
 			changed = true
 		}
 		if changed {
@@ -354,7 +354,7 @@ func (setBody *kindSetBody) kindHelperReassigned(symbol *ast.Symbol) bool {
 		}
 		return node.ForEachChild(visit)
 	}
-	for _, file := range setBody.l.program.SourceFiles() {
+	for _, file := range setBody.lowering.program.SourceFiles() {
 		if visit(file.AsNode()) {
 			break
 		}
@@ -421,7 +421,7 @@ func (setBody *kindSetBody) kindHelperSwitch(node *ast.Node, tail bool, tailSet 
 				return false
 			}
 			for _, held := range seen {
-				if checker.Checker_isTypeIdenticalTo(setBody.l.checker, held, kind) {
+				if checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, held, kind) {
 					return false
 				}
 			}
@@ -472,7 +472,7 @@ func (setBody *kindSetBody) kindHelperSwitch(node *ast.Node, tail bool, tailSet 
 		if falls || clause.Kind == ast.KindDefaultClause && outcome {
 			return false
 		}
-		if kind != nil && (outcome || setBody.l.kindSetInside(kind, dynamic)) {
+		if kind != nil && (outcome || setBody.lowering.kindSetInside(kind, dynamic)) {
 			setBody.add(kind)
 		}
 	}
@@ -482,7 +482,7 @@ func (setBody *kindSetBody) kindHelperSwitch(node *ast.Node, tail bool, tailSet 
 	for _, kind := range fallback {
 		excluded := false
 		for _, label := range seen {
-			if checker.Checker_isTypeIdenticalTo(setBody.l.checker, label, kind) {
+			if checker.Checker_isTypeIdenticalTo(setBody.lowering.checker, label, kind) {
 				excluded = true
 				break
 			}

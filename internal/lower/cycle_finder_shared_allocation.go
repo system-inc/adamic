@@ -102,13 +102,13 @@ func (finder *cycleFinder) allocationShapeOf(proven *checker.Type) *allocationSh
 		finder.allocationShapes = map[*checker.Type]*allocationShape{}
 	}
 	shape := &allocationShape{}
-	read := finder.l.relatedShape(proven)
+	read := finder.lowering.relatedShape(proven)
 	if finder.allocationPlain(read) {
 		shape.plain = true
 		shape.held = map[string]bool{}
 		universal := finder.allocationUniversal()
 		held := []string{}
-		for _, property := range finder.l.checker.GetPropertiesOfType(read) {
+		for _, property := range finder.lowering.checker.GetPropertiesOfType(read) {
 			shape.held[property.Name] = true
 			held = append(held, property.Name)
 			if property.Flags&ast.SymbolFlagsOptional == 0 && !universal[property.Name] {
@@ -138,9 +138,9 @@ func (finder *cycleFinder) allocationUniversal() map[string]bool {
 		return finder.allocationUniversalNames
 	}
 	finder.allocationUniversalNames = map[string]bool{}
-	if symbol := finder.l.checker.GetGlobalSymbol("Object", ast.SymbolFlagsType, nil); symbol != nil {
-		for _, property := range finder.l.checker.GetPropertiesOfType(
-			finder.l.checker.GetDeclaredTypeOfSymbol(symbol),
+	if symbol := finder.lowering.checker.GetGlobalSymbol("Object", ast.SymbolFlagsType, nil); symbol != nil {
+		for _, property := range finder.lowering.checker.GetPropertiesOfType(
+			finder.lowering.checker.GetDeclaredTypeOfSymbol(symbol),
 		) {
 			finder.allocationUniversalNames[property.Name] = true
 		}
@@ -156,11 +156,11 @@ func (finder *cycleFinder) allocationPlain(proven *checker.Type) bool {
 		return false
 	}
 	// The checker's own isGenericObjectType (class.go's allocationGeneric).
-	if allocationGeneric(finder.l.checker, proven) {
+	if allocationGeneric(finder.lowering.checker, proven) {
 		return false
 	}
-	return len(finder.l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 &&
-		len(finder.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0
+	return len(finder.lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 &&
+		len(finder.lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0
 }
 
 // allocationGroup is the plain candidates and shapes sharing one set of names.

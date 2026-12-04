@@ -96,7 +96,7 @@ func programRegionCensus(test *testing.T, indexed bool) []byte {
 	typeChecker, release := sourceProgram.GetTypeCheckerForFile(context.Background(), entry)
 	defer release()
 	analysis := &lowering{checker: typeChecker, result: &ir.Program{}, this: -1, functionIndex: -1}
-	finder := &cycleFinder{l: analysis, where: map[*checker.Type]*ast.Node{}}
+	finder := &cycleFinder{lowering: analysis, where: map[*checker.Type]*ast.Node{}}
 	type property struct {
 		node         *ast.Node
 		holder, slot *checker.Type

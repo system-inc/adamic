@@ -16,7 +16,7 @@ func TestNumericEnumIsComputedOncePerSymbol(test *testing.T) {
 enum Mixed { X = 1, Y = "y" }
 enum Derived { P = 2, Q = P * 3 }
 declare const n: Numeric; declare const m: Mixed; declare const d: Derived;`)
-	held := finder.l
+	held := finder.lowering
 	symbols := map[string]*ast.Symbol{}
 	for _, statement := range held.program.Files()[0].Statements.Nodes {
 		if statement.Kind == ast.KindEnumDeclaration {

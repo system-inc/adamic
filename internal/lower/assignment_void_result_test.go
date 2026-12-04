@@ -89,7 +89,7 @@ func TestAssignmentIntoWrittenVoidResultElementWriteMovesOn(test *testing.T) {
 			node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
 			ast.IsElementAccessExpression(ast.SkipParentheses(node.AsBinaryExpression().Left)) {
 			judged++
-			if refuseOptionalWideningError := finder.l.refuseOptionalWidening(
+			if refuseOptionalWideningError := finder.lowering.refuseOptionalWidening(
 				node,
 			); refuseOptionalWideningError != nil {
 				test.Fatalf("the element write's own judgment: got %v, want nil", refuseOptionalWideningError)
@@ -97,7 +97,7 @@ func TestAssignmentIntoWrittenVoidResultElementWriteMovesOn(test *testing.T) {
 		}
 		return node.ForEachChild(visit)
 	}
-	finder.l.program.Files()[0].AsNode().ForEachChild(visit)
+	finder.lowering.program.Files()[0].AsNode().ForEachChild(visit)
 	if judged != 1 {
 		test.Fatalf("judged %d element writes, want 1", judged)
 	}
@@ -171,7 +171,7 @@ func TestAssignmentIntoVoidResultKeepsItsJudgment(test *testing.T) {
 						node.AsBinaryExpression().Left,
 					); ast.IsIdentifier(left) && left.Text() == "held" {
 						judged++
-						refuseOptionalWideningError := finder.l.refuseOptionalWidening(node)
+						refuseOptionalWideningError := finder.lowering.refuseOptionalWidening(node)
 						var later *NotYet
 						if !errors.As(refuseOptionalWideningError, &later) ||
 							!strings.HasPrefix(later.What, assignmentIntoVoidJudged) {
@@ -185,7 +185,7 @@ func TestAssignmentIntoVoidResultKeepsItsJudgment(test *testing.T) {
 				}
 				return node.ForEachChild(visit)
 			}
-			finder.l.program.Files()[0].AsNode().ForEachChild(visit)
+			finder.lowering.program.Files()[0].AsNode().ForEachChild(visit)
 			if judged != 1 {
 				test.Fatalf("judged %d assignments to held, want 1", judged)
 			}

@@ -50,7 +50,7 @@ func kindAliasRecognized(test *testing.T, source string) string {
 		test.Fatal("missing alias switch or its read")
 	}
 	walk := &enumTagWalk{
-		l:          lowering,
+		lowering:   lowering,
 		reference:  reference,
 		seen:       map[*ast.FlowNode]bool{},
 		firstProof: -1,

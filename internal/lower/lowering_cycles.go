@@ -166,7 +166,7 @@ func (lowering *lowering) findCycles(modules []*ast.SourceFile) error {
 // every instantiation lowering made. shared_allocation_test.go builds one after lowering the same way, to hold
 // the sweep's cuts to the checker.
 func (lowering *lowering) cycleDiscovery(modules []*ast.SourceFile) *cycleFinder {
-	finder := &cycleFinder{l: lowering, where: map[*checker.Type]*ast.Node{}}
+	finder := &cycleFinder{lowering: lowering, where: map[*checker.Type]*ast.Node{}}
 	if len(modules) > 0 {
 		finder.whereFallback = modules[0].AsNode()
 	}

@@ -5,8 +5,8 @@ diff --git a/internal/lower/cycle_finder_graph_types.go b/internal/lower/cycle_f
  		// A first-link lowering passes over a closure in a trapped unit, its own included: a closure its maker's stub
  		// replaced is never made, and one whose own body is the stub calls nothing, so neither retains the frame. A
  		// live closure still stops here, which traps it, and the rerun passes over it (#wavembw, sys.ts:367:64 on tsc).
--		if finder.l.firstLinkSkips(closure.node) {
-+		if false && finder.l.firstLinkSkips(closure.node) {
+-		if finder.lowering.firstLinkSkips(closure.node) {
++		if false && finder.lowering.firstLinkSkips(closure.node) {
  			continue
  		}
- 		function := finder.l.result.Functions[closure.function]
+ 		function := finder.lowering.result.Functions[closure.function]

@@ -185,12 +185,12 @@ func TestFreshAssignmentHandlesJudgeEveryHandle(test *testing.T) {
 		if declaration.Kind == ast.KindVariableDeclaration &&
 			(declaration.Name().Text() == "v" || declaration.Name().Text() == "w") {
 			value := ast.SkipParentheses(declaration.AsVariableDeclaration().Initializer)
-			slot := finder.l.assignmentWriteType(ast.SkipParentheses(value.AsBinaryExpression().Left))
-			answers[declaration.Name().Text()] = finder.l.freshAssignmentHandles(value, slot)
+			slot := finder.lowering.assignmentWriteType(ast.SkipParentheses(value.AsBinaryExpression().Left))
+			answers[declaration.Name().Text()] = finder.lowering.freshAssignmentHandles(value, slot)
 		}
 		return declaration.ForEachChild(visit)
 	}
-	finder.l.program.Files()[0].AsNode().ForEachChild(visit)
+	finder.lowering.program.Files()[0].AsNode().ForEachChild(visit)
 	if len(answers) != 2 || answers["v"] || !answers["w"] {
 		test.Fatalf("got %v, want v (handles b and a) refused and w (handle b alone) exempt", answers)
 	}

@@ -29,7 +29,7 @@ func (lowering *lowering) parallelMap(node *ast.Node) (ir.Expression, error) {
 	// Globals are ordinarily direct loads, not closure cells. Carry every reference
 	// the task's transitive call graph reads so runtime marking reaches them too.
 	proof := &parallelProof{
-		l:                  lowering,
+		lowering:           lowering,
 		active:             map[*ast.Node]bool{},
 		checked:            map[*ast.Node]bool{},
 		shareableFunctions: map[*ast.Node]bool{},
@@ -136,7 +136,7 @@ func (lowering *lowering) checkParallelMap(node *ast.Node) error {
 		}
 	}
 	proof := &parallelProof{
-		l:                  lowering,
+		lowering:           lowering,
 		active:             map[*ast.Node]bool{},
 		checked:            map[*ast.Node]bool{},
 		shareableFunctions: map[*ast.Node]bool{},

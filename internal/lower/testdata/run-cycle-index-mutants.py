@@ -14,7 +14,7 @@ mutants = [
     ("optional-filter", "property.Flags&ast.SymbolFlagsOptional == 0 &&", "", "TestCycleShapeIndexOptionalProperties"),
     ("stale-reach-cache", "finder.reachEdges == nil || finder.reachShapes != len(finder.shapes)", "finder.reachEdges == nil", "TestCycleShapeIndexInvalidatesReachability"),
     ("no-layout-sharing", "actual = prior", "actual = proven", "TestCycleShapeIndexRepeatedLayouts"),
-    ("erased-slot-type", "proven:   finder.l.checker.GetTypeOfSymbol(property)", "proven: nil", "TestCycleLiteralLayoutsKeepTargetsDistinct"),
+    ("erased-slot-type", "proven:   finder.lowering.checker.GetTypeOfSymbol(property)", "proven: nil", "TestCycleLiteralLayoutsKeepTargetsDistinct"),
     ("missing-unknown-write", "finder.unknownWrite = index", "finder.unknownWrite = -1", "TestCycleWriteIndexKeepsUnknown"),
     ("last-write", "first >= 0 && index >= first", "false", "TestCycleWriteIndexKeepsFirstWrite"),
 ]
@@ -22,7 +22,7 @@ accessor_start = source.index("\t\t// A paired setter")
 accessor_end = source.index("\t\ttrie :=", accessor_start)
 mutants.append(("erased-accessor-layout", source[accessor_start:accessor_end], "", "TestCycleLiteralLayoutsKeepAccessorsDistinct"))
 mutants.append(("dropped-candidate-equality", "return candidates", "if len(candidates) != 0 { candidates = candidates[1:] }; return candidates", "TestCycleIndexCandidateEdgeEquality"))
-mutants.append(("function-interface-self-edge", 'return finder.l.isLibraryType(proven, "Function") ||', "return", "TestCycleIndexArgumentsFunctionEquality"))
+mutants.append(("function-interface-self-edge", 'return finder.lowering.isLibraryType(proven, "Function") ||', "return", "TestCycleIndexArgumentsFunctionEquality"))
 selected = os.environ.get("ADAMIC_CYCLE_MUTANTS", "").split(",")
 with tempfile.TemporaryDirectory(prefix="cycle-index-mutants-") as temporary:
     for name, before, after, test in mutants:
@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix="cycle-index-mutants-") as temporary:
         mutation = Path(temporary) / (name + ".go.txt")
         changed = source.replace(before, after, 1)
         if name == "erased-accessor-layout":
-            changed = changed.replace("flags: property.Flags", "flags: 0").replace("held: (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&\n\t\t\t\t\t!accessorSymbol(property)", "held: true").replace("readonly: finder.l.checker.IsReadonlySymbol(property)", "readonly: false")
+            changed = changed.replace("flags: property.Flags", "flags: 0").replace("held: (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&\n\t\t\t\t\t!accessorSymbol(property)", "held: true").replace("readonly: finder.lowering.checker.IsReadonlySymbol(property)", "readonly: false")
         mutation.write_text(changed)
         overlay = Path(temporary) / "overlay.json"
         overlay.write_text(json.dumps({"Replace": {str(path): str(mutation)}}))

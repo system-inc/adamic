@@ -2099,7 +2099,7 @@ func (lowering *lowering) notYet(node *ast.Node, what string) error {
 }
 
 func (lowering *lowering) kindPredicateBody(body, parameter *ast.Node) (string, []*checker.Type, bool) {
-	setBody := &kindSetBody{l: lowering, parameter: lowering.checker.GetSymbolAtLocation(parameter)}
+	setBody := &kindSetBody{lowering: lowering, parameter: lowering.checker.GetSymbolAtLocation(parameter)}
 	if body == nil || setBody.parameter == nil {
 		return "", nil, false
 	}

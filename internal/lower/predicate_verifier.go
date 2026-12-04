@@ -8,7 +8,7 @@ import (
 )
 
 type predicateVerifier struct {
-	l          *lowering
+	lowering   *lowering
 	field      string
 	truthiness bool
 	cells      []string
@@ -31,7 +31,7 @@ func (verifier *predicateVerifier) kindTarget(subjectType *checker.Type) bool {
 	}
 	return subjectType.Flags()&checker.TypeFlagsObject != 0 &&
 		!isClassInstance(subjectType) &&
-		verifier.l.fieldLiteral(subjectType, "kind") != nil
+		verifier.lowering.fieldLiteral(subjectType, "kind") != nil
 }
 
 func (verifier *predicateVerifier) addKind(subjectType *checker.Type) {
@@ -56,13 +56,13 @@ func (verifier *predicateVerifier) collectKinds(declaration *ast.Node) {
 			}
 			return
 		}
-		if literal := verifier.l.fieldLiteral(subjectType, "kind"); literal != nil {
+		if literal := verifier.lowering.fieldLiteral(subjectType, "kind"); literal != nil {
 			verifier.addKind(literal)
 		}
 	}
 	predicate := declaration.Type().AsTypePredicateNode()
 	if predicate.Type != nil {
-		addTarget(verifier.l.checker.GetTypeAtLocation(predicate.Type))
+		addTarget(verifier.lowering.checker.GetTypeAtLocation(predicate.Type))
 	}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -70,8 +70,8 @@ func (verifier *predicateVerifier) collectKinds(declaration *ast.Node) {
 			expression := node.AsBinaryExpression()
 			if expression.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken ||
 				expression.OperatorToken.Kind == ast.KindExclamationEqualsEqualsToken {
-				verifier.addKind(verifier.l.checker.GetTypeAtLocation(expression.Left))
-				verifier.addKind(verifier.l.checker.GetTypeAtLocation(expression.Right))
+				verifier.addKind(verifier.lowering.checker.GetTypeAtLocation(expression.Left))
+				verifier.addKind(verifier.lowering.checker.GetTypeAtLocation(expression.Right))
 			}
 		}
 		node.ForEachChild(visit)
@@ -96,7 +96,7 @@ func (verifier *predicateVerifier) wanted(subjectType *checker.Type, cell string
 		if !verifier.kindTarget(subjectType) {
 			return false, false
 		}
-		key, ok := predicateLiteral(verifier.l.fieldLiteral(subjectType, verifier.field))
+		key, ok := predicateLiteral(verifier.lowering.fieldLiteral(subjectType, verifier.field))
 		return key == cell, ok
 	}
 	if !predicatePrimitiveTarget(subjectType) {
@@ -115,7 +115,7 @@ func (verifier *predicateVerifier) parameter(declaration *ast.Node) *ast.Symbol 
 	predicate := declaration.Type().AsTypePredicateNode()
 	for _, parameter := range declaration.Parameters() {
 		if ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == predicate.ParameterName.Text() {
-			return verifier.l.checker.GetSymbolAtLocation(parameter.Name())
+			return verifier.lowering.checker.GetSymbolAtLocation(parameter.Name())
 		}
 	}
 	return nil
@@ -124,13 +124,13 @@ func (verifier *predicateVerifier) parameter(declaration *ast.Node) *ast.Symbol 
 func (verifier *predicateVerifier) verify(declaration *ast.Node) ([]predicateTruth, error) {
 	parameter := verifier.parameter(declaration)
 	if parameter == nil || len(declaration.TypeParameters()) != 0 {
-		return nil, predicateFailure(verifier.l, declaration, "a generic or non-parameter target has no body proof")
+		return nil, predicateFailure(verifier.lowering, declaration, "a generic or non-parameter target has no body proof")
 	}
 	for _, parameter := range declaration.Parameters() {
 		declared := parameter.AsParameterDeclaration()
 		if declared.Initializer != nil || declared.DotDotDotToken != nil || !ast.IsIdentifier(parameter.Name()) {
 			return nil, predicateFailure(
-				verifier.l,
+				verifier.lowering,
 				parameter,
 				"parameter initialization may mutate the tested input before this return path",
 			)
@@ -138,31 +138,31 @@ func (verifier *predicateVerifier) verify(declaration *ast.Node) ([]predicateTru
 	}
 	predicate := declaration.Type().AsTypePredicateNode()
 	if predicate.Type == nil {
-		return nil, predicateFailure(verifier.l, declaration, "an assertion without a target type is not proved")
+		return nil, predicateFailure(verifier.lowering, declaration, "an assertion without a target type is not proved")
 	}
-	target := verifier.l.checker.GetTypeAtLocation(predicate.Type)
+	target := verifier.lowering.checker.GetTypeAtLocation(predicate.Type)
 	verifier.target, verifier.closedDomain = target, strings.HasSuffix(
-		verifier.l.program.FileName(ast.GetSourceFileOfNode(declaration)),
+		verifier.lowering.program.FileName(ast.GetSourceFileOfNode(declaration)),
 		".a",
 	)
 	summary := make([]predicateTruth, len(verifier.cells))
 	for index, cell := range verifier.cells {
 		wanted, ok := verifier.wanted(target, cell)
 		if !ok {
-			return nil, predicateFailure(verifier.l, declaration, "the target has an unsupported runtime contract")
+			return nil, predicateFailure(verifier.lowering, declaration, "the target has an unsupported runtime contract")
 		}
 		path := predicatePath{cell: index, locals: map[*ast.Symbol]predicateTruth{}}
 		check := func(node *ast.Node, result predicateTruth) error {
 			if predicate.AssertsModifier != nil {
 				if !wanted {
-					return predicateFailure(verifier.l, node, "normal return does not establish the asserted target")
+					return predicateFailure(verifier.lowering, node, "normal return does not establish the asserted target")
 				}
 			} else {
 				if result&predicateTrue != 0 && !wanted {
-					return predicateFailure(verifier.l, node, "true return does not establish the target")
+					return predicateFailure(verifier.lowering, node, "true return does not establish the target")
 				}
 				if result&predicateFalse != 0 && wanted {
-					return predicateFailure(verifier.l, node, "false return does not exclude the target")
+					return predicateFailure(verifier.lowering, node, "false return does not exclude the target")
 				}
 			}
 			summary[index] |= result
@@ -190,7 +190,7 @@ func (verifier *predicateVerifier) verify(declaration *ast.Node) ([]predicateTru
 		}
 		if len(paths) > 0 {
 			if predicate.AssertsModifier == nil {
-				return nil, predicateFailure(verifier.l, body, "normal return has no boolean result")
+				return nil, predicateFailure(verifier.lowering, body, "normal return has no boolean result")
 			}
 			if checkError := check(body, predicateTrue); checkError != nil {
 				return nil, checkError
@@ -218,7 +218,7 @@ func (verifier *predicateVerifier) expression(
 			}
 			return predicateFalse, nil
 		}
-		if value, ok := path.locals[verifier.l.checker.GetSymbolAtLocation(bare)]; ok {
+		if value, ok := path.locals[verifier.lowering.checker.GetSymbolAtLocation(bare)]; ok {
 			return value, nil
 		}
 		return predicateEither, nil
@@ -231,7 +231,7 @@ func (verifier *predicateVerifier) expression(
 	case ast.KindBinaryExpression:
 		expression := bare.AsBinaryExpression()
 		if ast.IsAssignmentOperator(expression.OperatorToken.Kind) {
-			return 0, predicateFailure(verifier.l, bare, "mutation invalidates the facts before this return path")
+			return 0, predicateFailure(verifier.lowering, bare, "mutation invalidates the facts before this return path")
 		}
 		if expression.OperatorToken.Kind == ast.KindAmpersandAmpersandToken ||
 			expression.OperatorToken.Kind == ast.KindBarBarToken {
@@ -271,19 +271,19 @@ func (verifier *predicateVerifier) expression(
 					// In .a a member closed by construction carries only its kind domain K(S), so it's no open
 					// hazard there, and predicateTagDomainRefusal asks the closed question of every member whose
 					// tag is the open enum (rulings.md:142 as amended, #tvw1zkp). .ts keeps the hazard as it was.
-					declared := verifier.l.checker.GetTypeOfSymbol(parameter)
-					hazard := verifier.l.enumTagHazardOf(declared, verifier.field)
+					declared := verifier.lowering.checker.GetTypeOfSymbol(parameter)
+					hazard := verifier.lowering.enumTagHazardOf(declared, verifier.field)
 					if verifier.closedDomain {
-						hazard = verifier.l.enumTagWalkHazardOf(declared, verifier.field)
+						hazard = verifier.lowering.enumTagWalkHazardOf(declared, verifier.field)
 					}
 					if hazard != enumTagNoHazard {
 						reason := predicateTagHazardReason(verifier.field, hazard)
-						refused := predicateFailure(verifier.l, bare, reason)
+						refused := predicateFailure(verifier.lowering, bare, reason)
 						refused.lyingTag = reason
 						return 0, refused
 					}
 					if verifier.closedDomain {
-						if refused := verifier.l.predicateTagDomainRefusal(
+						if refused := verifier.lowering.predicateTagDomainRefusal(
 							bare,
 							declared,
 							verifier.target,
@@ -292,7 +292,7 @@ func (verifier *predicateVerifier) expression(
 							return 0, refused
 						}
 					}
-					key, ok := predicateLiteral(verifier.l.checker.GetTypeAtLocation(constant))
+					key, ok := predicateLiteral(verifier.lowering.checker.GetTypeAtLocation(constant))
 					if ok && verifier.constant(constant) {
 						matched = true
 						yes = verifier.cells[path.cell] == key
@@ -323,19 +323,19 @@ func (verifier *predicateVerifier) expression(
 			!ast.IsIdentifier(call.Expression) {
 			break
 		}
-		symbol := verifier.l.symbol(call.Expression)
+		symbol := verifier.lowering.symbol(call.Expression)
 		if symbol != nil {
 			for _, declaration := range symbol.Declarations {
 				if values, ok := verifier.summaries[declaration]; ok {
 					// This summary partitions the helper's predicate parameter,
 					// not an arbitrary argument with the same caller symbol.
 					claim := predicateOfSignature(
-						verifier.l.checker,
-						verifier.l.checker.GetSignatureFromDeclaration(declaration),
+						verifier.lowering.checker,
+						verifier.lowering.checker.GetSignatureFromDeclaration(declaration),
 					)
 					if claim == nil || claim.ParameterIndex() != 0 {
 						return 0, predicateFailure(
-							verifier.l,
+							verifier.lowering,
 							bare,
 							"helper argument 0 does not occupy its predicate parameter; pass the tested value at the helper's predicate parameter index",
 						)
@@ -344,14 +344,14 @@ func (verifier *predicateVerifier) expression(
 				}
 			}
 		}
-		return 0, predicateFailure(verifier.l, bare, "unconverged or opaque helper on this return path")
+		return 0, predicateFailure(verifier.lowering, bare, "unconverged or opaque helper on this return path")
 	}
-	return 0, predicateFailure(verifier.l, bare, "opaque test or possible mutation on this return path")
+	return 0, predicateFailure(verifier.lowering, bare, "opaque test or possible mutation on this return path")
 }
 
 func (verifier *predicateVerifier) sameParameter(node *ast.Node, parameter *ast.Symbol) bool {
 	bare := ast.SkipParentheses(node)
-	return ast.IsIdentifier(bare) && verifier.l.checker.GetSymbolAtLocation(bare) == parameter
+	return ast.IsIdentifier(bare) && verifier.lowering.checker.GetSymbolAtLocation(bare) == parameter
 }
 
 func (verifier *predicateVerifier) constant(node *ast.Node) bool {
@@ -360,9 +360,9 @@ func (verifier *predicateVerifier) constant(node *ast.Node) bool {
 	case ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword:
 		return true
 	case ast.KindPropertyAccessExpression:
-		symbol := verifier.l.checker.GetSymbolAtLocation(bare)
+		symbol := verifier.lowering.checker.GetSymbolAtLocation(bare)
 		return symbol != nil &&
-			(symbol.Flags&ast.SymbolFlagsEnumMember != 0 || verifier.l.checker.IsReadonlySymbol(symbol))
+			(symbol.Flags&ast.SymbolFlagsEnumMember != 0 || verifier.lowering.checker.IsReadonlySymbol(symbol))
 	}
 	return false
 }
@@ -443,13 +443,13 @@ func (verifier *predicateVerifier) statements(
 					DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
 					variable := declaration.AsVariableDeclaration()
 					if !ast.IsIdentifier(declaration.Name()) || variable.Initializer == nil {
-						return nil, predicateFailure(verifier.l, statement, "an unproven alias on this return path")
+						return nil, predicateFailure(verifier.lowering, statement, "an unproven alias on this return path")
 					}
 					value, expressionError := verifier.expression(variable.Initializer, parameter, path)
 					if expressionError != nil {
 						return nil, expressionError
 					}
-					path.locals[verifier.l.checker.GetSymbolAtLocation(declaration.Name())] = value
+					path.locals[verifier.lowering.checker.GetSymbolAtLocation(declaration.Name())] = value
 				}
 				next = append(next, path)
 			case ast.KindExpressionStatement:
@@ -457,12 +457,12 @@ func (verifier *predicateVerifier) statements(
 				if verifier.neverCall(expression, map[*ast.Node]bool{}) {
 					continue
 				}
-				if verifier.l.isPanicCall(expression) {
+				if verifier.lowering.isPanicCall(expression) {
 					call := expression.AsCallExpression()
 					for _, argument := range call.Arguments.Nodes {
 						if !verifier.pure(argument) {
 							return nil, predicateFailure(
-								verifier.l,
+								verifier.lowering,
 								argument,
 								"opaque panic argument may mutate this path",
 							)
@@ -472,7 +472,7 @@ func (verifier *predicateVerifier) statements(
 				}
 				if verifier.truthiness && expression.Kind == ast.KindCallExpression {
 					return nil, predicateFailure(
-						verifier.l,
+						verifier.lowering,
 						statement,
 						"a failure helper can return normally on this normal return path",
 					)
@@ -484,7 +484,7 @@ func (verifier *predicateVerifier) statements(
 				next = append(next, path)
 			default:
 				return nil, predicateFailure(
-					verifier.l,
+					verifier.lowering,
 					statement,
 					"unsupported control flow or mutation on this return path",
 				)
@@ -508,14 +508,14 @@ func (verifier *predicateVerifier) neverCall(node *ast.Node, visiting map[*ast.N
 	if bare.Kind != ast.KindCallExpression {
 		return false
 	}
-	if verifier.l.isPanicCall(bare) {
+	if verifier.lowering.isPanicCall(bare) {
 		return true
 	}
 	callee := ast.SkipParentheses(bare.AsCallExpression().Expression)
 	if !ast.IsIdentifier(callee) && callee.Kind != ast.KindPropertyAccessExpression {
 		return false
 	}
-	symbol := verifier.l.symbol(callee)
+	symbol := verifier.lowering.symbol(callee)
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return false
 	}
@@ -526,11 +526,11 @@ func (verifier *predicateVerifier) neverCall(node *ast.Node, visiting map[*ast.N
 	// The same test a checked predicate's direct call passes: the callee is the declaration itself, by
 	// its bare name or as a member of an object that is only a namespace or module, never a value that
 	// holds it.
-	if !verifier.l.directPredicateCallee(callee, declaration) {
+	if !verifier.lowering.directPredicateCallee(callee, declaration) {
 		return false
 	}
-	signature := verifier.l.checker.GetSignatureFromDeclaration(declaration)
-	if signature == nil || verifier.l.checker.GetReturnTypeOfSignature(signature).Flags()&checker.TypeFlagsNever == 0 {
+	signature := verifier.lowering.checker.GetSignatureFromDeclaration(declaration)
+	if signature == nil || verifier.lowering.checker.GetReturnTypeOfSignature(signature).Flags()&checker.TypeFlagsNever == 0 {
 		return false
 	}
 	visiting[declaration] = true

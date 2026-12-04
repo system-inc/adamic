@@ -23,7 +23,7 @@ func TestCycleScalarLiteralShapesOnce(test *testing.T) {
 	}
 	source.WriteString("]; console.log(String(values.length));")
 	lowering, _ := lowerCountedImpliedTargets(test, source.String())
-	finder := &cycleFinder{l: lowering, where: map[*checker.Type]*ast.Node{}}
+	finder := &cycleFinder{lowering: lowering, where: map[*checker.Type]*ast.Node{}}
 	literals := 0
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -60,7 +60,7 @@ func TestCycleScalarShapeKeysPreserveDistinctFields(test *testing.T) {
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	test.Cleanup(release)
 	lowering := &lowering{program: program, checker: checked}
-	finder := &cycleFinder{l: lowering, where: map[*checker.Type]*ast.Node{}}
+	finder := &cycleFinder{lowering: lowering, where: map[*checker.Type]*ast.Node{}}
 	keys := map[string]bool{}
 	keyed, unkeyed := 0, 0
 	var visit ast.Visitor
