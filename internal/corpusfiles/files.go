@@ -17,7 +17,7 @@ import (
 	"github.com/system-inc/adamic/internal/tracked"
 )
 
-const CohereCommit = "d34a664b16d332cee10fcb193b8a4ec263aee0fd"
+const CohereCommit = "aba50ec7a92da7059c24024014eea87244e8ed4f"
 const TypeScriptCommit = "050880ce59e30b356b686bd3144efe24f875ebc8"
 const TypeScriptGoCommit = "4c947079567871c49398ee901979f411e59f1ab6"
 const PrettierCommit = "cb4b33fba24a8428d00e54be85fc886288a374ea"
