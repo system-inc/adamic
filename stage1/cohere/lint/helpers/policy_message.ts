@@ -1,7 +1,7 @@
 // Render a Go-validated, language-resolved policy catalog. Values are substituted in Go's sorted order.
 import { panic } from 'adamic';
 import { OptionsJson } from './options_json.ts';
-export interface MessageChoice {
+export interface MessageChoiceInterface {
     readonly rule: string;
     readonly id: string;
     readonly phrase: string;
@@ -49,16 +49,26 @@ export class PolicyMessage {
                 name === '' ||
                 name.charCodeAt(0) < 97 ||
                 name.charCodeAt(0) > 122 ||
-                ![...name].every((c) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
+                ![...name].every(
+                    (character) =>
+                        (character >= 'a' && character <= 'z') ||
+                        (character >= 'A' && character <= 'Z') ||
+                        (character >= '0' && character <= '9'),
+                )
             ) {
                 panic('malformed generated message placeholder');
             }
             seen.add(name);
             rest = rest.slice(end + 2);
         }
-        return [...seen].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+        return [...seen].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
     }
-    render(rule: string, id: string, values: ReadonlyMap<string, string>, choices: readonly MessageChoice[]): string {
+    render(
+        rule: string,
+        id: string,
+        values: ReadonlyMap<string, string>,
+        choices: readonly MessageChoiceInterface[],
+    ): string {
         const template = this.template(rule, id);
         const raw = this.catalog.field(template, 'Text');
         const options = this.catalog.field(template, 'Options');

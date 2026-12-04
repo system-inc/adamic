@@ -18,11 +18,11 @@ export class OptionSchema {
         this.initialUnsupported = this.unsupported;
     }
     audit(index: number): void {
-        const s = this.schema.node(index);
-        if(s.kind === 'boolean') {
+        const schemaNode = this.schema.node(index);
+        if(schemaNode.kind === 'boolean') {
             return;
         }
-        if(s.kind !== 'object') {
+        if(schemaNode.kind !== 'object') {
             this.unsupported = 'schema must be an object or boolean';
             return;
         }
@@ -54,9 +54,9 @@ export class OptionSchema {
             'title',
             'deprecated',
         ];
-        for(let i = 0; i < s.keys.length; i++) {
-            const key = s.keys[i] ?? panic('schema key');
-            const child = s.children[i] ?? panic('schema child');
+        for(let keyIndex = 0; keyIndex < schemaNode.keys.length; keyIndex++) {
+            const key = schemaNode.keys[keyIndex] ?? panic('schema key');
+            const child = schemaNode.children[keyIndex] ?? panic('schema child');
             if(key === '$ref' && this.reference(this.schema.node(child).text) < 0) {
                 return;
             }
@@ -114,10 +114,10 @@ export class OptionSchema {
             this.unsupported = 'schema recursion exceeds 512';
             return false;
         }
-        const s = this.schema.node(schemaIndex);
-        const v = values.node(valueIndex);
-        if(s.kind === 'boolean') {
-            return s.text === 'true';
+        const schemaNode = this.schema.node(schemaIndex);
+        const value = values.node(valueIndex);
+        if(schemaNode.kind === 'boolean') {
+            return schemaNode.text === 'true';
         }
         const ref = this.field(schemaIndex, '$ref');
         if(ref >= 0) {
@@ -126,16 +126,19 @@ export class OptionSchema {
         }
         const type = this.field(schemaIndex, 'type');
         if(type >= 0) {
-            const t = this.schema.node(type);
-            const names = t.kind === 'array' ? t.children.map((i) => this.schema.node(i).text) : [t.text];
+            const typeNode = this.schema.node(type);
+            const names =
+                typeNode.kind === 'array'
+                    ? typeNode.children.map((child) => this.schema.node(child).text)
+                    : [typeNode.text];
             if(
                 !names.some(
                     (name) =>
-                        name === v.kind ||
+                        name === value.kind ||
                         (name === 'integer' &&
-                            v.kind === 'number' &&
-                            Number.isFinite(v.number) &&
-                            Number.isInteger(v.number)),
+                            value.kind === 'number' &&
+                            Number.isFinite(value.number) &&
+                            Number.isInteger(value.number)),
                 )
             ) {
                 return false;
@@ -148,38 +151,44 @@ export class OptionSchema {
         const enumeration = this.field(schemaIndex, 'enum');
         if(
             enumeration >= 0 &&
-            !this.schema.node(enumeration).children.some((i) => values.equal(valueIndex, this.schema, i))
+            !this.schema.node(enumeration).children.some((member) => values.equal(valueIndex, this.schema, member))
         ) {
             return false;
         }
         if(
-            v.kind === 'number' &&
-            (v.number < this.limit(schemaIndex, 'minimum', -Infinity) ||
-                v.number > this.limit(schemaIndex, 'maximum', Infinity))
+            value.kind === 'number' &&
+            (value.number < this.limit(schemaIndex, 'minimum', -Infinity) ||
+                value.number > this.limit(schemaIndex, 'maximum', Infinity))
         ) {
             return false;
         }
-        if(v.kind === 'string') {
-            const length = [...v.text].length;
+        if(value.kind === 'string') {
+            const characterCount = [...value.text].length;
             if(
-                length < this.limit(schemaIndex, 'minLength', 0) ||
-                length > this.limit(schemaIndex, 'maxLength', Infinity)
+                characterCount < this.limit(schemaIndex, 'minLength', 0) ||
+                characterCount > this.limit(schemaIndex, 'maxLength', Infinity)
             ) {
                 return false;
             }
         }
-        if(v.kind === 'array') {
+        if(value.kind === 'array') {
             if(
-                v.children.length < this.limit(schemaIndex, 'minItems', 0) ||
-                v.children.length > this.limit(schemaIndex, 'maxItems', Infinity)
+                value.children.length < this.limit(schemaIndex, 'minItems', 0) ||
+                value.children.length > this.limit(schemaIndex, 'maxItems', Infinity)
             ) {
                 return false;
             }
             const unique = this.field(schemaIndex, 'uniqueItems');
             if(unique >= 0 && this.schema.node(unique).text === 'true') {
-                for(let i = 0; i < v.children.length; i++) {
-                    for(let j = 0; j < i; j++) {
-                        if(values.equal(v.children[i] ?? panic('item'), values, v.children[j] ?? panic('item'))) {
+                for(let later = 0; later < value.children.length; later++) {
+                    for(let earlier = 0; earlier < later; earlier++) {
+                        if(
+                            values.equal(
+                                value.children[later] ?? panic('item'),
+                                values,
+                                value.children[earlier] ?? panic('item'),
+                            )
+                        ) {
                             return false;
                         }
                     }
@@ -188,32 +197,40 @@ export class OptionSchema {
             const items = this.field(schemaIndex, 'items');
             if(items >= 0) {
                 const tuple = this.schema.node(items);
-                for(let i = 0; i < v.children.length; i++) {
+                for(let itemIndex = 0; itemIndex < value.children.length; itemIndex++) {
                     const item =
                         tuple.kind === 'array'
-                            ? (tuple.children[i] ?? this.field(schemaIndex, 'additionalItems'))
+                            ? (tuple.children[itemIndex] ?? this.field(schemaIndex, 'additionalItems'))
                             : items;
-                    if(item >= 0 && !this.validate(item, values, v.children[i] ?? panic('item'), depth + 1)) {
+                    if(
+                        item >= 0 &&
+                        !this.validate(item, values, value.children[itemIndex] ?? panic('item'), depth + 1)
+                    ) {
                         return false;
                     }
                 }
             }
         }
-        if(v.kind === 'object') {
+        if(value.kind === 'object') {
             const required = this.field(schemaIndex, 'required');
             if(
                 required >= 0 &&
-                this.schema.node(required).children.some((i) => !v.keys.includes(this.schema.node(i).text))
+                this.schema.node(required).children.some(
+                    (member) => !value.keys.includes(this.schema.node(member).text),
+                )
             ) {
                 return false;
             }
             const properties = this.field(schemaIndex, 'properties');
             const additional = this.field(schemaIndex, 'additionalProperties');
-            for(let i = 0; i < v.keys.length; i++) {
-                const name = v.keys[i] ?? panic('key');
+            for(let keyIndex = 0; keyIndex < value.keys.length; keyIndex++) {
+                const name = value.keys[keyIndex] ?? panic('key');
                 const declared = properties < 0 ? -1 : this.field(properties, name);
                 const constraint = declared >= 0 ? declared : additional;
-                if(constraint >= 0 && !this.validate(constraint, values, v.children[i] ?? panic('member'), depth + 1)) {
+                if(
+                    constraint >= 0 &&
+                    !this.validate(constraint, values, value.children[keyIndex] ?? panic('member'), depth + 1)
+                ) {
                     return false;
                 }
             }

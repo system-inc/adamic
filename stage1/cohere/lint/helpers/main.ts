@@ -2,7 +2,7 @@ import { panic, programArguments, readTextFile } from 'adamic';
 import { OptionsJson } from './options_json.ts';
 import { StrictOptions } from './strict_options.ts';
 import { OptionSchema } from './option_schema.ts';
-import { PolicyMessage, type MessageChoice } from './policy_message.ts';
+import { PolicyMessage, type MessageChoiceInterface } from './policy_message.ts';
 function read(path: string): string {
     const value = readTextFile(path);
     if(value.kind === 'Error') {
@@ -55,11 +55,14 @@ for(const index of cases.node(cases.field(root, 'Cases')).children) {
         const raw = cases.field(index, 'Values');
         if(raw >= 0) {
             const value = cases.node(raw);
-            for(let i = 0; i < value.keys.length; i++) {
-                values.set(value.keys[i] ?? panic('value name'), cases.node(value.children[i] ?? panic('value')).text);
+            for(let valueIndex = 0; valueIndex < value.keys.length; valueIndex++) {
+                values.set(
+                    value.keys[valueIndex] ?? panic('value name'),
+                    cases.node(value.children[valueIndex] ?? panic('value')).text,
+                );
             }
         }
-        const choices: MessageChoice[] = [];
+        const choices: MessageChoiceInterface[] = [];
         const choiceList = cases.field(index, 'Choices');
         if(choiceList >= 0) {
             for(const choice of cases.node(choiceList).children) {

@@ -52,8 +52,14 @@ export class StrictOptions {
             if(value.kind !== 'array' || value.children.length !== items.length) {
                 return false;
             }
-            for(let i = 0; i < items.length; i++) {
-                if(!this.matches(items[i] ?? panic('tuple item'), values, value.children[i] ?? panic('tuple value'))) {
+            for(let itemIndex = 0; itemIndex < items.length; itemIndex++) {
+                if(
+                    !this.matches(
+                        items[itemIndex] ?? panic('tuple item'),
+                        values,
+                        value.children[itemIndex] ?? panic('tuple value'),
+                    )
+                ) {
                     return false;
                 }
             }
@@ -79,11 +85,11 @@ export class StrictOptions {
                 return value.children.every((child) => this.matches(map, values, child));
             }
             const fields = this.shapes.field(shape, 'fields');
-            for(let i = 0; i < value.keys.length; i++) {
-                const key = value.keys[i] ?? panic('option key');
+            for(let keyIndex = 0; keyIndex < value.keys.length; keyIndex++) {
+                const key = value.keys[keyIndex] ?? panic('option key');
                 let field = this.shapes.field(fields, key);
                 if(field < 0) {
-                    if([...key].some((c) => c.charCodeAt(0) > 127)) {
+                    if([...key].some((character) => character.charCodeAt(0) > 127)) {
                         this.unsupported = 'Unicode fold for untagged option keys';
                         return false;
                     }
@@ -91,7 +97,7 @@ export class StrictOptions {
                         const entry = this.shapes.field(fields, candidate);
                         const tagged = this.shapes.field(entry, 'tagged');
                         if(this.shapes.node(tagged).text === 'false' && candidate.toLowerCase() === key.toLowerCase()) {
-                            if([...(candidate + key)].some((c) => c.charCodeAt(0) > 127)) {
+                            if([...(candidate + key)].some((character) => character.charCodeAt(0) > 127)) {
                                 this.unsupported = 'Unicode fold for untagged option keys';
                                 return false;
                             }
@@ -104,7 +110,7 @@ export class StrictOptions {
                     return false;
                 }
                 const target = this.shapes.field(field, 'shape');
-                if(!this.matches(target, values, value.children[i] ?? panic('option value'))) {
+                if(!this.matches(target, values, value.children[keyIndex] ?? panic('option value'))) {
                     return false;
                 }
             }

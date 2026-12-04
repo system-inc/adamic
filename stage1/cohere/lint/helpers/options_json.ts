@@ -1,6 +1,6 @@
 // Strict encoding/json grammar. Flat indices keep the value arena acyclic.
 import { panic } from 'adamic';
-export interface OptionValue {
+export interface OptionValueInterface {
     readonly kind: string;
     readonly text: string;
     readonly number: number;
@@ -8,7 +8,7 @@ export interface OptionValue {
     readonly children: readonly number[];
 }
 export class OptionsJson {
-    readonly nodes: OptionValue[] = [];
+    readonly nodes: OptionValueInterface[] = [];
     position = 0;
     root = -1;
     error = '';
@@ -16,7 +16,7 @@ export class OptionsJson {
     constructor(source: string) {
         this.source = source;
     }
-    node(index: number): OptionValue {
+    node(index: number): OptionValueInterface {
         return this.nodes[index] ?? panic('missing option value');
     }
     add(kind: string, text: string, number: number, keys: string[], children: number[]): number {
@@ -41,15 +41,16 @@ export class OptionsJson {
             if(char === '"') {
                 // Go replaces unpaired UTF-16 escape halves with U+FFFD.
                 let normalized = '';
-                for(let i = 0; i < result.length; i++) {
-                    const code = result.charCodeAt(i);
-                    const next = result.charCodeAt(i + 1);
+                for(let unitIndex = 0; unitIndex < result.length; unitIndex++) {
+                    const code = result.charCodeAt(unitIndex);
+                    const next = result.charCodeAt(unitIndex + 1);
                     if(code >= 0xd800 && code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) {
-                        normalized += result.slice(i, i + 2);
-                        i++;
+                        normalized += result.slice(unitIndex, unitIndex + 2);
+                        unitIndex++;
                     }
                     else {
-                        normalized += code >= 0xd800 && code <= 0xdfff ? '\ufffd' : result.slice(i, i + 1);
+                        normalized +=
+                            code >= 0xd800 && code <= 0xdfff ? '\ufffd' : result.slice(unitIndex, unitIndex + 1);
                     }
                 }
                 return normalized;
@@ -66,7 +67,10 @@ export class OptionsJson {
             this.position++;
             if(escape === 'u') {
                 const digits = this.source.slice(this.position, this.position + 4);
-                if(digits.length !== 4 || ![...digits].every((c) => '0123456789abcdefABCDEF'.includes(c))) {
+                if(
+                    digits.length !== 4 ||
+                    ![...digits].every((hexDigit) => '0123456789abcdefABCDEF'.includes(hexDigit))
+                ) {
                     this.error = 'unicode escape';
                     return '';
                 }
@@ -222,25 +226,36 @@ export class OptionsJson {
         return offset < 0 ? -1 : (value.children[offset] ?? panic('missing option member'));
     }
     equal(left: number, other: OptionsJson, right: number): boolean {
-        const a = this.node(left);
-        const b = other.node(right);
-        if(a.kind !== b.kind) {
+        const leftNode = this.node(left);
+        const rightNode = other.node(right);
+        if(leftNode.kind !== rightNode.kind) {
             return false;
         }
-        if(a.kind === 'number') {
-            return Number.isFinite(a.number) && Number.isFinite(b.number) && a.number === b.number;
+        if(leftNode.kind === 'number') {
+            return (
+                Number.isFinite(leftNode.number) &&
+                Number.isFinite(rightNode.number) &&
+                leftNode.number === rightNode.number
+            );
         }
-        if(a.kind === 'string' || a.kind === 'boolean' || a.kind === 'null') {
-            return a.text === b.text;
+        if(leftNode.kind === 'string' || leftNode.kind === 'boolean' || leftNode.kind === 'null') {
+            return leftNode.text === rightNode.text;
         }
-        if(a.children.length !== b.children.length) {
+        if(leftNode.children.length !== rightNode.children.length) {
             return false;
         }
-        for(let i = 0; i < a.children.length; i++) {
-            const j = a.kind === 'object' ? b.keys.indexOf(a.keys[i] ?? panic('missing key')) : i;
+        for(let childIndex = 0; childIndex < leftNode.children.length; childIndex++) {
+            const otherIndex =
+                leftNode.kind === 'object'
+                    ? rightNode.keys.indexOf(leftNode.keys[childIndex] ?? panic('missing key'))
+                    : childIndex;
             if(
-                j < 0 ||
-                !this.equal(a.children[i] ?? panic('missing value'), other, b.children[j] ?? panic('missing value'))
+                otherIndex < 0 ||
+                !this.equal(
+                    leftNode.children[childIndex] ?? panic('missing value'),
+                    other,
+                    rightNode.children[otherIndex] ?? panic('missing value'),
+                )
             ) {
                 return false;
             }
