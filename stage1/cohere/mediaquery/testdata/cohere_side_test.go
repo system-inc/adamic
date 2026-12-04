@@ -1,13 +1,14 @@
 // This file is not built here. mediaquery_test.go lays it into cohere's own package,
 // cohere/internal/format/css/media_query, with `go test -overlay`, so that it can call cohere's Parse and
-// cohere's own test helpers (mediaQueryFixtures and utf16OffsetsOf, from oracle_test.go) exactly as
-// cohere's tests do, without a byte of the submodule changing.
+// cohere's own test helper utf16OffsetsOf, from oracle_test.go, exactly as cohere's tests do, without a
+// byte of the submodule changing.
 //
 // It writes every case the port is asked, as the cases file main.ts reads, and Go cohere's answer to
-// each, in the words main.ts prints. The cases are cohere's: every inline fixture of its oracle test
-// (whose trees cohere holds to postcss-media-query-parser 0.2.3 itself), the params of its golden trees
-// and of its refusals; then generated params, from a seeded generator over the pieces media queries
-// are made of and the characters the parser treats specially.
+// each, in the words main.ts prints. The cases are cohere's: every inline fixture its oracle test held at
+// cohere 5360753e (whose trees cohere held to postcss-media-query-parser 0.2.3 itself), kept as stage1's
+// own testdata/media_query_fixtures.json, the params of its golden trees and of its refusals; then
+// generated params, from a seeded generator over the pieces media queries are made of and the characters
+// the parser treats specially.
 
 package media_query
 
@@ -28,8 +29,38 @@ import (
 type adamicRequest struct {
 	Seed      int64  `json:"seed"`
 	Generated int    `json:"generated"`
+	Fixtures  string `json:"fixtures"`
 	Cases     string `json:"cases"`
 	Answers   string `json:"answers"`
+}
+
+// adamicFixtures reads the fixtures file the request names: the params of every inline fixture cohere's
+// oracle test held at 5360753e, in its order, which cohere has since cut to the rows its mutants need
+// (testdata/README.md says where each came from).
+func adamicFixtures(t *testing.T, path string) []string {
+	t.Helper()
+	if path == "" {
+		t.Fatal("the request names no fixtures file")
+	}
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Each row's name is there for a reader, as cohere named it; the params are its text.
+	var fixtures []struct {
+		Text string `json:"text"`
+	}
+	if err := json.Unmarshal(contents, &fixtures); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+	if len(fixtures) == 0 {
+		t.Fatalf("%s holds no fixtures", path)
+	}
+	params := make([]string, 0, len(fixtures))
+	for _, fixture := range fixtures {
+		params = append(params, fixture.Text)
+	}
+	return params
 }
 
 // adamicGoldenAndRefusalParams are the params of parse_test.go's TestParseTrees and TestParseRefusals,
@@ -96,10 +127,7 @@ func TestAdamicPortCases(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var params []string
-	for _, fixture := range mediaQueryFixtures {
-		params = append(params, fixture.parameters)
-	}
+	params := adamicFixtures(t, request.Fixtures)
 	params = append(params, adamicGoldenAndRefusalParams...)
 	// One case for each character of adamicWhitespace and adamicNotWhitespace, wherever the parser
 	// trims, splits or tests for whitespace: around a query, between a type and a keyword, inside a

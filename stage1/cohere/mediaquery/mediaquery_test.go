@@ -265,10 +265,20 @@ func askedCases(test *testing.T) (string, string) {
 			test.Fatal(parseError)
 		}
 	}
+	fixtures, absolutePathError := filepath.Abs(filepath.Join("testdata", "media_query_fixtures.json"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	directory := test.TempDir()
 	casesPath := filepath.Join(directory, "cases.txt")
 	answersPath := filepath.Join(directory, "answers.txt")
-	cohereSide(test, cohereSideRequest{Seed: seed, Generated: generated, Cases: casesPath, Answers: answersPath})
+	cohereSide(test, cohereSideRequest{
+		Seed:      seed,
+		Generated: generated,
+		Fixtures:  fixtures,
+		Cases:     casesPath,
+		Answers:   answersPath,
+	})
 	answers, readError := os.ReadFile(answersPath)
 	if readError != nil {
 		test.Fatal(readError)
@@ -287,10 +297,12 @@ func askedCases(test *testing.T) (string, string) {
 }
 
 // cohereSideRequest is what cohere's side reads, as testdata/cohere_side_test.go's adamicRequest decodes it: the seed
-// and count of the generated params, and the paths it writes the cases and Go cohere's answers to.
+// and count of the generated params, the fixtures file it reads cohere's inline fixtures from, and the paths it writes
+// the cases and Go cohere's answers to.
 type cohereSideRequest struct {
 	Seed      int64  `json:"seed"`
 	Generated int    `json:"generated"`
+	Fixtures  string `json:"fixtures"`
 	Cases     string `json:"cases"`
 	Answers   string `json:"answers"`
 }
