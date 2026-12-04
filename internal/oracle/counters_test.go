@@ -291,7 +291,8 @@ function report(name: string, seen: number, sum: number, sign: number, last: num
 	report('%s', seen, sum, sign, last);
 }
 %s();
-`, name, strings.ReplaceAll(each.header, "NAME", name), name, strings.ReplaceAll(each.extra, "NAME", name), name, name, name, name, name)
+`, name, strings.ReplaceAll(each.header, "NAME", name), name, strings.ReplaceAll(each.extra, "NAME", name),
+			name, name, name, name, name)
 		for counter, integer := range each.kept {
 			if probing && each.key == planted && counter == "NAME" {
 				// TestFamiliesCatchAPlantedCase's mutant: the loop's verdict, turned over.

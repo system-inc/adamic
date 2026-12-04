@@ -200,7 +200,8 @@ go build -work -o "$TMPDIR/probe" .
 			for _, variable := range environment {
 				name, _, _ := strings.Cut(variable, "=")
 				switch name {
-				case "TMPDIR", "GOTMPDIR", "LOOM_JOB_SCRATCH", "ADAMIC_BUILD_CACHE_DIR", "GOFLAGS", "GOWORK", "GOTOOLCHAIN", "GOPROXY", "GOCACHEPROG":
+				case "TMPDIR", "GOTMPDIR", "LOOM_JOB_SCRATCH", "ADAMIC_BUILD_CACHE_DIR", "GOFLAGS", "GOWORK",
+					"GOTOOLCHAIN", "GOPROXY", "GOCACHEPROG":
 				default:
 					if !strings.HasPrefix(name, "ADAMIC_GOCACHE_") {
 						kept = append(kept, variable)
@@ -265,8 +266,8 @@ go build -work -o "$TMPDIR/probe" .
 // twice in a temporary tree, under `umask 022`, makes a directory with mktemp -d between, and reads `TMPDIR` after each
 // source; `TMPDIR` is set outright, so both reads agree.
 //
-// Mutants: the `export TMPDIR="$sandboxedJobTemporary"` line dropped (red on the scratch beside the tree, its `TMPDIR` the
-// caller's); the `case` that refuses a path inside the tree dropped, so it always exports (red on the link into the
+// Mutants: the `export TMPDIR="$sandboxedJobTemporary"` line dropped (red on the scratch beside the tree, its `TMPDIR`
+// the caller's); the `case` that refuses a path inside the tree dropped, so it always exports (red on the link into the
 // tree, its `TMPDIR` the link); `chmod 0700` dropped (red on the scratch beside the tree's mode, since `umask 022`
 // leaves mkdir's 0755); the chmod moved ahead of the refusal (red on the link into the tree, whose inside turns 0700);
 // the XDG_CACHE_HOME export dropped (red on both scratch cases, whose user cache would be `HOME`'s on /tmp).
@@ -438,7 +439,8 @@ printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
 // that lists one product test and writes down the arguments its run was given, and holds that the products' go test
 // asked `-timeout 0`.
 //
-// Mutant: the `-timeout 0` taken out of sandboxed_products' go test (the stand-in's arguments name no timeout, red here).
+// Mutant: the `-timeout 0` taken out of sandboxed_products' go test (the stand-in's arguments name no timeout, red
+// here).
 func TestSandboxedProductsGivesGoNoClockButTheJobs(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -527,9 +529,9 @@ sandboxed_products ./internal/oracle
 // under it, and oracles is reached only through a wait. A wait on a test lib doesn't list is dropped; a cycle refuses
 // before anything runs; a wave that fails stops every wave after it.
 //
-// Mutants: the closure over waits dropped (`unlisted.add(package)` made `pass`, red on the order: oracles never runs and
-// app's tests run with it unsettled); the waves run backwards (`enumerate(waves, 1)` made `enumerate(reversed(waves),
-// 1)`, red on the order).
+// Mutants: the closure over waits dropped (`unlisted.add(package)` made `pass`, red on the order: oracles never runs
+// and app's tests run with it unsettled); the waves run backwards (`enumerate(waves, 1)` made
+// `enumerate(reversed(waves), 1)`, red on the order).
 func TestSandboxedProductsSettlesInWaves(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -879,7 +881,8 @@ sandboxed_repositories $SANDBOXED_REPOSITORIES_PATHS && echo "again=ok"
 			for _, variable := range environment {
 				name, _, _ := strings.Cut(variable, "=")
 				switch name {
-				case "TMPDIR", "ADAMIC_BUILD_CACHE_DIR", "LOOM_JOB_SCRATCH", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE":
+				case "TMPDIR", "ADAMIC_BUILD_CACHE_DIR", "LOOM_JOB_SCRATCH", "GIT_DIR", "GIT_WORK_TREE",
+					"GIT_INDEX_FILE":
 				default:
 					kept = append(kept, variable)
 				}
@@ -1017,7 +1020,8 @@ echo "returned=ok"
 			for _, variable := range environment {
 				name, _, _ := strings.Cut(variable, "=")
 				switch name {
-				case "TMPDIR", "ADAMIC_BUILD_CACHE_DIR", "LOOM_JOB_SCRATCH", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE":
+				case "TMPDIR", "ADAMIC_BUILD_CACHE_DIR", "LOOM_JOB_SCRATCH", "GIT_DIR", "GIT_WORK_TREE",
+					"GIT_INDEX_FILE":
 				default:
 					kept = append(kept, variable)
 				}
@@ -1258,11 +1262,12 @@ func standInGitBytes(test *testing.T, directory string, arguments ...string) []b
 // a root go.work.sum, and decoys under the .git directories the walk skips, beside a temporary lays directory and laid
 // cache.
 //
-// Mutants: the no-lay branch taking the laid cache (`image('no lay for this commit')` made `sys.exit(print('laid 214'))`,
-// red on no lay); the sha256 check taken out (its `if hashlib.sha256(...) != named[path]:` made `if False:`, red on a
-// go.sum that differs); the set check taken out (`found ^ set(named)` made `set()`, red on a go.sum the lay doesn't
-// name); the walk finding go.sum alone (`name in ('go.sum', 'go.work.sum')` made `name == 'go.sum'`, red on the whole
-// lay, whose go.work.sum the tree then seems to lack); the lay looked for at the old per-repository path
+// Mutants: the no-lay branch taking the laid cache (`image('no lay for this commit')` made
+// `sys.exit(print('laid 214'))`, red on no lay); the sha256 check taken out (its
+// `if hashlib.sha256(...) != named[path]:` made `if False:`, red on a go.sum that differs); the set check taken out
+// (`found ^ set(named)` made `set()`, red on a go.sum the lay doesn't name); the walk finding go.sum alone
+// (`name in ('go.sum', 'go.work.sum')` made `name == 'go.sum'`, red on the whole lay, whose go.work.sum the tree then
+// seems to lack); the lay looked for at the old per-repository path
 // (`os.path.join(lays, repository, commit + '.json')`, red on the whole lay and on the old path's).
 func TestSandboxedJobTakesTheNodesLaidModulesOnlyWhole(test *testing.T) {
 	test.Parallel()
@@ -1446,8 +1451,9 @@ printf 'gomodcache=%s\ngoproxy=%s\ngosumdb=%s\ngoflags=%s\n' "$GOMODCACHE" "$GOP
 			for _, variable := range environment {
 				name, _, _ := strings.Cut(variable, "=")
 				switch name {
-				case "TMPDIR", "ADAMIC_BUILD_CACHE_DIR", "LOOM_JOB_SCRATCH", "LOOM_JOB_REPOSITORY", "LOOM_JOB_COMMIT", "SANDBOXED_JOB_LAYS",
-					"SANDBOXED_JOB_LAID_GOMODCACHE", "GOMODCACHE", "GOPROXY", "GOSUMDB", "GOFLAGS":
+				case "TMPDIR", "ADAMIC_BUILD_CACHE_DIR", "LOOM_JOB_SCRATCH", "LOOM_JOB_REPOSITORY", "LOOM_JOB_COMMIT",
+					"SANDBOXED_JOB_LAYS", "SANDBOXED_JOB_LAID_GOMODCACHE", "GOMODCACHE", "GOPROXY", "GOSUMDB",
+					"GOFLAGS":
 				default:
 					kept = append(kept, variable)
 				}

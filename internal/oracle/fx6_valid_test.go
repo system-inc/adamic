@@ -206,8 +206,10 @@ func TestOracleViewsDestructuredInvalidObjectUnionRefuses(test *testing.T) {
 	_, loweredError := lowered(test, path)
 	var refused *lower.Refused
 	if !errors.As(loweredError, &refused) ||
-		refused.What != `a downcast to Holder whose tag test is vacuous: every { readonly kind: "Holder"; } has kind "Holder"` ||
-		refused.Fix != "give Holder a tag of its own in a discriminated union, or build the value as a Holder so the compiler can prove it" ||
+		refused.What != `a downcast to Holder whose tag test is vacuous: every { readonly kind: `+
+			`"Holder"; } has kind "Holder"` ||
+		refused.Fix != "give Holder a tag of its own in a discriminated union, or build the value as a Holder so the "+
+			"compiler can prove it" ||
 		!strings.Contains(refused.Where, "p49.a:9:14") {
 		test.Fatalf("want the located vacuous downcast refusal with fix at 9:14, got %v", loweredError)
 	}
@@ -236,8 +238,10 @@ func TestOracleViewsDestructuredInvalidCallableRefuses(test *testing.T) {
 	_, loweredError := lowered(test, path)
 	var refused *lower.Refused
 	if !errors.As(loweredError, &refused) ||
-		refused.What != `a downcast to Receiver whose tag test is vacuous: every { readonly kind: "Receiver"; } has kind "Receiver"` ||
-		refused.Fix != "give Receiver a tag of its own in a discriminated union, or build the value as a Receiver so the compiler can prove it" ||
+		refused.What != `a downcast to Receiver whose tag test is vacuous: every { readonly kind: "Receiver"; `+
+			`} has kind "Receiver"` ||
+		refused.Fix != "give Receiver a tag of its own in a discriminated union, or build the value as a Receiver so "+
+			"the compiler can prove it" ||
 		!strings.Contains(refused.Where, "p51_wrong.a:6:14") {
 		test.Fatalf("want the located vacuous downcast refusal at 6:14, got %v", loweredError)
 	}

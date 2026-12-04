@@ -344,7 +344,8 @@ func selectOptional(
 		} else {
 			target = typeChecker.GetTypeFromTypeNode(declaration.Type())
 		}
-		if target.Flags()&(checker.TypeFlagsAnyOrUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 ||
+		if target.Flags()&(checker.TypeFlagsAnyOrUnknown|checker.TypeFlagsTypeParameter|
+			checker.TypeFlagsIndexedAccess) != 0 ||
 			typeChecker.IsTypeAssignableTo(typeChecker.GetUndefinedType(), target) {
 			return nil
 		}
@@ -352,7 +353,8 @@ func selectOptional(
 			if part.Flags()&checker.TypeFlagsUndefined != 0 {
 				continue
 			}
-			if part.Flags()&(checker.TypeFlagsAnyOrUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 ||
+			if part.Flags()&(checker.TypeFlagsAnyOrUnknown|checker.TypeFlagsTypeParameter|
+				checker.TypeFlagsIndexedAccess) != 0 ||
 				!typeChecker.IsTypeAssignableTo(part, target) {
 				return nil
 			}
@@ -407,7 +409,8 @@ func genericReceiver(typeChecker *checker.Checker, left *ast.Node) bool {
 		return true
 	}
 	receiver := typeChecker.GetTypeAtLocation(left.AsPropertyAccessExpression().Expression)
-	return receiver.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess|checker.TypeFlagsAnyOrUnknown) != 0
+	return receiver.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess|
+		checker.TypeFlagsAnyOrUnknown) != 0
 }
 
 func contextualExpression(node *ast.Node) *ast.Node {

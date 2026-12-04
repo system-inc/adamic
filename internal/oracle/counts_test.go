@@ -536,7 +536,8 @@ func countRowsFile(test *testing.T, shard int, encoded []byte) string {
 }
 
 // countArchive is the directory of the counted runtime archive a program turning on the features of set links, the one
-// a counted native.Build of it here would link, from runtimeproducts' supplier (native_runtime.RuntimeLibraryForSource).
+// a counted native.Build of it here would link, from runtimeproducts' supplier
+// (native_runtime.RuntimeLibraryForSource).
 func countArchive(test *testing.T, set []string) string {
 	test.Helper()
 	var source strings.Builder

@@ -306,7 +306,8 @@ func (analysis *analysis) origins(value ir.Expression) roots {
 		if (node.Method == "assign" || node.Method == "freeze") && len(node.Arguments) > 0 {
 			add(result, analysis.origins(node.Arguments[0]))
 		}
-	case ir.TypedArrayNew, ir.ArrayLiteral, ir.ObjectLiteral, ir.MapNew, ir.SetNew, ir.ArraySlice, ir.ArrayConcat, ir.ArrayMap, ir.ArrayFrom, ir.ArraySplice, ir.JSONDecode, ir.RegExpNew, ir.ObjectKeys:
+	case ir.TypedArrayNew, ir.ArrayLiteral, ir.ObjectLiteral, ir.MapNew, ir.SetNew, ir.ArraySlice, ir.ArrayConcat,
+		ir.ArrayMap, ir.ArrayFrom, ir.ArraySplice, ir.JSONDecode, ir.RegExpNew, ir.ObjectKeys:
 		// Allocated containers have their own identity at the binding. Their shared
 		// fields and elements are tracked separately by contained.
 

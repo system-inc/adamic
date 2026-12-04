@@ -342,7 +342,9 @@ func (stream *astStream) readNode() (*node, error) {
 // typedef type trees and arbitrary expressions are visited then discarded.
 func keepChildren(kind string) bool {
 	switch kind {
-	case "ObjCInterfaceDecl", "ObjCProtocolDecl", "ObjCCategoryDecl", "ObjCMethodDecl", "ObjCPropertyDecl", "ParmVarDecl", "FunctionDecl", "EnumDecl", "EnumConstantDecl", "RecordDecl", "TypedefDecl", "FieldDecl", "ConstantExpr", "ImplicitCastExpr":
+	case "ObjCInterfaceDecl", "ObjCProtocolDecl", "ObjCCategoryDecl", "ObjCMethodDecl", "ObjCPropertyDecl",
+		"ParmVarDecl", "FunctionDecl", "EnumDecl", "EnumConstantDecl", "RecordDecl", "TypedefDecl", "FieldDecl",
+		"ConstantExpr", "ImplicitCastExpr":
 		return true
 	}
 	return false

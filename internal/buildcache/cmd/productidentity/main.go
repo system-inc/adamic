@@ -1148,7 +1148,8 @@ func elsewhere(
 					line += ": the other checkout's fresh build differs: " + difference(published, other)
 				}
 				if !wasFetched {
-					line += ": the other checkout didn't fetch main's product, so its key holds the checkout's path or commit"
+					line += ": the other checkout didn't fetch main's product, so its key holds the " +
+						"checkout's path or commit"
 				}
 			case same:
 				healthy = false

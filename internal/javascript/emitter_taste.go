@@ -61,7 +61,8 @@ func (javascriptEmitter *emitter) viewedLogicalAssignment(
 		// Invariant: lowering pairs a write through a checked view with its read through the same view, a Property.
 		panic("compiler bug: a logical assignment through a checked view without its checked read")
 	}
-	receiver, current, value := javascriptEmitter.temporary(), javascriptEmitter.temporary(), javascriptEmitter.temporary()
+	receiver, current, value := javascriptEmitter.temporary(), javascriptEmitter.temporary(),
+		javascriptEmitter.temporary()
 	kept := map[string]string{
 		"&&=": "!" + current,
 		"||=": current,
@@ -89,7 +90,8 @@ func (javascriptEmitter *emitter) guardedLogicalAssignment(
 	expression ir.LogicalAssignment,
 	write ir.SetProperty,
 ) string {
-	receiver, key, current, value := javascriptEmitter.temporary(), javascriptEmitter.temporary(), javascriptEmitter.temporary(), javascriptEmitter.temporary()
+	receiver, key, current, value := javascriptEmitter.temporary(), javascriptEmitter.temporary(),
+		javascriptEmitter.temporary(), javascriptEmitter.temporary()
 	name := quote(write.Name)
 	if expression.Key != nil {
 		name = javascriptEmitter.value(expression.Key)

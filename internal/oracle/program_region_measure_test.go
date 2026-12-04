@@ -37,7 +37,8 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
 		}
 		code = "#include <sys/resource.h>\n#include <stdio.h>\n" +
 			code[:at] +
-			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib %ld\\n\", graph_usage.ru_maxrss);\n" +
+			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
+			"%ld\\n\", graph_usage.ru_maxrss);\n" +
 			code[at:]
 		if enabled {
 			return programRegionBuild(

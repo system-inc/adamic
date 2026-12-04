@@ -207,7 +207,10 @@ func dynamicHostRuntime(program *ir.Program) string {
 	}
 	var builder strings.Builder
 	builder.WriteString(
-		"const adamicHostValue = value => typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Map || value instanceof Set) && !ArrayBuffer.isView(value) && !(value instanceof AdamicClosure) && !(value instanceof Promise) && !(value instanceof Error) && Object.getPrototypeOf(value) !== Object.prototype" +
+		"const adamicHostValue = value => typeof value === 'object' && value !== null && !Array.isArray(value) && " +
+			"!(value instanceof Map || value instanceof Set) && !ArrayBuffer.isView(value) && !(value instanceof " +
+			"AdamicClosure) && !(value instanceof Promise) && !(value instanceof Error) && " +
+			"Object.getPrototypeOf(value) !== Object.prototype" +
 			instance +
 			";\n",
 	)
@@ -232,7 +235,8 @@ func dynamicHostRuntime(program *ir.Program) string {
 	// which a spread copies nothing of. Anything else, an array or a tuple, a typed array, a Map, a Set, a
 	// function, a host value or a storage added later, stops with the same words.
 	builder.WriteString(
-		"const adamicSpreadWithSource = value => value === undefined || value === null || (typeof value === 'object' && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype)" +
+		"const adamicSpreadWithSource = value => value === undefined || value === null || (typeof value === 'object' " +
+			"&& !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype)" +
 			spreadClassInstance +
 			" ? value : panic(" +
 			quote(ir.SpreadWithSourceStop) +

@@ -255,7 +255,8 @@ func TestCallbackWideningUnrepresentedPromiseParameter(test *testing.T) {
 	if !ok {
 		test.Fatalf("expected unrepresented parameter refusal, got %v", loweredError)
 	}
-	if refused.What != "an intrinsic callback parameter p of type PromiseLike<number> receiving array element type Promise<number> without a representation adapter" ||
+	if refused.What != "an intrinsic callback parameter p of type PromiseLike<number> receiving array element type "+
+		"Promise<number> without a representation adapter" ||
 		refused.Fix != "annotate parameter p as the element type Promise<number>" {
 		test.Fatalf("wrong refusal: %#v", refused)
 	}

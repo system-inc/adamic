@@ -169,7 +169,8 @@ func encodeWitnessSource(test *testing.T, name string, witness string, selectSou
 	}
 	source := strings.ReplaceAll(selected, "encodeJson<", "witnessEncodeJson<")
 	source = strings.ReplaceAll(source, "encodeJson(", "witnessEncodeJson(")
-	source = "import assert from 'node:assert/strict';\nimport {encodeJson as actualEncodeJson, decodeJson as actualDecodeJson} from 'adamic';\n" +
+	source = "import assert from 'node:assert/strict';\n" +
+		"import {encodeJson as actualEncodeJson, decodeJson as actualDecodeJson} from 'adamic';\n" +
 		witness +
 		"\n" +
 		source
@@ -242,7 +243,8 @@ function witnessEncodeJson(value,schema) {
  }
  return encoded;
 }
-process.on('beforeExit',()=>{const key='`+key+`';if(key==='runtime_order') assert.ok(reorderedSeen);if(key==='hidden_field') assert.ok(hiddenSeen)});`, func(source string) string {
+process.on('beforeExit',()=>{const key='`+key+`';if(key==='runtime_order') assert.ok(reorderedSeen);`+
+		`if(key==='hidden_field') assert.ok(hiddenSeen)});`, func(source string) string {
 		start := strings.Index(source, "for (const value of [reordered, hidden])")
 		numeric := strings.Index(source, "// Numeric keys")
 		if start < 0 || numeric < start {

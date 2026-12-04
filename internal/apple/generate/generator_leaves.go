@@ -130,7 +130,8 @@ func (generator *generator) heldText(text string, parameters map[string]bool) he
 			return result
 		}
 		switch base {
-		case "void", "char", "unsigned char", "signed char", "unichar", "uint8_t", "int8_t", "int", "unsigned int", "short", "unsigned short", "long", "unsigned long", "float", "double", "NSInteger", "NSUInteger", "CGFloat":
+		case "void", "char", "unsigned char", "signed char", "unichar", "uint8_t", "int8_t", "int", "unsigned int",
+			"short", "unsigned short", "long", "unsigned long", "float", "double", "NSInteger", "NSUInteger", "CGFloat":
 			// A C pointer to bytes or numbers: memory, not an object.
 			result.kind = heldNothing
 		default:

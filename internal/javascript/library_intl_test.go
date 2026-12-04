@@ -24,7 +24,8 @@ func TestIntlCollatorStandInHasNoOwnProperty(test *testing.T) {
 		"console.log(Object.getOwnPropertyNames(collator).length);\n" +
 		"console.log(Object.hasOwn(collator, 'compare'));\n" +
 		"console.log('compare' in collator);\n" +
-		"try { collator.compare = () => 0; console.log('wrote'); } catch (error) { console.log(error instanceof TypeError ? 'TypeError' : 'other'); }\n" +
+		"try { collator.compare = () => 0; console.log('wrote'); } catch (error) { console.log(error instanceof " +
+		"TypeError ? 'TypeError' : 'other'); }\n" +
 		"collator.compare(collator, 'a', 'b');\n"
 	result, combinedOutputError := exec.Command("node", "--input-type=module", "-e", source).CombinedOutput()
 	want := "[]\n0\nfalse\ntrue\nTypeError\npanic: " + ir.IntlCollatorCompareStop + "\n"

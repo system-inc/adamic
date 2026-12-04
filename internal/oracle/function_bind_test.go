@@ -236,9 +236,11 @@ func TestMethodBindRecordBivarianceRefusal(test *testing.T) {
 	}
 	_, loweredError := lowered(test, path)
 	want := path +
-		":4:3: Adamic 0.1 refuses a function taking Dictionary seen as one taking Record<string, string | (() => void)> " +
+		":4:3: Adamic 0.1 refuses a function taking Dictionary seen as one taking Record<string, " +
+		"string | (() => void)> " +
 		"(tsc relates a method's parameters both ways), so it can be handed what it can't take; " +
-		"write the method as a property holding a function (handle: (animal: Animal) => void), which tsc checks one way, " +
+		"write the method as a property holding a function (handle: (animal: Animal) => void), which " +
+		"tsc checks one way, " +
 		"or take the wider type in the method (method-signature-style)"
 	if loweredError == nil || loweredError.Error() != want {
 		test.Fatalf("want %q, got %v", want, loweredError)

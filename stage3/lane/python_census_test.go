@@ -19,9 +19,9 @@ import (
 
 // unwrappedPythonSuites are the stage3 test_*.py no wrapper runs, each with why.
 var unwrappedPythonSuites = map[string]string{
-	"stage3/census/tsc-closure/test_fixture.py": "the known-answer check of a one-off measurement (rerun-2026-10-09): it takes the census binary " +
-		"and hidden-tools tree that prepare.py builds from f1502d13's tools against main with a full cohere checkout, as " +
-		"arguments, so it has nothing to run on alone",
+	"stage3/census/tsc-closure/test_fixture.py": "the known-answer check of a one-off measurement " +
+		"(rerun-2026-10-09): it takes the census binary and hidden-tools tree that prepare.py builds from f1502d13's " +
+		"tools against main with a full cohere checkout, as arguments, so it has nothing to run on alone",
 }
 
 func TestEveryStage3PythonSuiteRunsOrSaysWhy(test *testing.T) {

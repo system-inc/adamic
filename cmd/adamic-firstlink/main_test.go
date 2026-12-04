@@ -226,7 +226,8 @@ func TestAnAbandonedJudgmentWithNoSiteSaysSo(test *testing.T) {
 	sited := ir.TrapJudgmentAbandoned{Pass: "voidDiscards", Site: "voids.a", Why: "Gap"}
 	if line := incomplete(
 		unsited,
-	); line != "adamic-firstlink: the program's judgment is incomplete, so nothing was emitted: checkSomething gave up with an error that names no site (Error), and every unit past it went unjudged" {
+	); line != "adamic-firstlink: the program's judgment is incomplete, so nothing was emitted: checkSomething gave "+
+		"up with an error that names no site (Error), and every unit past it went unjudged" {
 		test.Errorf("the wall line: %q", line)
 	}
 	if line := incomplete(sited); !strings.Contains(line, ": voidDiscards gave up at voids.a (Gap), and") {

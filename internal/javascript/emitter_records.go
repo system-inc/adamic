@@ -46,7 +46,8 @@ func (javascriptEmitter *emitter) recordCall(call ir.RecordCall) string {
 	case "get":
 		if call.Returns == ir.Union {
 			if call.OwnOnly {
-				return "((r,k) => Array.isArray(r) ? adamicDynamicGet(r,k) : (Object.hasOwn(r,k) ? r[k] : undefined))(" +
+				return "((r,k) => Array.isArray(r) ? adamicDynamicGet(r,k) : (Object.hasOwn(r,k) " +
+					"? r[k] : undefined))(" +
 					arguments +
 					")"
 			}

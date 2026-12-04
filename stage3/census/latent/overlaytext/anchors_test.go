@@ -132,9 +132,11 @@ func overlayAnchorGaps(read func(file string) (string, error)) []string {
 	// Lines 120-126: a functions.go with no signatureReturn has signature renamed and a signatureReturn appended, so
 	// line 135 counts the appended one. Either way one declaration has to be there exactly once.
 	if text, ok := source("functions.go"); ok {
-		anchor, lines := "func (lowering *lowering) signatureReturn(index int, declaration *ast.Node, this int, returns *checker.Type) error {", "131, 135"
+		anchor, lines := "func (lowering *lowering) signatureReturn(index int, declaration *ast.Node, this int, "+
+			"returns *checker.Type) error {", "131, 135"
 		if !strings.Contains(text, "func (lowering *lowering) signatureReturn(") {
-			anchor, lines = "func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {", "121-122"
+			anchor, lines = "func (lowering *lowering) signature(index int, declaration "+
+				"*ast.Node, this int) error {", "121-122"
 		}
 		if count := strings.Count(text, anchor); count != 1 {
 			gaps = append(

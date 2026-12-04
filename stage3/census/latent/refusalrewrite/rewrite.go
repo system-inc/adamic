@@ -193,12 +193,14 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
     outerOwner := latentFindingOwner
     latentFindingOwner = lowering.program.Where(node)
     defer func(){ latentFindingOwner = outerOwner }()
-    if len(lowering.latentBodyDiagnostics(node.Body())) > 0 { latentNestedDeclarations(node.Body(), ` + name + `); return false }
+    if len(lowering.latentBodyDiagnostics(node.Body())) > 0 { ` +
+			`latentNestedDeclarations(node.Body(), ` + name + `); return false }
 } else {
     if node.Parent != nil && node.Parent.Kind == ast.KindSourceFile { latentFindingOwner = lowering.program.Where(node) }
     if node.Kind == ast.KindFunctionDeclaration && node.Parent != nil && node.Parent.Kind == ast.KindSourceFile && len(lowering.program.LatentDiagnosticsIn(node.Body())) > 0 { return false }
 }
-` + fmt.Sprintf(`defer func(){ latentRecord(%s); %s = nil; node.ForEachChild(%s); latentStop = false }()`, binding, binding, name))
+` + fmt.Sprintf(`defer func(){ latentRecord(%s); %s = nil; node.ForEachChild(%s); latentStop = false }()`,
+			binding, binding, name))
 		walker.Body.List = append(prefix, walker.Body.List...)
 	}
 	// Module metadata returns are outside the visitors. Collect each directive and pragma.

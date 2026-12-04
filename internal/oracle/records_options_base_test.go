@@ -39,11 +39,14 @@ func optionsBaseShown(got run) string {
 func TestOptionsBaseReadsAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	for name, printed := range map[string]string{
-		"serialize.ts": "outDir=string out strict=boolean true lib=object target=number 9 paths=object noEmit=boolean false\n" +
+		"serialize.ts": "outDir=string out strict=boolean true lib=object target=number 9 paths=object " +
+			"noEmit=boolean false\n" +
 			"watchFile=number 4 excludeFiles=object\n\ntrue:out:4\n",
-		"own_keys.ts": "target,strict,outDir,lib,configFilePath,configFile\nconfigFilePath=string tsconfig.json lib=object outDir=string out strict=boolean false target=number 9\n" +
+		"own_keys.ts": "target,strict,outDir,lib,configFilePath,configFile\n" +
+			"configFilePath=string tsconfig.json lib=object outDir=string out strict=boolean false target=number 9\n" +
 			"false:9:tsconfig.json\n0\n",
-		"substitution.ts": "false:/project/out:src:true:tsconfig.json:outDir,rootDir,strict,lib,configFilePath\n${configDir}/out:src:true:tsconfig.json\n" +
+		"substitution.ts": "false:/project/out:src:true:tsconfig.json:outDir,rootDir,strict,lib,configFilePath\n" +
+			"${configDir}/out:src:true:tsconfig.json\n" +
 			"true:out:undefined:undefined:kept.json:outDir,target,configFilePath\nout:9:undefined:kept.json\ntrue\n",
 		"narrower_field.ts": "strict boolean true\ntarget number 9\nstrict on\ntrue:9:true\n" +
 			"strict boolean false\ntarget undefined\nstrict off\nfalse:undefined:false\n",
@@ -422,7 +425,8 @@ func TestOptionsBaseArrayFieldLiesStop(test *testing.T) {
 // Runtime's road proof (#6c4swvt, 17:11Z): the head rests on every road that reads a named array member back out of
 // the record reaching recordReadSlotView's origin, or stopping. Each fixture writes a (string | number)[] holding a
 // 1 at index 1 under lib through OptionsBase, and reads it back another way. Node reads the 1, and no backend may:
-//   - a literal key, a spread copy and an optional chain reach the origin and stop at the element read on both backends;
+//   - a literal key, a spread copy and an optional chain reach the origin and stop at the element read on both
+//     backends;
 //   - a destructuring and a destructured parameter stop not yet where they read, as they do on main
 //     whatever wrote the value (as in TestOptionsBaseWrittenReadsStop's destructure);
 //   - for...in and Object.entries read the value through the index, as the slot union, and seeing it as string[] is a

@@ -95,8 +95,8 @@ func Imports(product string) (exports map[string]string, tree []string, listed m
 //   - each value of an interface type the entries are handed, a parameter's or a field of the receiver's or a
 //     parameter's, that a type of the tree outside Slice implements, or that names no method to follow (any);
 //   - each package of the tree it reaches outside Slice, and each interface call a type of such a package implements;
-//   - and each thing the census can't follow, which fails closed: a type error, a call it couldn't type, a call through a
-//     function value held in a package variable or a field or its use as a value, a call through a type parameter,
+//   - and each thing the census can't follow, which fails closed: a type error, a call it couldn't type, a call through
+//     a function value held in a package variable or a field or its use as a value, a call through a type parameter,
 //     reflection, a cgo or assembly file.
 func (census Census) Findings() ([]string, error) {
 	// The files of the platform the export data was built on, the box running the census: linux/amd64 at the gate, as

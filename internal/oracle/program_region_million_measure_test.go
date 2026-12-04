@@ -36,7 +36,8 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
 		}
 		code = "#include <sys/resource.h>\n#include <stdio.h>\n" +
 			code[:at] +
-			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib %ld\\n\", graph_usage.ru_maxrss);\n" +
+			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
+			"%ld\\n\", graph_usage.ru_maxrss);\n" +
 			code[at:]
 		options := native_runtime.Options{Count: !sanitized, Sanitize: sanitized, ProgramRegion: enabled}
 		return programRegionBuild(test, code, filepath.Join(directory, "million"), options)

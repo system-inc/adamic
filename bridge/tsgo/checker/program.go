@@ -443,7 +443,8 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 		}
 		write(symbol)
 		write(node.LocalSymbol())
-	case "call-parameters", "apparent-shape", "base-shapes", "call-returns", "property-shape", "contextual-shape", "widened-shape", "raw-type", "type", "base-type", "signature", "raw-shape", "type-shape", "signature-shape":
+	case "call-parameters", "apparent-shape", "base-shapes", "call-returns", "property-shape", "contextual-shape",
+		"widened-shape", "raw-type", "type", "base-type", "signature", "raw-shape", "type-shape", "signature-shape":
 		if question != mode &&
 			mode != "property-shape" &&
 			mode != "call-parameters" &&

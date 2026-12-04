@@ -20,8 +20,12 @@ import (
 func TestTsSysPresenceAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	const want = "tryEnableSourceMapsForHost\nsetBlocking\n" +
-		"direct: writeOutputIsTTY false\ndirect: no getMemoryUsage\ndirect: memory -1, base64encode function, clearScreen undefined\nencoded direct\ncreateDirectory out\ndirect: tsconfig.json {}\n" +
-		"arrow: writeOutputIsTTY false\narrow: no getMemoryUsage\narrow: memory -1, base64encode function, clearScreen undefined\nencoded arrow\ncreateDirectory out\narrow: tsconfig.json {}\n" +
+		"direct: writeOutputIsTTY false\ndirect: no getMemoryUsage\n" +
+		"direct: memory -1, base64encode function, clearScreen undefined\nencoded direct\ncreateDirectory out\n" +
+		"direct: tsconfig.json {}\n" +
+		"arrow: writeOutputIsTTY false\narrow: no getMemoryUsage\n" +
+		"arrow: memory -1, base64encode function, clearScreen undefined\nencoded arrow\ncreateDirectory out\n" +
+		"arrow: tsconfig.json {}\n" +
 		"writeFile out.js emitted\n"
 	for _, entry := range []string{"main.a", "main.ts"} {
 		test.Run(entry, func(test *testing.T) {

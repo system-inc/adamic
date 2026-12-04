@@ -17,7 +17,8 @@ func (binary Binary) Type() Type {
 		return MaybeBoolean
 	}
 	switch binary.Operator {
-	case Add, Subtract, Multiply, Divide, Remainder, Power, BitAnd, BitOr, BitXor, ShiftLeft, ShiftRight, ShiftRightUnsigned:
+	case Add, Subtract, Multiply, Divide, Remainder, Power, BitAnd, BitOr, BitXor, ShiftLeft, ShiftRight,
+		ShiftRightUnsigned:
 		return Number
 	case Less, LessOrEqual, Greater, GreaterOrEqual, Equal, NotEqual, And, Or:
 		return Boolean

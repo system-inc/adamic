@@ -153,8 +153,8 @@ func TestBridgeUnitsCoverEveryPiece(test *testing.T) {
 	)
 }
 
-// Not parallel: this cache proof changes its cache directory with test.Setenv. Its products are its own: one-line files in
-// a cache of its own, never the run's, so no TestProduct_ builds them and its census stays out of the run's.
+// Not parallel: this cache proof changes its cache directory with test.Setenv. Its products are its own: one-line files
+// in a cache of its own, never the run's, so no TestProduct_ builds them and its census stays out of the run's.
 func TestBridgeProductCacheIsVerified(test *testing.T) {
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
 	test.Setenv("ADAMIC_BUILD_OUTPUT_DIR", "") // its writes too: an inherited output directory would take them

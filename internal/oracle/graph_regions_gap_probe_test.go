@@ -62,7 +62,8 @@ func graphMeasured(test *testing.T, code string) run {
 	}
 	measured := "#include <sys/resource.h>\n#include <stdio.h>\n" +
 		code[:at] +
-		"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib %ld\\n\", graph_usage.ru_maxrss);\n" +
+		"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib %ld\\n\", " +
+		"graph_usage.ru_maxrss);\n" +
 		code[at:]
 	binary := filepath.Join(test.TempDir(), "measured")
 	if buildError := native.Build(measured, binary, native_runtime.Options{Count: true}); buildError != nil {

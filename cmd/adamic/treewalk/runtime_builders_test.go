@@ -187,7 +187,9 @@ func TestCommandRuntimeCensusWalksSourceTree(test *testing.T) {
 	for _, directory := range want {
 		files[directory+"/producer.go"] = producer
 	}
-	files["reader/reader.go"] = "package reader\nimport rp \"github.com/system-inc/adamic/internal/native/runtimeproducts\"\nfunc read() { rp.Find(nil, \"sanitized\", 0, \"owner\") }\n"
+	files["reader/reader.go"] = "package reader\n" +
+		"import rp \"github.com/system-inc/adamic/internal/native/runtimeproducts\"\n" +
+		"func read() { rp.Find(nil, \"sanitized\", 0, \"owner\") }\n"
 	for _, directory := range []string{
 		"testdata",
 		"nested/testdata",

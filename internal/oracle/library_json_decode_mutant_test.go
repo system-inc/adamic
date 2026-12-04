@@ -99,7 +99,8 @@ func jsonDecodeValidationCases() []jsonDecodeValidationCase {
 			"array_kind",
 			`console.log(decodeJson<readonly number[]>('{}').kind);`,
 			mismatch,
-			`if (!match && strcmp(kind,"array")==0) { out->reference=adamic_array_make(0,adamic_ir_Number); return true; } ` +
+			`if (!match && strcmp(kind,"array")==0) { ` +
+				`out->reference=adamic_array_make(0,adamic_ir_Number); return true; } ` +
 				mismatch,
 		},
 		{

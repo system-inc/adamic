@@ -37,7 +37,9 @@ const adamicUntaggedPlainSelect = (value, contracts, id, expression, declared, e
  if(value===undefined && contracts[id-1]?.Undefined) return element ? true : 0;
  // A class constructor keeps its stop in a union a callable could stand in: a callable or closure member,
  // or one native's table names unknown (a nominal or unsupported one), as plain_union_holds_callable reads it.
- const callable=(union)=>(union?.Members || []).some(member=>{const held=contracts[member-1];return held===undefined || held.Kind===0 || held.Kind===5 || held.Of===` + strconv.Itoa(int(ir.Closure)) + ` || !!held.Nominal || (!!held.Unsupported && held.Unsupported!=='untagged object union');});
+ const callable=(union)=>(union?.Members || []).some(member=>{const held=contracts[member-1];` +
+	`return held===undefined || held.Kind===0 || held.Kind===5 || held.Of===` + strconv.Itoa(int(ir.Closure)) + ` || ` +
+	`!!held.Nominal || (!!held.Unsupported && held.Unsupported!=='untagged object union');});
  // statics reads a class constructor its contract admitted (StaticsAdmitted): a data static on its chain, its own
  // or a base's, as native's static_own_slot walks it (adamicViewStaticField). An object's is own data only.
  const slot = (object,name,statics=false) => {

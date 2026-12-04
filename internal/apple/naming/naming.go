@@ -138,7 +138,8 @@ func isCase(kind Kind) bool { return kind == EnumConstant || kind == OptionConst
 // header facts or that this declaration cannot be represented safely yet.
 func Name(declaration Declaration) (Output, error) {
 	switch declaration.Kind {
-	case Class, Protocol, Category, InstanceMethod, ClassMethod, Property, Enum, EnumConstant, OptionSet, OptionConstant, Struct, StructField, CFunction, Constant, Typedef:
+	case Class, Protocol, Category, InstanceMethod, ClassMethod, Property, Enum, EnumConstant, OptionSet,
+		OptionConstant, Struct, StructField, CFunction, Constant, Typedef:
 	default:
 		return Output{}, fmt.Errorf("unknown declaration kind %q", declaration.Kind)
 	}
@@ -332,7 +333,8 @@ func MapType(written Type) (string, error) {
 	base := strings.TrimSpace(strings.TrimSuffix(text, "*"))
 	var name string
 	switch base {
-	case "CGFloat", "NSInteger", "NSUInteger", "double", "float", "int", "unsigned int", "long", "unsigned long", "long long", "unsigned long long", "int64_t", "uint64_t", "short", "unsigned short", "size_t":
+	case "CGFloat", "NSInteger", "NSUInteger", "double", "float", "int", "unsigned int", "long", "unsigned long",
+		"long long", "unsigned long long", "int64_t", "uint64_t", "short", "unsigned short", "size_t":
 		name = "number"
 	case "BOOL", "bool", "_Bool":
 		name = "boolean"

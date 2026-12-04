@@ -217,7 +217,8 @@ func TestStringLengthJoinMemory(test *testing.T) {
 		}
 		code = "#include <stdio.h>\n" +
 			code[:at] +
-			"\tfprintf(stderr, \"join_capacity_bytes %zu\\n\", atomic_load_explicit(&adamic_counted.join_capacity_peak, memory_order_relaxed));\n" +
+			"\tfprintf(stderr, \"join_capacity_bytes %zu\\n\", " +
+			"atomic_load_explicit(&adamic_counted.join_capacity_peak, memory_order_relaxed));\n" +
 			code[at:]
 		binary := filepath.Join(test.TempDir(), "join")
 		if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {

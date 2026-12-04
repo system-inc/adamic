@@ -194,7 +194,8 @@ try { rmSync("."); } catch (error) {
 		test.Fatal(writeError)
 	}
 	want := run{stdout: []byte(
-		`{"code":"ERR_FS_EISDIR","info":{"code":"EISDIR","message":"is a directory","path":".","syscall":"rm","errno":21},"errno":21,"syscall":"rm","path":"."}` +
+		`{"code":"ERR_FS_EISDIR","info":{"code":"EISDIR","message":"is a directory","path":".","syscall":"rm",` +
+			`"errno":21},"errno":21,"syscall":"rm","path":"."}` +
 			"\n",
 	)}
 	if why := disagreement(want, onNode(test, path)); why != "" {

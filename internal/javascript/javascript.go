@@ -521,7 +521,8 @@ func JavaScriptWith(program *ir.Program, options Options) string {
 		}
 		code = "const adamicErrorOwnKeyStops = new Set([" + strings.Join(keys, ", ") + "]);\n" +
 			"const adamicHasOwnErrorView = (value, key) => {\n" +
-			"  if (!(value instanceof Error) || key === 'stack' || key === 'message' || key === 'name') return Object.hasOwn(value, key);\n" +
+			"  if (!(value instanceof Error) || key === 'stack' || key === 'message' || key === 'name') return " +
+			"Object.hasOwn(value, key);\n" +
 			"  if (!adamicErrorOwnKeyStops.has(key) && Object.hasOwn(value, key)) return true;\n" +
 			"  panic(" + quote("an Error's own property isn't represented yet") + ");\n};\n" + code
 	}

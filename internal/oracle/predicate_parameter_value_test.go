@@ -79,8 +79,10 @@ func TestPredicateParameterPassedAsCheckedClosure(test *testing.T) {
 					test.Fatalf(".a witness: want the parameter refused, got %v", loweredError)
 				}
 				test.Logf(".a: %v", loweredError)
-				if refused.What != `an unproven predicate argument for parameter predicate (argument "predicate"): a parameter carries no proof of its claim` ||
-					refused.Fix != "prove it with a named predicate whose body proves both branches, passed directly, or return a boolean and narrow at the caller (adamic/no-type-predicate)" {
+				if refused.What != `an unproven predicate argument for parameter predicate (argument "predicate"): a `+
+					`parameter carries no proof of its claim` ||
+					refused.Fix != "prove it with a named predicate whose body proves both branches, passed "+
+						"directly, or return a boolean and narrow at the caller (adamic/no-type-predicate)" {
 					test.Fatalf(
 						".a witness: want the parameter refused with its fix, got %q, fix %q",
 						refused.What,
@@ -397,8 +399,10 @@ func predicateParameterRefusedAsA(test *testing.T, witness string) {
 	var refused *lower.Refused
 	if !errors.As(loweredError, &refused) ||
 		refused.Where != predicateParameterSite(test, witness) ||
-		refused.What != `an unproven predicate argument for parameter predicate (argument "predicate"): a parameter carries no proof of its claim` ||
-		refused.Fix != "prove it with a named predicate whose body proves both branches, passed directly, or return a boolean and narrow at the caller (adamic/no-type-predicate)" {
+		refused.What != `an unproven predicate argument for parameter predicate (argument "predicate"): a parameter `+
+			`carries no proof of its claim` ||
+		refused.Fix != "prove it with a named predicate whose body proves both branches, passed directly, or return "+
+			"a boolean and narrow at the caller (adamic/no-type-predicate)" {
 		test.Fatalf(
 			".a witness: want the parameter refused at %s with its fix, got %v",
 			predicateParameterSite(test, witness),

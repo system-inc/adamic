@@ -29,12 +29,17 @@ func TestThrowLadderLetsGoOfWhatEachCheckOwns(test *testing.T) {
 	const loop = "for (const fail of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {\n\ttry {\n\t\tconsole.log(build(fail));\n\t} catch (error) {\n\t\tif (error instanceof Error) {\n\t\t\tconsole.log(error.message);\n\t\t}\n\t}\n}\n"
 	for _, probe := range []struct{ name, source, stdout string }{
 		{"kept", part +
-			"function joined(box: { head: string; tail: string }, fail: number): string {\n\treturn box.head + '/' + box.tail + part(9, fail);\n}\n" +
-			"function build(fail: number): string {\n\treturn part(1, fail) + part(2, fail) + joined({ head: part(3, fail) + part(4, fail), tail: part(5, fail) }, fail) + part(6, fail) + part(7, fail) + part(8, fail);\n}\n" +
+			"function joined(box: { head: string; tail: string }, fail: number): string {\n" +
+			"\treturn box.head + '/' + box.tail + part(9, fail);\n}\n" +
+			"function build(fail: number): string {\n" +
+			"\treturn part(1, fail) + part(2, fail) + joined({ head: part(3, fail) + part(4, fail), tail: " +
+			"part(5, fail) }, fail) + part(6, fail) + part(7, fail) + part(8, fail);\n}\n" +
 			loop,
 			"p1p2p3p4/p5p9p6p7p8\npart 1\npart 2\npart 3\npart 4\npart 5\npart 6\npart 7\npart 8\npart 9\n"},
 		{"aside", part +
-			"function build(fail: number): string {\n\treturn 'built ' + String(fail) + part(1, fail) + part(2, fail) + (fail % 2 === 0 ? part(3, fail) : part(4, fail) + part(5, fail)) + part(6, fail) + part(7, fail) + part(8, fail);\n}\n" +
+			"function build(fail: number): string {\n" +
+			"\treturn 'built ' + String(fail) + part(1, fail) + part(2, fail) + (fail % 2 === 0 ? part(3, fail) " +
+			": part(4, fail) + part(5, fail)) + part(6, fail) + part(7, fail) + part(8, fail);\n}\n" +
 			loop,
 			"built 0p1p2p3p6p7p8\npart 1\npart 2\nbuilt 3p1p2p4p5p6p7p8\nbuilt 4p1p2p3p6p7p8\npart 5\npart 6\npart 7\npart 8\nbuilt 9p1p2p4p5p6p7p8\n"},
 	} {

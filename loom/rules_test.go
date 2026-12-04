@@ -701,8 +701,8 @@ func TestRulesTakeALanes(test *testing.T) {
 }
 
 // A witness the lander takes reads here too (Loom 0.8.589, #6ayc2q8, before any rules.json names one, Node's order on
-// #rjnac1n): every, hours and machines, each in the queue's range, and absent as absent, which turns it off. Mutant: the
-// witness check dropped from ParseRules (TestRulesRefuseMistakes' "witness every zero" and the rest).
+// #rjnac1n): every, hours and machines, each in the queue's range, and absent as absent, which turns it off. Mutant:
+// the witness check dropped from ParseRules (TestRulesRefuseMistakes' "witness every zero" and the rest).
 func TestRulesTakeAWitness(test *testing.T) {
 	test.Parallel()
 	rules, parseRulesError := ParseRules([]byte(
@@ -755,7 +755,8 @@ func TestRulesTakeAWitnessAtAndFullBlock(test *testing.T) {
 		`"at": "23:59", "fullBlock": {"box": "Eve", "hours": 168}`,
 	} {
 		if _, parseRulesError := ParseRules([]byte(
-			`{"blocks": {"on": true, "budget": 4}, "restack": {"on": false}, "witness": {"every": 10, "hours": 4, "machines": ["Pupa"], ` +
+			`{"blocks": {"on": true, "budget": 4}, "restack": {"on": false}, "witness": {"every": 10, "hours": 4, ` +
+				`"machines": ["Pupa"], ` +
 				edge +
 				`}}`,
 		)); parseRulesError != nil {
@@ -785,8 +786,8 @@ func TestRulesReadSizingByItsNames(test *testing.T) {
 }
 
 // The full block's rule alone reads here as the lander and the queue take it (#y9xkr81, Adamic Loom's ruling on
-// #r9sbvck): every, hours and fullBlock, no machines and no at, so Home leaves the rule. Mutant: machines required again
-// (this file refused, "a list of 1 to 8 box names").
+// #r9sbvck): every, hours and fullBlock, no machines and no at, so Home leaves the rule. Mutant: machines required
+// again (this file refused, "a list of 1 to 8 box names").
 func TestRulesTakeAFullBlockAlone(test *testing.T) {
 	test.Parallel()
 	rules, parseRulesError := ParseRules([]byte(

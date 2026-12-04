@@ -533,9 +533,11 @@ func TestWasiShimClockReadsTheHost(test *testing.T) {
 	source := filepath.Join(directory, "clock.c")
 	probe := "#include <stdio.h>\n#include <time.h>\nint main(void) {\n" +
 		"\tstruct timespec wall, first, second;\n" +
-		"\tclock_gettime(CLOCK_REALTIME, &wall); clock_gettime(CLOCK_MONOTONIC, &first); clock_gettime(CLOCK_MONOTONIC, &second);\n" +
+		"\tclock_gettime(CLOCK_REALTIME, &wall); clock_gettime(CLOCK_MONOTONIC, &first); " +
+		"clock_gettime(CLOCK_MONOTONIC, &second);\n" +
 		"\tprintf(\"realtime after 2023: %d\\n\", wall.tv_sec > 1672531200 && wall.tv_sec < 4102444800);\n" +
-		"\tprintf(\"monotonic started and forward: %d\\n\", (first.tv_sec > 0 || first.tv_nsec > 0) && (second.tv_sec > first.tv_sec || (second.tv_sec == first.tv_sec && second.tv_nsec >= first.tv_nsec)));\n" +
+		"\tprintf(\"monotonic started and forward: %d\\n\", (first.tv_sec > 0 || first.tv_nsec > 0) && " +
+		"(second.tv_sec > first.tv_sec || (second.tv_sec == first.tv_sec && second.tv_nsec >= first.tv_nsec)));\n" +
 		"\tprintf(\"monotonic is not the wall clock: %d\\n\", first.tv_sec < wall.tv_sec / 2);\n" +
 		"\treturn 0;\n}\n"
 	if writeError := os.WriteFile(source, []byte(probe), 0o644); writeError != nil {

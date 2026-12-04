@@ -133,7 +133,8 @@ func assertRuntimeBoundaryViewRefusal(test *testing.T, loweredError error) {
 	test.Helper()
 	var refused *lower.Refused
 	if !errors.As(loweredError, &refused) ||
-		refused.What != "an object spread through a view that may hold library class Array (its internal fields are not own enumerable properties)" ||
+		refused.What != "an object spread through a view that may hold library class Array (its internal fields are "+
+			"not own enumerable properties)" ||
 		refused.Fix != "copy the fields you mean by name" {
 		test.Fatalf("want library view spread refusal, got %v", loweredError)
 	}
@@ -142,7 +143,8 @@ func assertRuntimeBoundaryViewRefusal(test *testing.T, loweredError error) {
 // Empty views may hold library objects, whose private storage cannot be spread.
 func runtimeBoundaryViewFixture(path string) bool {
 	switch filepath.Base(path) {
-	case "coverage_view_array.a", "coverage_view_boolean.a", "coverage_view_closure.a", "coverage_view_number.a", "coverage_view_string.a":
+	case "coverage_view_array.a", "coverage_view_boolean.a", "coverage_view_closure.a", "coverage_view_number.a",
+		"coverage_view_string.a":
 		return true
 	}
 	return false

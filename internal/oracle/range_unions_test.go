@@ -62,7 +62,8 @@ func TestRangeUnionsStopWhereNotServed(test *testing.T) {
 		runs                bool
 	}{
 		{"wide_target", header +
-			"interface Wide { pos: number; end: number; hasTrailingComma: boolean; }\nfunction flag(range: Wide): boolean { return range.hasTrailingComma; }\n" +
+			"interface Wide { pos: number; end: number; hasTrailingComma: boolean; }\n" +
+			"function flag(range: Wide): boolean { return range.hasTrailingComma; }\n" +
 			nodes +
 			"console.log(String(flag(nodes)));\n", "an array going where a plain object type is held", true},
 		{

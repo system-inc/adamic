@@ -75,7 +75,8 @@ if (result.kind !== 'Error') {
 const y: Tree = { name: 'y' + '', kids: [x] };
 x.kids.push(y);
 const result = decodeJson<{ readonly name: string; readonly count: number }>('{"name":"a","count":2}');
-console.log(result.kind === 'Error' ? result.message : ` + "`${result.value.name} ${result.value.count} ${x.kids.length}`" + `);
+console.log(result.kind === 'Error' ? result.message : ` +
+			"`${result.value.name} ${result.value.count} ${x.kids.length}`" + `);
 `, false},
 	}
 	for _, testCase := range cases {

@@ -99,8 +99,9 @@ var loweringFieldPolicies = map[string]loweringFieldPolicy{
 	// It is not a carried program fact.
 	"optionalReceiverCall": scopedAstIdentity,
 	// Scoped binding: AST identities stay shared; the Read and use counter copy by value.
-	"optionalReceiverBinding":    scopedUnitState,
-	"omittedOptionals":           programFact, // Contextual omission facts are program-only; installations and snapshots own their map.
+	"optionalReceiverBinding": scopedUnitState,
+	// Contextual omission facts are program-only; installations and snapshots own their map.
+	"omittedOptionals":           programFact,
 	"entriesRecords":             programFact,
 	"entriesProgramRecords":      programFact,
 	"entriesProgramRecordsKnown": programFact,

@@ -148,7 +148,8 @@ func processOutputProgramWith(
 		code = strings.ReplaceAll(code, "adamic_process_exit(", "mutant_exit(")
 		code = declarations.String() +
 			runtimeSource +
-			"\nstatic void mutant_exit(adamic_maybe_number code) { adamic_process_set_exit_code(code); mutant_adamic_process_exit_now(adamic_host_exit_status()); }\n" +
+			"\nstatic void mutant_exit(adamic_maybe_number code) { adamic_process_set_exit_code(code); " +
+			"mutant_adamic_process_exit_now(adamic_host_exit_status()); }\n" +
 			code
 	}
 	binary := filepath.Join(filepath.Dir(path), "program")
@@ -733,7 +734,8 @@ func TestProcessObjectsDoNotEscape(test *testing.T) {
 		_, loweredError := lowered(test, path)
 		var notYet *lower.NotYet
 		if !errors.As(loweredError, &notYet) ||
-			notYet.What != "node:process.Process.stdout, bound to held, used other than as the receiver of write, isTTY or columns" {
+			notYet.What != "node:process.Process.stdout, bound to held, used other than as the receiver of "+
+				"write, isTTY or columns" {
 			test.Fatalf("want the alias's use as a value stopped by name, got %v", loweredError)
 		}
 	})

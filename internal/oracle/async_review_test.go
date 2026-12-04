@@ -338,7 +338,9 @@ func promiseIntoVoidFixture(path string) bool {
 		}
 	}
 	switch path {
-	case "internal/oracle/testdata/async_review/refused/hidden_await.a", "internal/oracle/testdata/async_review/refused/hidden_resolve.a", "internal/oracle/testdata/async_review/refused/hidden_return.a":
+	case "internal/oracle/testdata/async_review/refused/hidden_await.a",
+		"internal/oracle/testdata/async_review/refused/hidden_resolve.a",
+		"internal/oracle/testdata/async_review/refused/hidden_return.a":
 		return true
 	}
 	return false

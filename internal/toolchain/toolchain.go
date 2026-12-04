@@ -56,10 +56,10 @@
 //   - PATH, with ADAMIC_TOOLS's bin and go/bin directories put first when they exist, as env.sh puts them: go finds
 //     the C compiler a cgo build runs on PATH, and Path must find the same one, or the key's report of the compiler
 //     would name another than the build ran. PATH is a selector whose selection the key reads (the tool's report).
-//   - TZ: the time zone a tool keeps from its caller. Without it, a Go tool, glibc and node read the machine's zone file,
-//     /etc/localtime, and a traced build keys it, so a product built where the zone is Denver misses on a box set to Los
-//     Angeles (Server, Oct 12: 742 read sets held it). A unit's environment sets TZ=UTC, and carried here it reaches
-//     every tool, which then reads no zone file at all.
+//   - TZ: the time zone a tool keeps from its caller. Without it, a Go tool, glibc and node read the machine's zone
+//     file, /etc/localtime, and a traced build keys it, so a product built where the zone is Denver misses on a box set
+//     to Los Angeles (Server, Oct 12: 742 read sets held it). A unit's environment sets TZ=UTC, and carried here it
+//     reaches every tool, which then reads no zone file at all.
 //   - DEVELOPER_DIR: on macOS it selects the Xcode whose clang /usr/bin/clang runs. Like PATH it selects, and the
 //     compiler's report the key holds is the selected one's: dropping it would build with one clang and key another.
 //   - `GOMAXPROCS`, `GOGC` and `GOMEMLIMIT`: how hard the go command works (its -p and the compiler's -c), never what
@@ -71,12 +71,13 @@
 //
 //   - CC=clang and CXX=clang++, each with --target=<triple> for the build's `GOOS` and `GOARCH` (Compilers): the
 //     resolver's clang, by its name, which go finds on Env's PATH (the tools directory first, as Path finds it). Unset,
-//     go's default on Linux is gcc from PATH, and the naughty list's run (#eehjrv6) found cgo running the machine's gcc,
-//     as and ld in 66 units and products: a compiler no key named. By its name, a key reads CC the same on every machine
-//     building for one platform, and buildcache keys the compiler itself by its report, its install place dropped
-//     (Tool). A machine without clang fails a cgo build naming clang, and never falls back to gcc. (Loom, Oct 12: one
-//     re-key of every cgo product, the run after the gate being uncached anyway.) The triple is the one native's builds
-//     pass (#5xsd2ha), so a `GOARCH=arm64` build's cgo compiles for aarch64-linux-gnu, never for the box it runs on.
+//     go's default on Linux is gcc from PATH, and the naughty list's run (#eehjrv6) found cgo running the machine's
+//     gcc, as and ld in 66 units and products: a compiler no key named. By its name, a key reads CC the same on every
+//     machine building for one platform, and buildcache keys the compiler itself by its report, its install place
+//     dropped (Tool). A machine without clang fails a cgo build naming clang, and never falls back to gcc. (Loom, Oct
+//     12: one re-key of every cgo product, the run after the gate being uncached anyway.) The triple is the one
+//     native's builds pass (#5xsd2ha), so a `GOARCH=arm64` build's cgo compiles for aarch64-linux-gnu, never for the
+//     box it runs on.
 //
 // and sets these, whatever the caller had:
 //

@@ -569,7 +569,8 @@ func weakReadObjectStops(test *testing.T, name, printed, found string) {
 	weakReadPlainBackends(test, program, run{
 		exitCode: 70,
 		stderr: []byte(
-			"adamic: panic: field read failed: r.exports is not a string | object | undefined; expected string | object | undefined, found " +
+			"adamic: panic: field read failed: r.exports is not a string | object | undefined; expected string | " +
+				"object | undefined, found " +
 				found +
 				", which a computed-key or index-signature write may have stored\n",
 		),

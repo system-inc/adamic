@@ -22,7 +22,8 @@ func assertAsyncWitnessRefusal(test *testing.T, key, path string, diagnostic err
 	switch key {
 	case "internal/oracle/testdata/async_refused/async_refuse_frame_capture_cycle.a":
 		want, output, cycle = "async frame capture cycle", "seed3:held:7\n", true
-	case "internal/oracle/testdata/async_refused/async_refuse_return_thenable.a", "internal/oracle/testdata/async_refused/async_refuse_arrow_thenable.a":
+	case "internal/oracle/testdata/async_refused/async_refuse_return_thenable.a",
+		"internal/oracle/testdata/async_refused/async_refuse_arrow_thenable.a":
 		want, output = "return of thenables", "7\n"
 	default:
 		return false

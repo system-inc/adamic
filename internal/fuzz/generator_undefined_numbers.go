@@ -106,7 +106,8 @@ func (generator *generator) maybeShapes() []maybeShape {
 			call:  func(argument string) string { return "maybeRecordWrite(" + argument + ")" },
 		},
 		{name: "from", call: func(argument string) string {
-			return "Array.from({ length: 2 }, (value: number | undefined, index: number): number | undefined => (index === 0 ? value : " +
+			return "Array.from({ length: 2 }, (value: number | undefined, index: number): number | undefined => " +
+				"(index === 0 ? value : " +
 				argument +
 				"))[" +
 				index +
@@ -150,7 +151,8 @@ func (generator *generator) maybeShapes() []maybeShape {
 				argument +
 				", " +
 				other +
-				").sort((left: number | undefined, right: number | undefined): number => maybeKey(left) - maybeKey(right))[" +
+				").sort((left: number | undefined, right: number | undefined): number => " +
+				"maybeKey(left) - maybeKey(right))[" +
 				index +
 				"]"
 		}},

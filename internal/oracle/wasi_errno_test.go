@@ -57,10 +57,12 @@ func TestWasiErrnoIsNodesOnLinux(test *testing.T) {
 	script := "const os = require('node:os'), util = require('node:util');\n" +
 		"for (const code of ['" + strings.Join(wasiErrnoCodes, "', '") + "']) {\n" +
 		"  const number = -os.constants.errno[code];\n" +
-		"  if (util.getSystemErrorName(number) !== code) throw new Error(code + ' is ' + number + ', named ' + util.getSystemErrorName(number));\n" +
+		"  if (util.getSystemErrorName(number) !== code) throw new Error(code + ' is ' + number + ', named ' + " +
+		"util.getSystemErrorName(number));\n" +
 		"  console.log(code + ' ' + number);\n" +
 		"}\n" +
-		"if (util.getSystemErrorName(-4094) !== 'UNKNOWN') throw new Error('-4094 is ' + util.getSystemErrorName(-4094));\n" +
+		"if (util.getSystemErrorName(-4094) !== 'UNKNOWN') throw new Error('-4094 is ' + " +
+		"util.getSystemErrorName(-4094));\n" +
 		"console.log('UNKNOWN -4094');\n"
 	node := execute(test, "node", "--input-type=commonjs", "--eval", script)
 	if node.exitCode != 0 || len(node.stderr) != 0 {

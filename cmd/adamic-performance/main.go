@@ -1,6 +1,7 @@
 // Command adamic-performance writes Performance.jsonc, Adamic's performance at one commit as a single snapshot:
 //
-//	adamic-performance -adamic <adamic> -out <path> [-previous <path>] -commit <40-hex sha> [-rounds 5] [-execute-rounds 3] [-held-quiet]
+//	adamic-performance -adamic <adamic> -out <path> [-previous <path>] -commit <40-hex sha>
+//		[-rounds 5] [-execute-rounds 3] [-held-quiet]
 //	adamic-performance -out <path> -previous <path> -commit <40-hex sha> -unmeasured "<why>"
 //
 // The line runs it from the repository's root in every landing commit and commits what it writes, so git's history of

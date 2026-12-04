@@ -155,7 +155,8 @@ func TestContainerInterfaceValueIsNotYetWhereAMapIsHeld(test *testing.T) {
 			"const m = new Map<string, ReadonlySet<number>>().set('k', shaped);\nconst s = m.get('k');\n" +
 			readSet, ":17:59", containerFit},
 		{"map_type_arguments", shapedSet +
-			"const inner = new Map<string, typeof shaped>();\ninner.set('k', shaped);\nconst m: ReadonlyMap<string, ReadonlySet<number>> = inner;\nconst s = m.get('k');\n" +
+			"const inner = new Map<string, typeof shaped>();\ninner.set('k', shaped);\n" +
+			"const m: ReadonlyMap<string, ReadonlySet<number>> = inner;\nconst s = m.get('k');\n" +
 			readSet, ":19:53", containerFit},
 		{"record_value", shapedSet +
 			"const record: Record<string, ReadonlySet<number>> = { a: shaped };\nconst s = record['a'];\n" +
@@ -168,7 +169,8 @@ func TestContainerInterfaceValueIsNotYetWhereAMapIsHeld(test *testing.T) {
 			containerFit,
 		},
 		{"spread_record", shapedSet +
-			"const source = { a: shaped };\nconst record: Record<string, ReadonlySet<number>> = { ...source };\nconst s = record['a'];\n" +
+			"const source = { a: shaped };\nconst record: Record<string, ReadonlySet<number>> = { ...source };\n" +
+			"const s = record['a'];\n" +
 			readSet, ":18:55", "stage 0 can't lower a spread into record storage from a fixed object yet"},
 		{
 			"class_field",

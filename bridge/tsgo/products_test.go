@@ -185,7 +185,9 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 		var dependency struct {
 			Dir                                                                        string
 			GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
-			Module                                                                     *struct{ Path, Version, GoMod, Dir string }
+			Module                                                                     *struct {
+				Path, Version, GoMod, Dir string
+			}
 		}
 		if decodeError := decoder.Decode(&dependency); decodeError == io.EOF {
 			break
@@ -456,7 +458,8 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 		))
 	}
 	if name == "region-stage0" || name == "linkage.test" {
-		path, before, after := "internal/native_runtime/c/tsgo.c", "adamic_object_new_in(region, &shape)", "adamic_object_new(&shape)"
+		path, before, after := "internal/native_runtime/c/tsgo.c",
+			"adamic_object_new_in(region, &shape)", "adamic_object_new(&shape)"
 		if name == "linkage.test" {
 			path, before, after = "internal/lower/tsgo.go", "if !lowering.program.TSGoEnabled() {", "if false {"
 		}

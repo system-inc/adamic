@@ -32,7 +32,8 @@ func TestClassWrongOutput103(test *testing.T) {
 			var refusal *lower.Refused
 			if !errors.As(loweredError, &refusal) ||
 				refusal.What != "a field initializer reading an uninitialized field through "+probe.path ||
-				refusal.Fix != "declare the field it reads earlier, or initialize it in the constructor after super and all required fields are set" {
+				refusal.Fix != "declare the field it reads earlier, or initialize it in the constructor after super "+
+					"and all required fields are set" {
 				test.Fatalf("want path and repair, got %v", loweredError)
 			}
 		})
@@ -60,8 +61,10 @@ func TestClassWrongOutput107(test *testing.T) {
 			_, loweredError := lowered(test, path)
 			var refusal *lower.Refused
 			if !errors.As(loweredError, &refusal) ||
-				refusal.What != "an iterator factory returning this whose runtime next or return can differ from its declared iterator type (adamic/iterator-receiver-origin)" ||
-				refusal.Fix != "return a separate iterator object with next and return closures; do not erase subclass protocol methods behind the base iterator return type" {
+				refusal.What != "an iterator factory returning this whose runtime next or return can differ from its "+
+					"declared iterator type (adamic/iterator-receiver-origin)" ||
+				refusal.Fix != "return a separate iterator object with next and return closures; do not erase "+
+					"subclass protocol methods behind the base iterator return type" {
 				test.Fatalf("want pinned receiver-origin refusal, got %v", loweredError)
 			}
 		})
@@ -83,7 +86,8 @@ func TestClassWrongOutput108(test *testing.T) {
 	_, loweredError := lowered(test, path)
 	var refusal *lower.Refused
 	if !errors.As(loweredError, &refusal) ||
-		refusal.What != "a structural Object.keys view that can hide an iterable literal's symbol-key storage (adamic/symbol-key-view)" ||
+		refusal.What != "a structural Object.keys view that can hide an iterable literal's symbol-key storage "+
+			"(adamic/symbol-key-view)" ||
 		refusal.Fix != "pass a new plain object containing only the desired string-keyed fields to Object.keys" {
 		test.Fatalf("want pinned symbol-key-view refusal, got %v", loweredError)
 	}
@@ -113,7 +117,8 @@ func TestClassWrongOutput106(test *testing.T) {
 				refusal.What != "instance private storage reached from a static member: Box."+
 					probe.member+
 					" (adamic/private-instance-from-static)" ||
-				refusal.Fix != "move the private access into an instance method; call that instance method from the static member" {
+				refusal.Fix != "move the private access into an instance method; call that instance method "+
+					"from the static member" {
 				test.Fatalf("want pinned private-instance-from-static refusal, got %v", loweredError)
 			}
 		})

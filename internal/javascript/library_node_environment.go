@@ -17,7 +17,9 @@ func nodeEnvironmentRuntime() string {
  if (operation === 'set') return adamicNodeProcess.env[name] = assigned;
  if (operation === 'delete') return delete adamicNodeProcess.env[name];
  const value = adamicNodeProcess.env[name];
- if ((value !== undefined && typeof value !== 'string') || (value === undefined && adamicEnvironmentPrototypeKeys.has(name))) panic(` + quote(ir.NodeEnvironmentInheritedPanic) + ` + name);
+ if ((value !== undefined && typeof value !== 'string') || ` +
+		`(value === undefined && adamicEnvironmentPrototypeKeys.has(name))) panic(` +
+		quote(ir.NodeEnvironmentInheritedPanic) + ` + name);
  return value;
 };
 `

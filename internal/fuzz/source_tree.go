@@ -239,7 +239,8 @@ func nodeLists(node *ast.Node) []namedList {
 		return []namedList{{node.AsVariableDeclarationList().Declarations, true}}
 	case ast.KindCaseBlock:
 		return []namedList{{node.AsCaseBlock().Clauses, false}}
-	case ast.KindFunctionDeclaration, ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration, ast.KindConstructor:
+	case ast.KindFunctionDeclaration, ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration,
+		ast.KindConstructor:
 		return []namedList{{node.ParameterList(), true}}
 	}
 	return nil
@@ -284,7 +285,8 @@ func statementParts(node *ast.Node) []*ast.Node {
 		statement := node.AsIfStatement()
 		add(statement.ThenStatement)
 		add(statement.ElseStatement)
-	case ast.KindForStatement, ast.KindForInStatement, ast.KindForOfStatement, ast.KindWhileStatement, ast.KindDoStatement, ast.KindLabeledStatement:
+	case ast.KindForStatement, ast.KindForInStatement, ast.KindForOfStatement, ast.KindWhileStatement,
+		ast.KindDoStatement, ast.KindLabeledStatement:
 		add(node.Statement())
 	case ast.KindTryStatement:
 		statement := node.AsTryStatement()
@@ -460,7 +462,8 @@ func replaceable(node *ast.Node) bool {
 		return false
 	}
 	switch node.Kind {
-	case ast.KindNumericLiteral, ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword, ast.KindThisKeyword, ast.KindSuperKeyword:
+	case ast.KindNumericLiteral, ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindTrueKeyword,
+		ast.KindFalseKeyword, ast.KindNullKeyword, ast.KindThisKeyword, ast.KindSuperKeyword:
 		return false
 	}
 	if parent := node.Parent; parent != nil {

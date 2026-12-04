@@ -205,9 +205,11 @@ func (state *state) closesWith(holder value, held value, exposed func(object) bo
 	for _, object := range holder.strong.sorted() {
 		if reachesOutside && state.exposed(object) {
 			if object == outside {
-				return true, "the value written reaches something this function didn't make or let escape, and what it's written into wasn't made here"
+				return true, "the value written reaches something this function didn't make or let escape, and what " +
+					"it's written into wasn't made here"
 			}
-			return true, "the value written reaches something this function didn't make or let escape, and what it's written into has escaped by then"
+			return true, "the value written reaches something this function didn't make or let escape, and what it's " +
+				"written into has escaped by then"
 		}
 		if reached[object] {
 			return true, "the value written may reach what it's written into"

@@ -23,13 +23,13 @@ type Rules struct {
 	Blocks *BlocksRule `json:"blocks"`
 	// Restack: with it on, a change whose base main moved past is merged onto main's tip and tested there, not parked.
 	Restack *RestackRule `json:"restack"`
-	// First: changes the queue puts at the head of the next block to open, ahead of the line, as it does a change to these
-	// rules. Optional; each a change id, once (Loom 0.8.15).
+	// First: changes the queue puts at the head of the next block to open, ahead of the line, as it does a change to
+	// these rules. Optional; each a change id, once (Loom 0.8.15).
 	First []string `json:"first"`
 	// Door: the door's laws, each bound off while absent (Loom 0.8.93, #qvcm8ez). Optional, and never null.
 	Door *DoorRule `json:"door"`
-	// Witness: the witness of main (Loom 0.8.589, #6ayc2q8), a box off the line building main's tip cold and running every
-	// unit. Optional, and never null; absent turns it off.
+	// Witness: the witness of main (Loom 0.8.589, #6ayc2q8), a box off the line building main's tip cold and running
+	// every unit. Optional, and never null; absent turns it off.
 	Witness *WitnessRule `json:"witness"`
 }
 
@@ -88,37 +88,36 @@ type BlocksRule struct {
 	// Sizing: each block's size from the red rate on the queue's log, the budget standing only without it. Optional
 	// (Loom 0.8.19, #hr7v2wc).
 	Sizing *SizingRule `json:"sizing"`
-	// Depth: the most blocks in flight, each pipelined on the last prefix of the one below it, from DefaultBlocksDepth to
-	// MaximumBlocksDepth. Optional, and never null; absent reads as 2 (Loom 0.8.71, #wpcbqpd).
+	// Depth: the most blocks in flight, each pipelined on the last prefix of the one below it, from DefaultBlocksDepth
+	// to MaximumBlocksDepth. Optional, and never null; absent reads as 2 (Loom 0.8.71, #wpcbqpd).
 	Depth *int `json:"depth"`
 	// HeavyMaximum: the most changes a block of heavy changes holds, below what sizing gives, from 1 to
 	// MaximumBlocksHeavyMaximum. Optional, and never null; absent reads as sizing alone (#heavymax).
 	HeavyMaximum *int `json:"heavyMaximum"`
-	// Builders: the boxes the queue leases whole blocks to, 1 to MaximumBlocksBuilders host names, each once. Optional, and
-	// never null or empty, as the queue refuses both; absent reads as no box leased (Loom 0.8.375, the one-box loop,
-	// #mxbymz5; empty refused on #hp18dwz).
+	// Builders: the boxes the queue leases whole blocks to, 1 to MaximumBlocksBuilders host names, each once. Optional,
+	// and never null or empty, as the queue refuses both; absent reads as no box leased (Loom 0.8.375, the one-box
+	// loop, #mxbymz5; empty refused on #hp18dwz).
 	Builders []string `json:"builders"`
-	// TipFirst: a leased block plans its tip first, a green tip landing the whole block and a red one bisecting. Optional,
-	// and never null; absent reads as off (Loom 0.8.375, #fz4vetb).
+	// TipFirst: a leased block plans its tip first, a green tip landing the whole block and a red one bisecting.
+	// Optional, and never null; absent reads as off (Loom 0.8.375, #fz4vetb).
 	TipFirst *bool `json:"tipFirst"`
 	// Stacked: a stacked child waits for a block behind its parent, which the queue honors only while replay is on too.
 	// Optional, and never null; absent reads as off (Loom 0.8.678, #tyncw8b).
 	Stacked *bool `json:"stacked"`
-	// Lanes: a block opens beside the tower, on main, when nothing in flight is its stack parent, and lands over the other
-	// lanes' landings only where every prefix cleared over them. Optional, and never null; absent reads as off
-	// (#sera6j6,
-	// #6jrhgp7).
+	// Lanes: a block opens beside the tower, on main, when nothing in flight is its stack parent, and lands over the
+	// other lanes' landings only where every prefix cleared over them. Optional, and never null; absent reads as off
+	// (#sera6j6, #6jrhgp7).
 	Lanes *bool `json:"lanes"`
 	// RentedImages: the images a rented machine's row may name for the queue to grant it blocks, 1 to
 	// MaximumBlocksRentedImages digests of 64 lowercase hex, each once. Optional, and never null or empty (#gpvqwbx).
 	RentedImages []string `json:"rentedImages"`
 	// RentedGrants: the queue's grants to rented machines, on or off. Optional, and never null (#gpvqwbx).
 	RentedGrants *bool `json:"rentedGrants"`
-	// BuildAhead: the boxes that build ahead, 1 to MaximumBlocksBuilders box names, each once, as builders. Optional, and
-	// never null or empty (#ky92dq4).
+	// BuildAhead: the boxes that build ahead, 1 to MaximumBlocksBuilders box names, each once, as builders. Optional,
+	// and never null or empty (#ky92dq4).
 	BuildAhead []string `json:"buildAhead"`
-	// Measure: a block's measure, its numbers written into its landing by the line. Optional, and never null; absent reads as
-	// off (#bkg8c0h).
+	// Measure: a block's measure, its numbers written into its landing by the line. Optional, and never null; absent
+	// reads as off (#bkg8c0h).
 	Measure *bool `json:"measure"`
 	// LiveHoleHands: the hands whose first list may be marked live-hole, taking the lowest unleased block's place, 1 to
 	// MaximumBlocksLiveHoleHands hand names, each once. Optional, and never null or empty; absent reads as no hand

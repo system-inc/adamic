@@ -328,7 +328,8 @@ func TestTheJobserverNeverReachesTheBytes(test *testing.T) {
 		// variable of ours, and each clang writes its own file in it, named by its pid, so compiles at once never
 		// interleave. The wrapper stays at one path, so the compiler every run names is the same.
 		log := filepath.Join(test.TempDir(), "clang")
-		wrapper := "#!/bin/sh\n{ printf 'directory %s\\n' \"$PWD\"; for argument in \"$@\"; do printf 'argument %s\\n' \"$argument\"; done; printf 'end\\n'; } > " +
+		wrapper := "#!/bin/sh\n{ printf 'directory %s\\n' \"$PWD\"; for argument in \"$@\"; do printf 'argument " +
+			"%s\\n' \"$argument\"; done; printf 'end\\n'; } > " +
 			strconv.Quote(log) + "/$$\nexec " + strconv.Quote(clang) + " \"$@\"\n"
 		if createDirectoryError := os.MkdirAll(log, 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)

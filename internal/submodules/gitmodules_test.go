@@ -18,7 +18,8 @@ const cohereTodayGitmodules = "[submodule \"TypeScript\"]\n\tpath = TypeScript\n
 
 // cohereMovedGitmodules is cohere's .gitmodules after the move, as its libraries branch writes it: the section keeps
 // its name while its path moves, and go-types joins it under libraries/go, named by its path.
-const cohereMovedGitmodules = "[submodule \"TypeScript\"]\n\tpath = libraries/typescript\n\turl = https://github.com/system-inc/TypeScript.git\n\tbranch = adamic\n" +
+const cohereMovedGitmodules = "[submodule \"TypeScript\"]\n\tpath = libraries/typescript\n" +
+	"\turl = https://github.com/system-inc/TypeScript.git\n\tbranch = adamic\n" +
 	"[submodule \"libraries/go/go-types\"]\n\tpath = libraries/go/go-types\n\turl = https://github.com/system-inc/go-types.git\n\tbranch = go1.27.4\n"
 
 // typeScriptGitmodules is typescript-go's own .gitmodules, the third depth: Microsoft's TypeScript for its tests.

@@ -39,7 +39,9 @@ func TestInstalledLayoutIsNodes(test *testing.T) {
 		test.Fatal(writeError)
 	}
 	tsc := filepath.Join(library, "_tsc.js")
-	script := `try { require("source-map-support"); console.log("installed"); } catch (e) { const lines = e.message.split("\n"); console.log([e.name, e.code, lines[0], lines[1], Object.keys(e).join(",")].join("\n")); }` +
+	script := `try { require("source-map-support"); console.log("installed"); } catch (e) { const lines = ` +
+		`e.message.split("\n"); console.log([e.name, e.code, lines[0], lines[1], ` +
+		`Object.keys(e).join(",")].join("\n")); }` +
 		"\n"
 	if writeError := os.WriteFile(tsc, []byte(script), 0o644); writeError != nil {
 		test.Fatal(writeError)

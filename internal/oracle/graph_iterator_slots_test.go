@@ -26,7 +26,8 @@ func TestGraphIteratorSlotsByAssignability(test *testing.T) {
 	holder := func(slot, made string) string {
 		return "type Holder = { cursor: " +
 			slot +
-			" | undefined };\nconst map = new Map<string, Holder>();\nconst holder: Holder = { cursor: undefined };\nmap.set('a'.repeat(2), holder);\nholder.cursor = " +
+			" | undefined };\nconst map = new Map<string, Holder>();\nconst holder: Holder = { cursor: undefined };\n" +
+			"map.set('a'.repeat(2), holder);\nholder.cursor = " +
 			made +
 			";\nconsole.log(`${map.size}`);\n"
 	}
@@ -36,7 +37,8 @@ func TestGraphIteratorSlotsByAssignability(test *testing.T) {
 		{"an Iterable<string> field", holder("Iterable<string>", "map.keys()")},
 		{
 			"a program's Cursor interface",
-			"interface Step { readonly done?: boolean; readonly value: string | undefined }\ninterface Cursor { next(): Step }\n" +
+			"interface Step { readonly done?: boolean; readonly value: string | undefined }\n" +
+				"interface Cursor { next(): Step }\n" +
 				holder("Cursor", "map.keys()"),
 		},
 		{"a type alias", "type Keys = Iterator<string>;\n" + holder("Keys", "map.keys()")},

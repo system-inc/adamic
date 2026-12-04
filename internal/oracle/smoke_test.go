@@ -17,9 +17,9 @@ const smokeList = "cloud/fast-gate/smoke.txt"
 // a TestNativeAgreesWithNode entry is one of the family's keys, and the member that owns it is named; a
 // TestInputAgreesWithNode entry is one of its input fixtures. This is the coverage that retired the gate's smoke phase,
 // which compiled oracle's test binary in every unit to run these 46 (148.3 s for 179 passes, Planner's measurement on
-// #zw6hb47), now held where the fixtures live: a fixture dropped from its lane, or an entry naming a lane oracle doesn't
-// run, is red. Mutants that each fail it: a native fixture dropped from fixtures; an input fixture dropped; the input
-// fixtures unread; an unknown lane taken; a fixture its family doesn't hold taken.
+// #zw6hb47), now held where the fixtures live: a fixture dropped from its lane, or an entry naming a lane oracle
+// doesn't run, is red. Mutants that each fail it: a native fixture dropped from fixtures; an input fixture dropped; the
+// input fixtures unread; an unknown lane taken; a fixture its family doesn't hold taken.
 func TestEverySmokeEntryRunsInAnOracleUnit(test *testing.T) {
 	test.Parallel()
 	content, readError := os.ReadFile(filepath.Join(repository, smokeList))

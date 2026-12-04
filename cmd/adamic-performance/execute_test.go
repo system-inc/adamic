@@ -276,7 +276,8 @@ func TestPerformanceExecuteBuildsCountTheArchivesTheyBuild(test *testing.T) {
 	}
 	if got, want := archivesLine(
 		archivesBuilt,
-	), "adamic-performance: execute builds: 3 runtime archives built (their feature sets differ from hello's): parallel_files, primes_parallel, sort\n"; got != want {
+	), "adamic-performance: execute builds: 3 runtime archives built (their feature sets differ from hello's): "+
+		"parallel_files, primes_parallel, sort\n"; got != want {
 		test.Errorf("line %q, want %q", got, want)
 	}
 

@@ -137,13 +137,15 @@ var toPrimitiveLooseStops = []struct{ file, at, what string }{
 	{
 		"arrays.a",
 		":48:1",
-		"the elements of Item[], written a value of type Item[] that can reach back to the Item[] holding it through what a value held as unknown or object can be: " +
+		"the elements of Item[], written a value of type Item[] that can reach back to the Item[] holding it through " +
+			"what a value held as unknown or object can be: " +
 			looseSlotWords,
 	},
 	{
 		"probes.a",
 		":21:1",
-		"the elements of Item[], written a value of type Item[] that can reach back to the Item[] holding it through what a value held as unknown or object can be: " +
+		"the elements of Item[], written a value of type Item[] that can reach back to the Item[] holding it through " +
+			"what a value held as unknown or object can be: " +
 			looseSlotWords,
 	},
 }

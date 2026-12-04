@@ -92,7 +92,8 @@ func child(mode string) *exec.Cmd {
 	return command
 }
 
-// Not parallel: child-process scheduling on this machine determines the 5s first-output, 2s stall and 12s ceiling windows.
+// Not parallel: child-process scheduling on this machine determines the 5s first-output, 2s stall and 12s ceiling
+// windows.
 func TestProgress(test *testing.T) {
 	var out bytes.Buffer
 	command := child("progress")
@@ -177,7 +178,8 @@ func TestKillsProcessGroup(test *testing.T) {
 	}
 }
 
-// Not parallel: child-process scheduling on this machine determines the 300ms first-output and 1300ms elapsed-time bound.
+// Not parallel: child-process scheduling on this machine determines the 300ms first-output and 1300ms elapsed-time
+// bound.
 func TestNoFirstOutput(test *testing.T) {
 	start := time.Now()
 	runError := Run(

@@ -60,7 +60,8 @@ console.log(` + "`${viewed.kind}`" + `);
 		var pending *lower.NotYet
 		if !errors.As(loweredError, &pending) ||
 			pending.Where != probe.where ||
-			pending.What != "a checked view read of field value of type Sized, which is a union of differently held members outside a union view contract" {
+			pending.What != "a checked view read of field value of type Sized, which is a union of differently held "+
+				"members outside a union view contract" {
 			test.Fatalf("want the read's NotYet at %s, got %v", probe.where, loweredError)
 		}
 	}

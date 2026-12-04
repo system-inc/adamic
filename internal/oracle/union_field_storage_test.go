@@ -90,7 +90,8 @@ func TestUnionFieldStorage(test *testing.T) {
 				var refused *lower.Refused
 				if !errors.As(loweredError, &refused) ||
 					refused.What != stop ||
-					refused.Fix != "narrow to one member before writing, so the value fits the slot it lands in; a discriminant is written only after narrowing (union-write)" {
+					refused.Fix != "narrow to one member before writing, so the value fits the slot it lands in; a "+
+						"discriminant is written only after narrowing (union-write)" {
 					test.Fatalf("write refusal changed: %v", loweredError)
 				}
 				return

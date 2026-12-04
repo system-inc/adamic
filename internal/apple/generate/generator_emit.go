@@ -701,13 +701,15 @@ func (generator *generator) callable(
 	}
 	if kind != naming.CFunction &&
 		(node.Name == "retain" || node.Name == "release" || node.Name == "autorelease" || node.Name == "dealloc") {
-		return declaration, naming.Output{}, nil, nativeType{}, "manual reference-count messages bypass Adamic ownership", nil
+		return declaration, naming.Output{}, nil, nativeType{},
+			"manual reference-count messages bypass Adamic ownership", nil
 	}
 	if kind == naming.ClassMethod && (node.Name == "initialize" || node.Name == "load") {
 		return declaration, naming.Output{}, nil, nativeType{}, "the runtime sends this message itself, once", nil
 	}
 	if node.Variadic {
-		return declaration, naming.Output{}, nil, nativeType{}, "variadic declarations are not carried by the bridge", nil
+		return declaration, naming.Output{}, nil, nativeType{},
+			"variadic declarations are not carried by the bridge", nil
 	}
 	var natives []nativeType
 	parameters := children(node, "ParmVarDecl")
@@ -736,7 +738,8 @@ func (generator *generator) callable(
 			continue
 		}
 		if has(parameter, "NSConsumedAttr") || has(parameter, "CFConsumedAttr") {
-			return declaration, naming.Output{}, nil, nativeType{}, "consumed parameters cannot use the bridge's borrowed arguments", nil
+			return declaration, naming.Output{}, nil, nativeType{},
+				"consumed parameters cannot use the bridge's borrowed arguments", nil
 		}
 		source, sourceError := generator.sourceRange(parameter)
 		if sourceError != nil {

@@ -21,13 +21,17 @@ const iteratorClassRuntime = "class AdamicIterator { constructor(next, tag) { th
 // adamic_collection_iterator_is does. Only adamicCollectionIterator makes one: the class is the
 // runtime's own, which no program names. A Set is held as a Map here (MapNew), so whether it's a Set's
 // iterator is the IR's to say (ir.CollectionIterator's Set), never the collection's.
-var collectionIteratorRuntime = "class AdamicCollectionIterator extends AdamicIterator {}\nconst adamicCollectionIterator = (collection, part, set) => { const iterator = collection[part](); return new AdamicCollectionIterator(new AdamicClosure(() => { const step = iterator.next(); if (part === 'entries' && !step.done) adamicTuple(step.value); return step; }, []), set ? " +
+var collectionIteratorRuntime = "class AdamicCollectionIterator extends AdamicIterator {}\n" +
+	"const adamicCollectionIterator = (collection, part, set) => { const iterator = collection[part](); return " +
+	"new AdamicCollectionIterator(new AdamicClosure(() => { const step = iterator.next(); if (part === 'entries' && " +
+	"!step.done) adamicTuple(step.value); return step; }, []), set ? " +
 	libraryObjectTag("SetIterator") +
 	" : " +
 	libraryObjectTag("MapIterator") +
 	"); };\n"
 
-var stringIteratorRuntime = "const adamicStringIterator = string => { const iterator = string[Symbol.iterator](); return new AdamicIterator(new AdamicClosure(() => iterator.next(), []), " +
+var stringIteratorRuntime = "const adamicStringIterator = string => { const iterator = string[Symbol.iterator](); " +
+	"return new AdamicIterator(new AdamicClosure(() => iterator.next(), []), " +
 	libraryObjectTag("StringIterator") +
 	"); };\n"
 

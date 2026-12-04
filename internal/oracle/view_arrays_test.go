@@ -125,7 +125,8 @@ func TestViewArrays(test *testing.T) {
 			if name == "narrowing-cast" {
 				var notYet *lower.NotYet
 				if !errors.As(loweredError, &notYet) ||
-					notYet.What != "a checked view of the readonly array readonly Identifier[]'s elements over readonly Node[]" {
+					notYet.What != "a checked view of the readonly array readonly Identifier[]'s elements "+
+						"over readonly Node[]" {
 					test.Fatalf("want the uncheckable cast refusal, got %v", loweredError)
 				}
 				return

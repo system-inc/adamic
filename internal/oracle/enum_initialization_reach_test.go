@@ -91,7 +91,8 @@ func TestEnumInitializationNode(test *testing.T) {
 			_, loweredError := lowered(test, path)
 			var gap *lower.NotYet
 			if !errors.As(loweredError, &gap) ||
-				gap.What != "reading an enum before its runtime initialization; move the call after the enum declaration" ||
+				gap.What != "reading an enum before its runtime initialization; move the call after "+
+					"the enum declaration" ||
 				!strings.Contains(gap.Where, ":2:") {
 				test.Fatalf("lost reaching-call refusal: %v", loweredError)
 			}

@@ -253,7 +253,8 @@ func TestNodeHostViewAnyMemberStopsFirst(test *testing.T) {
 			what := probe.file +
 				":" +
 				probe.at +
-				": stage 0 can't lower a member typed any (toJSON()) related to { readonly timeOrigin: string; } at the " +
+				": stage 0 can't lower a member typed any (toJSON()) related to { readonly " +
+				"timeOrigin: string; } at the " +
 				probe.site +
 				" site yet"
 			var notYet *lower.NotYet

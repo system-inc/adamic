@@ -708,7 +708,8 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 		message := "compiler bug: the hand-driven next() at " +
 			expression.Site +
 			" steps a value that is neither a generator nor a collection's iterator"
-		return "((iterator) => adamicIsGenerator(iterator) ? iterator.next() : iterator instanceof AdamicCollectionIterator ? adamicCall(adamicCallee(iterator, " +
+		return "((iterator) => adamicIsGenerator(iterator) ? iterator.next() : iterator instanceof " +
+			"AdamicCollectionIterator ? adamicCall(adamicCallee(iterator, " +
 			quote("next") +
 			"), []) : panic(" +
 			quote(message) +
@@ -784,7 +785,8 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 		if expression.Name == "indices" {
 			// Node makes each [start, end] pair, which RegExpIndicesArray types as a tuple; groups holds the same
 			// pairs.
-			return "((indices) => { indices?.forEach((pair) => pair !== undefined && adamicTuple(pair)); return indices; })(" +
+			return "((indices) => { indices?.forEach((pair) => pair !== undefined && " +
+				"adamicTuple(pair)); return indices; })(" +
 				read +
 				")"
 		}
