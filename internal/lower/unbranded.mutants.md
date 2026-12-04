@@ -24,7 +24,7 @@ the fixture families on a box; the JavaScript backend holds the shapes to Node (
 internal/oracle/testdata/notyet_element_access/sorted.a, now lowering, holds a SortedReadonlyArray parameter to Node on
 both backends and the leak check.
 | No own-member rule (Language's must) | phantom_array_presence.go: the `lowering.holdsArrayBrand(access.Expression) &&\n\t\t\t!lowering.arrayOwnMember(callee)` case made `false &&` | TestUnbrandedPresenceIsRefused, the hasOwnProperty, propertyIsEnumerable and hasOwnProperty-of-length rows |
-| Type parameters unjudged             | phantom_array_presence.go, `phantomBrandMatching`: the type parameter case appends the parameter instead of its constraint                   | TestUnbrandedPresenceIsRefused, the l13 and l14 rows, each heard by a later stop instead of rule 450       |
+| Type parameters unjudged | phantom_array_presence.go, `phantomBrandMatching`: the type parameter case appends the parameter instead of its constraint | TestUnbrandedPresenceIsRefused, the l13 and l14 rows, each heard by a later stop instead of rule 450 |
 
 ## Object presence (#3hsrk2t, Nov 12)
 

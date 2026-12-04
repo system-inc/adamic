@@ -62,7 +62,8 @@ export class Printer {
     }
     list(path: Path, key: string): number[] {
         const printed: number[] = [];
-        for(let index = 0; index < path.node().list(key).length; index++) printed.push(this.print(path.child(key, index)));
+        for(let index = 0; index < path.node().list(key).length; index++)
+            printed.push(this.print(path.child(key, index)));
         return printed;
     }
     sequence(path: Path): number {
@@ -125,7 +126,11 @@ export class Printer {
                 if(after.startsWith(';')) after = after.slice(1).trim();
                 return documents.concat([
                     node.child('frontMatter').index >= 0
-                        ? documents.concat([child('frontMatter'), documents.hard(), node.list('nodes').length > 0 ? documents.hard() : documents.text('')])
+                        ? documents.concat([
+                              child('frontMatter'),
+                              documents.hard(),
+                              node.list('nodes').length > 0 ? documents.hard() : documents.text(''),
+                          ])
                         : documents.text(''),
                     this.sequence(path),
                     documents.text(after === '' ? '' : ` ${after}`),
@@ -134,7 +139,9 @@ export class Printer {
             }
             case 'css-comment':
                 return documents.text(
-                    node.truth('inline') || node.child('raws').truth('inline') ? this.textOf(node).trimEnd() : this.textOf(node),
+                    node.truth('inline') || node.child('raws').truth('inline')
+                        ? this.textOf(node).trimEnd()
+                        : this.textOf(node),
                 );
             case 'css-rule': {
                 const selector = node.child('selector');
@@ -145,14 +152,20 @@ export class Printer {
                             ? documents.line()
                             : documents.text(selector.index >= 0 ? ' ' : ''),
                         documents.text('{'),
-                        node.list('nodes').length > 0 ? documents.indent(documents.concat([documents.hard(), this.sequence(path)])) : documents.text(''),
+                        node.list('nodes').length > 0
+                            ? documents.indent(documents.concat([documents.hard(), this.sequence(path)]))
+                            : documents.text(''),
                         documents.hard(),
                         documents.text('}'),
                         documents.text(
                             /^@[^\n\r\u2028\u2029]+:[^\n\r\u2028\u2029]*$/.test(selector.string('value')) ? ';' : '',
                         ),
                     ]);
-                return documents.concat([child('selector'), documents.text(node.truth('important') ? ' !important' : ''), block]);
+                return documents.concat([
+                    child('selector'),
+                    documents.text(node.truth('important') ? ' !important' : ''),
+                    block,
+                ]);
             }
             case 'css-decl':
                 return this.declaration(path);
@@ -168,7 +181,10 @@ export class Printer {
                 return documents.group(documents.indent(documents.join(documents.line(), parts)));
             }
             case 'media-query':
-                return documents.concat([documents.join(documents.text(' '), this.list(path, 'nodes')), documents.text(path.last() ? '' : ',')]);
+                return documents.concat([
+                    documents.join(documents.text(' '), this.list(path, 'nodes')),
+                    documents.text(path.last() ? '' : ','),
+                ]);
             case 'media-type':
             case 'media-value':
                 return documents.text(this.adjusted(value));
@@ -192,12 +208,17 @@ export class Printer {
                 return documents.group(
                     documents.concat([
                         path.insideRule(['custom-selector'])
-                            ? documents.concat([documents.text(path.ancestor('css-atrule').string('customSelector')), documents.line()])
+                            ? documents.concat([
+                                  documents.text(path.ancestor('css-atrule').string('customSelector')),
+                                  documents.line(),
+                              ])
                             : documents.text(''),
                         documents.join(
                             documents.concat([
                                 documents.text(','),
-                                path.insideRule(['extend', 'custom-selector', 'nest']) ? documents.line() : documents.hard(),
+                                path.insideRule(['extend', 'custom-selector', 'nest'])
+                                    ? documents.line()
+                                    : documents.hard(),
                             ]),
                             this.list(path, 'nodes'),
                         ),
@@ -258,7 +279,9 @@ export class Printer {
             case 'selector-combinator': {
                 if(['+', '>', '~', '>>>'].includes(value))
                     return documents.concat([
-                        parent.type() === 'selector-selector' && parent.list('nodes')[0] === node.index ? documents.text('') : documents.line(),
+                        parent.type() === 'selector-selector' && parent.list('nodes')[0] === node.index
+                            ? documents.text('')
+                            : documents.line(),
                         documents.text(value),
                         documents.text(path.last() ? '' : ' '),
                     ]);
@@ -280,7 +303,10 @@ export class Printer {
                                   documents.indent(
                                       documents.concat([
                                           documents.soft(),
-                                          documents.join(documents.concat([documents.text(','), documents.line()]), this.list(path, 'nodes')),
+                                          documents.join(
+                                              documents.concat([documents.text(','), documents.line()]),
+                                              this.list(path, 'nodes'),
+                                          ),
                                       ]),
                                   ),
                                   documents.soft(),
@@ -293,14 +319,18 @@ export class Printer {
                 if(path.ancestor('css-rule').truth('isScssNestedProperty'))
                     return documents.text(this.adjusted(maybeLower(value)));
                 if(parent.raw('selector') !== '')
-                    return documents.text(this.bytes.slice(parent.start(), parent.start() + utf8Length(parent.raw('selector'))).trim());
+                    return documents.text(
+                        this.bytes.slice(parent.start(), parent.start() + utf8Length(parent.raw('selector'))).trim(),
+                    );
                 if(
                     parent.type() === 'value-paren_group' &&
                     path.up(2).type() === 'value-func' &&
                     path.up(2).string('value') === 'selector'
                 ) {
                     const text = this.bytes.slice(parent.child('open').end() + 1, parent.child('close').start()).trim();
-                    return inlineLast(text) ? documents.concat([documents.add('break'), documents.text(text)]) : documents.text(text);
+                    return inlineLast(text)
+                        ? documents.concat([documents.add('break'), documents.text(text)])
+                        : documents.text(text);
                 }
                 return documents.text(value);
             }
@@ -308,7 +338,9 @@ export class Printer {
             case 'value-value':
                 return child('group');
             case 'value-comment':
-                return node.truth('inline') ? documents.suffix(documents.text(this.textOf(node).trimEnd())) : documents.text(this.textOf(node));
+                return node.truth('inline')
+                    ? documents.suffix(documents.text(this.textOf(node).trimEnd()))
+                    : documents.text(this.textOf(node));
             case 'value-comma_group':
                 return this.comma(path);
             case 'value-paren_group':
@@ -316,7 +348,9 @@ export class Printer {
             case 'value-func':
                 return documents.concat([
                     documents.text(value),
-                    documents.text(path.insideRule(['supports']) && ['not', 'and', 'or'].includes(lower(value)) ? ' ' : ''),
+                    documents.text(
+                        path.insideRule(['supports']) && ['not', 'and', 'or'].includes(lower(value)) ? ' ' : '',
+                    ),
                     child('group'),
                 ]);
             case 'value-paren':
@@ -415,7 +449,9 @@ export class Printer {
         if(node.truth('nodes'))
             ending = documents.concat([
                 documents.text(' {'),
-                node.list('nodes').length > 0 ? documents.indent(documents.concat([documents.soft(), this.sequence(path)])) : documents.text(''),
+                node.list('nodes').length > 0
+                    ? documents.indent(documents.concat([documents.soft(), this.sequence(path)]))
+                    : documents.text(''),
                 documents.soft(),
                 documents.text('}'),
             ]);
@@ -461,11 +497,15 @@ export class Printer {
             }
             printedParams = documents.concat([
                 leading,
-                node.data().strings.has('params') ? documents.text(node.string('params')) : this.print(path.child('params')),
+                node.data().strings.has('params')
+                    ? documents.text(node.string('params'))
+                    : this.print(path.child('params')),
             ]);
         }
         const printedSelector =
-            selector.index < 0 ? documents.text('') : documents.indent(documents.concat([documents.text(' '), this.print(path.child('selector'))]));
+            selector.index < 0
+                ? documents.text('')
+                : documents.indent(documents.concat([documents.text(' '), this.print(path.child('selector'))]));
         let printedValue = documents.text(name === 'else' ? ' ' : '');
         if(node.truth('value')) {
             let after = documents.text('');
@@ -478,7 +518,9 @@ export class Printer {
                         ? documents.text(' ')
                         : documents.line();
             }
-            printedValue = documents.group(documents.concat([documents.text(' '), this.print(path.child('value')), after]));
+            printedValue = documents.group(
+                documents.concat([documents.text(' '), this.print(path.child('value')), after]),
+            );
         }
         let ending = documents.text(';');
         if(node.truth('nodes')) {
@@ -495,17 +537,27 @@ export class Printer {
             ending = documents.concat([
                 opening,
                 documents.text('{'),
-                node.list('nodes').length > 0 ? documents.indent(documents.concat([documents.soft(), this.sequence(path)])) : documents.text(''),
+                node.list('nodes').length > 0
+                    ? documents.indent(documents.concat([documents.soft(), this.sequence(path)]))
+                    : documents.text(''),
                 documents.soft(),
                 documents.text('}'),
             ]);
         }
         else if(
-            (template && !parent.child('raws').truth('semicolon') && this.bytes.slice(node.end() - 1, node.end()) !== ';') ||
+            (template &&
+                !parent.child('raws').truth('semicolon') &&
+                this.bytes.slice(node.end() - 1, node.end()) !== ';') ||
             (name === 'import' && params.type() === 'value-unknown' && params.string('value').endsWith(';'))
         )
             ending = documents.text('');
-        return documents.concat([documents.text(`@${printedName}`), printedParams, printedSelector, printedValue, ending]);
+        return documents.concat([
+            documents.text(`@${printedName}`),
+            printedParams,
+            printedSelector,
+            printedValue,
+            ending,
+        ]);
     }
     trailing(path: Path): number {
         const documents = this.docs;
@@ -554,10 +606,16 @@ export class Printer {
         if(node.child('open').index < 0) {
             const joined: number[] = [];
             for(let index = 0; index < printed.length; index++) {
-                joined.push(documents.concat([printed[index] ?? 0, index < printed.length - 1 ? documents.text(',') : documents.text('')]));
+                joined.push(
+                    documents.concat([
+                        printed[index] ?? 0,
+                        index < printed.length - 1 ? documents.text(',') : documents.text(''),
+                    ]),
+                );
             }
             const force = breakList(path);
-            if(force) return documents.indent(documents.concat([documents.hard(), documents.join(documents.hard(), joined)]));
+            if(force)
+                return documents.indent(documents.concat([documents.hard(), documents.join(documents.hard(), joined)]));
             const fill: number[] = [];
             for(let index = 0; index < joined.length; index++) {
                 if(index > 0) fill.push(documents.line());
@@ -581,10 +639,17 @@ export class Printer {
             ) {
                 const outer = documents.at(document);
                 const middle = documents.at(outer.parts[0] ?? 0);
-                if(outer.kind === 'group' && middle.kind === 'indent' && documents.at(middle.parts[0] ?? 0).kind === 'fill')
+                if(
+                    outer.kind === 'group' &&
+                    middle.kind === 'indent' &&
+                    documents.at(middle.parts[0] ?? 0).kind === 'fill'
+                )
                     document = documents.group(documents.dedent(document));
             }
-            const one: number[] = [document, index === groups.length - 1 ? this.trailing(childPath) : documents.text(',')];
+            const one: number[] = [
+                document,
+                index === groups.length - 1 ? this.trailing(childPath) : documents.text(','),
+            ];
             if(index < groups.length - 1 && child.type() === 'value-comma_group' && childGroups.length > 0) {
                 let last = new Node(this.tree, childGroups[childGroups.length - 1] ?? -1);
                 if(!last.truth('source') && last.child('close').index >= 0) last = last.child('close');
@@ -594,7 +659,8 @@ export class Printer {
         }
         const pg = parent.list('groups');
         const position = pg.indexOf(node.index);
-        const isKey = pair(parent) && position >= 0 && new Node(this.tree, pg[position + 1] ?? -1).type() === 'value-colon';
+        const isKey =
+            pair(parent) && position >= 0 && new Node(this.tree, pg[position + 1] ?? -1).type() === 'value-colon';
         const previous = new Node(this.tree, pg[position - 1] ?? -1);
         const config =
             parens(node) &&
@@ -776,7 +842,9 @@ export class Printer {
             if(this.scss && operator(current, '-') && parens(next) && current.end() === next.child('open').start())
                 continue;
             if(inlineValue(current)) {
-                parts.push(parent.type() === 'value-paren_group' ? documents.dedent(documents.hard()) : documents.hard());
+                parts.push(
+                    parent.type() === 'value-paren_group' ? documents.dedent(documents.hard()) : documents.hard(),
+                );
                 parts.push(documents.text(''));
                 continue;
             }

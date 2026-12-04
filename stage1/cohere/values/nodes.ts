@@ -31,16 +31,7 @@ import type { Source } from './source.ts';
 // Which constructor made a node. 'leaf' is colon, comma, operator, unicode-range, and the word parenOpen
 // builds for a url's argument; 'word' is the word splitWord builds, with isHex and isColor.
 export type ShapeType =
-    | 'root'
-    | 'value'
-    | 'leaf'
-    | 'word'
-    | 'paren'
-    | 'comment'
-    | 'atword'
-    | 'number'
-    | 'func'
-    | 'string';
+    'root' | 'value' | 'leaf' | 'word' | 'paren' | 'comment' | 'atword' | 'number' | 'func' | 'string';
 
 export class ValueNode {
     readonly type: string;

@@ -37,7 +37,13 @@ export function stringWidth(text: string): number {
     }
     for(const character of decoded) {
         const point = character.codePointAt(0) ?? 0;
-        if(point <= 31 || (point >= 127 && point <= 159) || (point >= 0x300 && point <= 0x36f) || (point >= 0xfe00 && point <= 0xfe0f)) continue;
+        if(
+            point <= 31 ||
+            (point >= 127 && point <= 159) ||
+            (point >= 0x300 && point <= 0x36f) ||
+            (point >= 0xfe00 && point <= 0xfe0f)
+        )
+            continue;
         let lo = 0;
         let hi = wideEnds.length;
         while(lo < hi) {

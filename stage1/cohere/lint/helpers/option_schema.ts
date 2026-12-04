@@ -215,9 +215,9 @@ export class OptionSchema {
             const required = this.field(schemaIndex, 'required');
             if(
                 required >= 0 &&
-                this.schema.node(required).children.some(
-                    (member) => !value.keys.includes(this.schema.node(member).text),
-                )
+                this.schema
+                    .node(required)
+                    .children.some((member) => !value.keys.includes(this.schema.node(member).text))
             ) {
                 return false;
             }

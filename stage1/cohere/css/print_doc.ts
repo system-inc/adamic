@@ -126,7 +126,12 @@ export class Documents {
                 if(mustFlat && docNode.broken) return false;
                 stack.push(command(docNode.parts[0] ?? 0, 0, current.flat && !docNode.broken));
             }
-            else if(docNode.kind === 'line' || docNode.kind === 'soft' || docNode.kind === 'hard' || docNode.kind === 'literal') {
+            else if(
+                docNode.kind === 'line' ||
+                docNode.kind === 'soft' ||
+                docNode.kind === 'hard' ||
+                docNode.kind === 'literal'
+            ) {
                 if(!current.flat || docNode.kind === 'hard' || docNode.kind === 'literal') return true;
                 if(docNode.kind === 'line') pending = true;
             }
@@ -134,9 +139,14 @@ export class Documents {
             else if(docNode.kind === 'boundary') {
                 if(suffix) return false;
             }
-            else if(docNode.kind === 'if') stack.push(command(docNode.parts[current.flat ? 1 : 0] ?? 0, 0, current.flat));
+            else if(docNode.kind === 'if')
+                stack.push(command(docNode.parts[current.flat ? 1 : 0] ?? 0, 0, current.flat));
             else if(docNode.kind !== 'break') {
-                for(let index = docNode.parts.length - 1; index >= (docNode.kind === 'fill' ? current.offset : 0); index--)
+                for(
+                    let index = docNode.parts.length - 1;
+                    index >= (docNode.kind === 'fill' ? current.offset : 0);
+                    index--
+                )
                     stack.push(command(docNode.parts[index] ?? 0, 0, current.flat));
             }
         }
@@ -157,7 +167,13 @@ export class Documents {
                 if(stack.length > 0) column += docNode.width();
             }
             else if(docNode.kind === 'indent' || docNode.kind === 'dedent')
-                stack.push(command(docNode.parts[0] ?? 0, Math.max(0, current.indent + (docNode.kind === 'indent' ? 1 : -1)), current.flat));
+                stack.push(
+                    command(
+                        docNode.parts[0] ?? 0,
+                        Math.max(0, current.indent + (docNode.kind === 'indent' ? 1 : -1)),
+                        current.flat,
+                    ),
+                );
             else if(docNode.kind === 'group') {
                 let flat = current.flat && !remeasure && !docNode.broken;
                 if(!current.flat || remeasure) {
@@ -186,7 +202,11 @@ export class Documents {
                         true,
                     );
                     if(length > 2) {
-                        const both = this.concat([content, docNode.parts[current.offset + 1] ?? 0, docNode.parts[current.offset + 2] ?? 0]);
+                        const both = this.concat([
+                            content,
+                            docNode.parts[current.offset + 1] ?? 0,
+                            docNode.parts[current.offset + 2] ?? 0,
+                        ]);
                         const all = this.fits(
                             command(both, current.indent, true),
                             emptyCommands(),
@@ -199,17 +219,25 @@ export class Documents {
                         stack.push(command(content, current.indent, fits));
                     }
                     else {
-                        if(length === 2) stack.push(command(docNode.parts[current.offset + 1] ?? 0, current.indent, fits));
+                        if(length === 2)
+                            stack.push(command(docNode.parts[current.offset + 1] ?? 0, current.indent, fits));
                         stack.push(command(content, current.indent, fits));
                     }
                 }
             }
-            else if(docNode.kind === 'if') stack.push(command(docNode.parts[current.flat ? 1 : 0] ?? 0, current.indent, current.flat));
-            else if(docNode.kind === 'suffix') suffix.push(command(docNode.parts[0] ?? 0, current.indent, current.flat));
+            else if(docNode.kind === 'if')
+                stack.push(command(docNode.parts[current.flat ? 1 : 0] ?? 0, current.indent, current.flat));
+            else if(docNode.kind === 'suffix')
+                suffix.push(command(docNode.parts[0] ?? 0, current.indent, current.flat));
             else if(docNode.kind === 'boundary') {
                 if(suffix.length > 0) stack.push(command(this.add('hard'), current.indent, current.flat));
             }
-            else if(docNode.kind === 'line' || docNode.kind === 'soft' || docNode.kind === 'hard' || docNode.kind === 'literal') {
+            else if(
+                docNode.kind === 'line' ||
+                docNode.kind === 'soft' ||
+                docNode.kind === 'hard' ||
+                docNode.kind === 'literal'
+            ) {
                 if(current.flat && (docNode.kind === 'line' || docNode.kind === 'soft')) {
                     if(docNode.kind === 'line') {
                         result += ' ';
@@ -220,7 +248,8 @@ export class Documents {
                     if(current.flat) remeasure = true;
                     if(suffix.length > 0) {
                         stack.push(current);
-                        for(let index = suffix.length - 1; index >= 0; index--) stack.push(suffix[index] ?? panic('suffix'));
+                        for(let index = suffix.length - 1; index >= 0; index--)
+                            stack.push(suffix[index] ?? panic('suffix'));
                         suffix.splice(0);
                     }
                     else if(docNode.kind === 'literal') {
@@ -240,7 +269,8 @@ export class Documents {
                 }
             }
             else if(docNode.kind !== 'break') {
-                for(let index = docNode.parts.length - 1; index >= 0; index--) stack.push(command(docNode.parts[index] ?? 0, current.indent, current.flat));
+                for(let index = docNode.parts.length - 1; index >= 0; index--)
+                    stack.push(command(docNode.parts[index] ?? 0, current.indent, current.flat));
             }
             if(stack.length === 0 && suffix.length > 0) {
                 for(let index = suffix.length - 1; index >= 0; index--) stack.push(suffix[index] ?? panic('suffix'));

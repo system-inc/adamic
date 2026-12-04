@@ -20,6 +20,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	tsast "github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/system-inc/cohere/internal/typescript_language/program"
@@ -871,6 +872,80 @@ func countText(f frequency) string {
 	}
 	return strconv.Itoa(*f.Count)
 }
+
+// cohereWidth is the most columns cohere's formatter lets a line of JSON fill.
+const cohereWidth = 120
+
+// cohereJSON lays out MarshalIndent's four-space output as cohere formats JSON, so inventory.json is written already
+// formatted: an array of scalars goes on one line when that whole line, its comma included, fits in cohereWidth.
+// MarshalIndent puts each element on its own line and escapes every newline in a string, so a line ending in `{` or
+// `[` opens a container, one starting with `}` or `]` closes one, and every other line is a scalar.
+func cohereJSON(data []byte) []byte {
+	lines := strings.Split(string(data), "\n")
+	out := make([]string, 0, len(lines))
+	for i := 0; i < len(lines); i++ {
+		if strings.HasSuffix(lines[i], "[") {
+			items := []string{}
+			j := i + 1
+			for ; j < len(lines); j++ {
+				item := strings.TrimSpace(lines[j])
+				if strings.HasSuffix(item, "{") || strings.HasSuffix(item, "[") || strings.HasPrefix(item, "}") || strings.HasPrefix(item, "]") {
+					break
+				}
+				items = append(items, strings.TrimSuffix(item, ","))
+			}
+			if j < len(lines) && len(items) > 0 && strings.HasPrefix(strings.TrimSpace(lines[j]), "]") {
+				joined := lines[i] + strings.Join(items, ", ") + strings.TrimSpace(lines[j])
+				if utf8.RuneCountInString(joined) <= cohereWidth {
+					out = append(out, joined)
+					i = j
+					continue
+				}
+			}
+		}
+		out = append(out, lines[i])
+	}
+	return []byte(strings.Join(out, "\n") + "\n")
+}
+
+// cohereTable writes a markdown table as cohere formats one, so inventory.md is written already formatted: each column
+// as wide as its widest cell and at least three, and a right-aligned column's cells and dashes flush with its right
+// edge. The first row is the header.
+func cohereTable(b *strings.Builder, right []bool, rows [][]string) {
+	width := make([]int, len(right))
+	for c := range width {
+		width[c] = 3
+		for _, row := range rows {
+			if n := utf8.RuneCountInString(row[c]); n > width[c] {
+				width[c] = n
+			}
+		}
+	}
+	line := func(row []string) {
+		for c, cell := range row {
+			pad := strings.Repeat(" ", width[c]-utf8.RuneCountInString(cell))
+			if right[c] {
+				cell = pad + cell
+			} else {
+				cell += pad
+			}
+			fmt.Fprintf(b, "| %s ", cell)
+		}
+		fmt.Fprintln(b, "|")
+	}
+	line(rows[0])
+	for c := range width {
+		dashes := strings.Repeat("-", width[c])
+		if right[c] {
+			dashes = dashes[1:] + ":"
+		}
+		fmt.Fprintf(b, "| %s ", dashes)
+	}
+	fmt.Fprintln(b, "|")
+	for _, row := range rows[1:] {
+		line(row)
+	}
+}
 func markdown(result inventory) string {
 	var b strings.Builder
 	fmt.Fprint(&b, "# Cohere lint inventory\n"+"\n")
@@ -880,18 +955,22 @@ func markdown(result inventory) string {
 	for _, r := range result.Branches {
 		fmt.Fprintf(&b, "- `%s`: %s `%s`\n", r.Name, r.Status, r.Commit)
 	}
-	fmt.Fprintln(&b, "\n## Rules\n\n| Rule | Family | Go lines | Tests | Checker | Fix/options | Compiler | Repository | Wave |\n|---|---|---:|---:|---|---|---:|---:|---|")
+	fmt.Fprint(&b, "\n## Rules\n\n")
+	rules := [][]string{{"Rule", "Family", "Go lines", "Tests", "Checker", "Fix/options", "Compiler", "Repository", "Wave"}}
 	for _, e := range result.Rules {
 		n := "unknown"
 		if e.Tests.HarnessInvocations != nil {
 			n = strconv.Itoa(*e.Tests.HarnessInvocations)
 		}
-		fmt.Fprintf(&b, "| `%s` | %s | %d | %s | %t | %t/%t | %s | %s | %s |\n", e.Name, e.Family, e.Lines, n, e.TypeAware || e.DeclaredChecker, e.Fixer, e.Options, countText(e.Compiler), countText(e.Repository), e.Wave)
+		rules = append(rules, []string{fmt.Sprintf("`%s`", e.Name), e.Family, strconv.Itoa(e.Lines), n, strconv.FormatBool(e.TypeAware || e.DeclaredChecker), fmt.Sprintf("%t/%t", e.Fixer, e.Options), countText(e.Compiler), countText(e.Repository), e.Wave})
 	}
-	fmt.Fprintln(&b, "\n## Shared functions ranked by dependent rules\n\nCounts deduplicate rules and include transitive references. Port common judgments once before fan-out. AST and reporting APIs need a single adapter contract; checker APIs belong to the bridge. Standard-library functions are recorded per rule in JSON but omitted from this ranking.\n\n| Function | Rules |\n|---|---:|")
+	cohereTable(&b, []bool{false, false, true, true, false, false, true, true, false}, rules)
+	fmt.Fprint(&b, "\n## Shared functions ranked by dependent rules\n\nCounts deduplicate rules and include transitive references. Port common judgments once before fan-out. AST and reporting APIs need a single adapter contract; checker APIs belong to the bridge. Standard-library functions are recorded per rule in JSON but omitted from this ranking.\n\n")
+	helpers := [][]string{{"Function", "Rules"}}
 	for _, r := range result.Helpers {
-		fmt.Fprintf(&b, "| `%s` | %d |\n", r.Symbol, r.Count)
+		helpers = append(helpers, []string{fmt.Sprintf("`%s`", r.Symbol), strconv.Itoa(r.Count)})
 	}
+	cohereTable(&b, []bool{false, true}, helpers)
 	fmt.Fprint(&b, "\n## Per-rule evidence and wave blockers\n"+"\n")
 	for _, e := range result.Rules {
 		fmt.Fprintf(&b, "### %s\n\n", e.Name)
@@ -905,23 +984,23 @@ func markdown(result inventory) string {
 		}
 		sort.Strings(keys)
 		for _, k := range keys {
-			fmt.Fprintf(&b, "  - `%s`: %d invocations\n", k, e.Tests.Locations[k])
+			fmt.Fprintf(&b, "    - `%s`: %d invocations\n", k, e.Tests.Locations[k])
 		}
 		fmt.Fprintf(&b, "- Wave: %s. Binding-only declaration: %t.\n- Options: %s; required %t. Fixer %t; suggestions %t.\n", e.Wave, e.BindingOnly, e.Decoder, e.RequiresOptions, e.Fixer, e.Suggestions)
 		fmt.Fprintln(&b, "- Resolved external calls (direct or transitive):")
 		for _, dep := range e.Dependencies {
-			fmt.Fprintf(&b, "  - `%s` [%s, direct=%t] at `%s`\n", dep.Symbol, dep.Kind, dep.Direct, dep.Location)
+			fmt.Fprintf(&b, "    - `%s` [%s, direct=%t] at `%s`\n", dep.Symbol, dep.Kind, dep.Direct, dep.Location)
 		}
 		if len(e.Waiting) > 0 {
 			fmt.Fprintln(&b, "- Waiting on shared functions:")
 			for _, h := range e.Waiting {
-				fmt.Fprintf(&b, "  - `%s`\n", h)
+				fmt.Fprintf(&b, "    - `%s`\n", h)
 			}
 		}
 		if len(e.CheckerQuestions) > 0 {
 			fmt.Fprintln(&b, "- Bridge questions / reachable checker APIs:")
 			for _, q := range e.CheckerQuestions {
-				fmt.Fprintf(&b, "  - `%s`\n", q)
+				fmt.Fprintf(&b, "    - `%s`\n", q)
 			}
 		}
 		for _, s := range e.Stage1 {
@@ -1031,9 +1110,9 @@ func main() {
 		sort.Strings(items[i].Tests.Files)
 	}
 	result.Helpers = rankings(items)
-	data, e := json.MarshalIndent(result, "", "  ")
+	data, e := json.MarshalIndent(result, "", "    ")
 	fatal(e)
-	fatal(os.WriteFile(filepath.Join(*output, "inventory.json"), append(data, '\n'), 0644))
+	fatal(os.WriteFile(filepath.Join(*output, "inventory.json"), cohereJSON(data), 0644))
 	fatal(os.WriteFile(filepath.Join(*output, "inventory.md"), []byte(markdown(result)), 0644))
 }
 
