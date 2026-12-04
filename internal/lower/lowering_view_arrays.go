@@ -603,6 +603,8 @@ func (lowering *lowering) checkViewArrays() error {
 			case ir.ForOf:
 				value.ElementCheck = nil
 				return value
+			default:
+				// Every other node holds no element check to put back, so it goes on to the checks below.
 			}
 		}
 		if check != nil && program.ViewLegacyNullArrays && (needed || check.Contract == 0) {
@@ -650,6 +652,8 @@ func (lowering *lowering) checkViewArrays() error {
 			case ir.ForOf:
 				value.ElementCheck = nil
 				return value
+			default:
+				// Every other node holds no element check to put back, so it stays as it is.
 			}
 		}
 		return node

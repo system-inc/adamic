@@ -54,6 +54,8 @@ func viewReadOf(program *ir.Program, expression ir.Expression) viewRead {
 			}
 		}
 		return viewReadsNoField
+	default:
+		// Every other expression is classed by its kind alone, in the switch below.
 	}
 	switch read := expression.(type) {
 	case ir.Property:
@@ -120,6 +122,8 @@ func viewReadOf(program *ir.Program, expression ir.Expression) viewRead {
 		ir.WeakCollectionDelete, ir.WeakCollectionHas, ir.WeakCollectionNew, ir.WeakMapGet, ir.WeakMapSet, ir.WeakOf, ir.WeakSetAdd,
 		ir.WeakTarget, ir.WriteTextFile, ir.Yield:
 		return viewReadsNoField
+	default:
+		// Every other expression is one nobody has classed, which zero says.
 	}
 	return 0
 }

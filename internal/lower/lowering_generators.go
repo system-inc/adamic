@@ -1098,6 +1098,8 @@ func makesGenerator(value ir.Expression) bool {
 		return made.Returns == ir.Generator
 	case ir.CallClosure:
 		return made.Returns == ir.Generator && made.Direct > 0
+	default:
+		// Every other expression makes no generator.
 	}
 	return false
 }

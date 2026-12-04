@@ -166,6 +166,8 @@ func (lowering *lowering) checkViewWidenedReads() error {
 				lowering.result.WidenedReads[ir.WidenedReadKey(value)]) && viewAggregate(value) {
 				return viewedFieldSite
 			}
+		default:
+			// Every other expression admits no value into a view.
 		}
 		return 0
 	}

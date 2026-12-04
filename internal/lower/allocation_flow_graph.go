@@ -166,6 +166,8 @@ func (graph *allocationFlowGraph) follow(
 		// r[k] ??= value is the entry r holds, or value, stored there and so one of the node's sources.
 		demand(graph.recordValuesNode())
 		return
+	default:
+		// Every other expression is no record entry read, so the tests below take it.
 	}
 	value := reflect.ValueOf(expression)
 	if field := value.FieldByName("GraphTypes"); field.IsValid() {
@@ -415,6 +417,8 @@ func (graph *allocationFlowGraph) plainSpreadSources(
 		return graph.plainSpreadSources(value.Value, active, plainClass)
 	case ir.CheckedCast:
 		return graph.plainSpreadSources(value.Value, active, plainClass)
+	default:
+		// Every other expression isn't known to come only from plain-class literals.
 	}
 	return false
 }

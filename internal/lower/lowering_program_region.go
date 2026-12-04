@@ -310,6 +310,8 @@ func (lowering *lowering) programAllocation(node *ast.Node, value ir.Expression)
 	case ir.MakeClosure:
 		value.ProgramRegion = member
 		return value, nil
+	default:
+		// Every other expression allocates nothing the program region could hold.
 	}
 	return value, nil
 }

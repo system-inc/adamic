@@ -199,6 +199,8 @@ func (lowering *lowering) promiseConsumption(graphs map[int]*flow.Function, leng
 				}
 			}
 			return true
+		default:
+			// Every other expression isn't known to be a fulfilled promise.
 		}
 		return false
 	}

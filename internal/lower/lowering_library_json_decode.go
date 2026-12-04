@@ -203,6 +203,8 @@ func (lowering *lowering) jsonDecodeSchema(
 				}
 			case ir.BooleanConstant:
 				decodeNode.Boolean = typed.Value
+			default:
+				// Every other literal is none: literalConstant makes only these three constants.
 			}
 		} else if mode == jsonSchemaBoundary && flags&checker.TypeFlagsUndefined != 0 {
 			decodeNode.Kind = "undefined"

@@ -733,6 +733,8 @@ func placeholderProven(value ir.Expression, program *ir.Program, ready []bool, f
 			placeholderProven(typed.WhenNot, program, ready, fields)
 	case ir.Coalesce:
 		return typed.Panic != nil || placeholderProven(typed.Fallback, program, ready, fields)
+	default:
+		// Every other expression is proven when its type can't be missing, tested below.
 	}
 	return !value.Type().IsMaybe() && value.Type() != ir.Union
 }

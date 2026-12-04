@@ -398,6 +398,8 @@ func readinessObject(value ir.Expression) (int, bool) {
 		return readinessObject(held.Value)
 	case ir.Narrow:
 		return readinessObject(held.Value)
+	default:
+		// Every other expression holds no local object whose fields readiness tracks.
 	}
 	return 0, false
 }

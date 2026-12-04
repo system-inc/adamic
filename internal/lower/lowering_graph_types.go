@@ -76,6 +76,8 @@ func (lowering *lowering) graphAllocation(value ir.Expression, node *ast.Node) i
 	case ir.ArrayVisit:
 		value.GraphTypes = ids
 		return value
+	default:
+		// Every other expression allocates nothing graph types label here.
 	}
 	return value
 }

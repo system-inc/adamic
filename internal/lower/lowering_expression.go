@@ -2275,6 +2275,8 @@ func (lowering *lowering) concatenated(value ir.Expression) ir.Expression {
 		return ir.StringConstant{Index: lowering.constant("null")}
 	case ir.Undefined:
 		return ir.StringConstant{Index: lowering.constant("undefined")}
+	default:
+		// Every other value is converted by its type below.
 	}
 	switch value.Type() {
 	case ir.Number:
@@ -3120,6 +3122,8 @@ func (lowering *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 			callee.Value = property
 			closure = callee
 		}
+	default:
+		// Every other callee is a plain function value, called with no receiver.
 	}
 	arguments, spread, callArgumentsError := lowering.callArguments(node.AsCallExpression().Arguments.Nodes)
 	if callArgumentsError != nil {

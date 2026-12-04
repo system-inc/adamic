@@ -237,6 +237,8 @@ func (lowering *lowering) classConstructorValue(node *ast.Node) (ir.Expression, 
 				// The call reads only a global, and the getter carries its own environment.
 				receiver, _, ok := propertyClosureCall(value)
 				closed = ok && lowering.result.Locals[receiver].Global
+			default:
+				// Every other initializer may need captures, so closed stays false and it's refused below.
 			}
 			if !closed {
 				return nil, lowering.notYet(

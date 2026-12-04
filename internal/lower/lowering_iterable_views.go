@@ -178,6 +178,8 @@ func (lowering *lowering) generatorOrigin(of ir.IterableOf) iterableOrigin {
 		// A stored generator's one read (#qk8rztp S2c-4-1): its local's one Declare is the call of
 		// the generator its site recorded (storedGenerator).
 		targets = []int{lowering.generatorArguments[of.Site-1].generator}
+	default:
+		// Every other value names no one generator, so targets stays empty and it's refused below.
 	}
 	if len(targets) != 1 {
 		return iterableOrigin{name: "a generator seen as an object other than by its own call"}
@@ -430,6 +432,8 @@ func (lowering *lowering) iterableOriginEntry(site func(iterableOrigin) int) fun
 		case ir.Read, ir.Call, ir.CallClosure, ir.Conditional, ir.Box, ir.Narrow, ir.Unwrap, ir.CheckedCast:
 			// A road: the graph follows it to what it holds, or says why it can't.
 			return 0
+		default:
+			// Every other expression makes a value of its own, named as the origin below.
 		}
 		return site(iterableOrigin{name: "a value made by " + strings.TrimPrefix(fmt.Sprintf("%T", value), "ir.")})
 	}
@@ -639,6 +643,8 @@ func iterableCallTarget(program *ir.Program, call ir.Expression) (int, bool) {
 			return 0, false
 		}
 		return targets.Functions[0], true
+	default:
+		// Every other expression is no call with one target an Iterable parameter could belong to.
 	}
 	return 0, false
 }

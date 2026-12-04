@@ -254,6 +254,8 @@ func looseScalar(value ir.Expression) bool {
 			continue
 		case ir.Undefined, ir.Null:
 			return true
+		default:
+			// Every other value is no wrapper, so its own type decides below.
 		}
 		break
 	}

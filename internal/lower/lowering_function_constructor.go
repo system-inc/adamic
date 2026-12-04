@@ -731,6 +731,8 @@ func (lowering *lowering) checkFunctionConstructorRoads() error {
 						target = targets.Functions[0]
 					}
 				}
+			default:
+				// Every other fill is no call of one known getter, so it fills no cache.
 			}
 			if cache, ownFill := fills[target]; ownFill && cache == read.Local {
 				fillReads[cache]++
@@ -767,6 +769,8 @@ func (lowering *lowering) checkFunctionConstructorRoads() error {
 			if constructor, isGetter := sealedGetter(value); isGetter {
 				return constructor + 1
 			}
+		default:
+			// Every other expression makes no constructor identity this road tracks.
 		}
 		return 0
 	}

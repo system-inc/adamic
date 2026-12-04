@@ -289,6 +289,8 @@ func neverNegativeZero(expression ir.Expression, known facts, depth int) bool {
 			value, isConstant := constantOf(expression)
 			return isConstant && !(value == 0 && math.Signbit(value))
 		}
+	default:
+		// Every other expression may be -0, as far as this proof can tell.
 	}
 	return false
 }
@@ -324,6 +326,8 @@ func constantOf(expression ir.Expression) (float64, bool) {
 		case ir.Multiply:
 			return left * right, true
 		}
+	default:
+		// Every other expression is no constant this can compute.
 	}
 	return 0, false
 }

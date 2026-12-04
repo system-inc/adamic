@@ -190,6 +190,8 @@ func (finder *cycleFinder) graphFlows() error {
 		case ir.Conditional:
 			members(value.WhenTrue, proven, at)
 			members(value.WhenNot, proven, at)
+		default:
+			// Every other expression makes no literal whose members this seeds.
 		}
 	}
 	collect := func(body []ir.Statement, function int) {

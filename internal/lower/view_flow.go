@@ -454,6 +454,8 @@ func closureCallsOf(program *ir.Program) *closureCalls {
 						targets.Functions[0] == target {
 						calls.accounted[target]++
 					}
+				default:
+					// Every other callee is no call this accounts to one known target.
 				}
 			case ir.BoundClosure:
 				calls.escapes[walked.Function] = true

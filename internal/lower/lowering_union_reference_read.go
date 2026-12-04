@@ -181,6 +181,8 @@ func (lowering *lowering) checkUnionReferenceReads() error {
 			return mapSentinelSite
 		case ir.SetNew:
 			return setSentinelSite
+		default:
+			// Every other expression is no Map or Set allocation, so it's no sentinel source.
 		}
 		return 0
 	}

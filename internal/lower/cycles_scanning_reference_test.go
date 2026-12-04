@@ -1158,6 +1158,8 @@ func (finder *scanCycleFinder) graphFlows() {
 		case ir.Conditional:
 			members(value.WhenTrue, proven)
 			members(value.WhenNot, proven)
+		default:
+			// Every other expression makes no literal whose members this seeds.
 		}
 	}
 	collect := func(body []ir.Statement, function int) {
@@ -1270,6 +1272,8 @@ func (finder *scanCycleFinder) graphFlows() {
 			follow(expression.Value)
 		case ir.CheckedCast:
 			follow(expression.Value)
+		default:
+			// Every other expression is no source this reference follows.
 		}
 	}
 	for _, expression := range pending {

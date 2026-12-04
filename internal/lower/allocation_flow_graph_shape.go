@@ -140,6 +140,8 @@ func (graph *allocationFlowGraph) reachingAllocations(
 			case ir.CheckedCast:
 				follow(wrapper.Value, level)
 				return
+			default:
+				// Every other value is no wrapper, so the graph follows it as itself below.
 			}
 		}
 		graph.follow(value, func(site int) { sites[site] = true }, demand, unknown)

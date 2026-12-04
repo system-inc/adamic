@@ -224,6 +224,8 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 				switch boxed.Value.(type) {
 				case ir.NumberConstant, ir.BooleanConstant, ir.StringConstant, ir.Undefined, ir.Null:
 					return boxed.Value
+				default:
+					// Every other boxed value may have effects, so it keeps the effects refusal.
 				}
 			}
 			if optional, ok := value.(ir.MaybeOf); ok {

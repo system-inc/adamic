@@ -84,6 +84,8 @@ func reachingCallableProducers(graph *allocationFlowGraph, expression ir.Express
 		case ir.CheckedCast:
 			follow(wrapper.Value, depth+1)
 			return
+		default:
+			// Every other value is no wrapper, so the graph follows it as itself below.
 		}
 		graph.follow(value, func(int) {
 			// An allocation the graph meets is no closure, so it produces nothing a call could reach.

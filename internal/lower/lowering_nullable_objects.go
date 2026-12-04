@@ -298,6 +298,8 @@ func nullableObjectLookupTypeOf(node *ast.Node, value ir.Expression) bool {
 	switch value.(type) {
 	case ir.ArrayIndex, ir.ViewElement, ir.MapGet, ir.ArrayPop:
 		return true
+	default:
+		// Every other expression is no element or entry lookup.
 	}
 	return false
 }

@@ -524,6 +524,8 @@ func (lowering *lowering) boundValueReach() func(ir.Expression) ([]int, bool) {
 			return site(nothing)
 		case ir.Read, ir.Call, ir.CallClosure, ir.Conditional, ir.Box, ir.Narrow, ir.Unwrap, ir.CheckedCast, ir.Defined, ir.Coalesce, ir.Logical, ir.Property, ir.ArrayIndex, ir.ObjectLiteral, ir.ArrayLiteral:
 			return 0
+		default:
+			// Every other expression makes a value that is no function, an allocation of its own.
 		}
 		return site(other)
 	}

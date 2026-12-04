@@ -228,6 +228,8 @@ func invariantNumber(program *ir.Program, value ir.Expression, written map[int]b
 		return (value.Operator == ir.Add || value.Operator == ir.Subtract || value.Operator == ir.Multiply) &&
 			invariantNumber(program, value.Left, written) &&
 			invariantNumber(program, value.Right, written)
+	default:
+		// Every other expression may change between iterations, as far as this proof can tell.
 	}
 	return false
 }
@@ -271,6 +273,8 @@ func counterDependencies(known facts, values ...ir.Expression) []int {
 		case ir.Binary:
 			visit(value.Left)
 			visit(value.Right)
+		default:
+			// Every other expression rests on no guarded counter's range.
 		}
 	}
 	for _, value := range values {

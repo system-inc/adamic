@@ -71,6 +71,8 @@ func rangeUnionOf(expression ir.Expression) rangeUnion {
 		// handles an array. So a NodeArray's in test (node-array-keys.a's 'pos' in nodes) lowers because its
 		// reader asks, never because its boxed operand was followed.
 		return rangeUnionDispatches
+	default:
+		// Every other expression is classed by its kind alone, in the switch below.
 	}
 	switch expression.(type) {
 	case ir.ArrayIsArray, ir.CheckedCast, ir.DynamicKeyedProperty, ir.DynamicProperty, ir.ErrorToString,
@@ -98,6 +100,8 @@ func rangeUnionOf(expression ir.Expression) rangeUnion {
 		ir.WeakCollectionHas, ir.WeakMapGet, ir.WeakMapSet, ir.WeakOf, ir.WeakSetAdd, ir.WeakTarget, ir.WriteTextFile,
 		ir.Yield:
 		return rangeUnionMoves
+	default:
+		// Every other expression is one nobody has classed, which zero says.
 	}
 	return 0
 }
@@ -135,6 +139,8 @@ func rangeUnionStopped(expression ir.Expression) []ir.Expression {
 		return []ir.Expression{stopping.Object}
 	case ir.RecordStorage:
 		return []ir.Expression{stopping.Value}
+	default:
+		// Every other expression is one rangeUnionOf never says stops, so it reads no layout.
 	}
 	return nil
 }
@@ -166,6 +172,8 @@ func rangeUnionRoad(expression ir.Expression) string {
 		return "a bound method"
 	case ir.RecordStorage:
 		return "a record storage test"
+	default:
+		// Every other expression is named generally, since it never stops.
 	}
 	return "an expression"
 }
