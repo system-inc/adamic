@@ -3,6 +3,7 @@
     "kinds": ["PropertyAccessExpression", "ElementAccessExpression"],
     "visit": "visit",
     "node": true,
+    "index": false,
     "oracle": "oracleNoProto",
     "upstreamPackage": "core",
     "upstreamTest": "TestNoProto",

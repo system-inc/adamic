@@ -19,7 +19,7 @@ export class Rule {
     constructor(context: RuleContext) {
         this.context = context;
     }
-    visit(container: ParseNode, _index: number): void {
+    visit(container: ParseNode): void {
         const ctx = this.context;
         const seen = new Set<string>();
         let previous = '';

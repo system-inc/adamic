@@ -696,6 +696,7 @@ func suggestionAlongsideFixture(test *testing.T) (string, string) {
 	if removeError := os.Remove(filepath.Join(directory, "rules/no-debugger/rule.ts")); removeError != nil {
 		test.Fatal(removeError)
 	}
+	InstallSerializationDescriptor(test, directory)
 	prepareRegistry(test, directory)
 	source := filepath.Join(directory, "mixed.ts")
 	if writeError := os.WriteFile(source, []byte("/*😀*/debugger;\n"), 0o644); writeError != nil {
@@ -868,6 +869,7 @@ func completeSuggestionFixture(test *testing.T, mutant bool) string {
 	if removeError := os.Remove(filepath.Join(directory, "rules/no-debugger/rule.ts")); removeError != nil {
 		test.Fatal(removeError)
 	}
+	InstallSerializationDescriptor(test, directory)
 	completeSuggestionOnlyRule(test, directory)
 	return directory
 }
@@ -1602,4 +1604,19 @@ func jsxTextnodesRows(test *testing.T, oracle string) []string {
 type yepestaBundle struct {
 	Oracle          string
 	Rows, Witnesses []string
+}
+
+// InstallSerializationDescriptor writes testdata/serialization's rule.json over no-debugger's in the port copy at
+// directory, beside the fixture's rule.a: the fixture's visit takes the index alone, where no-debugger's descriptor
+// also hands it the parent, which the fixture never reads.
+func InstallSerializationDescriptor(test *testing.T, directory string) {
+	test.Helper()
+	data, readError := os.ReadFile(filepath.Join("testdata/serialization", "rule.json"))
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	target := filepath.Join(directory, "rules/no-debugger/rule.json")
+	if writeError := os.WriteFile(target, data, 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
 }

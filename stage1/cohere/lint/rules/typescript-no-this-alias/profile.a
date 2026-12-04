@@ -20,7 +20,7 @@ function ancestry(parser: Parser, root: number): number[] {
 function visit(context: RuleContext, rule: Rule, index: number): void {
     const node = context.node(index);
     if(['VariableDeclaration', 'BinaryExpression'].includes(node.kind)) {
-        rule.visit(node, index);
+        rule.visit(node);
     }
     for(const child of node.children) {
         visit(context, rule, child);

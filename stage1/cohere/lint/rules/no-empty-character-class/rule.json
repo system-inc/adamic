@@ -2,6 +2,7 @@
     "name": "no-empty-character-class",
     "kinds": ["RegularExpressionLiteral"],
     "node": true,
+    "index": false,
     "visit": "visit",
     "factory": "create",
     "class": "Rule",

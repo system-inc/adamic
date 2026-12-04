@@ -35,7 +35,7 @@ export class Rule {
     constructor(context: RuleContext) {
         this.context = context;
     }
-    visit(node: ParseNode, index: number): void {
+    visit(node: ParseNode): void {
         if(
             !this.context.parser.path.endsWith('.ts') &&
             !this.context.parser.path.endsWith('.tsx') &&

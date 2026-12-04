@@ -7,7 +7,7 @@ export class Rule {
     constructor(context: RuleContext) {
         this.context = context;
     }
-    visit(node: ParseNode, index: number): void {
+    visit(node: ParseNode): void {
         const declaration = node.children[0] ?? -1;
         const block = node.children[1] ?? -1;
         if(declaration < 0 || block < 0 || this.context.node(declaration).kind !== 'VariableDeclaration') {

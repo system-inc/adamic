@@ -31,7 +31,7 @@ export class Rule {
         }
         return false;
     }
-    visit(node: ParseNode, index: number): void {
+    visit(node: ParseNode): void {
         const parameters: number[] = [];
         let hasBody = false;
         for(const child of node.children) {

@@ -101,7 +101,7 @@ export class Rule {
     constructor(context: RuleContext) {
         this.context = context;
     }
-    visit(node: ParseNode, index: number): void {
+    visit(node: ParseNode): void {
         // Reads: commentRuns. scanAt(0) skips trivia to the first token, as scanner.SkipTrivia does.
         this.context.scanAt(0);
         const firstToken = this.context.scanStart();

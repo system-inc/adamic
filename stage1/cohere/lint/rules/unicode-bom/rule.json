@@ -2,7 +2,7 @@
     "name": "unicode-bom",
     "kinds": ["SourceFile"],
     "visit": "visit",
-    "node": true,
+    "index": false,
     "oracle": "oracleUnicodeBom",
     "upstreamPackage": "core",
     "upstreamTest": "TestUnicodeBom",

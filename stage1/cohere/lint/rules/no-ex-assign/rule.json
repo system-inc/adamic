@@ -3,6 +3,7 @@
     "kinds": ["CatchClause"],
     "visit": "visit",
     "node": true,
+    "index": false,
     "factory": "create",
     "class": "Rule",
     "oracle": "oracleNoExAssign",

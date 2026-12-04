@@ -11,6 +11,7 @@
     ],
     "visit": "visit",
     "node": true,
+    "index": false,
     "oracle": "oracleAdjacentOverloadSignatures",
     "upstreamPackage": "typescript",
     "upstreamTest": "TestAdjacentOverloadSignatures",

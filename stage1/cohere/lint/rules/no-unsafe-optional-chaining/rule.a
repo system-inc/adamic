@@ -84,7 +84,7 @@ export class Rule {
             '',
         );
     }
-    visit(node: ParseNode, index: number): void {
+    visit(node: ParseNode): void {
         const first = node.children[0] ?? -1;
         const arithmetic = this.context.settings.read('disallowarithmeticoperators', 'false') === 'true';
         if(['PropertyAccessExpression', 'ElementAccessExpression', 'CallExpression'].includes(node.kind)) {

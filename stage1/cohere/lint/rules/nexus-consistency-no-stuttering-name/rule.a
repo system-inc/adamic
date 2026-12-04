@@ -15,7 +15,7 @@ export class Rule {
             this.names.add(name);
         }
     }
-    visit(node: ParseNode, _index: number): void {
+    visit(node: ParseNode): void {
         const receiverIndex = node.children[0] ?? -1;
         const propertyIndex = node.children[node.children.length - 1] ?? -1;
         if(receiverIndex < 0 || propertyIndex < 0) {

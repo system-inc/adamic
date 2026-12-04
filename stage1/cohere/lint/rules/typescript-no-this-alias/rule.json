@@ -8,5 +8,6 @@
     "upstreamPackage": "typescript",
     "upstreamTest": "TestNoThisAlias",
     "parent": false,
-    "node": true
+    "node": true,
+    "index": false
 }

@@ -6,7 +6,7 @@ import { Suggestion } from '../../suggestions.a';
 export class Rule {
     readonly context: RuleContext;
     constructor(context: RuleContext) { this.context = context; }
-    visit(index: number, parent: number): void {
+    visit(index: number): void {
         const start = this.context.start(index);
         const finding = this.context.report(index, 'no-debugger', 'unexpectedDebugger', debuggerMessage, '', '', '');
         finding.suggestions.push(new Suggestion('first', 'first | :\n😀', [

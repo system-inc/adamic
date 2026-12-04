@@ -2,6 +2,7 @@
     "name": "no-useless-concat",
     "kinds": ["BinaryExpression"],
     "node": true,
+    "index": false,
     "visit": "visit",
     "factory": "create",
     "class": "Rule",

@@ -172,6 +172,7 @@ func completeSuggestionFixture(test *testing.T, mutant bool) string {
 	if removeError := os.Remove(filepath.Join(directory, "rules/no-debugger/rule.ts")); removeError != nil {
 		test.Fatal(removeError)
 	}
+	oracles.InstallSerializationDescriptor(test, directory)
 	completeSuggestionOnlyRule(test, directory)
 	return directory
 }

@@ -24,7 +24,7 @@ export class Rule {
     constructor(context: RuleContext) {
         this.context = context;
     }
-    visit(node: ParseNode, index: number): void {
+    visit(node: ParseNode): void {
         const operator = node.children[1] ?? panic('binary expression without operator');
         const operatorNode = this.context.node(operator);
         if(operatorNode.kind !== 'PlusToken') {

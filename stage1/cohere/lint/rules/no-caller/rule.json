@@ -3,6 +3,7 @@
     "kinds": ["PropertyAccessExpression"],
     "visit": "visit",
     "node": true,
+    "index": false,
     "factory": "create",
     "class": "Rule",
     "oracle": "oracleNoCaller",

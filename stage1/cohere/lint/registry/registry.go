@@ -25,7 +25,11 @@ type Descriptor struct {
 	// Node opts a rule into being handed the node it listens to, as `visit(node, index[, parent])`, rather
 	// than refetching it from its index. Every rule moves to it in #93z4yv7's codemod, and then the field
 	// goes: until then a rule without it keeps `visit(index[, parent])`.
-	Node            bool     `json:"node,omitempty"`
+	Node bool `json:"node,omitempty"`
+	// Index says whether visit is handed the node's index. Absent, it is, so every descriptor written before the
+	// field reads as it did. A rule whose visit never reads the index writes false, and the registry calls it
+	// without one, so its visit declares no parameter it ignores.
+	Index           *bool    `json:"index,omitempty"`
 	Factory         string   `json:"factory"`
 	Class           string   `json:"class"`
 	Name            string   `json:"name"`
@@ -357,13 +361,17 @@ func Render(descriptors []Descriptor) (typescript, golang []byte) {
 		fmt.Fprintf(&ts, "        case '%s':\n", kind)
 		for _, index := range buckets[kind] {
 			descriptor := descriptors[index]
-			arguments := "index"
+			var parameters []string
 			if descriptor.Node {
-				arguments = "node, index"
+				parameters = append(parameters, "node")
+			}
+			if descriptor.Index == nil || *descriptor.Index {
+				parameters = append(parameters, "index")
 			}
 			if descriptor.Parent {
-				arguments += ", parent"
+				parameters = append(parameters, "parent")
 			}
+			arguments := strings.Join(parameters, ", ")
 			fmt.Fprintf(
 				&ts,
 				"            if(this.selected%d) { this.rule%d.%s(%s); }\n",

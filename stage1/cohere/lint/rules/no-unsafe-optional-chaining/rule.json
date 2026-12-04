@@ -24,5 +24,6 @@
     "upstreamPackage": "core",
     "upstreamTest": "TestNoUnsafeOptionalChaining",
     "parent": false,
-    "node": true
+    "node": true,
+    "index": false
 }

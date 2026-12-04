@@ -60,7 +60,7 @@ export class Rule {
     constructor(context: RuleContext) {
         this.context = context;
     }
-    visit(node: ParseNode, index: number): void {
+    visit(node: ParseNode): void {
         const reachable = new CommentAnchors(this.context).collect(node);
         noSingleLineJsdoc(this.context, comments(this.context.source, this.context.literalEnds(), reachable));
     }

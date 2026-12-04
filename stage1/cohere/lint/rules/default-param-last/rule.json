@@ -16,5 +16,6 @@
     "oracle": "oracleDefaultParamLastCore",
     "upstreamPackage": "core",
     "upstreamTest": "TestDefaultParamLast",
-    "node": true
+    "node": true,
+    "index": false
 }

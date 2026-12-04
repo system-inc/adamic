@@ -7,5 +7,6 @@
     "oracle": "oracleNexusConsistencyNoShouting",
     "upstreamPackage": "nexus",
     "upstreamTest": "TestConsistencyNoShouting",
-    "node": true
+    "node": true,
+    "index": false
 }

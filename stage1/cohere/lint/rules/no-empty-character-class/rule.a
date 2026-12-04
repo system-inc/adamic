@@ -9,7 +9,7 @@ export class Rule {
     constructor(context: RuleContext) {
         this.context = context;
     }
-    visit(node: ParseNode, _index: number): void {
+    visit(node: ParseNode): void {
         if(node.text.length < 2 || node.text[0] !== '/') return;
         const slash = node.text.lastIndexOf('/');
         const pattern = slash === 0 ? node.text.slice(1) : node.text.slice(1, slash);
