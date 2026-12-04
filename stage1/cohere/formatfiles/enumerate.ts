@@ -16,10 +16,10 @@
  *   - Git's ignore rules are the gitignore slice's port, reading a WorkingTree from disk (disk.ts).
  *   - The repository's index. Go's gitignore.New reads the index of a repository whose `.git` it finds,
  *     and a path the index tracks is never ignored; through a `.git` file it reads the index and
- *     info/exclude of the git directory the file names. The gitignore slice reads neither, since an index
- *     is git's binary format and 0.1 reads text. The port lists the index among the ignore files, as the
- *     Go does, and a repository whose index is there, or whose `.git` is a file, is a panic, said out
- *     loud. The cases hold neither (`GAPS.md`).
+ *     info/exclude of the git directory the file names. The gitignore slice doesn't port either yet
+ *     (#mwe3m43). The port lists the index among the ignore files, as the Go does, and a repository
+ *     whose index is there, or whose `.git` is a file, is a panic, said out loud. The cases hold neither
+ *     (`GAPS.md`).
  *   - Go's filepath.Walk and filepath.WalkDir are written out here, as Go defines them, over fileStatus
  *     and readDirectory (walkTree and walkDirectories). Their callbacks' errors are the WalkStep union.
  *   - Go's maps (IgnoredByLayer, DeclinedExtensions) are Maps; their printing order is the driver's.
