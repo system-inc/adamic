@@ -51,7 +51,7 @@ Two prerequisite judgments still prevent a green group:
   union read; the namespace topic admits it. Proposal: use the existing local
   primitive-union tag proof at the qualified read, retaining readiness and
   refusal of object tags that cannot be checked.
-- `internal/lower/locals.go`, witnessed by
+- `internal/lower/lowering_locals.go`, witnessed by
   `namespaces_parser_state.a:3:6`: the stack refuses repeated var assertion
   declarations; the namespace topic shares a hoisted var slot. Proposal: allow
   only repeated namespace vars to share one slot, preserve initializer order,

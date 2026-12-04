@@ -29,7 +29,7 @@ fixture's padding comment preserves the source offsets that expose the refusal.
 **Inference from lowering:** the outer constructor's numeric `unsetUntil`
 boundary survives nested class instantiation and is consulted while lowering an
 inner method, without belonging to that method's source/function. See
-`internal/lower/class_inheritance.go`, `class.go` and initialization checks. This
+`internal/lower/lowering_class_inheritance.go`, `class.go` and initialization checks. This
 is a conservative false refusal, not evidence of an escaping partially
 initialized object.
 

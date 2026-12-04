@@ -86,8 +86,8 @@ func TestNarrowedUnionObjectKindTags(test *testing.T) {
 // Box | number | null, nulled by a call inside the narrowed block, now panics as the narrowing's other members do
 // (TestNarrowedUnionMemberCheck), where main's release native read 4.8e-310 and sanitized saw a global overflow at
 // adamic_null; Node throws a TypeError. Box | null is held as one object reference, not a union, so it never reaches
-// this recheck: defined (internal/lower/narrowed.go) checks the reference the checker narrowed null out of and throws
-// Node's own TypeError, on every backend, on main and here.
+// this recheck: defined (internal/lower/lowering_narrowed.go) checks the reference the checker narrowed null out of and
+// throws Node's own TypeError, on every backend, on main and here.
 func TestNarrowedNullableObjectRead(test *testing.T) {
 	test.Parallel()
 	typeError := run{

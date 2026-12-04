@@ -73,7 +73,7 @@ JavaScript codegen are part of this unit. The lowering hook requires compiler
 owner review before merge.
 
 The only schema-builder factor is lowering.jsonDecodeSchema(node, rootType,
-mode, intern) in internal/lower/library_json_decode.go. decodeJson and encodeJson
+mode, intern) in internal/lower/lowering_library_json_decode.go. decodeJson and encodeJson
 pass jsonSchemaDecode and jsonSchemaEncode respectively, with the codegen interner
 l.constant. Function metadata passes jsonSchemaBoundary and
 ir.Program.BoundaryStrings.Intern. The shared walker uses this explicit mode,

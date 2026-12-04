@@ -32,9 +32,9 @@
 // root, and gives each file to the nearest tsconfig that includes it (cohere's command/cohere/ownership.go).
 //
 // Each project carries the options Load sets (compilerOptions in internal/load/load.go) and the prelude Load roots:
-// prelude.d.ts and its console, the standalone one or Node's (internal/load/source_fs.go). The Node project adds the
-// pinned @types/node by its type root, the same bytes Load serves from the binary. Its paths start from its own
-// directory, so each climbs back to the root first.
+// prelude.d.ts and its console, the standalone one or Node's (internal/load/source_file_system.go). The Node project
+// adds the pinned @types/node by its type root, the same bytes Load serves from the binary. Its paths start from its
+// own directory, so each climbs back to the root first.
 package main
 
 import (

@@ -37,7 +37,7 @@ Setup: go ready 0s; clang ready 0s; node ready 0s; submodules ready 0s; build ca
 
 ## Mutation proof
 
-Temporarily changed internal/native/class_inheritance.go:48 from `len(targets) == 1` to `len(targets) >= 1`, ran the uncached cross-module oracle, and restored the file in a Python finally block. Both Node and native exited zero, without sanitizer or clang failures. Node printed:
+Temporarily changed internal/native/emitter_class_inheritance.go:48 from `len(targets) == 1` to `len(targets) >= 1`, ran the uncached cross-module oracle, and restored the file in a Python finally block. Both Node and native exited zero, without sanitizer or clang failures. Node printed:
 
 ```text
 base-stable/base-changing

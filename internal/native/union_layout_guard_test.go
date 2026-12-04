@@ -23,7 +23,7 @@ const unionNarrowArrayArm = ". The array arm, tested when narrow.ReferencesMessa
 const unionNarrowProof = "a Checked narrow stops on the line above unless the heap's kind is the member's. An unchecked one stands on lowering's proof that the union is this member (ir.Narrow: by typeof, === or assignment): lower's narrowed_union_member tests typeof, and Array.isArray where the member excludes an array, before its narrow, and to_primitive.go narrows only under adamic_union_kind's arms for its member. Adamic's (b1) keeps that proof true of the layout: a type whose value can be an array or a box is held as Array or Union, never as the Object, String or scalar member this reads"
 
 // unionCoalesceTypeHolds is why the checker's type of a coalesce's value is its type at run time.
-const unionCoalesceTypeHolds = ". The value is the checker's type of an expression no unchecked cast or any reaches, which Adamic's (b1) and lowering's cast stops guarantee: internal/lower/cast_proof.go refuses \"a cast the runtime can't check\", and internal/lower/never_refused.go refuses \"a value of type any: any has no proven type\""
+const unionCoalesceTypeHolds = ". The value is the checker's type of an expression no unchecked cast or any reaches, which Adamic's (b1) and lowering's cast stops guarantee: internal/lower/cast_proof.go refuses \"a cast the runtime can't check\", and internal/lower/lowering_never_refused.go refuses \"a value of type any: any has no proven type\""
 
 // unionLayoutListed is every Union layout site TestUnionLayoutReadsAreKindTested finds without a kind
 // test before it on every path. tested is the Go condition under which one is, as the walk renders it,
@@ -114,7 +114,7 @@ var unionLayoutListed = map[string]unionLayoutListing{
 // Union going there. A key is file:function:ordinal, the ordinal counting the function's such calls in
 // source order.
 var unionConvertedCallers = map[string]string{
-	"emitter_arrays.go:emitter.arrayVisit:1":   "from is the array's element and to its search callback's SearchFirst, which internal/lower/array_search_contract.go makes the element, Union or the element's Maybe, stopping anything else as \"with an unsupported callback value representation\": a Union element goes to Union",
+	"emitter_arrays.go:emitter.arrayVisit:1":   "from is the array's element and to its search callback's SearchFirst, which internal/lower/lowering_array_search_contract.go makes the element, Union or the element's Maybe, stopping anything else as \"with an unsupported callback value representation\": a Union element goes to Union",
 	"emitter_branches.go:emitter.coalesce:1":   "the branch above takes every Union value whose Of isn't Union, so here from is a Present that isn't Union, or a Union going to Union",
 	"emitter_functions.go:emitter.arguments:1": "to is takes, the parameter's type, which the branch it sits in tests is Union or Weak",
 	"emitter_taste.go:logicalConverted:1":      "the branch above returns for every Union from whose to isn't Union, so here from isn't Union, or goes to Union",

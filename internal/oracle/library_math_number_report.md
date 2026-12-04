@@ -23,7 +23,7 @@ Corpus: `tc39/test262` at `7ab7fafa0003f73fc85c1b95d88094d33f7eb8bd`. Every pass
 - Number.prototype valueOf, toString, toFixed, toExponential and toPrecision directly, and through .call with a numeric receiver. Number.prototype's own numeric data is +0.
 - Number and Number.prototype hasOwnProperty with string keys, Number.length, Number.name and typeof Number.
 
-New code is isolated in `internal/lower/library_math_number.go`, `internal/native/library_math_number.go` and `internal/native/runtime/library_math_number.c`. Existing dispatch, IR return typing and the JavaScript backend have small hooks. V8 attribution is in THIRD_PARTY_NOTICES.md.
+New code is isolated in `internal/lower/lowering_library_math_number.go`, `internal/native/emitter_library_math_number.go` and `internal/native/runtime/library_math_number.c`. Existing dispatch, IR return typing and the JavaScript backend have small hooks. V8 attribution is in THIRD_PARTY_NOTICES.md.
 
 Math.sign, Math.cbrt and the other transcendental functions were already implemented on main. The measured remaining Math refusals contain no missing supported numeric Math operation. Existing V8 ports remain unchanged.
 

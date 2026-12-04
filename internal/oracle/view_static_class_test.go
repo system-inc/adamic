@@ -73,7 +73,7 @@ var viewStaticClassStops = []viewStaticClassStop{
 	// A static declared wider than Inner's count, holding a string, stops at lowering today (class_static.go).
 	// Pinned for its own sake: when wide statics get native slots, the view's check must still stop it.
 	{name: "wide_static.ts", lowering: "a static field without a native slot"},
-	// The check lowering puts on a narrowed local (localRead, internal/lower/locals.go) asks typeof === 'object'
+	// The check lowering puts on a narrowed local (localRead, internal/lower/lowering_locals.go) asks typeof === 'object'
 	// of what the read put back, and a class answers 'function'. It awaits a follow-up there.
 	{name: "narrowed_read.ts", stderr: viewStaticClassNarrowed},
 	// An optional field named like a static method any class in the program declares admits no class (#24kvb6k):

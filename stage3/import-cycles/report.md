@@ -24,7 +24,7 @@ The census branch also could not be read: its fetch returned `fatal: could not r
 
 ## Stage 0 today, observed at ef3d907
 
-`internal/load/load.go` checks the graph using the in-process checker, accepting cyclic imports. Lowering then refuses every back edge in `internal/lower/modules.go`:
+`internal/load/load.go` checks the graph using the in-process checker, accepting cyclic imports. Lowering then refuses every back edge in `internal/lower/lowering_modules.go`:
 
 ```go
 case 1:

@@ -4,7 +4,7 @@ These are concrete proposals for held topics. Automatic approval review rejected
 
 ## case-declaration
 
-Files: internal/javascript/javascript.go, internal/lower/locals.go, internal/lower/object.go, internal/native/emit_locals.go, and the topic's switch_declarations.go versus the stack's switch_bindings.go.
+Files: internal/javascript/javascript.go, internal/lower/lowering_locals.go, internal/lower/object.go, internal/native/emitter_locals.go, and the topic's switch_declarations.go versus the stack's switch_bindings.go.
 
 Stack: captured bindings carry readiness, global declarations are recorded, function declarations are hoisted, and switch scrutinees are evaluated outside case scope. Topic: case bindings and optional or literal-undefined declarations acquire readiness through a second switch declaration helper.
 
@@ -20,7 +20,7 @@ Proposal: add the optional-void result only alongside the existing concrete void
 
 ## for-in
 
-Files: internal/fresh/library_language.go, internal/native/emit_functions.go, internal/native/emit_objects.go, internal/native/emit_statements.go, internal/native/reuse.go, and the incoming for_in.go/runtime/for_in.c.
+Files: internal/fresh/analysis_library_language.go, internal/native/emitter_functions.go, internal/native/emit_objects.go, internal/native/emitter_statements.go, internal/native/reuse.go, and the incoming for_in.go/runtime/for_in.c.
 
 Stack: counted argument fitting, ignored argument effects, Node Buffer freshness, object readiness/accessor metadata and ownership are already established. Topic: enumerated hidden keys and a manual object copier.
 

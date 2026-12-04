@@ -15,7 +15,7 @@ does not supply runtime metadata for object unions or enable missing providers.
 Arrays must carry descriptors of their **actual stored elements** across factories,
 copies and writes. `references` controls ownership only (`internal/native/runtime/adamic.h:358`); it cannot distinguish
 number from boolean, or string from object. Structural views cannot establish storage
-(`internal/lower/library_json_stringify.go:190`).
+(`internal/lower/lowering_library_json_stringify.go:190`).
 
 The element reader returns a borrowed `(adamic_value, const adamic_json_schema *)`
 for each index below `array->length`. A homogeneous array reads
@@ -38,15 +38,15 @@ per stored element and an element reader exposing the same pair. They must not u
 Basis: `internal/native/runtime/json_stringify.c:155`, `:164`, `:167`, `:184`;
 string escaping is at `:75`. Optional numbers must be unpacked first (`:108`);
 optional booleans must use tagged boxes, not a two-word struct in one slot
-(`internal/native/library_json_stringify.go:28`). **New:** an absent index needs
+(`internal/native/emitter_library_json_stringify.go:28`). **New:** an absent index needs
 explicit presence metadata or an undefined tag; zero bits, false, NaN and null
 references are not evidence of a hole. l2 handles direct literal holes separately
-(`l2:internal/lower/library_json_stringify.go:227`).
+(`l2:internal/lower/lowering_library_json_stringify.go:227`).
 
 Without a descriptor, refuse **before reading slots** with
 `JSON.stringify runtime array without complete element descriptors`. Do not guess
 from ownership or the first element, even for an empty array. Today's lowerer
-already refuses an unproven element type (`internal/lower/library_json_stringify.go:184`).
+already refuses an unproven element type (`internal/lower/lowering_library_json_stringify.go:184`).
 
 ## 2. Typed toJSON results
 
@@ -75,7 +75,7 @@ Symbol, exotics and cycles remain refused pending Node-correct behavior and thro
 l2 currently calls a proven zero-argument closure, reads its untagged return and
 substitutes one static schema (`l2:internal/native/runtime/json_stringify.c:147`).
 Its accepted return types are number/string/boolean/undefined or proven constant
-arrays (`l2:internal/lower/library_json_stringify.go:206`, `:568`); null, object
+arrays (`l2:internal/lower/lowering_library_json_stringify.go:206`, `:568`); null, object
 and union hook returns are not already enabled. **New:** the returned pair replaces
 that static-schema assumption and extends cleanup beyond string/array
 (`l2:internal/native/runtime/json_stringify.c:163`). Call the hook once with its
@@ -83,7 +83,7 @@ actual receiver and key (root `""`, property name, decimal array index), before
 replacer/encoding; do not call a returned object's own hook again at that same
 position. Hooks observing receiver/key remain refused until that calling convention
 exists. Propagate throws and stop encoding; l2's emitter already checks thrown state
-(`l2:internal/native/library_json_stringify.go:58`).
+(`l2:internal/native/emitter_library_json_stringify.go:58`).
 
 ## 3. Union-returning methods
 
@@ -109,13 +109,13 @@ An object descriptor records actual enumerable own names, slot indexes and child
 schemas in Node key order; a declared structural view cannot supply it
 (`internal/native/runtime/json_stringify.h:11`,
 `internal/native/runtime/json_stringify.c:184`). l2 added bounded literal-origin schemas
-(`l2:internal/lower/library_json_stringify.go:510`), Date/RegExp and private
+(`l2:internal/lower/lowering_library_json_stringify.go:510`), Date/RegExp and private
 parsed carriers; these do not describe arbitrary object unions
 (`l2:internal/native/runtime/json_stringify.c:194`, `:210`).
 
 Missing array/object metadata refuses with `JSON union lacks proven container metadata`
 (today `internal/native/runtime/json_stringify.c:123`). Container unions and shared
 generic union bodies stay refused until this new metadata handoff exists
-(`internal/lower/library_json_stringify.go:161`, `:199`). **New:** metadata follows
+(`internal/lower/lowering_library_json_stringify.go:161`, `:199`). **New:** metadata follows
 the actual method result across calls; it must never be cached from the first
 return or reconstructed from an ownership bit.

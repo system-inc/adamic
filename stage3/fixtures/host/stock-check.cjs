@@ -30,8 +30,9 @@ const options = {
     lib: ['lib.es2024.d.ts'],
     types: [],
 };
-// The loader's Node view of the prelude, as internal/load/source_fs.go serves it: prelude.d.ts, which declares no
-// console, and prelude_node.d.ts in the standalone console's place, Node's console and NodeJS.Process's recordreplay.
+// The loader's Node view of the prelude, as internal/load/source_file_system.go serves it: prelude.d.ts, which declares
+// no console, and prelude_node.d.ts in the standalone console's place, Node's console and NodeJS.Process's
+// recordreplay.
 const prelude = fs.readFileSync(repo + '/internal/load/prelude.d.ts', 'utf8');
 const nodePrelude = fs.readFileSync(repo + '/internal/load/prelude_node.d.ts', 'utf8');
 function declarations(name, text) {

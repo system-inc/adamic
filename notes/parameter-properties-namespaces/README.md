@@ -102,7 +102,7 @@ adamic: /workspace/adamic/notes/parameter-properties-namespaces/refused_values.a
 exit status 1
 ```
 
-Responsible guard: internal/lower/class_inheritance.go:173 (slotless boolean | undefined; expression.go:833 also treats boxed Union as slotless).
+Responsible guard: internal/lower/lowering_class_inheritance.go:173 (slotless boolean | undefined; expression.go:833 also treats boxed Union as slotless).
 
 ### refused_dotted.a
 
@@ -120,7 +120,7 @@ adamic: /workspace/adamic/notes/parameter-properties-namespaces/refused_dotted.a
 exit status 1
 ```
 
-Responsible guard: internal/lower/functions.go:102 (rest parameter is not a supported plain incoming parameter).
+Responsible guard: internal/lower/lowering_functions.go:102 (rest parameter is not a supported plain incoming parameter).
 
 ### refused_overrides.a
 
@@ -142,7 +142,7 @@ Responsible guard: internal/lower/class.go:524 (method call can escape this befo
 
 ## Mutation proof
 
-Temporarily changed one line in internal/lower/parameter_properties.go:31:
+Temporarily changed one line in internal/lower/lowering_parameter_properties.go:31:
 
 ```go
 if !parameterProperty(parameter) || parameter.Name().Text() == "value" {
@@ -189,7 +189,7 @@ ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/params_namespaces' -count=1 -timeout 10m -v > /tmp/params-oracle-restored.log 2>&1
 # With the one-line mutation:
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/params_namespaces_order.a$' -count=1 -timeout 10m -v > /tmp/params-mutant.log 2>&1
-git restore --source=adc45ca -- internal/lower/parameter_properties.go
+git restore --source=adc45ca -- internal/lower/lowering_parameter_properties.go
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/params-counts.log 2>&1
 # Repeated for the seventh fixture:
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/params-counts-final.log 2>&1

@@ -98,7 +98,7 @@ On a `string | undefined`, `text?.length` reads `stage 0 can't lower optional ch
 
 Closed: the cycle finder lets a cycle-capable slot stand when every write into it is proven not to reach its holder (docs/memory.md, "Relaxing the finder for fresh writes"), and this tree's are. The gap program prints natively what it prints on Node and leaks nothing. The port's workaround (gap 4) still stands; stream P2 undoes it.
 
-Not a NotYet: a rule of 0.1, the cycle finder's (`internal/lower/cycles.go`, docs/memory.md "Cycles"), which landed on main at 4ddd17f and refused this port as first written. A node whose children are a mutable array of nodes can be given itself (`root.nodes.push(root)`), a cycle reference counting can't free:
+Not a NotYet: a rule of 0.1, the cycle finder's (`internal/lower/cycle_finder.go`, docs/memory.md "Cycles"), which landed on main at 4ddd17f and refused this port as first written. A node whose children are a mutable array of nodes can be given itself (`root.nodes.push(root)`), a cycle reference counting can't free:
 
 ```ts
 class TreeNode {

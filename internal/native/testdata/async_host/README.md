@@ -126,7 +126,7 @@ later settlement must not repair and mask the deliberately broken cancellation.
 The settlement leak mutant disables only the missing-resume assertion, allowing
 normal process exit so LSan is the detector.
 
-Unit 1's `internal/lower/async.go:asyncWait` only lowers primitive Promise.resolve
+Unit 1's `internal/lower/lowering_async.go:asyncWait` only lowers primitive Promise.resolve
 and named async calls. Host/network calls explicitly produce NotYet; its payload
 subset also excludes this object result. There is consequently no compiled Adamic
 host-await fixture in this unit. `oracle.a` is an external Node witness, not a

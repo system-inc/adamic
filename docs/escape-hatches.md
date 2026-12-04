@@ -1377,7 +1377,7 @@ mutant wraps the lowered operand in `ir.Coalesce` with itself as its fallback.
 
 **Observation.** Setup selected `/workspace/adamic-tools/env.sh`. The first run
 failed cache warming while the cast call site was edited before its helper was
-written: `vet: internal/lower/cast.go:30:15: l.provenRelation undefined`.
+written: `vet: internal/lower/lowering_cast.go:30:15: l.provenRelation undefined`.
 The completed-source retry exited 0 and printed:
 
 ```text

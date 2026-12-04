@@ -21,16 +21,16 @@ import (
 // arm, a class field and satisfies, and a ?. read and a method read through the wider type besides, the same with a
 // checked predicate as the entry instead of the cast, through a type written inline, and for the value a checked read
 // takes out of a viewed one. #80cs7rz held each NotYet at the read. #zpzm9ta checks the read where it's made instead,
-// by name against the read's own declared type (internal/lower/view_widened.go), so each road lowers and its lie stops
-// at that read with the located failure, the same message and exit 70 on sanitized native, release native and
-// JavaScript, where Node prints the field. So does a widened read of what a widened read returned, h.parent.label,
-// with the lie one level down: it stops at the second read, where the lie is. A method read through the wider type
-// stays NotYet in its own words, since a method read keeps its view only where readiness certifies the callable. No
-// road here has an honest twin. The fixtures stay in reland_refused, since the flow and fresh corpora hold every
-// program in testdata to Node, and these stop where Node runs on. Mutants: Program.CheckedRead not answering for
-// WidenedReads, so readiness strips each marked read's view, or checkViewWidenedReads returning nil at once; with
-// either applied this test goes red at every lowering road, and ADAMIC_VIEW_WIDENED_MUTANT=1 holds the mutant's
-// programs to Node on sanitized and release native instead, to show the crash the check holds back.
+// by name against the read's own declared type (internal/lower/lowering_view_widened.go), so each road lowers and its
+// lie stops at that read with the located failure, the same message and exit 70 on sanitized native, release native and
+// JavaScript, where Node prints the field. So does a widened read of what a widened read returned, h.parent.label, with
+// the lie one level down: it stops at the second read, where the lie is. A method read through the wider type stays
+// NotYet in its own words, since a method read keeps its view only where readiness certifies the callable. No road here
+// has an honest twin. The fixtures stay in reland_refused, since the flow and fresh corpora hold every program in
+// testdata to Node, and these stop where Node runs on. Mutants: Program.CheckedRead not answering for WidenedReads, so
+// readiness strips each marked read's view, or checkViewWidenedReads returning nil at once; with either applied this
+// test goes red at every lowering road, and ADAMIC_VIEW_WIDENED_MUTANT=1 holds the mutant's programs to Node on
+// sanitized and release native instead, to show the crash the check holds back.
 func TestViewWidenedReadIsChecked(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, node, read, notYet string }{

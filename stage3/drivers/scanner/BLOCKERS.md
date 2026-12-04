@@ -1034,7 +1034,7 @@ not proof that every real usage already compiles:
 | &&=                                      |             1 | codex/taste-not-soundness                                                    |
 
 Module cycles are a separate unresolved integration requirement. The merged
-`internal/lower/modules.go` still returns Refused "an import cycle" at its DFS
+`internal/lower/lowering_modules.go` still returns Refused "an import cycle" at its DFS
 back edge. That is an inspected implementation fact, not an observed scanner
 lowering result. None of the four fetched branches closes it. The Node direct
 scanner-root experiment also observed a real ESM load-time value read in

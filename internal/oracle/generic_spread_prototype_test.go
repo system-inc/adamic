@@ -15,15 +15,15 @@ import (
 // lowered the reads anyway: generic_method_call printed 20 natively where Node throws, generic_method_typeof
 // read function on both backends where Node reads undefined, and generic_setter stopped natively on a compiler
 // bug. Each now stops at compile time at the read, naming the member, the spread and the class
-// (checkGenericSpreadCopyReads, internal/lower/generic_spread_copy_reads.go), and so does generic_getter, which
-// spreadCopyRead stopped already. private_read is the call road's memory hazard: its weigh reads a private field
+// (checkGenericSpreadCopyReads, internal/lower/lowering_generic_spread_copy_reads.go), and so does generic_getter,
+// which spreadCopyRead stopped already. private_read is the call road's memory hazard: its weigh reads a private field
 // and a data field the copy lays out elsewhere, so main printed 14 natively, ASan silent, where Node throws, and it
-// stops at compile time too. same (the generic returning its argument as is), plain_source (a generic spread of a
-// plain literal, whose weigh is its own), class_parameter_call (a method call on a class-typed parameter in a
-// program with no generic spread) and control_instance (private_read's class, a real instance through the same
-// generic) lower and agree with Node. Mutants (internal/lower/generic_spread_copy_reads.mutants.md): the stop
-// answering nil lowers generic_method_call and private_read again, and private_read then dies natively on the
-// runtime backstop's invariant (adamic_method_this), printing 14 only with the backstop dropped too.
+// stops at compile time too. same (the generic returning its argument as is), plain_source (a generic spread of a plain
+// literal, whose weigh is its own), class_parameter_call (a method call on a class-typed parameter in a program with no
+// generic spread) and control_instance (private_read's class, a real instance through the same generic) lower and agree
+// with Node. Mutants (internal/lower/generic_spread_copy_reads.mutants.md): the stop answering nil lowers
+// generic_method_call and private_read again, and private_read then dies natively on the runtime backstop's invariant
+// (adamic_method_this), printing 14 only with the backstop dropped too.
 func TestGenericSpreadPrototypeMember(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, node, stop string }{

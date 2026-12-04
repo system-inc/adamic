@@ -377,7 +377,7 @@ in a separate uncommitted source copy; no adaptation or compiler edit.
 
 Fresh scratch started from front-3 0059e65c. Convention 22fd701a was not an
 ancestor and its merge conflicted in 28 files, including
-internal/lower/non_null.go, closure emission/runtime, record and array handling.
+internal/lower/lowering_non_null.go, closure emission/runtime, record and array handling.
 The merge was resolved in scratch before the subsequent user instruction to
 leave these conflicts to compiler/front-3's merger. No compiler source or merge
 is pushed. The user instruction now supersedes continuing this scratch.
@@ -2521,7 +2521,7 @@ scratch/parser-proof. That branch has never been pushed.
    with exit 2. Git reported "Should not be doing an octopus."
 2. A sequential merge of taste fast-forwarded successfully.
 3. The sequential flag-enums merge conflicted in four files:
-   internal/lower/class_inheritance.go, internal/lower/lower.go,
+   internal/lower/lowering_class_inheritance.go, internal/lower/lower.go,
    internal/lower/refusals.go and internal/oracle/counts.md.
 4. I stopped without resolving these conflicts. Namespaces and nested
    functions were not subsequently merged. The scratch tree is still in its
