@@ -4,8 +4,8 @@
 package main
 
 import (
-	"github.com/system-inc/cohere/internal/lint/rule"
-	base "github.com/system-inc/cohere/internal/lint/rules/base"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	base "github.com/system-inc/cohere/internal/typescript_language/rules/base"
 )
 
 func oracleConsistencyNoConsole(options any) rule.Bound {

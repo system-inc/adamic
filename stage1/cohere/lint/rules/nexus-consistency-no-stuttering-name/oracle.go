@@ -4,8 +4,8 @@ package main
 
 import (
 	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	"github.com/system-inc/cohere/internal/lint/rules/nexus"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	"github.com/system-inc/cohere/internal/typescript_language/rules/nexus"
 )
 
 func oracleNexusNoStutteringName(options any) rule.Bound {

@@ -5,8 +5,8 @@ package main
 import (
 	"encoding/json"
 
-	"github.com/system-inc/cohere/internal/lint/rule"
-	typescript "github.com/system-inc/cohere/internal/lint/rules/typescript"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	typescript "github.com/system-inc/cohere/internal/typescript_language/rules/typescript"
 )
 
 func oracleInitDeclarations(options any) rule.Bound {

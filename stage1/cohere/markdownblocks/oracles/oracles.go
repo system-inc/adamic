@@ -69,7 +69,7 @@ func LeafCompositionGoProduct(test *testing.T, root, name, driverName string) st
 	inputs := buildcache.Inputs{Name: "markdown-leaf-go-" + name, Files: []string{
 		"stage1/cohere/markdownblocks/testdata/" + driverName,
 		"stage1/cohere/markdownblocks/testdata/list_bridge.go",
-		"cohere/internal", "cohere/TypeScript/tsc", "cohere/TypeScript-shim",
+		"cohere/internal", "cohere/libraries/typescript/tsc", "cohere/libraries/typescript_shim",
 		"cohere/go.mod", "cohere/go.sum", "cohere/go.work", "cohere/go.work.sum", "go.mod", "go.work",
 	}, Flags: []string{
 		"overlay=" + driverName,
@@ -225,10 +225,10 @@ func StructureLayoutGoProducts(test *testing.T, root, target string) LayoutGoPro
 			"cohere/go.sum",
 			"cohere/go.work",
 			"cohere/go.work.sum",
-			"cohere/TypeScript/tsc",
-			"cohere/TypeScript-shim",
-			"cohere/mutation_aliasing",
-			"cohere/static_single_assignment",
+			"cohere/libraries/typescript/tsc",
+			"cohere/libraries/typescript_shim",
+			"cohere/modules/mutation_aliasing",
+			"cohere/modules/static_single_assignment",
 			"go.mod",
 			"go.work",
 			"stage1/cohere/markdownblocks/testdata/" + item.driver,
@@ -917,7 +917,7 @@ func TokenizerEventLiveEnumeration(test *testing.T) (string, [][]uint16, []strin
 	repositoryFiles, cohereFiles, checkerFiles := 0, 0, 0
 	for _, item := range corpus {
 		switch {
-		case strings.HasPrefix(item.Name, "cohere/TypeScript/"):
+		case strings.HasPrefix(item.Name, "cohere/libraries/typescript/"):
 			checkerFiles++
 		case strings.HasPrefix(item.Name, "cohere/"):
 			cohereFiles++
@@ -1875,16 +1875,16 @@ func auditCorpusFiles(test *testing.T, root string) []string {
 				"CONTRIBUTING.md",
 				"README.md",
 				"THIRD_PARTY_NOTICES.md",
-				"TypeScript-shim",
+				"libraries/typescript_shim",
 				"editors",
 				"internal",
 				"schema",
-				"swift",
+				"swift_language",
 			}, patterns)...,
 		)
 		paths = append(paths, corpusfiles.Upstream(
 			test,
-			filepath.Join(root, "cohere/TypeScript"),
+			filepath.Join(root, "cohere/libraries/typescript"),
 			corpusfiles.TypeScriptGoCommit,
 			[]string{
 				".github",

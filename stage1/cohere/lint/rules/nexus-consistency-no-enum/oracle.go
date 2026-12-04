@@ -4,8 +4,8 @@
 package main
 
 import (
-	"github.com/system-inc/cohere/internal/lint/rule"
-	nexus "github.com/system-inc/cohere/internal/lint/rules/nexus"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	nexus "github.com/system-inc/cohere/internal/typescript_language/rules/nexus"
 )
 
 func oracleConsistencyNoEnum(options any) rule.Bound {

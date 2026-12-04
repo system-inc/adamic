@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/core"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/core"
 )
 
 func oracleNoUselessCatch(options any) rule.Bound { return bindOracle(rules.NoUselessCatch, options) }

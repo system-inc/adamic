@@ -5,16 +5,18 @@ package main
 
 import (
 	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/core"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/core"
 )
 
-func oracleNoCondAssign(options any) rule.Bound { return bindOracle(rules.NoCondAssign, options) }
+func oracleNoCondAssign(options any) rule.Bound {
+	return bindOracle(rules.NoAssignmentInCondition, options)
+}
 func oracleNoCondAssignOptions(fields []string) any {
 	if fields[5] == "" || fields[5][0] != '"' {
 		return nil
 	}
-	var options rules.NoCondAssignOptions
+	var options rules.NoAssignmentInConditionOptions
 	if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
 		panic(err)
 	}

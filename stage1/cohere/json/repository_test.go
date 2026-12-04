@@ -207,7 +207,7 @@ func newRepositoryFixture(test *testing.T) repositoryFixture {
 	commitFixtureJson(test, root, "tracked.json", "nested/second.json")
 	for _, item := range []textCase{
 		{"cohere/upstream.json", "[1]"},
-		{"cohere/TypeScript/upstream.json", "[]"},
+		{"cohere/libraries/typescript/upstream.json", "[]"},
 		{"stage3/api/node_modules/typescript/package.json", "{}"},
 	} {
 		fixtureWrite(test, root, item.Name, item.Text)

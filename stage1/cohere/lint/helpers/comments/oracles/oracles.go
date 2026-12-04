@@ -29,7 +29,7 @@ func Comments(test *testing.T) string {
 	virtual := filepath.Join(root, "adamic_comments_oracle.go")
 	overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{
 		virtual: main,
-		filepath.Join(root, "internal/lint/ecmascript/comments/adamic_exports.go"): exports,
+		filepath.Join(root, "internal/typescript_language/ecmascript/comments/adamic_exports.go"): exports,
 	}})
 	if encodeError != nil {
 		test.Fatal(encodeError)

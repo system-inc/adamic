@@ -52,7 +52,7 @@ func requireMembershipOracle(test *testing.T, binary string) {
 func requireCheckerAnswer(test *testing.T) {
 	test.Helper()
 	prepareCheckerAnswer(test)
-	path := filepath.Join(repository, "cohere/TypeScript/tsc/testdata/fixtures/compiler/checker.ts")
+	path := filepath.Join(repository, "cohere/libraries/typescript/tsc/testdata/fixtures/compiler/checker.ts")
 	oracle, readError := os.ReadFile(lintGoOracleProduct(test))
 	if readError != nil {
 		test.Fatal(readError)

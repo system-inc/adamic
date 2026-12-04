@@ -27,13 +27,13 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 		{
 			"assignable-types",
 			"bridge/tsgo/checker/program.go",
-			"out.yes(checker.Checker_isTypeAssignableTo(typeChecker, selected[0], selected[1]))",
-			"out.yes(checker.Checker_isTypeAssignableTo(typeChecker, selected[1], selected[0]))",
+			"out.yes(checker.CheckerIsTypeAssignableTo(typeChecker, selected[0], selected[1]))",
+			"out.yes(checker.CheckerIsTypeAssignableTo(typeChecker, selected[1], selected[0]))",
 		},
 		{
 			"widened-shape",
 			"bridge/tsgo/checker/program.go",
-			"subjectType = checker.Checker_getWidenedType(typeChecker, subjectType)",
+			"subjectType = checker.CheckerGetWidenedType(typeChecker, subjectType)",
 			"// Mutant keeps the fresh type.",
 		},
 		{
@@ -47,18 +47,18 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 			"call-returns",
 			"bridge/tsgo/checker/program.go",
 			"roots = append(roots, graph.add(typeChecker.GetReturnTypeOfSignature(signature)))",
-			"_ = signature; roots = append(roots, graph.add(checker.Checker_numberType(typeChecker)))",
+			"_ = signature; roots = append(roots, graph.add(checker.NumberTypeOfChecker(typeChecker)))",
 		},
 		{
 			"property-shape",
 			"bridge/tsgo/checker/program.go",
 			"graph.add(typeChecker.GetTypeOfSymbolAtLocation(property, node))",
-			"graph.add(checker.Checker_numberType(typeChecker))",
+			"graph.add(checker.NumberTypeOfChecker(typeChecker))",
 		},
 		{
 			"contextual-shape",
 			"bridge/tsgo/checker/program.go",
-			"subjectType := checker.Checker_getContextualType(typeChecker, node, checker.ContextFlagsNone)",
+			"subjectType := checker.CheckerGetContextualType(typeChecker, node, checker.ContextFlagsNone)",
 			"subjectType := typeChecker.GetTypeAtLocation(node)",
 		},
 		{"symbol-origin", "bridge/tsgo/checker/program.go", "file = sourceFile.FileName()", "file = source.FileName()"},
@@ -83,14 +83,14 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 		{
 			"call-parameters",
 			"bridge/tsgo/checker/program.go",
-			"checker.Checker_getApparentType(\n\t\t\t\t\t\t\t\t\ttypeChecker,\n\t\t\t\t\t\t\t\t\ttypeChecker.GetTypeOfSymbolAtLocation(parameters[0], node),\n\t\t\t\t\t\t\t\t),",
-			"checker.Checker_numberType(typeChecker),",
+			"checker.CheckerGetApparentType(\n\t\t\t\t\t\t\t\t\ttypeChecker,\n\t\t\t\t\t\t\t\t\ttypeChecker.GetTypeOfSymbolAtLocation(parameters[0], node),\n\t\t\t\t\t\t\t\t),",
+			"checker.NumberTypeOfChecker(typeChecker),",
 		},
 		{
 			"apparent-shape",
 			"bridge/tsgo/checker/program.go",
-			"graph.add(checker.Checker_getApparentType(typeChecker, subject))",
-			"graph.add(checker.Checker_numberType(typeChecker))",
+			"graph.add(checker.CheckerGetApparentType(typeChecker, subject))",
+			"graph.add(checker.NumberTypeOfChecker(typeChecker))",
 		},
 		{"base-shapes", "bridge/tsgo/checker/program.go", "roots = append(roots, graph.add(base))", "_ = base"},
 	}
@@ -183,7 +183,7 @@ func volumeAgreementInputs(name string, sanitize bool) buildcache.Inputs {
 // The adapter is a Mutation of oracle_volume.go, so the oracle is a GoBuildIn
 // product as the package's other oracles are (typeAwareOverlayOracle).
 func volumeAgreementOracle(harness *volumeGuardHarness) string {
-	from := "program := compiler.NewProgram(compiler.ProgramOptions{Config: config.WithFileNames(roots), Host: host, SingleThreaded: core.TSTrue})"
+	from := "options := compiler.ProgramOptions{Config: config.WithFileNames(roots), Host: host, SingleThreaded: core.TSTrue}"
 	to := `programRoots := roots
  if len(args)>3 {
   all,err:=os.ReadFile(args[3]); if err!=nil { panic(err) }
@@ -191,7 +191,7 @@ func volumeAgreementOracle(harness *volumeGuardHarness) string {
   for _,path:=range strings.Split(string(all),"\n") { if path!="" { programRoots=append(programRoots,tspath.RootedFilePathFromAbsolute(filepath.ToSlash(path))) } }
   for _,path:=range config.FileNames() { if strings.HasSuffix(path.AsString(),".d.ts") && !slices.Contains(programRoots,path) { programRoots=append(programRoots,path) } }
  }
- program := compiler.NewProgram(compiler.ProgramOptions{Config: config.WithFileNames(programRoots), Host: host, SingleThreaded: core.TSTrue})`
+ options := compiler.ProgramOptions{Config: config.WithFileNames(programRoots), Host: host, SingleThreaded: core.TSTrue}`
 	return typeAwareOverlayOracle(
 		harness.harness,
 		"oracle",

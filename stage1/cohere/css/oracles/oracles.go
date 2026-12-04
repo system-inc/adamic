@@ -33,7 +33,7 @@ const repository = "../../.."
 // TestCssCorpusRootsHoldEveryCorpusFile keeps them complete.
 var cssCorpusRoots = []string{
 	"cohere/internal/format/css/testdata",
-	"cohere/internal/lint/rules/tailwind",
+	"cohere/internal/typescript_language/rules/tailwind",
 	"stage1/cohere/css/testdata",
 }
 
@@ -368,8 +368,9 @@ func cssParserCacheInputs(test *testing.T, inputs ParserProductInputs) buildcach
 		}
 	}
 	// A lowering build runs the compiler linked into this test binary. Its key names the compiler by its sources (the
-	// internal/ and cohere/TypeScript directories, go.mod, the Go release) rather than by this binary's bytes, which
-	// differ wherever the test binary was built, so Workshop's product and a runner's ask are one key (#nm31pcn).
+	// internal/ and cohere/libraries/typescript directories, go.mod, the Go release) rather than by this binary's
+	// bytes, which differ wherever the test binary was built, so Workshop's product and a runner's ask are one key
+	// (#nm31pcn).
 
 	return keyed
 }
@@ -682,12 +683,12 @@ func ComparisonOracle(test *testing.T, printer bool) string {
 			Files: []string{
 				"stage1/cohere/css/testdata/" + side,
 				"cohere/internal",
-				"cohere/TypeScript/tsc",
-				"cohere/TypeScript-shim",
+				"cohere/libraries/typescript/tsc",
+				"cohere/libraries/typescript_shim",
 				"cohere/go.mod",
 				"cohere/go.sum",
-				"cohere/TypeScript/tsc/go.mod",
-				"cohere/TypeScript/tsc/go.sum",
+				"cohere/libraries/typescript/tsc/go.mod",
+				"cohere/libraries/typescript/tsc/go.sum",
 			},
 			Flags: []string{
 				"go test -c " + strings.Join(buildcache.ReproducibleGoFlags(), " "),

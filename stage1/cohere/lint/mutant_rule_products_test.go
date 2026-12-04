@@ -57,7 +57,7 @@ func mutantRuleInputs(test *testing.T, slug string) buildcache.Inputs {
 		mutantRuleFiles = append(mutantRuleFiles,
 			"stage1/cohere/lint/mutant_rule_products_test.go", "stage1/cohere/lint/lint_test.go",
 			"stage1/cohere/lint/registry", "stage1/cohere/lint/rules",
-			"cohere/static_single_assignment", "cohere/mutation_aliasing")
+			"cohere/modules/static_single_assignment", "cohere/modules/mutation_aliasing")
 	})
 	if len(mutantRuleFiles) == 0 {
 		test.Fatal("mutant product input preparation failed earlier in this process")

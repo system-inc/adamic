@@ -4,8 +4,8 @@ package main
 
 import (
 	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	nexus "github.com/system-inc/cohere/internal/lint/rules/nexus"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	nexus "github.com/system-inc/cohere/internal/typescript_language/rules/nexus"
 )
 
 func oracleNexusConsistencyNoLongLineComment(options any) rule.Bound {

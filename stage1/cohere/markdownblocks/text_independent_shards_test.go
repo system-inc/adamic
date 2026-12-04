@@ -221,7 +221,7 @@ func textVerifyCorpus(test *testing.T, inputs []auditInput) {
 	for _, input := range inputs {
 		switch {
 		case strings.HasPrefix(input.Name, "generated/"):
-		case strings.HasPrefix(input.Name, "cohere/TypeScript/"):
+		case strings.HasPrefix(input.Name, "cohere/libraries/typescript/"):
 			typeScriptFiles++
 		case strings.HasPrefix(input.Name, "cohere/"):
 			cohereFiles++

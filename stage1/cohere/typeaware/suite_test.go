@@ -34,7 +34,7 @@ func suiteSources(test *testing.T, repository string) []string {
 	for _, name := range names {
 		tree, parseFileError := parser.ParseFile(
 			token.NewFileSet(),
-			filepath.Join(repository, "cohere/internal/lint/rules/typescript", name+"_test.go"),
+			filepath.Join(repository, "cohere/internal/typescript_language/rules/typescript", name+"_test.go"),
 			nil,
 			0,
 		)

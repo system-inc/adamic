@@ -195,7 +195,7 @@ func enumerateStrings(test *testing.T) stringsCorpus {
 		test,
 		filepath.Join(root, "cohere"),
 		corpusfiles.CohereCommit,
-		[]string{"internal/format/css/testdata/prettier", "internal/lint/rules/tailwind"},
+		[]string{"internal/format/css/testdata/prettier", "internal/typescript_language/rules/tailwind"},
 		[]string{"*.css", "*.scss", "*.less"},
 	)
 	for _, path := range paths {

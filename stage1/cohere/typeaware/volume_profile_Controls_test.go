@@ -74,10 +74,10 @@ var typeAwareCompilerFiles = []string{
 	"cohere/internal",
 	"cohere/policy",
 	"cohere/rule_runner",
-	"cohere/TypeScript/tsc/internal",
-	"cohere/TypeScript/tsc/go.mod",
-	"cohere/TypeScript/tsc/go.sum",
-	"cohere/TypeScript-shim",
+	"cohere/libraries/typescript/tsc/internal",
+	"cohere/libraries/typescript/tsc/go.mod",
+	"cohere/libraries/typescript/tsc/go.sum",
+	"cohere/libraries/typescript_shim",
 }
 
 // typeAwareTrackedTypeScript lists the .ts files the tree carries under each root, relative to repository, in roots'

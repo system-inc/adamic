@@ -4,8 +4,8 @@
 package main
 
 import (
-	"github.com/system-inc/cohere/internal/lint/rule"
-	adamic "github.com/system-inc/cohere/internal/lint/rules/adamic"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	adamic "github.com/system-inc/cohere/internal/typescript_language/rules/adamic"
 )
 
 func oracleNoTypePredicate(options any) rule.Bound {

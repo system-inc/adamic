@@ -27,8 +27,8 @@ func ownedWitnessInputs(test *testing.T) ([]string, []string) {
 		"cohere/rule_runner",
 		"cohere/schema",
 		"cohere/internal",
-		"cohere/TypeScript-shim",
-		"cohere/TypeScript/tsc",
+		"cohere/libraries/typescript_shim",
+		"cohere/libraries/typescript/tsc",
 	} {
 		// Reads: cohere
 		// Reads: stage1/*.a

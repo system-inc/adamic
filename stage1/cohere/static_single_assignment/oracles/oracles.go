@@ -15,7 +15,9 @@ var producer bool
 func StaticSingleAssignment(test testing.TB) (string, string) {
 	test.Helper()
 	directory := test.TempDir()
-	module, absolutePathError := filepath.Abs(filepath.Join("../../..", "cohere", "static_single_assignment"))
+	module, absolutePathError := filepath.Abs(
+		filepath.Join("../../..", "cohere", "modules", "static_single_assignment"),
+	)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -49,7 +51,7 @@ func stock(test testing.TB, output, packagePath string, arguments []string, envi
 	if producer {
 		return buildcache.GoTest(
 			test,
-			"cohere/static_single_assignment",
+			"cohere/modules/static_single_assignment",
 			output,
 			packagePath,
 			arguments,
@@ -57,7 +59,7 @@ func stock(test testing.TB, output, packagePath string, arguments []string, envi
 		)
 	}
 	inputs, goTestInputsError := buildcache.GoTestInputs(
-		"cohere/static_single_assignment",
+		"cohere/modules/static_single_assignment",
 		output,
 		packagePath,
 		arguments,

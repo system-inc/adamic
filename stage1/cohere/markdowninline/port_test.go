@@ -143,15 +143,15 @@ func collectInlineCorpus(test *testing.T) inlineCorpusData {
 		"CONTRIBUTING.md",
 		"README.md",
 		"THIRD_PARTY_NOTICES.md",
-		"TypeScript-shim",
+		"libraries/typescript_shim",
 		"editors",
 		"internal",
 		"schema",
-		"swift",
+		"swift_language",
 	}, patterns)
 	typeScriptPaths := corpusfiles.Upstream(
 		test,
-		filepath.Join(root, "cohere/TypeScript"),
+		filepath.Join(root, "cohere/libraries/typescript"),
 		corpusfiles.TypeScriptGoCommit,
 		[]string{
 			".github",

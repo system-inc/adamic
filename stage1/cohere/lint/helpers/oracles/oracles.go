@@ -33,7 +33,7 @@ func Helpers(test *testing.T) string {
 	}
 	virtual := filepath.Join(root, "adamic_helper_oracle.go")
 	// Retain the typed registrations for the descriptor oracle before Entry erases the decoder type.
-	registerPath := filepath.Join(root, "internal/lint/rule/register.go")
+	registerPath := filepath.Join(root, "internal/typescript_language/rule/register.go")
 	register, readError := os.ReadFile(registerPath)
 	if readError != nil {
 		test.Fatal(readError)
@@ -63,7 +63,7 @@ func Helpers(test *testing.T) string {
 		registerPath: capturedPath,
 		filepath.Join(
 			root,
-			"internal/lint/rule/adamic_bridge.go",
+			"internal/typescript_language/rule/adamic_bridge.go",
 		): filepath.Join(filepath.Dir(descriptors), "rule_bridge.go"),
 		virtual: side,
 		filepath.Join(root, "policy/adamic_helpers.go"):     catalog,

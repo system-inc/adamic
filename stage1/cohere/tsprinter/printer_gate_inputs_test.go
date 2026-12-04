@@ -12,9 +12,9 @@ import (
 
 // A family's lowered product names everything its lowering reads: every repository source the loader reads for main.ts
 // and statementsMain.ts, imports' imports included, is under printerGateLoweredFiles, and nothing it declares holds
-// cohere/TypeScript/tsc/testdata or names cohere whole. A bundled library and the prelude are compiled into the binary,
-// so the compiler's inputs key them. Keying builds nothing. Mutant: stage1/typescript dropped from the files (the
-// parser and scanner the port imports go unkeyed).
+// cohere/libraries/typescript/tsc/testdata or names cohere whole. A bundled library and the prelude are compiled into
+// the binary, so the compiler's inputs key them. Keying builds nothing. Mutant: stage1/typescript dropped from the
+// files (the parser and scanner the port imports go unkeyed).
 func TestPrinterGateLoweredKeyCoversWhatItReads(test *testing.T) {
 	test.Parallel()
 	root, absolutePathError := filepath.Abs(oracles.Repository)
@@ -23,7 +23,7 @@ func TestPrinterGateLoweredKeyCoversWhatItReads(test *testing.T) {
 	}
 	declared := printerGateLoweredFiles()
 	for _, input := range declared {
-		if baselines := "cohere/TypeScript/tsc/testdata"; baselines == input ||
+		if baselines := "cohere/libraries/typescript/tsc/testdata"; baselines == input ||
 			strings.HasPrefix(baselines, input+"/") {
 			test.Fatalf("the lowered products' key declares %s, which holds %s", input, baselines)
 		}

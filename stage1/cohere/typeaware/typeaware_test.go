@@ -48,7 +48,7 @@ func pinnedFixtureFiles(test *testing.T, repository string, names []string) {
 	test.Helper()
 	roots := make([]string, len(names))
 	for index, name := range names {
-		roots[index] = "internal/lint/rules/typescript/" + name + "_test.go"
+		roots[index] = "internal/typescript_language/rules/typescript/" + name + "_test.go"
 	}
 	corpusfiles.Upstream(test, filepath.Join(repository, "cohere"), corpusfiles.CohereCommit, roots, []string{"*.go"})
 }
@@ -397,8 +397,8 @@ func typeAwareArchiveDigest(archive string) (string, error) {
 //
 // A declared key is the name key's inputs plus the declared files' contents, so equal name keys over equal Files, in
 // one repository, are equal declared keys. The test compares those, never buildcache.Key itself: Key hashed every file
-// under typeAwareSharedInputs' Files (internal, stage1/typescript, cohere/TypeScript/tsc) four times: 69.5 s on
-// typeaware#2/7 for chg_rcdxaf56 against a two-day p90 of 43.8 s (Oct 19), a red on a change that never touched it.
+// under typeAwareSharedInputs' Files (internal, stage1/typescript, cohere/libraries/typescript/tsc) four times: 69.5 s
+// on typeaware#2/7 for chg_rcdxaf56 against a two-day p90 of 43.8 s (Oct 19), a red on a change that never touched it.
 func TestTypeAwareKeysCarryNoMachinePath(test *testing.T) {
 	test.Parallel()
 	repository, absolutePathError := filepath.Abs("../../..")
@@ -641,7 +641,10 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 
 	// Extract the production rule's table sources without duplicating its verdicts.
 	pinnedFixtureFiles(test, repository, []string{"no_unsafe_unary_minus"})
-	sourceFile := filepath.Join(repository, "cohere/internal/lint/rules/typescript/no_unsafe_unary_minus_test.go")
+	sourceFile := filepath.Join(
+		repository,
+		"cohere/internal/typescript_language/rules/typescript/no_unsafe_unary_minus_test.go",
+	)
 	tree, parseFileError := parser.ParseFile(token.NewFileSet(), sourceFile, nil, 0)
 	if parseFileError != nil {
 		test.Fatal(parseFileError)

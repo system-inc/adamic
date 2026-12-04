@@ -5,8 +5,8 @@ package main
 import (
 	"encoding/json"
 
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/base"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/base"
 )
 
 func oracleBaseBoundaryNoGlobalContainer(options any) rule.Bound {

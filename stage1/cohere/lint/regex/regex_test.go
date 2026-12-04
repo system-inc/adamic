@@ -312,7 +312,7 @@ func TestInventoryMatchesPinnedSource(test *testing.T) {
 		test,
 		cohere,
 		cohereProgram(test, "testdata/inventory.go", "regex-inventory"),
-		filepath.Join(cohere, "internal/lint/rules"),
+		filepath.Join(cohere, "internal/typescript_language/rules"),
 	)
 	expected, readError := os.ReadFile("sites.json")
 	if readError != nil {

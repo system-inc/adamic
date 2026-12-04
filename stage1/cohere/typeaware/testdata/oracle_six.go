@@ -21,8 +21,8 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/typescript"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/typescript"
 )
 
 func written(text string) string {
@@ -72,7 +72,11 @@ func main() {
 		}
 		roots[i] = tspath.RootedFilePathFromAbsolute(filepath.ToSlash(path))
 	}
-	program := compiler.NewProgram(compiler.ProgramOptions{Config: config.WithFileNames(roots), Host: host, SingleThreaded: core.TSTrue})
+	options := compiler.ProgramOptions{Config: config.WithFileNames(roots), Host: host, SingleThreaded: core.TSTrue}
+	program, programError := compiler.NewProgram(context.Background(), options)
+	if programError != nil {
+		panic(programError)
+	}
 	// Force checker pool initialization into load, just as the native bridge does.
 	if len(roots) > 0 {
 		_, release := program.GetTypeCheckerForFile(context.Background(), program.GetSourceFile(roots[0]))

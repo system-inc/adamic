@@ -25,7 +25,7 @@ import (
 	"strings"
 	"testing"
 
-	ssa "github.com/system-inc/cohere/static_single_assignment"
+	ssa "github.com/system-inc/cohere/modules/static_single_assignment"
 )
 
 // adamicPortRequest is what Adamic's test asks for.

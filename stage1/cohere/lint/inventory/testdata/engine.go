@@ -22,9 +22,9 @@ import (
 	"time"
 
 	tsast "github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/cohere/internal/lint/registry"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	"github.com/system-inc/cohere/internal/types/program"
+	"github.com/system-inc/cohere/internal/typescript_language/program"
+	"github.com/system-inc/cohere/internal/typescript_language/registry"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -596,7 +596,7 @@ func entries(a *analyzer, branches []branch) []entry {
 func captureTests(root, output string, items []entry) {
 	scratch, e := os.MkdirTemp("", "lint-inventory-tests-")
 	fatal(e)
-	original := filepath.Join(root, "cohere/internal/lint/testing/docs_capture.go")
+	original := filepath.Join(root, "cohere/internal/typescript_language/rule_testing/documentation_capture.go")
 	data, e := os.ReadFile(original)
 	fatal(e)
 	anchor := "func newCapturedRun[Options any](\n\truleName string,\n\tfileName string,\n\totherFiles int,\n\toptions rule.Given[Options],\n) *capturedRun {"
@@ -607,7 +607,10 @@ func captureTests(root, output string, items []entry) {
 	side := filepath.Join(scratch, "docs_capture.go")
 	fatal(os.WriteFile(side, []byte(replacement), 0644))
 	helper := filepath.Join(root, "stage1/cohere/lint/inventory/testdata/capture.go")
-	overlayData, e := json.Marshal(map[string]any{"Replace": map[string]string{original: side, filepath.Join(root, "cohere/internal/lint/testing/inventory_capture.go"): helper}})
+	inventoryCapture := filepath.Join(root, "cohere/internal/typescript_language/rule_testing/inventory_capture.go")
+	overlayData, e := json.Marshal(map[string]any{
+		"Replace": map[string]string{original: side, inventoryCapture: helper},
+	})
 	fatal(e)
 	overlay := filepath.Join(scratch, "overlay.json")
 	fatal(os.WriteFile(overlay, overlayData, 0644))

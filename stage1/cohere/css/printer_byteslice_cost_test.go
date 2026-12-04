@@ -110,9 +110,10 @@ func TestProduct_CssPrinterPrefixCostMutant(test *testing.T) {
 
 func cssPrinterPreflightCases(test *testing.T) [2]string {
 	test.Helper()
-	source, readError := os.ReadFile(
-		filepath.Join(repository, "cohere/internal/lint/rules/tailwind/vendored/testdata/tailwindcss/index.css"),
-	)
+	source, readError := os.ReadFile(filepath.Join(
+		repository,
+		"cohere/internal/typescript_language/rules/tailwind/vendored/testdata/tailwindcss/index.css",
+	))
 	if readError != nil {
 		test.Fatal(readError)
 	}

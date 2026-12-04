@@ -218,8 +218,8 @@ func structureLayoutBuildProduct(test *testing.T, root, target string) structure
 		"stage1/cohere/markdownblocks/testdata/list_probe.ts",
 		"stage1/cohere/markdowninline",
 		"internal",
-		"cohere/TypeScript",
-		"cohere/TypeScript-shim",
+		"cohere/libraries/typescript",
+		"cohere/libraries/typescript_shim",
 		"go.mod",
 	}
 	sources, globError := filepath.Glob("*.ts")

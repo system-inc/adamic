@@ -194,13 +194,13 @@ func captureUpstream(sourceRoot, directory string) ([]string, error) {
 	if absolutePathError != nil {
 		return nil, absolutePathError
 	}
-	harness := filepath.Join(root, "internal/lint/testing/rule_testing.go")
+	harness := filepath.Join(root, "internal/typescript_language/rule_testing/rule_testing.go")
 	data, readError := os.ReadFile(harness)
 	if readError != nil {
 		return nil, readError
 	}
-	original := "expectEachFixParses(test, sourceFile, diagnostics)\n\treturn Result{Diagnostics: diagnostics, SourceFile: sourceFile, capture: captured}"
-	replacement := "expectEachFixParses(test, sourceFile, diagnostics)\n\tresult := Result{Diagnostics: diagnostics, SourceFile: sourceFile, capture: captured}\n\tRecordAssertedCase(test, result)\n\treturn result"
+	original := "expectEachFixParses(test, sourceFile, diagnostics)\n\treturn Result{Diagnostics: diagnostics, SourceFile: sourceFile, Notes: notes, capture: captured}"
+	replacement := "expectEachFixParses(test, sourceFile, diagnostics)\n\tresult := Result{Diagnostics: diagnostics, SourceFile: sourceFile, Notes: notes, capture: captured}\n\tRecordAssertedCase(test, result)\n\treturn result"
 	if strings.Count(string(data), original) != 1 {
 		return nil, fmt.Errorf("capture overlay anchor changed")
 	}

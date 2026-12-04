@@ -732,8 +732,8 @@ func leafCompositionLoweredFiles(test *testing.T, root string) []string {
 	files := []string{
 		"stage1/cohere/markdownblocks/testdata/list_probe.ts",
 		"internal",
-		"cohere/TypeScript/tsc",
-		"cohere/TypeScript-shim",
+		"cohere/libraries/typescript/tsc",
+		"cohere/libraries/typescript_shim",
 		"cohere/go.mod",
 		"cohere/go.sum",
 		"go.mod",

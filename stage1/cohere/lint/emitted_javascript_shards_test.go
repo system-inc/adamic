@@ -245,12 +245,12 @@ func emittedMismatchInputs(test *testing.T) []string {
 		"stage1/cohere/lint/registry",
 		"internal",
 		"go.mod",
-		"cohere/TypeScript/tsc/internal",
-		"cohere/TypeScript-shim",
-		"cohere/TypeScript/tsc/go.mod",
-		"cohere/TypeScript/tsc/go.sum",
-		"cohere/static_single_assignment",
-		"cohere/mutation_aliasing",
+		"cohere/libraries/typescript/tsc/internal",
+		"cohere/libraries/typescript_shim",
+		"cohere/libraries/typescript/tsc/go.mod",
+		"cohere/libraries/typescript/tsc/go.sum",
+		"cohere/modules/static_single_assignment",
+		"cohere/modules/mutation_aliasing",
 	}
 	for _, path := range portFiles(test) {
 		files = append(files, filepath.ToSlash(filepath.Join("stage1/cohere/lint", path)))

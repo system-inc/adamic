@@ -4,8 +4,8 @@ package main
 
 import (
 	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/nexus"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/nexus"
 )
 
 func oracleNexusConsistencyNoSingleLineJsdoc(options any) rule.Bound {

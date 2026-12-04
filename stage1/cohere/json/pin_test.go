@@ -23,7 +23,7 @@ func TestCorpusPinDiagnostics(test *testing.T) {
 	cases := []textCase{
 		{"a.json", "{}"},
 		{"cohere/b.json", "[]"},
-		{"cohere/TypeScript/c.json", "0"},
+		{"cohere/libraries/typescript/c.json", "0"},
 		{"generated/0/probe.json", "null"},
 	}
 	pin := pinForCases(cases)

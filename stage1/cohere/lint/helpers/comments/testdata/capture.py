@@ -12,11 +12,11 @@ ledger = json.loads((HERE.parents[1] / 'readiness.json').read_text())
 consumers = {r['rule'] for r in ledger['remaining'] if any('/comments.' in h for h in r['remaining_helpers'])}
 with tempfile.TemporaryDirectory(prefix='adamic-comments-capture-') as scratch:
     scratch = Path(scratch)
-    harness = COHERE / 'internal/lint/testing/rule_testing.go'
-    original = 'expectEachFixParses(test, sourceFile, diagnostics)\n\treturn Result{Diagnostics: diagnostics, SourceFile: sourceFile, capture: captured}'
+    harness = COHERE / 'internal/typescript_language/rule_testing/rule_testing.go'
+    original = 'expectEachFixParses(test, sourceFile, diagnostics)\n\treturn Result{Diagnostics: diagnostics, SourceFile: sourceFile, Notes: notes, capture: captured}'
     source = harness.read_text()
     assert source.count(original) == 1
-    replacement = 'expectEachFixParses(test, sourceFile, diagnostics)\n\tresult := Result{Diagnostics: diagnostics, SourceFile: sourceFile, capture: captured}\n\tRecordAssertedCase(test, result)\n\treturn result'
+    replacement = 'expectEachFixParses(test, sourceFile, diagnostics)\n\tresult := Result{Diagnostics: diagnostics, SourceFile: sourceFile, Notes: notes, capture: captured}\n\tRecordAssertedCase(test, result)\n\treturn result'
     side = scratch / 'harness.go'
     side.write_text(source.replace(original, replacement))
     overlay = scratch / 'overlay.json'

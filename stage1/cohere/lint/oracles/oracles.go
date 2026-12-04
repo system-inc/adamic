@@ -821,7 +821,7 @@ func compilerAgreementCheckerAllInputs(oracle []byte, owned []compilerAgreementC
 // agreement corpus. Its bytes key the same answer; the live-oracle test checks
 // both that equality and the normalized answer against the supplied checkout.
 func prepareCheckerAnswer(test *testing.T) {
-	path := filepath.Join(repository, "cohere/TypeScript/tsc/testdata/fixtures/compiler/checker.ts")
+	path := filepath.Join(repository, "cohere/libraries/typescript/tsc/testdata/fixtures/compiler/checker.ts")
 	compilerAgreementCheckerAllAnswer(
 		test,
 		[]compilerAgreementCase{{path: path, key: compilerAgreementCheckerKey, rule: "all"}},
@@ -896,13 +896,13 @@ func rulesAgreeCaptureUpstream(
 	if absolutePathError != nil {
 		return nil, absolutePathError
 	}
-	harness := filepath.Join(root, "internal/lint/testing/rule_testing.go")
+	harness := filepath.Join(root, "internal/typescript_language/rule_testing/rule_testing.go")
 	data, readError := os.ReadFile(harness)
 	if readError != nil {
 		return nil, readError
 	}
-	original := "expectEachFixParses(test, sourceFile, diagnostics)\n\treturn Result{Diagnostics: diagnostics, SourceFile: sourceFile, capture: captured}"
-	replacement := "expectEachFixParses(test, sourceFile, diagnostics)\n\tresult := Result{Diagnostics: diagnostics, SourceFile: sourceFile, capture: captured}\n\tRecordAssertedCase(test, result)\n\treturn result"
+	original := "expectEachFixParses(test, sourceFile, diagnostics)\n\treturn Result{Diagnostics: diagnostics, SourceFile: sourceFile, Notes: notes, capture: captured}"
+	replacement := "expectEachFixParses(test, sourceFile, diagnostics)\n\tresult := Result{Diagnostics: diagnostics, SourceFile: sourceFile, Notes: notes, capture: captured}\n\tRecordAssertedCase(test, result)\n\treturn result"
 	if strings.Count(string(data), original) != 1 {
 		return nil, fmt.Errorf("capture overlay anchor changed")
 	}
@@ -1168,7 +1168,7 @@ func jsxInputFiles(test *testing.T, roots ...string) []string {
 
 func jsxParserOracle(test *testing.T) string {
 	test.Helper()
-	root, rootPathError := filepath.Abs(filepath.Join(repository, "cohere/TypeScript/tsc"))
+	root, rootPathError := filepath.Abs(filepath.Join(repository, "cohere/libraries/typescript/tsc"))
 	if rootPathError != nil {
 		test.Fatal(rootPathError)
 	}

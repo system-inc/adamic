@@ -184,8 +184,8 @@ func decodedOptionsInputs(test *testing.T, name string) buildcache.Inputs {
 		"stage1/cohere/lint/shared_test.go",
 		"stage1/cohere/lint/registry",
 		"oracle/adamic.mjs",
-		"cohere/TypeScript/tsc",
-		"cohere/TypeScript-shim",
+		"cohere/libraries/typescript/tsc",
+		"cohere/libraries/typescript_shim",
 	}
 	for _, file := range portFiles(test) {
 		files = append(files, filepath.ToSlash(filepath.Join("stage1/cohere/lint", file)))

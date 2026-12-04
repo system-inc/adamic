@@ -98,7 +98,7 @@ func Cases(test *testing.T) (string, string) {
 	// The root also contains the Go test constants the generator extracts.
 	// Validate it before running that generator, even without the npm oracle.
 	files := corpusfiles.Upstream(test, root, corpusfiles.CohereCommit,
-		[]string{"internal/format/css", "internal/lint/rules/tailwind"}, []string{"*.css"})
+		[]string{"internal/format/css", "internal/typescript_language/rules/tailwind"}, []string{"*.css"})
 	directory := selectorAnswers(test, seed, generated, root, files, os.Getenv("ADAMIC_SELECTOR_LIBRARY"))
 	casesPath := filepath.Join(directory, "cases.txt")
 	answers, readError := os.ReadFile(filepath.Join(directory, "answers.txt"))
@@ -133,7 +133,7 @@ func AnswerInputs(seed int64, generated int, oracleDigest, libraryDigest, node s
 		Name: "selector Go oracle answers oracle-owner-v1",
 		Files: []string{
 			"cohere/internal/format/css",
-			"cohere/internal/lint/rules/tailwind",
+			"cohere/internal/typescript_language/rules/tailwind",
 			"stage1/cohere/selector/testdata",
 			"stage1/cohere/selector/selector_test.go",
 			"stage1/cohere/selector/oracles/oracles.go",

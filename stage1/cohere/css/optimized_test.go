@@ -30,8 +30,8 @@ var cssLoweringFiles = []string{
 	"cohere/rule_runner",
 	"cohere/go.mod",
 	"cohere/go.sum",
-	"cohere/TypeScript/tsc",
-	"cohere/TypeScript-shim",
+	"cohere/libraries/typescript/tsc",
+	"cohere/libraries/typescript_shim",
 	"go.mod",
 	"go.work",
 }
