@@ -275,8 +275,9 @@ func stableGoEnvironment(values map[string]string) string {
 }
 
 func executionKey(env []string, tools, external map[string]string) string {
+	// The field keeps the wire name Env, so the key a resume reads from an earlier run's ledger still matches.
 	return digestJson(struct {
-		Env             []string
+		Environment     []string `json:"Env"`
 		Tools, External map[string]string
 	}{env, tools, external})
 }
@@ -356,7 +357,7 @@ func completePackage(dir string, evidence packageEvidence, plan plan, index int,
 	for index, call := range evidence.Invocations {
 		if call.Package != packagePath ||
 			!call.Uncached ||
-			!reflect.DeepEqual(call.Args, testArguments(packagePath, selectors[index])) {
+			!reflect.DeepEqual(call.Arguments, testArguments(packagePath, selectors[index])) {
 			return errors.New("package invocation inputs differ")
 		}
 	}

@@ -42,11 +42,12 @@ type event struct {
 }
 
 type invocation struct {
-	Package  string
-	Args     []string
-	Uncached bool
-	Exit     int
-	Seconds  float64
+	Package string
+	// Arguments keeps the wire name Args, which shard summaries already on disk and their readers spell.
+	Arguments []string `json:"Args"`
+	Uncached  bool
+	Exit      int
+	Seconds   float64
 }
 type summary struct {
 	Version               int
