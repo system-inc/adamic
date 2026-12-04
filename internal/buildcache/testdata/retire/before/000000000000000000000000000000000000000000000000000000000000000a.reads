@@ -1,0 +1,35 @@
+{
+	"version": "buildcache reads v4",
+	"name": "probe",
+	"sets": [
+		{
+			"recorded": "2026-12-01T10:00:05Z",
+			"key": "0000000000000000000000000000000000000000000000000000000000000022",
+			"trace": "t2",
+			"entries": [
+				{
+					"kind": "content",
+					"path": "go.mod",
+					"value": "aaaaaaaaaaaaaaaa"
+				},
+				{
+					"kind": "product",
+					"path": "000000000000000000000000000000000000000000000000000000000000000b",
+					"value": "bbbbbbbbbbbbbbbb"
+				}
+			]
+		},
+		{
+			"recorded": "2026-12-01T10:00:00Z",
+			"key": "0000000000000000000000000000000000000000000000000000000000000011",
+			"trace": "t1",
+			"entries": [
+				{
+					"kind": "content",
+					"path": "go.mod",
+					"value": "aaaaaaaaaaaaaaaa"
+				}
+			]
+		}
+	]
+}
