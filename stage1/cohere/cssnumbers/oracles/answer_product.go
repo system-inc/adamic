@@ -12,9 +12,9 @@ import (
 )
 
 type answerProduct struct {
-	once      sync.Once
-	directory string
-	err       error
+	once        sync.Once
+	directory   string
+	lookupError error
 }
 
 // answersDirectory is the answer product's directory, found or built on the first call and kept for every later one.
@@ -25,9 +25,12 @@ func (state *answerProduct) answersDirectory(
 ) string {
 	test.Helper()
 	state.once.Do(func() {
-		state.err = fmt.Errorf("answer product: %s stopped before its lookup; its log has the failure", test.Name())
+		state.lookupError = fmt.Errorf(
+			"answer product: %s stopped before its lookup; its log has the failure",
+			test.Name(),
+		)
 		in := CacheInputs(test, AnswerProductInputs(name, identity, runtime.Version(), nil, cases))
-		state.directory, state.err = buildcache.Get(in, func(dir string) error {
+		state.directory, state.lookupError = buildcache.Get(in, func(dir string) error {
 			if !oracleProducer {
 				return fmt.Errorf("settle the Go answer owner first")
 			}
@@ -39,7 +42,7 @@ func (state *answerProduct) answersDirectory(
 				go func() {
 					defer workers.Done()
 					for answerCase := range pending {
-						out, err := runOracle(
+						out, runOracleError := runOracle(
 							test,
 							binary,
 							nil,
@@ -47,11 +50,13 @@ func (state *answerProduct) answersDirectory(
 							filepath.Join(dir, answerCase.File+".input"),
 							true,
 						)
-						if err == nil {
-							err = os.WriteFile(filepath.Join(dir, answerCase.File), out, 0o644)
+						if runOracleError != nil {
+							failures <- runOracleError
+							continue
 						}
-						if err != nil {
-							failures <- err
+						answerPath := filepath.Join(dir, answerCase.File)
+						if writeError := os.WriteFile(answerPath, out, 0o644); writeError != nil {
+							failures <- writeError
 						}
 					}
 				}()
@@ -64,12 +69,12 @@ func (state *answerProduct) answersDirectory(
 			close(failures)
 			return <-failures
 		})
-		if state.err != nil {
-			state.err = fmt.Errorf("%s: %w", in.Name, state.err)
+		if state.lookupError != nil {
+			state.lookupError = fmt.Errorf("%s: %w", in.Name, state.lookupError)
 		}
 	})
-	if state.err != nil {
-		test.Fatal(state.err)
+	if state.lookupError != nil {
+		test.Fatal(state.lookupError)
 	}
 	return state.directory
 }
