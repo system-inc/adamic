@@ -1,6 +1,6 @@
 import { referenceError } from './sourceReferences.ts';
 import { syntaxError } from './sourceValidation.ts';
-import { externalModule } from './sourceModules.ts';
+import { externalModule } from '../../typescript/parser/nodes.ts';
 import { panic } from 'adamic';
 import { Parser } from './sourceParser.ts';
 import { Converter } from './convert.ts';

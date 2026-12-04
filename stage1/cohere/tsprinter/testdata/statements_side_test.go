@@ -170,3 +170,35 @@ func TestAdamicStatementUpstreamDifferences(t *testing.T) {
 	}
 	t.Logf("%d exact Go fork differences pinned", len(records))
 }
+
+// Go's answer for each source a tsprinter readings test names: its formatting of the source as a statements file, or
+// the error it refuses it with. The test holds the port's answers to these.
+func TestAdamicStatementReadings(t *testing.T) {
+	data, err := os.ReadFile(os.Getenv("ADAMIC_TS_STATEMENT_READINGS"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sources []string
+	if err = json.Unmarshal(data, &sources); err != nil {
+		t.Fatal(err)
+	}
+	options := format_options.Default()
+	options.PrintWidth = 80
+	answers := []map[string]string{}
+	for _, source := range sources {
+		formatted, formatError := Format("statement.ts", source, options, nil)
+		answer := map[string]string{"Source": source, "Go": formatted}
+		if formatError != nil {
+			answer = map[string]string{"Source": source, "Error": formatError.Error()}
+		}
+		answers = append(answers, answer)
+	}
+	encoded, err := json.Marshal(answers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(os.Getenv("ADAMIC_TS_STATEMENT_READINGS_OUTPUT"), encoded, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("%d sources answered", len(sources))
+}

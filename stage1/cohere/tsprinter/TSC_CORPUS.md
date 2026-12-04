@@ -53,6 +53,11 @@ as typescript-estree refuses it, so the selectors, which keep only fragments Go 
 own, leave its 26 fragments out. cohere's `TestUpdateTargetsAndTopLevelAwaitMatchTheFork` holds
 both families to the fork's answers.
 
+The port reads a file as Go does (`read` in [expressions.ts](expressions.ts)): as a module first,
+and as a script only when the module reading fails, the file is a module only because it was read
+as one, and the text names await. [readings_test.go](readings_test.go) holds the port to Go on the
+await neighbours either side of that line, and on Go's refusal when both readings fail.
+
 The leading-brace example is another extraction boundary, not a new external disagreement:
 smallest input `{}[0]` is a block followed by an array statement in a standalone program. Go's
 interpretation is preserved even though the original AST visit was an object receiver.

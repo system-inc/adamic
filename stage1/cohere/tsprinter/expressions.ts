@@ -1,7 +1,7 @@
 // Expression paths through cohere's print.go, print_binaryish.go, print_array.go and parentheses.go.
 import { panic } from 'adamic';
 import { Parser } from '../../typescript/parser/parser.ts';
-import { ParseNode } from '../../typescript/parser/nodes.ts';
+import { ParseNode, externalModule } from '../../typescript/parser/nodes.ts';
 import { Documents, type SettingsOptions } from './doc.ts';
 import { numberText, stringText } from './literals.ts';
 import { isKeyName } from './keys.ts';
@@ -1782,8 +1782,34 @@ export class Expressions {
             : result;
     }
 }
-export function formatProgram(parser: Parser, source: string, settings: SettingsOptions): ResultType {
-    const root = parser.file();
+// ReadingInterface is the reading of a source that is printed: its parser, left where the parse ended, and the root.
+export interface ReadingInterface {
+    readonly parser: Parser;
+    readonly root: number;
+}
+
+// read parses source with parse as Go's formatter reads a .ts file (cohere's estree.ParseTypeScriptFrom): as a module
+// first, so a file with no import or export still reads `await (x)` as an await of x, and as a script only when that
+// reading fails, the file is a module only because it was read as one, and the text names await. A source both
+// readings refuse is refused with the module reading's refusal, the one Go reports.
+export function read(source: string, path: string, parse: (parser: Parser) => number): ReadingInterface {
+    const moduleParser = new Parser(source, path);
+    moduleParser.recording = true;
+    moduleParser.awaitContext = true;
+    const moduleRoot = parse(moduleParser);
+    const refusal = moduleParser.diagnostics[0];
+    if(refusal === undefined) return { parser: moduleParser, root: moduleRoot };
+    if(!source.includes('await')) return panic(refusal);
+    const scriptParser = new Parser(source, path);
+    scriptParser.recording = true;
+    const scriptRoot = parse(scriptParser);
+    // A file with its own import or export is a module to TypeScript's detection too, which reads it in an await
+    // context again, so its script reading is the module reading and fails the same way.
+    if(scriptParser.diagnostics.length > 0 || externalModule(scriptParser.nodes, scriptRoot)) return panic(refusal);
+    return { parser: scriptParser, root: scriptRoot };
+}
+
+export function formatProgram(parser: Parser, root: number, source: string, settings: SettingsOptions): ResultType {
     const docs = new Documents(settings);
     const printer = new Expressions(parser, source, docs);
     const reason = printer.statementUnsupported(root);
@@ -1796,26 +1822,26 @@ export function formatExpression(source: string, settings: SettingsOptions): Res
     if(source.startsWith('#!') || source.startsWith('\ufeff#!') || source.includes('/*') || source.includes('//'))
         return { kind: 'NotYet', reason: 'comment-attachment' };
     if(hasBlankLine(source) || source.includes('\r')) return { kind: 'NotYet', reason: 'source-trivia' };
-    const parser = new Parser(source, 'expression.ts');
     // Go formats the standalone text as a program: a leading brace is a block,
     // even when the selector extracted it from an object receiver.
-    if(parser.kind() === 'OpenBraceToken') return formatProgram(parser, source, settings);
-    const root = parser.expression();
-    if(parser.kind() === 'SemicolonToken') parser.next();
-    if(parser.kind() !== 'EndOfFile') return { kind: 'NotYet', reason: 'expression-file' };
+    const program = new Parser(source, 'expression.ts').kind() === 'OpenBraceToken';
+    const reading = read(source, 'expression.ts', (parser) => (program ? parser.file() : parser.expression()));
+    if(program) return formatProgram(reading.parser, reading.root, source, settings);
+    if(reading.parser.kind() === 'SemicolonToken') reading.parser.next();
+    if(reading.parser.kind() !== 'EndOfFile') return { kind: 'NotYet', reason: 'expression-file' };
     const docs = new Documents(settings);
-    const printer = new Expressions(parser, source, docs);
-    const reason = printer.unsupported(root);
+    const printer = new Expressions(reading.parser, source, docs);
+    const reason = printer.unsupported(reading.root);
     if(reason !== '') return { kind: 'NotYet', reason };
     const parenthesizedString =
-        printer.node(root).kind === 'ParenthesizedExpression' &&
-        printer.node(printer.unwrapped(root)).kind === 'StringLiteral';
+        printer.node(reading.root).kind === 'ParenthesizedExpression' &&
+        printer.node(printer.unwrapped(reading.root)).kind === 'StringLiteral';
     printer.state.directive = !parenthesizedString;
-    let printed = printer.print(printer.normalize(root));
+    let printed = printer.print(printer.normalize(reading.root));
     if(
         parenthesizedString ||
-        (printer.node(printer.unwrapped(root)).kind === 'BinaryExpression' &&
-            printer.operator(printer.unwrapped(root)) === ',')
+        (printer.node(printer.unwrapped(reading.root)).kind === 'BinaryExpression' &&
+            printer.operator(printer.unwrapped(reading.root)) === ',')
     )
         printed = docs.concat([docs.text('('), printed, docs.text(')')]);
     return { kind: 'Ok', text: docs.print(docs.concat([printed, docs.text(';'), docs.hardline()])) };
