@@ -56,7 +56,7 @@ var pinned = map[string]string{
 	"emoji-zwj-sequences.txt": "5b25441daed2322b068c5e70cda522946a4f0274df864445a1965a92e5fc5cad",
 }
 
-var sourceURL = map[string]string{
+var sourceUrl = map[string]string{
 	"UnicodeData.txt":         "https://www.unicode.org/Public/" + unicodeVersion + "/ucd/UnicodeData.txt",
 	"CaseFolding.txt":         "https://www.unicode.org/Public/" + unicodeVersion + "/ucd/CaseFolding.txt",
 	"SpecialCasing.txt":       "https://www.unicode.org/Public/" + unicodeVersion + "/ucd/SpecialCasing.txt",
@@ -92,7 +92,7 @@ func main() {
 		defer os.RemoveAll(scratch)
 		directory = scratch
 		log.Printf("downloading Unicode %s into %s", unicodeVersion, directory)
-		for name, url := range sourceURL {
+		for name, url := range sourceUrl {
 			if downloadError := download(url, filepath.Join(directory, name)); downloadError != nil {
 				log.Fatal(downloadError)
 			}
@@ -395,7 +395,7 @@ func writeCanonicalize(path string, caseFolding, specialCasing, unicodeData []by
 		legacyPairs = append(legacyPairs, pair{cu, canon})
 		legacyGroups[canon] = append(legacyGroups[canon], cu)
 	}
-	keptASCII := legacyASCIIKept(unicodeData, specialCasing)
+	keptAscii := legacyAsciiKept(unicodeData, specialCasing)
 	legacyClasses := make([]class, 0, len(legacyGroups))
 	for canon, members := range legacyGroups {
 		members = append(members, canon)
@@ -419,11 +419,11 @@ func writeCanonicalize(path string, caseFolding, specialCasing, unicodeData []by
 		fmt.Fprintf(&out, "// %s SHA-256 %s\n", name, pinned[name])
 	}
 	fmt.Fprintf(&out, "//\n")
-	if len(keptASCII) == 0 {
+	if len(keptAscii) == 0 {
 		fmt.Fprintf(&out, "// No code unit has an uppercase in ASCII that the non-ASCII filter kept.\n")
 	} else {
 		fmt.Fprintf(&out, "// Non-ASCII code units whose uppercase is ASCII, kept unchanged:")
-		for _, cu := range keptASCII {
+		for _, cu := range keptAscii {
 			fmt.Fprintf(&out, " U+%04X", cu)
 		}
 		fmt.Fprintf(&out, ".\n")
@@ -495,7 +495,7 @@ func writeCanonicalize(path string, caseFolding, specialCasing, unicodeData []by
 		"legacy non-identity %d, legacy classes %d, non-ASCII-to-ASCII kept %d\n",
 		len(legacyPairs),
 		len(legacyClasses),
-		len(keptASCII),
+		len(keptAscii),
 	)
 }
 
@@ -669,9 +669,9 @@ func keepLegacyUpper(cu uint32, mapped []uint32) uint32 {
 	return upper
 }
 
-// legacyASCIIKept is every non-ASCII code unit whose full uppercase is a single
+// legacyAsciiKept is every non-ASCII code unit whose full uppercase is a single
 // ASCII code unit. Canonicalize keeps the original. The list is sorted.
-func legacyASCIIKept(unicodeData, specialCasing []byte) []uint32 {
+func legacyAsciiKept(unicodeData, specialCasing []byte) []uint32 {
 	simple := simpleUpper(unicodeData)
 	full := specialUpper(specialCasing, simple)
 	var kept []uint32
