@@ -1,0 +1,99 @@
+package lower
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/adamic/internal/ir"
+)
+
+// A narrowing site's tag test wraps only the value the site hands its reader (narrowingTagCheck): the cast's value
+// is the site's own read, the binding's local an ir.Read of it and the property's an ir.Property, so every pass that
+// reads the local or the field by its own shape (moves, last use, ownership, the flow graph) still finds it there. A
+// narrowing with no literal tag, as an in test's, keeps its checked view and has no test.
+func TestNarrowingTagCheckWrapsOnlyTheSiteValue(t *testing.T) {
+	t.Parallel()
+	const binding = `type A = { kind: 'A'; readonly nodes: readonly number[] };
+type B = { kind: 'B' };
+type D = A | B;
+let d: D = { kind: 'A', nodes: [1, 2] };
+function repoint(): void { d = { kind: 'B' }; }
+function read(): void {
+  if (d.kind === 'A') {
+    repoint();
+    console.log(String(d.nodes.length));
+  }
+}
+read();
+`
+	const property = `type Text = { readonly kind: 'text'; readonly text: string };
+type List = { readonly kind: 'list'; readonly nodes: readonly number[] };
+type Value = Text | List;
+interface Field { value: Value }
+function keep(field: Field): void { field.value = field.value; }
+function count(field: Field): string {
+  if (field.value.kind === 'list') {
+    keep(field);
+    return String(field.value.nodes.length);
+  }
+  return 'none';
+}
+console.log(count({ value: { kind: 'list', nodes: [1] } }));
+`
+	const untagged = `type Text = { readonly text: string };
+type List = { readonly nodes: readonly number[] };
+type Value = Text | List;
+interface Field { value: Value }
+function keep(field: Field): void { field.value = field.value; }
+function count(field: Field): string {
+  if ('nodes' in field.value) {
+    keep(field);
+    return String(field.value.nodes.length);
+  }
+  return 'none';
+}
+console.log(count({ value: { nodes: [1] } }));
+`
+	for _, row := range []struct {
+		name, source, message string
+		value                 reflect.Type
+	}{
+		{"binding", binding, "narrowing failed: d is no longer kind 'A'", reflect.TypeFor[ir.Read]()},
+		{"property", property, "narrowing failed: field.value is no longer kind 'list'", reflect.TypeFor[ir.Property]()},
+		{"no literal tag", untagged, "", nil},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			program, err := lowerSourceAs(t, row.source, ".ts")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var casts []ir.CheckedCast
+			visit := func(node any) bool {
+				if cast, isCast := node.(ir.CheckedCast); isCast && strings.HasPrefix(cast.Message, "narrowing failed: ") {
+					casts = append(casts, cast)
+				}
+				return true
+			}
+			walk(program.Main, visit)
+			for _, function := range program.Functions {
+				walk(function.Body, visit)
+			}
+			if row.value == nil {
+				if len(casts) != 0 || len(program.ViewOrigins) == 0 {
+					t.Fatalf("want the checked view and no tag test, got %d view origins and %+v", len(program.ViewOrigins), casts)
+				}
+				return
+			}
+			if len(casts) == 0 {
+				t.Fatal("want the site's tag test, got none")
+			}
+			for _, cast := range casts {
+				if cast.Message != row.message || reflect.TypeOf(cast.Value) != row.value {
+					t.Fatalf("want %q over a %v, got %q over a %T", row.message, row.value, cast.Message, cast.Value)
+				}
+			}
+		})
+	}
+}
