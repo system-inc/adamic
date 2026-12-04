@@ -1,6 +1,6 @@
 # Cohere lint inventory
 
-504 registered rules at cohere `92388c14ccb6c237efcb442bbc396ecb94dd7605`. Compiler `050880ce59e30b356b686bd3144efe24f875ebc8`.
+504 registered rules at cohere `ffafaaf2ff4541a94433633489f1ce6183ff79f6`. Compiler `050880ce59e30b356b686bd3144efe24f875ebc8`.
 
 Counts are raw Go rule API findings with nil/default options. They bypass suppressions and live configuration. Unknown never means zero. Test counts are executed harness invocations, including repeated configurations and controls, not unique source strings. Static call sites are a separate measure.
 
@@ -50,7 +50,7 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `@typescript-eslint/consistent-type-assertions`                   | typescript |      579 |     208 | false   | true/true   |        0 |         22 | syntax waiting on helpers           |
 | `@typescript-eslint/consistent-type-definitions`                  | typescript |      562 |      71 | true    | true/true   |        0 |        401 | type-aware / binding bridge         |
 | `@typescript-eslint/consistent-type-exports`                      | typescript |      812 |      73 | true    | true/true   |        1 |          3 | type-aware / binding bridge         |
-| `@typescript-eslint/consistent-type-imports`                      | typescript |     1429 |     333 | true    | true/true   |       83 |        381 | type-aware / binding bridge         |
+| `@typescript-eslint/consistent-type-imports`                      | typescript |     1429 |     333 | true    | true/true   |       83 |        380 | type-aware / binding bridge         |
 | `@typescript-eslint/default-param-last`                           | typescript |      223 |     166 | false   | false/false |       24 |          5 | syntax ready for AST/API adaptation |
 | `@typescript-eslint/dot-notation`                                 | typescript |      194 |     105 | true    | true/true   |        0 |        456 | type-aware / binding bridge         |
 | `@typescript-eslint/init-declarations`                            | typescript |      370 |      92 | false   | false/true  |        0 |          0 | syntax waiting on helpers           |
@@ -107,7 +107,7 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `@typescript-eslint/no-unsafe-unary-minus`                        | typescript |      188 |      55 | true    | false/false |        2 |         14 | type-aware / binding bridge         |
 | `@typescript-eslint/no-unused-expressions`                        | core       |      152 |     205 | false   | false/true  |        3 |        564 | syntax waiting on helpers           |
 | `@typescript-eslint/no-unused-private-class-members`              | typescript |      729 |     113 | true    | false/false |        0 |         19 | type-aware / binding bridge         |
-| `@typescript-eslint/no-unused-vars`                               | core       |     2657 |    1244 | true    | true/true   |      246 |      16070 | type-aware / binding bridge         |
+| `@typescript-eslint/no-unused-vars`                               | core       |     2657 |    1244 | true    | true/true   |      246 |      16069 | type-aware / binding bridge         |
 | `@typescript-eslint/no-useless-default-assignment`                | typescript |      724 |      85 | true    | true/true   |        0 |         11 | type-aware / binding bridge         |
 | `@typescript-eslint/no-useless-empty-export`                      | typescript |      217 |      66 | false   | true/false  |        0 |          0 | syntax waiting on helpers           |
 | `@typescript-eslint/no-wrapper-object-types`                      | typescript |      152 |      65 | true    | true/false  |        0 |         24 | type-aware / binding bridge         |
@@ -233,7 +233,7 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `nexus/consistency-require-constant-casing`                       | nexus      |      768 |     171 | true    | true/true   |       70 |        796 | type-aware / binding bridge         |
 | `nexus/consistency-require-identifier-casing`                     | nexus      |      723 |     101 | true    | true/false  |      385 |        284 | type-aware / binding bridge         |
 | `nexus/consistency-require-matching-return-type`                  | nexus      |      661 |      53 | true    | true/false  |       74 |          5 | type-aware / binding bridge         |
-| `nexus/consistency-require-separated-folder-words`                | nexus      |      141 |      41 | false   | false/true  |        0 |          0 | syntax waiting on helpers           |
+| `nexus/consistency-require-separated-folder-words`                | nexus      |      168 |      57 | false   | false/true  |        0 |          0 | syntax waiting on helpers           |
 | `nexus/consistency-require-type-suffix`                           | nexus      |      182 |      22 | false   | false/false |     1170 |       8753 | syntax waiting on helpers           |
 | `nexus/correctness-no-callback-in-parse-try`                      | nexus      |      413 |      37 | true    | false/false |        0 |          0 | type-aware / binding bridge         |
 | `nexus/correctness-no-caller-data-mutation`                       | nexus      |     1137 |     130 | true    | false/false |      782 |        705 | type-aware / binding bridge         |
@@ -278,7 +278,7 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `no-constant-condition`                                           | core       |      403 |      68 | false   | false/true  |        1 |        303 | syntax waiting on helpers           |
 | `no-constructor-return`                                           | core       |      191 |      56 | false   | false/false |        0 |          7 | syntax ready for AST/API adaptation |
 | `no-continue`                                                     | core       |       63 |       6 | false   | false/false |      280 |        619 | syntax ready for AST/API adaptation |
-| `no-control-regex`                                                | core       |      108 |      19 | false   | false/false |        6 |          2 | syntax waiting on helpers           |
+| `no-control-regex`                                                | core       |      108 |      19 | false   | false/false |        6 |          0 | syntax waiting on helpers           |
 | `no-debugger`                                                     | core       |       59 |      14 | false   | true/false  |        1 |          6 | syntax ready for AST/API adaptation |
 | `no-delete-var`                                                   | core       |       48 |       9 | false   | false/false |        0 |          0 | syntax ready for AST/API adaptation |
 | `no-div-regex`                                                    | core       |      108 |      35 | false   | true/false  |        0 |          0 | syntax ready for AST/API adaptation |
@@ -319,7 +319,7 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `no-loss-of-precision`                                            | core       |      396 |     153 | false   | false/false |        0 |          9 | syntax ready for AST/API adaptation |
 | `no-misleading-character-class`                                   | core       |      902 |     441 | true    | false/true  |        0 |          0 | type-aware / binding bridge         |
 | `no-multi-assign`                                                 | core       |      205 |      77 | false   | false/true  |       45 |         29 | syntax waiting on helpers           |
-| `no-multi-str`                                                    | core       |      173 |      24 | false   | false/false |        0 |          2 | syntax ready for AST/API adaptation |
+| `no-multi-str`                                                    | core       |      173 |      24 | false   | false/false |        0 |          1 | syntax ready for AST/API adaptation |
 | `no-negated-condition`                                            | core       |      141 |      36 | false   | false/false |      414 |        130 | syntax ready for AST/API adaptation |
 | `no-new`                                                          | core       |      489 |      32 | false   | false/false |        0 |         22 | syntax ready for AST/API adaptation |
 | `no-new-func`                                                     | core       |      155 |      47 | true    | false/false |        0 |          5 | type-aware / binding bridge         |
@@ -716,11 +716,11 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.wordClassAtoms`                                                                                    |    33 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.writeClass`                                                                                        |    33 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.writePropertyClass`                                                                                |    33 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.UseCaseSensitiveFileNames`                                                                              |    33 |
 | `github.com/system-inc/cohere/modules/unicode_properties.Lookup`                                                                                                                |    33 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*FunctionDeclaration.Name`                                                                                                    |    32 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsExportDeclaration`                                                                                                    |    32 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.DeclarationsIn`                                                                                                 |    32 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.UseCaseSensitiveFileNames`                                                                              |    32 |
 | `github.com/microsoft/TypeScript/tsc/internal/core.Tristate.IsTrue`                                                                                                             |    31 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/imports.BindingsOf`                                                                                       |    31 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.*RegExp.String`                                                                                    |    31 |
@@ -763,13 +763,13 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/microsoft/TypeScript/tsc/internal/checker.*TypeAlias.Symbol`                                                                                                        |    20 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/property.AccessedName`                                                                                    |    20 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.IsDeclaredInASourceFile`                                                                                        |    20 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.GetCurrentDirectory`                                                                                    |    20 |
 | `github.com/system-inc/cohere/internal/typescript_language/type_checking.IntersectionTypeParts`                                                                                 |    20 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsAwaitExpression`                                                                                                      |    19 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsWithStatement`                                                                                                        |    19 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.TypeArguments`                                                                                                          |    19 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.*RegExp.Test`                                                                                      |    19 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReplaceNode`                                                                                            |    19 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.GetCurrentDirectory`                                                                                    |    19 |
 | `github.com/microsoft/TypeScript/tsc/internal/checker.*Type.Flags`                                                                                                              |    18 |
 | `github.com/microsoft/TypeScript/tsc/shim/checker.ParametersOfSignature`                                                                                                        |    18 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/react.IsNamespacedMember`                                                                                 |    18 |
@@ -902,6 +902,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/rule.ElidedBodyRange`                                                                                                |    13 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.IsReactPragmaBinding`                                                                                           |    13 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.OptionElements`                                                                                                 |    13 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.Identity`                                                                                               |    13 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/core.resolvesToAGlobal`                                                                                        |    13 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*FunctionExpression.Name`                                                                                                     |    12 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*ImportSpecifier.Name`                                                                                                        |    12 |
@@ -926,7 +927,6 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/react.isSpreadParameter`                                                                                  |    12 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.*RegExp.ExecOrError`                                                                               |    12 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.IsDeclaredOnlyInDeclarationFiles`                                                                               |    12 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.Identity`                                                                                               |    12 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/react.isPragmaCreateElementCall`                                                                               |    12 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/tailwind.*ClassLiteralReader.attributeValues`                                                                  |    12 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/tailwind.*ClassLiteralReader.bareTemplateValues`                                                               |    12 |
@@ -1291,6 +1291,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regex_syntax.ClassEnd`                                                                                    |     7 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Context.InsertAfter`                                                                                            |     7 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Context.InsertBefore`                                                                                           |     7 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.SourceFiles`                                                                                            |     7 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/structure.parameterNodes`                                                                                      |     7 |
 | `github.com/system-inc/cohere/internal/typescript_language/type_checking.IsObjectType`                                                                                          |     7 |
 | `github.com/system-inc/cohere/internal/typescript_language/type_checking.Map`                                                                                                   |     7 |
@@ -1329,7 +1330,6 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Context.RemoveNode`                                                                                             |     6 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.IsDeclaredInANonDeclarationFile`                                                                                |     6 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Program.DesignSystemFileSystem`                                                                                 |     6 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.SourceFiles`                                                                                            |     6 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/core.declarationAnchoredAt`                                                                                    |     6 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/react.functionBodyBlock`                                                                                       |     6 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/react.semanticParentOf`                                                                                        |     6 |
@@ -1528,8 +1528,11 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/reference.patternKey`                                                                                     |     5 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regex_syntax.ParseHexUint`                                                                                |     5 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regex_syntax.hexValue`                                                                                    |     5 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.FingerprintPath`                                                                                                |     5 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Program.ResolveModule`                                                                                          |     5 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.ResolvedModule.IsResolved`                                                                                      |     5 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.caseSensitivity`                                                                                                |     5 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.fingerprintPathUnder`                                                                                           |     5 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/core.appendNodeSignature`                                                                                      |     5 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/core.appendTokensBetween`                                                                                      |     5 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/core.identifierIsShadowed`                                                                                     |     5 |
@@ -1734,11 +1737,8 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regex_syntax.readClassEscape`                                                                             |     4 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regex_syntax.readRawClassCharacter`                                                                       |     4 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Context.RetainRange`                                                                                            |     4 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.FingerprintPath`                                                                                                |     4 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.HasDeclaration`                                                                                                 |     4 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.MergesWithDefaultLibrary`                                                                                       |     4 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.caseSensitivity`                                                                                                |     4 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.fingerprintPathUnder`                                                                                           |     4 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/core.accessedObject`                                                                                           |     4 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/core.resolvesToDeclaration`                                                                                    |     4 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.decodeProjectRootOptions`                                                                                |     4 |
@@ -2043,6 +2043,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Context.MergeFixes`                                                                                             |     2 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Context.RetainEnclosingFunction`                                                                                |     2 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.IsUnresolvedType`                                                                                               |     2 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.FileSystem`                                                                                             |     2 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Registered`                                                                                                     |     2 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/adamic.classSymbol`                                                                                            |     2 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/adamic.declaredClassType`                                                                                      |     2 |
@@ -2228,6 +2229,9 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/microsoft/TypeScript/tsc/shim/checker.StringTypeOfChecker`                                                                                                          |     1 |
 | `github.com/microsoft/TypeScript/tsc/shim/checker.ThisTypeOfInterfaceType`                                                                                                      |     1 |
 | `github.com/microsoft/TypeScript/tsc/shim/checker.UndefinedTypeOfChecker`                                                                                                       |     1 |
+| `github.com/system-inc/cohere/internal/go_language/go_directories.IgnoredByDirective`                                                                                           |     1 |
+| `github.com/system-inc/cohere/internal/go_language/go_directories.ReadsSource`                                                                                                  |     1 |
+| `github.com/system-inc/cohere/internal/go_language/go_directories.RoleOf`                                                                                                       |     1 |
 | `github.com/system-inc/cohere/internal/text_rules/file_name_words.Abbreviated`                                                                                                  |     1 |
 | `github.com/system-inc/cohere/internal/text_rules/file_name_words.Advice`                                                                                                       |     1 |
 | `github.com/system-inc/cohere/internal/text_rules/file_name_words.Identifier`                                                                                                   |     1 |
@@ -2662,7 +2666,6 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/rule.IsDeclaredInPackage`                                                                                            |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.IsDeclaredOnlyInDefaultLibraries`                                                                               |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.IsResolvedSymbol`                                                                                               |     1 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.FileSystem`                                                                                             |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Program.GetSourceFile`                                                                                          |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.packageOfFileName`                                                                                              |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/adamic.*voidBodyProof.expressionEmpty`                                                                         |     1 |
@@ -2820,6 +2823,10 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*fileUsageIndex.isFunctionValuedIdentifier`                                                              |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*fileUsageIndex.isLocallyDeclaredFunctionReturn`                                                         |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*fileUsageIndex.isResolverReturningAClass`                                                               |     1 |
+| `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.decide`                                                                                |     1 |
+| `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.ignoreDirectives`                                                                      |     1 |
+| `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.isPackage`                                                                             |     1 |
+| `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.moduleRoot`                                                                            |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*importerIndex.provablyUnimported`                                                                       |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*independentAwaitLoopAnalysis.awaitsTheItemItself`                                                       |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*independentAwaitLoopAnalysis.bodyMakesOrderedCall`                                                      |     1 |
@@ -2856,7 +2863,9 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.correctnessNoProcessExitAfterOutputState.key`                                                            |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.correctnessNoProcessExitAfterOutputState.with`                                                           |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.correctnessRequireChildProcessErrorListenerOutermost`                                                    |     1 |
+| `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.enclosingDirectories`                                                                                    |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.findAbbreviation`                                                                                        |     1 |
+| `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.goPackageFoldersOf`                                                                                      |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.importerIndexFor`                                                                                        |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.isAbbreviationCandidate`                                                                                 |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.isAsciiDigit`                                                                                            |     1 |
@@ -2870,6 +2879,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.mayReturnAnElement`                                                                                      |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.recordImportedNames`                                                                                     |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.returnsAFunction`                                                                                        |     1 |
+| `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.separatedFolderWordsFingerprint`                                                                         |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.shadowsCamelCaseSource`                                                                                  |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.typeScriptFileNameWords`                                                                                 |     1 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/react.*dependencyTreeNode.childForPath`                                                                        |     1 |
@@ -31437,9 +31447,9 @@ Counts deduplicate rules and include transitive references. Port common judgment
     - `github.com/system-inc/cohere/internal/text_rules/file_name_words.isLetter` [cohere, direct=false] at `cohere/internal/text_rules/file_name_words/file_name_words.go:236`
     - `github.com/system-inc/cohere/internal/text_rules/file_name_words.quotedExpansions` [cohere, direct=false] at `cohere/internal/text_rules/file_name_words/file_name_words.go:413`
     - `github.com/system-inc/cohere/internal/text_rules/file_name_words.wordsOf` [cohere, direct=false] at `cohere/internal/text_rules/file_name_words/file_name_words.go:213`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.IsCaseBoundary` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:168`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isLowercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:197`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isUppercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:201`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.IsCaseBoundary` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:179`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isLowercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:208`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isUppercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:212`
     - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/next_js.IsConventionFile` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/next_js/file_names.go:66`
     - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/next_js.IsWrittenByNext` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/next_js/file_names.go:87`
     - `github.com/system-inc/cohere/internal/typescript_language/rule.Bind` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/register.go:42`
@@ -33140,9 +33150,9 @@ Counts deduplicate rules and include transitive references. Port common judgment
     - `github.com/system-inc/cohere/internal/text_rules/file_name_words.Words` [cohere, direct=false] at `cohere/internal/text_rules/file_name_words/file_name_words.go:165`
     - `github.com/system-inc/cohere/internal/text_rules/file_name_words.isLetter` [cohere, direct=false] at `cohere/internal/text_rules/file_name_words/file_name_words.go:236`
     - `github.com/system-inc/cohere/internal/text_rules/file_name_words.wordsOf` [cohere, direct=false] at `cohere/internal/text_rules/file_name_words/file_name_words.go:213`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.IsCaseBoundary` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:168`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isLowercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:197`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isUppercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:201`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.IsCaseBoundary` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:179`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isLowercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:208`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isUppercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:212`
     - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/next_js.IsConventionFile` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/next_js/file_names.go:66`
     - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/next_js.IsWrittenByNext` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/next_js/file_names.go:87`
     - `github.com/system-inc/cohere/internal/typescript_language/rule.Bind` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/register.go:42`
@@ -34214,17 +34224,20 @@ Counts deduplicate rules and include transitive references. Port common judgment
 
 ### nexus/consistency-require-separated-folder-words
 
-- Go: `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words.go` (124 lines)
+- Go: `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words.go` (151 lines)
 - Go: `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_register.go` (17 lines)
-- Tests: executed harness invocations; files cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go; 4 static Run sites.
-    - `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go:103`: 24 invocations
-    - `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go:135`: 6 invocations
-    - `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go:146`: 1 invocations
-    - `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go:44`: 10 invocations
+- Tests: executed harness invocations; files cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go; 5 static Run sites.
+    - `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go:109`: 26 invocations
+    - `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go:141`: 6 invocations
+    - `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go:152`: 1 invocations
+    - `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go:280`: 10 invocations
+    - `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go:310`: 4 invocations
+    - `cohere/internal/typescript_language/rules/nexus/consistency_require_separated_folder_words_test.go:47`: 10 invocations
 - Wave: syntax waiting on helpers. Binding-only declaration: false.
 - Options: DecodeAt; required false. Fixer false; suggestions false.
 - Resolved external calls (direct or transitive):
     - `bytes.NewReader` [library, direct=false] at `../../../adamic-tools/go/src/bytes/reader.go:159`
+    - `crypto/sha256.New` [library, direct=false] at `../../../adamic-tools/go/src/crypto/sha256/sha256.go:34`
     - `encoding/json.*Decoder.Decode` [library, direct=false] at `../../../adamic-tools/go/src/encoding/json/v2_stream.go:74`
     - `encoding/json.*Decoder.DisallowUnknownFields` [library, direct=false] at `../../../adamic-tools/go/src/encoding/json/v2_stream.go:63`
     - `encoding/json.NewDecoder` [library, direct=false] at `../../../adamic-tools/go/src/encoding/json/v2_stream.go:38`
@@ -34234,29 +34247,51 @@ Counts deduplicate rules and include transitive references. Port common judgment
     - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.Pos` [ast, direct=true] at `cohere/libraries/typescript/tsc/internal/core/text.go:22`
     - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.WithEnd` [ast, direct=true] at `cohere/libraries/typescript/tsc/internal/core/text.go:54`
     - `github.com/microsoft/TypeScript/tsc/internal/tspath.RootedFilePath.AsString` [library, direct=true] at `cohere/libraries/typescript/tsc/internal/tspath/rooted_path.go:182`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.IsCaseBoundary` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:168`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.Separated` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:93`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.fewestPieces` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:240`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isLowercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:197`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isPiece` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:226`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isPlural` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:216`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isUppercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:201`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isWord` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:206`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.joinedByCase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:180`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.normalizedBrands` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:70`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.splitParts` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:141`
-    - `github.com/system-inc/cohere/internal/text_rules/folder_words.startsUppercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:193`
+    - `github.com/microsoft/TypeScript/tsc/internal/vfs.FS.DirectoryExists` [library, direct=false] at `cohere/libraries/typescript/tsc/internal/vfs/vfs.go:37`
+    - `github.com/microsoft/TypeScript/tsc/internal/vfs.FS.FileExists` [library, direct=false] at `cohere/libraries/typescript/tsc/internal/vfs/vfs.go:19`
+    - `github.com/microsoft/TypeScript/tsc/internal/vfs.FS.GetAccessibleEntries` [library, direct=false] at `cohere/libraries/typescript/tsc/internal/vfs/vfs.go:41`
+    - `github.com/microsoft/TypeScript/tsc/internal/vfs.FS.ReadFile` [library, direct=false] at `cohere/libraries/typescript/tsc/internal/vfs/vfs.go:23`
+    - `github.com/system-inc/cohere/internal/go_language/go_directories.IgnoredByDirective` [cohere, direct=false] at `cohere/internal/go_language/go_directories/go_directories.go:76`
+    - `github.com/system-inc/cohere/internal/go_language/go_directories.ReadsSource` [cohere, direct=false] at `cohere/internal/go_language/go_directories/go_directories.go:69`
+    - `github.com/system-inc/cohere/internal/go_language/go_directories.RoleOf` [cohere, direct=false] at `cohere/internal/go_language/go_directories/go_directories.go:50`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.IsCaseBoundary` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:179`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.Separated` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:101`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.fewestPieces` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:251`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isLowercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:208`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isPiece` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:237`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isPlural` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:227`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isUppercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:212`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.isWord` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:217`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.joinedByCase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:191`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.normalizedBrands` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:76`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.splitParts` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:152`
+    - `github.com/system-inc/cohere/internal/text_rules/folder_words.startsUppercase` [cohere, direct=false] at `cohere/internal/text_rules/folder_words/folder_words.go:204`
     - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/next_js.IsRoutingFolder` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/next_js/segments.go:17`
     - `github.com/system-inc/cohere/internal/typescript_language/rule.Bind` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/register.go:42`
     - `github.com/system-inc/cohere/internal/typescript_language/rule.Configured` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/given.go:31`
     - `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportRange` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/context.go:141`
+    - `github.com/system-inc/cohere/internal/typescript_language/rule.FingerprintPath` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:88`
     - `github.com/system-inc/cohere/internal/typescript_language/rule.Given[Options].Read` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/given.go:41`
+    - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.FileSystem` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:55`
+    - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.GetCurrentDirectory` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:41`
+    - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.Identity` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:61`
+    - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.SourceFiles` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:53`
+    - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.UseCaseSensitiveFileNames` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:42`
     - `github.com/system-inc/cohere/internal/typescript_language/rule.Registration[Options].entry` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/registration.go:49`
     - `github.com/system-inc/cohere/internal/typescript_language/rule.bindDecoded` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/registration.go:91`
+    - `github.com/system-inc/cohere/internal/typescript_language/rule.caseSensitivity` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:125`
+    - `github.com/system-inc/cohere/internal/typescript_language/rule.fingerprintPathUnder` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:98`
     - `github.com/system-inc/cohere/internal/typescript_language/rule.runPackage` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/register.go:23`
     - `github.com/system-inc/cohere/internal/typescript_language/rule.traitsOf` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/register.go:58`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.decide` [sibling, direct=false] at `cohere/internal/typescript_language/rules/nexus/go_package_folders.go:75`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.ignoreDirectives` [sibling, direct=false] at `cohere/internal/typescript_language/rules/nexus/go_package_folders.go:130`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.isPackage` [sibling, direct=true] at `cohere/internal/typescript_language/rules/nexus/go_package_folders.go:60`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.moduleRoot` [sibling, direct=false] at `cohere/internal/typescript_language/rules/nexus/go_package_folders.go:113`
     - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.decodeProjectRootOptions` [sibling, direct=true] at `cohere/internal/typescript_language/rules/nexus/project_root_options.go:26`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.enclosingDirectories` [sibling, direct=true] at `cohere/internal/typescript_language/rules/nexus/go_package_folders.go:153`
     - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.foldersInProject` [sibling, direct=false] at `cohere/internal/typescript_language/rules/nexus/project_root_options.go:45`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.goPackageFoldersOf` [sibling, direct=true] at `cohere/internal/typescript_language/rules/nexus/go_package_folders.go:41`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.separatedFolderWordsFingerprint` [sibling, direct=true] at `cohere/internal/typescript_language/rules/nexus/go_package_folders.go:169`
     - `github.com/system-inc/cohere/policy.*MessageCatalog.Render` [cohere, direct=false] at `cohere/policy/message_catalog.go:176`
     - `github.com/system-inc/cohere/policy.MessageHandle.Render` [cohere, direct=true] at `cohere/policy/message_handle.go:19`
     - `github.com/system-inc/cohere/policy.MessageOf` [cohere, direct=false] at `cohere/policy/messages.go:404`
@@ -34268,17 +34303,27 @@ Counts deduplicate rules and include transitive references. Port common judgment
     - `github.com/system-inc/cohere/policy.loadWords` [cohere, direct=false] at `cohere/policy/words.go:59`
     - `github.com/system-inc/cohere/policy.mustLoadBrands` [cohere, direct=false] at `cohere/policy/brands.go:33`
     - `github.com/system-inc/cohere/policy.placeholderNames` [cohere, direct=false] at `cohere/policy/messages.go:353`
+    - `golang.org/x/mod/modfile.ParseLax` [library, direct=false] at `../../../go/pkg/mod/golang.org/x/mod@v0.43.0/modfile/rule.go:265`
+    - `hash.Hash.Sum` [library, direct=false] at `../../../adamic-tools/go/src/hash/hash.go:33`
+    - `io.Writer.Write` [library, direct=false] at `../../../adamic-tools/go/src/io/io.go:100`
     - `net/url.Parse` [library, direct=false] at `../../../adamic-tools/go/src/net/url/url.go:399`
+    - `path.Base` [library, direct=false] at `../../../adamic-tools/go/src/path/path.go:192`
+    - `path.Dir` [library, direct=false] at `../../../adamic-tools/go/src/path/path.go:223`
+    - `path.Join` [library, direct=false] at `../../../adamic-tools/go/src/path/path.go:155`
     - `reflect.Value.Pointer` [library, direct=false] at `../../../adamic-tools/go/src/reflect/value.go:2054`
     - `reflect.ValueOf` [library, direct=false] at `../../../adamic-tools/go/src/reflect/value.go:3160`
     - `runtime.*Func.Name` [library, direct=false] at `../../../adamic-tools/go/src/runtime/symtab.go:809`
     - `runtime.FuncForPC` [library, direct=false] at `../../../adamic-tools/go/src/runtime/symtab.go:782`
     - `slices.BinarySearch` [library, direct=false] at `../../../adamic-tools/go/src/slices/sort.go:126`
+    - `slices.Compact` [library, direct=false] at `../../../adamic-tools/go/src/slices/slices.go:371`
     - `slices.Contains` [library, direct=false] at `../../../adamic-tools/go/src/slices/slices.go:117`
+    - `slices.ContainsFunc` [library, direct=false] at `../../../adamic-tools/go/src/slices/slices.go:124`
+    - `slices.Sort` [library, direct=false] at `../../../adamic-tools/go/src/slices/sort.go:16`
     - `sort.SliceStable` [library, direct=false] at `../../../adamic-tools/go/src/sort/slice.go:41`
     - `sort.Strings` [library, direct=false] at `../../../adamic-tools/go/src/sort/sort.go:181`
     - `strings.*Builder.String` [library, direct=false] at `../../../adamic-tools/go/src/strings/builder.go:46`
     - `strings.*Builder.WriteString` [library, direct=false] at `../../../adamic-tools/go/src/strings/builder.go:112`
+    - `strings.Contains` [library, direct=false] at `../../../adamic-tools/go/src/strings/strings.go:62`
     - `strings.CutPrefix` [library, direct=false] at `../../../adamic-tools/go/src/strings/strings.go:1279`
     - `strings.CutSuffix` [library, direct=false] at `../../../adamic-tools/go/src/strings/strings.go:1287`
     - `strings.HasPrefix` [library, direct=false] at `../../../adamic-tools/go/src/strings/strings.go:501`
@@ -34292,6 +34337,8 @@ Counts deduplicate rules and include transitive references. Port common judgment
     - `strings.Split` [library, direct=false] at `../../../adamic-tools/go/src/strings/strings.go:342`
     - `strings.ToLower` [library, direct=false] at `../../../adamic-tools/go/src/strings/strings.go:708`
     - `strings.ToUpper` [library, direct=false] at `../../../adamic-tools/go/src/strings/strings.go:668`
+    - `strings.Trim` [library, direct=false] at `../../../adamic-tools/go/src/strings/strings.go:980`
+    - `strings.TrimPrefix` [library, direct=false] at `../../../adamic-tools/go/src/strings/strings.go:1120`
     - `strings.TrimSpace` [library, direct=false] at `../../../adamic-tools/go/src/strings/strings.go:1089`
     - `strings.TrimSuffix` [library, direct=false] at `../../../adamic-tools/go/src/strings/strings.go:1126`
     - `sync.*Mutex.Lock` [library, direct=false] at `../../../adamic-tools/go/src/sync/mutex.go:45`
@@ -34303,6 +34350,9 @@ Counts deduplicate rules and include transitive references. Port common judgment
     - `unicode.ToLower` [library, direct=false] at `../../../adamic-tools/go/src/unicode/letter.go:279`
 - Waiting on shared functions:
     - `strict option decoding and schema validation`
+    - `github.com/system-inc/cohere/internal/go_language/go_directories.IgnoredByDirective`
+    - `github.com/system-inc/cohere/internal/go_language/go_directories.ReadsSource`
+    - `github.com/system-inc/cohere/internal/go_language/go_directories.RoleOf`
     - `github.com/system-inc/cohere/internal/text_rules/folder_words.IsCaseBoundary`
     - `github.com/system-inc/cohere/internal/text_rules/folder_words.Separated`
     - `github.com/system-inc/cohere/internal/text_rules/folder_words.fewestPieces`
@@ -34316,8 +34366,15 @@ Counts deduplicate rules and include transitive references. Port common judgment
     - `github.com/system-inc/cohere/internal/text_rules/folder_words.splitParts`
     - `github.com/system-inc/cohere/internal/text_rules/folder_words.startsUppercase`
     - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/next_js.IsRoutingFolder`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.decide`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.ignoreDirectives`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.isPackage`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.*goPackageFolders.moduleRoot`
     - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.decodeProjectRootOptions`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.enclosingDirectories`
     - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.foldersInProject`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.goPackageFoldersOf`
+    - `github.com/system-inc/cohere/internal/typescript_language/rules/nexus.separatedFolderWordsFingerprint`
     - `github.com/system-inc/cohere/policy.*MessageCatalog.Render`
     - `github.com/system-inc/cohere/policy.MessageHandle.Render`
     - `github.com/system-inc/cohere/policy.MessageOf`
