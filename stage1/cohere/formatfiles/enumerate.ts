@@ -226,6 +226,20 @@ export function nestedRepositoryContaining(rootGiven: string, fileName: string):
     }
 }
 
+// gitignore.go: RepositoryOf, the nearest directory at or above start holding a `.git` os.Lstat finds,
+// a clone's directory or a worktree's or submodule's file, or '' when there is none: the repository whose
+// ignore files govern start, as git finds it from a subdirectory.
+function repositoryOf(start: string): string {
+    for(let directory = clean(start); ; directory = dir(directory)) {
+        if(lstat(join(directory, '.git')).exists) {
+            return directory;
+        }
+        if(dir(directory) === directory) {
+            return '';
+        }
+    }
+}
+
 // gitignore.go: (*Matcher).IndexFile, the index New reads or looks for: `.git/index` of a repository
 // whose `.git` os.Stat finds as a directory, '' for one with no `.git`. What New reads past that is a
 // panic, since the gitignore slice doesn't carry it: the paths an index tracks, and a `.git` file's git
@@ -321,20 +335,56 @@ export function enumerate(
         };
     }
 
-    const disk = new DiskTree(root);
+    // cohere bcd625bce: the matcher is the repository's, entered into root, so at a project below its
+    // repository's root the `.gitignore` files between the two and the repository's info/exclude decide
+    // too, as they do for git check-ignore run there. A root in no repository is its own.
+    const found = repositoryOf(root);
+    const repository = found === '' ? root : found;
+    const relativeRoot = rel(repository, root);
+    const prefix = relativeRoot === '.' ? '' : relativeRoot;
+    // inRepository is a path relative to root as the matcher keys it, relative to the repository.
+    const inRepository = function(relative: string): string {
+        if(relative === '.' || relative === '') {
+            return prefix;
+        }
+        if(prefix === '') {
+            return relative;
+        }
+        return `${prefix}/${relative}`;
+    };
+    const disk = new DiskTree(repository);
     disk.load(IgnoreFileName);
     disk.load('.git');
     disk.load(ExcludeFile);
-    const matcher = newMatcher(disk.tree);
+    const repositoryMatcher = newMatcher(disk.tree);
+    if(repositoryMatcher.kind === 'Error') {
+        return { kind: 'Error', message: repositoryMatcher.error.message };
+    }
+    // Enter reads the `.git` and `.gitignore` of each directory it passes through, so they are loaded first.
+    if(prefix !== '') {
+        let between = '';
+        for(const name of prefix.split('/')) {
+            between = between === '' ? name : `${between}/${name}`;
+            disk.load(`${between}/.git`);
+            disk.load(`${between}/${IgnoreFileName}`);
+        }
+    }
+    const matcher = repositoryMatcher.value.enter(prefix);
     if(matcher.kind === 'Error') {
         return { kind: 'Error', message: matcher.error.message };
     }
-    enumeration.ignoreFiles.push(join(root, IgnoreFileName));
-    if(statIsDirectory(join(root, '.git'))) {
-        enumeration.ignoreFiles.push(clean(`${root}/${ExcludeFile}`));
+    // Every `.gitignore` from the walk's root up to the repository's: the matcher read each one on its way in.
+    for(let directory = clean(root); ; directory = dir(directory)) {
+        enumeration.ignoreFiles.push(join(directory, IgnoreFileName));
+        if(directory === clean(repository) || dir(directory) === directory) {
+            break;
+        }
+    }
+    if(statIsDirectory(join(repository, '.git'))) {
+        enumeration.ignoreFiles.push(clean(`${repository}/${ExcludeFile}`));
     }
     // cohere 37c35a174: the index, present or not, since a path it tracks is never ignored.
-    const index = indexFileOf(root);
+    const index = indexFileOf(repository);
     if(index !== '') {
         enumeration.ignoreFiles.push(index);
     }
@@ -395,7 +445,7 @@ export function enumerate(
                 return proceed;
             }
             const scope = scopeOf(scopes, relative);
-            if(scope.ignored(relative, true)[0]) {
+            if(scope.ignored(inRepository(relative), true)[0]) {
                 count(GitignoreLayer);
                 return skipDirectory;
             }
@@ -415,9 +465,9 @@ export function enumerate(
                 count(VendoredLayer);
                 return skipDirectory;
             }
-            disk.load(`${relative}/.git`);
-            disk.load(`${relative}/${IgnoreFileName}`);
-            const entered = scope.enter(relative);
+            disk.load(`${inRepository(relative)}/.git`);
+            disk.load(`${inRepository(relative)}/${IgnoreFileName}`);
+            const entered = scope.enter(inRepository(relative));
             if(entered.kind === 'Error') {
                 return { kind: 'Error', message: entered.error.message };
             }
@@ -432,7 +482,7 @@ export function enumerate(
         enumeration.walked++;
 
         const scope = scopeOf(scopes, relative);
-        if(scope.ignored(relative, false)[0]) {
+        if(scope.ignored(inRepository(relative), false)[0]) {
             count(GitignoreLayer);
             return proceed;
         }

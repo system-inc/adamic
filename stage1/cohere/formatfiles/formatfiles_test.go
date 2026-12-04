@@ -155,6 +155,20 @@ var mutants = []mutant{
 		from: "if(index !== '') {",
 		to:   "if(index !== '' && false) {",
 	},
+	// cohere bcd625bce: a walk below its repository's root reads the repository's ignore files, and lists
+	// every `.gitignore` from the root up to the repository's.
+	{
+		name: "the walk's repository is its root",
+		file: "enumerate.ts",
+		from: "const repository = found === '' ? root : found;",
+		to:   "const repository = found === '' ? root : root;",
+	},
+	{
+		name: "only the root's .gitignore listed",
+		file: "enumerate.ts",
+		from: "if(directory === clean(repository) || dir(directory) === directory) {",
+		to:   "if(directory === clean(root) || dir(directory) === directory) {",
+	},
 }
 
 // portDirectory copies the port into a directory of its own, with a mutant applied when there is one,

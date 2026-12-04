@@ -48,10 +48,12 @@ func adamicHandles(path string) bool {
 	return slices.Contains(adamicHandled, strings.ToLower(filepath.Ext(path)))
 }
 
-// adamicTree is one tree to walk: its name and root, and the paths below it to ask about.
+// adamicTree is one tree to walk: its name and root, the directory below the root that is walked, "" for
+// the root itself, and the paths below the walked directory to ask about.
 type adamicTree struct {
 	name  string
 	root  string
+	below string
 	paths []string
 }
 
@@ -144,6 +146,25 @@ func adamicCohereTrees(t *testing.T) ([]adamicTree, int) {
 		".gitignore": "ignored.a\n",
 	}
 	trees = append(trees, adamicTree{name: "Adamic boundaries", root: writeTree(t, contents), paths: []string{"source.a", "libfoo.a", "source.A", ".a", "ignored.a"}})
+	// A project below its repository's root (cohere bcd625bce): the repository's `.gitignore` files above
+	// the project, anchored and not, and its info/exclude decide there too, and are listed.
+	contents = map[string]string{
+		".git/HEAD": "ref: refs/heads/main\n", ".git/info/exclude": "excluded.ts\n",
+		".gitignore": "/apps/project/top.ts\n*.log\n", "apps/.gitignore": "*.gen.ts\n!kept.gen.ts\n",
+		"apps/project/.gitignore": "local.ts\n", "outside.ts": "x\n",
+		"apps/project/a.ts": "x\n", "apps/project/top.ts": "x\n", "apps/project/x.log": "x\n",
+		"apps/project/local.ts": "x\n", "apps/project/excluded.ts": "x\n", "apps/project/z.gen.ts": "x\n",
+		"apps/project/kept.gen.ts": "x\n", "apps/project/inner/b.ts": "x\n", "apps/project/inner/top.ts": "x\n",
+	}
+	trees = append(trees, adamicTree{name: "a project below its repository", root: writeTree(t, contents), below: "apps/project", paths: []string{
+		"a.ts", "top.ts", "x.log", "local.ts", "excluded.ts", "z.gen.ts", "kept.gen.ts", "inner", "inner/b.ts", "inner/top.ts",
+	}})
+	// A project in a directory its repository ignores: the rule that ignores the directory decides every
+	// path below it.
+	contents = map[string]string{
+		".git/HEAD": "ref: refs/heads/main\n", ".gitignore": "build/\n", "build/out/a.ts": "x\n", "build/out/deep/b.ts": "x\n",
+	}
+	trees = append(trees, adamicTree{name: "a project its repository ignores", root: writeTree(t, contents), below: "build/out", paths: []string{"a.ts", "deep", "deep/b.ts"}})
 	return trees, leftOut
 }
 
@@ -310,7 +331,7 @@ func TestAdamicPortCases(t *testing.T) {
 		if output, err := exec.Command("cp", "-a", trees[index].root, copied).CombinedOutput(); err != nil {
 			t.Fatalf("copying %s: %v\n%s", trees[index].root, err, output)
 		}
-		trees[index].root = copied
+		trees[index].root = filepath.Join(copied, trees[index].below)
 	}
 	random := rand.New(rand.NewSource(request.Seed))
 	for number := range request.Generated {
