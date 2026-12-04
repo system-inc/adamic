@@ -408,7 +408,7 @@ func (lowering *lowering) arrayVisit(
 	return visit, true, nil
 }
 
-// arrayReduce lowers array.reduce(callback, initial). 0.1 requires the initial value (docs/0.1.md):
+// arrayReduce lowers array.reduce(callback, initial). 0.1 requires the initial value (documentation/0.1.md):
 // without one, an empty array throws and a one-element array returns it without a call.
 func (lowering *lowering) arrayReduce(
 	node *ast.Node,

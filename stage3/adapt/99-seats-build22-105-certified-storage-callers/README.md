@@ -1,6 +1,6 @@
 # Certified storage callers in builder.ts
 
-Family 105 applies Adamic's Nov 22 21:49Z ruling under `docs/rulings.md`
+Family 105 applies Adamic's Nov 22 21:49Z ruling under `documentation/rulings.md`
 rows 133, 135 and 136. Compiler accepts 105 under the widened split.
 Family 106 applies the same ruling with Adamic's Nov 23 08:12:04Z and
 10:18:13Z answers and row 50. Adamic accepts 106.

@@ -187,7 +187,7 @@ initializeCrossing();
 		name := "wasmFunction_" + strconv.Itoa(index)
 		external[index] = name
 		imports = append(imports, name)
-		// A panic is never the program's to catch (docs/rulings.md), and an engine trap is a panic: a
+		// A panic is never the program's to catch (documentation/rulings.md), and an engine trap is a panic: a
 		// `WebAssembly.RuntimeError` from `unreachable`, wasi-libc's abort, or an out-of-bounds access is
 		// where native would have aborted. So it throws as an AdamicPanic, which every emitted catch
 		// rethrows and the bridge answers 500, never as the raw error a program's catch would take. The

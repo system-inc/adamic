@@ -133,7 +133,7 @@ them, not by this adaptation:
   readonly on the target's properties (#w9ysnpk).
 - A generic key write `t[k] = v` with `K extends keyof T`, which is NotYet.
   Whoever lifts it judges readonly per property of K's constraint, under the
-  ruling on writes through a key that isn't a literal (docs/rulings.md).
+  ruling on writes through a key that isn't a literal (documentation/rulings.md).
 
 If either stop is lifted without that judgment, this certificate no longer
 holds for the flow slots.

@@ -336,7 +336,7 @@
         "c4c86abd144df10cea0e5cc725aa4c05e54840a595e4f53172c48ff3ccab292d": {
             "form": "checked_boundary",
             "ruling_task": "#bbssdcy",
-            "ruling": "Adamic, Nov 23 (docs/rulings.md:304, under :303; be850795)",
+            "ruling": "Adamic, Nov 23 (documentation/rulings.md:304, under :303; be850795)",
             "declaration": "internal/oracle/testdata/records_options_base/lib_road_optional_chain.ts:9",
             "declared_type": "string",
             "repair_from": "substitute(options, libKey(), wide);",
@@ -396,7 +396,7 @@
         "5e64c846cccb3f70d89eaaa829097cce548ae11eaa6bd210ce21d5f99011b604": {
             "form": "checked_boundary",
             "ruling_task": "#bq3fvdt",
-            "ruling": "docs/rulings.md:303 (Adamic, Oct 27): in .ts a declared read checks its value and stops loudly, exit 70, naming the read and the property and saying a computed-key or index-signature write may have stored it; the stop is a ruled negative witness",
+            "ruling": "documentation/rulings.md:303 (Adamic, Oct 27): in .ts a declared read checks its value and stops loudly, exit 70, naming the read and the property and saying a computed-key or index-signature write may have stored it; the stop is a ruled negative witness",
             "declaration": "internal/oracle/testdata/record_optional_property/wrong_type.ts:2",
             "declared_type": "string",
             "repair_from": "index[key] = 3;",

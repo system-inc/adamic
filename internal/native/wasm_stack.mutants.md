@@ -2,7 +2,7 @@
 
 `WasiLinkFlags` (internal/native_runtime/target.go) links every wasm32 module with `-Wl,--stack-first`, so the
 128 KiB linear stack sits below the static data and a frame that runs past it reaches address 0 and traps out of
-bounds, rather than writing over that data (docs/wasm-limits.md, "The stack sits below the data").
+bounds, rather than writing over that data (documentation/wasm-limits.md, "The stack sits below the data").
 `TestWasiStackOverflowTraps` (wasm_stack_test.go) holds it: a C program with a 512 KiB table of `0x5a5a5a5a` words
 recurses 128 frames of 2 KiB without `ADAMIC_CHECK_STACK`, 256 KiB against the 128 KiB stack, linked with the
 flags `WasiLinkFlags` gives a command and run under node:wasi by `internal/native/wasm/run.mjs`. A shallow control

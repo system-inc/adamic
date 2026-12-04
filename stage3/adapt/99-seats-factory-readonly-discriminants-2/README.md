@@ -2,7 +2,7 @@
 
 Compiler's Nov 16, 2026 16:37:52Z ruling on #b5w3ycg applies readonly
 types to internal views. Kirk and Adamic's Oct 5, 2026 ruling in
-docs/rulings.md:97 makes writable locations invariant and readonly
+documentation/rulings.md:97 makes writable locations invariant and readonly
 locations covariant.
 
 The earlier adapter made the option discriminant readonly.

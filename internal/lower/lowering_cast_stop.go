@@ -13,7 +13,7 @@ import (
 type castCause int
 
 const (
-	// Refused in .ts as in .a, each by a row of docs/rulings.md's casts and views.
+	// Refused in .ts as in .a, each by a row of documentation/rulings.md's casts and views.
 	castDouble         castCause = iota // an `as unknown as` pair that is no mint and no overload default
 	castAny                             // a cast from or to any
 	castFromUnknown                     // a cast from unknown to an object type

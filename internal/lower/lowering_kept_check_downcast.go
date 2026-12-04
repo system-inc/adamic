@@ -8,7 +8,7 @@ import (
 )
 
 // keptCheckDowncastRefusal refuses in .a a downcast whose checks no proof erases (item 8 stage 2,
-// docs/0.1.md): a tag test against a union member, an interface view's tag test over one kind or a union of
+// documentation/0.1.md): a tag test against a union member, an interface view's tag test over one kind or a union of
 // kinds (kindUnionCast), or an untagged view's
 // checked reads. Each is a check the program asserts and the compiler can't prove, so .a writes it as a
 // narrowing that panics, as it writes !, and .ts keeps it a checked cast. A construction, a node array, an

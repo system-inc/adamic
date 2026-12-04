@@ -49,7 +49,7 @@ func init() {
 }
 
 // localeDateForm is whether a Date method reads or writes the host's locale or its local time zone, the
-// forms docs/rulings.md's host specifics refuse: the toLocale family, the local-time text forms, and every
+// forms documentation/rulings.md's host specifics refuse: the toLocale family, the local-time text forms, and every
 // getter and setter that isn't its UTC twin.
 func localeDateForm(name string) bool {
 	if strings.HasPrefix(name, "toLocale") {

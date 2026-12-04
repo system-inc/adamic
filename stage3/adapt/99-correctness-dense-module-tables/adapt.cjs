@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // #s59veah, Adamic's ruling: two tables tsc builds at module load wrote past the end of an empty array, leaving holes,
-// and under docs/rulings.md:318 natively that write stops the program before it reads any input. Each now builds
+// and under documentation/rulings.md:318 natively that write stops the program before it reads any input. Each now builds
 // without a hole, with the same value at every read:
 // - emitter.ts: createBracketsMap's four rows sat at ListFormat.Braces, Parenthesis, AngleBrackets and SquareBrackets,
 //   1024, 2048, 4096 and 8192, so a dense fill would push 8,189 undefined slots to hold four rows. It's a

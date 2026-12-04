@@ -42,7 +42,7 @@ all eight names as absent, true and false, strict fallback, and a different pres
 field next to an absent field. The assumed scope is fixed declared fields only.
 
 Record<number, FlowGraphNode> at debug.ts:996:29 and MapLike<string> at
-utilities.ts:8605:43 remain open dictionaries. docs/0.1.md:92 refuses index signatures
+utilities.ts:8605:43 remain open dictionaries. documentation/0.1.md:92 refuses index signatures
 and Record<string,T>; refusals.go retains the index-signature refusal. A ruling is
 needed on dynamic own keys, missing-key undefined, numeric conversion, prototype
 names, integer ordering and shape growth before either is implemented.

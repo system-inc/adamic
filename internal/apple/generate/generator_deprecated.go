@@ -5,7 +5,7 @@ import (
 )
 
 // Deprecation: Apple's "don't use". A declaration deprecated on the platform is left out of the
-// bindings, with its reason in the module's comments, as an unavailable one is (docs/apple.md). The
+// bindings, with its reason in the module's comments, as an unavailable one is (documentation/apple.md). The
 // JSON syntax tree carries an availability attribute but not its arguments, so they're read from
 // the attribute's source text, the macro as the header writes it.
 

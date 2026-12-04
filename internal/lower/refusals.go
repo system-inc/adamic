@@ -2,7 +2,7 @@ package lower
 
 import "github.com/microsoft/TypeScript/tsc/shim/ast"
 
-// refusal is one construct Adamic 0.1 doesn't allow (docs/0.1.md, "What's refused in 0.1"), and the
+// refusal is one construct Adamic 0.1 doesn't allow (documentation/0.1.md, "What's refused in 0.1"), and the
 // fix to offer for it.
 type refusal struct {
 	what string

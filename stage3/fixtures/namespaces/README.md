@@ -10,7 +10,7 @@ not claims that complete upstream functions or compiler files compile.
 
 Read references: `stage3/census/REPORT.md` and `data/sites.json` from
 `origin/codex/tsc-census` (`429c1177`), `stage3/README.md` from
-`origin/codex/stage3-base` (`87284051`), and `docs/namespaces.md` on both
+`origin/codex/stage3-base` (`87284051`), and `documentation/namespaces.md` on both
 namespace branches. The latter distinguishes qualified singleton storage from
 callable merges and escaped runtime containers.
 

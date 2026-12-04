@@ -9,7 +9,7 @@ restores the tested minus token. P2 and P3 retain the read in a local
 binding, with the postfix line-break test in place. P5 annotates the
 existing JSDoc binding, so its line emits the same JavaScript. All these
 edits stay in parser.ts. The first three change JavaScript through the
-bindings and unary parameter. See docs/rulings.md:10 and :11 and the
+bindings and unary parameter. See documentation/rulings.md:10 and :11 and the
 type-only precedent 99-seats-casts-primitive-retypes.
 
 The adapter pins parsePrefixUnaryExpression, parseSimpleUnaryExpression,

@@ -19,7 +19,7 @@
 //
 // The C it writes is a trap-mode program: a stopped unit runs as a stub that prints `adamic: first-link trap:` and
 // exits 75. So nothing it writes is ever a product a gate, the oracle or the agreement run reads, and it isn't part
-// of adamic's usage, docs/cli.md or adamic's exit codes.
+// of adamic's usage, documentation/cli.md or adamic's exit codes.
 package main
 
 import (

@@ -2,7 +2,7 @@
 
 Base commit `a06ab2eb1c30360e6e816efd5f622d6c3628fe90`. TypeScript v6.0.3 commit `050880ce59e30b356b686bd3144efe24f875ebc8`.
 
-Adamic's rule (docs/rulings.md:318, amended on #s59veah) stops an array write
+Adamic's rule (documentation/rulings.md:318, amended on #s59veah) stops an array write
 that leaves a hole. The dynamic count on typescript/sparse-array-writes
 (3ad1b557, REPORT.md, "Module initialization") found six sites that write
 holes at module load, so under that rule every program would stop before it

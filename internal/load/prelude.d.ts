@@ -1,5 +1,5 @@
 // The Adamic 0.1 prelude: what a program can use that es2024 does not declare.
-// The full 0.1 library (docs/0.1.md) replaces es2024 with Adamic's own; until then, this.
+// The full 0.1 library (documentation/0.1.md) replaces es2024 with Adamic's own; until then, this.
 // Its console is a file of its own, prelude_console.d.ts or Node's prelude_node.d.ts (source_fs.go).
 
 declare module 'adamic' {
@@ -33,7 +33,7 @@ declare module 'adamic' {
 
     export function panic(message: string): never;
 
-    // Input, opened in 0.2 (docs/0.1.md). A failure is a value: 0.2 has no exceptions yet.
+    // Input, opened in 0.2 (documentation/0.1.md). A failure is a value: 0.2 has no exceptions yet.
     export function encodeJson<T>(value: T): string;
     export function decodeJson<T>(
         text: string,

@@ -165,7 +165,7 @@ The binder roots remain a concrete handoff to the representation owner, then
 back to numeric ArrayIndex and its existing presence checks.
 
 The three open dictionaries retain the index-signature/Record refusal in
-CLAUDE.md's approved docs/0.1.md language table. Opening them needs a ruling
+CLAUDE.md's approved documentation/0.1.md language table. Opening them needs a ruling
 covering dynamic own keys, missing-key undefined, prototype names, numeric-key
 conversion and ordering, and shape growth on writes. No dictionary refusal was
 weakened. Required computed writes are already implemented on the separate

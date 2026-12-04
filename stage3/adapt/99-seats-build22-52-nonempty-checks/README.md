@@ -61,7 +61,7 @@ Both round 1 census passes recorded these first stops after clearing family 52:
 
 ### Row 24
 
-> **Array membership in checked views waits for views v3; inferring physical storage from the asserted target is unsound; fixed object-backed tuples are admitted; an unused optional view is admitted lazily and reading its optional alias is refused.** NotYet and Refuse. Undated, compiler ruling (unattributed); source: docs/views-v2-dispatch-review.md:5-7,23,43-45. Spec: not in the spec. Test: internal/oracle/checked_views_v2_source_test.go:199 TestCheckedViewUntaggedArrayPending.
+> **Array membership in checked views waits for views v3; inferring physical storage from the asserted target is unsound; fixed object-backed tuples are admitted; an unused optional view is admitted lazily and reading its optional alias is refused.** NotYet and Refuse. Undated, compiler ruling (unattributed); source: documentation/views-v2-dispatch-review.md:5-7,23,43-45. Spec: not in the spec. Test: internal/oracle/checked_views_v2_source_test.go:199 TestCheckedViewUntaggedArrayPending.
 
 ### Row 32
 

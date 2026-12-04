@@ -183,7 +183,7 @@ annotation and its provenance header changed. All 99 copied declarations in
 match the adapted tree. Node stdout/stderr/exit are byte-identical before and
 after extraction, and all 25 recorded Node goldens remain unchanged.
 
-Main's docs/0.1.md October 7 ruling removes noImplicitReturns and
+Main's documentation/0.1.md October 7 ruling removes noImplicitReturns and
 noFallthroughCasesInSwitch. The shared runner inherits internal/load options;
 the host CLI harness now supplies a Go overlay for older host-capable library
 compilers, dropping both flags and matching main's erasableSyntaxOnly false.

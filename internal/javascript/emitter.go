@@ -359,7 +359,7 @@ func (javascriptEmitter *emitter) statement(at *ir.Statement) {
 			javascriptEmitter.nested(statement.Body[:1])
 			// The close calls a generator's return(), which runs the finally around the yield it is
 			// suspended at, once a yield may sit inside a try (#qk8rztp S5), so the close is skipped while
-			// a panic unwinds, as a try's finally body is (docs/rulings.md). A catch around the rest
+			// a panic unwinds, as a try's finally body is (documentation/rulings.md). A catch around the rest
 			// records in a flag of this block's own whether what it saw is a panic, by the value's
 			// identity and never module state, and throws it on. Under Node a panic exits where it
 			// stands and never unwinds, so the flag stays false and the close runs as it always did.
@@ -442,7 +442,7 @@ func (javascriptEmitter *emitter) statement(at *ir.Statement) {
 	case ir.Throw:
 		javascriptEmitter.line("throw %s;", javascriptEmitter.value(statement.Value))
 	case ir.Try:
-		// A panic, and every check the compiler inserts, is never caught (docs/rulings.md). The oracle's
+		// A panic, and every check the compiler inserts, is never caught (documentation/rulings.md). The oracle's
 		// panic exits the process, but a Worker's throws an AdamicPanic for the bridge to answer, so every
 		// catch asks the runtime whether the value it caught is a panic. The test is the value's identity,
 		// never state a module keeps: a Worker's async handler interleaves requests at every await, so a
@@ -1218,7 +1218,7 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 		return "new Error(" + javascriptEmitter.value(expression.Message) + ")"
 	case ir.WeakOf:
 		// A plain reference: Node keeps what it points to as long as anything does, which is what the
-		// source on Node does too (docs/memory.md says where native differs).
+		// source on Node does too (documentation/memory.md says where native differs).
 		return javascriptEmitter.value(expression.Value)
 	case ir.WeakTarget:
 		return javascriptEmitter.value(expression.Value)

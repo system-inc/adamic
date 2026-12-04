@@ -35,15 +35,15 @@ var heldStopTest = regexp.MustCompile(`^((?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+_te
 
 // heldStopHatch is a row's hatch as the list names it: its kind, an optional detail, then the line of the program the
 // hatch is written on and that line's text, trimmed. A language hatch, the checker's own unsoundness that a ruling
-// makes a checked stop, has no hatch in the source, so its detail cites that ruling as docs/rulings.md:<line>,
+// makes a checked stop, has no hatch in the source, so its detail cites that ruling as documentation/rulings.md:<line>,
 // "<the row's opening words>", and its line is the construct that stops.
 var heldStopHatch = regexp.MustCompile(
 	`^(cast|non-null|predicate|definite-assignment|relation-lie|index-write|index-read|computed-key|library-claim|language)(?: \(([^()\n]+)\))?, line ([1-9][0-9]*): ([^\n]*[^\s])$`,
 )
 
-// heldStopRuling is the ruling a language hatch's detail cites: a line of docs/rulings.md and the opening words of
-// its row, since rows move as rulings land.
-var heldStopRuling = regexp.MustCompile(`docs/rulings\.md:([1-9][0-9]*), "([^"\n]+)"`)
+// heldStopRuling is the ruling a language hatch's detail cites: a line of documentation/rulings.md and the opening
+// words of its row, since rows move as rulings land.
+var heldStopRuling = regexp.MustCompile(`documentation/rulings\.md:([1-9][0-9]*), "([^"\n]+)"`)
 
 // readHeldStops reads the held-stop list. A missing file is an empty list, so a checkout from before the list existed
 // judges every both-stop as a disagreement. Each row names its path once, its exact stderr and the test that holds
@@ -107,7 +107,7 @@ func readHeldStops(path string) (heldStopList, error) {
 		}
 		if hatch[1] == "language" && !heldStopRuling.MatchString(hatch[2]) {
 			return list, fmt.Errorf(
-				"held stop's language hatch needs the ruling it stands on, as docs/rulings.md:<line>, \"<opening words>\": %s",
+				"held stop's language hatch needs the ruling it stands on, as documentation/rulings.md:<line>, \"<opening words>\": %s",
 				stop.Path,
 			)
 		}

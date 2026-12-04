@@ -3,7 +3,7 @@ package lower
 import "github.com/microsoft/TypeScript/tsc/shim/ast"
 
 // A program namespace whose name is read as a value, tsc's `tracing = tracingEnabled`, has one object
-// (#67jk7wq, docs/rulings.md's namespace value): a global holding a plain object literal with one field
+// (#67jk7wq, documentation/rulings.md's namespace value): a global holding a plain object literal with one field
 // per exported function, in declaration order, each the function's canonical value (functionValue), so
 // N.f === N.f and x.f === N.f. It's assigned once, at the start of the namespace's block, where the
 // block's functions already exist, and a read of the name as a value is a read of that global behind

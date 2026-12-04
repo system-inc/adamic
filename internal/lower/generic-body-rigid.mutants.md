@@ -1,7 +1,7 @@
 # A generic body keeps its type parameter rigid (#p0fy047)
 
 Inside a generic body a mutable slot holding a type parameter, seen as one holding the parameter's
-constraint or anything wider, is refused (docs/rulings.md, the generic body and the invariant-mutable
+constraint or anything wider, is refused (documentation/rulings.md, the generic body and the invariant-mutable
 entry). No code of its own holds this. The invariance walk already keeps T rigid wherever it asks tsc
 whether the wider side's slot can be written into the narrower side's, since tsc never takes a `{}`
 into a `T`: the container arm (`widenedArguments`), the writable-field arm (`widenedProperties`), the

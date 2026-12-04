@@ -9,7 +9,7 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-// Mutable locations are invariant in 0.1 (docs/0.1.md, adamic/invariant-mutable): tsc relates an
+// Mutable locations are invariant in 0.1 (documentation/0.1.md, adamic/invariant-mutable): tsc relates an
 // array's elements, a property and a map's values covariantly, so a Dog[] is accepted as an Animal[],
 // and the wider name can then write a cat where the dogs are read. Stage 0 doesn't run cohere's lint,
 // so it refuses the same views itself, before lowering: every place a value goes into a typed slot
@@ -171,14 +171,14 @@ func (lowering *lowering) widenedPast(
 		func(member *checker.Type) bool { return member.Flags()&checker.TypeFlagsTypeParameter != 0 },
 	) {
 		// In a body a type parameter is known only by its constraint, and every value of it is a value of
-		// that constraint (docs/rulings.md:123), so it's read at its base constraint, through chains (U extends
-		// T, T extends number reads number), and judged by every arm below as a value of that type is. The
-		// open enum arms never saw the constraint, so tsc's createBaseToken<Token<TKind>> relating TKind,
-		// TKind extends SyntaxKind, to Node's kind was refused as an unproven value (#snypn8c c5, Adamic's
-		// ruling). It's never a pass of its own: T extends number into an enum member slot is number there,
-		// and refused as number is (docs/rulings.md:247). A slot that is a type parameter, or a union naming
-		// one (T | null), is left to the arms that judge it, which relate the source by its own name: Narrow
-		// seen as T is a view of T's slot, which reading Narrow at its constraint would no longer name.
+		// that constraint (documentation/rulings.md:123), so it's read at its base constraint, through chains (U
+		// extends T, T extends number reads number), and judged by every arm below as a value of that type is. The open
+		// enum arms never saw the constraint, so tsc's createBaseToken<Token<TKind>> relating TKind, TKind extends
+		// SyntaxKind, to Node's kind was refused as an unproven value (#snypn8c c5, Adamic's ruling). It's never a pass
+		// of its own: T extends number into an enum member slot is number there, and refused as number is
+		// (documentation/rulings.md:247). A slot that is a type parameter, or a union naming one (T | null), is left to
+		// the arms that judge it, which relate the source by its own name: Narrow seen as T is a view of T's slot,
+		// which reading Narrow at its constraint would no longer name.
 		if constraint := lowering.checker.GetBaseConstraintOfType(from); constraint != nil {
 			return lowering.widenedPast(constraint, to, past, visited)
 		}
@@ -192,7 +192,7 @@ func (lowering *lowering) widenedPast(
 		// as the type parameter is above, Node's kind, and judged by every arm below as a value of that type is:
 		// tsc's createMissingNode hands its T["kind"] to createToken<TKind extends SyntaxKind>, and finishNode's
 		// Token<T["kind"]> relates it to Node's kind, each refused by the open enum arm as an unproven value
-		// (Adamic's c5 ruling, docs/rulings.md:125, applied by Compiler to an indexed access on #snypn8c c5').
+		// (Adamic's c5 ruling, documentation/rulings.md:125, applied by Compiler to an indexed access on #snypn8c c5').
 		// Everything else fails closed to the arms below as on main: an access over anything but a bare type
 		// parameter, a constraint that is missing or generic (accessConstraint), and a slot that is, or names, a
 		// type variable, so T["kind"] seen as U["kind"], or as T, is judged by its own name.
@@ -813,12 +813,12 @@ func (lowering *lowering) structured(proven *checker.Type) bool {
 // NotYet for an array or scalar arm, an added one among them). Narrowing
 // cannot take a source value into an added arm it cannot be. The runtime
 // tests are typeof for primitives and Array.isArray for arrays. The typeof test stands on
-// docs/rulings.md:71 (no-optional-widening): tsc lets a primitive into an
+// documentation/rulings.md:71 (no-optional-widening): tsc lets a primitive into an
 // object-typed arm with no cast (`const e: {} = true; const w: Weak = e`),
 // and that road stops at the {} step, so no source arm holds a value of an
 // added primitive's typeof (Language's d01 to d04 on #3kz65j2). For the
 // array test, arrayExcludedArm proves each source arm cannot be stored as an
-// array (docs/rulings.md:260).
+// array (documentation/rulings.md:260).
 // An added object never qualifies in practice. Its only sound test would use
 // a literal tag. A shared tag fails the field check, and a tag only the added
 // arm declares is unreadable on the union without an in test, whose false

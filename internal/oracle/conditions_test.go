@@ -123,7 +123,7 @@ func TestConditionNaNMutant(test *testing.T) {
 
 // Check the independent historical row list as well as the executable reduction manifest.
 func conditionLedgerDifference(source, stdout []byte) error {
-	root := filepath.Join(repository, "docs/verification/conditions")
+	root := filepath.Join(repository, "documentation/verification/conditions")
 	original, readError := os.ReadFile(filepath.Join(root, "ledger-sites.json"))
 	if readError != nil {
 		return readError

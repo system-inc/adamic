@@ -10,7 +10,7 @@ stop of its enclosing function:
 | 47              | parser.ts:10781:18   | addPragmaForMatch      |
 | 129             | utilities.ts:9468:62 | getCompilerOptionValue |
 
-The casts were refused under docs/rulings.md:11. The own-key predicate
+The casts were refused under documentation/rulings.md:11. The own-key predicate
 uses the checked .ts rule at :149. The strict predicate proves its result
 with eight literal equality tests under :147.
 
@@ -66,7 +66,7 @@ measured only. B leaves getStrictOptionValue itself untouched.
 A strict constructor lookup reaches this helper only from outside tsc's
 own option tables, outside the contract under Adamic's Nov 23 rule.
 Stock and adapted code return true in Node on that input, while Adamic's
-backends stop loudly with exit 70 under docs/rulings.md:309.
+backends stop loudly with exit 70 under documentation/rulings.md:309.
 
 All base mentions of commentPragmas under src/:
 

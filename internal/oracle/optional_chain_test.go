@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// An optional chain's work after its nullish receiver runs under one guard (#cdpxjmb, docs/rulings.md row
+// An optional chain's work after its nullish receiver runs under one guard (#cdpxjmb, documentation/rulings.md row
 // 207, lower/optional_chain.go), and m?.size on a Map or a Set is number | undefined (#8zcm7g4): each
 // program in testdata/optional_chain agrees with Node natively, sanitized and on the JavaScript backend,
 // and leaks nothing. chain.a holds the ruling's shapes, a?.b(), a?.b.c.d, a?.b.c(), a?.b?.c and a?.b().c,

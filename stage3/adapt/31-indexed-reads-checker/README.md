@@ -2,7 +2,7 @@
 
 This partition adapts only `src/compiler/checker.ts` in TypeScript 6.0.3,
 pinned at `050880ce59e30b356b686bd3144efe24f875ebc8`. It follows adaptation 30:
-one reviewed entry per required read, a class from `docs/tsc-strictness.md`,
+one reviewed entry per required read, a class from `documentation/tsc-strictness.md`,
 and a one-line invariant obligation. `!` is a loud required-value check in
 Adamic and erased syntax on Node. The invariant obligations cover populated
 compiler-built or caller-provided arrays, not merely array bounds. Invalid

@@ -93,7 +93,7 @@ remain unchanged. No Step 2 or checks 1-5 after an amendment are claimed.
 ### Rulings
 
 No ruling names emptyArray or specifically a shared empty-array view. The general
-rule at docs/rulings.md:91 is:
+rule at documentation/rulings.md:91 is:
 
 > - **A mutable location (array element, mutable property, map value, class type argument) is invariant: `Dog[]` as `Animal[]`, `{ pet: Dog }` as `{ pet: Animal }` and `Map<string, Dog>` as `Map<string, Animal>` are refused, through a type parameter's constraint or an intersection too, and so is a `readonly` field seen again as writable; a `readonly` location is covariant.** Refuse. Oct 5 2026, Kirk and @system_adamic; source: #8vpywxp, #qffy2j8. Spec: The soundness rules (row `adamic/invariant-mutable`, and "Taken together"); Five programs 0.1 refuses, 5. Test: internal/lower/lower_test.go:170 TestAMutableLocationSeenWiderIsRefused; cohere/internal/lint/rules/adamic/invariant_mutable_test.go:36.
 
@@ -200,7 +200,7 @@ The user relayed Adamic's ruling on b5w3ycg: pure upcasts qualify; fold
 `emptyArray as readonly T[]` into 99r. This resolves the stop in the earlier
 measurement section. The earlier closeout JSON remains historical Step 1 evidence.
 
-The applicable rule is docs/rulings.md:14: an as upcast is accepted only under
+The applicable rule is documentation/rulings.md:14: an as upcast is accepted only under
 Adamic's own sound relation, immutable covariance included, and is then erased.
 The revised contract runs the actual extracted cast and a relation-only satisfies
 witness through the built compiler, not TypeScript assignability as an oracle.

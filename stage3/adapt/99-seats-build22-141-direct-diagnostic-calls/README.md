@@ -23,7 +23,7 @@ diagnostic directly for the same formatting tail. The conditions still
 short-circuit and evaluate only the selected call's arguments.
 `firstFileReference` is still computed before the selector.
 
-Rulings rows 214 and 334 in [docs/rulings.md](../../../docs/rulings.md) govern
+Rulings rows 214 and 334 in [documentation/rulings.md](../../../documentation/rulings.md) govern
 absent arguments and tuple operations. Every call uses the exact number of
 arguments supplied by its old tuple, including the message-only call. The edit
 removes the intermediate tuple from this selector. The stock 6.0.3 syntax tree

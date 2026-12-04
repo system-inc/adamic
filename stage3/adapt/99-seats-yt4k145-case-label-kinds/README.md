@@ -13,7 +13,7 @@ below is green at its cut, and any red gate sends it to Compiler.
 The private worker admits the five node types already handled by the
 switch. NullLiteral uses an inline type import. Its callers and branch
 bodies retain their text. The emitted checker JavaScript is identical.
-This follows 99-seats-casts-primitive-retypes and docs/rulings.md:10
+This follows 99-seats-casts-primitive-retypes and documentation/rulings.md:10
 and :11.
 
 The adapter pins the parameter and the five direct labels of the

@@ -7,7 +7,7 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-// An optional chain's work after its nullish receiver runs under one guard (#cdpxjmb, docs/rulings.md
+// An optional chain's work after its nullish receiver runs under one guard (#cdpxjmb, documentation/rulings.md
 // row 207): a?.b.c.d, a?.b.c(), a?.b().c and comment?.map(f).join(''), as tsc's own source writes them.
 // The receiver is evaluated once into a local. Where it's undefined or null the whole chain is
 // undefined and nothing after it runs, no step and no argument. Otherwise every step runs on the held

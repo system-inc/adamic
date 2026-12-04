@@ -57,7 +57,7 @@ Stage 0 knows it: `internal/lower/lower_test.go` pins the same message for a met
 
 ## The cycle rule's cost
 
-Not a gap: stage 0 is right by its rule (docs/memory.md, "Cycles"), and what the rule costs this port's shape is worth writing down, since every IR that adopts these passes will meet it.
+Not a gap: stage 0 is right by its rule (documentation/memory.md, "Cycles"), and what the rule costs this port's shape is worth writing down, since every IR that adopts these passes will meet it.
 
 The Go hands its Graph callbacks that capture the graph: a visitor that renames a place through `graph.WithIdentifier`. A variable a function value captures is a slot, and the finder follows a function type to every function value in the program that can be seen as it. A visitor written `(place) => graph.withIdentifier(...)` takes one parameter, and a function of one parameter can be seen as one of two, so it can be seen as Graph's own `withIdentifier: (place: P, identifier: IdentifierId) => P`. The graph could then hold the visitor that holds the graph, and the finder refuses `graph`:
 

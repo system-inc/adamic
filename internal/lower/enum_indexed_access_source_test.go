@@ -245,10 +245,10 @@ func TestIndexedAccessSourceInUnionMemberIsReadAtItsConstraint(test *testing.T) 
 	})
 }
 
-// A read is never a pass of its own (docs/rulings.md:247): an access whose constraint is a number, into a member
-// slot, is a number there and refused in exactly the bare number's words (memberSlotRefusal, c5's pin). A
-// constraint that names a member other than the slot's, T extends { kind: E.A } into E.B, is one tsc itself
-// rejects, so the narrower slot is pinned with the constraint tsc lets in.
+// A read is never a pass of its own (documentation/rulings.md:247): an access whose constraint is a number, into a
+// member slot, is a number there and refused in exactly the bare number's words (memberSlotRefusal, c5's pin). A
+// constraint that names a member other than the slot's, T extends { kind: E.A } into E.B, is one tsc itself rejects, so
+// the narrower slot is pinned with the constraint tsc lets in.
 func TestIndexedAccessSourceIntoMemberSlotIsRefusedAsItsConstraint(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, signature string }{

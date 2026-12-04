@@ -12,7 +12,7 @@ import (
 )
 
 // A .ts file's ambient value declaration is a host binding where internal/load/host_bindings.json names
-// it, and lowers by its row (#00qn5az, Adamic's ruling; docs/rulings.md's entry "A `.ts` file's ambient
+// it, and lowers by its row (#00qn5az, Adamic's ruling; documentation/rulings.md's entry "A `.ts` file's ambient
 // value declaration is a host binding"). A declarator matches a row only by its name, its file's
 // basename, its keyword and its declared type's exact text, in a top-level `declare` statement of a .ts
 // file that isn't exported; anything else stays refused as an ambient value declaration (lowering_ambient.go),

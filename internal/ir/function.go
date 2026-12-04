@@ -65,7 +65,7 @@ type Function struct {
 	// ReferenceParents are lexical groups whose completed layouts this closure needs.
 	ReferenceParents []int
 
-	// MayThrow is a function a throw can leave (docs/memory.md, "Exceptions"): its callers test for
+	// MayThrow is a function a throw can leave (documentation/memory.md, "Exceptions"): its callers test for
 	// one after each call. Lowering works it out over the call graph once every function is lowered.
 	MayThrow bool
 

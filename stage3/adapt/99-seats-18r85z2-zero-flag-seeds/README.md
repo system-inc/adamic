@@ -15,8 +15,8 @@ come from #yt4k145's zero-enum-sentinel count. All seven are in checker.ts.
 
 Literal zero has no member in these enums. The asserted enum target
 holds a primitive for which the runtime cannot make a checked view.
-The number upcast erases under docs/rulings.md:14. Open numeric enums
-accept numbers under docs/rulings.md:256.
+The number upcast erases under documentation/rulings.md:14. Open numeric enums
+accept numbers under documentation/rulings.md:256.
 
 The explicit TypeFlags and ElementFlags annotations keep the types of
 the first two locals. Using 0 as number alone would widen those locals.
@@ -124,7 +124,7 @@ Loom owes the paired unit and site censuses, whole sealed lane tests,
 stock JavaScript and declaration identity, every-head gates, and the
 thirteen wrong-patch jobs with clean controls. Diagnostics reads the head
 before Compiler acceptance. The site census must check callback variance
-at checker.ts:25499 and checker.ts:27318 under docs/rulings.md:14.
+at checker.ts:25499 and checker.ts:27318 under documentation/rulings.md:14.
 Gate adapter-table-mentions is inapplicable.
 
 The literal-normalized patch targets refusal (g) for hexadecimal zero.

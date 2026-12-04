@@ -14,7 +14,7 @@ var numberConstants = map[string]float64{
 	"POSITIVE_INFINITY": math.Inf(1), "NEGATIVE_INFINITY": math.Inf(-1), "NaN": math.NaN(), "Infinity": math.Inf(1),
 }
 
-// mathFunctions are the Math functions 0.1 has (docs/0.1.md), with how many arguments each takes;
+// mathFunctions are the Math functions 0.1 has (documentation/0.1.md), with how many arguments each takes;
 // -1 is any number.
 var mathFunctions = map[string]int{
 	"abs": 1, "ceil": 1, "floor": 1, "round": 1, "trunc": 1, "sign": 1, "sqrt": 1,
@@ -28,7 +28,7 @@ var mathFunctions = map[string]int{
 // refusedRandom stops Math.random until it's built: from the OS's entropy, with V8's range, under the
 // oracle discipline the current time follows (a fixture prints facts about it, never the value). Ruled
 // November 1, 2026: determinism is how we test, not what the language is, so this is not yet, not a
-// refusal (docs/0.1.md).
+// refusal (documentation/0.1.md).
 func refusedRandom(lowering *lowering, node *ast.Node) error {
 	return lowering.notYet(node, "Math.random")
 }
@@ -72,7 +72,7 @@ var stringMethods = map[string]struct {
 	"replaceAll": {[]ir.Type{ir.String, ir.String}, 0},
 }
 
-// numberFunctions are the functions of Number that 0.1 has (docs/0.1.md), with what each takes; the
+// numberFunctions are the functions of Number that 0.1 has (documentation/0.1.md), with what each takes; the
 // last of parseInt's, the radix, may be left out.
 var numberFunctions = map[string][]ir.Type{
 	"parseInt": {ir.String, ir.Number}, "parseFloat": {ir.String},

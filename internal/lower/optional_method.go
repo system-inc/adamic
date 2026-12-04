@@ -4,7 +4,7 @@ import "github.com/system-inc/adamic/internal/ir"
 
 // An optional call of an optional method the program declares, object?.method?.(...) as tsc's
 // performance.ts writes system?.cpuProfilingEnabled?.(), and object.method?.(...), as ruled on #tvq1eqm
-// (docs/rulings.md): the call short-circuits the whole chain. The receiver is evaluated once, by the
+// (documentation/rulings.md): the call short-circuits the whole chain. The receiver is evaluated once, by the
 // call itself, and where it's undefined or null the chain is undefined and no argument is evaluated
 // (ir.Property's Optional, the ?. before the method, which native tests as the null pointer both are
 // in an object's slot). Otherwise the method is looked up once, before the arguments: where the object

@@ -41,7 +41,7 @@ counts and physical-file counts in this run determine coverage.
 
 Setup and commands
 
-Read CLAUDE.md, README.md, docs/0.1.md, docs/memory.md, GAPS.md and each edited source.
+Read CLAUDE.md, README.md, documentation/0.1.md, documentation/memory.md, GAPS.md and each edited source.
 Cloud runtime skill checked workspace/network configuration; no VPN/identity.
 Initial fetch was interrupted after stalling, bounded retry completed successfully.
 The clone's fetch refspec tracked only main, so the requested fetch populated

@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// docs/cli.md cites Go by symbol, never by line, so a citation goes stale only when its declaration does, and then
-// this fails on the change that moved it rather than on whichever change next reads the page. Every `path.go:Name`
+// documentation/cli.md cites Go by symbol, never by line, so a citation goes stale only when its declaration does, and
+// then this fails on the change that moved it rather than on whichever change next reads the page. Every `path.go:Name`
 // must name a top-level declaration of that file (a function, Type.Method, a type, var or const), and every Go file the
 // page names must exist. The page cites Go wherever it lives, outside cmd/adamic's closure too, and this package reads
 // every Go file, so an edit that breaks a citation reruns it (#hbq28nr). cmd/adamic checks the page's other citations.
@@ -19,7 +19,7 @@ import (
 func TestDocumentedGoCitationsResolve(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..", "..")
-	page, readError := os.ReadFile(filepath.Join(root, "docs", "cli.md"))
+	page, readError := os.ReadFile(filepath.Join(root, "documentation", "cli.md"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -32,12 +32,12 @@ func TestDocumentedGoCitationsResolve(test *testing.T) {
 		}
 		if anchor == "" {
 			if _, statError := os.Stat(filepath.Join(root, path)); statError != nil {
-				test.Errorf("docs/cli.md names %s, which isn't in the tree", path)
+				test.Errorf("documentation/cli.md names %s, which isn't in the tree", path)
 			}
 			continue
 		}
 		if anchor[0] >= '0' && anchor[0] <= '9' {
-			test.Errorf("docs/cli.md cites %s:%s by line; cite Go by the symbol, as path.go:Name", path, anchor)
+			test.Errorf("documentation/cli.md cites %s:%s by line; cite Go by the symbol, as path.go:Name", path, anchor)
 			continue
 		}
 		names, ok := declared[path]
@@ -48,13 +48,13 @@ func TestDocumentedGoCitationsResolve(test *testing.T) {
 		for _, name := range strings.Split(anchor, ",") {
 			symbols++
 			if !names[name] {
-				test.Errorf("docs/cli.md cites %s:%s, which %s doesn't declare", path, name, path)
+				test.Errorf("documentation/cli.md cites %s:%s, which %s doesn't declare", path, name, path)
 			}
 		}
 	}
 	// A page with no symbol cites would pass every check above, so it fails here instead.
 	if symbols == 0 {
-		test.Fatal("found no Go symbol citations in docs/cli.md; the pattern looks at the wrong text")
+		test.Fatal("found no Go symbol citations in documentation/cli.md; the pattern looks at the wrong text")
 	}
 }
 

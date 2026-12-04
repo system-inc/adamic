@@ -12,7 +12,7 @@ import (
 // mainLines is about the most lines of C main's top-level code is given in one function. clang -O2
 // spends time superlinear in a function's size once it passes about 12,500 lines, and every module's
 // top-level code runs in main, so a long main is cut into parts that main calls in order
-// (docs/tsc-generated-c.md). A part can be longer only by holding one statement that is.
+// (documentation/tsc-generated-c.md). A part can be longer only by holding one statement that is.
 const mainLines = 4000
 
 // longestLiteral is the longest string literal C11 promises to compile (5.2.4.1: 4,095 characters),

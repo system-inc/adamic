@@ -12,7 +12,7 @@ The two factory results, the root-dirs and paths forwarders, and
 `processEnding` use `readonly ModuleSpecifierEnding[]`. The singleton calls
 now have array context. Both `indexOf` calls and the `findIndex` call use
 the original list in its original order. This is a readonly array under
-`docs/rulings.md:343`. The first-index assertion stays at the original
+`documentation/rulings.md:343`. The first-index assertion stays at the original
 switch point, consistent with the read-time rule at row 25. Under stock
 TypeScript 6.0.3, repeating the indexed read in the exhaustive default does
 not carry the switch's narrowing to `Debug.assertNever`. The switch and its

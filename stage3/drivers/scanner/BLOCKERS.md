@@ -1164,7 +1164,7 @@ There is no disjoint "rest of compiler" source closure for the parser worker.
 
 ## Reproduction and limits
 
-Read CLAUDE.md, README.md, docs/0.1.md, docs/memory.md, the complete census REPORT
+Read CLAUDE.md, README.md, documentation/0.1.md, documentation/memory.md, the complete census REPORT
 and stage3 README before edits. Read the census module edges/cycles, sites,
 diagnostics, file inventories, string lookups and shape additions in full.
 Setup log is retained; Go 1.27.1, clang 20.1.8, Node 24.19.0, all tool readiness

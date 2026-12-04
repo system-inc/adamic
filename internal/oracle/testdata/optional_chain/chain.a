@@ -1,4 +1,4 @@
-// One guard around an optional chain's work after its receiver (#cdpxjmb, docs/rulings.md row 207). The
+// One guard around an optional chain's work after its receiver (#cdpxjmb, documentation/rulings.md row 207). The
 // receiver is read once, as reads counts. An undefined one and a null one stop the whole chain, with no
 // step run and no argument evaluated, as argued counts; a present one runs every step: a?.b(), a?.b.c.d,
 // a?.b.c(), a?.b?.c and a?.b().c, a call as a statement, and a void one. A function replaced while its

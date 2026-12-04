@@ -1,7 +1,7 @@
 //go:build darwin
 
 // Package apple holds Adamic's programs that call Apple's frameworks to account. Node can't run
-// AppKit, so these answer to a witness instead (docs/apple.md): each testdata/<name>.a has a
+// AppKit, so these answer to a witness instead (documentation/apple.md): each testdata/<name>.a has a
 // testdata/<name>.m that makes the same calls in Objective-C and prints the same lines, compiled by
 // Apple's own toolchain, independent of everything Adamic's compiler does.
 package apple

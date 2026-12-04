@@ -15,7 +15,7 @@ or the build cache. All three slots also pass together under `--strict`.
 The property spelling `name: { name(...): R }["name"]` takes its callable
 type from a method signature, keeping bivariant parameters under
 `strictFunctionTypes`, as adaptation 32 does. The signatures are erased
-during JavaScript emission. See `docs/rulings.md:122` for method values,
+during JavaScript emission. See `documentation/rulings.md:122` for method values,
 `:123` for bound values, `:102` for declared receiver freshness, and
 `:406` for changes to the public TypeScript API.
 

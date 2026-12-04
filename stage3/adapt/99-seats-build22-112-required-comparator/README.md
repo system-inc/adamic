@@ -4,7 +4,7 @@ Adamic reads this JavaScript-changing head after review and census under
 her Nov 22 ruling on #bbssdcy for Seats lane build22-112, family 112.
 The recorded refusal is `core.ts:1049:82`, "a comparator that isn't a function", in
 `utilities.ts:9828:1`. This applies rows 322 and 335 of
-`docs/rulings.md`: sort requires an explicit comparator and remains stable
+`documentation/rulings.md`: sort requires an explicit comparator and remains stable
 as in Node.
 
 `matchFiles` calls its nested `visitDirectory`, which passes the imported

@@ -2,7 +2,7 @@
 
 Compiler's Nov 16, 2026 16:37:52Z ruling on #b5w3ycg applies the
 readonly discriminant rule to private factory views. Kirk and Adamic's
-Oct 5, 2026 ruling in docs/rulings.md:97 explains why a writable slot
+Oct 5, 2026 ruling in documentation/rulings.md:97 explains why a writable slot
 cannot be widened and a readonly slot can. This adapter applies that
 rule to the private factory return and internal command-line options.
 

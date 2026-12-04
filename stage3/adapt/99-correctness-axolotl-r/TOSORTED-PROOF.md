@@ -1,6 +1,6 @@
 # 99r toSorted readonly-arm proof
 
-Adamic authorized the pure upcast on task b5w3ycg, Nov 6 at 20:05Z, applying docs/rulings.md:14. Only toSorted's after text and after hash change in owners.json; its before state and all eight other owners are unchanged. The source edit is `emptyArray as readonly T[]`.
+Adamic authorized the pure upcast on task b5w3ycg, Nov 6 at 20:05Z, applying documentation/rulings.md:14. Only toSorted's after text and after hash change in owners.json; its before state and all eight other owners are unchanged. The source edit is `emptyArray as readonly T[]`.
 
 Main moved under 95-checker-axolotl-h, so the branch was rebased onto 73cdea837469a7a9e27ff692e747421646a068dd before editing. The published measurement commit is retained as an ancestry parent to permit plain pushes without force. All authored changes stay inside 99r. Step 1's original archive and closeout remain historical evidence.
 

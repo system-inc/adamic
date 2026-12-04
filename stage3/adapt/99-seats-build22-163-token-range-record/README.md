@@ -11,7 +11,7 @@ token-kind accesses use `String(token)`, the decimal property key Node uses for
 these numeric enum values. The merge keeps its keyed loop and updates the
 existing destination in place.
 
-Rows 188 and 283 of `docs/rulings.md` govern own enumerable key order, row 300
+Rows 188 and 283 of `documentation/rulings.md` govern own enumerable key order, row 300
 governs own-key records and dynamic reads, and row 405 preserves an entry whose
 value is undefined. Row 320 governs native array writes. The original setter
 can grow a Node array at an unwritten index, which Adamic's array writes refuse

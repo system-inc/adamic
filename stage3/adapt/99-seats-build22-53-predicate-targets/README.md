@@ -11,7 +11,7 @@ delegate. The site at `transformers/destructuring.ts:185:9` waits for a
 proven predicate under a separate ruling. The declaration-host partition
 at `utilitiesPublic.ts:894:9` goes to Adamic before it is written.
 
-The ruling rows at this pin are `docs/rulings.md:32,148 to 150,157,259,398`.
+The ruling rows at this pin are `documentation/rulings.md:32,148 to 150,157,259,398`.
 Row 32 governs observation of phantom brands. Rows 148 to 150 govern checked
 predicates in .ts and when a false-side read requires a check. Row 157 governs
 safe reads after a branded predicate claim. Row 259 limits when an exact kind

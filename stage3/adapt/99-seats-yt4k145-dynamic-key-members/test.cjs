@@ -352,7 +352,7 @@ for(const name of [...strictKeys, 'notStrict']) {
     console.log('PASS strict option ' + name + ' (9 combinations, identical reads)');
 }
 // Outside tsc's own option tables. Node returns true on both sides.
-// Adamic's two backends stop exit 70 under docs/rulings.md:309 (own keys only).
+// Adamic's two backends stop exit 70 under documentation/rulings.md:309 (own keys only).
 assert.equal(compareOption({ strict: false }, { name: 'constructor', strictFlag: true }).value, true);
 console.log('PASS constructor strict lookup (Node true on both sides, ruled backend stop in probe)');
 assert.equal(compareOption({ allowJs: true }, { name: 'allowJs', allowJsFlag: true }).value, true);

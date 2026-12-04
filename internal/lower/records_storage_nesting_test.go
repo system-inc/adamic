@@ -30,8 +30,8 @@ func recordStorageNestingTypes(deep, own string) string {
 // Deep<number>, made sameRecordStorage walk a fresh pair at every step, so its visited set never
 // repeated and lowering never ended (#fzx0j5z; Node prints true). typeNesting bounds the walk, and since
 // #ykd89v9 the expansive-generic pre-pass stops the program first, where Deep is declared, refused as
-// polymorphic recursion, which docs/0.1.md refuses. TestRecordStorageNestingBoundsTheWalk calls the walk itself, so
-// it's the bound's witness (records-storage-nesting.mutants.md).
+// polymorphic recursion, which documentation/0.1.md refuses. TestRecordStorageNestingBoundsTheWalk calls the walk
+// itself, so it's the bound's witness (records-storage-nesting.mutants.md).
 func TestRecordStorageNestingStopsAtTheView(test *testing.T) {
 	test.Parallel()
 	for _, shape := range recordStorageNestingShapes {

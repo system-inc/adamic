@@ -1,7 +1,7 @@
 // Stopped language choice: admit ordinary functions with dynamic this and bind.
 // Judgment: sound if a bound closure retains its receiver, this is erased from
 // runtime parameters, and the existing ownership/cycle checks cover that edge.
-// Today docs/0.1.md limits this to methods and constructors. Do not erase this
+// Today documentation/0.1.md limits this to methods and constructors. Do not erase this
 // into an ordinary argument or detach the callee while adding optional calls.
 // TypeScript 6.0.3 core.ts:1522, original maybeBind body.
 function maybeBind<T, A extends any[], R>(obj: T, fn: ((this: T, ...args: A) => R) | undefined): ((...args: A) => R) | undefined {

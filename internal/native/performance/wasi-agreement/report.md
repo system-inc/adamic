@@ -114,7 +114,7 @@ Changes and limits:
   general /dev filesystem or emulate reopening regular files outside preopens.
 
 No new exception is needed for these five fixtures under the tested Node host.
-The three old exceptions in docs/wasm.md are resolved for this driver configuration.
+The three old exceptions in documentation/wasm.md are resolved for this driver configuration.
 That document and internal/native/wasm_test.go are outside the runtime-only boundary
 and were left unchanged. The compiler/integration owner must remove the two special
 branches in TestWASI that require old stack traps and unsupported sort panics, let

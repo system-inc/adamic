@@ -72,7 +72,7 @@ statement. clear's fixture specializes its parameter to number[] to isolate
 concrete array storage; it does not claim the real unknown[] owner has lowered.
 The whole-stack site census reports its actual erased-storage NotYet wall.
 Current main's NotYet classification at class.go:471 is recorded beside the
-Refused ruling in docs/rulings.md:285 and :439, owed enforcement by #53r37a3.
+Refused ruling in documentation/rulings.md:285 and :439, owed enforcement by #53r37a3.
 No diagnostic is relabeled. See direct-mutant-result.json and CENSUS.md.
 
 Reproduction of the new adapter and local proofs:

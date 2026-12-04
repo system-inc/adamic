@@ -16,7 +16,7 @@ The checked-in mini slice exercises pass, fail, refused, crashed and skipped. It
 
 ## Reproduction and measurements
 
-Corpus: test262 `5992dc3b60faf62a48fd6be8a40ae9d9a8c84d81`, pinned by docs/library-object/report.md and docs/library_function_expressions_for_in.md. No compiler/runtime source changes: all binaries share baseline e011f8f60899586d6373a5ccb07335ad82cfbf3c outside this territory. Before binary is the original serial runner; after binary cdddbad includes the successful-C cache. Final 3daa15d corrects reuse across new default scratch directories; fixed-work benchmarks are unaffected by that correction.
+Corpus: test262 `5992dc3b60faf62a48fd6be8a40ae9d9a8c84d81`, pinned by documentation/library-object/report.md and documentation/library_function_expressions_for_in.md. No compiler/runtime source changes: all binaries share baseline e011f8f60899586d6373a5ccb07335ad82cfbf3c outside this territory. Before binary is the original serial runner; after binary cdddbad includes the successful-C cache. Final 3daa15d corrects reuse across new default scratch directories; fixed-work benchmarks are unaffected by that correction.
 
 Setup: `bash cloud/setup.sh > /tmp/test262-setup.log 2>&1`. Output: go ready 0s; clang ready 1s; node ready 1s; submodules ready 1s; build cache warm 114s; done in 114s on 5 processors, quota 4 CPUs. `/opt/adamic-tools/env.sh` was absent (shell: No such file or directory); used `source /workspace/adamic-tools/env.sh`. Full [setup log](evidence/test262-setup.log). `/usr/bin/time` was absent; elapsed measurements use Python time.monotonic.
 

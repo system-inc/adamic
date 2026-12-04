@@ -1,7 +1,7 @@
 # Inline the number predicates in getPendingEmitKind
 
 Compiler accepts under the split, per Adamic's Nov 22 ruling on #bbssdcy,
-family 152. Rows 141 and 142 of `docs/rulings.md` cover `typeof` narrowing
+family 152. Rows 141 and 142 of `documentation/rulings.md` cover `typeof` narrowing
 and proven predicate bodies. Row 348 governs entry into loose `unknown` or
 `object` slots. The inlines test each parameter directly.
 

@@ -8,9 +8,9 @@ import (
 
 // adamic types refuses what adamic build refuses at lowering, in the build's own words and with its exit code, so the
 // cheap check never passes a program the build won't take (Adamic's ruling on #yjetvn9, #2ks2fwr). Genesis's case is
-// an abstract class field; a declare field stays refused under docs/rulings.md:236. build is asked too, and refuses at
-// lowering before any C or clang, so the two stderrs are compared whole. Mutant: types calls lowerChecked never (its
-// lowered argument always false), and both rows exit 0.
+// an abstract class field; a declare field stays refused under documentation/rulings.md:236. build is asked too, and
+// refuses at lowering before any C or clang, so the two stderrs are compared whole. Mutant: types calls lowerChecked
+// never (its lowered argument always false), and both rows exit 0.
 func TestTypesRefusesWhatBuildRefusesAtLowering(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{"testdata/types/abstract_field.a", "testdata/types/declare_field.a"} {

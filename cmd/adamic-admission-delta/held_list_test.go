@@ -12,11 +12,11 @@ import (
 )
 
 // checkHeldStopRow holds one row of a held-stop list to the tree at root: its program is there, the row's hatch is
-// that program's line as the row quotes it, a language hatch's ruling is said once in docs/rulings.md by the row's
-// opening words, wherever its row now sits, and the test the row names is in its file and the file names the program,
-// by its file name, by its directory's path from the test's own, or by that directory's last segment as a path piece or
-// a string, as a test that walks the directory does. readHeldStops reads a row's form; this reads what the form points
-// at, so a row can't name a hatch, a ruling or a test the tree doesn't hold.
+// that program's line as the row quotes it, a language hatch's ruling is said once in documentation/rulings.md by the
+// row's opening words, wherever its row now sits, and the test the row names is in its file and the file names the
+// program, by its file name, by its directory's path from the test's own, or by that directory's last segment as a path
+// piece or a string, as a test that walks the directory does. readHeldStops reads a row's form; this reads what the
+// form points at, so a row can't name a hatch, a ruling or a test the tree doesn't hold.
 func checkHeldStopRow(root string, stop heldStop) error {
 	source, readError := os.ReadFile(filepath.Join(root, stop.Path))
 	if readError != nil {
@@ -34,12 +34,12 @@ func checkHeldStopRow(root string, stop heldStop) error {
 		if ruling == nil {
 			return fmt.Errorf("%s: its language hatch cites no ruling", stop.Path)
 		}
-		rulings, readError := os.ReadFile(filepath.Join(root, "docs/rulings.md"))
+		rulings, readError := os.ReadFile(filepath.Join(root, "documentation/rulings.md"))
 		if readError != nil {
 			return fmt.Errorf("%s: its ruling: %w", stop.Path, readError)
 		}
 		if saysOnceError := saysOnce(rulings, ruling[2]); saysOnceError != nil {
-			return fmt.Errorf("%s: its ruling, docs/rulings.md: %w", stop.Path, saysOnceError)
+			return fmt.Errorf("%s: its ruling, documentation/rulings.md: %w", stop.Path, saysOnceError)
 		}
 	}
 	test := heldStopTest.FindStringSubmatch(stop.Test)
@@ -194,8 +194,9 @@ func heldStopKeyed(file string) bool {
 }
 
 // Every row's program and test file, and so its package's families tables, sit where the unit's key reads, so an edit
-// to any of them moves the key. The list and docs/rulings.md are read whole, keyed by name. A row elsewhere reds here
-// until the tools line names its place and heldStopReads mirrors it. Mutant: a row's program outside every place, red.
+// to any of them moves the key. The list and documentation/rulings.md are read whole, keyed by name. A row elsewhere
+// reds here until the tools line names its place and heldStopReads mirrors it. Mutant: a row's program outside every
+// place, red.
 func TestHeldStopRowsSitWhereTheKeyReads(test *testing.T) {
 	test.Parallel()
 	// Reads: cloud/admission-corpus/held-stops.json
@@ -203,7 +204,7 @@ func TestHeldStopRowsSitWhereTheKeyReads(test *testing.T) {
 	if readHeldStopsError != nil {
 		test.Fatal(readHeldStopsError)
 	}
-	// Reads: docs/rulings.md
+	// Reads: documentation/rulings.md
 	for _, stop := range list.Stops {
 		if !heldStopKeyed(stop.Path) {
 			test.Errorf(
@@ -236,7 +237,7 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 	root := test.TempDir()
 	for name, text := range map[string]string{
 		"corpus/walked/viewed.a":                     "interface View { x: string }\nconst base = {};\nconst viewed = base as View;\n",
-		"docs/rulings.md":                            "# Rulings\n\n- Array writes only at an existing index.\n- Twice said.\n- Twice said.\n",
+		"documentation/rulings.md":                   "# Rulings\n\n- Array writes only at an existing index.\n- Twice said.\n- Twice said.\n",
 		"internal/oracle/a_test.go":                  "package oracle\n\nfunc TestNames(t *testing.T) { run(\"viewed.a\") }\n",
 		"internal/oracle/b_test.go":                  "package oracle\n\nfunc TestWalks(t *testing.T) { walk(filepath.Join(\"corpus\", \"walked\")) }\n",
 		"internal/oracle/families_test.go":           "package oracle\n\nvar families = []family{\n\t{name: \"TestAgrees\", shards: 2, runner: \"runAgreesShard\", keys: paths},\n\t{\n\t\tname:    \"TestLaidOut\",\n\t\tshards:  2,\n\t\trunner:  \"runLaidOutShard\",\n\t\tkeys:    paths,\n\t\tsolo:    []string{\"walked/viewed.a\"},\n\t},\n\t{\n\t\tname:   \"TestUnrun\",\n\t\tshards: 2,\n\t\tsolo:   []string{\"walked/viewed.a\"},\n\t},\n\t{name: \"TestNext\", shards: 2, runner: \"runLaidOutShard\", keys: paths},\n}\n",
@@ -264,11 +265,11 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 		"a family laid out a field to a line":       row(cast, "internal/oracle/e_test.go: TestLaidOut"),
 		"a test walking its directory":              row(cast, "internal/oracle/b_test.go: TestWalks"),
 		"a language hatch whose ruling has moved": row(
-			`language (docs/rulings.md:1, "Array writes only at"), line 3: const viewed = base as View;`,
+			`language (documentation/rulings.md:1, "Array writes only at"), line 3: const viewed = base as View;`,
 			"internal/oracle/a_test.go: TestNames",
 		),
 		"a language hatch": row(
-			`language (docs/rulings.md:3, "Array writes only at"), line 3: const viewed = base as View;`,
+			`language (documentation/rulings.md:3, "Array writes only at"), line 3: const viewed = base as View;`,
 			"internal/oracle/a_test.go: TestNames",
 		),
 	} {
@@ -288,11 +289,11 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 			"internal/oracle/a_test.go: TestNames",
 		),
 		"a ruling whose words aren't said": row(
-			`language (docs/rulings.md:3, "Array writes past the end"), line 3: const viewed = base as View;`,
+			`language (documentation/rulings.md:3, "Array writes past the end"), line 3: const viewed = base as View;`,
 			"internal/oracle/a_test.go: TestNames",
 		),
 		"a ruling whose words are said twice": row(
-			`language (docs/rulings.md:4, "Twice said"), line 3: const viewed = base as View;`,
+			`language (documentation/rulings.md:4, "Twice said"), line 3: const viewed = base as View;`,
 			"internal/oracle/a_test.go: TestNames",
 		),
 		"a test func the file lacks":         row(cast, "internal/oracle/a_test.go: TestWalks"),

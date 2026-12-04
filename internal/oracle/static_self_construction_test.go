@@ -10,7 +10,7 @@ import (
 // A class constructing itself in its own static initializer lowers when the construction, its
 // parameter defaults, instance field initializers, constructor body and everything they reach,
 // reads no static of that class initialized later in source order (#1451npc, Adamic's ruling, the
-// future-read entry of docs/rulings.md). Each agrees with Node natively, sanitized and on JavaScript,
+// future-read entry of documentation/rulings.md). Each agrees with Node natively, sanitized and on JavaScript,
 // tsc's real Version.zero (tsc_version_zero.ts) among them: 0.0.0-0, 1.2.3-beta.1+build.5, 2.0.0,
 // then the Debug Failure its constructor throws for a negative major. The stops are pinned in
 // internal/lower's TestStaticSelfConstructionStops, TestStaticWalkReachAdmissions and

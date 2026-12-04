@@ -70,7 +70,7 @@ func TestIteratorDestructuringDoesNotLieAboutExhaustion(test *testing.T) {
 	}
 }
 
-// Generators are ruled NotYet, never Refused (docs/rulings.md, open question 17): the stop says
+// Generators are ruled NotYet, never Refused (documentation/rulings.md, open question 17): the stop says
 // support is intended. A yield stops at its function, and so does a generator with none. A top-level
 // declaration consumed by a for-of lowers since #qk8rztp's S1c (generators_test.go), and one nested
 // in an ordinary function's body since S3a (generators_nested_test.go); every form here is one that

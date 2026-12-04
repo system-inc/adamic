@@ -20,7 +20,7 @@ import (
 // But a value of it can install a global, Reflect.set(globalThis, "onProfilerEvent", f) above all, and
 // an Absent host binding folds typeof to "undefined" natively while Node then says "function": a silent
 // divergence. So lifting any part of this stop has to answer the host-binding fold first (#00qn5az,
-// docs/rulings.md's entry "A `.ts` file's ambient value declaration is a host binding";
+// documentation/rulings.md's entry "A `.ts` file's ambient value declaration is a host binding";
 // lowering_host_bindings.go). TestGlobalObjectAsAValueIsNotYet pins every road it closes today.
 //
 // The rule runs at ordinal 60, before every rule but rule 50, and judges a node's children as well as the

@@ -25,7 +25,7 @@ func TestGenericStoredWrapperAgrees(test *testing.T) {
 	}
 }
 
-// widened is the generic-body-rigid twin (docs/rulings.md, the generic body): T read from the call
+// widened is the generic-body-rigid twin (documentation/rulings.md, the generic body): T read from the call
 // must not loosen T's rigidity inside the body, so host seen as { create: () => string | number } and
 // written a concrete arrow through that view stays refused at compile time, as the invariant-mutable widening
 // at the view's declaration (2:50).

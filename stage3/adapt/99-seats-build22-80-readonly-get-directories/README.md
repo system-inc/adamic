@@ -15,7 +15,7 @@ source types are `CachedDirectoryStructureHost | WatchCompilerHostOfFilesAndComp
 and `CachedDirectoryStructureHost | undefined`.
 
 The owner carries `@internal`. This applies the writable-location invariance
-and readonly covariance ruling in `docs/rulings.md:95`, the public declaration
+and readonly covariance ruling in `documentation/rulings.md:95`, the public declaration
 scope in row 397 and the internal adaptation shape in row 398. The adapter
 requires the internal interface and the exact text of both properties
 before inserting either modifier.

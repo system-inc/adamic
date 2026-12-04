@@ -32,7 +32,7 @@ invocation. The arrow `(diag, at, len) => error(diag, at, len)` selects
 the existing overload with required position and length. The helper
 neither compares nor stores the callback.
 
-The governing entries in `docs/rulings.md` at `ab9af917` are:
+The governing entries in `documentation/rulings.md` at `ab9af917` are:
 
 - Line 132, "Bodyless overload signatures are erased"
 - Line 133, "A call resolving to an overload whose declared result is narrower than the implementation's"

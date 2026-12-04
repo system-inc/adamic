@@ -304,7 +304,7 @@ can't be known before the read. It is never a type lie, so it is never listed in
 `negative-witnesses.json`, and the tool refuses a program listed in both. Its
 own list is `cloud/admission-corpus/runtime-notyet-stops.json`, or an explicit
 `--runtime-notyet-stops` path. Adamic rules each new form. A head may add a
-program entry under an already ruled form (docs/rulings.md:412). The map key is
+program entry under an already ruled form (documentation/rulings.md:412). The map key is
 SHA-256 of exact program bytes, so an edited program falls out of the list and
 demands Node agreement. Each entry names its `path`, its `ruling_task`, the
 `lifting_task` that will lift the stop, and its exact `stderr`. The tool refuses
@@ -318,7 +318,7 @@ exactly `adamic: panic: <message>` with `<message>` on the third
 allowlist (`runtimeNotYetKeyless`, #ey7aysy under #0sps03r: Object.keys of a
 runtime host value; #995spev: clearTimeout of an object that isn't a timer but
 holds a truthy `_onTimeout`; #hh1cezv: `an Error's own property isn't represented yet`),
-matched whole too. Adamic ruled the Error form on Nov 23 under docs/rulings.md:411.
+matched whole too. Adamic ruled the Error form on Nov 23 under documentation/rulings.md:411.
 A key no one sets on the Error, where Node answers `false`, stops too: an over-stop
 that fails closed, counted by #nw1kfem. Each form names the ruling that made it, and the tool
 refuses an entry whose `ruling_task` is not its form's ruling. The first
@@ -424,7 +424,7 @@ disagrees. Two more judgments then count apart what would otherwise disagree:
   relation-lie, index-write, index-read, computed-key, library-claim and
   language, the text that line of the program, trimmed. A `language` hatch is the
   checker's own unsoundness a ruling makes a checked stop, so its detail cites
-  `docs/rulings.md:<line>, "<the row's opening words>"`. `test` is the test that
+  `documentation/rulings.md:<line>, "<the row's opening words>"`. `test` is the test that
   holds the stop, `<repository path>_test.go: <TestName>`. A row without its
   hatch or its test is refused, and `TestHeldStopListHoldsItsRows` holds every
   row's hatch line, ruling and test to the tree. A both-stop with no row, or with

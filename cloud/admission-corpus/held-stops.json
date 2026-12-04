@@ -1,5 +1,5 @@
 {
-    "_comment": "Adding a row is a ruling. A row names a program whose both-stop a test already holds: the JavaScript backend and native stop alike, exit 70, with the same stdout and stderr, where Node runs the program to the end, exit 0. The agreement mode of cmd/adamic-admission-delta counts such a program as a checked stop, not as a disagreement, only when its path is listed here and the backends' stderr is the row's byte for byte. A row is itself the pin of the stop's words (Adamic on #d358hc1), and only a hatch may stop a valid program loudly, so a program with no hatch in it is never a row. Schema: stops is an array of rows, each with path (the program's repository path, listed once), stderr (the backends' exact stderr, the run's checkout written {root}), hatch (the hatch the program uses, as <kind>[ (<detail>)], line <n>: <that line of the program, trimmed>, a language hatch's detail citing docs/rulings.md:<line>, \"<the row's opening words>\") and test (the test that holds the stop, as <repository path>_test.go: <TestName>). A row without its hatch or its test is refused, and TestHeldStopListHoldsItsRows holds each row's hatch line, ruling and test to the tree.",
+    "_comment": "Adding a row is a ruling. A row names a program whose both-stop a test already holds: the JavaScript backend and native stop alike, exit 70, with the same stdout and stderr, where Node runs the program to the end, exit 0. The agreement mode of cmd/adamic-admission-delta counts such a program as a checked stop, not as a disagreement, only when its path is listed here and the backends' stderr is the row's byte for byte. A row is itself the pin of the stop's words (Adamic on #d358hc1), and only a hatch may stop a valid program loudly, so a program with no hatch in it is never a row. Schema: stops is an array of rows, each with path (the program's repository path, listed once), stderr (the backends' exact stderr, the run's checkout written {root}), hatch (the hatch the program uses, as <kind>[ (<detail>)], line <n>: <that line of the program, trimmed>, a language hatch's detail citing documentation/rulings.md:<line>, \"<the row's opening words>\") and test (the test that holds the stop, as <repository path>_test.go: <TestName>). A row without its hatch or its test is refused, and TestHeldStopListHoldsItsRows holds each row's hatch line, ruling and test to the tree.",
     "stops": [
         {
             "path": "internal/lower/testdata/predicate_values/open_tag_lie.a",
@@ -178,43 +178,43 @@
         {
             "path": "internal/oracle/testdata/enums_open_never.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
-            "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 7: const unreachable: never = value;",
+            "hatch": "language (documentation/rulings.md:251, \"Equality and switch against a numeric enum member\", with documentation/rulings.md:76, \"A `never`-typed value in code\"), line 7: const unreachable: never = value;",
             "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPinned"
         },
         {
             "path": "internal/oracle/testdata/enums_open_never_field.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
-            "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 5: const unreachable: never = box.value;",
+            "hatch": "language (documentation/rulings.md:251, \"Equality and switch against a numeric enum member\", with documentation/rulings.md:76, \"A `never`-typed value in code\"), line 5: const unreachable: never = box.value;",
             "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedField"
         },
         {
             "path": "internal/oracle/testdata/enums_open_never_if.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
-            "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 6: const unreachable: never = value;",
+            "hatch": "language (documentation/rulings.md:251, \"Equality and switch against a numeric enum member\", with documentation/rulings.md:76, \"A `never`-typed value in code\"), line 6: const unreachable: never = value;",
             "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedIf"
         },
         {
             "path": "internal/oracle/testdata/enums_open_never_implicit.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
-            "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 8: switch (other()) {",
+            "hatch": "language (documentation/rulings.md:251, \"Equality and switch against a numeric enum member\", with documentation/rulings.md:76, \"A `never`-typed value in code\"), line 8: switch (other()) {",
             "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedImplicit"
         },
         {
             "path": "internal/oracle/testdata/enums_open_never_index.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
-            "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 6: const unreachable: never = values[0];",
+            "hatch": "language (documentation/rulings.md:251, \"Equality and switch against a numeric enum member\", with documentation/rulings.md:76, \"A `never`-typed value in code\"), line 6: const unreachable: never = values[0];",
             "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedIndex"
         },
         {
             "path": "internal/oracle/testdata/enums_open_never_return.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
-            "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 6: return value;",
+            "hatch": "language (documentation/rulings.md:251, \"Equality and switch against a numeric enum member\", with documentation/rulings.md:76, \"A `never`-typed value in code\"), line 6: return value;",
             "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedReturn"
         },
         {
             "path": "internal/oracle/testdata/enums_open_never_update.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
-            "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 5: value++;",
+            "hatch": "language (documentation/rulings.md:251, \"Equality and switch against a numeric enum member\", with documentation/rulings.md:76, \"A `never`-typed value in code\"), line 5: value++;",
             "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedUpdate"
         },
         {
@@ -250,7 +250,7 @@
         {
             "path": "internal/oracle/testdata/node_array_tuple/t01-kind-lie.ts",
             "stderr": "adamic: panic: field read failed: list[0].text is not initialized; expected string, found missing\n",
-            "hatch": "predicate (in .ts a kind test over an open E proves the tag and only the tag, so the Ident view's own field check stops the read of text, which is the design; in .a line 17's downcast is refused under item 8 first, and a predicate that only tests a tag over an open supertype is refused at the predicate, docs/rulings.md:142, Adamic on #1g0sfr2), line 13: function isOne(a: NodeArray<Node>): a is NodeArray<Node> & readonly [Ident] {",
+            "hatch": "predicate (in .ts a kind test over an open E proves the tag and only the tag, so the Ident view's own field check stops the read of text, which is the design; in .a line 17's downcast is refused under item 8 first, and a predicate that only tests a tag over an open supertype is refused at the predicate, documentation/rulings.md:142, Adamic on #1g0sfr2), line 13: function isOne(a: NodeArray<Node>): a is NodeArray<Node> & readonly [Ident] {",
             "test": "internal/oracle/node_array_tuple_test.go: TestNodeArrayTupleAliasStops"
         },
         {
@@ -334,7 +334,7 @@
         {
             "path": "internal/oracle/testdata/non_null_lazy_initialized.ts",
             "stderr": "adamic: panic: non-null assertion failed at {root}/internal/oracle/testdata/non_null_lazy_initialized.ts:2:16: textInitial! is null or undefined\n",
-            "hatch": "non-null (eager by docs/rulings.md:60, a .ts initializer assertion is eager), line 2: var text = textInitial!;",
+            "hatch": "non-null (eager by documentation/rulings.md:60, a .ts initializer assertion is eager), line 2: var text = textInitial!;",
             "test": "internal/oracle/readiness_test.go: TestNonliteralInitializerCannotSkipCheck"
         },
         {
@@ -694,43 +694,43 @@
         {
             "path": "internal/oracle/testdata/record_boxed_keys/p4-prototype-miss.ts",
             "stderr": "adamic: panic: record member 'toString' is missing; records hold own keys only\n",
-            "hatch": "language (docs/rulings.md:307, \"Records hold own enumerable string data keys only\"), line 3: console.log(typeof record[key]);",
+            "hatch": "language (documentation/rulings.md:307, \"Records hold own enumerable string data keys only\"), line 3: console.log(typeof record[key]);",
             "test": "internal/oracle/record_boxed_keys_test.go: TestRecordBoxedKeyPrototypeMiss"
         },
         {
             "path": "internal/oracle/testdata/record_boxed_keys/p4-unboxed-twin.ts",
             "stderr": "adamic: panic: record member 'toString' is missing; records hold own keys only\n",
-            "hatch": "language (docs/rulings.md:307, \"Records hold own enumerable string data keys only\"), line 3: console.log(typeof record[key]);",
+            "hatch": "language (documentation/rulings.md:307, \"Records hold own enumerable string data keys only\"), line 3: console.log(typeof record[key]);",
             "test": "internal/oracle/record_boxed_keys_test.go: TestRecordBoxedKeyPrototypeMiss"
         },
         {
             "path": "internal/oracle/testdata/record_boxed_keys/s01-narrowed-local.ts",
             "stderr": "adamic: panic: union member where the checker narrowed it away: a call since the narrowing put it back\n",
-            "hatch": "language (docs/rulings.md:162, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 7: console.log(String(record[key]));",
+            "hatch": "language (documentation/rulings.md:162, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 7: console.log(String(record[key]));",
             "test": "internal/oracle/record_boxed_keys_test.go: TestRecordBoxedKeyNarrowedAwayStops"
         },
         {
             "path": "internal/oracle/testdata/record_boxed_keys/s02-narrowed-field.ts",
             "stderr": "adamic: panic: union member where the checker narrowed it away: a call since the narrowing put it back\n",
-            "hatch": "language (docs/rulings.md:162, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 7: console.log(String(record[box.key]));",
+            "hatch": "language (documentation/rulings.md:162, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 7: console.log(String(record[box.key]));",
             "test": "internal/oracle/record_boxed_keys_test.go: TestRecordBoxedKeyNarrowedAwayStops"
         },
         {
             "path": "internal/oracle/testdata/record_boxed_keys/s03-narrowed-boolean.ts",
             "stderr": "adamic: panic: union member where the checker narrowed it away: a call since the narrowing put it back\n",
-            "hatch": "language (docs/rulings.md:162, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 7: console.log(String(record[key]));",
+            "hatch": "language (documentation/rulings.md:162, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 7: console.log(String(record[key]));",
             "test": "internal/oracle/record_boxed_keys_test.go: TestRecordBoxedKeyNarrowedAwayStops"
         },
         {
             "path": "internal/oracle/testdata/record_boxed_keys/s04-narrowed-null.ts",
             "stderr": "adamic: panic: union member where the checker narrowed it away: a call since the narrowing put it back\n",
-            "hatch": "language (docs/rulings.md:162, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 7: console.log(String(record[key]));",
+            "hatch": "language (documentation/rulings.md:162, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 7: console.log(String(record[key]));",
             "test": "internal/oracle/record_boxed_keys_test.go: TestRecordBoxedKeyNarrowedAwayStops"
         },
         {
             "path": "internal/oracle/testdata/records_checked_names/merged_field.ts",
             "stderr": "adamic: panic: field read failed: box.label is not initialized; expected string, found missing\n",
-            "hatch": "language (docs/rulings.md:126, \"Declaration merging that adds members to a class\"), line 4: interface Box { readonly label: string }",
+            "hatch": "language (documentation/rulings.md:126, \"Declaration merging that adds members to a class\"), line 4: interface Box { readonly label: string }",
             "test": "internal/oracle/records_checked_names_test.go: TestCheckedNamesMergedField"
         },
         {
@@ -922,19 +922,19 @@
         {
             "path": "internal/oracle/testdata/typed_arrays_integer_stop.a",
             "stderr": "adamic: panic: index 2 is outside an array of length 2\n",
-            "hatch": "language (docs/rulings.md:326, \"A typed-array read past the end\"), line 5: values[index] = 300;",
+            "hatch": "language (documentation/rulings.md:326, \"A typed-array read past the end\"), line 5: values[index] = 300;",
             "test": "internal/oracle/typed_arrays_test.go: TestTypedArrayIntegerWriteStopIsPinned"
         },
         {
             "path": "internal/oracle/testdata/typed_arrays_stop.a",
             "stderr": "adamic: panic: index 2 is outside an array of length 2\n",
-            "hatch": "language (docs/rulings.md:326, \"A typed-array read past the end\"), line 3: values[2] = 300;",
+            "hatch": "language (documentation/rulings.md:326, \"A typed-array read past the end\"), line 3: values[2] = 300;",
             "test": "internal/oracle/typed_arrays_test.go: TestTypedArrayWriteStopIsPinned"
         },
         {
             "path": "internal/oracle/testdata/typed_arrays_uint16_stop.a",
             "stderr": "adamic: panic: index 2 is outside an array of length 2\n",
-            "hatch": "language (docs/rulings.md:326, \"A typed-array read past the end\"), line 3: values[2] = 65536;",
+            "hatch": "language (documentation/rulings.md:326, \"A typed-array read past the end\"), line 3: values[2] = 65536;",
             "test": "internal/oracle/typed_arrays_test.go: TestTypedArrayWriteStopIsPinned"
         },
         {
@@ -1060,19 +1060,19 @@
         {
             "path": "internal/oracle/testdata/write_after_shrink.a",
             "stderr": "adamic: panic: index 2 is outside an array of length 2\n",
-            "hatch": "language (docs/rulings.md:320, \"Array writes are allowed only at\"), line 8: list[2] = shrink();",
+            "hatch": "language (documentation/rulings.md:320, \"Array writes are allowed only at\"), line 8: list[2] = shrink();",
             "test": "internal/oracle/oracle_test.go: TestNativeAgreesWithNode"
         },
         {
             "path": "internal/oracle/testdata/writes_past_end.a",
             "stderr": "adamic: panic: index 3 is outside an array of length 3\n",
-            "hatch": "language (docs/rulings.md:320, \"Array writes are allowed only at\"), line 4: numbers[numbers.length] = 4;",
+            "hatch": "language (documentation/rulings.md:320, \"Array writes are allowed only at\"), line 4: numbers[numbers.length] = 4;",
             "test": "internal/oracle/wasi_wasmtime_test.go: TestWasmtimeCheckedWitness"
         },
         {
             "path": "stage1/cohere/markdownblocks/gaps/13_array_growth.ts",
             "stderr": "adamic: panic: index 0 is outside an array of length 0\n",
-            "hatch": "language (docs/rulings.md:320, \"Array writes are allowed only at\"), line 2: values[0] = 1;",
+            "hatch": "language (documentation/rulings.md:320, \"Array writes are allowed only at\"), line 2: values[0] = 1;",
             "test": "stage1/cohere/markdownblocks/array_growth_gap_test.go: TestArrayGrowthWitness"
         },
         {
@@ -1084,7 +1084,7 @@
         {
             "path": "stage3/fixtures/enums/07_regex_array_map.a",
             "stderr": "adamic: panic: index 1 is outside an array of length 0\n",
-            "hatch": "language (docs/rulings.md:320, \"Array writes are allowed only at\"), line 172: result[value] = name;",
+            "hatch": "language (documentation/rulings.md:320, \"Array writes are allowed only at\"), line 172: result[value] = name;",
             "test": "internal/oracle/enums_stage3_test.go: TestStage3EnumSparseArrayBoundary"
         },
         {

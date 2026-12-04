@@ -122,7 +122,7 @@ func (lowering *lowering) property(node *ast.Node) (ir.Expression, error) {
 		read.Declarations()[0].Kind == ast.KindMethodDeclaration &&
 		!isCallee(node) {
 		// A method read off its object, not called: JavaScript loses its this (unbound-method,
-		// docs/0.1.md). A plain call never comes here, since callOrMethod lowers it; object?.method()
+		// documentation/0.1.md). A plain call never comes here, since callOrMethod lowers it; object?.method()
 		// reads it as its call's callee, through the object's methods, and keeps its this.
 		object := "object"
 		if receiver := ast.SkipParentheses(access.Expression); ast.IsIdentifier(receiver) {

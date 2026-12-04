@@ -1,10 +1,10 @@
-// Package conformance is the spec's proof: one program for each sentence of docs/0.1.md that says what Adamic
+// Package conformance is the spec's proof: one program for each sentence of documentation/0.1.md that says what Adamic
 // refuses or accepts, with the outcome that sentence promises. When someone asks whether Adamic allows something,
 // the answer is a case here, not a memory. Language (@system_adamic_language) keeps it, one case per ruling.
 //
 // A case is a program under testdata/<area>/, an .a or a .ts file, whose first lines say what it pins:
 //
-//	// Spec: <a phrase docs/0.1.md says, verbatim>
+//	// Spec: <a phrase documentation/0.1.md says, verbatim>
 //	// Expect: refused <a phrase the refusal must say>
 //	// Expect: notyet <a phrase the not yet must say>
 //	// Expect: lowers
@@ -14,7 +14,8 @@
 // (lower.NotYet, a promise about stage 0), and the refusal must say the phrase. A not yet case is the other promise:
 // something the language means to admit, so a refusal there is as wrong as a lowering. A case that lowers is the sound
 // sibling of a refusal: the fix the refusal names, held to compile, so a refusal that grew to swallow its own fix
-// goes red too. A case whose spec phrase docs/0.1.md no longer says goes red, so the spec and the suite move together.
+// goes red too. A case whose spec phrase documentation/0.1.md no longer says goes red, so the spec and the suite move
+// together.
 //
 // A panics case pins a Check: an inserted run-time check, where Node runs on or stops otherwise. It must lower, and
 // its program, run on the JavaScript backend, must exit 70 with "adamic: panic: <phrase>" on stderr, after printing
@@ -127,7 +128,7 @@ func cellsSpaced(text string) string {
 // A spec phrase is read by cellsSpaced on both sides, so one citing a table row's cells reads the row as padded.
 func judge(promise expectation, spec string, lowered error) string {
 	if !strings.Contains(cellsSpaced(spec), cellsSpaced(promise.spec)) {
-		return fmt.Sprintf("cites %q, which docs/0.1.md doesn't say", promise.spec)
+		return fmt.Sprintf("cites %q, which documentation/0.1.md doesn't say", promise.spec)
 	}
 	switch promise.outcome {
 	case refused:
@@ -226,7 +227,7 @@ func runOnNode(test *testing.T, path string) run {
 
 func TestEveryCaseKeepsTheSpecsPromise(test *testing.T) {
 	test.Parallel()
-	spec, readError := os.ReadFile(filepath.Join("..", "..", "docs", "0.1.md"))
+	spec, readError := os.ReadFile(filepath.Join("..", "..", "documentation", "0.1.md"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

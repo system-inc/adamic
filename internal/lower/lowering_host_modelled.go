@@ -2,7 +2,7 @@ package lower
 
 import "github.com/microsoft/TypeScript/tsc/shim/ast"
 
-// hostModelledNever is docs/axioms/host-any.md's Modelled rows typed never, in code: whether node's
+// hostModelledNever is documentation/axioms/host-any.md's Modelled rows typed never, in code: whether node's
 // value is one the host audit models as never, so it's never had. The cast rule (castProof) and the
 // any-relation rule (refuseAnyRelation) read it and nothing else, so neither names the declarations
 // behind a row, and a later Modelled row typed never is added here, nowhere else.

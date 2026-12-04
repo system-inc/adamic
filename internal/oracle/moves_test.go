@@ -70,7 +70,7 @@ func TestMovesAgreesWithNodeTsan(test *testing.T) {
 }
 
 // objects.a as a wasm32-wasi command, from the moves product's C, held to the same Node source,
-// where parallelMap runs its single-thread path (docs/wasm-limits.md). Its run's 2,048 closed records
+// where parallelMap runs its single-thread path (documentation/wasm-limits.md). Its run's 2,048 closed records
 // go through constantRecords' table, so clang compiles it in seconds: as 2,048 inline allocations it
 // took 104 s at -Oz for wasm32, and no unit could hold it (#j2qkavx).
 func TestMovesAgreesWithNodeWasm32(test *testing.T) {

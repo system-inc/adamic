@@ -49,7 +49,7 @@ func panicIdentityClose() *ir.Program {
 }
 
 // Every try asks the runtime's isPanic of what it caught, so a Worker's thrown AdamicPanic is never
-// the program's (docs/rulings.md): a catch throws it on, and a finally body is skipped while one
+// the program's (documentation/rulings.md): a catch throws it on, and a finally body is skipped while one
 // unwinds, by a flag of that try's own. The import has no fallback, so a runtime without isPanic
 // fails to load. This pins the emitted shape for every program, Node's and a Worker's alike.
 func TestEveryTryTestsPanicIdentity(test *testing.T) {

@@ -17,7 +17,7 @@ The census by unit at main 25f3ed7f (entry J-yfwtphy, directory J-4gstfbt, #8frc
 | `null`                    | Push                       | Push                       |
 | String, for example `"0"` | Push                       | Push                       |
 
-The original switch calls `comparer(next, last)` once per step. The replacement keeps that one result and uses the `typeof` narrowing in [rulings.md:145](../../../docs/rulings.md#L145). The numeric arm compares by strict equality, so `-0` matches `0`. Mixed-representation switches remain governed by [rulings.md:269](../../../docs/rulings.md#L269).
+The original switch calls `comparer(next, last)` once per step. The replacement keeps that one result and uses the `typeof` narrowing in [rulings.md:145](../../../documentation/rulings.md#L145). The numeric arm compares by strict equality, so `-0` matches `0`. Mixed-representation switches remain governed by [rulings.md:269](../../../documentation/rulings.md#L269).
 
 `test.cjs` reads this adapter's before and after refs, checks the output and the unchanged surrounding text, then runs both bodies with stock TypeScript's JavaScript emit and recording stubs in Node. Each drive compares both argument identities in order, call count, the returned elements by identity, and the thrown message. The counting witness observes four sorted calls in order, `1:1 2:1 2:2 4:2`, followed by one call on unsorted input, `2:4`, before the throw.
 

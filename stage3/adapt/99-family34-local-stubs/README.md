@@ -18,7 +18,7 @@ checks stock TypeScript's emitted JavaScript against the expected changes.
 slots at `:679` and `:689`, and [remaining-stubs.cjs](remaining-stubs.cjs)
 covers the other 17 transformer slots.
 
-`docs/rulings.md` row 347 describes value and reference storage. Rows 363 and
+`documentation/rulings.md` row 347 describes value and reference storage. Rows 363 and
 364 describe Weak storage and row 365 includes callable slots in storage
 comparison. Row 392 says “NotYet means intended support.” Row 402 gives the
 meaning-preserving meter adaptation constraint.

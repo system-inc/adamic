@@ -1,7 +1,7 @@
 /*
  * copy: a 200,000-element array of small objects copied element by element as new objects, fifty
  * times, each copy checksummed and let go (#cgn2cwt). Today's regions hold no array (an array's
- * elements grow by realloc, docs/memory.md), so each copy is a balanced tree of the new objects in
+ * elements grow by realloc, documentation/memory.md), so each copy is a balanced tree of the new objects in
  * the array's order, made fresh, and the statement that checksums it is a region (array_copy.ts is
  * the copy into a fresh array, for its count line).
  */

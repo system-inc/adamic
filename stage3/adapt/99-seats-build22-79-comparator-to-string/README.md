@@ -18,7 +18,7 @@ at the same point, and no other read of the instance happens on either
 side.
 
 This applies the Nov 22 21:49Z ruling in #bbssdcy. Rulings in
-`docs/rulings.md` at lines 205, 324 and 404 govern string-hint conversion,
+`documentation/rulings.md` at lines 205, 324 and 404 govern string-hint conversion,
 the String library's object-conversion boundary, and agreement with Node.
 The template's JavaScript changes. The cast at `core.ts:1793:59` awaits
 the separate string-hint compiler change ruled for families 79 and 139.

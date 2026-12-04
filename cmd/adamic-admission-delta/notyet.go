@@ -80,7 +80,7 @@ const (
 // An Error's newly enumerable name or absent message stops whole too, with no key read or
 // conversion (Adamic, Nov 13, #z4a9p9e); #ejcaz75 lifts the stop.
 // An Error's unknown own key stops keylessly (Adamic, Nov 23, #hh1cezv,
-// applying docs/rulings.md:411, lifted by #nw1kfem). A key no one sets on the
+// applying documentation/rulings.md:411, lifted by #nw1kfem). A key no one sets on the
 // Error, where Node answers false, stops too: an over-stop that fails closed,
 // counted by #nw1kfem.
 // A SpreadWith literal's source stored as anything but a plain object or a class instance, whose own keys Node

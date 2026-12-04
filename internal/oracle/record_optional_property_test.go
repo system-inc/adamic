@@ -86,7 +86,7 @@ func TestRecordOptionalProperty(test *testing.T) {
 						len(backend.got.stdout) != 0 ||
 						!strings.Contains(string(backend.got.stderr), wrongType) {
 						test.Fatalf(
-							"%s: want the declared-key read stop (the OptionsBase row in docs/rulings.md), got exit %d stdout %q stderr %q",
+							"%s: want the declared-key read stop (the OptionsBase row in documentation/rulings.md), got exit %d stdout %q stderr %q",
 							backend.name,
 							backend.got.exitCode,
 							backend.got.stdout,

@@ -18,7 +18,7 @@ import (
 
 // A foreign function (ir.Foreign) is one call into Apple's frameworks: its body is a typed
 // objc_msgSend, its arguments converted on the way in and its result on the way out, by
-// apple/apple.c (docs/apple.md).
+// apple/apple.c (documentation/apple.md).
 
 //go:embed apple/*.c apple/*.h apple/*.swift
 var apple embed.FS

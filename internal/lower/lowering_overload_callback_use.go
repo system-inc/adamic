@@ -28,7 +28,7 @@ import (
 //     under the same flow check on the binding.
 //   - Rule 1 also follows #d4ja659's numeric element reads and single body forwards, including
 //     Compiler's 16:51:03Z const-local widening. Adamic's 18:04:19Z ruling widens presence and
-//     the confined array uses below. Under docs/rulings.md:133, every call passes an element of
+//     the confined array uses below. Under documentation/rulings.md:133, every call passes an element of
 //     the array, and a use that calls nothing and writes nothing can't break that.
 //   - Rule 4: a use inside a nested function may only be a presence test, since a call there could run
 //     after the body has moved on, with values the overload never promised.

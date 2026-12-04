@@ -1,6 +1,6 @@
 # 99-seats-build22-121-timing-facade
 
-Family 121 on #bbssdcy follows Adamic's Nov 22 ruling at about 22:58Z and her Nov 23 answer at 07:21Z. Adamic accepts after review and census. The host-binding and runtime-shape rules are in `docs/rulings.md:230` and `:407`. The refusal is at `src/compiler/performanceCore.ts:74:33` in the before snapshot, inside `tryGetPerformanceHooks`.
+Family 121 on #bbssdcy follows Adamic's Nov 22 ruling at about 22:58Z and her Nov 23 answer at 07:21Z. Adamic accepts after review and census. The host-binding and runtime-shape rules are in `documentation/rulings.md:230` and `:407`. The refusal is at `src/compiler/performanceCore.ts:74:33` in the before snapshot, inside `tryGetPerformanceHooks`.
 
 The adapter reads `performance.timeOrigin` once into the local `timeOrigin` immediately before the guard. The guard checks the local's type and the timing slot copies its value. The slot's `now` closure calls `performance.now()` with the host as its receiver. The separate event slot still receives the host object. The adapter pins the local, guard and assignment by exact syntax-tree text.
 

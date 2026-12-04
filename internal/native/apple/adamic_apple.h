@@ -1,5 +1,5 @@
 // adamic_apple.h: what a program that calls Apple's frameworks needs, beside the runtime (apple.c,
-// docs/apple.md). The compiler writes each call as a typed objc_msgSend (internal/native/emitter_foreign.go);
+// documentation/apple.md). The compiler writes each call as a typed objc_msgSend (internal/native/emitter_foreign.go);
 // these are the conversions on either side of it.
 
 #ifndef ADAMIC_APPLE_H
@@ -136,7 +136,7 @@ void adamic_apple_call_free(void *call);
 void adamic_apple_on_main(void *call, void (*deliver)(void *));
 void adamic_apple_block_call(id holder, adamic_value *arguments, size_t argument_count);
 
-// A delegate is an object of the program's own class handed to Apple (docs/apple.md, "Delegates"):
+// A delegate is an object of the program's own class handed to Apple (documentation/apple.md, "Delegates"):
 // Apple gets an instance of an Objective-C class made for that class at runtime, a subclass of
 // NSObject conforming to the protocols the class names, whose one instance variable holds the object
 // (counted) and whose methods are the compiler's, one per protocol method the class has

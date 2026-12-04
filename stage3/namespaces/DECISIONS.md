@@ -89,7 +89,7 @@ true false
 false true
 ```
 
-Judgment: the interface/namespace merge itself is supported. The blocker is object truthiness in `oldState && !oldState.referencedMap === !newReferencedMap`. docs/0.1.md explicitly admits &&, || and ! only on booleans, and identifies boolean-only conditions as a language choice rather than a type-soundness rule. The current NotYet describes the unimplemented operator; accepting the unchanged body needs a language decision. The NotYet classification understates a current 0.1 policy exclusion; it is not merely a missing namespace feature. No truthiness extension was made.
+Judgment: the interface/namespace merge itself is supported. The blocker is object truthiness in `oldState && !oldState.referencedMap === !newReferencedMap`. documentation/0.1.md explicitly admits &&, || and ! only on booleans, and identifies boolean-only conditions as a language choice rather than a type-soundness rule. The current NotYet describes the unimplemented operator; accepting the unchanged body needs a language decision. The NotYet classification understates a current 0.1 policy exclusion; it is not merely a missing namespace feature. No truthiness extension was made.
 
 Narrowest sound extension: for exactly object-or-undefined operands, prove every defined object is truthy. Evaluate the left operand once; !x is x === undefined, and x && right is undefined when x is undefined and otherwise evaluates right once. Preserve the boolean-or-undefined result and short-circuiting. Do not apply a numeric, string, any, or arbitrary-union truthiness conversion. A reviewed source port can spell the tests explicitly, but it would not be the unchanged fixture.
 
@@ -581,7 +581,7 @@ unchanged. Exact inherited rows, in counts-table order:
 | call_targets_sort.a    | 11, 11, 9, 15, 7, 0   |
 | devirtualize.a         | 43, 39, 26, 66, 10, 4 |
 
-These are main's changes; [its devirtualization report](../../docs/devirtualize.md)
+These are main's changes; [its devirtualization report](../../documentation/devirtualize.md)
 explains their independent Node validation and mutants.
 
 ## Final verification commands

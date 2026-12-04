@@ -32,7 +32,7 @@ No new backend, IR, runtime C or another worker's lowering function was edited.
 | SortedReadonlyArray           |              1 | an ElementAccessExpression               | representation/elementType and void brand policy on this area                                                                    |
 | JSDocArray                    |              1 | an ElementAccessExpression               | representation/elementType and optional jsDocCache storage                                                                       |
 | Record<number, FlowGraphNode> |              1 | an ElementAccessExpression               | open numeric dictionary representation; index-signature policy remains in force on this area                                     |
-| MapLike<string>               |              1 | Refused: an index signature              | docs/0.1.md:92 ruling; area dictionary representation and operations are not admitted                                            |
+| MapLike<string>               |              1 | Refused: an index signature              | documentation/0.1.md:92 ruling; area dictionary representation and operations are not admitted                                   |
 
 TemplateStringsArray's structural declaration is included in its witness so
 it does not depend on the restricted library exporting that global interface.

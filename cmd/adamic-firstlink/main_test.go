@@ -243,7 +243,7 @@ func TestAnAbandonedJudgmentWithNoSiteSaysSo(test *testing.T) {
 }
 
 // twoFunctions prints from its first function and calls a second one that sorts without a comparator, which Adamic
-// refuses (docs/rulings.md, row 496), so in trap mode the second lowers as a trap.
+// refuses (documentation/rulings.md, row 496), so in trap mode the second lowers as a trap.
 const twoFunctions = `function first(): void {
     console.log("first");
 }

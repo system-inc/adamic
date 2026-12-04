@@ -34,7 +34,7 @@ All coordinates refer to `src/compiler/factory/utilities.ts` in this adapter's
 `ef741d4f0860597ff8d4df5dd042973b2f20819d`, `0e7517acfe9e7a3631d12408766e880c76bd4e9d`,
 and `0147047509c7f8bc5343efdd8a749ec335b92622`.
 The quoted ruling refuses a binder-context compiler change for all 18 listed
-sites. The source adaptation follows `docs/rulings.md:96`, `:100`, and `:109`
+sites. The source adaptation follows `documentation/rulings.md:96`, `:100`, and `:109`
 for invariant nominal class views and `:131` for higher-rank generic function
 values. It uses the qualified namespace calls of `:276` and leaves the
 namespace identity contract of `:279` intact. The public declaration boundary

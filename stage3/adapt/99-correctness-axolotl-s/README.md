@@ -151,6 +151,6 @@ the ordinary compiler hash. The C output and diagnostics are retained in the
 corresponding `*-mutant-*.log` files. No compiler or meter diagnostic is relabeled.
 
 Current main says NotYet for length assignment, implemented by class.go:471.
-The ruling in docs/rulings.md:285 and :439 says Refused; enforcement is owed by
+The ruling in documentation/rulings.md:285 and :439 says Refused; enforcement is owed by
 #53r37a3. Adamic's follow-up authorizes the three splices despite that mismatch.
 The compiler and ruling remain distinct observations in CENSUS.md.

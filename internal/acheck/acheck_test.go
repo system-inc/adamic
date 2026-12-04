@@ -33,7 +33,7 @@ const knownFile = "known.txt"
 // are exempt by directory (@system_adamic's ruling on #7xsbxbk); a live fixture of the same behavior belongs in
 // internal/oracle/testdata, which stays checked. TestTheEvidenceExemptionIsThoseThreeDirectories keeps it from
 // spreading.
-var evidenceDirectories = []string{"docs/verification", "notes", "review"}
+var evidenceDirectories = []string{"documentation/verification", "notes", "review"}
 
 // TestProduct_Adamic declares the stage 0 compiler this package's test runs, so its unit is handed it;
 // internal/native's TestProduct_WasiCompiler builds it (buildcache.AdamicOwner), and this one finds it.
@@ -112,22 +112,22 @@ func TestEveryProgramOutsideAPackageKeepsItsPromise(test *testing.T) {
 	}
 }
 
-// The evidence exemption is exactly docs/verification, notes and review, and a program is exempt only under one of
-// them, never a directory whose name merely starts the same: what @system_adamic ruled, so it can't spread. Mutants
-// that each fail it: a fourth directory exempted; a prefix taken as a directory.
+// The evidence exemption is exactly documentation/verification, notes and review, and a program is exempt only under
+// one of them, never a directory whose name merely starts the same: what @system_adamic ruled, so it can't spread.
+// Mutants that each fail it: a fourth directory exempted; a prefix taken as a directory.
 func TestTheEvidenceExemptionIsThoseThreeDirectories(test *testing.T) {
 	test.Parallel()
-	if want := []string{"docs/verification", "notes", "review"}; !slices.Equal(evidenceDirectories, want) {
+	if want := []string{"documentation/verification", "notes", "review"}; !slices.Equal(evidenceDirectories, want) {
 		test.Fatalf("exempt %q, want %q", evidenceDirectories, want)
 	}
 	for program, exempt := range map[string]bool{
-		"notes/devirtualize/constructor_refused.a": true,
-		"review/oct6/a.a":                          true,
-		"docs/verification/enums-open/probe.a":     true,
-		"notes2/a.a":                               false,
-		"docs/other/a.a":                           false,
-		"reviewer/a.a":                             false,
-		"stage3/drivers/notes/a.a":                 false,
+		"notes/devirtualize/constructor_refused.a":      true,
+		"review/oct6/a.a":                               true,
+		"documentation/verification/enums-open/probe.a": true,
+		"notes2/a.a":               false,
+		"documentation/other/a.a":  false,
+		"reviewer/a.a":             false,
+		"stage3/drivers/notes/a.a": false,
 	} {
 		if evidence(program) != exempt {
 			test.Errorf("%s exempt %v, want %v", program, evidence(program), exempt)

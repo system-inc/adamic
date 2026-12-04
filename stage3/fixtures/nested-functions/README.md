@@ -65,7 +65,7 @@ it does not claim an upstream method origin. 10's arrow placement is upstream.
 status.json has exactly the requested schema and records current main at
 **ef3d907ecdc4c771b016f7d9c52372def057a340**. nested-functions-status.json uses
 that same schema for **b15216dabf65ffaa7152f6e64709b7b062ea01a9**, the fetched
-origin/codex/nested-functions. Its docs/nested-functions.md was read before the
+origin/codex/nested-functions. Its documentation/nested-functions.md was read before the
 comparison. Neither compiler was patched for these runs. Node used the stock
 oracle/node.mjs runner, without an enum/namespace runner change.
 

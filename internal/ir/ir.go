@@ -2,7 +2,7 @@
 // already proven by the checker.
 //
 // It holds exactly what the programs stage 0 can compile need, and grows one program at a time
-// (docs/0.1.md). Nothing in it is speculative: an instruction exists because a fixture lowers to it
+// (documentation/0.1.md). Nothing in it is speculative: an instruction exists because a fixture lowers to it
 // and the oracle has checked what it prints.
 package ir
 
@@ -170,7 +170,7 @@ const (
 	// be one, a boolean is one of two constant boxes, and undefined is a null reference.
 	Union
 
-	// Weak is where a Weak<Target> is kept (docs/memory.md): a reference that doesn't count, held as
+	// Weak is where a Weak<Target> is kept (documentation/memory.md): a reference that doesn't count, held as
 	// a counted handle the target is found through, which says undefined once the target is freed.
 	// A value of the type exists only where it's kept (a variable, a parameter, a field, an element,
 	// a map's value); reading one is WeakTarget, and keeping one is WeakOf.
@@ -261,7 +261,7 @@ type Local struct {
 
 	// Borrowed is a reference parameter the function only looks at: its caller keeps the value alive
 	// for the whole call, so the function neither retains it on entry nor releases it on the way out
-	// (docs/memory.md, "Borrowed parameters"). Nothing ever assigns a borrowed parameter.
+	// (documentation/memory.md, "Borrowed parameters"). Nothing ever assigns a borrowed parameter.
 	Borrowed bool
 
 	// ConstantClosure is the function index plus one for a const initialized directly

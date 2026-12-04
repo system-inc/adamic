@@ -21,7 +21,7 @@ import (
 )
 
 // Apple's frameworks reach Adamic through binding files: declarations of what an apple/ module
-// exports, each tagged with the Objective-C it calls (docs/apple.md). They're served like the
+// exports, each tagged with the Objective-C it calls (documentation/apple.md). They're served like the
 // prelude, at a path no disk has, and a program loads only the ones it imports.
 //
 // Foundation's, AppKit's and CoreGraphics' are generated from this Mac's SDK the first time a

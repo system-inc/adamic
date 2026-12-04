@@ -23,7 +23,7 @@ import (
 // holds P and so is larger than it. Instantiation is finite exactly when no expanding edge lies on a
 // cycle, so an expanding edge whose two ends are in one strongly connected component (a self-loop
 // included) is a generic that grows without end, and the first one in source order is the stop. It's
-// refused, not NotYet: generics compile by monomorphization, one copy per instantiation, and docs/0.1.md
+// refused, not NotYet: generics compile by monomorphization, one copy per instantiation, and documentation/0.1.md
 // refuses a generic that would instantiate itself without bound, the rule lowering_class.go and lowering_generic.go
 // already keep for classes and functions in the same words, which this keeps for every program generic.
 //

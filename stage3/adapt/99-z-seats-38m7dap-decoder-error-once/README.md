@@ -11,7 +11,7 @@ each tsc re-pin, as she does every adapter.
 In unit `createDocumentPositionMapper`, `getDecodedMappings` reads
 `decoder.error` at adapted `sourcemap.ts:769:17` and `:771:77`
 (upstream `:741:17` and `:743:77`). This is the narrowed accessor
-reread described in `docs/rulings.md:117`.
+reread described in `documentation/rulings.md:117`.
 
 The mapper reads the error into a local after `arrayFrom` drains the
 decoder and before the undefined test. Family 164's `readError`

@@ -59,7 +59,7 @@ Pinned rulings:
 
 Line 220
 
-> - **Omitted optional or default arguments are absent on every call path; defaults evaluate in the callee; general union function arguments stay NotYet.** Meaning, NotYet. Oct 7 2026, docs; source: docs/nested-functions.md:567-583. Spec: What's in, Values and statements (default and optional parameters).
+> - **Omitted optional or default arguments are absent on every call path; defaults evaluate in the callee; general union function arguments stay NotYet.** Meaning, NotYet. Oct 7 2026, docs; source: documentation/nested-functions.md:567-583. Spec: What's in, Values and statements (default and optional parameters).
 
 Line 432
 

@@ -11,7 +11,7 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-// Inside a generic body a type parameter stays rigid (docs/rulings.md, the generic body, and the
+// Inside a generic body a type parameter stays rigid (documentation/rulings.md, the generic body, and the
 // invariant-mutable entry, #p0fy047): a mutable slot holding T seen as one holding T's constraint, or
 // anything wider, is a widening and refused, and a readonly one stays covariant. c01 to c03 are
 // Correctness's: an append of an X into an X[] lowering, a T tsc infers wider than the array's element

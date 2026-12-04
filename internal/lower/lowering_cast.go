@@ -100,9 +100,10 @@ func (lowering *lowering) castValue(node *ast.Node) (ir.Expression, error) {
 	return lowering.castRoadValue(node, proof, value, source, target, message)
 }
 
-// castFailure is row 9's message (docs/rulings.md:9), the words every tag check panics with where a value isn't the
-// type it's claimed as: `cast failed: this <source> is not a <target>`, each type as the checker prints it. A cast's
-// check, a non-null assertion written as a cast, and ruling 17's dispatch check (lowering_dispatch.go) all say it.
+// castFailure is row 9's message (documentation/rulings.md:9), the words every tag check panics with where a value
+// isn't the type it's claimed as: `cast failed: this <source> is not a <target>`, each type as the checker prints it. A
+// cast's check, a non-null assertion written as a cast, and ruling 17's dispatch check (lowering_dispatch.go) all say
+// it.
 func (lowering *lowering) castFailure(source, target *checker.Type) string {
 	return "cast failed: this " +
 		lowering.checker.TypeToString(source) +

@@ -18,7 +18,7 @@ const get=async(path)=>{const response=await worker.fetch(new Request('https://w
 const quiet=async(work)=>{const error=console.error;console.error=(message)=>logs.push(String(message));try{return await work();}finally{console.error=error;}};
 `
 
-// A panic, and every check the compiler inserts, is never caught (docs/rulings.md). A Worker's panic
+// A panic, and every check the compiler inserts, is never caught (documentation/rulings.md). A Worker's panic
 // throws an AdamicPanic for the bridge to answer 500, so each case here builds a fixture under
 // testdata/panic_catch and runs its worker.mjs in Node: no catch of the program's takes a panic, and
 // no finally of the program's runs while one unwinds. Each assertion's message is the witness a

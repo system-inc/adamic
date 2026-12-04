@@ -7,7 +7,7 @@ ef3d907ecdc4c771b016f7d9c52372def057a340.
 This bucket answers the census reason `an index signature`: 11 declarations in
 7 files, 5 explicit Record<string, T> references in 4 files, and 68 element
 accesses on receivers with a string index type. Those 68 are accesses, not reads
-alone. The ruled representation is preserved in ../../../docs/index-signatures.md.
+alone. The ruled representation is preserved in ../../../documentation/index-signatures.md.
 
 Each upstream function body is preserved. MapLike is copied from corePublic.ts.
 Support declarations are reduced to the exercised types. The four option fixtures

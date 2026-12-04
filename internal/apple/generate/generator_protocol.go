@@ -8,7 +8,7 @@ import (
 	"github.com/system-inc/adamic/internal/apple/naming"
 )
 
-// A protocol's methods are what a program's class implements, as a delegate (docs/apple.md,
+// A protocol's methods are what a program's class implements, as a delegate (documentation/apple.md,
 // "Delegates"): Apple calls them, so each takes its arguments in the selector's order, positional,
 // and its @objc implement tag says how each crosses back into Adamic. A required one keeps its
 // method tag too, for an object of Apple's that conforms. An optional one is an optional member,

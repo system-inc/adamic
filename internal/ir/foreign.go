@@ -1,7 +1,7 @@
 package ir
 
 // Foreign is a function whose body lives outside Adamic: an Objective-C message or a C function,
-// declared in an apple/ binding file (internal/load/apple, docs/apple.md). Its IR body only panics,
+// declared in an apple/ binding file (internal/load/apple, documentation/apple.md). Its IR body only panics,
 // so a backend that can't make the call (JavaScript) says so out loud; the native backend replaces
 // the body with the call itself (internal/native/emitter_foreign.go).
 //

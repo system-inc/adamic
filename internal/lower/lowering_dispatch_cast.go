@@ -23,8 +23,8 @@ import (
 //     Partial of the ruled shape each keep the stop by name;
 //   - Language's numeric-keys should: every key of the mapped type and every kind of x's declared type is a number
 //     (dispatchNumericKeys), so a kind no entry names reads undefined, never a member Object gives every object
-//     (her g03.ts, where "constructor" finds Object). Its support is Adamic's c13 answer: docs/rulings.md:89 keeps
-//     an Object.assign that adds fields at NotYet, and a write to Object.prototype is refused, so no admitted
+//     (her g03.ts, where "constructor" finds Object). Its support is Adamic's c13 answer: documentation/rulings.md:89
+//     keeps an Object.assign that adds fields at NotYet, and a write to Object.prototype is refused, so no admitted
 //     program puts a function where a lookup at a kind no entry names would find it;
 //   - the proof, Adamic's never-written rule (her 19:12:02Z, condition 2 now): the table binds one name a const
 //     declares and no export modifier exports (numericKeyBinding, dispatchBinding), and every reference to it by

@@ -94,7 +94,7 @@ HttpRequest decoding glue is claimed by this unit.
 
 ## Generated per-export crossings
 
-For the version-1 contract in `docs/wasm-abi.md`, build and generate with:
+For the version-1 contract in `documentation/wasm-abi.md`, build and generate with:
 
 ```sh
 adamic build --target wasm32-wasi entry.a -o compute.wasm --reactor --abi-json compute.json

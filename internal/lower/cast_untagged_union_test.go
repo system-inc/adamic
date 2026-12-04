@@ -333,7 +333,7 @@ func TestUntaggedUnionCastTestsItsTag(test *testing.T) {
 	}
 }
 
-// A lie of another kind fails at the cast, with row 9's message (docs/rulings.md:9): a Block holds the
+// A lie of another kind fails at the cast, with row 9's message (documentation/rulings.md:9): a Block holds the
 // argumentCount the view reads, as a number, so only the tag test tells it isn't a CallExpression, and native
 // stops before printing where Node prints 3. Mutant: untaggedUnionCast returning the view with no CheckedCast
 // around it, and native reads the Block's argumentCount through the view and exits 0.

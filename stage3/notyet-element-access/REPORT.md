@@ -51,7 +51,7 @@ so representing it as a plain array would lose observable state.
 A ruling or prerequisite is needed before the binder sites can advance on this
 base: supply the approved checked non-null implementation, or authorize the
 measurement fallback used by the table. Open dictionary acceptance requires the
-index-signature/Record ruling in docs/0.1.md to be superseded with its semantics.
+index-signature/Record ruling in documentation/0.1.md to be superseded with its semantics.
 Array metadata and construction need an agreed representation that preserves
 all own fields and the declared array behavior. No refusal was weakened.
 

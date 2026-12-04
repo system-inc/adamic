@@ -772,7 +772,7 @@ func TestHeldStopsRefuseARowWithoutItsHatch(test *testing.T) {
 			Test:  holdingTest,
 		},
 		"a language hatch citing its ruling": {
-			Hatch: `language (docs/rulings.md:318, "array writes only at"), line 7: xs[5] = 1;`,
+			Hatch: `language (documentation/rulings.md:318, "array writes only at"), line 7: xs[5] = 1;`,
 			Test:  holdingTest,
 		},
 	} {

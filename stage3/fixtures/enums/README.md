@@ -117,7 +117,7 @@ then fails the independent Node stdout comparison.
 
 The merge retained enum and accessor initialization hooks, enum and nominal
 class invariance checks, enum and definite-assignment refusals, and both counts
-row sets. [docs/enums.md](../../../docs/enums.md#typescript-source-fixtures)
+row sets. [documentation/enums.md](../../../documentation/enums.md#typescript-source-fixtures)
 records validation commands, timings and the six compiler mutants.
 
 ## Numeric enum ruling follow-up
@@ -134,4 +134,4 @@ but reaches the existing sparse-array boundary: writing index 1 into an empty
 array stops at 70 in both backends. 06 still cannot prove the generic Mutable<T>
 write contract. 08 and 11 still fail TS2532 and retain unproven any/index contracts.
 Enum name enumeration is supported; it is separate from numeric reverse lookup,
-which remains string | undefined. See docs/enums.md for the ruling and mutants.
+which remains string | undefined. See documentation/enums.md for the ruling and mutants.

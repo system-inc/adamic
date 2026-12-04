@@ -40,7 +40,7 @@ var wasiErrnoCodes = []string{
 // from wasi-libc's own numbering, where `ENOENT` is 44, to the number Node gives it on Linux, and any other
 // code to libuv's `UNKNOWN`, -4094. Node on this host is the witness: each code's number is
 // -os.constants.errno[code], and util.getSystemErrorName must name it back, so a table that gave a code
-// another code's number fails here too. Linux's numbers are Node's on Linux alone (docs/wasm-limits.md,
+// another code's number fails here too. Linux's numbers are Node's on Linux alone (documentation/wasm-limits.md,
 // "The host's errno numbers"), so the test runs only there and says so anywhere else. Mutant,
 // testdata/wasi/errno.mutants.md: the map dropped, every line differs.
 func TestWasiErrnoIsNodesOnLinux(test *testing.T) {
@@ -50,7 +50,7 @@ func TestWasiErrnoIsNodesOnLinux(test *testing.T) {
 	}
 	if runtime.GOOS != "linux" {
 		test.Fatalf(
-			"the wasm32 errno table holds Linux's numbers, so it's held to Node on Linux, not %s (docs/wasm-limits.md)",
+			"the wasm32 errno table holds Linux's numbers, so it's held to Node on Linux, not %s (documentation/wasm-limits.md)",
 			runtime.GOOS,
 		)
 	}

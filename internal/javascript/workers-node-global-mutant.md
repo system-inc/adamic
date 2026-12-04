@@ -46,7 +46,7 @@ It exits 1, red on the pin and on both Workers subtests:
     --- FAIL: TestWorkersCalleeWithoutNodeGlobals/ordinary (0.00s)
 ```
 
-internal/worker, with its products built first (`-run '^TestProduct_Worker(Compiler|Checks)$'`, then `-run '^TestProduct_'`, as docs/workers.md says). With the same mutant:
+internal/worker, with its products built first (`-run '^TestProduct_Worker(Compiler|Checks)$'`, then `-run '^TestProduct_'`, as documentation/workers.md says). With the same mutant:
 
 ```
 go test -p 1 -count=1 -timeout 20m ./internal/worker -run 'TestWorkerRuntimePreservesUtf8AndRefusesIo|TestWasmWorkers_004' -v

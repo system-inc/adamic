@@ -10,11 +10,11 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// Exceptions (docs/memory.md, "Exceptions, designed into counting"): throw new Error(message), a
+// Exceptions (documentation/memory.md, "Exceptions, designed into counting"): throw new Error(message), a
 // caught error thrown again, and try with catch, finally or both. What's thrown is only ever an
 // Error, made by new Error (or a built-in subclass, new TypeError among them) or caught, since a catch
 // binds unknown and 0.2 has no value of every kind. Any other thrown value is NotYet, never refused
-// (docs/0.1.md's exceptions row, ruled October 19).
+// (documentation/0.1.md's exceptions row, ruled October 19).
 
 // errorClasses are the built-in Error classes new makes, each an Error whose name slot holds the
 // class's name. Each one's message and name, caught and uncaught, agree with Node natively and on the
@@ -88,7 +88,7 @@ func (lowering *lowering) throwStatement(node *ast.Node) ([]ir.Statement, error)
 				"throwing an Error that isn't made where it's thrown or caught by the catch around it",
 			)
 		}
-		// Any value may be thrown (docs/0.1.md, ruled October 19): until the runtime carries one that
+		// Any value may be thrown (documentation/0.1.md, ruled October 19): until the runtime carries one that
 		// isn't an Error, it isn't built yet, never refused. AggregateError stops here too.
 		// Lifting this stop reopens a road into a catch, which the catch narrowing stands on (looseCaughtRoad,
 		// loose_slots.go).
@@ -289,7 +289,7 @@ func (lowering *lowering) exceptions() error {
 		if failing := lowering.libraryFailure(record.body, map[int]bool{}); failing != "" {
 			return lowering.notYet(record.node, "a try around "+
 				failing+
-				", whose failure is a panic natively but a throw a catch can take on Node (docs/memory.md)")
+				", whose failure is a panic natively but a throw a catch can take on Node (documentation/memory.md)")
 		}
 	}
 	return nil

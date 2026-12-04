@@ -8,7 +8,7 @@ Adamic, task b5w3ycg, Nov 7 03:20Z: established-shape adaptations, Compiler acce
 The user's continuation clarifies the scope: the same values on every input tsc
 gives, established by a complete lane count. The accepted sparse-hole witness
 is outside that counted input class, with frequency 0. The ledger records both
-the ruling and this difference. docs/0.1.md:137 describes native array append
+the ruling and this difference. documentation/0.1.md:137 describes native array append
 and existing-index writes; native arrays cannot represent a hole this way.
 
 ## Change and ownership

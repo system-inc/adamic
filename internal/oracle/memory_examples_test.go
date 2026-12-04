@@ -63,7 +63,7 @@ func checkMemoryExample(test *testing.T, name, output string) {
 		string(match[6]),
 	}
 	row := "| " + strings.Join(cells, " | ") + " |"
-	document, readError := os.ReadFile(filepath.Join(repository, "docs/memory.md"))
+	document, readError := os.ReadFile(filepath.Join(repository, "documentation/memory.md"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -79,7 +79,7 @@ func checkMemoryExample(test *testing.T, name, output string) {
 		}
 	}
 	if measured != 1 {
-		test.Errorf("docs/memory.md must contain exactly one measured row, found %d:\n%s", measured, row)
+		test.Errorf("documentation/memory.md must contain exactly one measured row, found %d:\n%s", measured, row)
 	}
 	test.Log(row)
 }

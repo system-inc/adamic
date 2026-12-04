@@ -96,7 +96,7 @@ func TestTypeParameterSourceIsReadAtItsConstraint(test *testing.T) {
 // column 9 of each source below, all laid out alike.
 const memberSlotRefusal = "main.a:3:9: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot E.A; compare with this literal and return that constant, or widen the slot to the whole numeric enum or number (adamic/enum-literal)"
 
-// A type parameter is never a pass of its own (docs/rulings.md:247): T extends number into a member slot is a
+// A type parameter is never a pass of its own (documentation/rulings.md:247): T extends number into a member slot is a
 // number there, refused in exactly the bare number's words, and so is a chain to number, U extends T with
 // T extends number, read to its base.
 func TestTypeParameterSourceIntoMemberSlotIsRefusedAsItsConstraint(test *testing.T) {

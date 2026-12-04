@@ -1,4 +1,4 @@
-// A field typed as a whole numeric enum, Kind. Numeric enums are open (docs/rulings.md, resolved
+// A field typed as a whole numeric enum, Kind. Numeric enums are open (documentation/rulings.md, resolved
 // October 19), so any number is a Kind and the read holds a record's value to number alone; a strict
 // subset of Kind's members, as enum_union.ts's, is held member by member. Fixed objects only, as in
 // optional_plain.ts; TestWeakReadRecordPath reads a record's 37 through such a field.

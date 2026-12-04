@@ -108,7 +108,7 @@ func (lowering *lowering) recordReadDeclared(
 	// its literals alone (viewLiterals, the list a checked view holds a field to), a present value must
 	// be one of them; beside a member of its own representation (1 | number) the typeof is enough, and
 	// viewLiterals gives none. Lower's ruling on #1w8gvx9. A whole numeric enum is no closed list:
-	// numeric enums are open (docs/rulings.md, resolved October 19), so any number is one of its values,
+	// numeric enums are open (documentation/rulings.md, resolved October 19), so any number is one of its values,
 	// and only a strict subset of its members (ModuleKind.ESNext | ModuleKind.CommonJS) is held.
 	if allowed := lowering.viewLiterals(
 		lowering.checker.GetNonNullableType(here),

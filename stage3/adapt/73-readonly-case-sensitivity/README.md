@@ -120,7 +120,7 @@ them, not by this adaptation. They are adaptation 72's two premises:
   readonly on the target's properties; that is filed as #w9ysnpk.
 - A generic key write `t[k] = v` with `K extends keyof T`. It is NotYet today.
   Whoever lifts it judges readonly per property of K's constraint, under the
-  ruling on writes through a key that isn't a literal (docs/rulings.md:290).
+  ruling on writes through a key that isn't a literal (documentation/rulings.md:290).
 
 If either stop is lifted without that judgment, this certificate no longer
 holds for the slot.

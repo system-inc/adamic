@@ -279,7 +279,7 @@
     {
       "fixture": "internal/oracle/testdata/weak/freed.a",
       "ruling": "@system_adamic, task #k1avvp1, ruling (d) of Nov 20 (a held departure goes on this list naming its test); held by internal/oracle/weak_test.go: TestWeakReadsUndefinedOnceFreed",
-      "reason": "A Weak read after its target was freed is where native and Node differ by design (docs/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
+      "reason": "A Weak read after its target was freed is where native and Node differ by design (documentation/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
       "node": {
         "stdout": "while held: bbb\nafter: bbb false\n",
         "stderr": "",
@@ -299,7 +299,7 @@
     {
       "fixture": "internal/oracle/testdata/weak/narrowed.a",
       "ruling": "@system_adamic, task #k1avvp1, ruling (d) of Nov 20 (a held departure goes on this list naming its test); held by internal/oracle/weak_test.go: TestWeakReadsUndefinedOnceFreed",
-      "reason": "A Weak read after its target was freed is where native and Node differ by design (docs/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
+      "reason": "A Weak read after its target was freed is where native and Node differ by design (documentation/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
       "node": {
         "stdout": "before: cc\nafter: cc\n",
         "stderr": "",
@@ -319,7 +319,7 @@
     {
       "fixture": "internal/oracle/testdata/weak/probe_chain.a",
       "ruling": "@system_adamic, task #k1avvp1, ruling (d) of Nov 20 (a held departure goes on this list naming its test); held by internal/oracle/weak_test.go: TestWeakReadsUndefinedOnceFreed",
-      "reason": "A Weak read after its target was freed is where native and Node differ by design (docs/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
+      "reason": "A Weak read after its target was freed is where native and Node differ by design (documentation/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
       "node": {
         "stdout": "100\n",
         "stderr": "",
@@ -339,7 +339,7 @@
     {
       "fixture": "internal/oracle/testdata/weak/reuse.a",
       "ruling": "@system_adamic, task #k1avvp1, ruling (d) of Nov 20 (a held departure goes on this list naming its test); held by internal/oracle/weak_test.go: TestWeakReadsUndefinedOnceFreed",
-      "reason": "A Weak read after its target was freed is where native and Node differ by design (docs/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
+      "reason": "A Weak read after its target was freed is where native and Node differ by design (documentation/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
       "node": {
         "stdout": "t1 0\n",
         "stderr": "",
@@ -359,7 +359,7 @@
     {
       "fixture": "internal/oracle/testdata/weak_miscompiles/4ddd17f_weak_single_narrowed.a",
       "ruling": "@system_adamic, task #k1avvp1, ruling (d) of Nov 20 (a held departure goes on this list naming its test); held by internal/oracle/weak_differential_test.go: TestWeakDifferentialSingleNarrowed",
-      "reason": "A Weak read after its target was freed is where native and Node differ by design (docs/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
+      "reason": "A Weak read after its target was freed is where native and Node differ by design (documentation/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
       "node": {
         "stdout": "before\nafter: nn\n",
         "stderr": "",
@@ -379,7 +379,7 @@
     {
       "fixture": "internal/oracle/testdata/weak_miscompiles/4ddd17f_weak_union_narrowed.a",
       "ruling": "@system_adamic, task #k1avvp1, ruling (d) of Nov 20 (a held departure goes on this list naming its test); held by internal/oracle/weak_differential_test.go: TestWeakDifferentialUnionNarrowed",
-      "reason": "A Weak read after its target was freed is where native and Node differ by design (docs/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
+      "reason": "A Weak read after its target was freed is where native and Node differ by design (documentation/memory.md): natively the target is gone, so the read is undefined, or a panic where the checker had proven it present; on Node, and through the JavaScript backend, the collector keeps it while the Weak points at it.",
       "node": {
         "stdout": "before\nafter: nn\n",
         "stderr": "",
@@ -399,7 +399,7 @@
     {
       "fixture": "internal/oracle/testdata/non_null_weak_freed.ts",
       "ruling": "@system_adamic, task #k1avvp1, ruling (d) of Nov 20 (a held departure goes on this list naming its test); held by internal/oracle/readiness_test.go: TestNonNullWeakFreedNamesExpression",
-      "reason": "Native Weak lifetime is ruled to differ from Node's tracing collector (docs/memory.md): natively the target is freed, so the non-null assertion on it fails and names its expression; on Node, and through the JavaScript backend, the target lives.",
+      "reason": "Native Weak lifetime is ruled to differ from Node's tracing collector (documentation/memory.md): natively the target is freed, so the non-null assertion on it fails and names its expression; on Node, and through the JavaScript backend, the target lives.",
       "node": {
         "stdout": "before\nlivelive\n",
         "stderr": "",

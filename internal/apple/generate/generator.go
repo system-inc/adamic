@@ -208,7 +208,7 @@ func (generator *generator) unavailableByName(macro string) bool {
 
 // attributes reads a declaration's Swift name and availability. gone says why the declaration
 // isn't bound on the platform: "unavailable on macos", or "deprecated on macos", since Apple's
-// deprecation is its "don't use" and the bindings leave those out (docs/apple.md), or "" when it is
+// deprecation is its "don't use" and the bindings leave those out (documentation/apple.md), or "" when it is
 // bound.
 func (generator *generator) attributes(node *node) (swift string, refined bool, gone string, attributesError error) {
 	unavailable, deprecated := false, false

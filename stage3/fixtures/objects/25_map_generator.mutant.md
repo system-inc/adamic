@@ -1,6 +1,6 @@
 Mutant evidence for objects fixture 25's stage-0 record in status.json.
 
-What moved: rule 2500 says NotYet for a generator function, never Refused (#qk8rztp S1b, docs/rulings.md open question 17), at the same ordinal. The fixture still stops at 3:1, its `function*`, with the new kind and text. Its census reason now names the construct, "a generator function", rather than the refusal's old "yield (generators)". The fixture is unchanged.
+What moved: rule 2500 says NotYet for a generator function, never Refused (#qk8rztp S1b, documentation/rulings.md open question 17), at the same ordinal. The fixture still stops at 3:1, its `function*`, with the new kind and text. Its census reason now names the construct, "a generator function", rather than the refusal's old "yield (generators)". The fixture is unchanged.
 
 Mutant: generatorGap in internal/lower/refusals.go returns the old Refused (its what and fix as on main 02b0112f), on top of this change; the change's status.json stays.
 Command: GOFLAGS=-buildvcs=false go test -count=1 -v ./stage3/fixtures -run 'TestFixturesObjects$'

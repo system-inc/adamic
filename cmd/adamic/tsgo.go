@@ -155,7 +155,7 @@ func buildWithNativeExports(
 	if options.Target == "wasm32-wasi" {
 		program, exports, code = compileExportsWith(path, names, entryFunctions, format)
 		if program != nil && len(exports) == 0 && !reactor {
-			// An export alias is outside the per-function crossing set (docs/wasm-abi.md), but an
+			// An export alias is outside the per-function crossing set (documentation/wasm-abi.md), but an
 			// aliased handleRequest still selects the request `ABI`, as it did before those exports.
 			program, handler, code = compileWasi(path, format)
 		}

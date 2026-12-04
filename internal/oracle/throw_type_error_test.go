@@ -13,7 +13,7 @@ import (
 const caughtTypeError = "TypeError\nbad 3\nTypeError: bad 3\nTypeError\ndirect 4\nTypeError stored\n"
 
 // throw new TypeError(message) lowers as new Error(message) does, with "TypeError" in the error's name slot
-// (Adamic's ruling on #axochk, Nov 1: an Error subclass is admitted, and docs/0.1.md's exceptions row, ruled
+// (Adamic's ruling on #axochk, Nov 1: an Error subclass is admitted, and documentation/0.1.md's exceptions row, ruled
 // October 19, makes any other thrown value NotYet, never Refused). Caught, its name and message are Node's;
 // uncaught, its panic line is. Both are held to Node natively, sanitized and released, and on the JavaScript
 // backend, and so are RangeError, ReferenceError and SyntaxError, the other built-in Error classes the

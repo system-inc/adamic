@@ -15,7 +15,7 @@ import (
 // yet: the collator is a host object holding a compare closure, bound to it by construction as
 // ECMA-402 says, whose call stops on both backends in one fixed run-time NotYet
 // (ir.IntlCollatorCompareStop). It never answers in ordinal order, which would be a silent miscompile
-// (docs/rulings.md, localeCompare). A defined locale stops at construction (ir.IntlCollatorLocaleStop),
+// (documentation/rulings.md, localeCompare). A defined locale stops at construction (ir.IntlCollatorLocaleStop),
 // since Node resolves a well-formed tag and throws a RangeError for a malformed one, and going on
 // silently would answer a program that catches it differently (Runtime's must 1).
 //

@@ -22,7 +22,7 @@ undefined. Caller arrays/records must have defined values at the listed required
 positions; callbacks must preserve any slots read after them. Invalid states
 can fail loudly in Adamic even when Node's erased source would continue.
 
-The classes are those in `docs/tsc-strictness.md`: U-loop, U-parallel, U-endpoint,
+The classes are those in `documentation/tsc-strictness.md`: U-loop, U-parallel, U-endpoint,
 U-position, U-table, U-grid, U-regex, U-zero, and U-typed. Selection was reviewed
 against parsed reads and the actual five-code census. `sites.json` records each
 expression and occurrence; line/column numbers document the pinned source and
@@ -1264,7 +1264,7 @@ amendment, with no new emitted JavaScript edit in this earlier adaptation.
 Adamic's ruling, Nov 13 at 09:08Z, removes only ` declare const require: unknown;`
 from `whole-files.cjs`'s inserted core header. The process declaration remains
 exactly `declare const process: { nextTick?: unknown; browser?: unknown; } | undefined;`.
-The Nov 8 amendment at `docs/rulings.md:220` made require a host-binding row only
+The Nov 8 amendment at `documentation/rulings.md:220` made require a host-binding row only
 until its test disappeared. Adaptation 99q removed that test in `529705a1`.
 Workers' checker survey on task 93w9rtz found no remaining reader over all 79
 roots. An unread ambient declaration itself stops under the CommonJS bundle,

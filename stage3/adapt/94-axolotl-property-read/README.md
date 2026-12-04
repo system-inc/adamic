@@ -133,7 +133,7 @@ hostErrors.ts changes, and that file only gains a function nobody calls yet.
 ## What Adamic's lowering says
 
 Adamic's ruling (a): `throw new TypeError` is admitted at lowering, and the
-helper keeps the TypeError, type and message both. docs/0.1.md's exceptions
+helper keeps the TypeError, type and message both. documentation/0.1.md's exceptions
 row already says any value may be thrown. Lower admits it in #bbhwj30, and 94
 stacks on that fix.
 

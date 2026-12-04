@@ -193,7 +193,7 @@ func hostAnyModelled(test *testing.T) map[string]bool {
 // Read column names rather than prose, so even an empty Forms cell fails closed.
 func hostAnyModelledRows(test *testing.T) []map[string]string {
 	test.Helper()
-	data, readError := os.ReadFile("../../docs/axioms/host-any.md")
+	data, readError := os.ReadFile("../../documentation/axioms/host-any.md")
 	if readError != nil {
 		test.Fatal(readError)
 	}

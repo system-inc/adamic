@@ -50,7 +50,7 @@ if(!expression) {
 }
 ```
 
-Debug.fail creates its Error at line 178 and unconditionally executes `throw e` at line 182. Neither body consults an assertion level. Therefore these unconditional Debug.assert calls fail at every level. The Node witness also verifies identical failure messages at levels 0, 1, 2 and 3. Level-gated assertNode and its five companions are not used for these checks. R-T80 in docs/rulings.md was read before editing; empty type assertions are not treated as proof.
+Debug.fail creates its Error at line 178 and unconditionally executes `throw e` at line 182. Neither body consults an assertion level. Therefore these unconditional Debug.assert calls fail at every level. The Node witness also verifies identical failure messages at levels 0, 1, 2 and 3. Level-gated assertNode and its five companions are not used for these checks. R-T80 in documentation/rulings.md was read before editing; empty type assertions are not treated as proof.
 
 ## Count first
 

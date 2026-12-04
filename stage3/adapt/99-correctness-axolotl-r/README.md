@@ -269,7 +269,7 @@ Adamic authorized this amendment to task b5w3ycg at 20:05Z. The empty arm is
 every other owner are unchanged. MEASURE.md retains the pre-edit evidence and
 the earlier stop; this authorization resolves its cast-free condition.
 
-docs/rulings.md:14 requires Adamic's sound relation, not TypeScript assignability.
+documentation/rulings.md:14 requires Adamic's sound relation, not TypeScript assignability.
 Run `node contract.cjs BEFORE_99R_TREE /absolute/path/to/built/adamic` with stock
 TypeScript 6.0.3 on NODE_PATH. The compiler argument is mandatory, directly or
 through ADAMIC_CONTRACT_COMPILER; there is no TypeScript-only fallback.
