@@ -25,44 +25,26 @@
  * which the parser never calls.
  */
 
+import { Raws } from './raws.ts';
+import type { Source } from './source.ts';
+
 // Which constructor made a node. 'leaf' is colon, comma, operator, unicode-range, and the word parenOpen
 // builds for a url's argument; 'word' is the word splitWord builds, with isHex and isColor.
-export type Shape = 'root' | 'value' | 'leaf' | 'word' | 'paren' | 'comment' | 'atword' | 'number' | 'func' | 'string';
-
-// nodes.go: position, a source start or end: { line, column }. column is in UTF-16 units, the library's
-// own, and is NaN where upstream computes it from an undefined variable.
-export class Position {
-    readonly line: number;
-    readonly column: number;
-
-    constructor(line: number, column: number) {
-        this.line = line;
-        this.column = column;
-    }
-}
-
-// nodes.go: source, { start, end }.
-export class Source {
-    readonly start: Position;
-    readonly end: Position;
-
-    constructor(start: Position, end: Position) {
-        this.start = start;
-        this.end = end;
-    }
-}
-
-// nodes.go: newRaws, Node's `this.raws = { before: "", after: "" }`. quote is the key the parser's
-// string adds; undefined where it doesn't.
-export class Raws {
-    before = '';
-    after = '';
-    quote: string | undefined = undefined;
-}
+export type ShapeType =
+    | 'root'
+    | 'value'
+    | 'leaf'
+    | 'word'
+    | 'paren'
+    | 'comment'
+    | 'atword'
+    | 'number'
+    | 'func'
+    | 'string';
 
 export class ValueNode {
     readonly type: string;
-    readonly shape: Shape;
+    readonly shape: ShapeType;
     readonly raws = new Raws();
     readonly value: string;
     readonly source: Source | undefined;
@@ -78,7 +60,7 @@ export class ValueNode {
     // flag is comment's inline and string's quoted, the one boolean each of them has.
     constructor(
         type: string,
-        shape: Shape,
+        shape: ShapeType,
         value: string,
         source: Source | undefined,
         sourceIndex: number,
@@ -97,20 +79,9 @@ export class ValueNode {
     }
 }
 
-// A node with its children: the tree a parse returns.
-export class ValueTree {
-    readonly node: ValueNode;
-    readonly nodes: readonly ValueTree[];
-
-    constructor(node: ValueNode, nodes: readonly ValueTree[]) {
-        this.node = node;
-        this.nodes = nodes;
-    }
-}
-
 // keysOf is the node's own fields but type, parent and nodes, sorted, as the library's class leaves
 // them: what the test's dump prints.
-export function keysOf(shape: Shape): readonly string[] {
+export function keysOf(shape: ShapeType): readonly string[] {
     switch(shape) {
         case 'root':
             return ['raws'];
@@ -136,7 +107,7 @@ export function keysOf(shape: Shape): readonly string[] {
 }
 
 // hasNodes is whether the shape is a Container's.
-export function hasNodes(shape: Shape): boolean {
+export function hasNodes(shape: ShapeType): boolean {
     return shape === 'root' || shape === 'value' || shape === 'atword' || shape === 'func';
 }
 

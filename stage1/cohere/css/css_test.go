@@ -75,6 +75,10 @@ func portDirectory(test *testing.T, applied *mutant) string {
 		// Reads: stage1/cohere/selector/tokenize.ts
 		// Reads: stage1/cohere/values/*.ts
 		// Reads: stage1/cohere/values/nodes.ts
+		// Reads: stage1/cohere/values/position.ts
+		// Reads: stage1/cohere/values/raws.ts
+		// Reads: stage1/cohere/values/source.ts
+		// Reads: stage1/cohere/values/value_tree.ts
 		// Reads: stage1/cohere/values/parser.ts
 		// Reads: stage1/cohere/values/tokenize.ts
 		// Reads: stage1/cohere/values/values.ts

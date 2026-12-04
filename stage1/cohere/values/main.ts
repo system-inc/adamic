@@ -22,7 +22,10 @@
 
 import { panic, programArguments, readTextFile } from 'adamic';
 import { parse } from './values.ts';
-import { hasNodes, keysOf, type Position, type Source, type ValueNode, type ValueTree } from './nodes.ts';
+import { hasNodes, keysOf, type ValueNode } from './nodes.ts';
+import type { Position } from './position.ts';
+import type { Source } from './source.ts';
+import type { ValueTree } from './value_tree.ts';
 
 const hexDigits = '0123456789abcdef';
 
@@ -73,8 +76,8 @@ function source(of: Source): string {
     return `{end:${position(of.end)},start:${position(of.start)}}`;
 }
 
-// field is the node's field key, as the output writes it.
-function field(node: ValueNode, key: string): string {
+// fieldValue is the node's field key, as the output writes it.
+function fieldValue(node: ValueNode, key: string): string {
     switch(key) {
         case 'inline':
         case 'quoted':
@@ -86,9 +89,8 @@ function field(node: ValueNode, key: string): string {
         case 'parenType':
             return '""';
         case 'raws': {
-            const raws = node.raws;
-            const quoteField = raws.quote === undefined ? '' : `,quote:${quote(raws.quote)}`;
-            return `{after:${quote(raws.after)},before:${quote(raws.before)}${quoteField}}`;
+            const quoteField = node.raws.quote === undefined ? '' : `,quote:${quote(node.raws.quote)}`;
+            return `{after:${quote(node.raws.after)},before:${quote(node.raws.before)}${quoteField}}`;
         }
         case 'source': {
             const of = node.source;
@@ -107,20 +109,22 @@ function field(node: ValueNode, key: string): string {
     panic(`no field ${key}`);
 }
 
-// render writes a node and its children at depth.
-function render(tree: ValueTree, depth: number, lines: string[]): void {
-    const node = tree.node;
-    let line = `${'  '.repeat(depth)}${node.type}`;
-    for(const key of keysOf(node.shape)) {
-        line += ` ${key}=${field(node, key)}`;
+// render is the lines of a node and its children at depth.
+function render(tree: ValueTree, depth: number): string[] {
+    let line = `${'  '.repeat(depth)}${tree.node.type}`;
+    for(const key of keysOf(tree.node.shape)) {
+        line += ` ${key}=${fieldValue(tree.node, key)}`;
     }
-    if(hasNodes(node.shape)) {
+    if(hasNodes(tree.node.shape)) {
         line += ` nodes=${tree.nodes.length}`;
     }
-    lines.push(line);
+    const rendered = [line];
     for(const child of tree.nodes) {
-        render(child, depth + 1, lines);
+        for(const childLine of render(child, depth + 1)) {
+            rendered.push(childLine);
+        }
     }
+    return rendered;
 }
 
 // count is how many nodes a tree holds, itself included.
@@ -199,9 +203,7 @@ for(let index = 0; index < lines.length; index++) {
             console.log(`error ${parsed.message}`);
             continue;
         }
-        const rendered: string[] = [];
-        render(parsed.root, 0, rendered);
-        console.log(rendered.join('\n'));
+        console.log(render(parsed.root, 0).join('\n'));
     }
 }
 if(countOnly) {

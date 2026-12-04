@@ -31,7 +31,17 @@ import (
 const repository = "../../.."
 
 // portFiles are the port and its driver.
-var portFiles = []string{"tokenize.ts", "nodes.ts", "parser.ts", "values.ts", "main.ts"}
+var portFiles = []string{
+	"tokenize.ts",
+	"position.ts",
+	"source.ts",
+	"raws.ts",
+	"nodes.ts",
+	"value_tree.ts",
+	"parser.ts",
+	"values.ts",
+	"main.ts",
+}
 
 // generatedSeed fixes the generated values, so a failure names values anyone can make again. Setting
 // COHERE_VALUES_SEED asks for others, and COHERE_VALUES_GENERATED for more or fewer of them.

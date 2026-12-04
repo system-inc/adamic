@@ -16,7 +16,7 @@
  */
 
 // The token kinds are upstream's token[0].
-export type TokenKind =
+export type TokenKindType =
     | 'space'
     | 'colon'
     | 'comma'
@@ -34,8 +34,8 @@ export type TokenKind =
 
 // tokenize.go: token, upstream's token array: [type, value, startLine, startColumn, endLine, endColumn,
 // index]. endColumn may be NaN.
-export interface Token {
-    readonly kind: TokenKind;
+export interface TokenInterface {
+    readonly kind: TokenKindType;
     readonly value: string;
     readonly startLine: number;
     readonly startColumn: number;
@@ -45,8 +45,8 @@ export interface Token {
 }
 
 // What tokenize gives: the tokens, or the TokenizeError's String(error).
-export type Tokenized =
-    { readonly kind: 'Ok'; readonly tokens: Token[] } | { readonly kind: 'Error'; readonly message: string };
+export type TokenizedType =
+    { readonly kind: 'Ok'; readonly tokens: TokenInterface[] } | { readonly kind: 'Error'; readonly message: string };
 
 const singleQuote = 0x27; // '
 const backslash = 0x5c; // \
@@ -195,25 +195,24 @@ function indexOfFrom(css: string, search: string, from: number): number {
 }
 
 // tokenize.go: tokenize.
-export function tokenize(input: string, loose: boolean): Tokenized {
-    const tokens: Token[] = [];
+export function tokenize(input: string, loose: boolean): TokenizedType {
+    const tokens: TokenInterface[] = [];
     const css = input;
-    const length = css.length;
     let offset = -1;
     let line = 1;
     let pos = 0;
     let parentCount = 0;
     let isURLArg = false;
 
-    let code = 0;
+    let code: number;
     // upstream's `next` is undefined until assigned, and undefined - offset is NaN.
     let next = NaN;
-    let quote = '';
-    let escaped = false;
-    let escapePos = 0;
+    let quote: string;
+    let escaped: boolean;
+    let escapePos: number;
 
     const push = function(
-        kind: TokenKind,
+        kind: TokenKindType,
         value: string,
         startLine: number,
         startColumn: number,
@@ -224,12 +223,12 @@ export function tokenize(input: string, loose: boolean): Tokenized {
         tokens.push({ kind, value, startLine, startColumn, endLine, endColumn, index });
     };
 
-    const unclosed = (what: string): Tokenized => ({
+    const unclosed = (what: string): TokenizedType => ({
         kind: 'Error',
         message: `TokenizeError: Unclosed ${what} at line: ${line}, column: ${pos - offset}, token: ${pos}`,
     });
 
-    while(pos < length) {
+    while(pos < css.length) {
         code = css.charCodeAt(pos);
 
         if(code === newline) {
@@ -328,7 +327,7 @@ export function tokenize(input: string, loose: boolean): Tokenized {
                 const lastIndex = regexLastIndex(css, pos + 1, atEnd);
 
                 if(lastIndex === 0) {
-                    next = length - 1;
+                    next = css.length - 1;
                 }
                 else {
                     next = lastIndex - 2;
@@ -341,10 +340,10 @@ export function tokenize(input: string, loose: boolean): Tokenized {
 
             case 0x5c: // backslash
                 next = pos;
-                code = css.charCodeAt(next + 1);
 
-                // Upstream tests an `escape` variable here that nothing assigns, so the backslash is always
-                // a one-character word and the branch that would take the escaped character is dead.
+                // Upstream reads the next character into code here and then tests an `escape` variable that
+                // nothing assigns, so the backslash is always a one-character word, the branch that would take
+                // the escaped character is dead, and nothing reads that code before the loop reads the next.
 
                 push('word', css.slice(pos, next + 1), line, pos - offset, line, next - offset, pos);
 
@@ -399,7 +398,7 @@ export function tokenize(input: string, loose: boolean): Tokenized {
                             next = newlinePos - 1;
                         }
                         else {
-                            next = length;
+                            next = css.length;
                         }
                     }
 
@@ -407,16 +406,8 @@ export function tokenize(input: string, loose: boolean): Tokenized {
                     const lines = content.split('\n');
                     const last = lines.length - 1;
 
-                    let nextLine = 0;
-                    let nextOffset = 0;
-                    if(last > 0) {
-                        nextLine = line + last;
-                        nextOffset = next - (lines[last] ?? '').length;
-                    }
-                    else {
-                        nextLine = line;
-                        nextOffset = offset;
-                    }
+                    const nextLine = last > 0 ? line + last : line;
+                    const nextOffset = last > 0 ? next - (lines[last] ?? '').length : offset;
 
                     push('comment', content, line, pos - offset, nextLine, next - nextOffset, pos);
 
@@ -437,7 +428,7 @@ export function tokenize(input: string, loose: boolean): Tokenized {
                     do {
                         next += 1;
                         code = css.charCodeAt(next);
-                    } while(next < length && unicodeRange(code));
+                    } while(next < css.length && unicodeRange(code));
 
                     push('unicoderange', css.slice(pos, next), line, pos - offset, line, next - offset, pos);
                     pos = next - 1;
@@ -464,7 +455,7 @@ export function tokenize(input: string, loose: boolean): Tokenized {
                     const lastIndex = regexLastIndex(css, pos + 1, regex);
 
                     if(lastIndex === 0) {
-                        next = length - 1;
+                        next = css.length - 1;
                     }
                     else {
                         next = lastIndex - 2;
@@ -485,7 +476,7 @@ export function tokenize(input: string, loose: boolean): Tokenized {
                             const exponentLastIndex = regexLastIndex(css, next + 2, wordEndNum);
 
                             if(exponentLastIndex === 0) {
-                                next = length - 1;
+                                next = css.length - 1;
                             }
                             else {
                                 next = exponentLastIndex - 2;

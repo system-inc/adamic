@@ -13,14 +13,14 @@
  * have nothing to do here.
  */
 
-import { Parser, type Parsed } from './parser.ts';
+import { Parser, type ParsedType } from './parser.ts';
 import { tokenize } from './tokenize.ts';
 
 // values.go: Parse, `new Parser(value, options).parse()`: the Root, holding one Value, holding the
 // nodes. Everything the library throws comes back as an Error with upstream's String(error), which the
 // Go marks printing.Syntax and Prettier turns into a value-unknown node. The constructor tokenizes, so
 // a TokenizeError comes before the parse, as it does upstream.
-export function parse(value: string, loose: boolean): Parsed {
+export function parse(value: string, loose: boolean): ParsedType {
     const tokenized = tokenize(value, loose);
     if(tokenized.kind === 'Error') {
         return tokenized;

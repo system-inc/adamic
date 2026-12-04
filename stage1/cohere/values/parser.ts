@@ -18,7 +18,7 @@
  */
 
 import { panic } from 'adamic';
-import { alphaNum, type Token } from './tokenize.ts';
+import { alphaNum, type TokenInterface } from './tokenize.ts';
 import {
     leaf,
     newAtWord,
@@ -30,18 +30,18 @@ import {
     newString,
     newValue,
     newWord,
-    Position,
-    Source,
     type ValueNode,
-    ValueTree,
 } from './nodes.ts';
+import { Position } from './position.ts';
+import { Source } from './source.ts';
+import { ValueTree } from './value_tree.ts';
 
 // What a parse gives: the Root, or upstream's String(error) for what it threw.
-export type Parsed =
+export type ParsedType =
     { readonly kind: 'Ok'; readonly root: ValueTree } | { readonly kind: 'Error'; readonly message: string };
 
 // parser.go: tokenSource, the { start, end } most node kinds take straight from their token.
-function tokenSource(token: Token): Source {
+function tokenSource(token: TokenInterface): Source {
     return new Source(new Position(token.startLine, token.startColumn), new Position(token.endLine, token.endColumn));
 }
 
@@ -174,14 +174,14 @@ export class Parser {
     // Each container's children, by its id: the Go's Container nodes field, kept here while the parse
     // runs (nodes.ts says why).
     readonly #children: ValueNode[][] = [];
-    readonly #tokens: readonly Token[];
+    readonly #tokens: readonly TokenInterface[];
     #spaces = '';
     // What upstream threw, as String(error), or '' while nothing has.
     #thrown = '';
 
     // parser.go: newParser. The Go tokenizes here; the port is handed the tokens, so that a tokenizer's
     // throw needn't come out of a constructor (values.ts).
-    constructor(loose: boolean, tokens: readonly Token[]) {
+    constructor(loose: boolean, tokens: readonly TokenInterface[]) {
         this.#loose = loose;
         this.#children.push([]);
         this.#root = newRoot(0);
@@ -197,26 +197,26 @@ export class Parser {
 
     // parser.go: tokenAt; currToken, nextToken and prevToken. undefined where upstream's index is out of
     // range.
-    #tokenAt(index: number): Token | undefined {
+    #tokenAt(index: number): TokenInterface | undefined {
         return this.#tokens[index];
     }
 
     // The current token, which every caller reads only while position is inside the tokens, as
     // upstream's do.
-    #currToken(): Token {
+    #currToken(): TokenInterface {
         return this.#tokenAt(this.#position) ?? panic(`no token at ${this.#position} of ${this.#tokens.length}`);
     }
 
-    #nextToken(): Token | undefined {
+    #nextToken(): TokenInterface | undefined {
         return this.#tokenAt(this.#position + 1);
     }
 
-    #prevToken(): Token | undefined {
+    #prevToken(): TokenInterface | undefined {
         return this.#tokenAt(this.#position - 1);
     }
 
     // parser.go: error, which throws a ParserError.
-    #error(message: string, token: Token): void {
+    #error(message: string, token: TokenInterface): void {
         this.#thrown = `ParserError: ${message} at line: ${token.startLine}, column ${token.startColumn}`;
     }
 
@@ -241,7 +241,11 @@ export class Parser {
         return this.#childrenOf(this.#current).at(-1);
     }
 
-    // parser.go: newNode.
+    /**
+     * parser.go: newNode.
+     *
+     * @mutates node the parser adopts a node it has just made, giving it the spaces read before it
+     */
     #newNode(node: ValueNode): void {
         if(this.#spaces !== '') {
             node.raws.before += this.#spaces;
@@ -375,9 +379,9 @@ export class Parser {
         }
 
         const currToken = this.#currToken();
-        for(let i = 0; i < indices.length; i++) {
-            const ind = indices[i] ?? panic(`index ${i} out of range`);
-            const following = indices[i + 1];
+        for(let partIndex = 0; partIndex < indices.length; partIndex++) {
+            const ind = indices[partIndex] ?? panic(`index ${partIndex} out of range`);
+            const following = indices[partIndex + 1];
             const index = following !== undefined && following !== 0 ? following : word.length;
             const value = word.slice(ind, index);
             let node: ValueNode;
@@ -647,6 +651,9 @@ export class Parser {
                 break;
             case 'atword':
             case 'word':
+            case '#':
+            case '{':
+            case '}':
                 this.#word();
                 break;
             case 'operator':
@@ -674,7 +681,7 @@ export class Parser {
     }
 
     // parser.go: loop.
-    #loop(): Parsed {
+    #loop(): ParsedType {
         while(this.#position < this.#tokens.length) {
             this.#parseTokens();
             if(this.#thrown !== '') {
@@ -698,7 +705,7 @@ export class Parser {
     }
 
     // parser.go: parse.
-    parse(): Parsed {
+    parse(): ParsedType {
         return this.#loop();
     }
 }

@@ -135,7 +135,7 @@ The port agrees with Go cohere on every case, and with the library itself: with 
 
 ## What lowered as written
 
-A tokenizer over UTF-16 units with `charCodeAt` past the end giving NaN, which every comparison treats as no character, as upstream's does. `let next = NaN`, with arithmetic on it carrying NaN through to a printed column. A `do...while` loop with a `break` out of the switch around it. A closure pushing to an array it captured, and another building an error from `let`s it captured. A class whose fields are written while its methods run (the parser's position, current node, cache and spaces), holding a `readonly Token[]` of interface objects. A union of string literals as a switch's subject and as a parameter. `split` and `at(-1)`, `includes` on a `number[]`, and string `+=` throughout.
+A tokenizer over UTF-16 units with `charCodeAt` past the end giving NaN, which every comparison treats as no character, as upstream's does. `let next = NaN`, with arithmetic on it carrying NaN through to a printed column. A `do...while` loop with a `break` out of the switch around it. A closure pushing to an array it captured, and another building an error from `let`s it captured. A class whose fields are written while its methods run (the parser's position, current node, cache and spaces), holding a `readonly TokenInterface[]` of interface objects. A union of string literals as a switch's subject and as a parameter. `split` and `at(-1)`, `includes` on a `number[]`, and string `+=` throughout.
 
 ## Performance, observed (not refusals)
 
