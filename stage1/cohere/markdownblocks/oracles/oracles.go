@@ -928,7 +928,7 @@ func TokenizerEventLiveEnumeration(test *testing.T) (string, [][]uint16, []strin
 	if repositoryFiles == 0 {
 		test.Fatal("repository Markdown corpus is empty")
 	}
-	// Only pinned upstream counts are fixed: cohere 67490293e4f and
+	// Only pinned upstream counts are fixed: cohere 92388c14ccb and
 	// TypeScript 4c947079, using AuditCorpus's explicitly selected roots.
 	// Census: cohere 786 to 800 and TypeScript 67 to 65 at cohere aba50ec7a, which 67490293e4f keeps.
 	if Census() && (cohereFiles != 800 || checkerFiles != 65) {
