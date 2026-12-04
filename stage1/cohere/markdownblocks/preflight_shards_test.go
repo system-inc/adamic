@@ -16,49 +16,147 @@ import (
 	"testing"
 	"time"
 
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 	"github.com/system-inc/adamic/stage1/cohere/markdownblocks/oracles"
 )
 
 const testWholeDocumentOraclePreflightShards = 4
 
 type preflightProducts struct {
-	binary, fork, script string
-	mutants              []string
-	planted              string
+	binary  string
+	mutants []string
+	planted string
 }
 
-func prepareWholeDocumentPreflight(test *testing.T, root string, budget *preflightBudget) *preflightProducts {
-	cohere := filepath.Join(root, "cohere")
+func prepareWholeDocumentPreflight(test *testing.T, budget *preflightBudget) *preflightProducts {
 	binary, mutants := oracles.PreflightGoProducts(test, os.Stderr)
-	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if fork == "" {
-		fork = filepath.Join(cohere, "internal/format/prettier/bundles")
-	}
-	for _, name := range []string{
-		"standalone.js",
-		"plugins/estree.js",
-		"plugins/typescript.js",
-		"plugins/babel.js",
-		"plugins/postcss.js",
-		"plugins/markdown.js",
-		"plugins/graphql.js",
-		"plugins/yaml.js",
-	} {
-		original, readError := os.ReadFile(filepath.Join(cohere, "internal/format/prettier/bundles", name))
-		if readError != nil {
-			test.Fatal(readError)
+	return &preflightProducts{binary: binary, mutants: mutants}
+}
+
+// preflightForkAnswers holds what cohere's Prettier fork answered, through testdata/library.mjs, for every document of
+// the audit corpus in both embedding modes, a group for each mode, relative to stage1/cohere/markdownblocks, where the
+// test binary runs. With ADAMIC_RECORD_FORK set to a directory, TestWholeDocumentOraclePreflightUnion asks the fork in
+// ADAMIC_FORK_BUNDLES instead and records its answers into the directory's preflight, to be committed here. The census
+// reads documents the fork never answered, so under it every live document fails as unrecorded.
+const preflightForkAnswers = "testdata/forkanswers/preflight"
+
+// preflightForkModes are the embeddedLanguageFormatting modes library.mjs formats each document in, each mode a group.
+var preflightForkModes = []string{"auto", "off"}
+
+// markdownForkOptions is what library.mjs asks the fork about a document in the embedding mode, the options part of
+// every key a whole-document answer is recorded under.
+func markdownForkOptions(mode string) string {
+	return "library.mjs: prettier.format(text, {parser: 'markdown', tabWidth: 4, useTabs: false, semi: true, " +
+		"singleQuote: true, printWidth: 120, embeddedLanguageFormatting: '" + mode + "'})"
+}
+
+// preflightForkCase is the case the fork's formatting of input in mode is recorded as, and the question it answers.
+func preflightForkCase(mode string, input auditInput) (string, forkanswers.Question) {
+	return mode + " " + input.Name, forkanswers.Question{Options: markdownForkOptions(mode), Input: input.Text}
+}
+
+// preflightForkRead is the fork's recorded formatting of each of inputs in both modes, read from preflightForkAnswers.
+func preflightForkRead(test *testing.T, inputs []auditInput) []auditOutput {
+	test.Helper()
+	recording := forkanswers.Open(test, preflightForkAnswers)
+	answers := make([]auditOutput, len(inputs))
+	for index, input := range inputs {
+		answers[index].Name = input.Name
+		for _, mode := range preflightForkModes {
+			name, question := preflightForkCase(mode, input)
+			answer, recorded := recording.Answer(name, question)
+			switch {
+			case !recorded:
+				// Answer has failed the test already, naming the case.
+			case answer.IsRefusal():
+				test.Errorf("the fork's recorded answer for %s is %s, and the corpus formats", name, answer)
+			case mode == "auto":
+				answers[index].Auto = *answer.Output
+			default:
+				answers[index].Off = *answer.Output
+			}
 		}
-		installed, readError := os.ReadFile(filepath.Join(fork, name))
-		if readError != nil {
-			test.Fatal(readError)
+	}
+	if test.Failed() {
+		test.FailNow()
+	}
+	return answers
+}
+
+// preflightForkHold holds the whole recording to every document of the audit corpus in both modes, or, with
+// ADAMIC_RECORD_FORK set, records it instead.
+func preflightForkHold(test *testing.T, root string) {
+	test.Helper()
+	inputs, _ := auditCorpus(test, root)
+	if directory := os.Getenv("ADAMIC_RECORD_FORK"); directory != "" {
+		preflightForkRecord(test, inputs, filepath.Join(directory, "preflight"))
+		return
+	}
+	asked := map[string]forkanswers.Question{}
+	for _, input := range inputs {
+		for _, mode := range preflightForkModes {
+			name, question := preflightForkCase(mode, input)
+			asked[name] = question
 		}
-		equal(test, "pinned fork bundle "+name, installed, original)
 	}
-	script, absolutePathError := filepath.Abs("testdata/library.mjs")
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
+	forkanswers.Open(test, preflightForkAnswers).RequireExactly(asked)
+	test.Logf("the fork's recording answers %d documents in %d modes", len(inputs), len(preflightForkModes))
+}
+
+// preflightForkRecord asks the fork's bundles in ADAMIC_FORK_BUNDLES to format every one of inputs in both modes,
+// through library.mjs, and records its answers into directory, which must be new.
+func preflightForkRecord(test *testing.T, inputs []auditInput, directory string) {
+	test.Helper()
+	bundles := os.Getenv("ADAMIC_FORK_BUNDLES")
+	if bundles == "" {
+		test.Fatal("ADAMIC_RECORD_FORK records the fork's answers, and ADAMIC_FORK_BUNDLES names no bundles to ask")
 	}
-	return &preflightProducts{binary: binary, mutants: mutants, fork: fork, script: script}
+	recorder, recorderError := forkanswers.NewRecorder(directory, bundles)
+	if recorderError != nil {
+		test.Fatal(recorderError)
+	}
+	var batch bytes.Buffer
+	encoder := json.NewEncoder(&batch)
+	for _, input := range inputs {
+		if encodeError := encoder.Encode(input); encodeError != nil {
+			test.Fatal(encodeError)
+		}
+	}
+	cases := filepath.Join(test.TempDir(), "cases.jsonl")
+	write(test, cases, batch.Bytes())
+	result := execute(test, nil, "node", "testdata/library.mjs", bundles, cases, "fork")
+	clean(test, "library.mjs on the fork", result)
+	lines := bytes.Split(bytes.TrimSuffix(result.stdout, []byte("\n")), []byte("\n"))
+	if len(lines) != len(inputs) {
+		test.Fatalf("library.mjs printed %d documents for %d inputs", len(lines), len(inputs))
+	}
+	for index, line := range lines {
+		var printed auditOutput
+		if decodeError := json.Unmarshal(line, &printed); decodeError != nil {
+			test.Fatal(decodeError)
+		}
+		if printed.Name != inputs[index].Name {
+			test.Fatalf("library.mjs printed %s where %s was asked", printed.Name, inputs[index].Name)
+		}
+		for _, mode := range preflightForkModes {
+			text, refusal := printed.Auto, printed.AutoError
+			if mode == "off" {
+				text, refusal = printed.Off, printed.OffError
+			}
+			answer := forkanswers.Printed(text)
+			if refusal != "" {
+				answer = forkanswers.Refusal(refusal)
+			}
+			name, question := preflightForkCase(mode, inputs[index])
+			if recordError := recorder.Record(mode, name, question, answer); recordError != nil {
+				test.Fatal(recordError)
+			}
+		}
+	}
+	if writeError := recorder.Write(); writeError != nil {
+		test.Fatal(writeError)
+	}
+	test.Logf("recorded the fork's formatting of %d documents in both modes into %s", len(inputs), directory)
 }
 
 func runWholeDocumentPreflightShard(
@@ -82,9 +180,7 @@ func runWholeDocumentPreflightShard(
 	binary := products.binary
 	goRun := preflightExecute(test, budget, nil, binary, cases)
 	goAnswers := auditResults(test, "Go", goRun)
-	fork, script := products.fork, products.script
-	nodeRun := preflightExecute(test, budget, nil, "node", script, fork, cases, "fork")
-	nodeAnswers := auditResults(test, "pinned fork", nodeRun)
+	nodeAnswers := preflightForkRead(test, inputs)
 	if len(goAnswers) != len(inputs) || len(nodeAnswers) != len(inputs) {
 		test.Fatal("oracle lost a document")
 	}
@@ -175,38 +271,31 @@ func runWholeDocumentPreflightShard(
 		}
 		write(test, filepath.Join(keep, fmt.Sprintf("shard-%03d-cases.jsonl", shard)), batch.Bytes())
 		write(test, filepath.Join(keep, fmt.Sprintf("shard-%03d-go.jsonl", shard)), goRun.stdout)
-		write(test, filepath.Join(keep, fmt.Sprintf("shard-%03d-fork.jsonl", shard)), nodeRun.stdout)
 	}
-	for _, side := range []struct {
-		name, command string
-		arguments     []string
-	}{
-		{"Go Markdown embedding off", binary, []string{cases, "off-only"}},
-		{"Node pinned-fork Markdown embedding off", "node", []string{script, fork, cases, "fork", "off-only"}},
-	} {
-		var elapsed time.Duration
-		for round := 0; round < 3; round++ {
-			start := time.Now()
-			answer := preflightExecute(test, budget, nil, side.command, side.arguments...)
-			elapsed += time.Since(start)
-			answers := auditResults(test, side.name, answer)
-			if len(answers) != len(inputs) {
-				test.Fatal("measured baseline lost a document")
-			}
-			for index, actual := range answers {
-				if actual.Name != inputs[index].Name {
-					test.Fatal("measured baseline reordered documents")
-				}
-				equal(test, side.name+": "+actual.Name, []byte(actual.Off), []byte(goAnswers[index].Off))
-			}
+	// Go's throughput alone: the fork that was measured beside it is gone, and its answers are read, not run.
+	name := "Go Markdown embedding off"
+	var elapsed time.Duration
+	for round := 0; round < 3; round++ {
+		start := time.Now()
+		answer := preflightExecute(test, budget, nil, binary, cases, "off-only")
+		elapsed += time.Since(start)
+		answers := auditResults(test, name, answer)
+		if len(answers) != len(inputs) {
+			test.Fatal("measured baseline lost a document")
 		}
-		test.Logf(
-			"baseline throughput %s %.1f documents/s, 3 runs %.6fs; one off-mode format per document, startup/I/O included, no Adamic block formatter measured",
-			side.name,
-			float64(len(inputs)*3)/elapsed.Seconds(),
-			elapsed.Seconds(),
-		)
+		for index, actual := range answers {
+			if actual.Name != inputs[index].Name {
+				test.Fatal("measured baseline reordered documents")
+			}
+			equal(test, name+": "+actual.Name, []byte(actual.Off), []byte(goAnswers[index].Off))
+		}
 	}
+	test.Logf(
+		"baseline throughput %s %.1f documents/s, 3 runs %.6fs; one off-mode format per document, startup/I/O included, no Adamic block formatter measured",
+		name,
+		float64(len(inputs)*3)/elapsed.Seconds(),
+		elapsed.Seconds(),
+	)
 	test.Logf(
 		"corpus %d physical repository/submodule Markdown files, %d generated documents, %d total; off byte-identical, auto %d/%d identical with %d named disagreements",
 		files,
@@ -244,10 +333,8 @@ func preflightRequiredGaps() map[string]bool {
 			"error.todo-round2_severity_diff.expect.md": false,
 		"cohere/internal/typescript_language/rules/react/conformance/testdata/fixtures/" +
 			"error.todo-update-expression-context-variable-via-type-annotation.expect.md": false,
-		"stage1/cohere/markdownblocks/gaps/embedded_jsonc.md": false,
-		"stage1/cohere/markdownblocks/gaps/embedded_flow.md":  false,
-		"generated/embedded_jsonc.md":                         false,
-		"generated/embedded_flow.md":                          false,
+		"stage1/cohere/markdownblocks/gaps/embedded_flow.md": false,
+		"generated/embedded_flow.md":                         false,
 	}
 
 	if !census() {
@@ -298,7 +385,7 @@ func wholeDocumentPreflight(test *testing.T) *wholeDocumentPreflightFixture {
 		fixture := &wholeDocumentPreflightFixture{
 			root:     root,
 			inputs:   inputs,
-			products: prepareWholeDocumentPreflight(test, root, budget),
+			products: prepareWholeDocumentPreflight(test, budget),
 		}
 		for index, input := range inputs {
 			shard := preflightShard(input.Name)
@@ -327,6 +414,8 @@ func TestWholeDocumentOraclePreflightUnion(test *testing.T) {
 	// Shared preparation is complete before this leaf receives its full budget.
 	budget := newPreflightBudget(test, test.Name())
 	defer budget.close()
+	// The shards each read their own documents' answers; the union holds the recording to the whole corpus, unsampled.
+	preflightForkHold(test, fixture.root)
 	expected := make(map[string]int)
 	actual := make(map[string]int)
 	for _, input := range fixture.inputs {
@@ -421,19 +510,7 @@ func TestWholeDocumentOraclePreflightMutants(test *testing.T) {
 	}
 	cases := filepath.Join(test.TempDir(), "cases.jsonl")
 	write(test, cases, batch.Bytes())
-	nodeAnswers := auditResults(
-		test,
-		"pinned fork",
-		preflightExecute(test, budget, nil, "node", products.script, products.fork, cases, "fork"),
-	)
-	if len(nodeAnswers) != len(inputs) {
-		test.Fatal("oracle lost a document")
-	}
-	for index, answer := range nodeAnswers {
-		if answer.Name != inputs[index].Name {
-			test.Fatal("oracle reordered documents")
-		}
-	}
+	nodeAnswers := preflightForkRead(test, inputs)
 	for _, mutant := range products.mutants {
 		{
 			answers := auditResults(test, "Go mutant", preflightExecute(test, budget, nil, mutant, cases))
