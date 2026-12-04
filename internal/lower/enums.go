@@ -854,7 +854,9 @@ func (l *lowering) enumSwitchCovered(node *ast.Node) bool {
 // says the member while its layout is another's stops there. A member the view can't hold (a getter, a callable
 // field, a whole-object copy) stays NotYet in the view's own words. The view is registered narrowing, as a
 // predicate's is. Its value enters it at node, each site's read, so every site over a pair is recorded, the first
-// and each after it, and what each read lowers to is the view's origin (narrowing_view_origins.go, #ga8cxre).
+// and each after it, and what each read lowers to is the view's origin (narrowing_view_origins.go, #ga8cxre). Where
+// the members observed holds have a literal tag no other member of declared holds, each read's value is tested for
+// it as it lowers, so a stale arm stops at the read before any field of it is read (narrowingTagCheck).
 func (l *lowering) narrowedCheckedViews(node *ast.Node, declared, observed *checker.Type) error {
 	members := []*checker.Type{observed}
 	if observed.Flags()&checker.TypeFlagsUnion != 0 {
@@ -887,6 +889,7 @@ func (l *lowering) narrowedCheckedViews(node *ast.Node, declared, observed *chec
 		}
 		l.narrowingSite(node, key)
 	}
+	l.narrowingSiteTag(node, declared, observed)
 	return nil
 }
 

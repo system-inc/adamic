@@ -3,9 +3,11 @@ package lower
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/ir"
 )
 
@@ -17,11 +19,16 @@ import (
 // views, slots each view's ViewOrigins slot, sites each view's reads, and lowered each read that has lowered
 // (narrowingOrigin). A view whose every read has lowered is resolved: its nil gives way to the values those
 // reads lowered to (viewOrigins). A view with a read that never lowered keeps its nil, Unknown, failing closed.
+//
+// tags is the tag each read's value is tested for as it lowers (narrowingTagOf), nil where the narrowed members
+// have none to test, and unchecked each read some lowering of which wasn't tested (narrowingTagCheck).
 type narrowingViewOrigins struct {
-	keys    map[*ast.Node][]narrowedCheckedViewKey
-	slots   map[narrowedCheckedViewKey]int
-	sites   map[narrowedCheckedViewKey][]*ast.Node
-	lowered map[*ast.Node]bool
+	keys      map[*ast.Node][]narrowedCheckedViewKey
+	slots     map[narrowedCheckedViewKey]int
+	sites     map[narrowedCheckedViewKey][]*ast.Node
+	lowered   map[*ast.Node]bool
+	tags      map[*ast.Node]*narrowingTag
+	unchecked map[*ast.Node]bool
 }
 
 // made gives origins its maps, once.
@@ -33,6 +40,8 @@ func (origins *narrowingViewOrigins) made() {
 	origins.slots = map[narrowedCheckedViewKey]int{}
 	origins.sites = map[narrowedCheckedViewKey][]*ast.Node{}
 	origins.lowered = map[*ast.Node]bool{}
+	origins.tags = map[*ast.Node]*narrowingTag{}
+	origins.unchecked = map[*ast.Node]bool{}
 }
 
 // narrowingSlot keeps slot as the ViewOrigins slot of key's view, which view just registered.
@@ -45,16 +54,156 @@ func (l *lowering) narrowingSlot(key narrowedCheckedViewKey, slot int) {
 // which the swing gives, is read as its access, the node that lowers (enumTagUnproven's reference). A read that
 // lowered before it named this view gave the view no value, so it counts as lowered again only once it lowers again.
 func (l *lowering) narrowingSite(read *ast.Node, key narrowedCheckedViewKey) {
-	if parent := read.Parent; parent != nil && parent.Kind == ast.KindPropertyAccessExpression && parent.AsPropertyAccessExpression().Name() == read {
-		read = parent
-	}
+	read = narrowingRead(read)
 	l.narrowingOrigins.made()
 	if slices.Contains(l.narrowingOrigins.keys[read], key) {
 		return
 	}
 	l.narrowingOrigins.keys[read] = append(l.narrowingOrigins.keys[read], key)
 	l.narrowingOrigins.sites[key] = append(l.narrowingOrigins.sites[key], read)
+	if l.narrowingOrigins.lowered[read] {
+		// What it lowered to before was tested for another tag, if for one, and is in the program as it was.
+		l.narrowingOrigins.unchecked[read] = true
+	}
 	delete(l.narrowingOrigins.lowered, read)
+}
+
+// narrowingRead is the node that lowers for read, the node narrowedCheckedViews was given: a property's name, which
+// the swing gives, is read as its access (enumTagUnproven's reference).
+func narrowingRead(read *ast.Node) *ast.Node {
+	if parent := read.Parent; parent != nil && parent.Kind == ast.KindPropertyAccessExpression && parent.AsPropertyAccessExpression().Name() == read {
+		return parent
+	}
+	return read
+}
+
+// narrowingTag is the tag a narrowing site's value is tested for where it lowers (Adamic's ruling on #ga8cxre): the
+// field and the literals of the members it was narrowed to.
+type narrowingTag struct {
+	field    string
+	literals []*checker.Type
+}
+
+// narrowingSiteTag keeps the tag read's value is tested for, read being narrowed from declared to observed. A read
+// narrowed again to another tag keeps none, failing closed.
+func (l *lowering) narrowingSiteTag(read *ast.Node, declared, observed *checker.Type) {
+	read = narrowingRead(read)
+	l.narrowingOrigins.made()
+	tag := l.narrowingTagOf(declared, observed)
+	if kept, known := l.narrowingOrigins.tags[read]; known && !narrowingTagsEqual(kept, tag) {
+		tag = nil
+	}
+	l.narrowingOrigins.tags[read] = tag
+}
+
+// narrowingTagOf is the tag that tells the members observed holds from every other member of declared, or nil where
+// there's none. It's a field each member of observed holds as one literal (fieldLiteral), and every other member
+// of declared holds as a literal none of them holds. A member that isn't an object, a nullish one among them, or
+// one whose field isn't a literal leaves no tag: a value held as it could carry any value there, so a test of the
+// field couldn't tell it from the narrowed members. The literals are all strings, all numbers (an enum's members
+// among them) or all booleans, as a cast's tag test compares them.
+func (l *lowering) narrowingTagOf(declared, observed *checker.Type) *narrowingTag {
+	members := []*checker.Type{observed}
+	if observed.Flags()&checker.TypeFlagsUnion != 0 {
+		members = observed.Types()
+	}
+	narrowed := map[*checker.Type]bool{}
+	for _, member := range members {
+		if member.Flags()&checker.TypeFlagsObject == 0 {
+			return nil
+		}
+		narrowed[member] = true
+	}
+	others := []*checker.Type{declared}
+	if declared.Flags()&checker.TypeFlagsUnion != 0 {
+		others = declared.Types()
+	}
+	others = slices.DeleteFunc(slices.Clone(others), func(other *checker.Type) bool { return narrowed[other] })
+	for _, property := range l.checker.GetPropertiesOfType(members[0]) {
+		tag := &narrowingTag{field: property.Name}
+		flags := checker.TypeFlags(0)
+		for _, member := range members {
+			literal := l.fieldLiteral(member, property.Name)
+			if literal == nil {
+				tag = nil
+				break
+			}
+			kind := literal.Flags() & (checker.TypeFlagsStringLiteral | checker.TypeFlagsNumberLiteral | checker.TypeFlagsBooleanLiteral)
+			if flags != 0 && kind != flags {
+				tag = nil
+				break
+			}
+			flags = kind
+			if !slices.Contains(tag.literals, literal) {
+				tag.literals = append(tag.literals, literal)
+			}
+		}
+		for _, other := range others {
+			if tag == nil {
+				break
+			}
+			if other.Flags()&checker.TypeFlagsObject == 0 {
+				return nil
+			}
+			if literal := l.fieldLiteral(other, property.Name); literal == nil || slices.Contains(tag.literals, literal) {
+				tag = nil
+			}
+		}
+		if tag != nil {
+			return tag
+		}
+	}
+	return nil
+}
+
+// narrowingTagsEqual is whether two tags test the same field for the same literals.
+func narrowingTagsEqual(one, other *narrowingTag) bool {
+	if one == nil || other == nil {
+		return one == other
+	}
+	return one.field == other.field && slices.Equal(one.literals, other.literals)
+}
+
+// narrowingTagCheck is value, what read lowered to, tested for read's tag as a cast's tag test is (ir.CheckedCast):
+// the field read through its checked read, compared with each literal, and a stop with exit 70 on a mismatch, so a
+// stale arm stops at the read before any field of it is read. Every reader of read's value reads the cast, which
+// is the same object. A read with no tag, or whose value isn't an object, is given back as it is and marked
+// unchecked.
+func (l *lowering) narrowingTagCheck(read *ast.Node, value ir.Expression) ir.Expression {
+	tag := l.narrowingOrigins.tags[read]
+	if tag == nil || value.Type() != ir.Object {
+		l.narrowingOrigins.unchecked[read] = true
+		return value
+	}
+	var expected []string
+	cast := ir.CheckedCast{Value: value, Field: tag.field, CheckedFields: true}
+	for _, literal := range tag.literals {
+		allowed, fieldType, constant := l.literalConstant(literal)
+		if !constant {
+			l.narrowingOrigins.unchecked[read] = true
+			return value
+		}
+		cast.Allowed = append(cast.Allowed, allowed)
+		cast.FieldType = fieldType
+		expected = append(expected, l.checker.TypeToString(literal))
+	}
+	cast.Message = "narrowing failed: this " + sourceExpression(read) + "'s " + tag.field + " is not " + strings.Join(expected, " or ")
+	return cast
+}
+
+// tagChecked is whether key's view has a read and every one of its reads lowered tested for its tag
+// (narrowingTagCheck), so no value reaches the view's member without its tag having been read there.
+func (origins *narrowingViewOrigins) tagChecked(key narrowedCheckedViewKey) bool {
+	reads := origins.sites[key]
+	if len(reads) == 0 {
+		return false
+	}
+	for _, read := range reads {
+		if !origins.lowered[read] || origins.tags[read] == nil || origins.unchecked[read] {
+			return false
+		}
+	}
+	return true
 }
 
 // narrowingOrigin adds value, what read lowered to, as an origin of each view read was recorded for that has a

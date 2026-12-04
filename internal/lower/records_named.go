@@ -215,6 +215,7 @@ func (l *lowering) recordReadSlotView(node *ast.Node, read ir.Expression, here *
 	}
 	array := l.recordCheckedHeapRead(node, read, here, declared, to)
 	l.result.ViewOrigins = append(l.result.ViewOrigins, array)
+	l.recordSlotArrayContracts = append(l.recordSlotArrayContracts, id)
 	return array, nil
 }
 

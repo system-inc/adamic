@@ -386,10 +386,7 @@ func (l *lowering) checkViewArrays() error {
 		}
 	}
 	graph, viewed, unknown := l.viewedAllocations(program, true)
-	hasArrayView := false
-	for _, contract := range program.ViewContracts {
-		hasArrayView = hasArrayView || contract.Kind == ir.ViewArray && contract.ArrayReadonly
-	}
+	hasArrayView := l.demandingArrayContracts(program)
 
 	demanded := func(array ir.Expression) bool {
 		if len(program.ViewOrigins) == 0 || !hasArrayView {
@@ -764,6 +761,97 @@ func (l *lowering) checkViewArrays() error {
 		}
 	}
 	return refused
+}
+
+// demandingArrayContracts is whether some readonly array contract turns on checkViewArrays' demand, which then
+// stops or checks every array read whose reach may hold a viewed allocation (Adamic's ruling on #ga8cxre). The
+// contracts are shared by type, one for every view and checked read of a type (ViewContractTypes), so it never
+// thins one: it asks which views reach each.
+//
+// A narrowing view whose every read tested its value for the narrowed members' tag (tagChecked) holds a value
+// whose tag names its layout, as a tag cast's does, so a stale arm stopped at the tag and no array it reaches is
+// another member's: it reaches its contracts without demanding them. Every other view reaches the whole contract
+// graph below its target demanding, and so does a record slot's origin (recordReadSlotView), which no view source
+// names. A readonly array contract demands when a view reaches it demanding, or when no view reaches it at all, as
+// one an element check alone built. A view whose target has no contract is judged as nothing here can, so the
+// answer is true.
+func (l *lowering) demandingArrayContracts(program *ir.Program) bool {
+	readonly := false
+	for _, contract := range program.ViewContracts {
+		readonly = readonly || contract.Kind == ir.ViewArray && contract.ArrayReadonly
+	}
+	if !readonly {
+		return false
+	}
+	demanding, checked := map[ir.ViewContractID]bool{}, map[ir.ViewContractID]bool{}
+	var reach func(id ir.ViewContractID, reached map[ir.ViewContractID]bool)
+	reach = func(id ir.ViewContractID, reached map[ir.ViewContractID]bool) {
+		if id <= 0 || int(id) > len(program.ViewContracts) || reached[id] {
+			return
+		}
+		reached[id] = true
+		for _, child := range viewContractChildren(program.ViewContracts[id-1]) {
+			reach(child, reached)
+		}
+	}
+	for _, id := range l.recordSlotArrayContracts {
+		reach(id, demanding)
+	}
+	for _, view := range l.viewSources {
+		id := ir.ViewContractID(0)
+		if view.target != nil {
+			id = program.ViewContractTypes[int(view.target.Id())]
+		}
+		if id <= 0 || int(id) > len(program.ViewContracts) {
+			return true
+		}
+		if view.narrows && l.narrowingOrigins.tagChecked(narrowedCheckedViewKey{view.source, view.target}) {
+			reach(id, checked)
+		} else {
+			reach(id, demanding)
+		}
+	}
+	for index, contract := range program.ViewContracts {
+		id := ir.ViewContractID(index + 1)
+		if contract.Kind == ir.ViewArray && contract.ArrayReadonly && (demanding[id] || !checked[id]) {
+			return true
+		}
+	}
+	return false
+}
+
+// viewContractEdges is the index of every field of ir.ViewContract that names other contracts, found by its
+// type, so a field added later is walked without being listed here. Fields, whose contracts sit inside a struct,
+// is walked by viewContractChildren itself.
+var viewContractEdges = func() []int {
+	var edges []int
+	contract := reflect.TypeFor[ir.ViewContract]()
+	for index := range contract.NumField() {
+		switch contract.Field(index).Type {
+		case reflect.TypeFor[ir.ViewContractID](), reflect.TypeFor[[]ir.ViewContractID]():
+			edges = append(edges, index)
+		}
+	}
+	return edges
+}()
+
+// viewContractChildren is every contract contract names, its fields' and every other edge's (viewContractEdges).
+// Zero ids are left in, for the caller to skip.
+func viewContractChildren(contract ir.ViewContract) []ir.ViewContractID {
+	var children []ir.ViewContractID
+	value := reflect.ValueOf(contract)
+	for _, index := range viewContractEdges {
+		switch edge := value.Field(index).Interface().(type) {
+		case ir.ViewContractID:
+			children = append(children, edge)
+		case []ir.ViewContractID:
+			children = append(children, edge...)
+		}
+	}
+	for _, field := range contract.Fields {
+		children = append(children, field.Contract)
+	}
+	return children
 }
 
 func (l *lowering) recordViewArrayUse(node *ast.Node, array ir.Expression, member string) {

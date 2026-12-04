@@ -352,10 +352,12 @@ func (l *lowering) mayHoldNull(proven *checker.Type) bool {
 }
 
 // expression lowers a value (expressionValue). A read a narrowing view was registered for is where the view's
-// value enters it, so what it lowers to is that view's origin (narrowing_view_origins.go, #ga8cxre).
+// value enters it: its value is tested for the narrowed members' tag there (narrowingTagCheck), and what it
+// lowers to is that view's origin (narrowing_view_origins.go, #ga8cxre).
 func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
 	lowered, err := l.expressionValue(node)
 	if _, site := l.narrowingOrigins.keys[node]; site && err == nil {
+		lowered = l.narrowingTagCheck(node, lowered)
 		l.narrowingOrigin(node, lowered)
 	}
 	return lowered, err
