@@ -42,6 +42,9 @@ var portFiles = []string{
 	"construct.ts",
 	"eliminate.ts",
 	"verify.ts",
+	"oracle_instruction.ts",
+	"oracle_block.ts",
+	"oracle_function.ts",
 	"main.ts",
 }
 

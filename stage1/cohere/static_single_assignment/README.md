@@ -36,7 +36,7 @@ go build -o /tmp/adamic ./cmd/adamic
 /tmp/ssa stage1/cohere/static_single_assignment/sample-cases.txt
 ```
 
-`main.ts` says what a cases file holds and what the port prints for each function.
+`main.ts` says what a cases file holds and what the port prints for each function. The IR it builds them on is its own, a class to a file: `oracle_instruction.ts`, `oracle_block.ts` and `oracle_function.ts`.
 
 ## The corpus
 
