@@ -2,13 +2,13 @@ package native
 
 import "github.com/system-inc/adamic/internal/ir"
 
-// ABIType is the version 1 schema. Fields remain in declaration order.
-type ABIType struct {
+// AbiType is the version 1 schema. Fields remain in declaration order.
+type AbiType struct {
 	Kind   string     `json:"kind"`
-	Fields []ABIField `json:"fields,omitempty"`
+	Fields []AbiField `json:"fields,omitempty"`
 }
 
-func (abiType ABIType) representation() ir.Type {
+func (abiType AbiType) representation() ir.Type {
 	switch abiType.Kind {
 	case "number":
 		return ir.Number

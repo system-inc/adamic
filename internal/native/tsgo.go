@@ -85,10 +85,10 @@ func TsGoC(program *ir.Program) (string, error) {
 	return "#include \"tsgo_runtime.h\"\n" + source, nil
 }
 
-// BuildTSGo is the native build with an explicitly selected checker archive.
+// BuildTsGo is the native build with an explicitly selected checker archive.
 // The public `ABI` header is embedded beside the archive's source, never copied
 // from cgo's generated implementation header.
-func BuildTSGo(source, output, archive string, options native_runtime.Options) error {
+func BuildTsGo(source, output, archive string, options native_runtime.Options) error {
 	return buildTsGo(source, output, archive, options, false)
 }
 

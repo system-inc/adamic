@@ -676,7 +676,7 @@ var hostShapeTable = []hostShapeRow{
 	},
 	{
 		file:    "internal/native/wasm_exports.go",
-		scope:   "WASIExports",
+		scope:   "WasiExports",
 		verdict: hostShapePlain,
 		answer:  "internal/native/wasm/exports/types.a",
 		row:     "export function recordKey(",

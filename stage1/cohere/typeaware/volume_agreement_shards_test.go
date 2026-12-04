@@ -266,7 +266,7 @@ func volumeAgreementNative(harness *volumeGuardHarness, name, archive, source st
 		if readError != nil {
 			return readError
 		}
-		return native.BuildSplitTSGo(
+		return native.BuildSplitTsGo(
 			string(data),
 			filepath.Join(dir, "native"),
 			archive,

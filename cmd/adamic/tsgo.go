@@ -183,7 +183,7 @@ func buildWithNativeExports(
 		if renderError != nil {
 			buildError = renderError
 		} else {
-			buildError = native.BuildTSGo(source, absoluteOutput, archive, options)
+			buildError = native.BuildTsGo(source, absoluteOutput, archive, options)
 		}
 	} else if native.UsesApple(program) {
 		buildError = native.BuildApple(native.C(program), absoluteOutput, options)
@@ -191,9 +191,9 @@ func buildWithNativeExports(
 		var source string
 		if options.Target == "wasm32-wasi" {
 			if reactor {
-				source, buildError = native.WASIExports(program, exports)
+				source, buildError = native.WasiExports(program, exports)
 			} else {
-				source, buildError = native.WASI(program, handler)
+				source, buildError = native.Wasi(program, handler)
 			}
 		} else {
 			source = native.CWithOptions(program, native.EmitOptions{Options: options})

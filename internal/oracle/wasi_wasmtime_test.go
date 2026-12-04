@@ -546,14 +546,14 @@ func TestWasmtimeReactorPerformanceNow(test *testing.T) {
 		if function.Name == "now" || function.Name == "elapsed" {
 			exports = append(
 				exports,
-				native.AbiExport{Name: function.Name, Function: index, Returns: native.ABIType{Kind: "number"}},
+				native.AbiExport{Name: function.Name, Function: index, Returns: native.AbiType{Kind: "number"}},
 			)
 		}
 	}
 	if len(exports) != 2 {
 		test.Fatalf("want now and elapsed, got %+v", exports)
 	}
-	source, wasiExportsError := native.WASIExports(program, exports)
+	source, wasiExportsError := native.WasiExports(program, exports)
 	if wasiExportsError != nil {
 		test.Fatal(wasiExportsError)
 	}

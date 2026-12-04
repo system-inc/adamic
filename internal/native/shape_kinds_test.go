@@ -120,10 +120,10 @@ func producerSource(test *testing.T, name, path string) string {
 			// Frames use cells and a child walker, not an object descriptor. Their held objects still use shapes.
 			return code
 		}
-		record := ABIType{Kind: "record", Fields: []ABIField{
-			{Name: "n", Type: ABIType{Kind: "number"}},
-			{Name: "b", Type: ABIType{Kind: "boolean"}},
-			{Name: "s", Type: ABIType{Kind: "string"}},
+		record := AbiType{Kind: "record", Fields: []AbiField{
+			{Name: "n", Type: AbiType{Kind: "number"}},
+			{Name: "b", Type: AbiType{Kind: "boolean"}},
+			{Name: "s", Type: AbiType{Kind: "string"}},
 		}}
 		index := -1
 		for functionIndex, function := range program.Functions {
@@ -131,8 +131,8 @@ func producerSource(test *testing.T, name, path string) string {
 				index = functionIndex
 			}
 		}
-		code, wasiExportsError := WASIExports(program, []AbiExport{
-			{Name: "echo", Function: index, Parameters: []ABIField{{Name: "value", Type: record}}, Returns: record},
+		code, wasiExportsError := WasiExports(program, []AbiExport{
+			{Name: "echo", Function: index, Parameters: []AbiField{{Name: "value", Type: record}}, Returns: record},
 		})
 		if wasiExportsError != nil {
 			test.Fatal(wasiExportsError)

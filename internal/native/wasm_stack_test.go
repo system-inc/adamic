@@ -78,11 +78,11 @@ int main(int argc, char **argv) {
 `
 
 // A wasm32 command whose C recurses past its stack without ADAMIC_CHECK_STACK, as the runtime's regex compiler does on
-// deep nesting, traps out of bounds and never prints: WASILinkFlags puts the stack first, below the data, so running
-// past it reaches address 0 rather than the program's static data. Linked with the flags WASILinkFlags gives a
+// deep nesting, traps out of bounds and never prints: WasiLinkFlags puts the stack first, below the data, so running
+// past it reaches address 0 rather than the program's static data. Linked with the flags WasiLinkFlags gives a
 // command, called rather than copied, and run under node:wasi by run.mjs, with observeWASI's 30 s deadline, so a
 // hang fails here. The shallow control run prints the true checksum, so the overflow's missing line is the trap's.
-// Mutant (wasm_stack.mutants.md): --stack-first dropped from WASILinkFlags, and the overflow prints a wrong checksum.
+// Mutant (wasm_stack.mutants.md): --stack-first dropped from WasiLinkFlags, and the overflow prints a wrong checksum.
 func TestWasiStackOverflowTraps(test *testing.T) {
 	test.Parallel()
 	sysroot := wasitest.Require(test, "ADAMIC_TEST_WASI")
@@ -106,7 +106,7 @@ func TestWasiStackOverflowTraps(test *testing.T) {
 	// run.mjs reads __stack_low for its canary; exporting it moves nothing in the layout.
 	arguments := append(
 		wasiFlags(sysroot),
-		native_runtime.WASILinkFlags(native_runtime.Options{Target: "wasm32-wasi"})...,
+		native_runtime.WasiLinkFlags(native_runtime.Options{Target: "wasm32-wasi"})...,
 	)
 	arguments = append(arguments, "-Wl,--export=__stack_low", source, "-o", module)
 	if output, combinedOutputError := toolchain.Command(

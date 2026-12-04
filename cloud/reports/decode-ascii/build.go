@@ -55,7 +55,7 @@ func run(arguments []string) error {
 			return fmt.Errorf("handler absent")
 		}
 		var wasiError error
-		source, wasiError = native.WASI(lowered, handler)
+		source, wasiError = native.Wasi(lowered, handler)
 		if wasiError != nil {
 			return fmt.Errorf("emitting the WASI source: %w", wasiError)
 		}
@@ -96,7 +96,7 @@ func run(arguments []string) error {
 	}
 	compilerArguments = append(compilerArguments, "-lm")
 	if options.Target == "wasm32-wasi" {
-		compilerArguments = append(compilerArguments, native_runtime.WASILinkFlags(options)...)
+		compilerArguments = append(compilerArguments, native_runtime.WasiLinkFlags(options)...)
 	}
 	command := exec.Command(compiler, compilerArguments...)
 	output, combinedOutputError := command.CombinedOutput()

@@ -445,7 +445,7 @@ func TestWasiShimRequest(test *testing.T) {
 			handler = index
 		}
 	}
-	source, wasiError := native.WASI(program, handler)
+	source, wasiError := native.Wasi(program, handler)
 	if wasiError != nil || handler == -1 {
 		test.Fatalf("request emission: handler=%d error=%v", handler, wasiError)
 	}

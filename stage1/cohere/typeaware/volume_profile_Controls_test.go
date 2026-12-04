@@ -209,7 +209,7 @@ func volumeProfileNative(
 
 // This is compileLibrary + TSGoC from cmd/adamic, split before clang so each
 // cold build unit can finish under the deadline. Both sanitizer modes use the
-// exact same lowered C and the original BuildTSGo flags and runtime.
+// exact same lowered C and the original BuildTsGo flags and runtime.
 func volumeProfileControlsLowered(harness *harness, stage0 string) string {
 	inputs := volumeProfileNativeInputs(harness, stage0, "", false, "typeaware volume lowered")
 	directory := buildcache.Product(harness.t, inputs, func(directory string) error {

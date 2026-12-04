@@ -24,7 +24,7 @@ const (
 // package that holds them: internal/native's builds of a program, and internal/native_runtime's of its archive and the
 // header scan behind a request.
 var nativeBuilds = map[string][]string{
-	nativePath:  {"Build", "BuildFlags", "BuildSharedProbe", "BuildTSGo", "BuildSplitTSGo"},
+	nativePath:  {"Build", "BuildFlags", "BuildSharedProbe", "BuildTsGo", "BuildSplitTsGo"},
 	runtimePath: {"RuntimeLibrary", "RuntimeLibraryForSource", "RuntimeRequestFor"},
 }
 

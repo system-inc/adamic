@@ -52,7 +52,7 @@ func CWithOptions(program *ir.Program, options EmitOptions) string {
 	return cProgram(program, -1, mainLines, options)
 }
 
-// cProgram is every road from an ir.Program to C: C, CWithOptions, `WASI`, `WASIExports` and TSGoC through C. It
+// cProgram is every road from an ir.Program to C: C, CWithOptions, Wasi, WasiExports and TsGoC through C. It
 // panics on a program lowered in first-link trap mode unless its options set FirstLinkTraps, which only CWithOptions
 // can, so such a program builds only through cmd/adamic-firstlink.
 func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) string {

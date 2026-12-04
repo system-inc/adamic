@@ -100,7 +100,7 @@ func ValidateOptions(options Options) error {
 	if resolved.Sanitize {
 		return fmt.Errorf("native: sanitizers are not supported for wasm32-wasi")
 	}
-	// The `WASI` emitter writes no #line directives and WASILinkFlags strips debug sections, so a debug
+	// The `WASI` emitter writes no #line directives and WasiLinkFlags strips debug sections, so a debug
 	// module would be the release one, built slower, and say nothing.
 	if resolved.Debug {
 		return fmt.Errorf("native: debug builds are not supported for wasm32-wasi")
@@ -203,8 +203,8 @@ func ArchiverName(compiler string) string {
 	return "ar"
 }
 
-// WASILinkFlags selects commands unless the driver emitted a request handler.
-func WASILinkFlags(options Options) []string {
+// WasiLinkFlags selects commands unless the driver emitted a request handler.
+func WasiLinkFlags(options Options) []string {
 	// The stack goes first, below the data, so a frame that runs past its 128 KiB reaches address 0 and traps out of
 	// bounds rather than writing over static data, malloc's state among it. Emitted code still panics before that,
 	// through ADAMIC_CHECK_STACK; this stops the runtime C that recurses without the check

@@ -16,7 +16,7 @@ import (
 var compilerNames = []string{"clang", "clang++", "cc", "gcc"}
 
 // compilerSites are the functions outside internal/native and internal/native_runtime that name a C compiler, each with
-// why it may: every product a test builds by compiling C goes through Build, BuildFlags or BuildTSGo, which give clang
+// why it may: every product a test builds by compiling C goes through Build, BuildFlags or BuildTsGo, which give clang
 // no absolute path to read. A product site that ran clang itself kept its build directory in a sanitized binary's
 // globals, random per build, twice (landable-15's markdown list layout, landable-18's malformed events). A version
 // query, buildcache.Tool(name, "--version" or "-v"), with or without a --target= before it, or
@@ -162,7 +162,7 @@ func TestEveryCCompilerRunsThroughNative(test *testing.T) {
 	}
 	for _, place := range unlisted {
 		test.Errorf(
-			"%s names a C compiler: build a product's C through native.Build, BuildFlags or BuildTSGo, or list the function in compilerSites with why it may",
+			"%s names a C compiler: build a product's C through native.Build, BuildFlags or BuildTsGo, or list the function in compilerSites with why it may",
 			strings.TrimPrefix(place, root+"/"),
 		)
 	}

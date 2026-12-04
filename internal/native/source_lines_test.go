@@ -134,7 +134,7 @@ func debugCorpus(test *testing.T) []string {
 	return paths
 }
 
-func runDebugStrippedIR(test *testing.T, shard int) {
+func runDebugStrippedIr(test *testing.T, shard int) {
 	classAllocators := 0
 	for _, path := range debugFamilyPaths(debugCorpus(test), shard, true) {
 		// Not parallel: each subtest adds to classAllocators, which this function reads once every subtest has run.

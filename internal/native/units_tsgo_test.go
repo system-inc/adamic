@@ -84,8 +84,8 @@ func splitTsGoSource(test *testing.T) string {
 	return string(source)
 }
 
-// splitTsGoBaseline is the whole sanitized checker both units compare their split builds with, BuildTSGo of the
-// source product against the archive product, a product built ahead by TestProduct_SplitTSGoBaseline. Both inputs
+// splitTsGoBaseline is the whole sanitized checker both units compare their split builds with, BuildTsGo of the
+// source product against the archive product, a product built ahead by TestProduct_SplitTsGoBaseline. Both inputs
 // are products, so they key it by their bytes: the same bytes wherever they were fetched.
 func splitTsGoBaseline(test *testing.T, source, archive string) string {
 	test.Helper()
@@ -109,9 +109,9 @@ func splitTsGoBaseline(test *testing.T, source, archive string) string {
 	}, func(directory string) error {
 		// Baseline compilation is a separate product unit, never a behavior unit's setup.
 		if !strings.HasPrefix(test.Name(), "TestProduct_") {
-			return fmt.Errorf("split-tsgo-baseline must be built ahead by TestProduct_SplitTSGoBaseline")
+			return fmt.Errorf("split-tsgo-baseline must be built ahead by TestProduct_SplitTsGoBaseline")
 		}
-		return BuildTSGo(source, filepath.Join(directory, "whole"), archive, splitTsGoOptions)
+		return BuildTsGo(source, filepath.Join(directory, "whole"), archive, splitTsGoOptions)
 	})
 	return filepath.Join(directory, "whole")
 }
@@ -122,9 +122,9 @@ func TestProduct_SplitTsGoSource(test *testing.T) {
 	splitTsGoSource(test)
 }
 
-// TestProduct_SplitTSGoBaseline builds the whole checker the split units compare with, so the tree build builds it
+// TestProduct_SplitTsGoBaseline builds the whole checker the split units compare with, so the tree build builds it
 // ahead.
-func TestProduct_SplitTSGoBaseline(test *testing.T) {
+func TestProduct_SplitTsGoBaseline(test *testing.T) {
 	test.Parallel()
 	splitTsGoBaseline(test, splitTsGoSource(test), tsgoArchive(test))
 }
@@ -156,7 +156,7 @@ func splitTsGoSplit(test *testing.T, source, archive string) string {
 		},
 		Toolchain: []string{buildcache.CompilerReport("clang")},
 	}, func(directory string) error {
-		return BuildSplitTSGo(source, filepath.Join(directory, "split"), archive, splitTsGoOptions)
+		return BuildSplitTsGo(source, filepath.Join(directory, "split"), archive, splitTsGoOptions)
 	})
 	return filepath.Join(directory, "split")
 }

@@ -361,7 +361,7 @@ func TestACompiledThenLinkedProgramFailsAsTheOneCallFails(test *testing.T) {
 	}
 }
 
-// A checker build (BuildTSGo) compiled to main.o and then linked is the one call's binary too, release, shipped
+// A checker build (BuildTsGo) compiled to main.o and then linked is the one call's binary too, release, shipped
 // release, Debug and sanitized, linking a checker archive of the `ABI`'s stubs. One top-level test a build kind, as the
 // program's equality tests are (7d4f816c), so each fits a test's time on a runner: the four built one after another in
 // one test took 43 s on the line (#s3dce49, internal/native#1). Mutant, red: the compile's flags left off the checker's

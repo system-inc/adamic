@@ -96,7 +96,7 @@ func tsgoCacheWitness(test *testing.T, options native_runtime.Options) {
 		if createDirectoryError := os.Mkdir(filepath.Dir(binary), 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		if buildTsGoError := BuildTSGo(
+		if buildTsGoError := BuildTsGo(
 			source,
 			binary,
 			filepath.Join(directory, "checker.a"),

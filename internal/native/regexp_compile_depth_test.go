@@ -24,7 +24,7 @@ import (
 // a sweep, and a shape's 10,000-deep row waits on wave 2 where they don't
 // reach it, unrun until then rather than skipped. wasm32 waits for wave 2 too: its 128 KiB stack holds the
 // recursions only near 50 levels, and a deep wasm32 witness must link through
-// WASILinkFlags or an emitted program, which link the stack first.
+// WasiLinkFlags or an emitted program, which link the stack first.
 const runtimeCompilerNesting = 10000
 
 // Each shape is built from its parts: head, then open repeated one fewer

@@ -6,9 +6,9 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// BuildSplitTSGo is an explicit prototype entrypoint for TSGoC output. BuildTSGo is unchanged;
+// BuildSplitTsGo is an explicit prototype entrypoint for TSGoC output. BuildTsGo is unchanged;
 // its owner can decide whether to dispatch here when Options.Split is requested.
-func BuildSplitTSGo(source, output, archive string, options native_runtime.Options) error {
+func BuildSplitTsGo(source, output, archive string, options native_runtime.Options) error {
 	archivePath, checkerArchivePathError := checkerArchivePath(archive)
 	if checkerArchivePathError != nil {
 		return checkerArchivePathError

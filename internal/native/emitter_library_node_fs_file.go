@@ -8,7 +8,7 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-func (nativeEmitter *emitter) nodeFSFile(call ir.NodeFsFile) string {
+func (nativeEmitter *emitter) nodeFsFile(call ir.NodeFsFile) string {
 	if call.Operation == "set_timeout" || call.Operation == "clear_timeout" {
 		return nativeEmitter.nodeTimer(call)
 	}

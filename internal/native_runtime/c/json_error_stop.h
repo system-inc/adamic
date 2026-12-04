@@ -1,5 +1,5 @@
 // json_error_stop.h: the Error write stop from ir.JSONErrorWriteStop.
-// TestJSONErrorStopHeaderIsCurrent holds this generated spelling to its source.
+// TestJsonErrorStopHeaderIsCurrent holds this generated spelling to its source.
 #ifndef ADAMIC_JSON_ERROR_STOP_H
 #define ADAMIC_JSON_ERROR_STOP_H
 

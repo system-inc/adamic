@@ -303,7 +303,7 @@ func linkOne(
 	// libm, kept on Linux only where something linked calls it (native_runtime.MathLinkFlags).
 	arguments = append(arguments, native_runtime.MathLinkFlags(options)...)
 	if options.Target == "wasm32-wasi" {
-		arguments = append(arguments, native_runtime.WASILinkFlags(options)...)
+		arguments = append(arguments, native_runtime.WasiLinkFlags(options)...)
 	}
 	command := native_runtime.ClangIn(directory, compiler, arguments...)
 	var combined []byte

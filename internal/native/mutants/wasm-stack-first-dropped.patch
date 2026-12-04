@@ -1,7 +1,7 @@
 diff --git a/internal/native_runtime/target.go b/internal/native_runtime/target.go
 --- a/internal/native_runtime/target.go
 +++ b/internal/native_runtime/target.go
-@@ -202,7 +202,7 @@ func WASILinkFlags(options Options) []string {
+@@ -202,7 +202,7 @@ func WasiLinkFlags(options Options) []string {
  	// bounds rather than writing over static data, malloc's state among it. Emitted code still panics before that,
  	// through ADAMIC_CHECK_STACK; this stops the runtime C that recurses without the check
  	// (TestWasiStackOverflowTraps).

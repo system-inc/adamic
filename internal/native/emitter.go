@@ -443,7 +443,7 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 	case ir.NodeHostCall:
 		return nativeEmitter.nodeHostCall(expression)
 	case ir.NodeFsFile:
-		return nativeEmitter.nodeFSFile(expression)
+		return nativeEmitter.nodeFsFile(expression)
 	case ir.NodeBufferCall:
 		return nativeEmitter.nodeBufferCall(expression)
 	case ir.PromiseValue:

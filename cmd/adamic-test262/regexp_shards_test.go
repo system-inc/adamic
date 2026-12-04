@@ -108,7 +108,7 @@ func regExpWasiAgrees(test testing.TB, engine *engine, one classified) {
 	binary := filepath.Join(engine.work, "program.wasm")
 	linkArguments := append(native_runtime.Flags(options), "-I", directory, cPath, "-o", binary)
 	linkArguments = append(linkArguments, native_runtime.RuntimeLinkFlags(filepath.Join(directory, "runtime.a"))...)
-	linkArguments = append(linkArguments, native_runtime.WASILinkFlags(options)...)
+	linkArguments = append(linkArguments, native_runtime.WasiLinkFlags(options)...)
 	linkArguments = append(linkArguments, "-Wl,--export=__stack_low", "-lm")
 	linked := runCommand(20*time.Second, nil, request.Compiler, linkArguments...)
 	if linked.Exit != 0 {

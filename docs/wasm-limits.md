@@ -98,7 +98,7 @@ native check.
 Linear memory has no guard page. wasm-ld's default puts the linear stack above the program's static data, and
 the stack grows down, so a frame that ran past its end used to write over that data, malloc's state among it,
 and the program went on with memory it couldn't trust. Every module now links with `-Wl,--stack-first`
-(`WASILinkFlags` in `internal/native_runtime/target.go`), which puts the stack at the bottom of linear memory
+(`WasiLinkFlags` in `internal/native_runtime/target.go`), which puts the stack at the bottom of linear memory
 and the data above it. Running past the stack now reaches address 0 and the next store falls outside linear
 memory, so the engine stops the module with an out-of-bounds trap and the data is never touched.
 
@@ -110,7 +110,7 @@ memory, so the engine stops the module with an out-of-bounds trap and the data i
 - The stack stays 128 KiB (`-Wl,-z,stack-size=131072`), so recursion depths are unchanged.
 
 Held by: `TestWasiStackOverflowTraps`, which links a C program whose unchecked recursion needs twice the
-stack, beside a 512 KiB static array, with the flags `WASILinkFlags` gives a command. It must trap out of bounds
+stack, beside a 512 KiB static array, with the flags `WasiLinkFlags` gives a command. It must trap out of bounds
 and never print the array's checksum. Without `--stack-first` it prints a wrong checksum instead
 (`internal/native/wasm_stack.mutants.md`).
 

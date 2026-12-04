@@ -132,7 +132,7 @@ func runWasiUnit(test *testing.T, unit int) {
 		defer func() { test.Logf("WASI generate phase %.3fs", time.Since(started).Seconds()) }()
 		return string(wasiCommand(test, repository, compiler, "c", fixture))
 	}
-	// Each module links with the driver's own wasm32 flags for its kind (native_runtime.WASILinkFlags), so its stack is
+	// Each module links with the driver's own wasm32 flags for its kind (native_runtime.WasiLinkFlags), so its stack is
 	// the size and in the place a compiled program's is, never a copy that drifts from them.
 	link := func(test *testing.T, options native_runtime.Options, source, output string, extra ...string) {
 		test.Helper()
@@ -148,7 +148,7 @@ func runWasiUnit(test *testing.T, unit int) {
 			"-I",
 			directory,
 		)
-		arguments = append(arguments, native_runtime.WASILinkFlags(options)...)
+		arguments = append(arguments, native_runtime.WasiLinkFlags(options)...)
 		arguments = append(arguments, "-Wl,--export=__stack_low", "-o", output, source)
 		arguments = append(arguments, extra...)
 		arguments = append(arguments, objects...)

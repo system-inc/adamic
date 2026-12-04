@@ -71,7 +71,7 @@ var processJobserver struct {
 // ErrJobserverSet is UseJobserver given another jobserver than the one the process already has.
 var ErrJobserverSet = errors.New("native: the process's compile jobserver is set already, to another")
 
-// UseJobserver sets the jobserver Build, BuildFlags, BuildTSGo, BuildSplitTSGo, the runtime cache and the header scan
+// UseJobserver sets the jobserver Build, BuildFlags, BuildTsGo, BuildSplitTsGo, the runtime cache and the header scan
 // behind RuntimeRequestFor compile under: jobserver, or err, why the one named couldn't be opened, which each of those
 // compiles then fails with rather than running unbounded. It's set once a process: the same again changes nothing, and
 // anything else is ErrJobserverSet, so two packages can't name two FIFOs and nothing swaps the bound mid-run

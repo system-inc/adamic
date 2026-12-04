@@ -98,10 +98,10 @@ Repeating `--count`, `--sanitize`, `--reactor` or `--explain-checks` is harmless
 
 - A module whose entry file exports `handleRequest(request: string): string`, as a named function
   declaration or an alias of one, is built as a reactor exporting the request ABI. A plain declaration is
-  a crossing export, so ABI v1 carries it (`internal/native/wasm_exports.go:WASIExports`); an alias goes
+  a crossing export, so ABI v1 carries it (`internal/native/wasm_exports.go:WasiExports`); an alias goes
   through the request path (`cmd/adamic/request.go:requestFunction`). With no such export and no crossing
   exports, the module is a command (`cmd/adamic/tsgo.go:buildWithNative`,
-  `internal/native_runtime/target.go:WASILinkFlags`). An ambiguous function name exits 1
+  `internal/native_runtime/target.go:WasiLinkFlags`). An ambiguous function name exits 1
   (`cmd/adamic/exports.go:compileExportsWith`, `cmd/adamic/request.go:compileWasi`), and so does an alias of the
   wrong shape (`cmd/adamic/request.go:requestFunction`). A plain `handleRequest` of another shape inside the
   crossing set builds as an ABI v1 export, not a refusal.
@@ -112,7 +112,7 @@ Repeating `--count`, `--sanitize`, `--reactor` or `--explain-checks` is harmless
 - `--reactor` and `--export` build a reactor exporting the entry module's functions through ABI v1,
   and `--abi-json` writes its table (`docs/wasm-abi.md`, `cmd/adamic/tsgo.go:buildWithNative`).
 - The release is `-Oz` rather than `-O2`, with no ThinLTO (`internal/native_runtime/options.go:Flags`), and
-  links with `-Wl,--strip-debug`, which keeps the name section (`internal/native_runtime/target.go:WASILinkFlags`).
+  links with `-Wl,--strip-debug`, which keeps the name section (`internal/native_runtime/target.go:WasiLinkFlags`).
 
 ## Exit codes
 

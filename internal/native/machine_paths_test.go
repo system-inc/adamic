@@ -94,9 +94,9 @@ func TestNativeCachesWriteNothingUnderHome(test *testing.T) {
 // its build directory, and on macOS ld's debug map, which names an archive's members by the archive's path, is given
 // that path relative (#m27xj48: the debug map named the archive's absolute path, so a binary differed with where it was
 // built). The archive here is stubs of the checker's functions, compiled with debug info as Go's c-archive is, under a
-// directory no build could name by chance; both BuildTSGo and BuildSplitTSGo link it. On Linux the linker copies the
+// directory no build could name by chance; both BuildTsGo and BuildSplitTsGo link it. On Linux the linker copies the
 // `DWARF` in and names no input, so this holds there with or without the link. Mutants (on macOS): the archive's
-// absolute path back on BuildTSGo's link line, or on buildUnitsWithLibrary's; objectPrefixFlags off.
+// absolute path back on BuildTsGo's link line, or on buildUnitsWithLibrary's; objectPrefixFlags off.
 func TestCheckerBuildsNameNoPlaceOfTheArchive(test *testing.T) {
 	test.Parallel()
 	compiler, pathError := toolchain.Path(native_runtime.CompilerName(native_runtime.Options{}))
@@ -141,14 +141,14 @@ func TestCheckerBuildsNameNoPlaceOfTheArchive(test *testing.T) {
 		spellings = append(spellings, []byte(real))
 	}
 	builds := map[string]func(output string) error{
-		"BuildTSGo": func(output string) error {
-			return BuildTSGo(splitProbe, output, archive, native_runtime.Options{})
+		"BuildTsGo": func(output string) error {
+			return BuildTsGo(splitProbe, output, archive, native_runtime.Options{})
 		},
-		"BuildSplitTSGo": func(output string) error {
-			return BuildSplitTSGo(splitProbe, output, archive, native_runtime.Options{Jobs: 1})
+		"BuildSplitTsGo": func(output string) error {
+			return BuildSplitTsGo(splitProbe, output, archive, native_runtime.Options{Jobs: 1})
 		},
 	}
-	for _, name := range []string{"BuildTSGo", "BuildSplitTSGo"} {
+	for _, name := range []string{"BuildTsGo", "BuildSplitTsGo"} {
 		binary := filepath.Join(test.TempDir(), "checker")
 		if buildError := builds[name](binary); buildError != nil {
 			test.Fatalf("%s: %v", name, buildError)

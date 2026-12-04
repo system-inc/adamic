@@ -1858,7 +1858,7 @@ var leanRuntimeEntries = []string{
 	"RuntimeLinkFlags",
 	"ShippedRelease",
 	"Timed",
-	"WASILinkFlags",
+	"WasiLinkFlags",
 }
 
 // An agreement native's build, native.BuildLean, reaches nothing of internal/native or internal/native_runtime but the

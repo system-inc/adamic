@@ -897,7 +897,7 @@ func buildUnitsWithLibrary(
 	}
 	// The link runs from the units' directory and gives it no input by its place on the machine: each unit's object,
 	// the runtime library and the checker archive go by a link's name there, and only the output by its absolute path,
-	// as BuildTSGo links. On macOS ld's debug map records every object it links that carries debug info, a sanitized
+	// as BuildTsGo links. On macOS ld's debug map records every object it links that carries debug info, a sanitized
 	// build's all do, by the path it was given made absolute, which -oso_prefix takes the directory back off. Named by
 	// their places, a sanitized split binary held the build cache's path 57 times (measured on a Mac, Oct 11).
 	absoluteOutput, absolutePathError := filepath.Abs(output)

@@ -10,10 +10,10 @@ on Linux, so there is no Node answer there and fswatch_test.go holds the whole o
 mode watches a missing relative path and reads the thrown error's keys by name, which no program can
 do for errno, syscall, path or filename yet; fswatch_test.go holds Node v24.14.1's keys and values.
 
-Controls: TestFileSystemWatchRenameMatchesNode and TestFSWatchErrorClosesTheWatcher run in release, then
+Controls: TestFileSystemWatchRenameMatchesNode and TestFsWatchErrorClosesTheWatcher run in release, then
 under ASan and UBSan with leaks checked and value counts balanced. TestFileSystemWatchErrorWithoutListenerIsUncaught
 and TestFileSystemWatchCustomHooksRefused pin the stopping modes by their exact text.
-TestFSWatchAddErrorCarriesNodeKeys runs the add-error mode in release and sanitized, leaks checked
+TestFsWatchAddErrorCarriesNodeKeys runs the add-error mode in release and sanitized, leaks checked
 and counts balanced. Builds are TestProduct_FsWatchHarnessRelease, TestProduct_FsWatchHarnessSanitized,
 TestProduct_FsWatchHarnessMutantErrorKeepsSource and TestProduct_FsWatchHarnessMutantAddErrorDropsSyscall.
 
@@ -21,11 +21,11 @@ Command after products: go test ./internal/native -count=1 -run 'TestFSWatch' -v
 
 | Mutation | Mode | Named pin | Caught by |
 | --- | --- | --- | --- |
-| The persistent watcher close does not decrement the live persistent count | unref | TestFSWatchSharedSourceUnrefMatchesNode | its own 3 s deadline; `TestFSWatchSharedSourceUnrefMatchesNode goes red without the persistent-count decrement: deadline exceeded; stdout=""` |
-| The error path calls its listeners and leaves the watcher open | error | TestFSWatchErrorClosesTheWatcher | its own 3 s deadline, the listener called every turn |
-| An extra inotify instance per watcher inserted at the live header's shared descriptor open, held to process exit | cap | TestFSWatchSharedDescriptorCapMatchesNode | exit 17; `watch failure code=EMFILE message=EMFILE: too many open files, watch '<fixture-path>'` |
-| watch_error_shape without syscall | add-error | TestFSWatchAddErrorCarriesNodeKeys | the keys line without syscall, then the read of syscall by name stopping the run |
-| The per-event job drain dropped in fs_watcher_dispatch, the loop's checkpoint after the source phase the only one | drain | TestFSWatchDrainsJobsPerEvent | stdout: `pending 96, rename a, rename b, rename end, job, job` where the control reads `pending 96, rename a, job, rename b, job, rename end` |
+| The persistent watcher close does not decrement the live persistent count | unref | TestFsWatchSharedSourceUnrefMatchesNode | its own 3 s deadline; `TestFsWatchSharedSourceUnrefMatchesNode goes red without the persistent-count decrement: deadline exceeded; stdout=""` |
+| The error path calls its listeners and leaves the watcher open | error | TestFsWatchErrorClosesTheWatcher | its own 3 s deadline, the listener called every turn |
+| An extra inotify instance per watcher inserted at the live header's shared descriptor open, held to process exit | cap | TestFsWatchSharedDescriptorCapMatchesNode | exit 17; `watch failure code=EMFILE message=EMFILE: too many open files, watch '<fixture-path>'` |
+| watch_error_shape without syscall | add-error | TestFsWatchAddErrorCarriesNodeKeys | the keys line without syscall, then the read of syscall by name stopping the run |
+| The per-event job drain dropped in fs_watcher_dispatch, the loop's checkpoint after the source phase the only one | drain | TestFsWatchDrainsJobsPerEvent | stdout: `pending 96, rename a, rename b, rename end, job, job` where the control reads `pending 96, rename a, job, rename b, job, rename end` |
 
 The drain mode is the per-event checkpoint's witness (#cbj1hpd). It creates a, b and end in the
 watched directory before the loop runs, so their three IN_CREATE events are one read, and the listener

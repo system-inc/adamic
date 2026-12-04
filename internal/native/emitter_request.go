@@ -7,8 +7,8 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// `WASI` emits the request `ABI` around one validated function, or ordinary command C for handler -1.
-func WASI(program *ir.Program, handler int) (string, error) {
+// Wasi emits the request `ABI` around one validated function, or ordinary command C for handler -1.
+func Wasi(program *ir.Program, handler int) (string, error) {
 	if handler == -1 {
 		return C(program), nil
 	}

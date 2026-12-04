@@ -114,7 +114,7 @@ func typeAwareKillCommandGroups() {
 	})
 }
 
-// BuildTSGo creates clang internally. Running that API in a child test binary
+// BuildTsGo creates clang internally. Running that API in a child test binary
 // gives the unchanged production build pipeline the same cancellable group.
 func typeAwareNativeBuild(source, output, archive string, sanitize bool) error {
 	directory, temporaryDirectoryError := os.MkdirTemp(productDirectory, "native-command-")
@@ -161,7 +161,7 @@ func TestTypeAwareNativeBuildChild(test *testing.T) {
 	if decodeError := json.Unmarshal(data, &request); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	if buildTsGoError := native.BuildTSGo(
+	if buildTsGoError := native.BuildTsGo(
 		request.Source,
 		request.Output,
 		request.Archive,

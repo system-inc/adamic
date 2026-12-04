@@ -54,13 +54,13 @@ func TestFirstLinkTrapProgramIsRefusedByTheNativeEmitter(test *testing.T) {
 			func() { CWithOptions(firstLinkTrapped(), EmitOptions{Options: native_runtime.Options{Sanitize: true}}) },
 		},
 		// A road that returns an error instead of refusing panics with it, so its text is the refusal compared below.
-		{"WASI", func() {
-			if _, wasiError := WASI(firstLinkTrapped(), -1); wasiError != nil {
+		{"Wasi", func() {
+			if _, wasiError := Wasi(firstLinkTrapped(), -1); wasiError != nil {
 				panic(wasiError)
 			}
 		}},
-		{"WASIExports", func() {
-			if _, wasiExportsError := WASIExports(firstLinkTrapped(), nil); wasiExportsError != nil {
+		{"WasiExports", func() {
+			if _, wasiExportsError := WasiExports(firstLinkTrapped(), nil); wasiExportsError != nil {
 				panic(wasiExportsError)
 			}
 		}},

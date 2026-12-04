@@ -241,7 +241,7 @@ func gccAuditCompiler(test *testing.T) string {
 }
 
 // Cover compiler-only regex and checker bridge bodies as well as emitter features.
-// The bridge `ABI` header is keyed and copied with the runtime, just as BuildTSGo does.
+// The bridge `ABI` header is keyed and copied with the runtime, just as BuildTsGo does.
 func gccAuditRuntimeInputs(
 	options native_runtime.Options,
 ) ([]native_runtime.RuntimeFile, []string, string, string, error) {

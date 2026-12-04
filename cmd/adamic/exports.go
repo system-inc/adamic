@@ -18,22 +18,22 @@ func crossingType(
 	subjectType *checker.Type,
 	path string,
 	depth int,
-) (native.ABIType, error) {
-	fail := func(reason string) (native.ABIType, error) {
-		return native.ABIType{}, fmt.Errorf("%s: %s", path, reason)
+) (native.AbiType, error) {
+	fail := func(reason string) (native.AbiType, error) {
+		return native.AbiType{}, fmt.Errorf("%s: %s", path, reason)
 	}
 	switch subjectType.Flags() {
 	case checker.TypeFlagsNumber:
-		return native.ABIType{Kind: "number"}, nil
+		return native.AbiType{Kind: "number"}, nil
 	case checker.TypeFlagsString:
-		return native.ABIType{Kind: "string"}, nil
+		return native.AbiType{Kind: "string"}, nil
 	}
 	// boolean is represented by the checker as the union of true and false.
 	if subjectType.Flags()&checker.TypeFlagsBoolean != 0 || (subjectType.Flags()&checker.TypeFlagsUnion != 0 &&
 		len(subjectType.Types()) == 2 &&
 		subjectType.Types()[0].Flags()&checker.TypeFlagsBooleanLiteral != 0 &&
 		subjectType.Types()[1].Flags()&checker.TypeFlagsBooleanLiteral != 0) {
-		return native.ABIType{Kind: "boolean"}, nil
+		return native.AbiType{Kind: "boolean"}, nil
 	}
 	if typeChecker.IsArrayType(subjectType) {
 		symbol := subjectType.Symbol()
@@ -46,12 +46,12 @@ func crossingType(
 		}
 		element, crossingTypeError := crossingType(typeChecker, typeArguments[0], path+"[]", depth)
 		if crossingTypeError != nil {
-			return native.ABIType{}, crossingTypeError
+			return native.AbiType{}, crossingTypeError
 		}
 		if element.Kind != "number" && element.Kind != "string" {
 			return fail("ABI arrays contain only number or string")
 		}
-		return native.ABIType{Kind: element.Kind + "[]"}, nil
+		return native.AbiType{Kind: element.Kind + "[]"}, nil
 	}
 	if subjectType.Flags()&checker.TypeFlagsObject == 0 {
 		return fail("type is outside ABI version 1 crossing set")
@@ -74,25 +74,25 @@ func crossingType(
 	if len(typeChecker.GetIndexInfosOfType(subjectType)) != 0 {
 		return fail("index signatures are outside ABI version 1")
 	}
-	result := native.ABIType{Kind: "record", Fields: []native.ABIField{}}
+	result := native.AbiType{Kind: "record", Fields: []native.AbiField{}}
 	for _, field := range typeChecker.GetPropertiesOfType(subjectType) {
 		fieldPath := path + "." + field.Name
 		if field.Flags&ast.SymbolFlagsOptional != 0 {
-			return native.ABIType{}, fmt.Errorf("%s: optional fields are outside ABI version 1", fieldPath)
+			return native.AbiType{}, fmt.Errorf("%s: optional fields are outside ABI version 1", fieldPath)
 		}
 		if !typeChecker.IsReadonlySymbol(field) {
-			return native.ABIType{}, fmt.Errorf("%s: ABI requires readonly fields", fieldPath)
+			return native.AbiType{}, fmt.Errorf("%s: ABI requires readonly fields", fieldPath)
 		}
 		for _, declaration := range field.Declarations {
 			if declaration.Kind != ast.KindPropertySignature {
-				return native.ABIType{}, fmt.Errorf("%s: ABI requires record data fields", fieldPath)
+				return native.AbiType{}, fmt.Errorf("%s: ABI requires record data fields", fieldPath)
 			}
 		}
 		ft, crossingTypeError := crossingType(typeChecker, typeChecker.GetTypeOfSymbol(field), fieldPath, depth+1)
 		if crossingTypeError != nil {
-			return native.ABIType{}, crossingTypeError
+			return native.AbiType{}, crossingTypeError
 		}
-		result.Fields = append(result.Fields, native.ABIField{Name: field.Name, Type: ft})
+		result.Fields = append(result.Fields, native.AbiField{Name: field.Name, Type: ft})
 	}
 	if len(result.Fields) == 0 {
 		return fail("an empty object type accepts any non-nullish value, so it is not a record")
@@ -156,7 +156,7 @@ func exportSignaturesWith(program *load.Program, names []string, entryFunctions 
 			}
 			continue
 		}
-		export := native.AbiExport{Name: symbol.Name, Parameters: []native.ABIField{}}
+		export := native.AbiExport{Name: symbol.Name, Parameters: []native.AbiField{}}
 		var invalid error
 		if len(declaration.TypeParameters()) > 0 {
 			invalid = fmt.Errorf("%s: generic signatures are outside ABI version 1", symbol.Name)
@@ -180,11 +180,11 @@ func exportSignaturesWith(program *load.Program, names []string, entryFunctions 
 				invalid = crossingTypeError
 				break
 			}
-			export.Parameters = append(export.Parameters, native.ABIField{Name: parameter.Name().Text(), Type: abiType})
+			export.Parameters = append(export.Parameters, native.AbiField{Name: parameter.Name().Text(), Type: abiType})
 		}
 		ret := typeChecker.GetReturnTypeOfSignature(typeChecker.GetSignatureFromDeclaration(declaration))
 		if ret.Flags() == checker.TypeFlagsVoid {
-			export.Returns = native.ABIType{Kind: "void"}
+			export.Returns = native.AbiType{Kind: "void"}
 		} else {
 			var crossingTypeError error
 			export.Returns, crossingTypeError = crossingType(typeChecker, ret, symbol.Name+".return", 0)

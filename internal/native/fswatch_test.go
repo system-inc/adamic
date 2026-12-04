@@ -109,7 +109,7 @@ func TestFileSystemWatchRenameMatchesNode(test *testing.T) {
 
 // The error bit calls the 'error' listeners with a real Error, after closing the watcher, so the
 // loop ends rather than dispatching a hung-up descriptor every turn (Runtime's should on #j71fn59).
-func TestFSWatchErrorClosesTheWatcher(test *testing.T) {
+func TestFsWatchErrorClosesTheWatcher(test *testing.T) {
 	test.Parallel()
 	for _, variant := range fileSystemWatchVariants {
 		got, expired := fileSystemWatchRun(
@@ -140,7 +140,7 @@ const (
 	fileSystemWatchDrained      = fileSystemWatchDrainPending + "rename a\njob\nrename b\njob\nrename end\ndone\n"
 )
 
-func TestFSWatchDrainsJobsPerEvent(test *testing.T) {
+func TestFsWatchDrainsJobsPerEvent(test *testing.T) {
 	test.Parallel()
 	for _, variant := range fileSystemWatchVariants {
 		got, expired := fileSystemWatchRun(
@@ -175,7 +175,7 @@ func TestFileSystemWatchMutantDrainDropped(test *testing.T) {
 		string(got.Stdout) != fileSystemWatchDrainPending+"rename a\nrename b\nrename end\njob\njob\ndone\n" {
 		test.Fatalf("the mutant must run both jobs after every listener: expired %t, %+v", expired, got)
 	}
-	test.Log("TestFSWatchDrainsJobsPerEvent goes red with the per-event job drain dropped")
+	test.Log("TestFsWatchDrainsJobsPerEvent goes red with the per-event job drain dropped")
 }
 
 // An 'error' nobody listens for is thrown, as EventEmitter's emit throws it, and nothing catches it.
@@ -222,7 +222,7 @@ func TestFileSystemWatchMutantErrorKeepsSource(test *testing.T) {
 	if !strings.HasPrefix(string(got.Stdout), fileSystemWatchErrorLine+fileSystemWatchErrorLine) {
 		test.Fatalf("the mutant must call the listener every turn: %q", got.Stdout)
 	}
-	test.Log("TestFSWatchErrorClosesTheWatcher goes red with the error path leaving its watcher open")
+	test.Log("TestFsWatchErrorClosesTheWatcher goes red with the error path leaving its watcher open")
 }
 
 // fs.watch('adamic-fswatch-missing', {persistent: true}, ...) on Node v24.14.1 on Linux throws an Error
@@ -239,7 +239,7 @@ const fileSystemWatchAddErrorKeys = "keys name message errno syscall code path f
 	"filename adamic-fswatch-missing\n"
 
 // A watch that can't start throws Node's keys in Node's order, each read by its name.
-func TestFSWatchAddErrorCarriesNodeKeys(test *testing.T) {
+func TestFsWatchAddErrorCarriesNodeKeys(test *testing.T) {
 	test.Parallel()
 	for _, variant := range fileSystemWatchVariants {
 		got, expired := fileSystemWatchRun(
@@ -277,7 +277,7 @@ func TestFileSystemWatchMutantAddErrorDropsSyscall(test *testing.T) {
 	if expired || got.ExitCode != 70 || string(got.Stdout) != stdout || string(got.Stderr) != stderr {
 		test.Fatalf("the mutant's error must lack syscall: expired %t, %+v", expired, got)
 	}
-	test.Log("TestFSWatchAddErrorCarriesNodeKeys goes red with syscall dropped from the add-time error's shape")
+	test.Log("TestFsWatchAddErrorCarriesNodeKeys goes red with syscall dropped from the add-time error's shape")
 }
 
 const (
@@ -561,19 +561,19 @@ func fileSystemWatchSharedAgreement(test *testing.T, mode string) {
 		test.Fatal(report)
 	}
 }
-func TestFSWatchSharedDescriptorCapMatchesNode(test *testing.T) {
+func TestFsWatchSharedDescriptorCapMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchSharedAgreement(test, "cap")
 }
-func TestFSWatchSamePathSurvivesCloseMatchesNode(test *testing.T) {
+func TestFsWatchSamePathSurvivesCloseMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchSharedAgreement(test, "same")
 }
-func TestFSWatchSharedSourceUnrefMatchesNode(test *testing.T) {
+func TestFsWatchSharedSourceUnrefMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchSharedAgreement(test, "unref")
 }
-func TestFSWatchFailureListenerReplacesWatcher(test *testing.T) {
+func TestFsWatchFailureListenerReplacesWatcher(test *testing.T) {
 	test.Parallel()
 	got, expired := fileSystemWatchRun(
 		test,
@@ -616,7 +616,7 @@ func TestFileSystemWatchMutantPerWatcherDescriptorHitsCap(test *testing.T) {
 		test.Fatal(report)
 	}
 	test.Logf(
-		"TestFSWatchSharedDescriptorCapMatchesNode goes red with head 2's per-watcher descriptors: %s",
+		"TestFsWatchSharedDescriptorCapMatchesNode goes red with head 2's per-watcher descriptors: %s",
 		strings.TrimSpace(string(got.Stdout)),
 	)
 }
@@ -632,7 +632,7 @@ func TestFileSystemWatchMutantRemovesSharedWatchTooSoon(test *testing.T) {
 		test.Fatalf("shared remove mutant must miss its own deadline: %+v", got)
 	}
 	test.Logf(
-		"TestFSWatchSamePathSurvivesCloseMatchesNode goes red when every close removes the kernel watch: deadline exceeded; stdout=%q",
+		"TestFsWatchSamePathSurvivesCloseMatchesNode goes red when every close removes the kernel watch: deadline exceeded; stdout=%q",
 		got.Stdout,
 	)
 }
@@ -648,7 +648,7 @@ func TestFileSystemWatchMutantFailureUsesFreedRecord(test *testing.T) {
 		test.Fatalf("failure identity mutant: expired=%t %+v", expired, got)
 	}
 	test.Log(
-		"TestFSWatchFailureListenerReplacesWatcher goes red without identity re-lookup: AddressSanitizer: heap-use-after-free",
+		"TestFsWatchFailureListenerReplacesWatcher goes red without identity re-lookup: AddressSanitizer: heap-use-after-free",
 	)
 }
 func TestProduct_FsWatchSharedHarness(test *testing.T) {
@@ -669,7 +669,7 @@ func TestProduct_FsWatchSharedMutantIdentity(test *testing.T) {
 }
 
 // This pin observes a refness flip before any logical watcher or source closes.
-func TestFSWatchRefnessFlipKeepsSourceAndNoPendingClose(test *testing.T) {
+func TestFsWatchRefnessFlipKeepsSourceAndNoPendingClose(test *testing.T) {
 	test.Parallel()
 	got, expired := fileSystemWatchRun(
 		test,
@@ -706,7 +706,7 @@ func TestFileSystemWatchMutantRefnessClosesAndReregisters(test *testing.T) {
 		test.Fatal(report)
 	}
 	test.Log(
-		"TestFSWatchRefnessFlipKeepsSourceAndNoPendingClose goes red with close/re-register: refness source changed pending=1",
+		"TestFsWatchRefnessFlipKeepsSourceAndNoPendingClose goes red with close/re-register: refness source changed pending=1",
 	)
 }
 func TestProduct_FsWatchSharedMutantRefness(test *testing.T) {
@@ -738,7 +738,7 @@ func TestFileSystemWatchMutantPersistentCountKeepsSource(test *testing.T) {
 		)
 	}
 	test.Logf(
-		"TestFSWatchSharedSourceUnrefMatchesNode goes red without the persistent-count decrement: deadline exceeded; stdout=%q",
+		"TestFsWatchSharedSourceUnrefMatchesNode goes red without the persistent-count decrement: deadline exceeded; stdout=%q",
 		got.Stdout,
 	)
 }

@@ -50,7 +50,7 @@ The splitter runs after the existing emitter. It emits one shared declaration he
 
 Inventory scanned the sixteen static stage1 `main.ts` entrypoints. The largest other emitted program is `stage1/cohere/typeaware` (actual TSGoC output, checker linked), ahead of cohere/json (1,875,504 bytes). This is an entrypoint inventory, not every possible custom entry file. Lint is the requested lint-harness branch, with all five registered rules: no-debugger, no-empty, eqeqeq, no-var, no-duplicate-case. Parser includes its scanner dependency. Ordinary C inputs were emitted by the base stage0 compiler; emitter output was separately checked unchanged with the final compiler. Typeaware was emitted with EnableTSGo/TSGoC; the helper is saved as evidence.
 
-Use `Options{Split:true, Jobs:5}` or `ADAMIC_NATIVE_SPLIT=1 ADAMIC_NATIVE_JOBS=5`. Off is the default; jobs default to one. `BuildSplitTSGo` is an explicit prototype API. Existing BuildTSGo and tsgo.go remain unchanged, pending their owner’s integration decision.
+Use `Options{Split:true, Jobs:5}` or `ADAMIC_NATIVE_SPLIT=1 ADAMIC_NATIVE_JOBS=5`. Off is the default; jobs default to one. `BuildSplitTsGo` is an explicit prototype API. Existing BuildTsGo and tsgo.go remain unchanged, pending their owner’s integration decision.
 
 ## Build flags and method
 
@@ -62,7 +62,7 @@ Build-flags counted: `-std=c11 -Wall -Wextra -Werror -pedantic -Wno-unused-varia
 
 Runtime archives are warm for all measurements; the TSGo checker archive is prebuilt and warm. Full split runs remove only this benchmark’s object-cache directory before the timed build; incremental and no-edit runs use those objects. The whole-file path compiles main.c afresh. No program-result cache is used. Split cache is enabled (cold full / warm rebuild), not gate-uncached. C generation, Go test startup, runtime/checker preparation and process setup outside Build are excluded. Split includes splitting, all per-unit preprocessing/cache checks, object compilation and linking.
 
-For typeaware, whole-file measurements deliberately link the **same** cached TSGo-enabled runtime and prebuilt checker as split; they measure clang on main.c rather than the current BuildTSGo API’s additional runtime recompilation. Flags for main.c are exactly native.Flags in both paths. Runtime preparation uses the existing correctly keyed cache plus ADAMIC_TSGO. These numbers do not claim a speedup of the full legacy BuildTSGo API.
+For typeaware, whole-file measurements deliberately link the **same** cached TSGo-enabled runtime and prebuilt checker as split; they measure clang on main.c rather than the current BuildTsGo API’s additional runtime recompilation. Flags for main.c are exactly native.Flags in both paths. Runtime preparation uses the existing correctly keyed cache plus ADAMIC_TSGO. These numbers do not claim a speedup of the full legacy BuildTsGo API.
 
 Measurement instruments (no test output piped):
 

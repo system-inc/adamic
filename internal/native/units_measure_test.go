@@ -115,8 +115,8 @@ func TestMeasureClangUnits(test *testing.T) {
 		} else {
 			var buildError error
 			if program == "cohere-typeaware" {
-				buildError = BuildSplitTSGo(source, binary, filepath.Join(directory, "tsgo.a"), options)
-				command = "native.BuildSplitTSGo"
+				buildError = BuildSplitTsGo(source, binary, filepath.Join(directory, "tsgo.a"), options)
+				command = "native.BuildSplitTsGo"
 			} else {
 				buildError = Build(source, binary, options)
 			}

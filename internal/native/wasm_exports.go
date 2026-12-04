@@ -6,14 +6,14 @@ import (
 	"strings"
 )
 
-type ABIField struct {
+type AbiField struct {
 	Name string  `json:"name"`
-	Type ABIType `json:"type"`
+	Type AbiType `json:"type"`
 }
 type AbiExport struct {
 	Name       string     `json:"name"`
-	Parameters []ABIField `json:"parameters"`
-	Returns    ABIType    `json:"returns"`
+	Parameters []AbiField `json:"parameters"`
+	Returns    AbiType    `json:"returns"`
 	Function   int        `json:"-"`
 }
 type AbiTable struct {
@@ -94,8 +94,8 @@ __attribute__((export_name("adamic_result_length"))) uint32_t adamic_result_leng
 __attribute__((export_name("adamic_result_release"))) void adamic_result_release(adamic_abi_result_buffer *r) { free(r->bytes); free(r); }
 `
 
-// WASIExports appends typed boundaries to the normal emitter, retaining module globals.
-func WASIExports(program *ir.Program, exports []AbiExport) (string, error) {
+// WasiExports appends typed boundaries to the normal emitter, retaining module globals.
+func WasiExports(program *ir.Program, exports []AbiExport) (string, error) {
 	for _, export := range exports {
 		if export.Function < 0 || export.Function >= len(program.Functions) {
 			return "", fmt.Errorf("invalid ABI function %s", export.Name)
@@ -116,8 +116,8 @@ func WASIExports(program *ir.Program, exports []AbiExport) (string, error) {
 	// The witnesses are unreachable and allocate nothing at module initialization.
 	copyProgram := *program
 	copyProgram.Functions = append([]ir.Function(nil), program.Functions...)
-	var witness func(ABIType) ir.Expression
-	witness = func(abiType ABIType) ir.Expression {
+	var witness func(AbiType) ir.Expression
+	witness = func(abiType AbiType) ir.Expression {
 		switch abiType.Kind {
 		case "number":
 			return ir.NumberConstant{}
@@ -152,8 +152,8 @@ func WASIExports(program *ir.Program, exports []AbiExport) (string, error) {
 	var bodies strings.Builder
 	bodies.WriteString(abiSupport)
 	codecs := map[string]bool{}
-	var codec func(ABIType) string
-	codec = func(abiType ABIType) string {
+	var codec func(AbiType) string
+	codec = func(abiType AbiType) string {
 		name := stableName("adamic_abi_type", abiType.Kind, fmt.Sprintf("%#v", abiType))
 		if codecs[name] {
 			return name
