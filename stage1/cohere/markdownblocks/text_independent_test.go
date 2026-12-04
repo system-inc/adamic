@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -36,8 +34,8 @@ const textForkLinesLeftOut = "stage1/cohere/markdownblocks/GAPS.md"
 // them the fork's recording answers (recorded), from the same enumeration: the audit corpus's texts, the lines of each
 // text, every Unicode scalar, the three-atom sequences by their first atom, and the variation-selector sequences.
 // recorded is every group whole but for two cuts: the lines of textForkLinesLeftOut, and the scalars, of which it
-// keeps those at the edges of the text classes' ranges (textClassEdges). The fork's splitText of every scalar, about
-// 1.1 million answers and 35 MB, can't be recorded under the 1 MB a recording stays under.
+// keeps those at the edges of the text classes' ranges (oracles.RangeEdges). The fork's splitText of every scalar,
+// about 1.1 million answers and 35 MB, can't be recorded under the 1 MB a recording stays under.
 func textSplittingGroups(test *testing.T, root string) (every, recorded []textSplittingGroup) {
 	test.Helper()
 	corpus, _ := auditCorpus(test, root)
@@ -55,17 +53,26 @@ func textSplittingGroups(test *testing.T, root string) (every, recorded []textSp
 		}
 	}
 	scalars := textSplittingGroup{name: "every Unicode scalar"}
-	edges := textSplittingGroup{name: "the scalars at the text classes' range edges"}
-	edge := textClassEdges(test, root)
 	for code := rune(0); code <= 0x10ffff; code++ {
 		if code >= 0xd800 && code <= 0xdfff {
 			continue
 		}
-		input := auditInput{Name: fmt.Sprintf("U+%06X", code), Text: string(code)}
-		scalars.inputs = append(scalars.inputs, input)
-		if edge[code] {
-			edges.inputs = append(edges.inputs, input)
-		}
+		scalars.inputs = append(scalars.inputs, auditInput{Name: fmt.Sprintf("U+%06X", code), Text: string(code)})
+	}
+	// The ranges splitText treats alike are textClasses.ts' classes (CJK, variation selectors, punctuation, Hangul and
+	// space separators, generated from cohere's pinned classes_table.go and held to it by
+	// TestMarkdownTextSplitting_Setup), the Basic Multilingual Plane, where splitText's UTF-16 indexes step by one unit,
+	// the planes above it, where they step by two, and the surrogates, which are no scalars. A range moved by a scalar
+	// at either end still changes a recorded answer. A scalar's class changed inside a range, with no edge moved, is
+	// left to the corpus and the sequences.
+	edges := textSplittingGroup{name: "the scalars at the text classes' range edges"}
+	for _, code := range oracles.RangeEdges(
+		test,
+		root,
+		[][2]rune{{0, 0xffff}, {0x10000, 0x10ffff}, {0xd800, 0xdfff}},
+		[]oracles.RangeTable{{File: "textClasses.ts"}},
+	) {
+		edges.inputs = append(edges.inputs, auditInput{Name: fmt.Sprintf("U+%06X", code), Text: string(code)})
 	}
 	every = append(every, scalars)
 	recorded = append(recorded, edges)
@@ -108,57 +115,6 @@ func textSplittingInputs(test *testing.T) (string, []auditInput) {
 		inputs = append(inputs, group.inputs...)
 	}
 	return root, inputs
-}
-
-// textClassTable reads the arrays of textClasses.ts, `export const <name>: readonly number[] = [...]`, each a run of
-// ranges as first and last code point.
-var textClassTable = regexp.MustCompile(`(?s)export const (\w+): readonly number\[\] = \[(.*?)\];`)
-
-// textClassEdges is every Unicode scalar at an edge of a range splitText treats alike, as a set: each range's first
-// and last scalar and the scalar on either side of it. The ranges are textClasses.ts' classes (CJK, variation
-// selectors, punctuation, Hangul and space separators, generated from cohere's pinned classes_table.go and held to it
-// by TestMarkdownTextSplitting_Setup), the Basic Multilingual Plane, where splitText's UTF-16 indexes step by one
-// unit, the planes above it, where they step by two, and the surrogates, which are no scalars. A range moved by a
-// scalar at either end still changes a recorded answer. A scalar's class changed inside a range, with no edge moved,
-// is left to the corpus and the sequences.
-func textClassEdges(test *testing.T, root string) map[rune]bool {
-	test.Helper()
-	ranges := [][2]rune{{0, 0xffff}, {0x10000, 0x10ffff}, {0xd800, 0xdfff}}
-	source, readError := os.ReadFile(filepath.Join(root, "stage1/cohere/markdownblocks/textClasses.ts"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	matches := textClassTable.FindAllStringSubmatch(string(source), -1)
-	if len(matches) == 0 {
-		test.Fatal("textClasses.ts holds no class table")
-	}
-	for _, match := range matches {
-		var bounds []rune
-		for _, field := range strings.FieldsFunc(match[2], func(character rune) bool {
-			return character == ',' || character == ' ' || character == '\n'
-		}) {
-			bound, parseError := strconv.ParseInt(field, 10, 32)
-			if parseError != nil {
-				test.Fatalf("textClasses.ts' %s holds %q, which is no number: %v", match[1], field, parseError)
-			}
-			bounds = append(bounds, rune(bound))
-		}
-		if len(bounds)%2 != 0 {
-			test.Fatalf("textClasses.ts' %s holds %d bounds, which pair into no ranges", match[1], len(bounds))
-		}
-		for index := 0; index < len(bounds); index += 2 {
-			ranges = append(ranges, [2]rune{bounds[index], bounds[index+1]})
-		}
-	}
-	edges := map[rune]bool{}
-	for _, edge := range ranges {
-		for _, code := range []rune{edge[0] - 1, edge[0], edge[1], edge[1] + 1} {
-			if code >= 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) {
-				edges[code] = true
-			}
-		}
-	}
-	return edges
 }
 
 // textBatch is inputs as the lines every splitText driver reads, each text escaped after an x.

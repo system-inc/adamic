@@ -977,8 +977,19 @@ func grainWidthGroups(test *testing.T, root string) ([]grainWidthGroup, int) {
 		}
 		groups = append(groups, group)
 	}
+	// The ranges StringWidth treats alike are wideRanges in widthTables.ts and the emoji matchers' rune classes in
+	// widthRuneRanges.ts, both generated from cohere's pinned string_width_generated.go (TestMarkdownUnicodeWidths_011
+	// holds them to it), and the zero-width ranges StringWidth names in its code. The fork's width of every scalar, about
+	// 1.1 million answers, can't be recorded under the 1 MB a public repository takes, so the scalars kept are the ones a
+	// range moved by a scalar at either end changes the width of. A scalar's width changed inside a range, with no edge
+	// moved, is left to the corpus and the sequences.
 	edges := grainWidthGroup{name: "the scalars at the width tables' range edges"}
-	for _, code := range grainWidthEdges(test, root) {
+	for _, code := range RangeEdges(
+		test,
+		root,
+		[][2]rune{{0, 0x1f}, {0x7f, 0x9f}, {0x300, 0x36f}, {0xfe00, 0xfe0f}},
+		[]RangeTable{{File: "widthTables.ts", Array: "wideRanges"}, {File: "widthRuneRanges.ts"}},
+	) {
 		edges.inputs = append(edges.inputs, AuditInput{Name: fmt.Sprintf("U+%06X", code), Text: string(code)})
 	}
 	groups = append(groups, edges)
@@ -1042,30 +1053,29 @@ func grainWidthGroups(test *testing.T, root string) ([]grainWidthGroup, int) {
 	return append(groups, long), files
 }
 
-// grainWidthTable reads the arrays of a generated TypeScript table, `export const <name>: readonly number[] = [...]`.
-var grainWidthTable = regexp.MustCompile(`(?s)export const (\w+): readonly number\[\] = \[(.*?)\];`)
+// RangeTable is a generated TypeScript table under stage1/cohere/markdownblocks that RangeEdges reads ranges from:
+// File, and Array, the one array of it read, or every array of it when Array is empty.
+type RangeTable struct{ File, Array string }
 
-// grainWidthEdges is every Unicode scalar at an edge of a range StringWidth treats alike, in order: each range's first
-// and last scalar and the scalar on either side of it. The ranges are wideRanges in widthTables.ts and the emoji
-// matchers' rune classes in widthRuneRanges.ts, both generated from cohere's pinned string_width_generated.go
-// (TestMarkdownUnicodeWidths_011 holds them to it), and the zero-width ranges StringWidth names in its code. The
-// fork's width of every scalar can't be recorded under the 1 MB a public repository takes, about 1.1 million answers,
-// so the scalars kept are the ones a range moved by a scalar at either end changes the width of. A scalar's width
-// changed inside a range, with no edge moved, is left to the corpus and the sequences.
-func grainWidthEdges(test *testing.T, root string) []rune {
+// rangeTableArray reads the arrays of a generated TypeScript table, `export const <name>: readonly number[] = [...]`,
+// each a run of ranges as first and last code point.
+var rangeTableArray = regexp.MustCompile(`(?s)export const (\w+): readonly number\[\] = \[(.*?)\];`)
+
+// RangeEdges is every Unicode scalar at an edge of ranges or of a range tables hold, in order: each range's first and
+// last scalar and the scalar on either side of it. A family whose answers about every scalar are too many to record
+// keeps these, the scalars whose answer changes when a range moves by a scalar at either end. The text family and the
+// width family each read their own tables through it, so their recordings keep their edges by one rule.
+func RangeEdges(test *testing.T, root string, ranges [][2]rune, tables []RangeTable) []rune {
 	test.Helper()
-	ranges := [][2]rune{{0, 0x1f}, {0x7f, 0x9f}, {0x300, 0x36f}, {0xfe00, 0xfe0f}}
-	for _, table := range []struct{ file, array string }{
-		{"widthTables.ts", "wideRanges"},
-		{"widthRuneRanges.ts", ""},
-	} {
-		source, readError := os.ReadFile(filepath.Join(root, "stage1/cohere/markdownblocks", table.file))
+	ranges = append([][2]rune{}, ranges...)
+	for _, table := range tables {
+		source, readError := os.ReadFile(filepath.Join(root, "stage1/cohere/markdownblocks", table.File))
 		if readError != nil {
 			test.Fatal(readError)
 		}
 		found := 0
-		for _, match := range grainWidthTable.FindAllStringSubmatch(string(source), -1) {
-			if table.array != "" && match[1] != table.array {
+		for _, match := range rangeTableArray.FindAllStringSubmatch(string(source), -1) {
+			if table.Array != "" && match[1] != table.Array {
 				continue
 			}
 			found++
@@ -1075,19 +1085,19 @@ func grainWidthEdges(test *testing.T, root string) []rune {
 			}) {
 				bound, parseError := strconv.ParseInt(field, 10, 32)
 				if parseError != nil {
-					test.Fatalf("%s's %s holds %q, which is no number: %v", table.file, match[1], field, parseError)
+					test.Fatalf("%s's %s holds %q, which is no number: %v", table.File, match[1], field, parseError)
 				}
 				bounds = append(bounds, rune(bound))
 			}
 			if len(bounds)%2 != 0 {
-				test.Fatalf("%s's %s holds %d bounds, which pair into no ranges", table.file, match[1], len(bounds))
+				test.Fatalf("%s's %s holds %d bounds, which pair into no ranges", table.File, match[1], len(bounds))
 			}
 			for index := 0; index < len(bounds); index += 2 {
 				ranges = append(ranges, [2]rune{bounds[index], bounds[index+1]})
 			}
 		}
 		if found == 0 {
-			test.Fatalf("%s holds no range table", table.file)
+			test.Fatalf("%s holds no range table", table.File)
 		}
 	}
 	kept := map[rune]bool{}
