@@ -615,7 +615,7 @@ func TestFactsDecoderGuards(test *testing.T) {
 		}
 	}
 	harness := &harness{t: test, repository: repository, directory: directory}
-	// The stage 0 compiler is the package's shared product, built ahead by TestProduct_Stage0.
+	// The stage 0 compiler is the package's shared product, built ahead by TestProduct_TypeawareStage0.
 	stage0 := harness.stage0()
 	binary := filepath.Join(directory, "decoder")
 	harness.must("decoder-build", exec.Command(

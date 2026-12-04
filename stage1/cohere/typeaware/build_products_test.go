@@ -87,7 +87,10 @@ func volumeProfileDeclaredMutant(test *testing.T, index int) string {
 	return volumeProfileMutantProduct(typeAwareProductHarness(test), volumeProfileMutantChanges()[index])
 }
 
-func TestProduct_Stage0(test *testing.T) { test.Parallel(); typeAwareProductHarness(test).stage0() }
+func TestProduct_TypeawareStage0(test *testing.T) {
+	test.Parallel()
+	typeAwareProductHarness(test).stage0()
+}
 func TestProduct_Checker(test *testing.T) {
 	test.Parallel()
 	typeAwareProductHarness(test).archive(false)
