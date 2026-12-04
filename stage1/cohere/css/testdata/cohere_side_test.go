@@ -18,14 +18,20 @@ import (
 	"unicode/utf8"
 )
 
-func adamicCohereTexts(t *testing.T) []string {
+// adamicCohereTexts is every distinct string constant in cohere's css test files, in walk order: the live files beside
+// this package, or with frozen set, the copies stage 1 froze there, each named with .txt after its name.
+func adamicCohereTexts(t *testing.T, frozen string) []string {
 	t.Helper()
+	directory, suffix := "..", "_test.go"
+	if frozen != "" {
+		directory, suffix = filepath.Join(frozen, "cohere", "internal", "format", "css"), "_test.go.txt"
+	}
 	var paths []string
-	err := filepath.WalkDir("..", func(path string, entry fs.DirEntry, err error) error {
+	err := filepath.WalkDir(directory, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if !entry.IsDir() && strings.HasSuffix(path, "_test.go") && !strings.HasPrefix(entry.Name(), "adamic_") {
+		if !entry.IsDir() && strings.HasSuffix(path, suffix) && !strings.HasPrefix(entry.Name(), "adamic_") {
 			paths = append(paths, path)
 		}
 		return nil
@@ -58,9 +64,6 @@ func adamicCohereTexts(t *testing.T) []string {
 	}
 	files := gotoken.NewFileSet()
 	for _, name := range paths {
-		if !strings.HasSuffix(name, "_test.go") || strings.HasPrefix(name, "adamic_") {
-			continue
-		}
 		file, err := goparser.ParseFile(files, name, nil, 0)
 		if err != nil {
 			t.Fatal(err)
@@ -114,12 +117,17 @@ func adamicParseFixtures(t *testing.T, repository, file string) []adamicParseFix
 	return fixtures.Inputs
 }
 
-// Not parallel: writes the fixed output paths supplied by the environment request.
+// TestAdamicPortCases enumerates the corpus and writes its cases, Go's answers to them and their keys to the paths the
+// request in ADAMIC_PORT_REQUEST names.
+//
+// With Frozen set, the request asks for the corpus the Prettier fork's recorded answers cover (stage 1's
+// testdata/forkcorpus): cohere's test literals and the corpus roots' stylesheets are read from the copies there, each
+// at its repository path under Frozen with .txt after its name, and keyed as the live files are.
 func TestAdamicPortCases(t *testing.T) {
 	t.Parallel()
 	var request struct {
-		Cases, Answers, IDs, Repository, Fixtures string
-		Roots                                     []string
+		Cases, Answers, IDs, Repository, Fixtures, Frozen string
+		Roots                                             []string
 	}
 	path := os.Getenv("ADAMIC_PORT_REQUEST")
 	if path == "" {
@@ -132,7 +140,7 @@ func TestAdamicPortCases(t *testing.T) {
 	if err := json.Unmarshal(data, &request); err != nil {
 		t.Fatal(err)
 	}
-	texts := adamicCohereTexts(t)
+	texts := adamicCohereTexts(t, request.Frozen)
 	keys := make([]string, len(texts))
 	for i := range keys {
 		keys[i] = fmt.Sprintf("pinned/cohere@7945d102a6c18dd36adf9114a758ce646e8b2359/%d", i)
@@ -154,9 +162,15 @@ func TestAdamicPortCases(t *testing.T) {
 	if len(request.Roots) == 0 {
 		t.Fatal("the request names no corpus roots")
 	}
+	// base is the directory the roots lie under and keys are relative to, and suffix is what a file's name adds to the
+	// stylesheet's: the repository's own files, or their frozen copies. ADAMIC_CSS_FIXTURES is never frozen.
+	base, suffix := request.Repository, ""
+	if request.Frozen != "" {
+		base, suffix = request.Frozen, ".txt"
+	}
 	var roots []string
 	for _, root := range request.Roots {
-		roots = append(roots, filepath.Join(request.Repository, filepath.FromSlash(root)))
+		roots = append(roots, filepath.Join(base, filepath.FromSlash(root)))
 	}
 	if request.Fixtures != "" {
 		roots = append(roots, request.Fixtures)
@@ -174,7 +188,15 @@ func TestAdamicPortCases(t *testing.T) {
 				}
 				return nil
 			}
-			ext := strings.ToLower(filepath.Ext(path))
+			copySuffix := suffix
+			if root == request.Fixtures {
+				copySuffix = ""
+			}
+			stylesheet, isCopy := strings.CutSuffix(path, copySuffix)
+			if !isCopy {
+				return nil
+			}
+			ext := strings.ToLower(filepath.Ext(stylesheet))
 			if ext != ".css" && ext != ".scss" && ext != ".less" {
 				return nil
 			}
@@ -186,12 +208,12 @@ func TestAdamicPortCases(t *testing.T) {
 				return fmt.Errorf("%s is not UTF-8", path)
 			}
 			texts = append(texts, string(data))
-			base, prefix := request.Fixtures, "fixtures/"
+			keyBase, prefix := request.Fixtures, "fixtures/"
 			if root != request.Fixtures {
-				base, prefix = request.Repository, "repository/"
+				keyBase, prefix = base, "repository/"
 				repositoryFiles++
 			}
-			relative, err := filepath.Rel(base, path)
+			relative, err := filepath.Rel(keyBase, stylesheet)
 			if err != nil {
 				return err
 			}
@@ -291,6 +313,10 @@ func TestAdamicPortCases(t *testing.T) {
 		}
 	}
 	t.Logf("%d cases, %d parsed", count, parsed)
+	// The frozen corpus is only enumerated, for the fork's comparison; the parser's throughput is the live corpus's.
+	if request.Frozen != "" {
+		return
+	}
 	started := time.Now()
 	checked, nodes := 0, 0
 	for range 10 {

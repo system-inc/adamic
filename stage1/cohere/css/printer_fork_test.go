@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/internal/childguard"
 	"github.com/system-inc/adamic/stage1/cohere/css/oracles"
 	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 )
@@ -21,6 +22,13 @@ import (
 // ADAMIC_FORK_BUNDLES instead, the ones cohere 5360753e held, and records their answers there, a directory for each
 // mode, to be committed here.
 const cssPrinterForkAnswers = "testdata/forkanswers"
+
+// cssPrinterForkCorpus holds frozen copies of the corpus files the fork's answers were recorded for, each at its
+// repository path with .txt after its name: cohere's css test files, whose literals the corpus takes, and the corpus
+// roots' stylesheets, as cohere ffafaaf2 and stage 1 held them (README.md there). The fork can't be asked again once
+// its bundles are gone, so its comparison reads these and never the live files, which follow cohere; Go's answers
+// to them are live.
+const cssPrinterForkCorpus = "testdata/forkcorpus"
 
 // cssPrinterForkCutGroups are the groups whose whole answers pass forkanswers.FileLimit: thousands of short texts the
 // fork refuses, each refusal kept whole. Their recording keeps only the answers the comparison reads past a shared
@@ -125,6 +133,72 @@ func cssPrinterForkLine(answer forkanswers.Answer) (string, error) {
 		return "", encodeError
 	}
 	return strings.TrimSuffix(buffer.String(), "\n"), nil
+}
+
+// cssPrinterForkCases enumerates the corpus the fork's answers cover, as the parser's Go oracle enumerates the live
+// one (askedCasesIn) but from cssPrinterForkCorpus: the cases file, as the corpus escapes each case on a line, and
+// the cases with their keys. ADAMIC_CSS_FIXTURES never enters it, since the fork was never asked those.
+func cssPrinterForkCases(test *testing.T) (string, oracles.ParserCorpus) {
+	test.Helper()
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	frozen, absolutePathError := filepath.Abs(cssPrinterForkCorpus)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	directory := test.TempDir()
+	cases := filepath.Join(directory, "cases.txt")
+	ids := filepath.Join(directory, "ids.json")
+	request, encodeError := json.Marshal(map[string]any{
+		"cases":      cases,
+		"answers":    filepath.Join(directory, "answers.txt"),
+		"ids":        ids,
+		"repository": repo,
+		"roots":      oracles.CorpusRoots(),
+		"frozen":     frozen,
+	})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
+	requestPath := filepath.Join(directory, "request.json")
+	if writeError := os.WriteFile(requestPath, request, 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	command := bounded(
+		test,
+		oracles.ComparisonOracle(test, false),
+		"-test.timeout=0",
+		"-test.v",
+		"-test.count=1",
+		"-test.run=^TestAdamicPortCases$",
+	)
+	command.Dir = filepath.Join(repo, "cohere", "internal", "format", "css", "postcss")
+	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
+	output, combinedOutputError := childguard.CombinedOutput(
+		command,
+		childguard.Options{Stall: oracles.ChildStallLimit},
+	)
+	if combinedOutputError != nil {
+		test.Fatalf("the fork's corpus: %v\n%s", combinedOutputError, output)
+	}
+	data, readError := os.ReadFile(cases)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	corpus := oracles.ParserCorpus{Inputs: strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")}
+	manifest, readError := os.ReadFile(ids)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	if decodeError := json.Unmarshal(manifest, &corpus.CaseKeys); decodeError != nil {
+		test.Fatal(decodeError)
+	}
+	if len(corpus.CaseKeys) != len(corpus.Inputs) {
+		test.Fatalf("the fork's corpus: %d keys for %d cases", len(corpus.CaseKeys), len(corpus.Inputs))
+	}
+	return cases, corpus
 }
 
 // cssPrinterForkAsked is the question for every case the fork's recording answers in mode, by the case's key, given
@@ -275,13 +349,13 @@ func cssPrinterForkAnswersAreTheModes(test *testing.T) {
 }
 
 // TestCssPrinterAgreesWithTheFork holds Go cohere's printer to cohere's Prettier fork, an oracle independent of both
-// cohere and the port, over the printer's whole corpus in both modes: every case where the two differ is one
-// printer_library_gaps.json records. The port is held to Go's answers by the printer's shards. The fork's answers are
-// read from cssPrinterForkAnswers, and with ADAMIC_RECORD_FORK set they are asked of the fork and recorded.
+// cohere and the port, over the printer's corpus as the fork's answers froze it (cssPrinterForkCorpus) in both modes:
+// every case where the two differ is one printer_library_gaps.json records. The port is held to Go's answers over the
+// live corpus by the printer's shards. The fork's answers are read from cssPrinterForkAnswers, and with
+// ADAMIC_RECORD_FORK set they are asked of the fork and recorded.
 func TestCssPrinterAgreesWithTheFork(test *testing.T) {
 	test.Parallel()
-	corpus := oracles.LoadParserCorpus(test)
-	cases, _ := oracles.CachedParserOutputs(test)
+	cases, corpus := cssPrinterForkCases(test)
 	oracle := oracles.ComparisonOracle(test, true)
 	record := os.Getenv("ADAMIC_RECORD_FORK")
 	if record == "" {

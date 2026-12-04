@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -38,20 +37,17 @@ func TestCssProfileArtifacts(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	inputs := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
-	// The shared inputs are those Go and cohere's fork format alike, read from the fork's recording of the printer's
-	// corpus, which leaves out only cases Go refuses and files from ADAMIC_CSS_FIXTURES (cssPrinterForkAsked).
-	corpus := oracles.LoadParserCorpus(test)
-	if !slices.Equal(inputs, corpus.Inputs) {
-		test.Fatal("the live corpus differs from the parser's corpus product, which the fork's recording answers")
-	}
-	goLines := strings.Split(strings.TrimSuffix(expected, "\n"), "\n")
-	forkAnswers := cssPrinterForkRecorded(test, "default", corpus, expected)
+	// The shared inputs are those of the fork's corpus (cssPrinterForkCorpus) Go and cohere's fork format alike, the
+	// fork's answers read from its recording, which leaves out only cases Go refuses (cssPrinterForkAsked).
+	forkCases, forkCorpus := cssPrinterForkCases(test)
+	forkExpected := printerAnswers(test, forkCases, "default")
+	goLines := strings.Split(strings.TrimSuffix(forkExpected, "\n"), "\n")
+	forkAnswers := cssPrinterForkRecorded(test, "default", forkCorpus, forkExpected)
 	var shared []string
 	var units []int
 	var manifest strings.Builder
 	largest, largestSize := 0, 0
-	for index, input := range inputs {
+	for index, input := range forkCorpus.Inputs {
 		var goValue string
 		var jsValue string
 		if json.Unmarshal([]byte(goLines[index*2+1]), &goValue) == nil &&
