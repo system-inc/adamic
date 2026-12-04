@@ -32,16 +32,36 @@ for row in rows:
  if row['go_pattern'] is not None:
   p,flags=translate(row['go_pattern']);row.update(js_pattern=p,js_flags=flags,status='candidate, differential gate required');fixed.append(row)
  else:row.update(js_constructor="new RegExp(pattern, 'u')", js_pattern=None,js_flags='u',status='dynamic source expression, not a finite pattern; option source uses new RegExp(pattern, u) but Go-only syntax is a gap')
-(root/'table.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n')
+# The table and patterns.a are written as cohere formats and lints them, so a regeneration reads clean.
+(root/'table.json').write_text(json.dumps(rows,ensure_ascii=False,indent=4)+'\n')
+def literal(p):
+ """The body of a /.../ literal for JS source p, scanning which characters sit inside a class.
+
+ A literal ends at an unescaped / outside a class, so only that / needs \\/. Inside a class, under the u flag,
+ [ and / are plain characters, and cohere's no-useless-escape reads \\[ and \\/ there as noise, so they lose
+ the backslash. Every other escape, \\] included, is kept. JS has no literal leading ]: [] is the empty class
+ and [^] any character, so the first unescaped ] always closes a class.
+ """
+ out='';inside=False;i=0
+ while i<len(p):
+  c=p[i]
+  if c=='\\':
+   escaped=p[i+1];out+=escaped if inside and escaped in '[/' else c+escaped;i+=2;continue
+  if c=='[':inside=True
+  elif c==']':inside=False
+  elif c=='/' and not inside:c='\\/'
+  out+=c;i+=1
+ return out.replace('\n','\\n').replace('\r','\\r').replace('\u2028','\\u2028').replace('\u2029','\\u2029')
+def sorted_flags(js_flags):
+ """Flags in alphabetical order, the order cohere's formatter writes a literal's flags in."""
+ return ''.join(sorted(js_flags))
 lines=['// Generated fixed Go expressions. Translate only at port time.','export function fixedPatterns(): RegExp[] {','    return [']
 for r in fixed:
- p=r['js_pattern'].replace('/','\\/').replace('\n','\\n').replace('\r','\\r').replace('\u2028','\\u2028').replace('\u2029','\\u2029')
- lines.append(f"        /{p or '(?:)'}/{r['js_flags']}, // {r['id']}")
+ lines.append(f"        /{literal(r['js_pattern']) or '(?:)'}/{sorted_flags(r['js_flags'])}, // {r['id']}")
 lines+=['    ];','}']
 for export_name, source_file, source_pattern in [('inlineCommentDirective','core/no_inline_comments.go',r'^(?:eslint[- ]|(?:globals?|exported) )'),('warningSelfDirective','core/no_warning_comments.go',r'\bno-warning-comments\b')]:
  r=next(r for r in fixed if r['file']==source_file and r['go_pattern']==source_pattern)
- pattern=r['js_pattern'].replace('/','\\/')
- lines.append(f"export function {export_name}(): RegExp {{ return /{pattern}/{r['js_flags'].replace('g','')}; }}")
+ lines+=[f"export function {export_name}(): RegExp {{",f"    return /{literal(r['js_pattern'])}/{sorted_flags(r['js_flags'].replace('g',''))};",'}']
 (root/'patterns.a').write_text('\n'.join(lines)+'\n')
 if '--table-only' in sys.argv:
  print('table sites',len(rows),'fixed',len(fixed),'dynamic',len(rows)-len(fixed))
