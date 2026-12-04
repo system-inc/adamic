@@ -40,11 +40,15 @@ func TestALibraryOraclesBuildReadsNoStateButItsInitializers(test *testing.T) {
 		test.Fatal(importsError)
 	}
 	census := leancensus.Census{
-		Root:           root,
-		Directory:      filepath.Join(root, "stage1", "cohere", "tsprinter", "oracles"),
-		ImportPath:     leancensus.ModulePath + "/stage1/cohere/tsprinter/oracles",
-		Entries:        []string{"libraryOracleBuild", "statementShardsBuild", "expressionShardsBuild"},
-		Declared:       []string{"stage1/cohere/tsprinter/oracles/oracles.go"},
+		Root:       root,
+		Directory:  filepath.Join(root, "stage1", "cohere", "tsprinter", "oracles"),
+		ImportPath: leancensus.ModulePath + "/stage1/cohere/tsprinter/oracles",
+		Entries:    []string{"libraryOracleBuild", "statementShardsBuild", "expressionShardsBuild"},
+		Declared: []string{
+			"stage1/cohere/tsprinter/oracles/oracles.go",
+			"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
+			"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+		},
 		Slice:          tree,
 		Exports:        exports,
 		Tree:           tree,

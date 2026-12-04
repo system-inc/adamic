@@ -37,6 +37,7 @@ var NativeFiles = []string{
 	"internal/native/regexp_compiler_library.go",
 	"internal/native_runtime/jobserver.go",
 	"internal/native_runtime/library.go",
+	"internal/native_runtime/runtime_request.go",
 	"internal/native_runtime/options.go",
 	"internal/native_runtime/target.go",
 }

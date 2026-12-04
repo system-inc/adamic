@@ -86,7 +86,7 @@ func AnswerProductInputs(name, identity, tool string, files []string, cases []An
 	productFiles := files
 	if name == "Go batch oracle answers" || name == "Go raw oracle answers" {
 		productName = name + " oracle-owner-v1"
-		productFiles = append(append([]string{}, files...), "oracles/oracles.go")
+		productFiles = append(append([]string{}, files...), "oracles/oracles.go", "oracles/answer_product.go")
 	}
 	return Inputs{
 		Name:      productName,
@@ -156,7 +156,7 @@ func FullAnswers(test *testing.T, binary string, arguments []string, data []byte
 	test.Helper()
 	in := CacheInputs(test, Inputs{
 		Name:      "Go oracle answers oracle-owner-v1",
-		Files:     []string{"testdata/library.mjs", "oracles/oracles.go"},
+		Files:     []string{"testdata/library.mjs", "oracles/oracles.go", "oracles/answer_product.go"},
 		Flags:     []string{identity, fmt.Sprintf("input-sha256=%x", sha256.Sum256(data))},
 		Toolchain: buildcache.Tool("node", "--version"),
 	})

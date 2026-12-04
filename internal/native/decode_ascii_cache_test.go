@@ -31,6 +31,7 @@ func decodeAsciiCorpus(test *testing.T) string {
 			"internal/native/decode_ascii/corpus.mjs",
 			"internal/native/decode_ascii_cache_test.go",
 			"internal/native/split_units_test.go",
+			"internal/native/test_shard_test.go",
 		},
 		Flags:     []string{fmt.Sprintf("prefixes=%d", decodePrefixes), fmt.Sprintf("range=%d", decodePrefixUnitSize)},
 		Toolchain: []string{buildcache.Tool("node", "--version")},

@@ -59,8 +59,12 @@ func EnableProductProduction() {
 // another product.
 func TSPrinterPinnedCorpusInputs(pin string) buildcache.Inputs {
 	return buildcache.Inputs{
-		Name:  "tsprinter pinned corpus",
-		Files: []string{"stage1/cohere/tsprinter/oracles/oracles.go"},
+		Name: "tsprinter pinned corpus",
+		Files: []string{
+			"stage1/cohere/tsprinter/oracles/oracles.go",
+			"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
+			"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+		},
 		Flags: []string{"repository TypeScript at " + pin, "roots " + strings.Join(repositoryCorpusRoots, " ")},
 	}
 }
@@ -237,8 +241,12 @@ func DocumentCorpus(test *testing.T) (string, string, string) {
 	oracle := DocumentOracle(test)
 	product := PrinterGateOnce(test, "document-corpus", func() string {
 		return oracleProduct(test, buildcache.Inputs{
-			Name:      "tsprinter-documents-oracle-output-v1",
-			Files:     []string{"stage1/cohere/tsprinter/oracles/oracles.go"},
+			Name: "tsprinter-documents-oracle-output-v1",
+			Files: []string{
+				"stage1/cohere/tsprinter/oracles/oracles.go",
+				"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
+				"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+			},
 			Flags:     []string{"Go oracle sha256=" + statementFileHash(test, oracle)},
 			Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 		}, func(dir string) error {
@@ -419,7 +427,13 @@ func tsPrinterOracleProduct(caller *testing.T, root string, files []string, gaps
 	for _, file := range files {
 		flags = append(flags, "input-id="+tsPrinterOutputLabel(file, root, external, true))
 	}
-	inputs := append([]string{oracle, gaps, root + "/stage1/cohere/tsprinter/oracles/oracles.go"}, files...)
+	inputs := append([]string{
+		oracle,
+		gaps,
+		root + "/stage1/cohere/tsprinter/oracles/oracles.go",
+		root + "/stage1/cohere/tsprinter/oracles/expression_gate_units.go",
+		root + "/stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+	}, files...)
 	product := oracleExpressionBuild(caller, PrinterBuildInputs{
 		Name:      "TS " + family + " oracle outputs",
 		Files:     inputs,
@@ -1364,7 +1378,12 @@ func MutantOracleProduct(test *testing.T, index int) (string, string) {
 // gaps file, and the code that runs the oracle and captures its output.
 func MutantOracleCorpusInputs(root string, index int, oracle string) PrinterBuildInputs {
 	inputs := []string{root + "/internal/childguard"}
-	for _, file := range []string{"oracles/oracles.go", "testdata/notyet.json"} {
+	for _, file := range []string{
+		"oracles/oracles.go",
+		"oracles/expression_gate_units.go",
+		"oracles/statement_gate_shards.go",
+		"testdata/notyet.json",
+	} {
 		inputs = append(inputs, root+"/stage1/cohere/tsprinter/"+file)
 	}
 	return PrinterBuildInputs{
@@ -2110,8 +2129,12 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 		)
 	}
 	product := statementProduct(test, buildcache.Inputs{
-		Name:  "tsprinter-statements-oracle-output-v1",
-		Files: []string{"stage1/cohere/tsprinter/oracles/oracles.go"},
+		Name: "tsprinter-statements-oracle-output-v1",
+		Files: []string{
+			"stage1/cohere/tsprinter/oracles/oracles.go",
+			"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
+			"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+		},
 		Flags: flags, Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 	}, func(dir string) error {
 		// Requests are scratch inputs. Publish only the oracle's four output files.
@@ -2346,8 +2369,12 @@ func expressionShards(test *testing.T) string {
 // that partitions it through the recipe.
 func shardsInputs(family string, count int) buildcache.Inputs {
 	return oracleInputs(buildcache.Inputs{
-		Name:      "tsprinter-" + family + "-shards-v1",
-		Files:     []string{"stage1/cohere/tsprinter/oracles/oracles.go"},
+		Name: "tsprinter-" + family + "-shards-v1",
+		Files: []string{
+			"stage1/cohere/tsprinter/oracles/oracles.go",
+			"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
+			"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+		},
 		Flags:     []string{fmt.Sprintf("shards=%d", count)},
 		Toolchain: []string{runtime.GOOS, runtime.GOARCH},
 	})
@@ -2451,7 +2478,11 @@ type TSCAgreementData struct{ Families []tscAgreementFamily }
 // outputs it asks for and relabels, the oracle it names, the tracked listing of the corpus, and how the oracle runs and
 // its output is captured, all in this package since #2ba0c20. printerGateOnce is only a per-process memo, and the
 // oracle it builds is keyed by its bytes.
-var TSCAgreementRecipe = []string{"stage1/cohere/tsprinter/oracles/oracles.go"}
+var TSCAgreementRecipe = []string{
+	"stage1/cohere/tsprinter/oracles/oracles.go",
+	"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
+	"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
+}
 
 // tscAgreementInputs are what the corpus product's build reads: the TSC corpus, the gaps file, the Go oracle that
 // answers every case, by its bytes as expressionBuild keys a generated input, and the recipe. Keying every tracked file

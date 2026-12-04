@@ -202,8 +202,12 @@ func inlineProductSources(test *testing.T, in buildcache.Inputs, source string, 
 // here, and its C by content.
 func inlineNativeInputs(test *testing.T, name, source string, sanitize bool) buildcache.Inputs {
 	in := buildcache.Inputs{
-		Name:      name,
-		Files:     append(compilerinputs.Lowering(), "stage1/cohere/markdowninline/inline_products_shards_test.go"),
+		Name: name,
+		Files: append(
+			compilerinputs.Lowering(),
+			"stage1/cohere/markdowninline/inline_products_shards_test.go",
+			"stage1/cohere/markdowninline/inline_mutation_test.go",
+		),
 		Flags:     native_runtime.Flags(native_runtime.Options{Sanitize: sanitize}),
 		Toolchain: []string{buildcache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
 	}
@@ -226,6 +230,7 @@ func inlineNodeInputs(test *testing.T, name, source string) buildcache.Inputs {
 		Files: []string{
 			"stage1/cohere/markdowninline/testdata/build_node.mjs",
 			"stage1/cohere/markdowninline/inline_products_shards_test.go",
+			"stage1/cohere/markdowninline/inline_mutation_test.go",
 		},
 		Flags:     []string{"--disable-warning=ExperimentalWarning", "stripTypeScriptTypes mode=transform"},
 		Toolchain: []string{buildcache.Tool("node", "--version")},

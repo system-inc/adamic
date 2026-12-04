@@ -142,6 +142,7 @@ func retainReleaseProduct(test *testing.T, tsan bool) string {
 		"internal/native/native.go",
 		"internal/native_runtime/options.go",
 		"internal/native_runtime/library.go",
+		"internal/native_runtime/runtime_request.go",
 		"internal/native_runtime/target.go",
 	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
 		buildcache.CompilerReport(compiler),

@@ -94,6 +94,7 @@ func recoveryPort(test *testing.T, setup *recoverySetup, path string) (string, s
 			"internal/native_runtime/c",
 			"internal/native_runtime/options.go",
 			"internal/native_runtime/library.go",
+			"internal/native_runtime/runtime_request.go",
 			"stage1/cohere/estree/recovery_cache_test.go",
 		},
 		Flags: append(

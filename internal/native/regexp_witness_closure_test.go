@@ -125,6 +125,7 @@ func regexpWitnessClosureInventory(test testing.TB) string {
 			"internal/native/regexp_witness_closure_test.go",
 			"internal/native/regexp_test.go",
 			"internal/native_runtime/library.go",
+			"internal/native_runtime/runtime_request.go",
 			"internal/native_runtime/jobserver.go",
 			"internal/native/native.go",
 			"internal/native_runtime/options.go",

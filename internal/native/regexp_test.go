@@ -373,6 +373,7 @@ func regexWitnessRuntime(test testing.TB, request native_runtime.RuntimeRequest,
 	files := []string{
 		"internal/native/regexp_test.go",
 		"internal/native_runtime/library.go",
+		"internal/native_runtime/runtime_request.go",
 		"internal/native/native.go",
 		"internal/native_runtime/options.go",
 		"internal/native_runtime/target.go",

@@ -62,6 +62,7 @@ func gccRuntimeProduct(test *testing.T, name, mutant string) string {
 			"internal/native/native.go",
 			"internal/native_runtime/options.go",
 			"internal/native_runtime/library.go",
+			"internal/native_runtime/runtime_request.go",
 			"internal/native_runtime/target.go",
 		},
 		Flags:     native_runtime.PortableKeyParts(files, flags, compiler, headers),

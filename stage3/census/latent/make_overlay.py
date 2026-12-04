@@ -93,7 +93,9 @@ if '--witness-tests' in sys.argv[3:]:
 # Execute the deferred-probe guard against main's real preflight and state copier.
 overlay('internal/lower/latent_deferred_probe_test.go', (territory / 'deferred_probe_test.go.txt').read_text())
 # Compile the tested recorder into the overlay, including per-ref source snapshots.
-overlay('internal/lower/latent_timing.go', (territory / 'timing/timing.go').read_text().replace('package timing', 'package lower', 1))
+for timing in sorted((territory / 'timing').glob('*.go')):
+    if not timing.name.endswith('_test.go'):
+        overlay('internal/lower/latent_timing_' + timing.name, timing.read_text().replace('package timing', 'package lower', 1))
 overlay('internal/lower/latent_replay.go', (territory / 'replay.go.txt').read_text())
 
 # Parse the exact refusal function and its visitor scopes; fail on unsupported shapes.

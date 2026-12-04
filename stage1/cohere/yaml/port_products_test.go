@@ -29,7 +29,11 @@ import (
 // gaps/ programs, and this file, which holds the recipe.
 func yamlPortInputs(test *testing.T, name string) buildcache.Inputs {
 	test.Helper()
-	files := append(compilerinputs.Lowering(), "stage1/cohere/yaml/port_products_test.go")
+	files := append(
+		compilerinputs.Lowering(),
+		"stage1/cohere/yaml/port_products_test.go",
+		"stage1/cohere/yaml/yaml_build_test.go",
+	)
 	for _, pattern := range []string{"*.ts", "gaps/*.ts"} {
 		sources, globError := filepath.Glob(pattern)
 		if globError != nil {

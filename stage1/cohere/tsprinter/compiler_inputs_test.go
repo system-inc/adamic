@@ -28,6 +28,8 @@ var mutantNativeRecipe = []string{
 	"helpers_test.go",
 	"expressions_test.go",
 	"oracles/oracles.go",
+	"oracles/expression_gate_units.go",
+	"oracles/statement_gate_shards.go",
 }
 
 // mutantNativeBuildFiles are what a mutant native's lowering and build read, relative to the repository: the compiler

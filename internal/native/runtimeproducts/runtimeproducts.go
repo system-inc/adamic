@@ -201,6 +201,7 @@ var runtimeFiles = []string{
 	"internal/native_runtime/c",
 	"internal/native_runtime/jobserver.go",
 	"internal/native_runtime/library.go",
+	"internal/native_runtime/runtime_request.go",
 	"internal/native_runtime/native_runtime.go",
 	"internal/native_runtime/options.go",
 	"internal/native_runtime/runtime_lock.go",

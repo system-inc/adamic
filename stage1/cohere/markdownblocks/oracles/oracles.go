@@ -1298,8 +1298,11 @@ func TokenizerEventAnswers(test *testing.T, goBinary string, batch []byte) []byt
 		test.Fatal(readError)
 	}
 	inputs := buildcache.Inputs{
-		Name:  "markdownblocks-tokenizer-events-answers",
-		Files: []string{"stage1/cohere/markdownblocks/oracles/oracles.go"},
+		Name: "markdownblocks-tokenizer-events-answers",
+		Files: []string{
+			"stage1/cohere/markdownblocks/oracles/oracles.go",
+			"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
+		},
 		Flags: []string{
 			fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary)),
 			fmt.Sprintf("cases-sha256=%x", sha256.Sum256(batch)),
@@ -1523,6 +1526,7 @@ func grainGoInputs(name string, compilers compilerIdentity) buildcache.Inputs {
 			"cohere",
 			"stage1/cohere/markdownblocks/testdata",
 			"stage1/cohere/markdownblocks/oracles/oracles.go",
+			"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
 		},
 		Toolchain: []string{buildcache.Tool("go", "version"), compilers.Report},
 		Flags:     []string{"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ")},
@@ -1628,6 +1632,7 @@ func GrainWidthFullAnswers(test *testing.T, goBinary, fork string, batch []byte)
 		Files: []string{
 			"stage1/cohere/markdownblocks/testdata/width_fork.mjs",
 			"stage1/cohere/markdownblocks/oracles/oracles.go",
+			"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
 		},
 		Flags: []string{
 			fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary)),
@@ -1732,6 +1737,7 @@ func PreflightGoProducts(test *testing.T, stderr io.Writer) (string, []string) {
 		"cohere",
 		"stage1/cohere/markdownblocks/testdata/go_driver.go",
 		"stage1/cohere/markdownblocks/oracles/oracles.go",
+		"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
 	}
 	for _, name := range []string{"go.sum", "go.work.sum"} {
 		if _, statError := os.Stat(filepath.Join(root, name)); statError == nil {

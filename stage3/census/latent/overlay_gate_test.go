@@ -29,7 +29,7 @@ func latentCensusOverlayBinary(test *testing.T) string {
 	for _, pattern := range []string{
 		"*.go", "*.go.txt", "make_overlay.py", "declared.py", "declared/*.go", "importclean/*.go",
 		"refusalrewrite/*.go", "refusalrewrite/cmd/*.go", "replay/main.go.txt",
-		"statecopy/*.go", "statementrewrite/*.go", "timing/timing.go",
+		"statecopy/*.go", "statementrewrite/*.go", "timing/*.go",
 	} {
 		files, globError := filepath.Glob(pattern)
 		if globError != nil || len(files) == 0 {

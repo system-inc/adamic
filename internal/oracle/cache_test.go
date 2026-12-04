@@ -218,6 +218,7 @@ func identity(test *testing.T) gateIdentity {
 			repository+"/oracle/json_types.go",
 			repository+"/internal/native/native.go",
 			repository+"/internal/native_runtime/library.go",
+			repository+"/internal/native_runtime/runtime_request.go",
 			repository+"/internal/native_runtime/options.go",
 			repository+"/internal/leakcheck/leakcheck.go",
 		)

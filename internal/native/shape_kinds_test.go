@@ -307,7 +307,9 @@ func shapeProbeProduct(test *testing.T) string {
 		"internal/native_runtime/c",
 		"internal/native/shape_kinds_test.go",
 		"internal/native/emit_objects.go",
+		"internal/native/emitter_objects.go",
 		"internal/regexp/native.go",
+		"internal/regexp/program.go",
 	}}
 	for _, producer := range shapeProducers {
 		if producer.path != "" {
@@ -350,6 +352,7 @@ func shapeProbeProduct(test *testing.T) string {
 		"internal/native/native.go",
 		"internal/native_runtime/options.go",
 		"internal/native_runtime/library.go",
+		"internal/native_runtime/runtime_request.go",
 		"internal/native_runtime/target.go",
 	)
 	return buildcache.Product(test, inputs, func(directory string) error {

@@ -311,6 +311,7 @@ func nativeFiles() []string {
 		"internal/native/regexp_compiler_library.go",
 		"internal/native_runtime/jobserver.go",
 		"internal/native_runtime/library.go",
+		"internal/native_runtime/runtime_request.go",
 		"internal/native_runtime/options.go",
 		"internal/native_runtime/target.go",
 	}
@@ -319,7 +320,11 @@ func nativeFiles() []string {
 // declaredFiles are this package's files, which its build reaches and its key reads as files; its tests are apart, so
 // an edit of one moves no shard (TestTheCountBuildReachesOnlyItsDeclaredFiles holds the build to these).
 func declaredFiles() []string {
-	return []string{"internal/oracle/countproducts/countproducts.go", "internal/oracle/countproducts/run.go"}
+	return []string{
+		"internal/oracle/countproducts/countproducts.go",
+		"internal/oracle/countproducts/keying.go",
+		"internal/oracle/countproducts/run.go",
+	}
 }
 
 // countWorkers is how many rows a shard's build measures at once: the CPUs a product's unit is given, as

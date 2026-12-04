@@ -314,6 +314,7 @@ func recoveryNativeRecipe(test *testing.T, setup *recoverySetup) (string, string
 			"internal/native_runtime/c",
 			"internal/native_runtime/options.go",
 			"internal/native_runtime/library.go",
+			"internal/native_runtime/runtime_request.go",
 			"stage1/cohere/estree/recovery_cache_test.go",
 		},
 		Flags: append(native_runtime.Flags(native_runtime.Options{Sanitize: true}), source),
