@@ -12,7 +12,9 @@ reads it as its own:
   string constant in them, keyed by its place (`pinned/...`).
 - `cohere/internal/format/css/testdata/**` and `cohere/internal/typescript_language/rules/tailwind/**`: the
   stylesheets of the two cohere corpus roots at cohere ffafaaf2, keyed `repository/<path>:0`. The Prettier tests
-  among them keep Prettier's `LICENSE` beside them.
+  among them keep Prettier's `LICENSE` beside them. The usage comment in tailwind's `independent_theme.css` names a
+  theme path under a home directory; it is carried as cohere has it, since the copy and the fork's answers hold its
+  bytes.
 - `stage1/cohere/css/testdata/audit-form-feed.css.txt`: the stylesheet of stage 1's own corpus root, at adamic
   c1b002fe82.
 
