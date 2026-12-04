@@ -6,29 +6,54 @@
 # environment.sh this writes, so anything missing here fails there by name, never by reaching out.
 #
 #   bash cloud/block-report/environment.sh <adamic checkout at the block's sha> [<prefix>, default /opt/adamic-block]
+#       [--also <adamic checkout at another sha>]...
+#
+# --also, which may repeat, has the one prefix serve another commit too, so a sealed job at any of them builds and tests
+# from it: each --also checkout's Go and npm module sets go into the same caches as the checkout's, each graph proved
+# offline before the manifest is written. Each is held to the checkout's own checks, and one at a commit the prefix
+# serves already is refused. The tools, the TypeScript source and the npm projects environment.sh names stay the
+# checkout's alone, so an --also checkout whose go.mod pins another Go toolchain is refused: one prefix has one Go.
 #
 # Under the prefix:
 #
 #   tools/              cloud/setup.sh --wasi-sdk's tool directory (Go, clang, Node 24, tsc, WASI SDK) and its env.sh
-#   gomodcache/         every module adamic's, cohere's and cohere/TypeScript's workspaces read, and the Go toolchain
-#                       if go.work's had to be fetched
-#   npmcache/           every tarball each tracked package-lock.json names
+#   gomodcache/         every module adamic's, cohere's and cohere/TypeScript's workspaces read, the checkout's and each
+#                       --also checkout's, and the Go toolchain if go.work's had to be fetched
+#   npmcache/           every tarball each tracked package-lock.json names, the checkout's and each --also checkout's
 #   npm/                npm from its pin in cloud/markdown-width/npm-bootstrap.json, when the toolchain has none
 #   typescript-source/  stage3/source.json's repository at its tag, for ADAMIC_TYPESCRIPT_SOURCE
 #   logs/               each step's whole output, kept on failure
-#   manifest.json       each piece's path and digest, the commit, and the tools' versions
+#   manifest.json       each piece's path and digest, the commit, and the tools' versions; with --also, commits, every
+#                       commit the prefix serves with its checkout and submodules, the checkout's first
 #   environment.sh      what the job sources
 #
-# The checkout's submodules must be laid at their gitlinks already; this checks them and never fetches them.
+# Each checkout's submodules must be laid at their gitlinks already; this checks them and never fetches them.
 set -euo pipefail
 
 [ "$(uname)" = Linux ] || { echo "block-env: Linux image builders only, never a Mac" >&2; exit 2; }
-case $# in
+# --also and its checkout may stand anywhere among the arguments; the rest are the checkout and the prefix, in order.
+positional=()
+alsoCheckouts=()
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--also)
+			[ $# -ge 2 ] || { echo "block-env: --also names no checkout" >&2; exit 2; }
+			[ -d "$2" ] || { echo "block-env: --also $2 is no directory" >&2; exit 2; }
+			alsoCheckouts+=("$(cd "$2" && pwd)")
+			shift 2
+			;;
+		*)
+			positional+=("$1")
+			shift
+			;;
+	esac
+done
+case ${#positional[@]} in
 	1 | 2) ;;
-	*) echo "usage: bash cloud/block-report/environment.sh <adamic checkout> [<prefix>]" >&2; exit 2 ;;
+	*) echo "usage: bash cloud/block-report/environment.sh <adamic checkout> [<prefix>] [--also <adamic checkout>]..." >&2; exit 2 ;;
 esac
-checkout=$(cd "$1" && pwd)
-prefix=${2:-/opt/adamic-block}
+checkout=$(cd "${positional[0]}" && pwd)
+prefix=${positional[1]:-/opt/adamic-block}
 case "$prefix" in
 	/?*) prefix=${prefix%/} ;;
 	*) echo "block-env: the prefix must be an absolute path, not '$prefix'" >&2; exit 2 ;;
@@ -93,6 +118,66 @@ treeDigest() {
 	(cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)
 }
 
+# checkCheckout <checkout>: checkedCommit, the checkout's HEAD, refused unless its tracked files are that commit's tree.
+checkCheckout() {
+	local checkout=$1 dirty
+	checkedCommit=$(git -C "$checkout" rev-parse --verify 'HEAD^{commit}')
+	dirty=$(git -C "$checkout" status --porcelain --untracked-files=no --ignore-submodules=all)
+	[ -z "$dirty" ] || { echo "block-env: $checkout has changes to tracked files, so it isn't the commit's tree: $(printf '%s' "$dirty" | head -n 3 | tr '\n' ' ')" >&2; exit 1; }
+}
+
+# checkSubmodules <checkout>: checkedSubmodules, a line of path and commit for each submodule, refused unless every one
+# is laid at its gitlink, and checkedTypeScript, where the checkout keeps cohere's TypeScript submodule. git's own words
+# go to the step's log.
+checkSubmodules() {
+	local checkout=$1 line state sha path
+	git -C "$checkout" submodule status --recursive > "$log" 2>&1
+	checkedSubmodules=""
+	while IFS= read -r line; do
+		[ -n "$line" ] || continue
+		state=${line:0:1}
+		read -r sha path _ <<< "${line:1}"
+		[ "$state" = " " ] || { echo "block-env: submodule $path isn't laid at its gitlink (git submodule status says '$state')" >&2; exit 1; }
+		checkedSubmodules="$checkedSubmodules$path"$'\t'"$sha"$'\n'
+	done < "$log"
+	[ -n "$checkedSubmodules" ] || { echo "block-env: $checkout has no submodules laid; cohere and cohere's TypeScript submodule are needed" >&2; exit 1; }
+	# cohere's TypeScript submodule is wherever cohere's own .gitmodules puts it (cohere/TypeScript as of Nov 23), read
+	# by the one reader every script under cloud/ shares, as the checkout's own commit spells it.
+	# shellcheck disable=SC1091
+	. "$checkout/cloud/cohere-typescript-path.sh"
+	checkedTypeScript="cohere/$(cohere_typescript_path "$checkout")" || { echo "block-env: cohere's TypeScript submodule has no path to read from $checkout/cohere/.gitmodules, in its words above" >&2; exit 1; }
+}
+
+# submodulesSaid <submodules>: each one's path at its commit, for a step's line.
+submodulesSaid() {
+	printf '%s' "$1" | awk -F'\t' '{printf "%s%s at %s", (NR > 1 ? ", " : ""), $1, $2}'
+}
+
+# submodulesUnmoved <checkout> <its submodules, as checkSubmodules read them>: refused if any has moved since.
+submodulesUnmoved() {
+	[ "$(git -C "$1" submodule status --recursive | awk '{sub(/^[ +U-]/, ""); print $2 "\t" $1}')" = "$(printf '%s' "$2")" ] ||
+		{ echo "block-env: a submodule moved while the environment was laid" >&2; exit 1; }
+}
+
+# checkAlso <checkout>: an --also checkout held to the checkout's own checks, then refused when its commit is one the
+# prefix serves already or its go.mod pins another toolchain than the checkout's: the tools are the checkout's alone,
+# and one prefix has one Go. What it read joins alsoCommits, alsoSubmodules and alsoTypeScripts.
+checkAlso() {
+	local served toolchain wanted
+	checkCheckout "$1"
+	[ "$checkedCommit" != "$commit" ] || { echo "block-env: --also $1 is at $checkedCommit, the checkout's own commit" >&2; exit 2; }
+	for served in "${alsoCommits[@]}"; do
+		[ "$checkedCommit" != "$served" ] || { echo "block-env: --also $1 is at $checkedCommit, a commit another --also names already" >&2; exit 2; }
+	done
+	checkSubmodules "$1"
+	toolchain=$(awk '$1 == "toolchain" { print $2 }' "$1/go.mod")
+	wanted=$(awk '$1 == "toolchain" { print $2 }' "$checkout/go.mod")
+	[ "$toolchain" = "$wanted" ] || { echo "block-env: --also $1's go.mod pins the toolchain ${toolchain:-none}, and the checkout's pins ${wanted:-none}: one prefix has one Go" >&2; exit 1; }
+	alsoCommits+=("$checkedCommit")
+	alsoSubmodules+=("$checkedSubmodules")
+	alsoTypeScripts+=("$checkedTypeScript")
+}
+
 mkdir -p "$prefix/logs"
 scratch=$(mktemp -d /tmp/block-env.XXXXXX)
 gomodcache="$prefix/gomodcache"
@@ -105,29 +190,26 @@ for laid in "$gomodcache" "$npmcache" "$npmHome" "$typescriptSource"; do
 done
 
 begin checkout
-commit=$(git -C "$checkout" rev-parse --verify 'HEAD^{commit}')
-dirty=$(git -C "$checkout" status --porcelain --untracked-files=no --ignore-submodules=all)
-[ -z "$dirty" ] || { echo "block-env: $checkout has changes to tracked files, so it isn't the commit's tree: $(printf '%s' "$dirty" | head -n 3 | tr '\n' ' ')" >&2; exit 1; }
+checkCheckout "$checkout"
+commit=$checkedCommit
 step "$checkout at $commit, clean"
 
 # Submodules, checked before setup.sh runs, since setup.sh would fetch any the caller didn't lay and hide that.
 begin submodules
-git -C "$checkout" submodule status --recursive > "$log" 2>&1
-submodules=""
-while IFS= read -r line; do
-	[ -n "$line" ] || continue
-	state=${line:0:1}
-	read -r sha path _ <<< "${line:1}"
-	[ "$state" = " " ] || { echo "block-env: submodule $path isn't laid at its gitlink (git submodule status says '$state')" >&2; exit 1; }
-	submodules="$submodules$path"$'\t'"$sha"$'\n'
-done < "$log"
-[ -n "$submodules" ] || { echo "block-env: $checkout has no submodules laid; cohere and cohere's TypeScript submodule are needed" >&2; exit 1; }
-# cohere's TypeScript submodule is wherever cohere's own .gitmodules puts it (cohere/TypeScript as of Nov 23), read by
-# the one reader every script under cloud/ shares.
-# shellcheck disable=SC1091
-. "$checkout/cloud/cohere-typescript-path.sh"
-cohereTypeScript="cohere/$(cohere_typescript_path "$checkout")" || { echo "block-env: cohere's TypeScript submodule has no path to read from $checkout/cohere/.gitmodules, in its words above" >&2; exit 1; }
-step "$(printf '%s' "$submodules" | awk -F'\t' '{printf "%s%s at %s", (NR > 1 ? ", " : ""), $1, $2}')"
+checkSubmodules "$checkout"
+submodules=$checkedSubmodules
+cohereTypeScript=$checkedTypeScript
+step "$(submodulesSaid "$submodules")"
+
+# Each --also checkout, checked and refused or taken before anything is laid, a step each.
+alsoCommits=()
+alsoSubmodules=()
+alsoTypeScripts=()
+for alsoIndex in "${!alsoCheckouts[@]}"; do
+	begin "also-$((alsoIndex + 1))"
+	checkAlso "${alsoCheckouts[$alsoIndex]}"
+	step "${alsoCheckouts[$alsoIndex]} at $checkedCommit, clean, on the checkout's toolchain; $(submodulesSaid "$checkedSubmodules")"
+done
 
 # The toolchain is setup.sh's own: it puts its tools in ADAMIC_TOOLS when that directory can be made. GOMODCACHE
 # points into the prefix already, so a Go toolchain switch to go.work's version, and the modules setup.sh's warming
@@ -177,62 +259,80 @@ for tool in wasmtime workerd; do
 done
 step "env.sh $environmentScript; $goVersion at $goRoot; node $nodeVersion; $clangVersion$pinnedTools"
 
-# Go modules. Each workspace module's own graph, read whole from its go.mod with the workspace off, then the
-# workspace's build and tests as the job loads them, so a module only a test imports is here too. The proxy is
-# setup.sh's, falling back to the module's own source on any error; go.sum and go.work.sum check every hash either way.
-begin gomodules
+# Go modules: three graphs a checkout, the checkout's laid first and then each --also checkout's into the same cache,
+# all by goGraphs, so no checkout's graphs are laid or proved another way. The proxy is setup.sh's, falling back to the
+# module's own source on any error; go.sum and go.work.sum check every hash either way. Every graph is downloaded with
+# the one go, at GOTOOLCHAIN=local, and then loaded with the network refused.
+
+# offlineLoad <directory> <where, for the log> <what, for the refusal>: the directory's packages and tests loaded with
+# the network refused, as the job will meet it: a module still missing fails here, by name.
+offlineLoad() {
+	echo "== go list -deps -test ./...$2 with GOPROXY=off" >> "$log"
+	(cd "$1" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" GOPROXY=off GOSUMDB=off go list -deps -test ./... > /dev/null) >> "$log" 2>&1 ||
+		{ echo "block-env: $3 doesn't load from $gomodcache alone" >&2; exit 1; }
+}
+
+# goGraphs <checkout> <where it keeps cohere's TypeScript submodule> <the steps' name prefix>: the checkout's three
+# graphs, each downloaded, then loaded online and with the network refused, a step each.
+goGraphs() {
+	local checkout=$1 cohereTypeScript=$2 modules typescriptModules module
+	# Each workspace module's own graph, read whole from its go.mod with the workspace off, then the workspace's build
+	# and tests as the job loads them, so a module only a test imports is here too.
+	begin "${3}gomodules"
+	modules=$(cd "$checkout" && go work edit -json | python3 -I -c 'import json, sys; print("\n".join(use["DiskPath"] for use in json.load(sys.stdin).get("Use") or []))')
+	[ -n "$modules" ] || { echo "block-env: $checkout/go.work uses no modules" >&2; exit 1; }
+	while IFS= read -r module; do
+		echo "== go mod download all in $module" >> "$log"
+		(cd "$checkout/$module" && GOWORK=off go mod download all) >> "$log" 2>&1 ||
+			{ echo "block-env: go mod download all failed in $module" >&2; exit 1; }
+	done <<< "$modules"
+	echo "== go list -deps -test ./..." >> "$log"
+	(cd "$checkout" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" go list -deps -test ./... > /dev/null) >> "$log" 2>&1
+	offlineLoad "$checkout" "" "the workspace"
+	step "$(printf '%s' "$modules" | tr '\n' ' ')downloaded into $gomodcache, and the workspace's tests load from it offline"
+
+	# cohere's own workspace, which its Go-oracle tests load from inside cohere (go list and go test -c in cohere/), is
+	# a second module graph adamic's go.work never reads: on azure-block-1 they failed on golang.org/x/sys@v0.33.0
+	# (J-z5p8ce2). Its download, then the same load online and with the network refused.
+	begin "${3}cohere-gomodules"
+	# In cohere's workspace, never module by module with it off: cohere requires
+	# github.com/microsoft/TypeScript/tsc@v0.0.0, which only its go.work resolves (GOWORK=off fails it as an unknown
+	# revision, Pupa, Nov 12).
+	echo "== go mod download in cohere's workspace" >> "$log"
+	(cd "$checkout/cohere" && go mod download) >> "$log" 2>&1 || { echo "block-env: go mod download failed in cohere's workspace" >&2; exit 1; }
+	echo "== go list -deps -test ./... in cohere" >> "$log"
+	(cd "$checkout/cohere" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" go list -deps -test ./... > /dev/null) >> "$log" 2>&1
+	offlineLoad "$checkout/cohere" " in cohere" "cohere's workspace"
+	step "cohere's workspace downloaded, and its tests load offline"
+
+	# cohere/TypeScript's own workspace (its go.work uses ./tools and ./tsc) is a third graph: the Go oracles of
+	# stage1's TypeScript scanner and parser, and lint's jsx parser, build inside cohere/TypeScript/tsc under it, so
+	# every module tools/go.mod requires has to load too, though tsc reads none of it. On azure-f109-6 they failed on
+	# github.com/anchore/quill@v0.7.1, tools' alone, with the network refused (J-mwkyqjb, #1ndpe51). Its download, then
+	# the same load online and with the network refused, so a module this graph names and the cache lacks refuses the
+	# image.
+	begin "${3}typescript-gomodules"
+	echo "== go mod download in $cohereTypeScript's workspace" >> "$log"
+	(cd "$checkout/$cohereTypeScript" && go mod download) >> "$log" 2>&1 || { echo "block-env: go mod download failed in $cohereTypeScript's workspace" >&2; exit 1; }
+	# Its root has a go.work and no go.mod, so `.` there is cohere's module, which the workspace doesn't list, and ./...
+	# from the root names no package of tools or tsc (1.0.11's lay on job-builder-1-0-11, Azure's read on #zwzer5f).
+	# Each module the go.work uses is listed from its own directory instead, read from go.work as adamic's own graph
+	# reads its.
+	typescriptModules=$(cd "$checkout/$cohereTypeScript" && go work edit -json | python3 -I -c 'import json, sys; print("\n".join(use["DiskPath"] for use in json.load(sys.stdin).get("Use") or []))')
+	[ -n "$typescriptModules" ] || { echo "block-env: $cohereTypeScript/go.work uses no modules" >&2; exit 1; }
+	while IFS= read -r module; do
+		echo "== go list -deps -test ./... in $cohereTypeScript/$module" >> "$log"
+		(cd "$checkout/$cohereTypeScript/$module" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" go list -deps -test ./... > /dev/null) >> "$log" 2>&1
+		offlineLoad "$checkout/$cohereTypeScript/$module" " in $cohereTypeScript/$module" "$cohereTypeScript/$module"
+	done <<< "$typescriptModules"
+	step "$cohereTypeScript's workspace (tools and tsc) downloaded, and its packages load offline"
+}
+
 export GOPROXY="https://proxy.golang.org|direct"
-modules=$(cd "$checkout" && go work edit -json | python3 -I -c 'import json, sys; print("\n".join(use["DiskPath"] for use in json.load(sys.stdin).get("Use") or []))')
-[ -n "$modules" ] || { echo "block-env: $checkout/go.work uses no modules" >&2; exit 1; }
-while IFS= read -r module; do
-	echo "== go mod download all in $module" >> "$log"
-	(cd "$checkout/$module" && GOWORK=off go mod download all) >> "$log" 2>&1 ||
-		{ echo "block-env: go mod download all failed in $module" >&2; exit 1; }
-done <<< "$modules"
-echo "== go list -deps -test ./..." >> "$log"
-(cd "$checkout" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" go list -deps -test ./... > /dev/null) >> "$log" 2>&1
-# The same load with the network refused, as the job will meet it: a module still missing fails here, by name.
-echo "== go list -deps -test ./... with GOPROXY=off" >> "$log"
-(cd "$checkout" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" GOPROXY=off GOSUMDB=off go list -deps -test ./... > /dev/null) >> "$log" 2>&1 ||
-	{ echo "block-env: the workspace doesn't load from $gomodcache alone" >&2; exit 1; }
-step "$(printf '%s' "$modules" | tr '\n' ' ')downloaded into $gomodcache, and the workspace's tests load from it offline"
-
-# cohere's own workspace, which its Go-oracle tests load from inside cohere (go list and go test -c in cohere/), is a
-# second module graph adamic's go.work never reads: on azure-block-1 they failed on golang.org/x/sys@v0.33.0 (J-z5p8ce2).
-# Its download, then the same load online and with the network refused.
-begin cohere-gomodules
-# In cohere's workspace, never module by module with it off: cohere requires github.com/microsoft/TypeScript/tsc@v0.0.0,
-# which only its go.work resolves (GOWORK=off fails it as an unknown revision, Pupa, Nov 12).
-echo "== go mod download in cohere's workspace" >> "$log"
-(cd "$checkout/cohere" && go mod download) >> "$log" 2>&1 || { echo "block-env: go mod download failed in cohere's workspace" >&2; exit 1; }
-echo "== go list -deps -test ./... in cohere" >> "$log"
-(cd "$checkout/cohere" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" go list -deps -test ./... > /dev/null) >> "$log" 2>&1
-echo "== go list -deps -test ./... in cohere with GOPROXY=off" >> "$log"
-(cd "$checkout/cohere" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" GOPROXY=off GOSUMDB=off go list -deps -test ./... > /dev/null) >> "$log" 2>&1 ||
-	{ echo "block-env: cohere's workspace doesn't load from $gomodcache alone" >&2; exit 1; }
-step "cohere's workspace downloaded, and its tests load offline"
-
-# cohere/TypeScript's own workspace (its go.work uses ./tools and ./tsc) is a third graph: the Go oracles of stage1's
-# TypeScript scanner and parser, and lint's jsx parser, build inside cohere/TypeScript/tsc under it, so every module
-# tools/go.mod requires has to load too, though tsc reads none of it. On azure-f109-6 they failed on
-# github.com/anchore/quill@v0.7.1, tools' alone, with the network refused (J-mwkyqjb, #1ndpe51). Its download, then the
-# same load online and with the network refused, so a module this graph names and the cache lacks refuses the image.
-begin typescript-gomodules
-echo "== go mod download in $cohereTypeScript's workspace" >> "$log"
-(cd "$checkout/$cohereTypeScript" && go mod download) >> "$log" 2>&1 || { echo "block-env: go mod download failed in $cohereTypeScript's workspace" >&2; exit 1; }
-# Its root has a go.work and no go.mod, so `.` there is cohere's module, which the workspace doesn't list, and ./... from
-# the root names no package of tools or tsc (1.0.11's lay on job-builder-1-0-11, Azure's read on #zwzer5f). Each module
-# the go.work uses is listed from its own directory instead, read from go.work as adamic's own step reads its.
-typescriptModules=$(cd "$checkout/$cohereTypeScript" && go work edit -json | python3 -I -c 'import json, sys; print("\n".join(use["DiskPath"] for use in json.load(sys.stdin).get("Use") or []))')
-[ -n "$typescriptModules" ] || { echo "block-env: $cohereTypeScript/go.work uses no modules" >&2; exit 1; }
-while IFS= read -r module; do
-	echo "== go list -deps -test ./... in $cohereTypeScript/$module" >> "$log"
-	(cd "$checkout/$cohereTypeScript/$module" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" go list -deps -test ./... > /dev/null) >> "$log" 2>&1
-	echo "== go list -deps -test ./... in $cohereTypeScript/$module with GOPROXY=off" >> "$log"
-	(cd "$checkout/$cohereTypeScript/$module" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" GOPROXY=off GOSUMDB=off go list -deps -test ./... > /dev/null) >> "$log" 2>&1 ||
-		{ echo "block-env: $cohereTypeScript/$module doesn't load from $gomodcache alone" >&2; exit 1; }
-done <<< "$typescriptModules"
-step "$cohereTypeScript's workspace (tools and tsc) downloaded, and its packages load offline"
+goGraphs "$checkout" "$cohereTypeScript" ""
+for alsoIndex in "${!alsoCheckouts[@]}"; do
+	goGraphs "${alsoCheckouts[$alsoIndex]}" "${alsoTypeScripts[$alsoIndex]}" "also-$((alsoIndex + 1))-"
+done
 
 # npm. setup.sh lays node alone, so npm comes from its pin, checked against its integrity before it unpacks, as
 # cloud/meter-daily/run.sh does it. npm's own logs go beside ours, so the cache holds tarballs and nothing else.
@@ -272,37 +372,49 @@ step "$npmFrom"
 # A lockfile counts when it's named package-lock.json with a tracked package.json beside it; a fixture that only looks
 # like one (an audit's lock, an oracle's renamed one) is no install. Each install runs in a copy of the two files, so
 # the checkout never gets a node_modules, then again offline in a fresh copy to prove the cache holds every tarball.
-begin npmcache
-locks=$(git -C "$checkout" ls-files '*package-lock.json')
-installed="" skipped=""
-index=0
-while IFS= read -r lock; do
-	[ -n "$lock" ] || continue
-	directory=$(dirname "$lock")
-	case "/$lock/" in */node_modules/*) continue ;; esac
-	if [ "$(basename "$lock")" != package-lock.json ] || ! git -C "$checkout" ls-files --error-unmatch "$directory/package.json" > /dev/null 2>&1; then
-		skipped="$skipped $lock"
-		continue
-	fi
-	for mode in online offline; do
-		index=$((index + 1))
-		copy="$scratch/npm-$index"
-		mkdir "$copy"
-		cp "$checkout/$directory/package.json" "$checkout/$directory/package-lock.json" "$copy/"
-		if git -C "$checkout" ls-files --error-unmatch "$directory/.npmrc" > /dev/null 2>&1; then
-			cp "$checkout/$directory/.npmrc" "$copy/"
+# The checkout's lockfiles are cached first, then each --also checkout's into the same cache, all by npmLocks
+# <checkout>, which names the lockfiles it cached and installed offline in lockInstalled and the rest in lockSkipped.
+npmLocks() {
+	local checkout=$1 locks lock directory mode copy offline
+	locks=$(git -C "$checkout" ls-files '*package-lock.json')
+	lockInstalled="" lockSkipped=""
+	while IFS= read -r lock; do
+		[ -n "$lock" ] || continue
+		directory=$(dirname "$lock")
+		case "/$lock/" in */node_modules/*) continue ;; esac
+		if [ "$(basename "$lock")" != package-lock.json ] || ! git -C "$checkout" ls-files --error-unmatch "$directory/package.json" > /dev/null 2>&1; then
+			lockSkipped="$lockSkipped $lock"
+			continue
 		fi
-		offline=()
-		[ "$mode" = online ] || offline=(--offline)
-		echo "== npm ci ${offline[*]} for $lock" >> "$log"
-		(cd "$copy" && npm ci --ignore-scripts --no-audit --no-fund "${offline[@]}") >> "$log" 2>&1 ||
-			{ echo "block-env: npm ci ${offline[*]} failed for $lock" >&2; exit 1; }
-		removeScratch "$copy"
-	done
-	installed="$installed $lock"
-done <<< "$locks"
-[ -n "$installed" ] || { echo "block-env: no tracked package-lock.json to cache" >&2; exit 1; }
-step "cached and installed offline:$installed; skipped, not npm projects:${skipped:- none}"
+		for mode in online offline; do
+			index=$((index + 1))
+			copy="$scratch/npm-$index"
+			mkdir "$copy"
+			cp "$checkout/$directory/package.json" "$checkout/$directory/package-lock.json" "$copy/"
+			if git -C "$checkout" ls-files --error-unmatch "$directory/.npmrc" > /dev/null 2>&1; then
+				cp "$checkout/$directory/.npmrc" "$copy/"
+			fi
+			offline=()
+			[ "$mode" = online ] || offline=(--offline)
+			echo "== npm ci ${offline[*]} for $lock" >> "$log"
+			(cd "$copy" && npm ci --ignore-scripts --no-audit --no-fund "${offline[@]}") >> "$log" 2>&1 ||
+				{ echo "block-env: npm ci ${offline[*]} failed for $lock" >&2; exit 1; }
+			removeScratch "$copy"
+		done
+		lockInstalled="$lockInstalled $lock"
+	done <<< "$locks"
+	[ -n "$lockInstalled" ] || { echo "block-env: no tracked package-lock.json to cache" >&2; exit 1; }
+}
+begin npmcache
+index=0
+npmLocks "$checkout"
+installed=$lockInstalled
+step "cached and installed offline:$installed; skipped, not npm projects:${lockSkipped:- none}"
+for alsoIndex in "${!alsoCheckouts[@]}"; do
+	begin "also-$((alsoIndex + 1))-npmcache"
+	npmLocks "${alsoCheckouts[$alsoIndex]}"
+	step "cached and installed offline:$lockInstalled; skipped, not npm projects:${lockSkipped:- none}"
+done
 
 # The gate's TypeScript corpus. setup.sh lays no gate inputs (write-env.sh only keeps a box's own), so the tag
 # stage3/source.json pins is cloned here, as stage3/meter/twice-daily.sh does when none is given, and held to the
@@ -352,9 +464,11 @@ wasiSysroot=${WASI_SYSROOT:-}
 } > "$prefix/environment.sh.writing"
 mv -f "$prefix/environment.sh.writing" "$prefix/environment.sh"
 
-# The submodules are checked again: nothing between the first look and here may have moved them.
-[ "$(git -C "$checkout" submodule status --recursive | awk '{sub(/^[ +U-]/, ""); print $2 "\t" $1}')" = "$(printf '%s' "$submodules")" ] ||
-	{ echo "block-env: a submodule moved while the environment was laid" >&2; exit 1; }
+# The submodules are checked again, each checkout's: nothing between the first look and here may have moved them.
+submodulesUnmoved "$checkout" "$submodules"
+for alsoIndex in "${!alsoCheckouts[@]}"; do
+	submodulesUnmoved "${alsoCheckouts[$alsoIndex]}" "${alsoSubmodules[$alsoIndex]}"
+done
 pieces="$scratch/pieces.tsv"
 : > "$pieces"
 # piece <name> <path> <what> <Tree|File>: a digest is taken by assignment, so one that fails stops the step.
@@ -384,20 +498,35 @@ piece npmcache "$npmcache" "the npm cache holding every tracked package-lock.jso
 piece typescript-source "$typescriptSource" "$typescriptRepository at $typescriptTag ($typescriptCommit), for ADAMIC_TYPESCRIPT_SOURCE" Tree
 piece environment.sh "$prefix/environment.sh" "what the sealed job sources" File
 printf '%s' "$submodules" > "$scratch/submodules.tsv"
+# Every commit the prefix serves, a line each, the checkout's first: the commit, its checkout and its submodules' list.
+printf '%s\t%s\t%s\n' "$commit" "$checkout" "$scratch/submodules.tsv" > "$scratch/served.tsv"
+for alsoIndex in "${!alsoCommits[@]}"; do
+	printf '%s' "${alsoSubmodules[$alsoIndex]}" > "$scratch/submodules-also-$((alsoIndex + 1)).tsv"
+	printf '%s\t%s\t%s\n' "${alsoCommits[$alsoIndex]}" "${alsoCheckouts[$alsoIndex]}" "$scratch/submodules-also-$((alsoIndex + 1)).tsv" >> "$scratch/served.tsv"
+done
 python3 -I - "$prefix/manifest.json.writing" "$pieces" "$commit" "$checkout" "$prefix" "$environmentScript" "$prefix/environment.sh" \
-	"$goVersion" "$goRoot" "$nodeVersion" "$clangVersion" "$npmVersion" "$wasiSysroot" "$(date -u +%FT%TZ)" "$scratch/submodules.tsv" << 'PYTHON'
+	"$goVersion" "$goRoot" "$nodeVersion" "$clangVersion" "$npmVersion" "$wasiSysroot" "$(date -u +%FT%TZ)" "$scratch/submodules.tsv" \
+	"$scratch/served.tsv" << 'PYTHON'
 import json, sys
 (output, pieces, commit, checkout, prefix, env_sh, environment, go, go_root, node, clang, npm, wasi_sysroot,
- laid, submodule_list) = sys.argv[1:]
-submodules = [dict(zip(('path', 'commit'), line.split('\t'))) for line in open(submodule_list).read().splitlines() if line]
+ laid, submodule_list, served_list) = sys.argv[1:]
+def submodules_in(listed):
+    return [dict(zip(('path', 'commit'), line.split('\t'))) for line in open(listed).read().splitlines() if line]
+submodules = submodules_in(submodule_list)
+served = [{'commit': entry[0], 'checkout': entry[1], 'submodules': submodules_in(entry[2])}
+          for entry in (line.split('\t') for line in open(served_list).read().splitlines() if line)]
 rows = [dict(zip(('name', 'path', 'what', 'sha256'), line.split('\t'))) for line in open(pieces).read().splitlines()]
+fields = {'commit': commit, 'checkout': checkout, 'prefix': prefix, 'laid': laid, 'envSh': env_sh,
+          'environment': environment, 'goVersion': go, 'goRoot': go_root, 'nodeVersion': node,
+          'clangVersion': clang, 'npmVersion': npm, 'wasiSysroot': wasi_sysroot, 'submodules': submodules}
+# commits names every commit the prefix serves, the checkout's first, and is written only when an --also adds one: a
+# prefix serving the one commit 'commit' names keeps the form environment-writer-test.sh holds it to byte for byte.
+if len(served) > 1:
+    fields['commits'] = served
+fields['pieces'] = rows
+fields['digest'] = 'sha256 of `find . -type f | LC_ALL=C sort | xargs sha256sum` run inside a directory; a file\'s own sha256'
 with open(output, 'w') as manifest:
-    json.dump({'commit': commit, 'checkout': checkout, 'prefix': prefix, 'laid': laid, 'envSh': env_sh,
-               'environment': environment, 'goVersion': go, 'goRoot': go_root, 'nodeVersion': node,
-               'clangVersion': clang, 'npmVersion': npm, 'wasiSysroot': wasi_sysroot, 'submodules': submodules,
-               'pieces': rows,
-               'digest': 'sha256 of `find . -type f | LC_ALL=C sort | xargs sha256sum` run inside a directory; a file\'s own sha256'},
-              manifest, indent=2)
+    json.dump(fields, manifest, indent=2)
     manifest.write('\n')
 PYTHON
 mv -f "$prefix/manifest.json.writing" "$prefix/manifest.json"
