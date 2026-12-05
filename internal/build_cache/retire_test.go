@@ -141,22 +141,23 @@ func placingIn(cache string) func(key string) string {
 // them shows in both. No mutant: the test pins the fixture.
 // Not parallel: test.Setenv.
 func TestTheSharedFixtureReadsAsRingBeforeAndNoRingAfter(test *testing.T) {
-	a, b := retireKey(0xa), retireKey(0xb)
+	productA, productB := retireKey(0xa), retireKey(0xb)
 	before, after := copyRetireFixture(test, "before"), copyRetireFixture(test, "after")
-	if back := readsBackTo(before, a, b); back == "" {
+	if back := readsBackTo(before, productA, productB); back == "" {
 		test.Errorf("the fixture before the retirement reads no way from A to B")
 	}
-	if back := readsBackTo(after, a, b); back != "" {
+	if back := readsBackTo(after, productA, productB); back != "" {
 		test.Errorf("the fixture after the retirement still reads a way from A to B: %s", back)
 	}
-	if edges, recordedEdgesError := recordedEdges(before, a); recordedEdgesError != nil || !slices.Contains(edges, b) {
+	if edges, recordedEdgesError := recordedEdges(before, productA); recordedEdgesError != nil ||
+		!slices.Contains(edges, productB) {
 		test.Errorf(
 			"A's recorded edges before the retirement are %q (%v), want B among them",
 			edges,
 			recordedEdgesError,
 		)
 	}
-	if edges, recordedEdgesError := recordedEdges(after, a); recordedEdgesError != nil || len(edges) != 0 {
+	if edges, recordedEdgesError := recordedEdges(after, productA); recordedEdgesError != nil || len(edges) != 0 {
 		test.Errorf("A's recorded edges after the retirement are %q (%v), want none", edges, recordedEdgesError)
 	}
 }
@@ -170,11 +171,11 @@ func TestTheSharedFixtureReadsAsRingBeforeAndNoRingAfter(test *testing.T) {
 // is gone, and the product would be left with none).
 // Not parallel: newRig.
 func TestARingsOlderSetIsRetiredAndTheNewSetIsRecorded(test *testing.T) {
-	a, b := retireKey(0xa), retireKey(0xb)
+	productA, productB := retireKey(0xa), retireKey(0xb)
 	rig := newRig(test)
 	copyRetireFixtureInto(test, "before", rig.cache)
 	forgetHeldForLife()
-	recorded, loadReadsError := loadReads(rig.cache, a)
+	recorded, loadReadsError := loadReads(rig.cache, productA)
 	if loadReadsError != nil ||
 		len(recorded.Sets) != 2 ||
 		setId(recorded.Sets[0]) != retiredIdentity ||
@@ -187,19 +188,28 @@ func TestARingsOlderSetIsRetiredAndTheNewSetIsRecorded(test *testing.T) {
 		)
 	}
 	// A's sibling is the set a lookup finds once the other is gone, so its product is there to be found.
-	keyed, evaluateError := evaluate(rig.root, rig.cache, a, recorded.Sets[1], 0, nil)
+	keyed, evaluateError := evaluate(rig.root, rig.cache, productA, recorded.Sets[1], 0, nil)
 	if evaluateError != nil {
 		test.Fatal(evaluateError)
 	}
 	write(test, filepath.Join(rig.cache, keyed.key), "out", "a's product")
 	retiredBefore := setsRetired.Load()
 	forgetHeldForLife()
-	set := readSet{Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: a}})}
-	recordedSet, _, _, recordUnionError := recordUnion(rig.root, rig.cache, b, "probe", set, placingIn(rig.cache))
+	set := readSet{
+		Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: productA}}),
+	}
+	recordedSet, _, _, recordUnionError := recordUnion(
+		rig.root,
+		rig.cache,
+		productB,
+		"probe",
+		set,
+		placingIn(rig.cache),
+	)
 	if recordUnionError != nil {
 		test.Fatalf("B's set reading A, whose newest set reads B, was refused: %v", recordUnionError)
 	}
-	afterA, loadReadsError := loadReads(rig.cache, a)
+	afterA, loadReadsError := loadReads(rig.cache, productA)
 	if loadReadsError != nil || len(afterA.Sets) != 1 || afterA.Sets[0].Key != recorded.Sets[1].Key {
 		test.Errorf(
 			"A's sets after the retirement are %+v (%v), want the sibling %s alone",
@@ -211,7 +221,7 @@ func TestARingsOlderSetIsRetiredAndTheNewSetIsRecorded(test *testing.T) {
 	if !slices.Equal(afterA.Retired, []string{retiredIdentity}) {
 		test.Errorf("A's retired identities are %q, want %q", afterA.Retired, []string{retiredIdentity})
 	}
-	afterB, loadReadsError := loadReads(rig.cache, b)
+	afterB, loadReadsError := loadReads(rig.cache, productB)
 	if loadReadsError != nil ||
 		len(afterB.Sets) != 2 ||
 		afterB.Sets[0].Key != recordedSet.Key ||
@@ -223,7 +233,7 @@ func TestARingsOlderSetIsRetiredAndTheNewSetIsRecorded(test *testing.T) {
 			recordedSet.Key,
 		)
 	}
-	if back := readsBackTo(rig.cache, a, b); back != "" {
+	if back := readsBackTo(rig.cache, productA, productB); back != "" {
 		test.Errorf("a ring is left after the retirement: %s", back)
 	}
 	if retired := setsRetired.Load() - retiredBefore; retired != 1 {
@@ -246,28 +256,33 @@ func TestARingsOlderSetIsRetiredAndTheNewSetIsRecorded(test *testing.T) {
 // two identities ascending, each once (map order is random, so each order is run twenty times). Retiring a set that is
 // already gone, as a second retirement of the same identity does, leaves its identity in Retired once. Mutants:
 // sortedRetired without the sort (the two orders write two files); without the Compact (the second retirement writes
-// the identity twice). Not parallel: test.Setenv.
+// the identity twice).
+// Not parallel: readsAlone sets the output directory and build log variables through test.Setenv.
 func TestTwoRetirementOrdersWriteOneFile(test *testing.T) {
 	readsAlone(test)
-	a, b := retireKey(0xa), retireKey(0xb)
-	keep, older := retirePlain(0x11), []readSet{retireReading(0x21, b), retireReading(0x22, b), retireReading(0x23, b)}
+	productA, productB := retireKey(0xa), retireKey(0xb)
+	keep, older := retirePlain(0x11), []readSet{
+		retireReading(0x21, productB),
+		retireReading(0x22, productB),
+		retireReading(0x23, productB),
+	}
 	// written is A's file after a retirement of the first two of older, named in order.
 	written := func(order ...readSet) (string, readsFile) {
 		test.Helper()
 		cache := test.TempDir()
-		writeReadsFile(test, cache, a, readsFile{Sets: slices.Concat([]readSet{keep}, older)})
-		plan := map[string]map[string]readSet{a: {}}
+		writeReadsFile(test, cache, productA, readsFile{Sets: slices.Concat([]readSet{keep}, older)})
+		plan := map[string]map[string]readSet{productA: {}}
 		for _, set := range order {
-			plan[a][setId(set)] = set
+			plan[productA][setId(set)] = set
 		}
-		if applyRetirementsError := applyRetirements(cache, b, plan); applyRetirementsError != nil {
+		if applyRetirementsError := applyRetirements(cache, productB, plan); applyRetirementsError != nil {
 			test.Fatal(applyRetirementsError)
 		}
-		content, readError := os.ReadFile(readsPath(cache, a))
+		content, readError := os.ReadFile(readsPath(cache, productA))
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		file, readsAtError := readsAt(readsPath(cache, a))
+		file, readsAtError := readsAt(readsPath(cache, productA))
 		if readsAtError != nil {
 			test.Fatal(readsAtError)
 		}
@@ -294,14 +309,14 @@ func TestTwoRetirementOrdersWriteOneFile(test *testing.T) {
 		}
 	}
 	cache := test.TempDir()
-	writeReadsFile(test, cache, a, readsFile{Sets: slices.Concat([]readSet{keep}, older)})
-	plan := map[string]map[string]readSet{a: {setId(older[0]): older[0]}}
+	writeReadsFile(test, cache, productA, readsFile{Sets: slices.Concat([]readSet{keep}, older)})
+	plan := map[string]map[string]readSet{productA: {setId(older[0]): older[0]}}
 	for range 2 {
-		if applyRetirementsError := applyRetirements(cache, b, plan); applyRetirementsError != nil {
+		if applyRetirementsError := applyRetirements(cache, productB, plan); applyRetirementsError != nil {
 			test.Fatal(applyRetirementsError)
 		}
 	}
-	if file, readsAtError := readsAt(readsPath(cache, a)); readsAtError != nil ||
+	if file, readsAtError := readsAt(readsPath(cache, productA)); readsAtError != nil ||
 		!slices.Equal(file.Retired, []string{setId(older[0])}) {
 		test.Errorf(
 			"after the same set was retired twice, Retired is %q (%v), want its identity once",
@@ -316,17 +331,17 @@ func TestTwoRetirementOrdersWriteOneFile(test *testing.T) {
 // file from before: reading the two gives the sibling alone and the one identity, and writing the file again with no
 // change keeps the identity, since the cache's copy dropped a set. Once the cache's copy is the retired file too,
 // nothing holds the set and the next write leaves the identity out. Mutants: unionReads ignoring Retired (the older set
-// comes back from the cache); settleRetired keeping every identity (the marker stays after nothing holds it). Not
-// parallel: test.Setenv.
+// comes back from the cache); settleRetired keeping every identity (the marker stays after nothing holds it).
+// Not parallel: test.Setenv sets the build cache, output directory and build log variables.
 func TestARetiredSetStaysOutOfTheUnionAndTheMarkerLastsWhileItDoesSomething(test *testing.T) {
-	a := retireKey(0xa)
+	productA := retireKey(0xa)
 	cache, output := test.TempDir(), test.TempDir()
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", cache)
 	test.Setenv(location.OutputDirectoryVariable, output)
 	test.Setenv("ADAMIC_BUILD_LOG", "")
 	copyRetireFixtureInto(test, "after", output)
 	copyRetireFixtureInto(test, "before", cache)
-	union, loadReadsError := loadReads(output, a)
+	union, loadReadsError := loadReads(output, productA)
 	if loadReadsError != nil ||
 		len(union.Sets) != 1 ||
 		union.Sets[0].Key != retireKey(0x11) ||
@@ -339,10 +354,10 @@ func TestARetiredSetStaysOutOfTheUnionAndTheMarkerLastsWhileItDoesSomething(test
 		)
 	}
 	unchanged := func(*readsFile) error { return nil }
-	if withReadsError := withReads(output, a, unchanged); withReadsError != nil {
+	if withReadsError := withReads(output, productA, unchanged); withReadsError != nil {
 		test.Fatal(withReadsError)
 	}
-	written, readsAtError := readsAt(readsPath(output, a))
+	written, readsAtError := readsAt(readsPath(output, productA))
 	if readsAtError != nil || len(written.Sets) != 1 || !slices.Equal(written.Retired, []string{retiredIdentity}) {
 		test.Fatalf(
 			"a write with no change, the cache still holding the set, wrote %+v (%v), "+
@@ -352,14 +367,14 @@ func TestARetiredSetStaysOutOfTheUnionAndTheMarkerLastsWhileItDoesSomething(test
 		)
 	}
 	copyRetireFixtureInto(test, "after", cache)
-	if withReadsError := withReads(output, a, unchanged); withReadsError != nil {
+	if withReadsError := withReads(output, productA, unchanged); withReadsError != nil {
 		test.Fatal(withReadsError)
 	}
-	content, readError := os.ReadFile(readsPath(output, a))
+	content, readError := os.ReadFile(readsPath(output, productA))
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	settled, readsAtError := readsAt(readsPath(output, a))
+	settled, readsAtError := readsAt(readsPath(output, productA))
 	if readsAtError != nil ||
 		len(settled.Sets) != 1 ||
 		len(settled.Retired) != 0 ||
@@ -381,14 +396,15 @@ func TestARetiredSetStaysOutOfTheUnionAndTheMarkerLastsWhileItDoesSomething(test
 // where it was. The row for a set pinned to this tree and recorded in 2020 is Loom's ruling that a set of this tree
 // recorded by another process before this one began is refused, never retired: the pin is what holds it, not the age.
 // Mutants: retirable returning "" (the rows for pins, a recent set and an unreadable time are recorded instead); the
-// check that a product keeps a set removed (the only set of a product is retired). Not parallel: newRig.
+// check that a product keeps a set removed (the only set of a product is retired).
+// Not parallel: newRig changes the working directory, repositoryRoot and the build environment.
 func TestARetirementIsRefusedWhenItsSetIsRecentPinnedUnreadableOrTheProductsLast(test *testing.T) {
-	a, b, c := retireKey(0xa), retireKey(0xb), retireKey(0xc)
+	productA, productB, productC := retireKey(0xa), retireKey(0xb), retireKey(0xc)
 	// reached writes A with a newest set reading B, recorded at recorded and pinned to pinned, beside a plain sibling.
 	reached := func(rig *rig, recorded, pinned string) {
-		newest := retireReading(0x22, b)
+		newest := retireReading(0x22, productB)
 		newest.Recorded, newest.Pinned = recorded, pinned
-		writeReadsFile(test, rig.cache, a, readsFile{Sets: []readSet{newest, retirePlain(0x11)}})
+		writeReadsFile(test, rig.cache, productA, readsFile{Sets: []readSet{newest, retirePlain(0x11)}})
 	}
 	for _, testCase := range []struct {
 		name       string
@@ -400,7 +416,7 @@ func TestARetirementIsRefusedWhenItsSetIsRecentPinnedUnreadableOrTheProductsLast
 		{
 			"pinned to this tree",
 			func(rig *rig) { reached(rig, retireOld, pinTree(rig.cache)) },
-			a,
+			productA,
 			"reads it back through recorded sets",
 			"it's pinned to this tree",
 			false,
@@ -408,7 +424,7 @@ func TestARetirementIsRefusedWhenItsSetIsRecentPinnedUnreadableOrTheProductsLast
 		{
 			"pinned to this tree and recorded in 2020",
 			func(rig *rig) { reached(rig, "2020-01-01T00:00:00Z", pinTree(rig.cache)) },
-			a,
+			productA,
 			"reads it back through recorded sets",
 			"it's pinned to this tree",
 			false,
@@ -416,7 +432,7 @@ func TestARetirementIsRefusedWhenItsSetIsRecentPinnedUnreadableOrTheProductsLast
 		{
 			"recorded since this process began",
 			func(rig *rig) { reached(rig, time.Now().UTC().Format(time.RFC3339), "") },
-			a,
+			productA,
 			"reads it back through recorded sets",
 			"it was recorded since this process began",
 			false,
@@ -424,40 +440,47 @@ func TestARetirementIsRefusedWhenItsSetIsRecentPinnedUnreadableOrTheProductsLast
 		{
 			"recorded at a time that doesn't read",
 			func(rig *rig) { reached(rig, "yesterday", "") },
-			a,
+			productA,
 			"reads it back through recorded sets",
 			"its recording time",
 			false,
 		},
 		{"the product's only set", func(rig *rig) {
-			writeReadsFile(test, rig.cache, a, readsFile{Sets: []readSet{retireReading(0x22, b)}})
-		}, a, "reads it back through recorded sets", "so none would be left", false},
+			writeReadsFile(test, rig.cache, productA, readsFile{Sets: []readSet{retireReading(0x22, productB)}})
+		}, productA, "reads it back through recorded sets", "so none would be left", false},
 		{
 			"B's set reads B",
-			func(rig *rig) { writeReadsFile(test, rig.cache, a, readsFile{Sets: []readSet{retirePlain(0x11)}}) },
-			b,
+			func(rig *rig) {
+				writeReadsFile(test, rig.cache, productA, readsFile{Sets: []readSet{retirePlain(0x11)}})
+			},
+			productB,
 			"reads it back through recorded sets",
 			"the set reads its own product",
 			false,
 		},
 		{"a file on the way is garbled", func(rig *rig) {
-			writeReadsFile(test, rig.cache, a, readsFile{Sets: []readSet{retireReading(0x22, c)}})
-			write(test, rig.cache, c+".reads", `{"version":`+fmt.Sprintf("%q", readsVersion)+`,"sets":[{"key":5}]}`)
-		}, a, "can't be read", "can't be read", false},
+			writeReadsFile(test, rig.cache, productA, readsFile{Sets: []readSet{retireReading(0x22, productC)}})
+			write(
+				test,
+				rig.cache,
+				productC+".reads",
+				`{"version":`+fmt.Sprintf("%q", readsVersion)+`,"sets":[{"key":5}]}`,
+			)
+		}, productA, "can't be read", "can't be read", false},
 		{"a file on the way is unreadable", func(rig *rig) {
-			writeReadsFile(test, rig.cache, a, readsFile{Sets: []readSet{retireReading(0x22, c)}})
-			write(test, rig.cache, c+".reads", `{"version":`+fmt.Sprintf("%q", readsVersion)+`,"sets":[]}`)
-			if chmodError := os.Chmod(filepath.Join(rig.cache, c+".reads"), 0); chmodError != nil {
+			writeReadsFile(test, rig.cache, productA, readsFile{Sets: []readSet{retireReading(0x22, productC)}})
+			write(test, rig.cache, productC+".reads", `{"version":`+fmt.Sprintf("%q", readsVersion)+`,"sets":[]}`)
+			if chmodError := os.Chmod(filepath.Join(rig.cache, productC+".reads"), 0); chmodError != nil {
 				test.Fatal(chmodError)
 			}
-		}, a, "can't be read", "can't be read", true},
+		}, productA, "can't be read", "can't be read", true},
 	} {
 		if testCase.unreadable && os.Getuid() == 0 {
 			test.Logf("%s: skipped, root reads a 0000 file", testCase.name)
 			continue
 		}
 		rig := newRig(test)
-		writeReadsFile(test, rig.cache, b, readsFile{Sets: []readSet{retirePlain(0x33)}})
+		writeReadsFile(test, rig.cache, productB, readsFile{Sets: []readSet{retirePlain(0x33)}})
 		testCase.build(rig)
 		forgetHeldForLife()
 		files, retiredBefore := cacheFiles(test, rig.cache), setsRetired.Load()
@@ -466,7 +489,14 @@ func TestARetirementIsRefusedWhenItsSetIsRecentPinnedUnreadableOrTheProductsLast
 				[]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: testCase.reading}},
 			),
 		}
-		_, evaluated, _, recordUnionError := recordUnion(rig.root, rig.cache, b, "probe", set, placingIn(rig.cache))
+		_, evaluated, _, recordUnionError := recordUnion(
+			rig.root,
+			rig.cache,
+			productB,
+			"probe",
+			set,
+			placingIn(rig.cache),
+		)
 		if recordUnionError == nil {
 			test.Errorf(
 				"%s: B's set reading %s was recorded as %s",
@@ -509,19 +539,19 @@ func TestARetirementIsRefusedWhenItsSetIsRecentPinnedUnreadableOrTheProductsLast
 // settleRetired without the held check (the identity stays beside the set it names).
 // Not parallel: test.Setenv.
 func TestAReRecordedSetTakesItsIdentityOutOfRetired(test *testing.T) {
-	a := retireKey(0xa)
+	productA := retireKey(0xa)
 	cache, output := test.TempDir(), test.TempDir()
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", cache)
 	test.Setenv(location.OutputDirectoryVariable, output)
 	test.Setenv("ADAMIC_BUILD_LOG", "")
 	other, given := retirePlain(0x11), retireReading(0x22, retireKey(0xb))
 	other.Entries = []readEntry{{Kind: "content", Path: "other.txt", Value: "aaaaaaaaaaaaaaaa"}}
-	writeReadsFile(test, cache, a, readsFile{Sets: []readSet{given, other}})
-	writeReadsFile(test, output, a, readsFile{Sets: []readSet{other}, Retired: []string{setId(given)}})
-	if withReadsError := withReads(output, a, func(*readsFile) error { return nil }); withReadsError != nil {
+	writeReadsFile(test, cache, productA, readsFile{Sets: []readSet{given, other}})
+	writeReadsFile(test, output, productA, readsFile{Sets: []readSet{other}, Retired: []string{setId(given)}})
+	if withReadsError := withReads(output, productA, func(*readsFile) error { return nil }); withReadsError != nil {
 		test.Fatal(withReadsError)
 	}
-	if file, readsAtError := readsAt(readsPath(output, a)); readsAtError != nil ||
+	if file, readsAtError := readsAt(readsPath(output, productA)); readsAtError != nil ||
 		len(file.Sets) != 1 ||
 		!slices.Equal(file.Retired, []string{setId(given)}) {
 		test.Fatalf(
@@ -530,13 +560,13 @@ func TestAReRecordedSetTakesItsIdentityOutOfRetired(test *testing.T) {
 			readsAtError,
 		)
 	}
-	if withReadsError := withReads(output, a, func(file *readsFile) error {
+	if withReadsError := withReads(output, productA, func(file *readsFile) error {
 		file.Sets = append([]readSet{given}, file.Sets...)
 		return nil
 	}); withReadsError != nil {
 		test.Fatal(withReadsError)
 	}
-	file, readsAtError := readsAt(readsPath(output, a))
+	file, readsAtError := readsAt(readsPath(output, productA))
 	if readsAtError != nil || len(file.Sets) != 2 || file.Sets[0].Key != given.Key {
 		test.Fatalf("the write that recorded the set again wrote %+v (%v), want it first of two", file, readsAtError)
 	}
@@ -636,9 +666,11 @@ func TestSetIdIsPinned(test *testing.T) {
 // and records first, or records a plain set after recorder 2 retired A's), recorder 2 is recorded or refused as a ring,
 // and no ring is left. Mutant: the load of the file before the lock in recordUnion dropped, so recorder 1 doesn't take
 // the graph lock: it is refused for the lock it doesn't hold, which fails the test; with the refusal removed too, the
-// two wait on each other and the watchdog fails it. Not parallel: newRig, and beforeRetire.
+// two wait on each other and the watchdog fails it.
+// Not parallel: newRig changes the working directory and the build environment, and the test sets the package's
+// beforeRetire.
 func TestTwoRecordersThatCouldRetireEachOthersFilesFinish(test *testing.T) {
-	a, b := retireKey(0xa), retireKey(0xb)
+	productA, productB := retireKey(0xa), retireKey(0xb)
 	rig := newRig(test)
 	// keyed is a set of nameKey's reading entries beside go.mod, valued as it values now on this tree, with its product
 	// made, so a set reading it evaluates.
@@ -661,13 +693,13 @@ func TestTwoRecordersThatCouldRetireEachOthersFilesFinish(test *testing.T) {
 		write(test, filepath.Join(rig.cache, evaluated.key), "out", nameKey+" "+evaluated.key)
 		return set
 	}
-	plainB := keyed(b)
-	writeReadsFile(test, rig.cache, b, readsFile{Sets: []readSet{plainB}})
-	plainA, olderA := keyed(a), keyed(a, readEntry{Kind: "product", Path: b})
-	writeReadsFile(test, rig.cache, a, readsFile{Sets: []readSet{plainA, olderA}})
-	olderB := keyed(b, readEntry{Kind: "product", Path: a})
-	writeReadsFile(test, rig.cache, b, readsFile{Sets: []readSet{plainB, olderB}})
-	if readsBackTo(rig.cache, a, b) == "" || readsBackTo(rig.cache, b, a) == "" {
+	plainB := keyed(productB)
+	writeReadsFile(test, rig.cache, productB, readsFile{Sets: []readSet{plainB}})
+	plainA, olderA := keyed(productA), keyed(productA, readEntry{Kind: "product", Path: productB})
+	writeReadsFile(test, rig.cache, productA, readsFile{Sets: []readSet{plainA, olderA}})
+	olderB := keyed(productB, readEntry{Kind: "product", Path: productA})
+	writeReadsFile(test, rig.cache, productB, readsFile{Sets: []readSet{plainB, olderB}})
+	if readsBackTo(rig.cache, productA, productB) == "" || readsBackTo(rig.cache, productB, productA) == "" {
 		test.Fatal("the files built for the test hold no ring between A and B")
 	}
 	var arrivals atomic.Int32
@@ -688,13 +720,13 @@ func TestTwoRecordersThatCouldRetireEachOthersFilesFinish(test *testing.T) {
 	var recorders sync.WaitGroup
 	recorders.Go(func() {
 		set := readSet{Entries: []readEntry{{Kind: "content", Path: "go.mod"}}}
-		_, _, _, recordErrors[0] = recordUnion(rig.root, rig.cache, a, "a", set, placingIn(rig.cache))
+		_, _, _, recordErrors[0] = recordUnion(rig.root, rig.cache, productA, "a", set, placingIn(rig.cache))
 	})
 	recorders.Go(func() {
 		set := readSet{
-			Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: a}}),
+			Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: productA}}),
 		}
-		_, _, _, recordErrors[1] = recordUnion(rig.root, rig.cache, b, "b", set, placingIn(rig.cache))
+		_, _, _, recordErrors[1] = recordUnion(rig.root, rig.cache, productB, "b", set, placingIn(rig.cache))
 	})
 	done := make(chan struct{})
 	go func() {
@@ -715,11 +747,11 @@ func TestTwoRecordersThatCouldRetireEachOthersFilesFinish(test *testing.T) {
 	if recordErrors[1] != nil && !strings.Contains(recordErrors[1].Error(), "reads it back through recorded sets") {
 		test.Errorf("the recorder of B's set failed otherwise than as a ring: %v", recordErrors[1])
 	}
-	if readsBackTo(rig.cache, a, b) != "" && readsBackTo(rig.cache, b, a) != "" {
+	if readsBackTo(rig.cache, productA, productB) != "" && readsBackTo(rig.cache, productB, productA) != "" {
 		test.Errorf(
 			"the files hold a ring between A and B after both recorders: A %+v, B %+v",
-			loadReadsOrNone(rig.cache, a),
-			loadReadsOrNone(rig.cache, b),
+			loadReadsOrNone(rig.cache, productA),
+			loadReadsOrNone(rig.cache, productB),
 		)
 	}
 }
@@ -739,23 +771,24 @@ func loadReadsOrNone(cache, nameKey string) []readSet {
 // as X is gone and closes the ring again, so B's set would be refused. Retiring both leaves A with its sibling, lists
 // both identities in A's Retired, and records B's set. The recording is made in the output directory, as a build run as
 // a user that can't write the cache makes it. Mutant: the loop over location.ReadPlaces in `(*ringWalk).give` removed
-// (X' is back and the recording is refused by the check after the retirement). Not parallel: newRig, and test.Setenv.
+// (X' is back and the recording is refused by the check after the retirement).
+// Not parallel: newRig changes the working directory and the build environment, and test.Setenv the output directory.
 func TestARetirementTakesEveryPlacesCopyOfASet(test *testing.T) {
-	a, b := retireKey(0xa), retireKey(0xb)
+	productA, productB := retireKey(0xa), retireKey(0xb)
 	rig := newRig(test)
 	output := test.TempDir()
 	test.Setenv(location.OutputDirectoryVariable, output)
 	sibling := retirePlain(0x11)
-	first, second := retireReading(0x21, b), retireReading(0x22, b)
-	writeReadsFile(test, output, a, readsFile{Sets: []readSet{first, sibling}})
-	writeReadsFile(test, rig.cache, a, readsFile{Sets: []readSet{second, sibling}})
+	first, second := retireReading(0x21, productB), retireReading(0x22, productB)
+	writeReadsFile(test, output, productA, readsFile{Sets: []readSet{first, sibling}})
+	writeReadsFile(test, rig.cache, productA, readsFile{Sets: []readSet{second, sibling}})
 	// A's sibling is the set a lookup finds once both are gone, so its product is there to be found.
-	keyed, evaluateError := evaluate(rig.root, output, a, sibling, 0, nil)
+	keyed, evaluateError := evaluate(rig.root, output, productA, sibling, 0, nil)
 	if evaluateError != nil {
 		test.Fatal(evaluateError)
 	}
 	write(test, filepath.Join(output, keyed.key), "out", "a's product")
-	if union, loadReadsError := loadReads(output, a); loadReadsError != nil ||
+	if union, loadReadsError := loadReads(output, productA); loadReadsError != nil ||
 		len(union.Sets) != 2 ||
 		union.Sets[0].Key != first.Key {
 		test.Fatalf(
@@ -766,12 +799,14 @@ func TestARetirementTakesEveryPlacesCopyOfASet(test *testing.T) {
 	}
 	retiredBefore := setsRetired.Load()
 	forgetHeldForLife()
-	set := readSet{Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: a}})}
-	_, _, _, recordUnionError := recordUnion(rig.root, output, b, "probe", set, placingIn(output))
+	set := readSet{
+		Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: productA}}),
+	}
+	_, _, _, recordUnionError := recordUnion(rig.root, output, productB, "probe", set, placingIn(output))
 	if recordUnionError != nil {
 		test.Fatalf("B's set reading A, whose set exists in two places, was refused: %v", recordUnionError)
 	}
-	union, loadReadsError := loadReads(output, a)
+	union, loadReadsError := loadReads(output, productA)
 	if loadReadsError != nil || len(union.Sets) != 1 || union.Sets[0].Key != sibling.Key {
 		test.Errorf(
 			"A's two places read together after the retirement are %+v (%v), want the sibling alone",
@@ -779,10 +814,10 @@ func TestARetirementTakesEveryPlacesCopyOfASet(test *testing.T) {
 			loadReadsError,
 		)
 	}
-	if back := readsBackTo(output, a, b); back != "" {
+	if back := readsBackTo(output, productA, productB); back != "" {
 		test.Errorf("A still reaches B after the retirement: %s", back)
 	}
-	written, readsAtError := readsAt(readsPath(output, a))
+	written, readsAtError := readsAt(readsPath(output, productA))
 	identities := []string{setId(first), setId(second)}
 	slices.Sort(identities)
 	if readsAtError != nil || !slices.Equal(written.Retired, identities) {
@@ -801,22 +836,23 @@ func TestARetirementTakesEveryPlacesCopyOfASet(test *testing.T) {
 // that stay, not the identities given up: the pair is one identity and two sets. Mutants: the loop over the sets of the
 // same entries in `(*ringWalk).give` checking only the first (the unpinned one, so the pinned set is retired and the
 // first case is recorded); the count in retireRing taken as identities given up against sets (the second case retires
-// all of A). Not parallel: newRig.
+// all of A).
+// Not parallel: newRig changes the working directory, repositoryRoot and the build environment.
 func TestAPinnedSetSharingAnIdentityWithAnOlderOneIsNotRetired(test *testing.T) {
-	a, b := retireKey(0xa), retireKey(0xb)
+	productA, productB := retireKey(0xa), retireKey(0xb)
 	for _, testCase := range []struct {
 		name string
 		sets func(cache string) []readSet
 		why  string
 	}{
 		{"one pinned to this tree, beside a sibling", func(cache string) []readSet {
-			unpinned := retireReading(0x22, b)
+			unpinned := retireReading(0x22, productB)
 			pinned := unpinned
 			pinned.Pinned = pinTree(cache)
 			return []readSet{unpinned, pinned, retirePlain(0x11)}
 		}, "it's pinned to this tree"},
 		{"the pair is all A holds", func(cache string) []readSet {
-			unpinned := retireReading(0x22, b)
+			unpinned := retireReading(0x22, productB)
 			elsewhere := unpinned
 			elsewhere.Pinned = "/another/tree"
 			return []readSet{unpinned, elsewhere}
@@ -827,14 +863,21 @@ func TestAPinnedSetSharingAnIdentityWithAnOlderOneIsNotRetired(test *testing.T) 
 		if setId(sets[0]) != setId(sets[1]) {
 			test.Fatalf("%s: the pair has two identities", testCase.name)
 		}
-		writeReadsFile(test, rig.cache, a, readsFile{Sets: sets})
-		writeReadsFile(test, rig.cache, b, readsFile{Sets: []readSet{retirePlain(0x33)}})
+		writeReadsFile(test, rig.cache, productA, readsFile{Sets: sets})
+		writeReadsFile(test, rig.cache, productB, readsFile{Sets: []readSet{retirePlain(0x33)}})
 		forgetHeldForLife()
 		files, retiredBefore := cacheFiles(test, rig.cache), setsRetired.Load()
 		set := readSet{
-			Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: a}}),
+			Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: productA}}),
 		}
-		_, evaluated, _, recordUnionError := recordUnion(rig.root, rig.cache, b, "probe", set, placingIn(rig.cache))
+		_, evaluated, _, recordUnionError := recordUnion(
+			rig.root,
+			rig.cache,
+			productB,
+			"probe",
+			set,
+			placingIn(rig.cache),
+		)
 		if recordUnionError == nil {
 			test.Errorf("%s: B's set reading A was recorded as %s", testCase.name, evaluated.key)
 			continue
@@ -867,21 +910,23 @@ func TestAPinnedSetSharingAnIdentityWithAnOlderOneIsNotRetired(test *testing.T) 
 // round's shortest way from A to B retires s1; the second, A to C to B, retires s2 in A and c1 in C, and the third
 // finds none. The recording succeeds with no ring left, the siblings of A and C kept, A's Retired the identities of s1
 // and s2, C's that of c1, and the retired counter up by three. Run again with the rounds bounded to one, the same files
-// are refused ("more than 1 rings") with nothing retired and every file as it was. Mutant: maxRetireRounds one, which
-// the second subtest sets itself and expects the refusal of; a walk that took only the first way (the first subtest is
-// refused). Not parallel: newRig, and maxRetireRounds.
+// are refused ("more than 1 rings") with nothing retired and every file as it was. Mutant: maximumRetireRounds one,
+// which the second subtest sets itself and expects the refusal of; a walk that took only the first way (the first
+// subtest is refused).
+// Not parallel: newRig changes the working directory and the build environment, and a subtest sets the package's
+// maximumRetireRounds.
 func TestARingThatTakesTwoRoundsAndATwoEdgePathIsRetiredWhole(test *testing.T) {
-	a, b, c := retireKey(0xa), retireKey(0xb), retireKey(0xc)
-	s1, s2, c1 := retireReading(0x21, b), retireReading(0x22, c), retireReading(0x23, b)
+	productA, productB, productC := retireKey(0xa), retireKey(0xb), retireKey(0xc)
+	s1, s2, c1 := retireReading(0x21, productB), retireReading(0x22, productC), retireReading(0x23, productB)
 	sibling := retirePlain(0x11)
 	// built is a rig holding the three files and the product B's set will find A by.
 	built := func(test *testing.T) *rig {
 		test.Helper()
 		rig := newRig(test)
-		writeReadsFile(test, rig.cache, a, readsFile{Sets: []readSet{sibling, s1, s2}})
-		writeReadsFile(test, rig.cache, c, readsFile{Sets: []readSet{sibling, c1}})
-		writeReadsFile(test, rig.cache, b, readsFile{Sets: []readSet{retirePlain(0x33)}})
-		keyed, evaluateError := evaluate(rig.root, rig.cache, a, sibling, 0, nil)
+		writeReadsFile(test, rig.cache, productA, readsFile{Sets: []readSet{sibling, s1, s2}})
+		writeReadsFile(test, rig.cache, productC, readsFile{Sets: []readSet{sibling, c1}})
+		writeReadsFile(test, rig.cache, productB, readsFile{Sets: []readSet{retirePlain(0x33)}})
+		keyed, evaluateError := evaluate(rig.root, rig.cache, productA, sibling, 0, nil)
 		if evaluateError != nil {
 			test.Fatal(evaluateError)
 		}
@@ -891,24 +936,25 @@ func TestARingThatTakesTwoRoundsAndATwoEdgePathIsRetiredWhole(test *testing.T) {
 	}
 	record := func(rig *rig) error {
 		set := readSet{
-			Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: a}}),
+			Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: productA}}),
 		}
-		_, _, _, recordUnionError := recordUnion(rig.root, rig.cache, b, "probe", set, placingIn(rig.cache))
+		_, _, _, recordUnionError := recordUnion(rig.root, rig.cache, productB, "probe", set, placingIn(rig.cache))
 		return recordUnionError
 	}
+	// Not parallel: newRig changes the working directory and the build environment through this subtest.
 	test.Run("whole", func(test *testing.T) {
 		rig := built(test)
 		retiredBefore := setsRetired.Load()
 		if recordError := record(rig); recordError != nil {
 			test.Fatalf("B's set reading A, whose ring takes two rounds, was refused: %v", recordError)
 		}
-		if readsBackTo(rig.cache, a, b) != "" && readsBackTo(rig.cache, b, a) != "" {
+		if readsBackTo(rig.cache, productA, productB) != "" && readsBackTo(rig.cache, productB, productA) != "" {
 			test.Error("a ring is left between A and B")
 		}
 		for _, check := range []struct {
 			nameKey string
 			retired []readSet
-		}{{a, []readSet{s1, s2}}, {c, []readSet{c1}}} {
+		}{{productA, []readSet{s1, s2}}, {productC, []readSet{c1}}} {
 			file, loadReadsError := loadReads(rig.cache, check.nameKey)
 			if loadReadsError != nil || len(file.Sets) != 1 || file.Sets[0].Key != sibling.Key {
 				test.Errorf(
@@ -931,10 +977,12 @@ func TestARingThatTakesTwoRoundsAndATwoEdgePathIsRetiredWhole(test *testing.T) {
 			test.Errorf("%d sets retired, want 3", retired)
 		}
 	})
+	// Not parallel: the subtest sets the package's maximumRetireRounds, and newRig changes the working directory and
+	// the build environment.
 	test.Run("bounded to one round", func(test *testing.T) {
-		original := maxRetireRounds
-		test.Cleanup(func() { maxRetireRounds = original })
-		maxRetireRounds = 1
+		original := maximumRetireRounds
+		test.Cleanup(func() { maximumRetireRounds = original })
+		maximumRetireRounds = 1
 		rig := built(test)
 		files, retiredBefore := cacheFiles(test, rig.cache), setsRetired.Load()
 		recordError := record(rig)
