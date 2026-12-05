@@ -5,3 +5,7 @@ reads stage3/census/latent stage3/census/latent/replay/main.go.txt
 reads stage3/census/latent stage3/census/latent/state_copy/*.go
 reads stage3/census/latent stage3/census/latent/statement_rewrite/*.go
 reads stage3/census/latent stage3/census/latent/timing/timing.go
+# internal/compiler_census's TestTheCompilerMapIsGenerated holds the committed compiler map to what Map generates from
+# the census and these declarations, so a change to either reruns it.
+reads internal/compiler_census cloud/fast-gate/compiler-declarations.json
+reads internal/compiler_census cloud/fast-gate/compiler-dependencies.json
