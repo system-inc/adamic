@@ -1391,7 +1391,6 @@ reads stage1/cohere/typescript_printer internal/child_guard/*
 # ExpressionGateUnitsOnce read UpstreamOutcomes' pin, which tsprinter owns, from where TestMain runs them
 # (oracles.go:533, :1658, :2189; owner_test.go:11), once a TypeScript source is set (:639-641, :1403-1405).
 # TestProduct_TSPrinter{Statements,Expressions}{NPM,Embedded} shards via UpstreamOutcomes: oracles.go:2189
-reads stage1/cohere/typescript_printer/oracles stage1/cohere/typescript_printer/testdata/tsc-upstream-differences.json
 # TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:275
 # TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:281
 # TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:295
@@ -2065,3 +2064,6 @@ reads stage3/fixtures oracle/json_decode.mjs
 reads stage3/fixtures oracle/json_encode.mjs
 reads internal/worker oracle/json_decode.mjs
 reads internal/worker oracle/json_encode.mjs
+reads internal/native_runtime internal/native/*.go
+reads stage3/census/latent/refusal_rewrite internal/lower/*.go
+reads stage3/census/latent/statement_rewrite internal/lower/*.go
