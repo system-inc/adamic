@@ -125,18 +125,19 @@ func TestIntersectionViewWitnessRepairsAgreeWithNode(test *testing.T) {
 // intersection's (Compiler's gate on #qqvq6n7). The intersection is entered as nested.ts enters one, a field
 // read out of an interface view: each cast road of view_widened_test.go is rewritten so Lit is
 // Node & { readonly kind: 9; readonly text: string }, held in Outer's inner, and the cast n as Lit becomes
-// (n as Outer).inner, which keeps every line and moves only what follows the cast on its line. #80cs7rz held
-// each NotYet at the read; #zpzm9ta checks it where it's made, so each lowers, and its lie stops at the same read
+// (n as Outer).inner: the rewrite replaces Lit's declaration and the lying value, and moves only what follows the
+// cast on its line. #80cs7rz held each NotYet at the read; #zpzm9ta checks it where it's made, so each lowers, and its lie stops at the same read
 // with the same located failure as view_widened_test.go's on sanitized native, release native and JavaScript, where
 // Node prints the field. Mutants: checkViewWidenedReads returning nil at once, or readiness stripping a marked
 // read's view, and every one reads the lie raw; intersectionViewFamily always "intersection" (the contract this
 // change builds dropped) stops each at another place, so the intersection's own contract is what these reach.
 func TestIntersectionViewWidenedReadIsChecked(test *testing.T) {
 	test.Parallel()
-	const declared = "interface Lit extends Node { readonly kind: 9; readonly text: string; }"
-	const nested = "interface Outer extends Node { readonly kind: 9; readonly inner: Lit; } type Lit = Node & { readonly kind: 9; readonly text: string };"
-	const lying = "const v = { kind: 9, pos: 1, text: 5 };"
-	const lyingInner = "const v = { kind: 9, pos: 1, inner: { kind: 9, pos: 1, text: 5 } };"
+	const declared = "interface Lit extends Node {\n    readonly kind: 9;\n    readonly text: string;\n}\n"
+	const nested = "interface Outer extends Node {\n    readonly kind: 9;\n    readonly inner: Lit;\n}\n" +
+		"type Lit = Node & { readonly kind: 9; readonly text: string };\n"
+	const lying = "const v = { kind: 9, pos: 1, text: 5 };\n"
+	const lyingInner = "const v = { kind: 9, pos: 1, inner: { kind: 9, pos: 1, text: 5 } };\n"
 	const cast = "n as Lit"
 	const nestedCast = "(n as Outer).inner"
 	for _, probe := range []struct{ file, read, node string }{
@@ -163,11 +164,11 @@ func TestIntersectionViewWidenedReadIsChecked(test *testing.T) {
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			lines := strings.Split(string(source), "\n")
-			if len(lines) < 4 || lines[1] != declared || lines[3] != lying {
+			if strings.Count(string(source), declared) != 1 || strings.Count(string(source), lying) != 1 {
 				test.Fatalf("%s isn't the shape the rewrite expects: the rewrite would test nothing", probe.file)
 			}
-			lines[1], lines[3] = nested, lyingInner
+			rewritten := strings.Replace(strings.Replace(string(source), declared, nested, 1), lying, lyingInner, 1)
+			lines := strings.Split(rewritten, "\n")
 			casts := 0
 			for index, text := range lines {
 				if !strings.Contains(text, cast) {
