@@ -5,7 +5,8 @@
 interface MapLike<T> {
     [index: string]: T;
 }
-type CompilerOptionsValue = string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
+type CompilerOptionsValue =
+    string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
 interface CompilerOptions {
     strict?: boolean;
     outDir?: string;
@@ -18,6 +19,6 @@ interface OptionsBase {
 function substitute(options: OptionsBase): OptionsBase {
     return options;
 }
-const original: CompilerOptions = { outDir: "out" };
+const original: CompilerOptions = { outDir: 'out' };
 const options = substitute(original) as CompilerOptions;
 console.log(String(options.strict));

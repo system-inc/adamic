@@ -83,12 +83,12 @@ func rewriteHarnessCalls(source string) string {
 	return builder.String()
 }
 
-// writeAssertThrows copies assert.throws(...) with the callee renamed and a name-like first
-// argument quoted. It returns the index just after the first argument, or after the callee if the
-// argument isn't a name.
-func writeAssertThrows(builder *strings.Builder, source string, index int) int {
+// writeAssertThrows copies the assert.throws(...) call at start with the callee renamed and a name-like
+// first argument quoted. It returns the index just after the first argument, or after the callee if
+// the argument isn't a name.
+func writeAssertThrows(builder *strings.Builder, source string, start int) int {
 	builder.WriteString("assertThrows")
-	index += len("assert.throws")
+	index := start + len("assert.throws")
 	for index < len(source) && isSpace(source[index]) {
 		builder.WriteByte(source[index])
 		index++
@@ -115,10 +115,10 @@ func writeAssertThrows(builder *strings.Builder, source string, index int) int {
 	return next
 }
 
-// constructorName is TypeError or foo.Bar at index, and the index after it. Empty if the text
+// constructorName is TypeError or foo.Bar at start, and the index after it. Empty if the text
 // there isn't a dotted name.
-func constructorName(source string, index int) (string, int) {
-	start := index
+func constructorName(source string, start int) (string, int) {
+	index := start
 	if index >= len(source) || !isIdentifierStart(rune(source[index])) {
 		return "", index
 	}
@@ -166,9 +166,9 @@ func isSpace(character byte) bool {
 	return character == ' ' || character == '\t' || character == '\n' || character == '\r'
 }
 
-func endOfString(source string, index int) int {
-	quote := source[index]
-	index++
+func endOfString(source string, start int) int {
+	quote := source[start]
+	index := start + 1
 	for index < len(source) {
 		if source[index] == '\\' && index+1 < len(source) {
 			index += 2
@@ -185,10 +185,10 @@ func endOfString(source string, index int) int {
 	return index
 }
 
-// writeTemplate copies a template literal, rewriting harness calls inside each ${ } expression.
-func writeTemplate(builder *strings.Builder, source string, index int) int {
+// writeTemplate copies the template literal at start, rewriting harness calls inside each ${ } expression.
+func writeTemplate(builder *strings.Builder, source string, start int) int {
 	builder.WriteByte('`')
-	index++
+	index := start + 1
 	for index < len(source) {
 		if source[index] == '\\' && index+1 < len(source) {
 			builder.WriteString(source[index : index+2])
@@ -217,10 +217,11 @@ func writeTemplate(builder *strings.Builder, source string, index int) int {
 	return index
 }
 
-// expressionInside is the source of a ${ } expression starting at index, already inside one brace,
+// expressionInside is the source of a ${ } expression starting at start, already inside enclosingDepth braces,
 // and the index just after its closing brace.
-func expressionInside(source string, index int, depth int) (string, int, bool) {
-	start := index
+func expressionInside(source string, start int, enclosingDepth int) (string, int, bool) {
+	index := start
+	depth := enclosingDepth
 	for index < len(source) && depth > 0 {
 		if source[index] == '\\' && index+1 < len(source) {
 			index += 2
@@ -243,9 +244,9 @@ func expressionInside(source string, index int, depth int) (string, int, bool) {
 	return "", start, false
 }
 
-func endOfQuoted(source string, index int) int {
-	if source[index] == '`' {
-		index++
+func endOfQuoted(source string, start int) int {
+	if source[start] == '`' {
+		index := start + 1
 		for index < len(source) {
 			if source[index] == '\\' && index+1 < len(source) {
 				index += 2
@@ -266,7 +267,7 @@ func endOfQuoted(source string, index int) int {
 		}
 		return index
 	}
-	return endOfString(source, index)
+	return endOfString(source, start)
 }
 
 // stripUseStrict drops directive lines. A module is already strict, and stage 0 can't lower a

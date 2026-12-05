@@ -24,39 +24,41 @@ func init() {
 	}
 }
 
-// The native callable ABI carries each union in the reference word. A raw scalar
+// The native callable `ABI` carries each union in the reference word. A raw scalar
 // in that word is not an alternate representation of the same value.
-func TestFunctionValueBoundaryBoxing(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/function_values_boundary.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestFunctionValueBoundaryBoxing(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/function_values_boundary.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	calls, boxedReturns := 0, 0
-	mutateReadiness(program.Main, func(node any) any {
+	mutateReadiness(program.Main, func(node ir.Node) ir.Node {
 		if call, ok := node.(ir.CallClosure); ok && call.Returns == ir.String {
 			calls++
 			if len(call.Arguments) != 1 || call.Arguments[0].Type() != ir.Union {
-				t.Errorf("call boundary argument is not boxed: %#v", call.Arguments)
+				test.Errorf("call boundary argument is not boxed: %#v", call.Arguments)
 			}
 		}
 		return node
 	})
 	if calls != 4 {
-		t.Fatalf("want four mixed-member callable arguments, got %d", calls)
+		test.Fatalf("want four mixed-member callable arguments, got %d", calls)
 	}
 	for _, function := range program.Functions {
 		if function.Returns != ir.Union {
 			continue
 		}
-		mutateReadiness(function.Body, func(node any) any {
+		mutateReadiness(function.Body, func(node ir.Node) ir.Node {
 			if returned, ok := node.(ir.Return); ok {
 				if returned.Value == nil || returned.Value.Type() != ir.Union {
-					t.Errorf("return boundary value is not boxed in %s: %#v", function.Name, returned.Value)
+					test.Errorf("return boundary value is not boxed in %s: %#v", function.Name, returned.Value)
 				}
 				if _, boxed := returned.Value.(ir.Box); boxed {
 					boxedReturns++
@@ -66,6 +68,6 @@ func TestFunctionValueBoundaryBoxing(t *testing.T) {
 		})
 	}
 	if boxedReturns < 4 {
-		t.Fatalf("want four mixed-member boxed returns, got %d", boxedReturns)
+		test.Fatalf("want four mixed-member boxed returns, got %d", boxedReturns)
 	}
 }

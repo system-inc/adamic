@@ -62,7 +62,7 @@ func Scout(ctx context.Context, p *load.Program) (r ScoutReport) {
 		r.Stops = scoutStops
 		r.UnderlyingAbort = scoutUnderlying
 	}()
-	result, err := scoutLowerWithOptions(ctx, p, Options{ModuleFormat: ModuleFormatCommonJSBundle})
+	result, err := scoutLowerWithOptions(ctx, p, Options{ModuleFormat: ModuleFormatCommonJsBundle})
 	if err != nil {
 		switch scoutPhase {
 		case "entry", "lowering.moduleOrder", "lowering.expansiveGenerics", "lowering.collectViewedElements", "lowering.enumInitialization", "lowering.namespaceInitialization":

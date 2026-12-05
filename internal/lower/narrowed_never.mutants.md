@@ -1,6 +1,6 @@
 # narrowedNeverReadGap's mutants (#v59xyph)
 
-Each is one edit to internal/lower/narrowed_nullish.go, applied alone, then the named test run with -v.
+Each is one edit to internal/lower/lowering_narrowed_nullish.go, applied alone, then the named test run with -v.
 
 ## 1. The rule unregistered
 
@@ -25,19 +25,19 @@ SEGV in adamic_string_to_upper again, where Node throws.
 Old:
 
 ```go
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 || !l.writtenAcrossFunctions(symbol) {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsVariable == 0 || !lowering.writtenAcrossFunctions(symbol) {
 		return nil
 	}
-	if l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 {
+	if lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 {
 ```
 
 New:
 
 ```go
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsVariable == 0 {
 		return nil
 	}
-	if l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 {
+	if lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 {
 ```
 
 Expected: TestNeverReadOfAnUnwrittenParameterLowers goes red: nv4's parameter, which only its own function

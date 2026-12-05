@@ -1,3 +1,7 @@
-function take(value: IArguments): void { console.log(`${value.length}`); }
-function rejected() { console.log(`${arguments[0]}`); }
+function take(value: IArguments): void {
+    console.log(`${value.length}`);
+}
+function rejected() {
+    console.log(`${arguments[0]}`);
+}
 rejected();

@@ -1,5 +1,7 @@
 # Host errors and bounded byte reads
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/47-host-errors/evidence/.
+
 Adaptation 47 adds `src/compiler/hostErrors.ts` to the external TypeScript
 6.0.3 tree, rewrites two caught-property reads, and adds seven BOM assertions
 in sys.ts. Four caught-property sites are deliberately declined. No checker
@@ -22,12 +24,16 @@ and no non-null assertion:
 ```ts
 /** @internal */
 export function errorCode(error: unknown): string | undefined {
-    return typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? error.code : undefined;
+    return typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+        ? error.code
+        : undefined;
 }
 
 /** @internal */
 export function errorMessage(error: unknown): string | undefined {
-    return typeof error === "object" && error !== null && "message" in error && typeof error.message === "string" ? error.message : undefined;
+    return typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
+        ? error.message
+        : undefined;
 }
 ```
 
@@ -59,16 +65,16 @@ two already accept unknown without property access. All 18 bindingless catches
 remain unchanged. evidence/stock-after.json records every clause.
 Locations below use the pre-47 adapted tree, not edit addresses.
 
-| Site | Action | Producer and behavior |
-| --- | --- | --- |
-| sys.ts:1553, createDirectory | `e.code` becomes `errorCode(e)` | The try contains only `_fs.mkdirSync(directoryName)`. Ordinary Node validates the path and calls its native mkdir binding; filesystem and validation errors are Error objects with string codes. EEXIST remains swallowed; other errors are rethrown by identity. Fixture 13 observes existing directory, existing file/EEXIST, and missing parent/ENOENT. |
-| tracing.ts:66, startTracing | `e.message` becomes `errorMessage(e)` | The try contains only fixed builtin `require("fs")`. The normal Node builtin loader loads fs without running a user module. Its loader failures are Error objects with string messages. The existing `|| e` fallback remains, including empty messages. The fixed fs builtin is present on the measured Node. Six extracted catch-body cases compare name/message, including empty messages and ordinary primitives. |
-| sys.ts:1280, watchPresentFileSystemEntry | decline | createSystemWatchFunctions takes fsWatchWorker and getModifiedTime from its caller; the try also calls the returned watcher's on method. The type contracts impose no thrown-value constraint. An injected worker throwing null makes the original code throw TypeError; unconditional errorCode would instead select polling. An extracted actual function demonstrates this. |
-| program.ts:406, createGetSourceFile | decline | readFile is a supplied callback, and performance hooks also execute inside the try. A callback can throw null/undefined or an object with a numeric message. Original null/undefined reads throw TypeError; original numeric messages reach onError unchanged. A string-only helper would change each outcome. |
-| program.ts:441, createWriteFileMeasuringIO | decline | actualWriteFile, createDirectory and directoryExists are supplied callbacks, reached through writeFileEnsuringDirectories. The same null/undefined and numeric-message counterexamples apply and are executed against the extracted original function. |
-| commandLineParser.ts:2301, tryReadFile | decline | Public config-file readers accept a supplied readFile callback. Numeric messages are passed to diagnostic construction; null/undefined makes the original property read throw. All three cases are executed against the actual extracted function. |
-| program.ts:2847, runWithCancellationToken | unchanged | instanceof OperationCanceledException narrows before use; the original value is rethrown. No TS18046. |
-| sys.ts:1621, nodeSystem.require | unchanged | The caught unknown is returned as the error value, without reading properties. No TS18046. |
+| Site                                       | Action                                | Producer and behavior                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| sys.ts:1553, createDirectory               | `e.code` becomes `errorCode(e)`       | The try contains only `_fs.mkdirSync(directoryName)`. Ordinary Node validates the path and calls its native mkdir binding; filesystem and validation errors are Error objects with string codes. EEXIST remains swallowed; other errors are rethrown by identity. Fixture 13 observes existing directory, existing file/EEXIST, and missing parent/ENOENT.                                                             |
+| tracing.ts:66, startTracing                | `e.message` becomes `errorMessage(e)` | The try contains only fixed builtin `require("fs")`. The normal Node builtin loader loads fs without running a user module. Its loader failures are Error objects with string messages. The existing `\|\| e` fallback remains, including empty messages. The fixed fs builtin is present on the measured Node. Six extracted catch-body cases compare name/message, including empty messages and ordinary primitives. |
+| sys.ts:1280, watchPresentFileSystemEntry   | decline                               | createSystemWatchFunctions takes fsWatchWorker and getModifiedTime from its caller; the try also calls the returned watcher's on method. The type contracts impose no thrown-value constraint. An injected worker throwing null makes the original code throw TypeError; unconditional errorCode would instead select polling. An extracted actual function demonstrates this.                                         |
+| program.ts:406, createGetSourceFile        | decline                               | readFile is a supplied callback, and performance hooks also execute inside the try. A callback can throw null/undefined or an object with a numeric message. Original null/undefined reads throw TypeError; original numeric messages reach onError unchanged. A string-only helper would change each outcome.                                                                                                         |
+| program.ts:441, createWriteFileMeasuringIO | decline                               | actualWriteFile, createDirectory and directoryExists are supplied callbacks, reached through writeFileEnsuringDirectories. The same null/undefined and numeric-message counterexamples apply and are executed against the extracted original function.                                                                                                                                                                 |
+| commandLineParser.ts:2301, tryReadFile     | decline                               | Public config-file readers accept a supplied readFile callback. Numeric messages are passed to diagnostic construction; null/undefined makes the original property read throw. All three cases are executed against the actual extracted function.                                                                                                                                                                     |
+| program.ts:2847, runWithCancellationToken  | unchanged                             | instanceof OperationCanceledException narrows before use; the original value is rethrown. No TS18046.                                                                                                                                                                                                                                                                                                                  |
+| sys.ts:1621, nodeSystem.require            | unchanged                             | The caught unknown is returned as the error value, without reading properties. No TS18046.                                                                                                                                                                                                                                                                                                                             |
 
 The two accepted proofs concern **unmodified Node builtins**, consistent with
 the native host's stated Node-shaped error contract. They do not certify
@@ -93,12 +99,12 @@ All nine buffer reads are required values; two writes are left alone.
 The Node readFileSync result is a dense Buffer, not a sparse caller array.
 There is no callback or resizing between the guard and the reads.
 
-| Reads | Presence proof | Change in 47 |
-| --- | --- | --- |
-| BE buffer[0], buffer[1] | `len >= 2`, len initialized from buffer.length | two assertions |
-| Swap buffer[i], buffer[i + 1] | `len &= ~1`; i starts at zero, advances by two, and i < even len proves i + 1 < len <= buffer.length | existing two assertions retained |
-| LE buffer[0], buffer[1] | `len >= 2` | two assertions |
-| UTF-8 buffer[0], buffer[1], buffer[2] | `len >= 3` | three assertions |
+| Reads                                 | Presence proof                                                                                       | Change in 47                     |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------- |
+| BE buffer[0], buffer[1]               | `len >= 2`, len initialized from buffer.length                                                       | two assertions                   |
+| Swap buffer[i], buffer[i + 1]         | `len &= ~1`; i starts at zero, advances by two, and i < even len proves i + 1 < len <= buffer.length | existing two assertions retained |
+| LE buffer[0], buffer[1]               | `len >= 2`                                                                                           | two assertions                   |
+| UTF-8 buffer[0], buffer[1], buffer[2] | `len >= 3`                                                                                           | three assertions                 |
 
 This follows adaptation 30's checked-read pattern. Each read stays at its
 original evaluation point. Stock TypeScript emits the readFile function
@@ -116,12 +122,12 @@ erasableSyntaxOnly are enabled. No config file is edited or option weakened.
 The upstream build retains upstream's own configuration; the strict census is
 a separate proof, not a claim that upstream enables unknown catches itself.
 
-| Meter | Before | After | Buffer mutant |
-| --- | ---: | ---: | ---: |
-| Stock TS18046 | 6 | 4 | 4 |
-| Unasserted buffer reads | 7 | 0 | 1 |
-| Stock diagnostics within readFile | 0 | 0 | 1, TS2322 |
-| All compiler stock diagnostics | 733 | 731 | 732 |
+| Meter                             | Before | After | Buffer mutant |
+| --------------------------------- | -----: | ----: | ------------: |
+| Stock TS18046                     |      6 |     4 |             4 |
+| Unasserted buffer reads           |      7 |     0 |             1 |
+| Stock diagnostics within readFile |      0 |     0 |     1, TS2322 |
+| All compiler stock diagnostics    |    733 |   731 |           732 |
 
 The four stock TS18046 remainders are exactly the declined sites above.
 BOM equality expressions themselves are accepted by stock TypeScript even

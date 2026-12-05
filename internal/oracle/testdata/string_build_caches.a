@@ -13,7 +13,9 @@ function joinCachedHalves(): void {
     text += '\ud83c';
     console.log(`${text.length} ${text.charCodeAt(80)} ${text.codePointAt(80)}`);
     text += '\udf0d';
-    console.log(`${text.length} ${text.charCodeAt(80)} ${text.charCodeAt(81)} ${text.codePointAt(80)} ${text.codePointAt(81)}`);
+    console.log(
+        `${text.length} ${text.charCodeAt(80)} ${text.charCodeAt(81)} ${text.codePointAt(80)} ${text.codePointAt(81)}`,
+    );
     text += 'tail';
     console.log(`${text.slice(79)} ${text.indexOf('tail')} ${text.slice(80, 81).charCodeAt(0)}`);
 }

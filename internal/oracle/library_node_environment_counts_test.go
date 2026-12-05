@@ -9,7 +9,7 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/oracle/countproducts"
+	"github.com/system-inc/adamic/internal/oracle/count_products"
 )
 
 func processEnvironmentFixtureEnvironment(name string) []string {
@@ -23,34 +23,50 @@ func processEnvironmentFixtureEnvironment(name string) []string {
 }
 
 func init() {
-	for _, name := range []string{"reads.a", "prototype.a", "nul.a", "mutations.a", "mutation_values.a", "mutation_special_names.a"} {
+	for _, name := range []string{
+		"reads.a",
+		"prototype.a",
+		"nul.a",
+		"mutations.a",
+		"mutation_values.a",
+		"mutation_special_names.a",
+	} {
 		key := "internal/oracle/testdata/process_env/" + name
-		additionalFixtureCounts = append(additionalFixtureCounts, countCase{key, func(t *testing.T) (string, func() string) {
-			path, err := filepath.Abs(filepath.Join(repository, key))
-			if err != nil {
-				t.Fatal(err)
-			}
-			loaded, err := load.LoadDisplayed([]string{path}, func(file string) string {
-				if file == path {
-					return "<source>.a"
+		additionalFixtureCounts = append(
+			additionalFixtureCounts,
+			countCase{key, func(test *testing.T) (string, func() string) {
+				path, absolutePathError := filepath.Abs(filepath.Join(repository, key))
+				if absolutePathError != nil {
+					test.Fatal(absolutePathError)
 				}
-				return countPortable(t, file, "")
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			program, err := lower.Lower(context.Background(), loaded)
-			if err != nil {
-				t.Fatal(err)
-			}
-			source := native.C(program)
-			environment := processEnvironmentFixtureEnvironment(name)
-			// Environment bytes are inputs to the measurement, never inherited state.
-			runs := countPortable(t, source, path) + "\nenvironment " + strings.Join(environment, "\n")
-			// It runs with exactly these variables, as processEnvironmentRun runs it, and must finish.
-			row := countproducts.Row{Key: key, C: source, Run: countproducts.Environment, Variables: environment, Checked: true}
-			countRows.Store(key, row)
-			return runs, func() string { return countMeasuredHere(t, row) }
-		}})
+				loaded, loadDisplayedError := load.LoadDisplayed([]string{path}, func(file string) string {
+					if file == path {
+						return "<source>.a"
+					}
+					return countPortable(test, file, "")
+				})
+				if loadDisplayedError != nil {
+					test.Fatal(loadDisplayedError)
+				}
+				program, lowerError := lower.Lower(context.Background(), loaded)
+				if lowerError != nil {
+					test.Fatal(lowerError)
+				}
+				source := native.C(program)
+				environment := processEnvironmentFixtureEnvironment(name)
+				// Environment bytes are inputs to the measurement, never inherited state.
+				runs := countPortable(test, source, path) + "\nenvironment " + strings.Join(environment, "\n")
+				// It runs with exactly these variables, as processEnvironmentRun runs it, and must finish.
+				row := count_products.Row{
+					Key:       key,
+					C:         source,
+					Run:       count_products.Environment,
+					Variables: environment,
+					Checked:   true,
+				}
+				countRows.Store(key, row)
+				return runs, func() string { return countMeasuredHere(test, row) }
+			}},
+		)
 	}
 }

@@ -80,14 +80,14 @@ var localFields = map[string]localField{
 	"ArraySort.CallbackType":          {why: "the checker's id of a callback's type"},
 	"ArrayVisit.CallbackType":         {why: "the checker's id of a callback's type"},
 	"MapForEach.CallbackType":         {why: "the checker's id of a callback's type"},
-	"NodeFSFile.CallbackType":         {why: "the checker's id of a callback's type"},
+	"NodeFsFile.CallbackType":         {why: "the checker's id of a callback's type"},
 	"CallClosure.FunctionType":        {why: "the checker's id of a function value's type"},
-	"CallClosure.ArgumentTypeIDs":     {why: "lowering's numbers for its arguments' types"},
-	"ArrayReduce.InitialTypeID":       {why: "lowering's number for an argument's types"},
-	"ArrayReduce.ArrayTypeID":         {why: "lowering's number for an argument's types"},
-	"Property.ViewTypeID":             {why: "the checker's id of a view's field type"},
-	"Property.ViewReceiverTypeID":     {why: "the checker's id of a view's receiver type"},
-	"SetProperty.ViewReceiverTypeID":  {why: "the checker's id of a view's receiver type"},
+	"CallClosure.ArgumentTypeIds":     {why: "lowering's numbers for its arguments' types"},
+	"ArrayReduce.InitialTypeId":       {why: "lowering's number for an argument's types"},
+	"ArrayReduce.ArrayTypeId":         {why: "lowering's number for an argument's types"},
+	"Property.ViewTypeId":             {why: "the checker's id of a view's field type"},
+	"Property.ViewReceiverTypeId":     {why: "the checker's id of a view's receiver type"},
+	"SetProperty.ViewReceiverTypeId":  {why: "the checker's id of a view's receiver type"},
 	"ArraySort.Comparator":            {why: "a function's index"},
 	"Call.Function":                   {why: "a function's index"},
 	"Call.Virtual":                    {why: "a method slot plus one"},
@@ -108,11 +108,11 @@ var localFields = map[string]localField{
 	"SetProperty.Class":               {why: "a class's index"},
 	"ArrayJoin.Depth":                 {why: "a nesting depth"},
 	"Break.Depth":                     {why: "a nesting depth"},
-	"JSONDecodeField.Node":            {why: "an index into a JSON schema's nodes"},
-	"JSONDecodeNode.Children":         {why: "indexes into a JSON schema's nodes"},
-	"JSONDecodeSchema.Root":           {why: "an index into a JSON schema's nodes"},
-	"JSONField.Name":                  {why: "a string constant's index"},
-	"JSONField.Slot":                  {why: "an object slot's index"},
+	"JsonDecodeField.Node":            {why: "an index into a JSON schema's nodes"},
+	"JsonDecodeNode.Children":         {why: "indexes into a JSON schema's nodes"},
+	"JsonDecodeSchema.Root":           {why: "an index into a JSON schema's nodes"},
+	"JsonField.Name":                  {why: "a string constant's index"},
+	"JsonField.Slot":                  {why: "an object slot's index"},
 	"NodeBufferCall.Encoding":         {why: "an encoding's number"},
 	"RegExpNew.Flags":                 {why: "a string constant's index"},
 	"RegExpNew.Index":                 {why: "a pattern's index"},
@@ -125,61 +125,6 @@ var localFields = map[string]localField{
 
 	// An entries() iterator's pairs, planned by their own tuple type (#dps0kp6).
 	"CollectionIterator.PairGraphTypes": {why: "allocation sites and graph types"},
-}
-
-// localUseCount counts how lowered nodes name a local: its reads, its writes and any other naming,
-// by every int field localFields classifies. It looks into the plain structs a node holds (a ForOf's
-// Binding) and leaves the statements and expressions a node holds to walk, which visits each on its
-// own. A ForOf with a pattern leaves Local unused, a Block's Closes is one more than the local it
-// names, and a Try's CatchLocal is -1 when the catch binds nothing.
-type localUseCount struct {
-	reads, writes, named int
-}
-
-func (count *localUseCount) node(node any, local int) {
-	value := reflect.ValueOf(node)
-	if value.Kind() != reflect.Struct {
-		return
-	}
-	pattern := false
-	if loop, isForOf := node.(ir.ForOf); isForOf {
-		pattern = len(loop.Pattern) != 0
-	}
-	count.fields(value, local, pattern)
-}
-
-func (count *localUseCount) fields(value reflect.Value, local int, pattern bool) {
-	typeName := value.Type().Name()
-	for index := 0; index < value.NumField(); index++ {
-		field := value.Field(index)
-		name := value.Type().Field(index).Name
-		role := localFields[typeName+"."+name].role
-		switch {
-		case field.Type() == reflect.TypeOf(0):
-			if typeName == "ForOf" && name == "Local" && pattern {
-				continue
-			}
-			named := local
-			if typeName == "Block" && name == "Closes" {
-				named = local + 1
-			}
-			if int(field.Int()) == named {
-				count.add(role)
-			}
-		case field.Type() == reflect.TypeOf([]int(nil)):
-			for element := 0; element < field.Len(); element++ {
-				if int(field.Index(element).Int()) == local {
-					count.add(role)
-				}
-			}
-		case field.Kind() == reflect.Struct && !irNode(field.Type()):
-			count.fields(field, local, false)
-		case field.Kind() == reflect.Slice && field.Type().Elem().Kind() == reflect.Struct && !irNode(field.Type().Elem()):
-			for element := 0; element < field.Len(); element++ {
-				count.fields(field.Index(element), local, false)
-			}
-		}
-	}
 }
 
 // localWrites calls written with every local node writes, by the fields localFields says write one,
@@ -205,27 +150,19 @@ func localWriteFields(value reflect.Value, pattern bool, written func(local int)
 		name := value.Type().Field(index).Name
 		switch {
 		case field.Type() == reflect.TypeOf(0):
-			if localFields[typeName+"."+name].role == localWrite && (typeName != "ForOf" || name != "Local" || !pattern) {
+			if localFields[typeName+"."+name].role == localWrite &&
+				(typeName != "ForOf" || name != "Local" || !pattern) {
 				written(int(field.Int()))
 			}
 		case field.Kind() == reflect.Struct && !irNode(field.Type()):
 			localWriteFields(field, false, written)
-		case field.Kind() == reflect.Slice && field.Type().Elem().Kind() == reflect.Struct && !irNode(field.Type().Elem()):
+		case field.Kind() == reflect.Slice &&
+			field.Type().Elem().Kind() == reflect.Struct &&
+			!irNode(field.Type().Elem()):
 			for element := 0; element < field.Len(); element++ {
 				localWriteFields(field.Index(element), false, written)
 			}
 		}
-	}
-}
-
-func (count *localUseCount) add(role localRole) {
-	switch role {
-	case localRead:
-		count.reads++
-	case localWrite:
-		count.writes++
-	case localNamed:
-		count.named++
 	}
 }
 

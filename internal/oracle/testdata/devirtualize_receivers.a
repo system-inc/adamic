@@ -1,13 +1,21 @@
 class Base {
-    run(): string { return 'base'; }
-    stable(): string { return 'stable'; }
+    run(): string {
+        return 'base';
+    }
+    stable(): string {
+        return 'stable';
+    }
 }
-function factory(): Base { return new Later(); }
+function factory(): Base {
+    return new Later();
+}
 function exercise(): void {
     let value: Base = new Base();
     console.log(value.run());
-    for (let index = 0; index < 2; index++) {
-        if (index === 1) { value = new Later(); }
+    for(let index = 0; index < 2; index++) {
+        if(index === 1) {
+            value = new Later();
+        }
         console.log(`${value.stable()}/${value.run()}`);
     }
     const alias: Base = value;
@@ -20,17 +28,51 @@ function exercise(): void {
     console.log(saved());
     captured = new Later();
     console.log(saved());
-    try { value = new Base(); } finally { value = new Later(); }
+    try {
+        value = new Base();
+    }
+    finally {
+        value = new Later();
+    }
     console.log(value.run());
 }
-class Later extends Base { override run(): string { return 'later'; } }
+class Later extends Base {
+    override run(): string {
+        return 'later';
+    }
+}
 exercise();
 function nested(kind: number): void {
     let value: Base = new Base();
-    if (kind === 0) { while (value.run() === 'base') { value = new Later(); } }
-    else if (kind === 1) { do { value = new Later(); } while (false); }
-    else if (kind === 2) { switch (kind) { case 2: value = new Later(); break; default: break; } }
-    else { try { throw new Error('change'); } catch (error) { value = new Later(); } }
+    if(kind === 0) {
+        while(value.run() === 'base') {
+            value = new Later();
+        }
+    }
+    else if(kind === 1) {
+        do {
+            value = new Later();
+        } while(false);
+    }
+    else if(kind === 2) {
+        switch(kind) {
+            case 2:
+                value = new Later();
+                break;
+            default:
+                break;
+        }
+    }
+    else {
+        try {
+            throw new Error('change');
+        }
+        catch(error) {
+            value = new Later();
+        }
+    }
     console.log(value.run());
 }
-for (const kind of [0, 1, 2, 3]) { nested(kind); }
+for(const kind of [0, 1, 2, 3]) {
+    nested(kind);
+}

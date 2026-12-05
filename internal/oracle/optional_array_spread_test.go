@@ -6,8 +6,8 @@ import (
 )
 
 // Like optional_intrinsic_test.go, compare both backends with the independent Node oracle.
-func TestOptionalArraySpreadAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestOptionalArraySpreadAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{
 		"92-corpus.ts",
 		"92-identity.ts",
@@ -19,30 +19,42 @@ func TestOptionalArraySpreadAgreesWithNode(t *testing.T) {
 		"92-spread-count.ts",
 		"92-unshift.ts",
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/optional_array_spread", name))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/optional_array_spread", name),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if truth.exitCode != 0 {
-				t.Fatalf("Node exit %d: %s", truth.exitCode, truth.stderr)
+				test.Fatalf("Node exit %d: %s", truth.exitCode, truth.stderr)
 			}
-			actual, leaked, comparable := nativelyCheckingLeaks(t, program, true)
+			actual, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 			if leaked != "" {
-				t.Errorf("leaks: %s", leaked)
+				test.Errorf("leaks: %s", leaked)
 			}
 			if !comparable {
-				t.Fatal("native observation unavailable")
+				test.Fatal("native observation unavailable")
 			}
-			for backend, got := range map[string]run{"native": actual, "JavaScript": onJavaScriptBackend(t, program)} {
+			for backend, got := range map[string]run{
+				"native":     actual,
+				"JavaScript": onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(truth, got); difference != "" {
-					t.Errorf("%s: %s; Node stdout=%q; backend stdout=%q stderr=%q", backend, difference, truth.stdout, got.stdout, got.stderr)
+					test.Errorf(
+						"%s: %s; Node stdout=%q; backend stdout=%q stderr=%q",
+						backend,
+						difference,
+						truth.stdout,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
 		})

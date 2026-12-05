@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/71-writable-views/evidence/.
+
 Built type-only range, cache, diagnostic, tuple and fresh-array adaptations; no compiler or runtime edits.
 Base: ef3141e9b1152ab51b51497f8ce3a2799449c8a3; refusal-table input: d35a81d36fdafccf827bad0f572d311b2a0d4deb.
 Apply builds; landing lane PASS; oracle results match main: 106366 passing, one sanctioned API-baseline failure.

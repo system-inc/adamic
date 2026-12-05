@@ -9,10 +9,10 @@ emitted JavaScript doesn't change.
 of tsc's four range setters in `src/compiler/utilities.ts` with `TextRange`:
 
 ```ts
-export function setTextRangePos<T extends TextRange>(range: T, pos: number): T
-export function setTextRangeEnd<T extends TextRange>(range: T, end: number): T
-export function setTextRangePosEnd<T extends TextRange>(range: T, pos: number, end: number): T
-export function setTextRangePosWidth<T extends TextRange>(range: T, pos: number, width: number): T
+export function setTextRangePos<T extends TextRange>(range: T, pos: number): T;
+export function setTextRangeEnd<T extends TextRange>(range: T, end: number): T;
+export function setTextRangePosEnd<T extends TextRange>(range: T, pos: number, end: number): T;
+export function setTextRangePosWidth<T extends TextRange>(range: T, pos: number, width: number): T;
 ```
 
 It parses utilities.ts with stock TypeScript 6.0.3 and refuses before any write
@@ -59,13 +59,13 @@ sites as the meter does.
   adaptation. Total sites 2,950 before, 2,951 after (J-emhqm5b before,
   J-a3n1f59 after).
 - **What appears, each already there behind a cleared stop.** Three NotYet:
-  - "a method sharing its name with a getter" at the `factory.createAssignment`
-    calls, factory/emitHelpers.ts:315:25 and visitorPublic.ts:485:37. A
-    full-mode census of those files on main shows both (J-my8njda), and the
-    mutant below hides both again.
-  - "an array going where a plain object type is held" at setTextRangeEnd's
-    cast, utilities.ts:10657:6. It's the next check at that site, reached when
-    visitorPublic's run brings a NodeArray to the setter (J-my8njda).
+    - "a method sharing its name with a getter" at the `factory.createAssignment`
+      calls, factory/emitHelpers.ts:315:25 and visitorPublic.ts:485:37. A
+      full-mode census of those files on main shows both (J-my8njda), and the
+      mutant below hides both again.
+    - "an array going where a plain object type is held" at setTextRangeEnd's
+      cast, utilities.ts:10657:6. It's the next check at that site, reached when
+      visitorPublic's run brings a NodeArray to the setter (J-my8njda).
 - **The mutant.** `ReadonlyTextRange` back on setTextRangePos alone brings its
   site back, utilities.ts:10647:6, and hides the two `createAssignment` stops
   again (J-x7nyzap).

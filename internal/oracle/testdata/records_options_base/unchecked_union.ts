@@ -10,7 +10,7 @@ interface OptionsBase {
 }
 function count(options: OptionsBase): number {
     let keys = 0;
-    for (const name in options) {
+    for(const name in options) {
         keys += name.length > 0 ? 1 : 0;
     }
     return keys;

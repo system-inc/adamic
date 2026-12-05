@@ -21,10 +21,10 @@ func nodeLibraryMemberImplemented(symbol *ast.Symbol) bool {
 	if !scoped {
 		return true
 	}
-	if len(symbol.Declarations) == 0 {
+	if len(symbol.Declarations()) == 0 {
 		return false
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range symbol.Declarations() {
 		found := ""
 		for parent := declaration.Parent; parent != nil; parent = parent.Parent {
 			if parent.Kind == ast.KindModuleDeclaration && parent.Name() != nil {

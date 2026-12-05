@@ -11,27 +11,29 @@ import (
 // lowers, checks its calls, and agrees with Node on sanitized native and the JavaScript backend. Mutant:
 // the branch's return removed in checkedPredicateUnclassifiedUse stops it at isS's call as read by a
 // ConditionalExpression inside a condition.
-func TestPredicateConditionalBranchAgrees(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/predicate_conditional_branch/branches.ts"))
-	if err != nil {
-		t.Fatal(err)
+func TestPredicateConditionalBranchAgrees(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/predicate_conditional_branch/branches.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	truth := onNode(t, path)
+	truth := onNode(test, path)
 	if truth.exitCode != 0 || len(truth.stderr) != 0 || len(truth.stdout) == 0 {
-		t.Fatalf("Node: %+v", truth)
+		test.Fatalf("Node: %+v", truth)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	if program.PredicateChecks.Checked == 0 {
-		t.Fatalf("no checked predicate call: %+v", program.PredicateChecks)
+		test.Fatalf("no checked predicate call: %+v", program.PredicateChecks)
 	}
-	sanitized, _ := nativelyUncached(t, program)
-	for _, got := range []run{sanitized, onJavaScriptBackend(t, program)} {
+	sanitized, _ := nativelyUncached(test, program)
+	for _, got := range []run{sanitized, onJavaScriptBackend(test, program)} {
 		if difference := disagreement(truth, got); difference != "" {
-			t.Fatal(difference)
+			test.Fatal(difference)
 		}
 	}
 }
@@ -65,18 +67,18 @@ console.log(String(falseRead(statement, true)));
 // The lie reads isS's false answer inside the conditional's branch, at n.e, so the lie stops at isS's own
 // false check, with the located message, on both backends, where Node prints 0. It pins that letting the
 // branch through never drops a false check the branch itself reads.
-func TestPredicateConditionalBranchFalseLieStops(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "false_lie.ts")
-	if err := os.WriteFile(path, []byte(predicateConditionalBranchLie), 0o644); err != nil {
-		t.Fatal(err)
+func TestPredicateConditionalBranchFalseLieStops(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "false_lie.ts")
+	if writeError := os.WriteFile(path, []byte(predicateConditionalBranchLie), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if difference := disagreement(run{stdout: []byte("0\n")}, onNode(t, path)); difference != "" {
-		t.Fatal("source Node: " + difference)
+	if difference := disagreement(run{stdout: []byte("0\n")}, onNode(test, path)); difference != "" {
+		test.Fatal("source Node: " + difference)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	where := ""
 	for _, site := range program.PredicateChecks.Sites {
@@ -85,13 +87,15 @@ func TestPredicateConditionalBranchFalseLieStops(t *testing.T) {
 		}
 	}
 	if where == "" {
-		t.Fatalf("no check at isS's call: %+v", program.PredicateChecks.Sites)
+		test.Fatalf("no check at isS's call: %+v", program.PredicateChecks.Sites)
 	}
-	want := run{stderr: []byte(fmt.Sprintf("adamic: panic: predicate isS at %s false branch: source Node, target Statement\n", where)), exitCode: 70}
-	sanitized, _ := nativelyUncached(t, program)
-	for _, got := range []run{sanitized, onJavaScriptBackend(t, program)} {
+	want := run{stderr: []byte(
+		fmt.Sprintf("adamic: panic: predicate isS at %s false branch: source Node, target Statement\n", where),
+	), exitCode: 70}
+	sanitized, _ := nativelyUncached(test, program)
+	for _, got := range []run{sanitized, onJavaScriptBackend(test, program)} {
 		if difference := disagreement(want, got); difference != "" {
-			t.Fatal(difference)
+			test.Fatal(difference)
 		}
 	}
 }

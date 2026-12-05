@@ -23,10 +23,13 @@ function toggle(flags: Flags): Flags {
     return flags ^ Flags.C;
 }
 function describe(flags: Flags): string {
-    switch (flags) {
-        case Flags.None: return 'none';
-        case Flags.A: return 'a';
-        default: return 'combination';
+    switch(flags) {
+        case Flags.None:
+            return 'none';
+        case Flags.A:
+            return 'a';
+        default:
+            return 'combination';
     }
 }
 const flags: Flags = combine(Flags.A, Flags.C);

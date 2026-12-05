@@ -3,7 +3,8 @@
 interface MapLike<T> {
     [index: string]: T;
 }
-type CompilerOptionsValue = string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
+type CompilerOptionsValue =
+    string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
 interface CompilerOptions {
     strict?: boolean;
     outDir?: string;
@@ -16,9 +17,13 @@ function readStrict(o: CompilerOptions): string {
     return String(o.strict);
 }
 const base: OptionsBase = {};
-base[["str", "ict"].join("")] = ["y", "es"].join("");
+base[['str', 'ict'].join('')] = ['y', 'es'].join('');
 interface Reader {
     read(o: OptionsBase): string;
 }
-const r: Reader = { read(o: CompilerOptions): string { return o.strict ? "on" : "off"; } };
+const r: Reader = {
+    read(o: CompilerOptions): string {
+        return o.strict ? 'on' : 'off';
+    },
+};
 console.log(r.read(base));

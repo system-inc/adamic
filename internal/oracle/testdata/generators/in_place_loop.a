@@ -5,16 +5,16 @@
 // its body and lets go of its carrier with its frame.
 function rounds(label: string, count: number): string {
     let joined = '';
-    for (let round = 0; round < count; round++) {
+    for(let round = 0; round < count; round++) {
         const stem = `${label}${String(round)}`;
-        for (const value of (function* (): Generator<string, void, undefined> {
+        for(const value of (function*(): Generator<string, void, undefined> {
             yield `${stem}a`;
             yield `${stem}b${String(round)}`;
         })()) {
             joined += `[${value}]`;
             console.log(value);
         }
-        (function* (): Generator<string, void, undefined> {
+        (function*(): Generator<string, void, undefined> {
             console.log(`never ${stem}`);
             yield stem;
         })();

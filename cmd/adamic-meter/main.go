@@ -49,52 +49,73 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 func run(arguments []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("adamic-meter", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	asJSON := flags.Bool("json", false, "write JSON")
+	asJson := flags.Bool("json", false, "write JSON")
 	adapt := flags.Bool("adapt", false, "apply semantics-preserving rewrites in memory")
-	if err := flags.Parse(arguments); err != nil {
+	if parseError := flags.Parse(arguments); parseError != nil {
 		return 2
 	}
 	if flags.NArg() != 1 {
+		// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 		fmt.Fprintln(stderr, "usage: adamic-meter [--adapt] [--json] <directory>")
 		return 2
 	}
-	r, err := measure(flags.Arg(0), *adapt)
-	if err != nil {
-		fmt.Fprintf(stderr, "adamic-meter: %v\n", err)
+	report, measureError := measure(flags.Arg(0), *adapt)
+	if measureError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintf(stderr, "adamic-meter: %v\n", measureError)
 		return 1
 	}
-	if *asJSON {
+	if *asJson {
 		encoder := json.NewEncoder(stdout)
 		encoder.SetIndent("", "  ")
-		if err := encoder.Encode(r); err != nil {
-			fmt.Fprintf(stderr, "adamic-meter: writing JSON: %v\n", err)
+		if encodeError := encoder.Encode(report); encodeError != nil {
+			// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+			fmt.Fprintf(stderr, "adamic-meter: writing JSON: %v\n", encodeError)
 			return 1
 		}
 		return 0
 	}
-	fmt.Fprintf(stdout, "COUNT  FILES  KIND        REASON  EXAMPLE\n")
-	for _, reason := range r.Reasons {
-		fmt.Fprintf(stdout, "%5d  %5d  %-10s  %s  %s\n", reason.Count, len(reason.Files), reason.Kind, reason.Reason, reason.Example)
+	// The table is composed whole and written once, so a write that doesn't land is one error to report.
+	var table strings.Builder
+	table.WriteString("COUNT  FILES  KIND        REASON  EXAMPLE\n")
+	for _, reason := range report.Reasons {
+		fmt.Fprintf(
+			&table,
+			"%5d  %5d  %-10s  %s  %s\n",
+			reason.Count,
+			len(reason.Files),
+			reason.Kind,
+			reason.Reason,
+			reason.Example,
+		)
 	}
-	for _, adapted := range r.Adaptations {
-		fmt.Fprintf(stdout, "adapted: %s removed %d diagnostics\n", adapted.Rewrite, adapted.Removed)
+	for _, adapted := range report.Adaptations {
+		fmt.Fprintf(&table, "adapted: %s removed %d diagnostics\n", adapted.Rewrite, adapted.Removed)
 	}
-	fmt.Fprintf(stdout, "\n%d TypeScript files examined", r.FilesExamined)
-	if r.JavaScriptSkipped != 0 {
-		fmt.Fprintf(stdout, "; %d JavaScript files skipped (stage 0 accepts only .ts and .a)", r.JavaScriptSkipped)
+	fmt.Fprintf(&table, "\n%d TypeScript files examined", report.FilesExamined)
+	if report.JavaScriptSkipped != 0 {
+		fmt.Fprintf(&table, "; %d JavaScript files skipped (stage 0 accepts only .ts and .a)", report.JavaScriptSkipped)
 	}
-	fmt.Fprintf(stdout, "; %d entries reached lowering\n", r.FilesReachingLowering)
+	fmt.Fprintf(&table, "; %d entries reached lowering\n", report.FilesReachingLowering)
+	if _, writeError := io.WriteString(stdout, table.String()); writeError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintf(stderr, "adamic-meter: writing the table: %v\n", writeError)
+		return 1
+	}
 	return 0
 }
 
+var checkerDiagnostic = regexp.MustCompile(`^([^\n]*?): error TS([0-9]+):`)
+var typeOnlyDiagnostic = regexp.MustCompile(`^([^\n]+):([0-9]+):([0-9]+): error TS1484: '([^']+)'`)
+
 func measure(root string, adapt bool) (*report, error) {
-	absolute, err := filepath.Abs(root)
-	if err != nil {
-		return nil, err
+	absolute, absolutePathError := filepath.Abs(root)
+	if absolutePathError != nil {
+		return nil, absolutePathError
 	}
-	info, err := os.Stat(absolute)
-	if err != nil {
-		return nil, err
+	info, statError := os.Stat(absolute)
+	if statError != nil {
+		return nil, statError
 	}
 	if !info.IsDir() {
 		return nil, fmt.Errorf("%s is not a directory", root)
@@ -102,9 +123,9 @@ func measure(root string, adapt bool) (*report, error) {
 	result := &report{Root: filepath.ToSlash(absolute)}
 	byReason := make(map[string]*finding)
 	var paths []string
-	err = filepath.WalkDir(absolute, func(path string, entry os.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
+	walkError := filepath.WalkDir(absolute, func(path string, entry os.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() {
 			return nil
@@ -121,15 +142,20 @@ func measure(root string, adapt bool) (*report, error) {
 		paths = append(paths, path)
 		return nil
 	})
-	if err != nil {
-		return nil, err
+	if walkError != nil {
+		return nil, walkError
 	}
 	add := func(path string, observations []observation) {
 		for _, observation := range observations {
 			key := observation.Kind + "\x00" + observation.Reason
 			existing := byReason[key]
 			if existing == nil {
-				existing = &finding{Kind: observation.Kind, Reason: observation.Reason, Example: relative(absolute, observation.Example), fileSeen: make(map[string]bool)}
+				existing = &finding{
+					Kind:     observation.Kind,
+					Reason:   observation.Reason,
+					Example:  relative(absolute, observation.Example),
+					fileSeen: make(map[string]bool),
+				}
 				byReason[key] = existing
 			}
 			existing.Count++
@@ -146,18 +172,19 @@ func measure(root string, adapt bool) (*report, error) {
 	if len(paths) != 0 {
 		loader := load.Load
 		var overlay map[string]string
-		baseline, baselineErr := load.Load(paths)
+		baseline, baselineError := load.Load(paths)
 		_ = baseline
 		if adapt {
-			overlay, result.Adaptations, err = adaptations(paths, baselineErr)
-			if err != nil {
-				return nil, err
+			var adaptationsError error
+			overlay, result.Adaptations, adaptationsError = adaptations(paths, baselineError)
+			if adaptationsError != nil {
+				return nil, adaptationsError
 			}
 			loader = func(paths []string) (*load.Program, error) { return load.LoadOverlay(paths, overlay) }
 		}
-		if _, loadErr := loader(paths); loadErr != nil {
+		if _, loadError := loader(paths); loadError != nil {
 			var checkError *load.CheckError
-			if errors.As(loadErr, &checkError) {
+			if errors.As(loadError, &checkError) {
 				diagnosed := make(map[string]bool)
 				for _, diagnostic := range checkError.Diagnostics {
 					match := checkerDiagnostic.FindStringSubmatch(diagnostic)
@@ -186,7 +213,7 @@ func measure(root string, adapt bool) (*report, error) {
 					}
 				}
 			} else {
-				add(paths[0], []observation{{"load", normalize(loadErr.Error()), paths[0]}})
+				add(paths[0], []observation{{"load", normalize(loadError.Error()), paths[0]}})
 			}
 		} else {
 			for _, path := range paths {
@@ -203,17 +230,23 @@ func measure(root string, adapt bool) (*report, error) {
 		item.fileSeen = nil
 		result.Reasons = append(result.Reasons, item)
 	}
-	sort.Slice(result.Reasons, func(i, j int) bool {
-		if result.Reasons[i].Count != result.Reasons[j].Count {
-			return result.Reasons[i].Count > result.Reasons[j].Count
+	sort.Slice(result.Reasons, func(left, right int) bool {
+		if result.Reasons[left].Count != result.Reasons[right].Count {
+			return result.Reasons[left].Count > result.Reasons[right].Count
 		}
-		if result.Reasons[i].Kind != result.Reasons[j].Kind {
-			return result.Reasons[i].Kind < result.Reasons[j].Kind
+		if result.Reasons[left].Kind != result.Reasons[right].Kind {
+			return result.Reasons[left].Kind < result.Reasons[right].Kind
 		}
-		return result.Reasons[i].Reason < result.Reasons[j].Reason
+		return result.Reasons[left].Reason < result.Reasons[right].Reason
 	})
 	return result, nil
 }
+
+var (
+	location = regexp.MustCompile(`(?:[A-Za-z]:)?[^:\n]+:[0-9]+:[0-9]+`)
+	quoted   = regexp.MustCompile("(?:'[^']*'|\"[^\"]*\"|`[^`]*`)")
+	typeText = regexp.MustCompile(`\b(?:of type|typed|as) [^,;()]+`)
+)
 
 func diagnosticFile(where string) string {
 	if match := location.FindString(where); match != "" {
@@ -224,26 +257,24 @@ func diagnosticFile(where string) string {
 
 type observation struct{ Kind, Reason, Example string }
 
-var checkerDiagnostic = regexp.MustCompile(`^([^\n]*?): error TS([0-9]+):`)
-var typeOnlyDiagnostic = regexp.MustCompile(`^([^\n]+):([0-9]+):([0-9]+): error TS1484: '([^']+)'`)
-
 type sourceEdit struct {
 	line, column int
 }
 
-func adaptations(paths []string, baselineErr error) (map[string]string, []adaptation, error) {
-	overlay, rewrites, err := importAdaptations(paths, baselineErr)
-	if err != nil {
-		return nil, nil, err
+func adaptations(paths []string, baselineError error) (map[string]string, []adaptation, error) {
+	overlay, rewrites, importAdaptationsError := importAdaptations(paths, baselineError)
+	if importAdaptationsError != nil {
+		return nil, nil, importAdaptationsError
 	}
 	_, before := load.LoadOverlay(paths, overlay)
 	initial := optionalDiagnosticCount(before)
 	changed := 0
 	for {
 		var count int
-		overlay, count, err = optionalAdaptations(paths, overlay, before)
-		if err != nil {
-			return nil, nil, err
+		var optionalAdaptationsError error
+		overlay, count, optionalAdaptationsError = optionalAdaptations(paths, overlay, before)
+		if optionalAdaptationsError != nil {
+			return nil, nil, optionalAdaptationsError
 		}
 		if count == 0 {
 			break
@@ -252,27 +283,37 @@ func adaptations(paths []string, baselineErr error) (map[string]string, []adapta
 		_, before = load.LoadOverlay(paths, overlay)
 	}
 	if changed != 0 {
-		rewrites = append(rewrites, adaptation{Rewrite: optionalRewrite, Removed: initial - optionalDiagnosticCount(before), DeclarationsChanged: changed})
+		rewrites = append(rewrites, adaptation{
+			Rewrite:             optionalRewrite,
+			Removed:             initial - optionalDiagnosticCount(before),
+			DeclarationsChanged: changed,
+		})
 	}
 	initialReturns := diagnosticCount(before, "7030")
-	overlay, changed, err = returnAdaptations(paths, overlay, before)
-	if err != nil {
-		return nil, nil, err
+	overlay, changed, returnAdaptationsError := returnAdaptations(paths, overlay, before)
+	if returnAdaptationsError != nil {
+		return nil, nil, returnAdaptationsError
 	}
 	if changed != 0 {
 		_, after := load.LoadOverlay(paths, overlay)
-		rewrites = append(rewrites, adaptation{Rewrite: returnRewrite, Removed: initialReturns - diagnosticCount(after, "7030"), FunctionsChanged: changed})
+		rewrites = append(rewrites, adaptation{
+			Rewrite:          returnRewrite,
+			Removed:          initialReturns - diagnosticCount(after, "7030"),
+			FunctionsChanged: changed,
+		})
 	}
 	return overlay, rewrites, nil
 }
 
-func optionalDiagnosticCount(err error) int {
-	return diagnosticCount(err, "2412") + diagnosticCount(err, "2375") + diagnosticCount(err, "2379")
+func optionalDiagnosticCount(sourceError error) int {
+	return diagnosticCount(sourceError, "2412") +
+		diagnosticCount(sourceError, "2375") +
+		diagnosticCount(sourceError, "2379")
 }
 
-func importAdaptations(paths []string, baselineErr error) (map[string]string, []adaptation, error) {
+func importAdaptations(paths []string, baselineError error) (map[string]string, []adaptation, error) {
 	var checkError *load.CheckError
-	if !errors.As(baselineErr, &checkError) {
+	if !errors.As(baselineError, &checkError) {
 		return nil, nil, nil
 	}
 	edits := make(map[string][]sourceEdit)
@@ -281,22 +322,28 @@ func importAdaptations(paths []string, baselineErr error) (map[string]string, []
 		if match == nil {
 			continue
 		}
-		line, _ := strconv.Atoi(match[2])
-		column, _ := strconv.Atoi(match[3])
+		line, lineError := strconv.Atoi(match[2])
+		if lineError != nil {
+			return nil, nil, fmt.Errorf("reading TS1484's line in %q: %w", diagnostic, lineError)
+		}
+		column, columnError := strconv.Atoi(match[3])
+		if columnError != nil {
+			return nil, nil, fmt.Errorf("reading TS1484's column in %q: %w", diagnostic, columnError)
+		}
 		edits[match[1]] = append(edits[match[1]], sourceEdit{line, column})
 	}
 	overlay := make(map[string]string, len(edits))
 	for path, fileEdits := range edits {
-		source, err := os.ReadFile(path)
-		if err != nil {
-			return nil, nil, fmt.Errorf("reading %s to adapt it: %w", path, err)
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			return nil, nil, fmt.Errorf("reading %s to adapt it: %w", path, readError)
 		}
 		lines := strings.Split(string(source), "\n")
-		sort.Slice(fileEdits, func(i, j int) bool {
-			if fileEdits[i].line != fileEdits[j].line {
-				return fileEdits[i].line > fileEdits[j].line
+		sort.Slice(fileEdits, func(left, right int) bool {
+			if fileEdits[left].line != fileEdits[right].line {
+				return fileEdits[left].line > fileEdits[right].line
 			}
-			return fileEdits[i].column > fileEdits[j].column
+			return fileEdits[left].column > fileEdits[right].column
 		})
 		for _, edit := range fileEdits {
 			if edit.line < 1 || edit.line > len(lines) || edit.column < 1 || edit.column > len(lines[edit.line-1])+1 {
@@ -312,14 +359,16 @@ func importAdaptations(paths []string, baselineErr error) (map[string]string, []
 	if len(edits) == 0 {
 		return overlay, nil, nil
 	}
-	_, adaptedErr := load.LoadOverlay(paths, overlay)
-	remaining := diagnosticCount(adaptedErr, "1484")
-	return overlay, []adaptation{{Rewrite: "type-only imports (TS1484)", Removed: diagnosticCount(baselineErr, "1484") - remaining}}, nil
+	_, adaptedError := load.LoadOverlay(paths, overlay)
+	remaining := diagnosticCount(adaptedError, "1484")
+	return overlay, []adaptation{
+		{Rewrite: "type-only imports (TS1484)", Removed: diagnosticCount(baselineError, "1484") - remaining},
+	}, nil
 }
 
-func diagnosticCount(err error, code string) int {
+func diagnosticCount(sourceError error, code string) int {
 	var checkError *load.CheckError
-	if !errors.As(err, &checkError) {
+	if !errors.As(sourceError, &checkError) {
 		return 0
 	}
 	count := 0
@@ -333,11 +382,11 @@ func diagnosticCount(err error, code string) int {
 }
 
 func inspect(path string, overlay map[string]string) ([]observation, bool) {
-	program, err := load.LoadOverlay([]string{path}, overlay)
-	if err != nil {
+	program, loadOverlayError := load.LoadOverlay([]string{path}, overlay)
+	if loadOverlayError != nil {
 		var checkError *load.CheckError
-		if !errors.As(err, &checkError) {
-			return []observation{{"load", normalize(err.Error()), path}}, false
+		if !errors.As(loadOverlayError, &checkError) {
+			return []observation{{"load", normalize(loadOverlayError.Error()), path}}, false
 		}
 		observations := make([]observation, 0, len(checkError.Diagnostics))
 		for _, diagnostic := range checkError.Diagnostics {
@@ -345,24 +394,27 @@ func inspect(path string, overlay map[string]string) ([]observation, bool) {
 			if match == nil {
 				observations = append(observations, observation{"type", "TypeScript diagnostic", diagnostic})
 			} else {
-				observations = append(observations, observation{typescriptCategory(match[2]), "TypeScript TS" + match[2], match[1]})
+				observations = append(
+					observations,
+					observation{typescriptCategory(match[2]), "TypeScript TS" + match[2], match[1]},
+				)
 			}
 		}
 		return observations, false
 	}
-	_, err = lower.Lower(context.Background(), program)
-	if err == nil {
+	_, lowerError := lower.Lower(context.Background(), program)
+	if lowerError == nil {
 		return nil, true
 	}
 	var refused *lower.Refused
-	if errors.As(err, &refused) {
+	if errors.As(lowerError, &refused) {
 		return []observation{{"Refused", normalize(refused.What), refused.Where}}, true
 	}
 	var notYet *lower.NotYet
-	if errors.As(err, &notYet) {
+	if errors.As(lowerError, &notYet) {
 		return []observation{{"NotYet", normalize(notYet.What), notYet.Where}}, true
 	}
-	return []observation{{"lower", normalize(err.Error()), path}}, true
+	return []observation{{"lower", normalize(lowerError.Error()), path}}, true
 }
 
 // TypeScript assigns its basic parser diagnostics to the low 1xxx range (and JSX parser diagnostics
@@ -372,31 +424,33 @@ func typescriptCategory(text string) string {
 	if text == "1484" {
 		return "mechanical"
 	}
-	code, _ := strconv.Atoi(text)
+	code, parseError := strconv.Atoi(text)
+	if parseError != nil {
+		// text is the checker's digits, so the only failure is a code too long for an int, which is past both
+		// parser ranges below: a type diagnostic, as every code outside them is.
+		return "type"
+	}
 	if code >= 1000 && code < 1200 || code >= 17000 && code < 18000 {
 		return "parse"
 	}
 	return "type"
 }
 
-var (
-	location = regexp.MustCompile(`(?:[A-Za-z]:)?[^:\n]+:[0-9]+:[0-9]+`)
-	quoted   = regexp.MustCompile("(?:'[^']*'|\"[^\"]*\"|`[^`]*`)")
-	typeText = regexp.MustCompile(`\b(?:of type|typed|as) [^,;()]+`)
-)
-
 func normalize(message string) string {
-	message = location.ReplaceAllString(message, "<location>")
-	message = quoted.ReplaceAllString(message, "<name>")
-	message = typeText.ReplaceAllString(message, "of type <type>")
-	if index := strings.Index(message, "("); index >= 0 {
-		message = message[:index]
+	normalized := location.ReplaceAllString(message, "<location>")
+	normalized = quoted.ReplaceAllString(normalized, "<name>")
+	normalized = typeText.ReplaceAllString(normalized, "of type <type>")
+	if index := strings.Index(normalized, "("); index >= 0 {
+		normalized = normalized[:index]
 	}
-	return strings.Join(strings.Fields(message), " ")
+	return strings.Join(strings.Fields(normalized), " ")
 }
 
 func relative(root, path string) string {
-	if rel, err := filepath.Rel(root, path); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
+	if rel, relativePathError := filepath.Rel(
+		root,
+		path,
+	); relativePathError == nil && rel != "." && !strings.HasPrefix(rel, "..") {
 		return filepath.ToSlash(rel)
 	}
 	return filepath.ToSlash(path)

@@ -16,53 +16,57 @@ import (
 // matches unknown exactly, so these fixtures must stop at their declarations. With the oracle
 // environment set, this test runs alone in a subprocess with a synthetic row to exercise the model
 // judgment and read representation. Isolation keeps that private replacement out of parallel tests.
-func TestHostBindingProcessOracleIR(t *testing.T) {
-	t.Parallel()
+func TestHostBindingProcessOracleIr(test *testing.T) {
+	test.Parallel()
 	of := os.Getenv("ADAMIC_PROCESS_ORACLE_TYPE")
 	if of == "" {
 		for _, of := range []string{"boolean", "string", "number"} {
-			t.Run(of, func(t *testing.T) {
-				path, err := filepath.Abs(filepath.Join("..", "oracle", "testdata", "host_bindings", "process_browser_"+of, "main.ts"))
-				if err != nil {
-					t.Fatal(err)
+			test.Run(of, func(test *testing.T) {
+				test.Parallel()
+				path, absolutePathError := filepath.Abs(
+					filepath.Join("..", "oracle", "testdata", "host_bindings", "process_browser_"+of, "main.ts"),
+				)
+				if absolutePathError != nil {
+					test.Fatal(absolutePathError)
 				}
-				loaded, err := load.Load([]string{path})
-				if err != nil {
-					t.Fatal(err)
+				loaded, loadError := load.Load([]string{path})
+				if loadError != nil {
+					test.Fatal(loadError)
 				}
-				_, err = Lower(t.Context(), loaded)
+				_, lowerError := Lower(test.Context(), loaded)
 				var notYet *NotYet
 				var refused *Refused
-				var where, what string
+				var where string
+				var what string
 				switch {
-				case errors.As(err, &notYet):
+				case errors.As(lowerError, &notYet):
 					where, what = notYet.Where, notYet.What
-				case errors.As(err, &refused):
+				case errors.As(lowerError, &refused):
 					where, what = refused.Where, refused.What
 				}
 				want := filepath.Join(filepath.Dir(path), "core.ts") + ":3:1"
 				if where != want || what != "an ambient value declaration" {
-					t.Fatalf("want an ambient value declaration stop at %s, got %v", want, err)
+					test.Fatalf("want an ambient value declaration stop at %s, got %v", want, lowerError)
 				}
 			})
 		}
 		return
 	}
-	if flag.Lookup("test.run").Value.String() != "^TestHostBindingProcessOracleIR$" {
-		t.Fatal("the typed-row builder must be the only selected test")
+	if flag.Lookup("test.run").Value.String() != "^TestHostBindingProcessOracleIr$" {
+		test.Fatal("the typed-row builder must be the only selected test")
 	}
 	switch of {
 	case "boolean", "string", "number":
 	default:
-		t.Fatalf("no synthetic process row for %q", of)
+		test.Fatalf("no synthetic process row for %q", of)
 	}
 	output := os.Getenv("ADAMIC_PROCESS_ORACLE_IR")
 	if output == "" {
-		t.Fatal("no oracle IR destination")
+		test.Fatal("no oracle IR destination")
 	}
-	rows, err := load.HostBindings()
-	if err != nil {
-		t.Fatal(err)
+	rows, hostBindingsError := load.HostBindings()
+	if hostBindingsError != nil {
+		test.Fatal(hostBindingsError)
 	}
 	for index := range rows {
 		if rows[index].Name == "process" && rows[index].Declaration.File == "core.ts" {
@@ -71,26 +75,33 @@ func TestHostBindingProcessOracleIR(t *testing.T) {
 	}
 	previous := hostBindingRows
 	hostBindingRows = func() ([]load.HostBinding, error) { return rows, nil }
-	t.Cleanup(func() { hostBindingRows = previous })
-	path, err := filepath.Abs(filepath.Join("..", "oracle", "testdata", "host_bindings", "process_browser_"+of, "main.ts"))
-	if err != nil {
-		t.Fatal(err)
+	test.Cleanup(func() { hostBindingRows = previous })
+	path, absolutePathError := filepath.Abs(
+		filepath.Join("..", "oracle", "testdata", "host_bindings", "process_browser_"+of, "main.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := Lower(t.Context(), loaded)
-	if err != nil {
-		t.Fatal(err)
+	program, lowerError := Lower(test.Context(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
-	file, err := os.Create(output)
-	if err != nil {
-		t.Fatal(err)
+	file, createError := os.Create(output)
+	if createError != nil {
+		test.Fatal(createError)
 	}
-	defer file.Close()
 	ir.RegisterGob()
-	if err := gob.NewEncoder(file).Encode(program); err != nil {
-		t.Fatal(err)
+	encodeError := gob.NewEncoder(file).Encode(program)
+	// The parent reads the file once this process exits, so a close that fails is an IR it can't trust.
+	closeError := file.Close()
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
+	if closeError != nil {
+		test.Fatal(closeError)
 	}
 }

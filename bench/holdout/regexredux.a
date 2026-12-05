@@ -48,52 +48,54 @@ import { panic, programArguments, readTextFile } from 'adamic';
 mainThread();
 
 function mainThread(): void {
-	const regExps = [
-		/agggtaaa|tttaccct/ig,
-		/[cgt]gggtaaa|tttaccc[acg]/ig,
-		/a[act]ggtaaa|tttacc[agt]t/ig,
-		/ag[act]gtaaa|tttac[agt]ct/ig,
-		/agg[act]taaa|ttta[agt]cct/ig,
-		/aggg[acg]aaa|ttt[cgt]ccct/ig,
-		/agggt[cgt]aa|tt[acg]accct/ig,
-		/agggta[cgt]a|t[acg]taccct/ig,
-		/agggtaa[cgt]|[acg]ttaccct/ig,
-	];
+    const regExps = [
+        /agggtaaa|tttaccct/gi,
+        /[cgt]gggtaaa|tttaccc[acg]/gi,
+        /a[act]ggtaaa|tttacc[agt]t/gi,
+        /ag[act]gtaaa|tttac[agt]ct/gi,
+        /agg[act]taaa|ttta[agt]cct/gi,
+        /aggg[acg]aaa|ttt[cgt]ccct/gi,
+        /agggt[cgt]aa|tt[acg]accct/gi,
+        /agggta[cgt]a|t[acg]taccct/gi,
+        /agggtaa[cgt]|[acg]ttaccct/gi,
+    ];
 
-	// Adamic: `fs.readFileSync('/dev/stdin', 'ascii')` becomes readTextFile of the file named by the
-	// first argument, because Adamic has no stdin yet. The file is fasta's output, the bytes the game
-	// pipes in, and fasta writes only ASCII, so decoding it as UTF-8 gives the same text. A missing
-	// argument or a file that can't be read panics with why, to stderr, exit 70.
-	const input = readTextFile(programArguments()[0] ?? panic('regex-redux: the input file must be the first argument'));
-	if (input.kind === 'Error') panic(input.message);
-	let data = input.text;
-	const initialLen = data.length;
+    // Adamic: `fs.readFileSync('/dev/stdin', 'ascii')` becomes readTextFile of the file named by the
+    // first argument, because Adamic has no stdin yet. The file is fasta's output, the bytes the game
+    // pipes in, and fasta writes only ASCII, so decoding it as UTF-8 gives the same text. A missing
+    // argument or a file that can't be read panics with why, to stderr, exit 70.
+    const input = readTextFile(
+        programArguments()[0] ?? panic('regex-redux: the input file must be the first argument'),
+    );
+    if(input.kind === 'Error') panic(input.message);
+    let data = input.text;
+    const initialLen = data.length;
 
-	data = data.replace(/^>.*\n|\n/mg, '');
-	const cleanedLen = data.length;
+    data = data.replace(/^>.*\n|\n/gm, '');
+    const cleanedLen = data.length;
 
-	for (let j = 0; j < regExps.length; j++) {
-		// Adamic: an element read is `RegExp | undefined` under noUncheckedIndexedAccess; j is below
-		// the length, so the check never fires.
-		const re = regExps[j] ?? panic('regex-redux: no pattern at j');
-		const m = data.match(re);
-		// Adamic: console.log takes exactly one string, so the two values Node's console.log joined
-		// with a space are joined here. No source holds a %, so util.format printed exactly this.
-		console.log(`${re.source} ${m ? m.length : 0}`);
-	}
+    for(let j = 0; j < regExps.length; j++) {
+        // Adamic: an element read is `RegExp | undefined` under noUncheckedIndexedAccess; j is below
+        // the length, so the check never fires.
+        const re = regExps[j] ?? panic('regex-redux: no pattern at j');
+        const m = data.match(re);
+        // Adamic: console.log takes exactly one string, so the two values Node's console.log joined
+        // with a space are joined here. No source holds a %, so util.format printed exactly this.
+        console.log(`${re.source} ${m ? m.length : 0}`);
+    }
 
-	const endLen = workerThread(data);
+    const endLen = workerThread(data);
 
-	console.log(`\n${initialLen}\n${cleanedLen}\n${endLen}`);
+    console.log(`\n${initialLen}\n${cleanedLen}\n${endLen}`);
 }
 
 // Adamic: the worker posted the length back in a message; here it's returned.
 function workerThread(str: string): number {
-	const len = str
-		.replace(/tHa[Nt]/g, '<4>')
-		.replace(/aND|caN|Ha[DS]|WaS/g, '<3>')
-		.replace(/a[NSt]|BY/g, '<2>')
-		.replace(/<[^>]*>/g, '|')
-		.replace(/\|[^|][^|]*\|/g, '-').length;
-	return len;
+    const len = str
+        .replace(/tHa[Nt]/g, '<4>')
+        .replace(/aND|caN|Ha[DS]|WaS/g, '<3>')
+        .replace(/a[NSt]|BY/g, '<2>')
+        .replace(/<[^>]*>/g, '|')
+        .replace(/\|[^|][^|]*\|/g, '-').length;
+    return len;
 }

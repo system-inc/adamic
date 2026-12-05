@@ -6,7 +6,7 @@
 import { propertyOf } from './hostErrors.ts';
 
 class Thing {
-	label = 'thing';
+    label = 'thing';
 }
 const thing = new Thing();
 console.log(thing.label);

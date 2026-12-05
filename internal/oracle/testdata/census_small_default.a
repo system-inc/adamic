@@ -14,30 +14,60 @@ const CharacterCodes = { asterisk: 42, question: 63 };
 const reservedCharacterPattern = /[?*]/g;
 const implicitExcludePathRegexPattern = '';
 let order = '';
-function replace(match: string): string { return match === '*' ? '[^/]*' : '[^/]'; }
-const matcher: WildcardMatcher = { singleAsteriskRegexFragment: '[^/]*', doubleAsteriskRegexFragment: '.*', replaceWildcardCharacter: replace };
-function replaceDirectories(match: string): string { return match === '*' ? '(directories-star)' : '(directories-question)'; }
-function replaceExclude(match: string): string { return match === '*' ? '(exclude-star)' : '(exclude-question)'; }
-const filesMatcher: WildcardMatcher = { singleAsteriskRegexFragment: '[^/]*', doubleAsteriskRegexFragment: '.*', replaceWildcardCharacter: replace };
-const directoriesMatcher: WildcardMatcher = { singleAsteriskRegexFragment: '(directories-single)', doubleAsteriskRegexFragment: '(directories-double)', replaceWildcardCharacter: replaceDirectories };
-const excludeMatcher: WildcardMatcher = { singleAsteriskRegexFragment: '(exclude-single)', doubleAsteriskRegexFragment: '(exclude-double)', replaceWildcardCharacter: replaceExclude };
+function replace(match: string): string {
+    return match === '*' ? '[^/]*' : '[^/]';
+}
+const matcher: WildcardMatcher = {
+    singleAsteriskRegexFragment: '[^/]*',
+    doubleAsteriskRegexFragment: '.*',
+    replaceWildcardCharacter: replace,
+};
+function replaceDirectories(match: string): string {
+    return match === '*' ? '(directories-star)' : '(directories-question)';
+}
+function replaceExclude(match: string): string {
+    return match === '*' ? '(exclude-star)' : '(exclude-question)';
+}
+const filesMatcher: WildcardMatcher = {
+    singleAsteriskRegexFragment: '[^/]*',
+    doubleAsteriskRegexFragment: '.*',
+    replaceWildcardCharacter: replace,
+};
+const directoriesMatcher: WildcardMatcher = {
+    singleAsteriskRegexFragment: '(directories-single)',
+    doubleAsteriskRegexFragment: '(directories-double)',
+    replaceWildcardCharacter: replaceDirectories,
+};
+const excludeMatcher: WildcardMatcher = {
+    singleAsteriskRegexFragment: '(exclude-single)',
+    doubleAsteriskRegexFragment: '(exclude-double)',
+    replaceWildcardCharacter: replaceExclude,
+};
 const wildcardMatchers = { files: filesMatcher, directories: directoriesMatcher, exclude: excludeMatcher };
-function getNormalizedPathComponents(spec: string, basePath: string): string[] { return spec.split('/'); }
-function last(values: readonly string[]): string | undefined { return values[values.length - 1]; }
-function removeTrailingDirectorySeparator(path: string | undefined): string { return (path ?? '').endsWith('/') ? (path ?? '').slice(0, -1) : path ?? ''; }
-function isImplicitGlob(component: string | undefined): boolean { return component === 'implicit'; }
+function getNormalizedPathComponents(spec: string, basePath: string): string[] {
+    return spec.split('/');
+}
+function last(values: readonly string[]): string | undefined {
+    return values[values.length - 1];
+}
+function removeTrailingDirectorySeparator(path: string | undefined): string {
+    return (path ?? '').endsWith('/') ? (path ?? '').slice(0, -1) : (path ?? '');
+}
+function isImplicitGlob(component: string | undefined): boolean {
+    return component === 'implicit';
+}
 function getSubPatternFromSpec(
     spec: string,
     basePath: string,
-    usage: "files" | "directories" | "exclude",
+    usage: 'files' | 'directories' | 'exclude',
     selectedMatcher: WildcardMatcher = wildcardMatchers[usage],
 ): string | undefined {
     const { singleAsteriskRegexFragment, doubleAsteriskRegexFragment, replaceWildcardCharacter } = selectedMatcher;
-    let subpattern = "";
+    let subpattern = '';
     let hasWrittenComponent = false;
     const components = getNormalizedPathComponents(spec, basePath);
     const lastComponent = last(components);
-    if (usage !== "exclude" && lastComponent === "**") {
+    if(usage !== 'exclude' && lastComponent === '**') {
         return undefined;
     }
 
@@ -45,36 +75,36 @@ function getSubPatternFromSpec(
     // We need to remove to create our regex correctly.
     components[0] = removeTrailingDirectorySeparator(components[0]);
 
-    if (isImplicitGlob(lastComponent)) {
-        components.push("**", "*");
+    if(isImplicitGlob(lastComponent)) {
+        components.push('**', '*');
     }
 
     let optionalCount = 0;
-    for (let component of components) {
-        if (component === "**") {
+    for(let component of components) {
+        if(component === '**') {
             subpattern += doubleAsteriskRegexFragment;
         }
         else {
-            if (usage === "directories") {
-                subpattern += "(?:";
+            if(usage === 'directories') {
+                subpattern += '(?:';
                 optionalCount++;
             }
 
-            if (hasWrittenComponent) {
+            if(hasWrittenComponent) {
                 subpattern += directorySeparator;
             }
 
-            if (usage !== "exclude") {
-                let componentPattern = "";
+            if(usage !== 'exclude') {
+                let componentPattern = '';
                 // The * and ? wildcards should not match directories or files that start with . if they
                 // appear first in a component. Dotted directories and files can be included explicitly
                 // like so: **/.*/.*
-                if (component.charCodeAt(0) === CharacterCodes.asterisk) {
-                    componentPattern += "(?:[^./]" + singleAsteriskRegexFragment + ")?";
+                if(component.charCodeAt(0) === CharacterCodes.asterisk) {
+                    componentPattern += '(?:[^./]' + singleAsteriskRegexFragment + ')?';
                     component = component.substr(1);
                 }
-                else if (component.charCodeAt(0) === CharacterCodes.question) {
-                    componentPattern += "[^./]";
+                else if(component.charCodeAt(0) === CharacterCodes.question) {
+                    componentPattern += '[^./]';
                     component = component.substr(1);
                 }
 
@@ -86,7 +116,7 @@ function getSubPatternFromSpec(
                 // As an optimization, if the component pattern is the same as the component,
                 // then there definitely were no wildcard characters and we do not need to
                 // add the exclusion pattern.
-                if (componentPattern !== component) {
+                if(componentPattern !== component) {
                     subpattern += implicitExcludePathRegexPattern;
                 }
 
@@ -100,8 +130,8 @@ function getSubPatternFromSpec(
         hasWrittenComponent = true;
     }
 
-    while (optionalCount > 0) {
-        subpattern += ")?";
+    while(optionalCount > 0) {
+        subpattern += ')?';
         optionalCount--;
     }
 

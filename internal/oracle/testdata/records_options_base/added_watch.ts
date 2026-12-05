@@ -15,15 +15,15 @@ interface WatchOptions {
 }
 // extend's own for...in reads a record's values the allocation graph can't place, so it stands in as the second's.
 function extend(first: MapLike<Value>, second: MapLike<Value>): MapLike<Value> {
-    second["watchFile"] = first["watchFile"];
+    second['watchFile'] = first['watchFile'];
     return second;
 }
 function merged(existing: MapLike<Value> | undefined, parsed: MapLike<Value> | undefined): WatchOptions | undefined {
     return existing && parsed ? extend(existing, parsed) : existing || parsed;
 }
-const watch = merged({ watchFile: 4 }, { excludeFiles: ["x.ts"] });
-if (watch) {
+const watch = merged({ watchFile: 4 }, { excludeFiles: ['x.ts'] });
+if(watch) {
     const files = watch.excludeFiles;
-    const shown = files ? String(files.length) + ":" + (files[0] ?? "none") : "none";
-    console.log(String(watch.watchFile === WatchFileKind.UseFsEvents) + ":" + shown);
+    const shown = files ? String(files.length) + ':' + (files[0] ?? 'none') : 'none';
+    console.log(String(watch.watchFile === WatchFileKind.UseFsEvents) + ':' + shown);
 }

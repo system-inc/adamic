@@ -19,7 +19,7 @@ replacement initializers use the exact values set by the existing reset.
 
 ```ts
 function reset(): void {
-    output = "";
+    output = '';
     indent = 0;
     lineStart = true;
     lineCount = 0;

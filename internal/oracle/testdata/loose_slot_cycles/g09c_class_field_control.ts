@@ -1,5 +1,5 @@
 class Node {
-    name = "a";
+    name = 'a';
     box: { tag: number } | undefined = undefined;
 }
 const a = new Node();

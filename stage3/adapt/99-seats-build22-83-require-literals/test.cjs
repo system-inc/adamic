@@ -16,7 +16,7 @@ const adapter = path.join(__dirname, 'adapt.cjs');
 const collectorName = 'getRequiresAtTopOfFile';
 
 function namedFunction(statements, name) {
-    const matches = statements.filter(node => ts.isFunctionDeclaration(node) && node.name?.text === name);
+    const matches = statements.filter((node) => ts.isFunctionDeclaration(node) && node.name?.text === name);
     assert.equal(matches.length, 1, name);
     assert(matches[0].body);
     return matches[0];
@@ -31,9 +31,10 @@ function parseUtilities(text) {
 function requireBranch(file) {
     const preference = namedFunction(file.statements, 'getModuleSpecifierEndingPreference');
     const infer = namedFunction(preference.body.statements, 'inferPreference');
-    const declarations = infer.body.statements.filter(ts.isVariableStatement)
-        .flatMap(node => [...node.declarationList.declarations]);
-    const specifiers = declarations.filter(node => ts.isIdentifier(node.name) && node.name.text === 'specifiers');
+    const declarations = infer.body.statements
+        .filter(ts.isVariableStatement)
+        .flatMap((node) => [...node.declarationList.declarations]);
+    const specifiers = declarations.filter((node) => ts.isIdentifier(node.name) && node.name.text === 'specifiers');
     assert.equal(specifiers.length, 1);
     const initializer = specifiers[0].initializer;
     assert(initializer && ts.isConditionalExpression(initializer));
@@ -82,7 +83,13 @@ function loadCollectors(adaptedTree) {
         assert.equal(requireBranch(adapted), collectorName + '(sourceFile)');
 
         const bindings = {};
-        for (const name of ['isRequireVariableStatement', 'isExpressionStatement', 'isRequireCall', 'concatenate', 'append']) {
+        for(const name of [
+            'isRequireVariableStatement',
+            'isExpressionStatement',
+            'isRequireCall',
+            'concatenate',
+            'append',
+        ]) {
             assert.equal(typeof ts[name], 'function', name);
             bindings[name] = ts[name];
         }
@@ -104,19 +111,29 @@ function source(text) {
 }
 
 function verify(input, expected) {
-    const before = Array.from(original(input), node => node.arguments[0]);
-    assert.deepEqual(before.map(node => node.text), expected);
+    const before = Array.from(original(input), (node) => node.arguments[0]);
+    assert.deepEqual(
+        before.map((node) => node.text),
+        expected,
+    );
     const after = changed(input);
-    assert.deepEqual(Array.from(after, node => node.text), expected);
+    assert.deepEqual(
+        Array.from(after, (node) => node.text),
+        expected,
+    );
     after.forEach((node, i) => assert.strictEqual(node, before[i]));
 }
 
 test('Keeps declaration and statement order and original literal identity', () => {
-    verify(source('const a = require("a"), b = require("b"); require(`c`); const x = require("ignored"), y = 1; require("d");'),
-        ['a','b','c','d']);
+    verify(
+        source(
+            'const a = require("a"), b = require("b"); require(`c`); const x = require("ignored"), y = 1; require("d");',
+        ),
+        ['a', 'b', 'c', 'd'],
+    );
 });
 test('StopsAfterFourNonRequireStatements', () => {
-    verify(source('0; require("a"); 1; 2; require("b"); 3; require("too-late");'), ['a','b']);
+    verify(source('0; require("a"); 1; 2; require("b"); 3; require("too-late");'), ['a', 'b']);
 });
 test('Handles empty input and rejects malformed require shapes', () => {
     verify(source(''), []);

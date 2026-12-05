@@ -8,11 +8,11 @@ The first ownership search found only an esnext.ts import in 99-correctness-rece
 
 Compiler accepted this candidate under the #ev14ch9 delegation after the original 0-new gate held. The pre-existing walls at transformers/utilities.ts:590:12 (return cast) and binder.ts:2258:13 (checked field write) are newly reached. The edit creates no cast or write. The full latent census on this base is:
 
-| File | Before | After | Newly reached events | Gone events | Changed events |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| transformers/utilities.ts | 146 | 146 | 6 | 6 | 0 |
-| transformers/ts.ts | 658 | 654 | 0 | 4 | 0 |
-| transformers/classFields.ts | 633 | 624 | 2 | 11 | 1 |
+| File                        | Before | After | Newly reached events | Gone events | Changed events |
+| --------------------------- | -----: | ----: | -------------------: | ----------: | -------------: |
+| transformers/utilities.ts   |    146 |   146 |                    6 |           6 |              0 |
+| transformers/ts.ts          |    658 |   654 |                    0 |           4 |              0 |
+| transformers/classFields.ts |    633 |   624 |                    2 |          11 |              1 |
 
 Counts include Boundary bookkeeping. The owner has three declaration-unit replays of the reached cast. classFields.ts reaches the binder wall and a Boundary whose underlying stop becomes the existing core.ts filter overload. Full before/after JSONL streams and every event delta are on the evidence branch. Each run uses LATENT_FULL=1, LATENT_ASSERT_NO_OUTPUT=1, the selected absolute LATENT_ONLY_FILE and CommonJSBundle; every stream finishes normally.
 

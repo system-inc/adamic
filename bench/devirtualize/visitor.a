@@ -1,0 +1,26 @@
+export interface SyntaxNodeInterface {
+    readonly kind: number;
+    readonly width: number;
+    readonly children: readonly SyntaxNodeInterface[];
+}
+export class Visitor {
+    identifier(node: SyntaxNodeInterface): number {
+        return node.width + 1;
+    }
+    literal(node: SyntaxNodeInterface): number {
+        return node.width * 2;
+    }
+    visit(node: SyntaxNodeInterface): number {
+        let findings = 0;
+        if(node.kind === 1) {
+            findings += this.identifier(node);
+        }
+        else {
+            findings += this.literal(node);
+        }
+        for(const child of node.children) {
+            findings += this.visit(child);
+        }
+        return findings;
+    }
+}

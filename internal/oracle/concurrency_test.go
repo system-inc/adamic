@@ -13,69 +13,82 @@ import (
 )
 
 // Check inference and the independent sequential witness; the main oracle runs native variants.
-func TestConcurrencyAgreesWithNode(t *testing.T) {
-	t.Parallel()
-	paths, err := filepath.Glob(filepath.Join(repository, "internal/oracle/testdata/concurrency/accepted/*.a"))
-	if err != nil || len(paths) < 9 {
-		t.Fatalf("fixtures: %v (%d)", err, len(paths))
+func TestConcurrencyAgreesWithNode(test *testing.T) {
+	test.Parallel()
+	paths, globError := filepath.Glob(filepath.Join(repository, "internal/oracle/testdata/concurrency/accepted/*.a"))
+	if globError != nil || len(paths) < 9 {
+		test.Fatalf("fixtures: %v (%d)", globError, len(paths))
 	}
 	for _, path := range paths {
-		t.Run(filepath.Base(path), func(t *testing.T) {
-			t.Parallel()
-			absolute, err := filepath.Abs(path)
-			if err != nil {
-				t.Fatal(err)
+		test.Run(filepath.Base(path), func(test *testing.T) {
+			test.Parallel()
+			absolute, absolutePathError := filepath.Abs(path)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			started := time.Now()
-			program, err := lowered(t, absolute)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, absolute)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
+			// Timing assertion: that readonly inference over the recursive tree finishes promptly is the claim, and the
+			// lowering's time is what witnesses it here. The whole subtest has passed in 0.04 s in recorded runs, so
+			// the 10 s bound leaves a busy machine over two hundred times that, while an inference that walks the tree
+			// without end runs past it.
 			if filepath.Base(path) == "recursive_tree.a" && time.Since(started) > 10*time.Second {
-				t.Fatal("recursive readonly tree inference did not finish promptly")
+				test.Fatal("recursive readonly tree inference did not finish promptly")
 			}
 			if !strings.Contains(native.C(program), "adamic_parallel_map(") {
-				t.Fatal("native output did not call the runtime ABI")
+				test.Fatal("native output did not call the runtime ABI")
 			}
-			oracle, backend := onNode(t, absolute), onJavaScriptBackend(t, program)
+			oracle, backend := onNode(test, absolute), onJavaScriptBackend(test, program)
 			if difference := disagreement(oracle, backend); difference != "" {
-				t.Fatalf("%s: Node %d %q %q, backend %d %q %q", difference, oracle.exitCode, oracle.stdout, oracle.stderr, backend.exitCode, backend.stdout, backend.stderr)
+				test.Fatalf(
+					"%s: Node %d %q %q, backend %d %q %q",
+					difference,
+					oracle.exitCode,
+					oracle.stdout,
+					oracle.stderr,
+					backend.exitCode,
+					backend.stdout,
+					backend.stderr,
+				)
 			}
 
 		})
 	}
 }
 
-func TestConcurrencyRefusals(t *testing.T) {
-	t.Parallel()
-	paths, err := filepath.Glob(filepath.Join(repository, "internal/oracle/testdata/concurrency/refused/*.a"))
-	if err != nil || len(paths) < 12 {
-		t.Fatalf("refusal fixtures: %v (%d)", err, len(paths))
+func TestConcurrencyRefusals(test *testing.T) {
+	test.Parallel()
+	paths, globError := filepath.Glob(filepath.Join(repository, "internal/oracle/testdata/concurrency/refused/*.a"))
+	if globError != nil || len(paths) < 12 {
+		test.Fatalf("refusal fixtures: %v (%d)", globError, len(paths))
 	}
 	for _, path := range paths {
-		t.Run(filepath.Base(path), func(t *testing.T) {
-			t.Parallel()
-			want, err := os.ReadFile(strings.TrimSuffix(path, ".a") + ".what")
-			if err != nil {
-				t.Fatal(err)
+		test.Run(filepath.Base(path), func(test *testing.T) {
+			test.Parallel()
+			want, readError := os.ReadFile(strings.TrimSuffix(path, ".a") + ".what")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			absolute, err := filepath.Abs(path)
-			if err != nil {
-				t.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(path)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, err = lowered(t, absolute)
+			_, loweredError := lowered(test, absolute)
 			var refused *lower.Refused
-			if !errors.As(err, &refused) {
-				t.Fatalf("want Refused %q, got %v", strings.TrimSpace(string(want)), err)
+			if !errors.As(loweredError, &refused) {
+				test.Fatalf("want Refused %q, got %v", strings.TrimSpace(string(want)), loweredError)
 			}
 			if refused.What != strings.TrimSpace(string(want)) {
-				t.Fatalf("want exact What %q, got %q", strings.TrimSpace(string(want)), refused.What)
+				test.Fatalf("want exact What %q, got %q", strings.TrimSpace(string(want)), refused.What)
 			}
 			if refused.Where == "" || refused.Fix == "" {
-				t.Fatalf("incomplete diagnostic: %+v", refused)
+				test.Fatalf("incomplete diagnostic: %+v", refused)
 			}
 			if strings.Contains(refused.What, "not shareable") && !strings.Contains(refused.Fix, "part 2 (#p286ycm)") {
-				t.Fatalf("mutable transfer fix omitted part 2: %s", refused.Fix)
+				test.Fatalf("mutable transfer fix omitted part 2: %s", refused.Fix)
 			}
 		})
 	}

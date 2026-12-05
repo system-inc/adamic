@@ -8,10 +8,10 @@ Base: main c74051ffc5ee94f4b7f732b1532cb219032b183d. Source: stock TypeScript 6.
 
 ## Sites and behavior
 
-| Site in adapted commandLineParser.ts | Treatment | Evidence |
-| --- | --- | --- |
-| 2077:79 TS2345, D031 | Explicit String conversion; no assertion | parseStrings bounds the flag index, then increments i before calling parseOptionValue. A missing argument reaches parseInt with undefined after recording TS6044. parseInt performs ToString internally. For string or undefined inputs, String produces exactly that same string; parseInt then parses it unchanged. The read is still evaluated once, at the same point. |
-| 2957:13 TS2322, D036 | Unasserted, unchanged | `--init --outFile null` creates an own outFile property with value undefined. The remaining-options loop passes undefined as both options[setting] and defaultValue. The scalar formatSingleValue call reaches JSON.stringify(undefined), returning undefined. The stock compiler writes `"outFile": undefined,`. |
+| Site in adapted commandLineParser.ts | Treatment                                | Evidence                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2077:79 TS2345, D031                 | Explicit String conversion; no assertion | parseStrings bounds the flag index, then increments i before calling parseOptionValue. A missing argument reaches parseInt with undefined after recording TS6044. parseInt performs ToString internally. For string or undefined inputs, String produces exactly that same string; parseInt then parses it unchanged. The read is still evaluated once, at the same point. |
+| 2957:13 TS2322, D036                 | Unasserted, unchanged                    | `--init --outFile null` creates an own outFile property with value undefined. The remaining-options loop passes undefined as both options[setting] and defaultValue. The scalar formatSingleValue call reaches JSON.stringify(undefined), returning undefined. The stock compiler writes `"outFile": undefined,`.                                                          |
 
 Stock source witnesses: parseStrings at 1978-1993 increments the index before both parser calls; parseOptionValue at 2070-2078 reports the missing argument and continues into numeric conversion. The `"null"` test at 2074 instead routes to 2111-2112, storing undefined and advancing the index without numeric conversion. generateTSConfig gathers own keys at 2838, passes remaining option values as defaults at 2901, and computes options[setting] ?? defaultValue at 2933. Its two formatValueOrArray callers are at 2935 and 2938. The scalar branch at 2952 calls formatSingleValue; JSON.stringify is at 2960. executeCommandLine.ts:577-584 allows the zero-error init command, and 1300 writes the generated text.
 
@@ -27,22 +27,22 @@ Both sites validate before the edit is planned. The planned result is parsed and
 
 The witness loads the stock TypeScript library twice, replacing exactly its one inventoried numeric call for the second copy. It verifies that the supplied before and after source files differ by exactly that call, then compares complete parse results including options and diagnostics. The real option definitions and validators run in both copies.
 
-| Numeric argument | Result before and after | Diagnostic codes |
-| --- | --- | --- |
-| Missing | NaN | 6044 |
-| `12` | 12 | none |
-| `12.9` | 12 | none |
-| `0x10` | 16 | none |
-| `abc` | NaN | none |
-| `null` | undefined, numeric branch bypassed | none |
+| Numeric argument | Result before and after            | Diagnostic codes |
+| ---------------- | ---------------------------------- | ---------------- |
+| Missing          | NaN                                | 6044             |
+| `12`             | 12                                 | none             |
+| `12.9`           | 12                                 | none             |
+| `0x10`           | 16                                 | none             |
+| `abc`            | NaN                                | none             |
+| `null`           | undefined, numeric branch bypassed | none             |
 
 The direct two parseInt forms also both produce NaN for "null"; the actual parser does not send that token to either conversion. The unchanged D036 witness still generates the invalid undefined property with zero parse errors.
 
-| Measurement | Before | After |
-| --- | ---: | ---: |
-| Sorted compiler roots | 79 | 79 |
-| Whole program, every checker code | 129 | 128 |
-| Requested diagnostics | 2 | 1 |
+| Measurement                                           | Before |  After |
+| ----------------------------------------------------- | -----: | -----: |
+| Sorted compiler roots                                 |     79 |     79 |
+| Whole program, every checker code                     |    129 |    128 |
+| Requested diagnostics                                 |      2 |      1 |
 | commandLineParser.ts transpileModule JavaScript bytes | 161985 | 161993 |
 
 Exactly D031 at 2077:79 disappears. No diagnostic is added anywhere. The comparison uses complete diagnostic multisets with columns, codes, messages, multiplicity and elaboration chains, normalizing only tree root paths. D036 remains at 2957:13. Stock ts.transpileModule (ES2024, ESNext, comments retained) differs only by `parseInt(args[i])` becoming `parseInt(String(args[i]))`, eight added bytes. A second run returns zero files and zero edits and preserves bytes and mtime. Seven refusal fixtures pass without writes: numeric assertion, declined assertion on original and converted inputs, count drift, assignment target, double conversion and changed enclosing assignment context.

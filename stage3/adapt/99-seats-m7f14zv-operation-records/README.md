@@ -5,7 +5,7 @@ clears six, all in writeOperation. It removes the casts at Statement,
 Assign's first argument, Yield, Return and Throw. YieldStar's cast stays
 in the source but stops being a NotYet: the opcode record narrows its
 argument to Expression | undefined, so the cast now removes only
-undefined, a run-time check under docs/rulings.md:30. It fires only if
+undefined, a run-time check under documentation/rulings.md:30. It fires only if
 emitYieldStar records no expression, and its one producer,
 visitYieldExpression's yield* arm, passes either a values-helper call or
 an expression another transform marked as an iterator, never undefined

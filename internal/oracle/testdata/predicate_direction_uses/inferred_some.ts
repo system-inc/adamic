@@ -6,15 +6,15 @@ interface Statement {
     readonly kind: string;
 }
 interface ExportAssignment extends Statement {
-    readonly kind: "A";
+    readonly kind: 'A';
     readonly expression: string;
 }
 interface ExportDeclaration extends Statement {
-    readonly kind: "D";
+    readonly kind: 'D';
     readonly names: string;
 }
-const assignmentKinds: string[] = ["A"];
-const declarationKinds: string[] = ["D"];
+const assignmentKinds: string[] = ['A'];
+const declarationKinds: string[] = ['D'];
 // Unproven: the prover can't read a list, so each call is checked.
 function isExportAssignment(node: Statement): node is ExportAssignment {
     return assignmentKinds.includes(node.kind);
@@ -23,14 +23,15 @@ function isExportDeclaration(node: Statement): node is ExportDeclaration {
     return declarationKinds.includes(node.kind);
 }
 function some<T>(array: readonly T[] | undefined, predicate?: (value: T) => boolean): boolean {
-    if (array) {
-        if (predicate) {
-            for (const v of array) {
-                if (predicate(v)) {
+    if(array) {
+        if(predicate) {
+            for(const v of array) {
+                if(predicate(v)) {
                     return true;
                 }
             }
-        } else {
+        }
+        else {
             return array.length > 0;
         }
     }
@@ -42,6 +43,6 @@ function isScopeMarker(node: Statement) {
 function hasScopeMarker(statements: readonly Statement[]): boolean {
     return some(statements, isScopeMarker);
 }
-console.log(String(hasScopeMarker([{ kind: "V" }, { kind: "F" }])));
-console.log(String(hasScopeMarker([{ kind: "V" }, { kind: "D" }])));
-console.log(String(hasScopeMarker([{ kind: "A" }])));
+console.log(String(hasScopeMarker([{ kind: 'V' }, { kind: 'F' }])));
+console.log(String(hasScopeMarker([{ kind: 'V' }, { kind: 'D' }])));
+console.log(String(hasScopeMarker([{ kind: 'A' }])));

@@ -4,7 +4,7 @@
 import { propertyOf } from './hostErrors.ts';
 
 class Point {
-	x = 1;
+    x = 1;
 }
 const records: Record<string, (Point | null)[]> = { a: [new Point(), null] };
 console.log(propertyOf(propertyOf(records, 'a'), '1') === null ? 'null' : 'not null');

@@ -10,7 +10,7 @@ its diagnostic and spread its strings into the rest parameter of
 `chainDiagnosticMessages`.
 
 The direct calls pass one and two strings respectively, as Adamic ruled
-under [rulings.md row 220](../../../docs/rulings.md#L220). The
+under [rulings.md row 220](../../../documentation/rulings.md#L220). The
 `alternateResult` truthiness test still sends an empty string to the
 existing fallback. The same comparison selects Node10, and the
 alternate-result path computes the mangled package name only when the

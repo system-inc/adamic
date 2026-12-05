@@ -18,26 +18,27 @@ function isStatement(n: Node): n is Statement {
 }
 const held = isStatement;
 function not(x: number[] | string): string {
-    if (!Array.isArray(x)) {
+    if(!Array.isArray(x)) {
         return x.toUpperCase();
     }
     return String(x.length);
 }
 function otherwise(x: number[] | string): string {
-    if (Array.isArray(x)) {
+    if(Array.isArray(x)) {
         return String(x.length);
-    } else {
+    }
+    else {
         return x.toUpperCase();
     }
 }
 function equalsFalse(x: number[] | string): string {
-    if (Array.isArray(x) === false) {
+    if(Array.isArray(x) === false) {
         return x.toUpperCase();
     }
     return String(x.length);
 }
 function early(x: number[] | string): string {
-    if (Array.isArray(x)) {
+    if(Array.isArray(x)) {
         return String(x.length);
     }
     return x.toUpperCase();

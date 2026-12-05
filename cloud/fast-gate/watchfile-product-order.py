@@ -13,7 +13,7 @@ for key in list(order['waits']):
     if key.startswith(('internal/native TestProduct_WatchFile',
                        'internal/oracle TestProduct_WatchFile')):
         del order['waits'][key]
-sets_source = (root / 'internal/native/runtimeproducts/runtimeproducts.go').read_text()
+sets_source = (root / 'internal/native/runtime_products/runtimeproducts.go').read_text()
 sets = sets_source.split('var Sets = []Set{', 1)[1].split('\n}', 1)[0]
 entries = re.findall(r'^\s*\{(nil|\[\]string\{[^}]*\}), "[^"]+"\}', sets, re.M)
 if entries.count('[]string{"ADAMIC_NODE_HOST"}') != 1:
@@ -31,7 +31,7 @@ for package, filename in [('internal/native', 'watchfile_test.go'),
         if package == 'internal/native':
             # Native's private harness builds its archive in this product, like
             # the timer harness. It does not make native's test binary a lean
-            # runtimeproducts builder (the runtime census checks that boundary).
+            # runtime_products builder (the runtime census checks that boundary).
             if name not in ('TestProduct_WatchFileCustomHooks',
                             'TestProduct_WatchFileProviderSanitized') and not name.endswith('Mutant'):
                 raise SystemExit('unclassified native watchFile product: ' + name)

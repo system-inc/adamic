@@ -1,14 +1,10 @@
 {
-  "compilerOptions": {
-    "noEmit": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "types": [],
-    "customConditions": [
-      "hasOwnProperty"
-    ]
-  },
-  "files": [
-    "main.ts"
-  ]
+    "compilerOptions": {
+        "noEmit": true,
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "types": [],
+        "customConditions": ["hasOwnProperty"]
+    },
+    "files": ["main.ts"]
 }

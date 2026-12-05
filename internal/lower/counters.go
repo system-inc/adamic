@@ -41,7 +41,12 @@ import (
 // keeps a double, since nothing bounds where it goes. A global counter keeps a double too, since a
 // function may run before its loop has.
 func counters(program *ir.Program) {
-	known := facts{assigned: map[int]bool{}, declared: map[int]ir.Expression{}, counters: map[int]span{}, guarded: map[int]bool{}}
+	known := facts{
+		assigned: map[int]bool{},
+		declared: map[int]ir.Expression{},
+		counters: map[int]span{},
+		guarded:  map[int]bool{},
+	}
 	for _, function := range program.Functions {
 		findAssigned(function.Body, known.assigned)
 		findDeclared(function.Body, known.declared)
@@ -98,7 +103,11 @@ func markCounter(program *ir.Program, block ir.Block, known facts) {
 	}
 	counter := counterRead.Local
 	local := program.Locals[counter]
-	if local.Type != ir.Number || local.Global || local.Captured || local.ExpressionAssigned || !perIteration(loop, counter) {
+	if local.Type != ir.Number ||
+		local.Global ||
+		local.Captured ||
+		local.ExpressionAssigned ||
+		!perIteration(loop, counter) {
 		return
 	}
 	// Its start: a declaration in this block, of a whole number within 2^53, as a bound is, that
@@ -175,7 +184,8 @@ func boundRange(bound ir.Expression, known facts, depth int) (float64, float64, 
 	if depth > 8 {
 		return 0, 0, false
 	}
-	var low, high float64
+	var low float64
+	var high float64
 	switch bound := bound.(type) {
 	case ir.FunctionLength, ir.Length, ir.StringLength, ir.MapSize:
 		// A typed array's length can pass 2^32: new Uint8Array(4294967297)
@@ -273,11 +283,14 @@ func neverNegativeZero(expression ir.Expression, known facts, depth int) bool {
 	case ir.Binary:
 		switch expression.Operator {
 		case ir.Add, ir.Subtract:
-			return neverNegativeZero(expression.Left, known, depth+1) && neverNegativeZero(expression.Right, known, depth+1)
+			return neverNegativeZero(expression.Left, known, depth+1) &&
+				neverNegativeZero(expression.Right, known, depth+1)
 		case ir.Multiply:
 			value, isConstant := constantOf(expression)
 			return isConstant && !(value == 0 && math.Signbit(value))
 		}
+	default:
+		// Every other expression may be -0, as far as this proof can tell.
 	}
 	return false
 }
@@ -313,6 +326,8 @@ func constantOf(expression ir.Expression) (float64, bool) {
 		case ir.Multiply:
 			return left * right, true
 		}
+	default:
+		// Every other expression is no constant this can compute.
 	}
 	return 0, false
 }
@@ -365,6 +380,8 @@ func declaredIn(block ir.Block, local int) (ir.Expression, bool) {
 }
 
 // findDeclared records every local's declared value, however deeply nested.
+//
+// Mutates: declared is the facts' table of declared values, which this fills for every function the pass reads.
 func findDeclared(statements []ir.Statement, declared map[int]ir.Expression) {
 	for _, statement := range statements {
 		if declare, isDeclare := statement.(ir.Declare); isDeclare {
@@ -408,5 +425,7 @@ func eachNested(statement ir.Statement, visit func([]ir.Statement)) {
 		visit(statement.Body)
 		visit(statement.Catch)
 		visit(statement.Finally)
+	default:
+		// Every other statement holds no list of statements of its own.
 	}
 }

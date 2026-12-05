@@ -2,7 +2,7 @@
 
 Adamic ruled this adaptation on Nov 23 2026 (#bbssdcy, families 82 and 169); Compiler accepts the head after its review and census.
 
-The Nov 22 callback-helper shape applies under `docs/rulings.md` rows
+The Nov 22 callback-helper shape applies under `documentation/rulings.md` rows
 137, 151 and 152. The `utilities.ts` unit `usesExtensionsOnImports`
 uses a two-callback closure for the default `hasExtension` initializer.
 The existing parameter annotation contextually types `text`. This

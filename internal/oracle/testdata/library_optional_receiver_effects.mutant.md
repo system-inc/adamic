@@ -10,8 +10,8 @@ with the receiver declaration, hoist MapDelete's key out of its conditional:
 
 ```go
 if call, ok := lowered.(ir.MapDelete); ok {
-    argumentLocal := len(l.result.Locals)
-    l.result.Locals = append(l.result.Locals, ir.Local{
+    argumentLocal := len(lowering.result.Locals)
+    lowering.result.Locals = append(lowering.result.Locals, ir.Local{
         Name: "mutant_eager_argument", Type: call.Key.Type(),
         Function: function, ExpressionAssigned: true,
     })

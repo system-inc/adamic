@@ -14,37 +14,41 @@ func init() {
 	}{"internal/oracle/testdata/json_shorthand.a", true, false})
 }
 
-func TestJSONStringifyShorthand(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs("testdata/json_shorthand.a")
-	if err != nil {
-		t.Fatal(err)
+func TestJsonStringifyShorthand(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs("testdata/json_shorthand.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	truth := onNode(t, path)
-	got, binary := natively(t, program)
-	for name, run := range map[string]run{"sanitized": got, "release": released(t, program), "JavaScript": onJavaScriptBackend(t, program)} {
+	truth := onNode(test, path)
+	got, binary := natively(test, program)
+	for name, run := range map[string]run{
+		"sanitized":  got,
+		"release":    released(test, program),
+		"JavaScript": onJavaScriptBackend(test, program),
+	} {
 		if difference := disagreement(truth, run); difference != "" {
-			t.Errorf("%s: %s; Node %q, got %q; stderr %q", name, difference, truth.stdout, run.stdout, run.stderr)
+			test.Errorf("%s: %s; Node %q, got %q; stderr %q", name, difference, truth.stdout, run.stdout, run.stderr)
 		}
 	}
-	if leaked := leaks(t, program, binary); leaked != "" {
-		t.Fatal(leaked)
+	if leaked := leaks(test, program, binary); leaked != "" {
+		test.Fatal(leaked)
 	}
 }
 
-func TestJSONStringifyShorthandWrongBindingMutant(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs("testdata/json_shorthand.a")
-	if err != nil {
-		t.Fatal(err)
+func TestJsonStringifyShorthandWrongBindingMutant(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs("testdata/json_shorthand.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	outer := -1
 	for index, local := range program.Locals {
@@ -54,34 +58,48 @@ func TestJSONStringifyShorthandWrongBindingMutant(t *testing.T) {
 		}
 	}
 	if outer < 0 {
-		t.Fatal("outer binding missing")
+		test.Fatal("outer binding missing")
 	}
 	changed := false
 	for _, function := range program.Functions {
 		if function.Name != "report" {
 			continue
 		}
-		returned := function.Body[0].(ir.Return).Value.(ir.Coalesce).Value.(ir.JSONStringify)
-		literal := returned.Value.(ir.ObjectLiteral)
+		returned, isReturn := function.Body[0].(ir.Return)
+		if !isReturn {
+			test.Fatalf("report opens with %T, not its return", function.Body[0])
+		}
+		coalesced, isCoalesce := returned.Value.(ir.Coalesce)
+		if !isCoalesce {
+			test.Fatalf("report returns %T, not a coalesce", returned.Value)
+		}
+		stringified, isStringify := coalesced.Value.(ir.JsonStringify)
+		if !isStringify {
+			test.Fatalf("report coalesces %T, not JSON.stringify", coalesced.Value)
+		}
+		literal, isLiteral := stringified.Value.(ir.ObjectLiteral)
+		if !isLiteral {
+			test.Fatalf("report stringifies %T, not an object literal", stringified.Value)
+		}
 		literal.Fields[0].Value = ir.Read{Local: outer, Of: ir.String}
 		changed = true
 	}
 	if !changed {
-		t.Fatal("shorthand mutation site missing")
+		test.Fatal("shorthand mutation site missing")
 	}
-	truth := onNode(t, path)
-	got, binary := natively(t, program)
+	truth := onNode(test, path)
+	got, binary := natively(test, program)
 	if got.exitCode != 0 || len(got.stderr) != 0 {
-		t.Fatalf("mutant failed outside comparison: %+v", got)
+		test.Fatalf("mutant failed outside comparison: %+v", got)
 	}
-	if leaked := leaks(t, program, binary); leaked != "" {
-		t.Fatal(leaked)
+	if leaked := leaks(test, program, binary); leaked != "" {
+		test.Fatal(leaked)
 	}
 	if difference := disagreement(truth, got); difference != "stdout differs" {
-		t.Fatalf("mutant caught by %q", difference)
+		test.Fatalf("mutant caught by %q", difference)
 	}
-	if difference := disagreement(truth, onJavaScriptBackend(t, program)); difference != "stdout differs" {
-		t.Fatalf("JavaScript mutant caught by %q", difference)
+	if difference := disagreement(truth, onJavaScriptBackend(test, program)); difference != "stdout differs" {
+		test.Fatalf("JavaScript mutant caught by %q", difference)
 	}
-	t.Logf("Node %q; wrong binding %q", truth.stdout, got.stdout)
+	test.Logf("Node %q; wrong binding %q", truth.stdout, got.stdout)
 }

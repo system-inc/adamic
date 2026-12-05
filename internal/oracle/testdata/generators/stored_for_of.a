@@ -6,21 +6,21 @@
 // written in place and stored. Strings are built, so a frame let go of twice is a sanitizer report,
 // and one never let go of a leak.
 function* words(prefix: string, count: number): Generator<string, undefined, undefined> {
-    for (let index = 0; index < count; index++) {
+    for(let index = 0; index < count; index++) {
         yield `${prefix}${String(index)}`;
     }
 }
 function plain(prefix: string): string {
     const stored = words(prefix, 3);
     let joined = '';
-    for (const word of stored) {
+    for(const word of stored) {
         joined += `${word};`;
     }
     return joined;
 }
 function nested(base: number, tag: string): string {
     function* scaled(count: number): Generator<string, undefined, undefined> {
-        for (let index = 1; index <= count; index++) {
+        for(let index = 1; index <= count; index++) {
             yield `${tag}${String(base * index)}`;
             console.log(`${tag} after ${String(index)}`);
         }
@@ -30,21 +30,21 @@ function nested(base: number, tag: string): string {
     }
     const stored = scaled(4);
     let seen = heading();
-    for (const value of stored) {
+    for(const value of stored) {
         seen += ` ${value}`;
-        if (value === `${tag}${String(base * 2)}`) {
+        if(value === `${tag}${String(base * 2)}`) {
             break;
         }
     }
     return seen;
 }
 function inPlace(text: string): string {
-    const stored = (function* (): Generator<string, undefined, undefined> {
+    const stored = (function*(): Generator<string, undefined, undefined> {
         yield `${text}<`;
         yield `>${text}`;
     })();
     let out = '';
-    for (const part of stored) {
+    for(const part of stored) {
         out += part;
     }
     return out;

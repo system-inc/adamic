@@ -19,8 +19,8 @@ import (
 // fixture that stopped exercising its rows shows here before it shows as an agreement. These aren't in
 // the oracle's fixtures list, so no counted row moves with them. Mutants:
 // lower/optional_member_presence.mutants.md.
-func TestOptionalMemberPresenceAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestOptionalMemberPresenceAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	const tested = "function false has and\nfunction false has and\nundefined true none neither\n3\nnone\nnone\nhas\nnone\n"
 	const written = "undefined none\nfunction has\nundefined none\nfunction has\nundefined none\n"
 	for _, program := range []struct{ name, want string }{
@@ -33,18 +33,18 @@ func TestOptionalMemberPresenceAgreesWithNode(t *testing.T) {
 		{"getter_subclass.a", "has\nhas\nnone\nhas\n"},
 		{"getter_subclass.ts", "has\nhas\nnone\nhas\n"},
 	} {
-		t.Run(program.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(program.name, func(test *testing.T) {
+			test.Parallel()
 			relative := "internal/oracle/testdata/optional_member_presence/" + program.name
-			path, err := filepath.Abs(filepath.Join(repository, relative))
-			if err != nil {
-				t.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			if node := onNode(t, path); string(node.stdout) != program.want || node.exitCode != 0 {
-				t.Fatalf("Node: exit %d, stdout %q, want exit 0 and %q", node.exitCode, node.stdout, program.want)
+			if node := onNode(test, path); string(node.stdout) != program.want || node.exitCode != 0 {
+				test.Fatalf("Node: exit %d, stdout %q, want exit 0 and %q", node.exitCode, node.stdout, program.want)
 			}
 			// generatorAgrees holds any program to Node on every backend and to leaking nothing.
-			generatorAgrees(t, relative)
+			generatorAgrees(test, relative)
 		})
 	}
 }

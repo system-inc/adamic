@@ -165,71 +165,87 @@ const visitNodesResultRefused = "overload 1 of visitNodes result NodeArray<TOut>
 
 // visitNodesNatives builds program natively, unsanitized and under the sanitizers, runs each, and fails t
 // unless each exits 0 printing want: the natives read the result as the implementation built it.
-func visitNodesNatives(t *testing.T, program *ir.Program, want string) {
-	t.Helper()
+func visitNodesNatives(test *testing.T, program *ir.Program, want string) {
+	test.Helper()
 	for _, sanitize := range []bool{false, true} {
-		binary := filepath.Join(t.TempDir(), "native")
-		if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: sanitize}); err != nil {
-			t.Fatal(err)
+		binary := filepath.Join(test.TempDir(), "native")
+		if buildError := native.Build(
+			native.C(program),
+			binary,
+			native_runtime.Options{Sanitize: sanitize},
+		); buildError != nil {
+			test.Fatal(buildError)
 		}
 		command := exec.Command(binary)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-		var out, errs bytes.Buffer
+		var out bytes.Buffer
+		var errs bytes.Buffer
 		command.Stdout, command.Stderr = &out, &errs
 		code := 0
-		if err := command.Run(); err != nil {
+		if runError := command.Run(); runError != nil {
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) {
-				t.Fatal(err)
+			if !errors.As(runError, &exit) {
+				test.Fatal(runError)
 			}
 			code = exit.ExitCode()
 		}
 		if code != 0 || out.String() != want {
-			t.Fatalf("native (sanitized %v): exit %d stdout %q stderr %q; want exit 0 and %q, as Node prints", sanitize, code, out.String(), errs.String(), want)
+			test.Fatalf(
+				"native (sanitized %v): exit %d stdout %q stderr %q; want exit 0 and %q, as Node prints",
+				sanitize,
+				code,
+				out.String(),
+				errs.String(),
+				want,
+			)
 		}
 	}
 }
 
 // visitNodesStops fails t unless source stops lowering, NotYet or Refused, with words in what it says.
-func visitNodesStops(t *testing.T, source, words string) {
-	t.Helper()
-	_, err := lowerSourceAs(t, source, ".ts")
+func visitNodesStops(test *testing.T, source, words string) {
+	test.Helper()
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	what := ""
 	var notYet *NotYet
 	var refused *Refused
 	switch {
-	case errors.As(err, &notYet):
+	case errors.As(lowerSourceAsError, &notYet):
 		what = notYet.What
-	case errors.As(err, &refused):
+	case errors.As(lowerSourceAsError, &refused):
 		what = refused.What
 	}
 	if !strings.Contains(what, words) {
-		t.Fatalf("want a stop saying %q, got %v", words, err)
+		test.Fatalf("want a stop saying %q, got %v", words, lowerSourceAsError)
 	}
 }
 
 // The certificate's own program: every call lowers, the census serving overload 1 by the guarded-array
 // certificate where main refused it for its result, and agrees with Node on the JavaScript backend and
 // natively, unsanitized and under the sanitizers.
-func TestVisitNodesCertificateLowers(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, visitNodesProgram(visitNodesImplementation, visitNodesCalls), ".ts")
-	visitNodesNatives(t, program, visitNodesPrinted)
+func TestVisitNodesCertificateLowers(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(test, visitNodesProgram(visitNodesImplementation, visitNodesCalls), ".ts")
+	visitNodesNatives(test, program, visitNodesPrinted)
 }
 
 // Condition 5, the storage: each direct call's instance stores NodeArray<Node> | undefined where the call
 // reads NodeArray<Identifier>, and the two are held alike only through the NodeArray's own layout, which
 // isArrayType never takes, so the natives read each element's text off the array as it was built. Mutant:
 // overloadCertificateSameHeld's NodeArray arm dropped, and every call is NotYet at the storage condition.
-func TestVisitNodesCertificateStorage(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSourceAs(t, visitNodesProgram(visitNodesImplementation, `const kept = visitNodes(list, renamed, isIdentifier);
+func TestVisitNodesCertificateStorage(test *testing.T) {
+	test.Parallel()
+	program, lowerSourceAsError := lowerSourceAs(
+		test,
+		visitNodesProgram(visitNodesImplementation, `const kept = visitNodes(list, renamed, isIdentifier);
 console.log(String(kept.length) + " " + texts(kept));
-`), ".ts")
-	if err != nil {
-		t.Fatalf("want the direct call's storage matched, got %v", err)
+`),
+		".ts",
+	)
+	if lowerSourceAsError != nil {
+		test.Fatalf("want the direct call's storage matched, got %v", lowerSourceAsError)
 	}
-	visitNodesNatives(t, program, "2 a2;b2;\n")
+	visitNodesNatives(test, program, "2 a2;b2;\n")
 }
 
 // visitNodesHops are the top type hops, each with the words it stops at today before the certificate is asked:
@@ -254,12 +270,36 @@ console.log(String(checked.length) + " " + texts(checked));
 		return setup + strings.Replace(strings.Replace(later, "DURING", during, 1), "AFTER", after, 1)
 	}
 	return []struct{ name, tail, words string }{
-		{"(a) through unknown", hop("const kept = list as unknown;\nconst raw = kept as Node[];\n", "raw[0] = keyword()", "raw.push(keyword())"), viewed},
-		{"(b) through object", hop("const kept = list as object;\nconst raw = kept as Node[];\n", "raw[0] = keyword()", "raw.push(keyword())"), viewed},
-		{"(c) through {}", hop("const kept = list as {};\nconst raw = kept as Node[];\n", "raw[0] = keyword()", "raw.push(keyword())"), "a cast the runtime can't check"},
-		{"(d) through a type parameter", hop("function poke<T>(x: T): void {\n    (x as unknown as Node[]).push(keyword());\n}\n", "poke(list)", "poke(list)"), viewed},
-		{"(d) through a type parameter over readonly Node[]", hop("function poke<T extends readonly Node[]>(x: T): void {\n    (x as unknown as Node[]).push(keyword());\n}\n", "poke(list)", "poke(list)"), viewed},
-		{"(e) through an unknown parameter", hop("function poke(x: unknown): void {\n    (x as Node[]).push(keyword());\n}\n", "poke(list)", "poke(list)"), viewed},
+		{"(a) through unknown", hop(
+			"const kept = list as unknown;\nconst raw = kept as Node[];\n",
+			"raw[0] = keyword()",
+			"raw.push(keyword())",
+		), viewed},
+		{"(b) through object", hop(
+			"const kept = list as object;\nconst raw = kept as Node[];\n",
+			"raw[0] = keyword()",
+			"raw.push(keyword())",
+		), viewed},
+		{
+			"(c) through {}",
+			hop("const kept = list as {};\nconst raw = kept as Node[];\n", "raw[0] = keyword()", "raw.push(keyword())"),
+			"a cast the runtime can't check",
+		},
+		{"(d) through a type parameter", hop(
+			"function poke<T>(x: T): void {\n    (x as unknown as Node[]).push(keyword());\n}\n",
+			"poke(list)",
+			"poke(list)",
+		), viewed},
+		{"(d) through a type parameter over readonly Node[]", hop(
+			"function poke<T extends readonly Node[]>(x: T): void {\n    (x as unknown as Node[]).push(keyword());\n}\n",
+			"poke(list)",
+			"poke(list)",
+		), viewed},
+		{"(e) through an unknown parameter", hop(
+			"function poke(x: unknown): void {\n    (x as Node[]).push(keyword());\n}\n",
+			"poke(list)",
+			"poke(list)",
+		), viewed},
 	}
 }()
 
@@ -271,12 +311,12 @@ console.log(String(checked.length) + " " + texts(checked));
 // and J-3ffrmk8), refusal passes that run before lowering reaches the call. Road B needs no more of a writable
 // view than that its writes are seen at the next keyed read: construction (iv-a) kept raw, a writable view the
 // casts admit, lowers (TestVisitNodesReadsLowerBesideAWritableView).
-func TestVisitNodesCertificateHopsStopAtTheirCasts(t *testing.T) {
-	t.Parallel()
+func TestVisitNodesCertificateHopsStopAtTheirCasts(test *testing.T) {
+	test.Parallel()
 	for _, row := range visitNodesHops {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			visitNodesStops(t, visitNodesProgram(visitNodesImplementation, row.tail), row.words)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			visitNodesStops(test, visitNodesProgram(visitNodesImplementation, row.tail), row.words)
 		})
 	}
 }
@@ -286,31 +326,44 @@ func TestVisitNodesCertificateHopsStopAtTheirCasts(t *testing.T) {
 // worker, on the JavaScript backend and natively alike, before anything prints; Node prints the keyword's
 // missing text. No guard of the certificate's is the only thing holding this row: predicateArguments and
 // the forwarder hold it, so it has no mutant here.
-func TestVisitNodesCertificateLyingTestStopsAtItsCheck(t *testing.T) {
-	t.Parallel()
+func TestVisitNodesCertificateLyingTestStopsAtItsCheck(test *testing.T) {
+	test.Parallel()
 	source := visitNodesProgram(visitNodesImplementation, `function isIdentifierLie(node: Node): node is Identifier {
     return node.flags === 0;
 }
 const mixed = createNodeArray([ident("a"), keyword()]);
 console.log(texts(visitNodes(mixed, same, isIdentifierLie)));
 `)
-	path := writeAgreementSource(t, "main.ts", source)
-	node := runAgreementNode(t, path)
+	path := writeAgreementSource(test, "main.ts", source)
+	node := runAgreementNode(test, path)
 	if node.code != 0 || string(node.stdout) != "a;undefined;\n" {
-		t.Fatalf("source Node: exit %d stdout %q; want exit 0 and the lie read", node.code, node.stdout)
+		test.Fatalf("source Node: exit %d stdout %q; want exit 0 and the lie read", node.code, node.stdout)
 	}
-	program := lowerAgreementEntry(t, path)
-	generated := filepath.Join(t.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+	program := lowerAgreementEntry(test, path)
+	generated := filepath.Join(test.TempDir(), "generated.mjs")
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	backend := runAgreementNode(t, generated)
-	if backend.code != 70 || string(backend.stdout) != "" || !strings.HasPrefix(string(backend.stderr), "adamic: panic: predicate ") {
-		t.Fatalf("JavaScript backend: exit %d stdout %q stderr %q; want exit 70 at the predicate's own check, before anything prints", backend.code, backend.stdout, backend.stderr)
+	backend := runAgreementNode(test, generated)
+	if backend.code != 70 ||
+		string(backend.stdout) != "" ||
+		!strings.HasPrefix(string(backend.stderr), "adamic: panic: predicate ") {
+		test.Fatalf(
+			"JavaScript backend: exit %d stdout %q stderr %q; want exit 70 at the predicate's own check, before anything prints",
+			backend.code,
+			backend.stdout,
+			backend.stderr,
+		)
 	}
-	code, out, errs := brandedNative(t, program)
+	code, out, errs := brandedNative(test, program)
 	if code != 70 || out != "" || !bytes.Equal([]byte(errs), backend.stderr) {
-		t.Fatalf("native: exit %d stdout %q stderr %q; want exit 70 and the JavaScript backend's %q", code, out, errs, backend.stderr)
+		test.Fatalf(
+			"native: exit %d stdout %q stderr %q; want exit 70 and the JavaScript backend's %q",
+			code,
+			out,
+			errs,
+			backend.stderr,
+		)
 	}
 }
 
@@ -318,8 +371,8 @@ console.log(texts(visitNodes(mixed, same, isIdentifierLie)));
 // Each row's body breaks one part, and overload 1 stays refused for its result at its call, as on main.
 // Mutant: the guard read from any earlier statement of the block, not the one right before, and "a
 // statement between" lowers.
-func TestVisitNodesCertificateLoopShape(t *testing.T) {
-	t.Parallel()
+func TestVisitNodesCertificateLoopShape(test *testing.T) {
+	test.Parallel()
 	const guard = `        if (test !== undefined) {
             for (const testedNode of updatedArray) {
                 if (!test(testedNode)) Debug.fail("False expression: Unexpected node.\r\nVerbose Debug Information: Node array did not pass test.");
@@ -327,19 +380,42 @@ func TestVisitNodesCertificateLoopShape(t *testing.T) {
         }
         return updatedArray;`
 	for _, row := range []struct{ name, replacement string }{
-		{"a statement between", strings.Replace(guard, "        return updatedArray;", "        console.log(\"between\");\n        return updatedArray;", 1)},
-		{"a label on the loop", strings.Replace(guard, "            for (const testedNode", "            checked: for (const testedNode", 1)},
-		{"a second statement in the loop", strings.Replace(guard, "Node array did not pass test.\");\n", "Node array did not pass test.\");\n                console.log(\"checked\");\n", 1)},
-		{"the loop over another array", strings.Replace(guard, "for (const testedNode of updatedArray)", "for (const testedNode of nodes)", 1)},
-		{"the returned array written", strings.Replace(strings.Replace(guard, "updatedArray", "rebuilt", -1), "        if (test !== undefined) {", "        let rebuilt = updatedArray;\n        rebuilt = createNodeArray(updated);\n        if (test !== undefined) {", 1)},
+		{"a statement between", strings.Replace(
+			guard,
+			"        return updatedArray;",
+			"        console.log(\"between\");\n        return updatedArray;",
+			1,
+		)},
+		{"a label on the loop", strings.Replace(
+			guard,
+			"            for (const testedNode",
+			"            checked: for (const testedNode",
+			1,
+		)},
+		{"a second statement in the loop", strings.Replace(
+			guard,
+			"Node array did not pass test.\");\n",
+			"Node array did not pass test.\");\n                console.log(\"checked\");\n",
+			1,
+		)},
+		{
+			"the loop over another array",
+			strings.Replace(guard, "for (const testedNode of updatedArray)", "for (const testedNode of nodes)", 1),
+		},
+		{"the returned array written", strings.Replace(
+			strings.Replace(guard, "updatedArray", "rebuilt", -1),
+			"        if (test !== undefined) {",
+			"        let rebuilt = updatedArray;\n        rebuilt = createNodeArray(updated);\n        if (test !== undefined) {",
+			1,
+		)},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			implementation := strings.Replace(visitNodesImplementation, guard, row.replacement, 1)
 			if implementation == visitNodesImplementation {
-				t.Fatal("the row changed nothing")
+				test.Fatal("the row changed nothing")
 			}
-			visitNodesStops(t, visitNodesProgram(implementation, visitNodesCalls), visitNodesResultRefused)
+			visitNodesStops(test, visitNodesProgram(implementation, visitNodesCalls), visitNodesResultRefused)
 		})
 	}
 }
@@ -348,24 +424,30 @@ func TestVisitNodesCertificateLoopShape(t *testing.T) {
 // first statement under `nodes === undefined`. A `return undefined` where nodes is present is the lie the
 // call typed NodeArray<Identifier> would read; under `nodes === undefined` it's honest, and still not the arm.
 // Mutant: any return typed undefined taken as the arm, and both `return undefined` rows lower.
-func TestVisitNodesCertificateUndefinedArm(t *testing.T) {
-	t.Parallel()
+func TestVisitNodesCertificateUndefinedArm(test *testing.T) {
+	test.Parallel()
 	const arm = `    if (nodes === undefined) {
         return nodes;
     }
 `
 	for _, row := range []struct{ name, replacement string }{
-		{"undefined returned where nodes is present", arm + "    if (nodes.length === 0) {\n        return undefined;\n    }\n"},
+		{
+			"undefined returned where nodes is present",
+			arm + "    if (nodes.length === 0) {\n        return undefined;\n    }\n",
+		},
 		{"undefined returned under the test", "    if (nodes === undefined) {\n        return undefined;\n    }\n"},
-		{"a statement before the return", "    if (nodes === undefined) {\n        console.log(\"none\");\n        return nodes;\n    }\n"},
+		{
+			"a statement before the return",
+			"    if (nodes === undefined) {\n        console.log(\"none\");\n        return nodes;\n    }\n",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			implementation := strings.Replace(visitNodesImplementation, arm, row.replacement, 1)
 			if implementation == visitNodesImplementation {
-				t.Fatal("the row changed nothing")
+				test.Fatal("the row changed nothing")
 			}
-			visitNodesStops(t, visitNodesProgram(implementation, visitNodesCalls), visitNodesResultRefused)
+			visitNodesStops(test, visitNodesProgram(implementation, visitNodesCalls), visitNodesResultRefused)
 		})
 	}
 }
@@ -373,11 +455,11 @@ func TestVisitNodesCertificateUndefinedArm(t *testing.T) {
 // Condition 4: a getter on kind answers each read afresh, so the yes a check read says nothing about the
 // array the call gets: a class whose kind reads 80 twice and then 100. The call is NotYet, naming the getter.
 // It has no mutant: with the getter scan dropped the program still stops, at "a getter in a checked field
-// contract" (refuseReachedContractGetters, class_accessors.go), since the test's proof registers the view
+// contract" (refuseReachedContractGetters, lowering_class_accessors.go), since the test's proof registers the view
 // a getter reaches (probe J-mh34cmy), so the scan isn't the only guard of this row.
-func TestVisitNodesCertificateGetterStops(t *testing.T) {
-	t.Parallel()
-	visitNodesStops(t, visitNodesProgram(visitNodesImplementation, `class Flipping implements Node {
+func TestVisitNodesCertificateGetterStops(test *testing.T) {
+	test.Parallel()
+	visitNodesStops(test, visitNodesProgram(visitNodesImplementation, `class Flipping implements Node {
     readonly flags = 0;
     reads = 0;
     get kind(): number {
@@ -396,15 +478,15 @@ console.log(String(visitNodes(flipped, same, isIdentifier).length));
 // receiver (delayedReadonlyReceiver, library_method_values.go) stops it program-wide, on its own: it was the
 // certificate's condition 7, its support, until road B checked the reads, and with it dropped the row lowers
 // and texts()'s read of the keyword is checked. Mutant: that refusal dropped, and the row lowers.
-func TestVisitNodesCertificateDelayedMutatorStops(t *testing.T) {
-	t.Parallel()
+func TestVisitNodesCertificateDelayedMutatorStops(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, receiver string }{
 		{"on the NodeArray", "list"},
 		{"through a readonly Node[] view", "view"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			visitNodesStops(t, visitNodesProgram(visitNodesImplementation, `const view: readonly Node[] = list;
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			visitNodesStops(test, visitNodesProgram(visitNodesImplementation, `const view: readonly Node[] = list;
 let spliced = false;
 function isIdentifierSplicing(node: Node): node is Identifier {
     if (!spliced) {
@@ -426,11 +508,16 @@ console.log(String(view.length) + " " + texts(visitNodes(list, same, isIdentifie
 // (TestVisitNodesReadsCheckEveryHandout). Where Node itself declares kind writable, the invariance pass
 // refuses Identifier seen as Node first (adamic/invariant-mutable, probe J-mh34cmy), and this row pins its
 // words.
-func TestVisitNodesCertificateWritableKindOnNodeStops(t *testing.T) {
-	t.Parallel()
-	writableNode := strings.Replace(visitNodesTypes, "    readonly kind: number;\n    readonly flags: number;\n}\ninterface Identifier", "    kind: number;\n    readonly flags: number;\n}\ninterface Identifier", 1)
+func TestVisitNodesCertificateWritableKindOnNodeStops(test *testing.T) {
+	test.Parallel()
+	writableNode := strings.Replace(
+		visitNodesTypes,
+		"    readonly kind: number;\n    readonly flags: number;\n}\ninterface Identifier",
+		"    kind: number;\n    readonly flags: number;\n}\ninterface Identifier",
+		1,
+	)
 	if writableNode == visitNodesTypes {
-		t.Fatal("the types changed nothing")
+		test.Fatal("the types changed nothing")
 	}
 	const tail = `let calls = 0;
 function isIdentifierWriting(node: Node): node is Identifier {
@@ -451,10 +538,15 @@ const second: Node = { kind: 80, flags: 0 };
 const pair = createNodeArray([first, second]);
 `, "first.kind = 100", "whose readonly field kind becomes writable"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			source := row.types + visitNodesHelpers + visitNodesOverloads + visitNodesImplementation + row.values + strings.Replace(tail, "WRITE", row.write, 1)
-			visitNodesStops(t, source, row.words)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			source := row.types +
+				visitNodesHelpers +
+				visitNodesOverloads +
+				visitNodesImplementation +
+				row.values +
+				strings.Replace(tail, "WRITE", row.write, 1)
+			visitNodesStops(test, source, row.words)
 		})
 	}
 }
@@ -462,11 +554,11 @@ const pair = createNodeArray([first, second]);
 // Language's q01 and q03 (her attack on -8, J-2tqzj0e): tsc ignores readonly in relations, so a NodeArray can be
 // held with no cast at all as a mutable number-indexed structure, a { [i: number]: Node } local, or an interface
 // parameter { [i: number]: Node; length: number }, and written through it during a later check. Each stops today
-// at the view's own type, since stage 0 lowers no mutable number-index storage (records.go), before the
+// at the view's own type, since stage 0 lowers no mutable number-index storage (lowering_records.go), before the
 // certificate is asked. The day such a view lowers, road B needs nothing more of it: its write is seen at the
 // next keyed read, as any other is.
-func TestVisitNodesCertificateNumberIndexViewStops(t *testing.T) {
-	t.Parallel()
+func TestVisitNodesCertificateNumberIndexViewStops(test *testing.T) {
+	test.Parallel()
 	const later = `let calls = 0;
 function isIdentifierPoking(node: Node): node is Identifier {
     calls++;
@@ -481,11 +573,19 @@ console.log(String(checked.length) + " " + texts(checked));
 `
 	for _, row := range []struct{ name, setup, during string }{
 		{"q01 a number-indexed local", "const w: { [i: number]: Node } = list;\n", "w[0] = keyword()"},
-		{"q03 a number-indexed interface parameter", "interface Indexed {\n    [i: number]: Node;\n    length: number;\n}\nfunction poke(x: Indexed): void {\n    x[0] = keyword();\n}\n", "poke(list)"},
+		{
+			"q03 a number-indexed interface parameter",
+			"interface Indexed {\n    [i: number]: Node;\n    length: number;\n}\nfunction poke(x: Indexed): void {\n    x[0] = keyword();\n}\n",
+			"poke(list)",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			visitNodesStops(t, visitNodesProgram(visitNodesImplementation, row.setup+strings.Replace(later, "DURING", row.during, 1)), "a non-mutable unrestricted string signature, or numeric, symbol, patterned or callable dictionary storage")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			visitNodesStops(
+				test,
+				visitNodesProgram(visitNodesImplementation, row.setup+strings.Replace(later, "DURING", row.during, 1)),
+				"a non-mutable unrestricted string signature, or numeric, symbol, patterned or callable dictionary storage",
+			)
 		})
 	}
 }

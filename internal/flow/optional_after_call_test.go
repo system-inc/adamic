@@ -6,9 +6,9 @@ import (
 	"testing"
 )
 
-func TestOptionalAfterCallFlowEdges(t *testing.T) {
-	t.Parallel()
-	program := lowered(t, "../oracle/testdata/optional_after_call_required.a")
+func TestOptionalAfterCallFlowEdges(test *testing.T) {
+	test.Parallel()
+	program := lowered(test, "../oracle/testdata/optional_after_call_required.a")
 	checked := 0
 	for function := -1; function < len(program.Functions); function++ {
 		graph := Build(program, function)
@@ -16,9 +16,9 @@ func TestOptionalAfterCallFlowEdges(t *testing.T) {
 			if instruction == nil || instruction.Expression == nil {
 				continue
 			}
-			encoded, err := json.Marshal(instruction.Expression)
-			if err != nil {
-				t.Fatal(err)
+			encoded, encodeError := json.Marshal(instruction.Expression)
+			if encodeError != nil {
+				test.Fatal(encodeError)
 			}
 			// Independently select the inserted required-read error from the real fixture.
 			if !strings.Contains(string(encoded), "TypeError: Cannot read properties of undefined") {
@@ -26,11 +26,11 @@ func TestOptionalAfterCallFlowEdges(t *testing.T) {
 			}
 			checked++
 			if !CanThrow(program, instruction) {
-				t.Fatal("catchable read lost its flow exception edge")
+				test.Fatal("catchable read lost its flow exception edge")
 			}
 		}
 	}
 	if checked == 0 {
-		t.Fatal("fixture contains no inserted required-read check")
+		test.Fatal("fixture contains no inserted required-read check")
 	}
 }

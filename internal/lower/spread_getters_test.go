@@ -54,41 +54,104 @@ func spreadGettersOf(program *ir.Program) [][]string {
 // so each also lowers as .a and is refused with those words. Mutants: spreadGetters' call in finishAccessors made
 // nil (internal/oracle/testdata/iterable_views/mutants.md), and the three getter rows find none; the .a refusal
 // answering nil (internal/lower/spread_prototype_members.mutants.md), and the two .a refusals go red.
-func TestSpreadRecordsTheGettersItMayRun(t *testing.T) {
-	t.Parallel()
+func TestSpreadRecordsTheGettersItMayRun(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, extension, source string
 		getter                  bool
 		refusedInA, fixInA      string
 	}{
-		{"an object literal's getter", ".a", spreadTree + "const source: Tree = { get value(): number { return tree.value + 10; }, label: `source${String(2)}` };\nconsole.log(describe(tree, source));", true, "", ""},
-		{"a class's getter", ".ts", spreadTree + "class Sized { label = `sized${String(3)}`; get value(): number { return tree.value + 20; } }\nconsole.log(describe(tree, new Sized()));", true, "a spread of extra, whose copy's own type declares value a field, while class Sized, which may reach it, holds value as a getter on its prototype: a spread copies own properties only, so the copy has no value though its type says it does", "copy the fields you mean explicitly, or declare value a field of Sized"},
-		{"a getter inherited from a base", ".ts", spreadTree + "class Base { get value(): number { return tree.value + 30; } }\nclass Derived extends Base { label = `derived${String(4)}`; }\nconsole.log(describe(tree, new Derived()));", true, "a spread of extra, whose copy's own type declares value a field, while class Derived, which may reach it, holds value as a getter on its prototype, inherited from Base: a spread copies own properties only, so the copy has no value though its type says it does", "copy the fields you mean explicitly, or declare value a field of Base"},
+		{
+			"an object literal's getter",
+			".a",
+			spreadTree +
+				"const source: Tree = { get value(): number { return tree.value + 10; }, label: `source${String(2)}` };\nconsole.log(describe(tree, source));",
+			true,
+			"",
+			"",
+		},
+		{
+			"a class's getter",
+			".ts",
+			spreadTree +
+				"class Sized { label = `sized${String(3)}`; get value(): number { return tree.value + 20; } }\nconsole.log(describe(tree, new Sized()));",
+			true,
+			"a spread of extra, whose copy's own type declares value a field, while class Sized, which may reach it, holds value as a getter on its prototype: a spread copies own properties only, so the copy has no value though its type says it does",
+			"copy the fields you mean explicitly, or declare value a field of Sized",
+		},
+		{
+			"a getter inherited from a base",
+			".ts",
+			spreadTree +
+				"class Base { get value(): number { return tree.value + 30; } }\nclass Derived extends Base { label = `derived${String(4)}`; }\nconsole.log(describe(tree, new Derived()));",
+			true,
+			"a spread of extra, whose copy's own type declares value a field, while class Derived, which may reach it, holds value as a getter on its prototype, inherited from Base: a spread copies own properties only, so the copy has no value though its type says it does",
+			"copy the fields you mean explicitly, or declare value a field of Base",
+		},
 		// #z6h9s7k: the literal's own type is fresh, so it reaches a narrower view only by relatedShape.
-		{"an object literal's getter through a narrower view", ".a", narrowTree + "const source: Tree = { get value(): number { return tree.value + 10; }, label: `source${String(2)}` };\nconsole.log(describe(tree, source));", true, "", ""},
-		{"an unannotated object literal's getter through a narrower view", ".a", narrowTree + "const source = { get value(): number { return tree.value + 10; }, label: `source${String(2)}` };\nconsole.log(describe(tree, source));", true, "", ""},
-		{"a getter of a class no Tree can be", ".a", spreadTree + "class Counter { count = 0; get next(): number { this.count++; return this.count; } }\nconst counter = new Counter();\nconsole.log(String(counter.next));\nconsole.log(describe(tree, { value: 10, label: `source${String(2)}` }));", false, "", ""},
-		{"no getter anywhere", ".a", spreadTree + "const source: Tree = { value: 10, label: `source${String(2)}` };\nconsole.log(describe(tree, source));", false, "", ""},
+		{
+			"an object literal's getter through a narrower view",
+			".a",
+			narrowTree +
+				"const source: Tree = { get value(): number { return tree.value + 10; }, label: `source${String(2)}` };\nconsole.log(describe(tree, source));",
+			true,
+			"",
+			"",
+		},
+		{
+			"an unannotated object literal's getter through a narrower view",
+			".a",
+			narrowTree +
+				"const source = { get value(): number { return tree.value + 10; }, label: `source${String(2)}` };\nconsole.log(describe(tree, source));",
+			true,
+			"",
+			"",
+		},
+		{
+			"a getter of a class no Tree can be",
+			".a",
+			spreadTree +
+				"class Counter { count = 0; get next(): number { this.count++; return this.count; } }\nconst counter = new Counter();\nconsole.log(String(counter.next));\nconsole.log(describe(tree, { value: 10, label: `source${String(2)}` }));",
+			false,
+			"",
+			"",
+		},
+		{
+			"no getter anywhere",
+			".a",
+			spreadTree +
+				"const source: Tree = { value: 10, label: `source${String(2)}` };\nconsole.log(describe(tree, source));",
+			false,
+			"",
+			"",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			if probe.refusedInA != "" {
-				_, err := lowerSourceAs(t, probe.source, ".a")
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".a")
 				var refused *Refused
-				if !errors.As(err, &refused) || refused.What != probe.refusedInA || refused.Fix != probe.fixInA {
-					t.Fatalf("as .a, want the spread refused with %q; %q, got %v", probe.refusedInA, probe.fixInA, err)
+				if !errors.As(lowerSourceAsError, &refused) ||
+					refused.What != probe.refusedInA ||
+					refused.Fix != probe.fixInA {
+					test.Fatalf(
+						"as .a, want the spread refused with %q; %q, got %v",
+						probe.refusedInA,
+						probe.fixInA,
+						lowerSourceAsError,
+					)
 				}
 			}
-			program, err := lowerSourceAs(t, probe.source, probe.extension)
-			if err != nil {
-				t.Fatalf("want it lowered, got %v", err)
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
+			if lowerSourceAsError != nil {
+				test.Fatalf("want it lowered, got %v", lowerSourceAsError)
 			}
 			spreads := spreadGettersOf(program)
 			if len(spreads) != 1 {
-				t.Fatalf("%d spreads, want describe's one", len(spreads))
+				test.Fatalf("%d spreads, want describe's one", len(spreads))
 			}
 			if got := len(spreads[0]) != 0; got != probe.getter {
-				t.Fatalf("the spread may run getters %v, want some: %t", spreads[0], probe.getter)
+				test.Fatalf("the spread may run getters %v, want some: %t", spreads[0], probe.getter)
 			}
 		})
 	}

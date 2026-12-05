@@ -3,12 +3,16 @@
 // not yet built, as it was before a Set could be handed there.
 function total(items: Iterable<number>): number {
     let sum = 0;
-    for (const value of items) {
+    for(const value of items) {
         sum += value;
     }
     return sum;
 }
 const counts = new Set<number>([1, 2]);
-const wrapped = { [Symbol.iterator](): SetIterator<number> { return counts.values(); } };
+const wrapped = {
+    [Symbol.iterator](): SetIterator<number> {
+        return counts.values();
+    },
+};
 console.log(String(total(counts)));
 console.log(String(total(wrapped)));

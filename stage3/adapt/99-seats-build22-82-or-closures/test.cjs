@@ -10,8 +10,9 @@ assert.equal(ts.version, '6.0.3');
 const tree = process.argv[2];
 const file = path.join(tree, 'src/compiler/core.ts');
 const core = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-const implementations = core.statements.filter(node =>
-    ts.isFunctionDeclaration(node) && node.name?.text === 'or' && node.body);
+const implementations = core.statements.filter(
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'or' && node.body,
+);
 assert.equal(implementations.length, 1);
 const options = { compilerOptions: { target: ts.ScriptTarget.ES2020 } };
 const implementation = implementations[0].getText(core).replace(/^export /, '');
@@ -21,17 +22,19 @@ const { current, adapted } = inspect(tree);
 assert(adapted, 'expected the adapted utilities closure');
 const names = ['hasJSFileExtension', 'hasTSFileExtension'];
 const original = new Function('or', ...names, `return ${before};`);
-const closure = new Function(...names, ts.transpileModule(`const callback = ${current};`, options)
-    .outputText + '\nreturn callback;');
+const closure = new Function(
+    ...names,
+    ts.transpileModule(`const callback = ${current};`, options).outputText + '\nreturn callback;',
+);
 
 function check(results, value, called) {
     const input = 'source.ts';
     const calls = [];
-    const stubs = names.map((name, index) => argument => {
+    const stubs = names.map((name, index) => (argument) => {
         calls.push([name, argument]);
         return results[index];
     });
-    const want = called.map(name => [name, input]);
+    const want = called.map((name) => [name, input]);
     const originalValue = original(or, ...stubs)(input);
     assert.equal(originalValue, value);
     assert.deepEqual(calls, want);
@@ -51,21 +54,27 @@ const { checkerBefore, inspectChecker } = require('./adapt.cjs');
 const checker = inspectChecker(tree);
 assert(checker.adapted, 'expected the adapted checker closure');
 const checkerNames = [
-    'isPropertyDeclaration', 'isAccessor', 'isVariableDeclaration', 'isPropertySignature',
-    'isBinaryExpression', 'isPropertyAccessExpression',
+    'isPropertyDeclaration',
+    'isAccessor',
+    'isVariableDeclaration',
+    'isPropertySignature',
+    'isBinaryExpression',
+    'isPropertyAccessExpression',
 ];
 const checkerOriginal = new Function('or', ...checkerNames, `return ${checkerBefore};`);
-const checkerClosure = new Function(...checkerNames, ts.transpileModule(`const callback = ${checker.current};`, options)
-    .outputText + '\nreturn callback;');
+const checkerClosure = new Function(
+    ...checkerNames,
+    ts.transpileModule(`const callback = ${checker.current};`, options).outputText + '\nreturn callback;',
+);
 
 function checkChecker(results, expected, count) {
     const input = { kind: 'declaration' };
     const calls = [];
-    const stubs = checkerNames.map((name, index) => argument => {
+    const stubs = checkerNames.map((name, index) => (argument) => {
         calls.push([name, argument]);
         return results[index];
     });
-    const want = checkerNames.slice(0, count).map(name => [name, input]);
+    const want = checkerNames.slice(0, count).map((name) => [name, input]);
     const originalValue = checkerOriginal(or, ...stubs)(input);
     assert.equal(originalValue, expected);
     assert.deepEqual(calls, want);
@@ -74,8 +83,12 @@ function checkChecker(results, expected, count) {
     assert.deepEqual(calls, want);
 }
 
-for (let first = 0; first < checkerNames.length; first++) {
-    checkChecker(checkerNames.map((_, index) => index >= first), true, first + 1);
+for(let first = 0; first < checkerNames.length; first++) {
+    checkChecker(
+        checkerNames.map((_, index) => index >= first),
+        true,
+        first + 1,
+    );
 }
 checkChecker([false, false, false, false, false, 0], 0, 6);
 checkChecker([false, truthy, true, true, true, true], truthy, 2);

@@ -6,7 +6,15 @@ turn red. Kind is the runs 0..7 and 10..13, so every fixture here reads through 
 ## M1: the trunc test dropped
 
 ```go
-tests = append(tests, fmt.Sprintf("(%s >= %s && %s <= %s && %s == trunc(%s))", value, cNumber(run[0].value), value, cNumber(run[len(run)-1].value), value, value))
+tests = append(tests, fmt.Sprintf(
+				"(%s >= %s && %s <= %s && %s == trunc(%s))",
+				value,
+				cNumber(run[0].value),
+				value,
+				cNumber(run[len(run)-1].value),
+				value,
+				value,
+			))
 ```
 
 becomes

@@ -7,19 +7,19 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
 // The registry is assembled by this package's init functions. Export its data,
 // rather than duplicating the table or parsing just the literal in oracle_test.go.
-func TestProduct_OracleCompilingFixtures(t *testing.T) {
-	t.Parallel()
-	inputs, err := buildcache.GoTestInputs("", "oracle.test", "./internal/oracle", nil, nil)
-	if err != nil {
-		t.Fatal(err)
+func TestProduct_OracleCompilingFixtures(test *testing.T) {
+	test.Parallel()
+	inputs, goTestInputsError := build_cache.GoTestInputs("", "oracle.test", "./internal/oracle", nil, nil)
+	if goTestInputsError != nil {
+		test.Fatal(goTestInputsError)
 	}
 	inputs.Name = "oracle compiling fixtures"
-	buildcache.Product(t, inputs, func(directory string) error {
+	build_cache.Product(test, inputs, func(directory string) error {
 		paths := make([]string, 0, len(fixtures))
 		for _, fixture := range fixtures {
 			if fixture.lowers {
@@ -28,10 +28,10 @@ func TestProduct_OracleCompilingFixtures(t *testing.T) {
 		}
 		slices.Sort(paths)
 		paths = slices.Compact(paths)
-		data, err := json.Marshal(paths)
-		if err != nil {
-			return err
+		data, encodeError := json.Marshal(paths)
+		if encodeError != nil {
+			return encodeError
 		}
-		return os.WriteFile(filepath.Join(directory, "fixtures.json"), data, 0644)
+		return os.WriteFile(filepath.Join(directory, "fixtures.json"), data, 0o644)
 	})
 }

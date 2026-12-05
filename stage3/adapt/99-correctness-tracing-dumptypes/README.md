@@ -19,4 +19,4 @@ The #baobab fs-view retirement amendment (Nov 11 2026, 23:29Z) updates
 both owner pins to adaptation 62's checked `JSON.stringify(descriptor)!` call.
 This pin amendment emits identical JavaScript and preserves the two subtype
 read changes above. The established postfix check ruling is in
-[Nullability and definite assignment](../../../docs/rulings.md#nullability-and-definite-assignment).
+[Nullability and definite assignment](../../../documentation/rulings.md#nullability-and-definite-assignment).

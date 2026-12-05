@@ -14,31 +14,49 @@ import (
 // pool and one of 5,000 is past it.
 // Mutant: oracle/adamic.mjs's `new Uint8Array(buffer)` made `new Uint8Array(buffer.buffer, buffer.byteOffset,
 // buffer.byteLength)` (read_binary_files.mutants.md, M4).
-func TestReadBinaryFileIsAnExactArray(t *testing.T) {
-	t.Parallel()
-	directory := t.TempDir()
-	if err := os.WriteFile(filepath.Join(directory, "small.bin"), []byte{1, 2, 3}, 0o600); err != nil {
-		t.Fatal(err)
+func TestReadBinaryFileIsAnExactArray(test *testing.T) {
+	test.Parallel()
+	directory := test.TempDir()
+	if writeError := os.WriteFile(filepath.Join(directory, "small.bin"), []byte{1, 2, 3}, 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if err := os.WriteFile(filepath.Join(directory, "large.bin"), bytes.Repeat([]byte{7}, 5000), 0o600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(
+		filepath.Join(directory, "large.bin"),
+		bytes.Repeat([]byte{7}, 5000),
+		0o600,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	runtime, err := filepath.Abs(filepath.Join(repository, "oracle", "adamic.mjs"))
-	if err != nil {
-		t.Fatal(err)
+	runtime, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "adamic.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	script := filepath.Join(directory, "probe.mjs")
-	source := "import { readBinaryFile } from " + "'" + (&url.URL{Scheme: "file", Path: runtime}).String() + "';\n" +
+	source := "import { readBinaryFile } from '" + (&url.URL{Scheme: "file", Path: runtime}).String() + "';\n" +
 		"for (const name of ['small.bin', 'large.bin']) {\n" +
 		"\tconst result = readBinaryFile(name);\n" +
-		"\tconsole.log(name, result.kind, result.bytes.length, result.bytes.byteOffset, result.bytes.buffer.byteLength, result.bytes.constructor.name);\n" +
+		"\tconsole.log(name, result.kind, result.bytes.length, result.bytes.byteOffset, " +
+		"result.bytes.buffer.byteLength, result.bytes.constructor.name);\n" +
 		"}\n"
-	if err := os.WriteFile(script, []byte(source), 0o600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(script, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	got := executeInput(t, inputRun{directory: directory}, nil, "node", "--disable-warning=ExperimentalWarning", script)
+	got := executeInput(
+		test,
+		inputRun{directory: directory},
+		nil,
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		script,
+	)
 	want := "small.bin Ok 3 0 3 Uint8Array\nlarge.bin Ok 5000 0 5000 Uint8Array\n"
 	if got.exitCode != 0 || string(got.stdout) != want {
-		t.Fatalf("exit %d, stdout %q, stderr %q; want exit 0 and %q", got.exitCode, got.stdout, got.stderr, want)
+		test.Fatalf(
+			"exit %d, stdout %q, stderr %q; want exit 0 and %q",
+			got.exitCode,
+			got.stdout,
+			got.stderr,
+			want,
+		)
 	}
 }

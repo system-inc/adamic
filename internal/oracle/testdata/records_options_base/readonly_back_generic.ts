@@ -19,5 +19,5 @@ function back<T extends OptionsBase>(options: Readonly<T>): T {
 }
 const watch: WatchOptions = { watchFile: 4 };
 const alias = back<OptionsBase>(seen(watch));
-alias["k"] = { fileName: "x" };
-console.log(typeof watch["k"]);
+alias['k'] = { fileName: 'x' };
+console.log(typeof watch['k']);

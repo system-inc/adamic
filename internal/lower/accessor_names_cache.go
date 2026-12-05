@@ -1,7 +1,6 @@
 package lower
 
 import (
-	"maps"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -20,7 +19,7 @@ import (
 // another: the program alone, where inheritance's holds the checker it asked (#hjspb3b).
 
 // accessorNamesCache is walkAccessorNames' answer for each program a run's lowerings walked. Production makes
-// none and walks; the latent census makes one a run (lower.go.txt's latentRun), which statecopy shares. A run
+// none and walks; the latent census makes one a run (lower.go.txt's latentRun), which state_copy shares. A run
 // lowers one unit at a time, so it takes no lock (#hjspb3b).
 type accessorNamesCache struct {
 	answers map[accessorNamesKey]accessorNamesAnswer
@@ -50,45 +49,6 @@ var accessorNamesWalks atomic.Pointer[atomic.Int64]
 // panics where the two differ (accessorNamesCompared). Tests that set it aren't parallel, and no parallel test
 // runs beside a sequential one (#hjspb3b).
 var accessorNamesCompare atomic.Bool
-
-// noteAccessorNames fills accessorNames once a lowering: a copy of the cached answer where this lowering has a
-// cache, else its own walk (walkAccessorNames). It needs no guard, as collectViewedElements'
-// viewedElementsFresh is: the walk reads nothing of the lowering's, and writes accessorNames alone, whole, which
-// a hit replaces as the walk would (#hjspb3b).
-func (l *lowering) noteAccessorNames(modules []*ast.SourceFile) {
-	if l.accessorNamesHeld == nil {
-		l.walkAccessorNames(modules)
-		return
-	}
-	key := accessorNamesKey{program: l.program}
-	if answer, found := l.accessorNamesHeld.answers[key]; found && slices.Equal(answer.modules, modules) {
-		if accessorNamesCompare.Load() {
-			l.accessorNamesCompared(answer)
-		}
-		// A clone, since a lowering holds its own map and every later lowering's copy comes from this one
-		// (#hjspb3b).
-		l.accessorNames = maps.Clone(answer.accessorNames)
-		return
-	}
-	l.walkAccessorNames(modules)
-	if l.accessorNamesHeld.answers == nil {
-		l.accessorNamesHeld.answers = map[accessorNamesKey]accessorNamesAnswer{}
-	}
-	// Other modules for the same program replace the held answer, as another entry replaces moduleOrder's
-	// (#hjspb3b).
-	l.accessorNamesHeld.answers[key] = accessorNamesAnswer{modules: slices.Clone(modules), accessorNames: maps.Clone(l.accessorNames)}
-}
-
-// accessorNamesCompared walks the program on a scratch copy of this lowering beside an answer taken from the
-// cache, and panics where the walk's accessorNames isn't the cached one. The walk gives the copy a map of its
-// own, so this lowering goes on from the cached answer, as it would without the comparison (#hjspb3b).
-func (l *lowering) accessorNamesCompared(answer accessorNamesAnswer) {
-	scratch := *l
-	scratch.walkAccessorNames(answer.modules)
-	if !maps.Equal(answer.accessorNames, scratch.accessorNames) {
-		panic("accessor names comparison (#hjspb3b): the cached answer for this program isn't a fresh walk's; accessorNames: only cached " + accessorNamesOnly(answer.accessorNames, scratch.accessorNames) + ", only fresh " + accessorNamesOnly(scratch.accessorNames, answer.accessorNames))
-	}
-}
 
 // accessorNamesOnly is every name one map holds that the other lacks or holds with another value, sorted
 // (#hjspb3b).

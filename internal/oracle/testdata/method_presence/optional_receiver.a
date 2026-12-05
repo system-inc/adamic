@@ -16,7 +16,8 @@ for(let index = 0; index < 4; index++) {
     console.log(`${String(index)} ${typeof pick(index)?.toggle}`);
     if(pick(index)?.toggle) {
         console.log(`${String(index)} has toggle`);
-    } else {
+    }
+    else {
         console.log(`${String(index)} has none`);
     }
     console.log(`${String(index)} ${String(!pick(index)?.toggle)}`);

@@ -13,11 +13,11 @@ import (
 // lowers, and its compare stops honestly at run time. The fixtures are in testdata/intl_collator,
 // out of the top of testdata, which the flow and fresh corpora lower whole. Each is held to Node,
 // natively under the sanitizers and released, and on the JavaScript backend.
-func intlCollatorFixture(t *testing.T, name string) string {
-	t.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/intl_collator", name))
-	if err != nil {
-		t.Fatal(err)
+func intlCollatorFixture(test *testing.T, name string) string {
+	test.Helper()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/intl_collator", name))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -34,25 +34,29 @@ func init() {
 
 // A collator made from an undefined locale goes on as Node's does, and natively it and its compare
 // closure are freed: the leak check finds nothing.
-func TestIntlCollatorConstructsAsNodeDoes(t *testing.T) {
-	t.Parallel()
-	path := intlCollatorFixture(t, "constructs.a")
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatalf("tsc's collator must lower: %v", err)
+func TestIntlCollatorConstructsAsNodeDoes(test *testing.T) {
+	test.Parallel()
+	path := intlCollatorFixture(test, "constructs.a")
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("tsc's collator must lower: %v", loweredError)
 	}
-	truth := onNode(t, path)
+	truth := onNode(test, path)
 	if want := "collator object\ntwo distinct\n"; truth.exitCode != 0 || string(truth.stdout) != want {
-		t.Fatalf("source Node: exit %d, stdout %q, want %q", truth.exitCode, truth.stdout, want)
+		test.Fatalf("source Node: exit %d, stdout %q, want %q", truth.exitCode, truth.stdout, want)
 	}
-	got, binary := natively(t, program)
-	for name, run := range map[string]run{"sanitized": got, "release": released(t, program), "javascript": onJavaScriptBackend(t, program)} {
+	got, binary := natively(test, program)
+	for name, run := range map[string]run{
+		"sanitized":  got,
+		"release":    released(test, program),
+		"javascript": onJavaScriptBackend(test, program),
+	} {
 		if difference := disagreement(truth, run); difference != "" {
-			t.Errorf("%s: %s: exit %d, stdout %q, stderr %q", name, difference, run.exitCode, run.stdout, run.stderr)
+			test.Errorf("%s: %s: exit %d, stdout %q, stderr %q", name, difference, run.exitCode, run.stdout, run.stderr)
 		}
 	}
-	if leaked := leaks(t, program, binary); leaked != "" {
-		t.Fatal(leaked)
+	if leaked := leaks(test, program, binary); leaked != "" {
+		test.Fatal(leaked)
 	}
 }
 
@@ -63,28 +67,39 @@ func TestIntlCollatorConstructsAsNodeDoes(t *testing.T) {
 // object at run time, never by the declared type: the host collator's compare is a private slot only
 // its shape reaches (library_intl.c, object.c's adamic_object_callee). Mutant: lowering the call as a
 // read of #compare off anything typed Intl.Collator, so each finds no such field.
-func TestIntlCollatorUserCollatorsCallTheirOwnCompare(t *testing.T) {
-	t.Parallel()
+func TestIntlCollatorUserCollatorsCallTheirOwnCompare(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ file, stdout string }{
 		{"user_class.a", "2\n"},
 		{"user_literal.a", "2\n"},
 		{"user_parameter.a", "2\n2\n"},
 	} {
-		t.Run(probe.file, func(t *testing.T) {
-			t.Parallel()
-			path := intlCollatorFixture(t, probe.file)
-			truth := onNode(t, path)
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
+			path := intlCollatorFixture(test, probe.file)
+			truth := onNode(test, path)
 			if truth.exitCode != 0 || string(truth.stdout) != probe.stdout {
-				t.Fatalf("source Node: exit %d, stdout %q, want %q", truth.exitCode, truth.stdout, probe.stdout)
+				test.Fatalf("source Node: exit %d, stdout %q, want %q", truth.exitCode, truth.stdout, probe.stdout)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatalf("a program's own collator must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("a program's own collator must lower: %v", loweredError)
 			}
-			native, _ := natively(t, program)
-			for name, got := range map[string]run{"sanitized": native, "release": released(t, program), "javascript": onJavaScriptBackend(t, program)} {
+			native, _ := natively(test, program)
+			for name, got := range map[string]run{
+				"sanitized":  native,
+				"release":    released(test, program),
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(truth, got); difference != "" {
-					t.Errorf("%s: %s: exit %d, stdout %q, stderr %q", name, difference, got.exitCode, got.stdout, got.stderr)
+					test.Errorf(
+						"%s: %s: exit %d, stdout %q, stderr %q",
+						name,
+						difference,
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
 		})
@@ -115,7 +130,7 @@ var intlCollatorStops = []struct{ file, stdout, message, node string }{
 	{"locale_malformed.a", "undefined object\n", ir.IntlCollatorLocaleStop, "undefined object\nmalformed RangeError\n"},
 	{"locale_variable.a", "locale en\n", ir.IntlCollatorLocaleStop, "locale en\ncollator object\n"},
 	// Pin 7, Object.keys, which stops in the keyless host form and never lists compare. Mutant:
-	// library_intl.c's shape left plain (NULL methods), so native answers from its slots.
+	// library_intl.c's shape left plain (`NULL` methods), so native answers from its slots.
 	{"own_keys.a", "collator\n", ir.DynamicKeysStop, "collator\nkeys []\n"},
 	// Pin 7, an in test of compare, true on Node, which stops in the host form keyed on compare. Its
 	// mutant is own_keys.a's: the shape left plain, so native answers from its slot.
@@ -129,29 +144,44 @@ var intlCollatorStops = []struct{ file, stdout, message, node string }{
 
 // Each stop, on both backends, in the same whole message byte for byte, after exactly Node's output
 // up to it, while Node runs the source to the end.
-func TestIntlCollatorStopsAlikeOnBothBackends(t *testing.T) {
-	t.Parallel()
+func TestIntlCollatorStopsAlikeOnBothBackends(test *testing.T) {
+	test.Parallel()
 	for _, probe := range intlCollatorStops {
-		t.Run(probe.file, func(t *testing.T) {
-			t.Parallel()
-			path := intlCollatorFixture(t, probe.file)
-			if truth := onNode(t, path); disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
+			path := intlCollatorFixture(test, probe.file)
+			if truth := onNode(test, path); disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatalf("the program must lower and stop at run time: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("the program must lower and stop at run time: %v", loweredError)
 			}
-			want := run{stdout: []byte(probe.stdout), stderr: []byte("adamic: panic: " + probe.message + "\n"), exitCode: 70}
-			native, _ := natively(t, program)
-			backend := onJavaScriptBackend(t, program)
-			for name, got := range map[string]run{"native": native, "release": released(t, program), "javascript": backend} {
+			want := run{
+				stdout:   []byte(probe.stdout),
+				stderr:   []byte("adamic: panic: " + probe.message + "\n"),
+				exitCode: 70,
+			}
+			native, _ := natively(test, program)
+			backend := onJavaScriptBackend(test, program)
+			for name, got := range map[string]run{
+				"native":     native,
+				"release":    released(test, program),
+				"javascript": backend,
+			} {
 				if difference := disagreement(want, got); difference != "" {
-					t.Errorf("%s: %s: exit %d, stdout %q, stderr %q", name, difference, got.exitCode, got.stdout, got.stderr)
+					test.Errorf(
+						"%s: %s: exit %d, stdout %q, stderr %q",
+						name,
+						difference,
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
 			if difference := disagreement(native, backend); difference != "" {
-				t.Errorf("the backends differ: %s", difference)
+				test.Errorf("the backends differ: %s", difference)
 			}
 		})
 	}
@@ -159,7 +189,9 @@ func TestIntlCollatorStopsAlikeOnBothBackends(t *testing.T) {
 
 // intlCollatorWriteStop is what a write to a collator's member stops in, named by its member.
 func intlCollatorWriteStop(member string) string {
-	return "a write to an Intl.Collator's " + member + ", which Node's collator holds only on Intl.Collator.prototype (compare there is a getter, and writing it throws a TypeError)"
+	return "a write to an Intl.Collator's " +
+		member +
+		", which Node's collator holds only on Intl.Collator.prototype (compare there is a getter, and writing it throws a TypeError)"
 }
 
 // intlCollatorOwnPropertiesStop is what an Object call reading a collator's own properties stops in.
@@ -184,7 +216,13 @@ var intlCollatorCompileStops = []struct {
 }{
 	{"write.a", "collator\n", 70, false, intlCollatorWriteStop("compare")},
 	{"write_caught.a", "collator\nTypeError\n", 0, false, intlCollatorWriteStop("compare")},
-	{"spread.a", "collator\nkeys 0\n", 0, true, "an object spread through a view that may hold library class Collator (its internal fields are not own enumerable properties)"},
+	{
+		"spread.a",
+		"collator\nkeys 0\n",
+		0,
+		true,
+		"an object spread through a view that may hold library class Collator (its internal fields are not own enumerable properties)",
+	},
 	{"assign.a", "collator\nkeys 0\n", 0, false, intlCollatorOwnPropertiesStop("assign")},
 	{"entries.a", "collator\nentries 0\n", 0, false, intlCollatorOwnPropertiesStop("entries")},
 	{"values.a", "collator\nvalues 0\n", 0, false, intlCollatorOwnPropertiesStop("values")},
@@ -192,29 +230,36 @@ var intlCollatorCompileStops = []struct {
 }
 
 // Each road stops before anything of it lowers, in its own words, where Node runs on.
-func TestIntlCollatorWritesAndCopiesStopByName(t *testing.T) {
-	t.Parallel()
+func TestIntlCollatorWritesAndCopiesStopByName(test *testing.T) {
+	test.Parallel()
 	for _, probe := range intlCollatorCompileStops {
-		t.Run(probe.file, func(t *testing.T) {
-			t.Parallel()
-			path := intlCollatorFixture(t, probe.file)
-			if truth := onNode(t, path); truth.exitCode != probe.exit || string(truth.stdout) != probe.node {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q, want exit %d, stdout %q", truth.exitCode, truth.stdout, truth.stderr, probe.exit, probe.node)
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
+			path := intlCollatorFixture(test, probe.file)
+			if truth := onNode(test, path); truth.exitCode != probe.exit || string(truth.stdout) != probe.node {
+				test.Fatalf(
+					"source Node: exit %d, stdout %q, stderr %q, want exit %d, stdout %q",
+					truth.exitCode,
+					truth.stdout,
+					truth.stderr,
+					probe.exit,
+					probe.node,
+				)
 			}
-			_, err := lowered(t, path)
+			_, loweredError := lowered(test, path)
 			var notYet *lower.NotYet
 			var refused *lower.Refused
 			switch {
-			case probe.refused && errors.As(err, &refused):
+			case probe.refused && errors.As(loweredError, &refused):
 				if refused.What != probe.what {
-					t.Errorf("refused %q, want %q", refused.What, probe.what)
+					test.Errorf("refused %q, want %q", refused.What, probe.what)
 				}
-			case !probe.refused && errors.As(err, &notYet):
+			case !probe.refused && errors.As(loweredError, &notYet):
 				if notYet.What != probe.what {
-					t.Errorf("NotYet %q, want %q", notYet.What, probe.what)
+					test.Errorf("NotYet %q, want %q", notYet.What, probe.what)
 				}
 			default:
-				t.Errorf("got %v, want the stop %q (refused %v)", err, probe.what, probe.refused)
+				test.Errorf("got %v, want the stop %q (refused %v)", loweredError, probe.what, probe.refused)
 			}
 		})
 	}

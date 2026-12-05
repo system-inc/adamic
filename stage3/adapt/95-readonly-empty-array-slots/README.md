@@ -46,28 +46,28 @@ what clears a site.
 Sites are on apply's tree. A slot with no site is on the chain to one that has
 them: its value flows into a slot that clears a site, or out of one.
 
-| Slot | File | Sites it holds |
-|---|---|---|
-| getNamedOrIndexSignatureMembers, return | checker.ts | none |
-| getImplementsTypes, return | checker.ts | none |
-| createInstantiatedSymbolTable, `symbols` | checker.ts | none |
-| addInheritedMembers, `baseSymbols` | checker.ts | none |
-| getUnionSignatures, return | checker.ts | checker.ts:14320:57, checker.ts:14365:26 |
-| getUnionIndexInfos, return | checker.ts | checker.ts:14499:16 |
-| relateVariances, `variances` | checker.ts | none |
-| excludeProperties, `properties` | checker.ts | none |
-| getVariances, return | checker.ts | none |
-| getVariancesWorker, return | checker.ts | none |
-| hasCovariantVoidArgument, `variances` | checker.ts | none |
-| findDiscriminantProperties, `sourceProperties` | checker.ts | none |
-| getSpellingSuggestionForName, `symbols` | checker.ts | none |
-| getNonInheritedProperties, `baseTypes` | checker.ts | none |
-| getNonInheritedProperties, `properties` | checker.ts | none |
-| getPropertiesOfContainerFunction, return | checker.ts | checker.ts:50927:20 |
-| TypeChecker.createAnonymousType, `constructSignatures` | types.ts | none |
-| TypeChecker.createAnonymousType, `indexInfos` | types.ts | none |
-| EmitResolver.getPropertiesOfContainerFunction, return | types.ts | none |
-| SymbolLinks.variances | types.ts | checker.ts:25035:31 |
+| Slot                                                   | File       | Sites it holds                           |
+| ------------------------------------------------------ | ---------- | ---------------------------------------- |
+| getNamedOrIndexSignatureMembers, return                | checker.ts | none                                     |
+| getImplementsTypes, return                             | checker.ts | none                                     |
+| createInstantiatedSymbolTable, `symbols`               | checker.ts | none                                     |
+| addInheritedMembers, `baseSymbols`                     | checker.ts | none                                     |
+| getUnionSignatures, return                             | checker.ts | checker.ts:14320:57, checker.ts:14365:26 |
+| getUnionIndexInfos, return                             | checker.ts | checker.ts:14499:16                      |
+| relateVariances, `variances`                           | checker.ts | none                                     |
+| excludeProperties, `properties`                        | checker.ts | none                                     |
+| getVariances, return                                   | checker.ts | none                                     |
+| getVariancesWorker, return                             | checker.ts | none                                     |
+| hasCovariantVoidArgument, `variances`                  | checker.ts | none                                     |
+| findDiscriminantProperties, `sourceProperties`         | checker.ts | none                                     |
+| getSpellingSuggestionForName, `symbols`                | checker.ts | none                                     |
+| getNonInheritedProperties, `baseTypes`                 | checker.ts | none                                     |
+| getNonInheritedProperties, `properties`                | checker.ts | none                                     |
+| getPropertiesOfContainerFunction, return               | checker.ts | checker.ts:50927:20                      |
+| TypeChecker.createAnonymousType, `constructSignatures` | types.ts   | none                                     |
+| TypeChecker.createAnonymousType, `indexInfos`          | types.ts   | none                                     |
+| EmitResolver.getPropertiesOfContainerFunction, return  | types.ts   | none                                     |
+| SymbolLinks.variances                                  | types.ts   | checker.ts:25035:31                      |
 
 ## Left out
 
@@ -89,13 +89,13 @@ them: its value flows into a slot that clears a site, or out of one.
 Sealed, by scan-all's instrumented probe over sys.ts's closure in apply's tree,
 with stock TypeScript 6.0.3 (J-5j08c4v):
 
-| Measurement | Before | After | Mutant |
-|---|---:|---:|---:|
-| Distinct stops, every rule | 3,481 | 3,475 | 3,477 |
-| never[] stops, distinct | 98 | 92 | 94 |
-| The five listed sites stopped | 5 | 0 | 2 |
-| Stops new against before | | 0 | |
-| Stock tsc errors over src/compiler | 1 | 1, the same | 1, the same |
+| Measurement                        | Before |       After |      Mutant |
+| ---------------------------------- | -----: | ----------: | ----------: |
+| Distinct stops, every rule         |  3,481 |       3,475 |       3,477 |
+| never[] stops, distinct            |     98 |          92 |          94 |
+| The five listed sites stopped      |      5 |           0 |           2 |
+| Stops new against before           |        |           0 |             |
+| Stock tsc errors over src/compiler |      1 | 1, the same | 1, the same |
 
 "Before" is apply's tree with the 18 edited lines put back exactly as upstream
 writes them. Six stops go with this adaptation, all six listed sites in its

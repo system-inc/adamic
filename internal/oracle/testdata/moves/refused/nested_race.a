@@ -1028,7 +1028,9 @@ function run(): void {
         { child: child, value: 1023 },
     ];
     const results = parallelMap(items, (item) => {
-        for (let step = 0; step < 10000; step += 1) { item.child.value = (item.child.value * 17 + step) % 65521; }
+        for(let step = 0; step < 10000; step += 1) {
+            item.child.value = (item.child.value * 17 + step) % 65521;
+        }
         return item;
     });
     console.log(`${results.length} ${child.value}`);

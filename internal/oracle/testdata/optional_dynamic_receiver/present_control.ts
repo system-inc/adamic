@@ -3,6 +3,7 @@ interface Options {
     [key: string]: string | undefined;
 }
 function show(value: Options): void {
-    console.log(value.name ?? "missing");
+    console.log(value.name ?? 'missing');
 }
-show({ name: "set" }); show({});
+show({ name: 'set' });
+show({});

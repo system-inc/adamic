@@ -1,14 +1,14 @@
 [
-  {
-    "file": "src/compiler/factory/nodeFactory.ts",
-    "owner": "createNodeFactory",
-    "ownerBeforeSha256": "2a1e92b03c559f8962901452a3d99fb62bd8a71034b8d673fd3bda6c72fa0ee9",
-    "ownerAfterSha256": "a79c71264cc697d5038d1fcd714173b3019ebf48a887c300b48a20ec7c10e907"
-  },
-  {
-    "file": "src/compiler/utilities.ts",
-    "owner": "setObjectAllocator",
-    "ownerBeforeSha256": "5839848fa599a7973ea9afa4c03e88a71acb51622ba975cf5cd84fb61b36edd9",
-    "ownerAfterSha256": "cd61489dc35e7c32e0b61f2a94fc58eeaf14523e53bab348c41cf4d856fe8d80"
-  }
+    {
+        "file": "src/compiler/factory/nodeFactory.ts",
+        "owner": "createNodeFactory",
+        "ownerBeforeSha256": "2a1e92b03c559f8962901452a3d99fb62bd8a71034b8d673fd3bda6c72fa0ee9",
+        "ownerAfterSha256": "a79c71264cc697d5038d1fcd714173b3019ebf48a887c300b48a20ec7c10e907"
+    },
+    {
+        "file": "src/compiler/utilities.ts",
+        "owner": "setObjectAllocator",
+        "ownerBeforeSha256": "5839848fa599a7973ea9afa4c03e88a71acb51622ba975cf5cd84fb61b36edd9",
+        "ownerAfterSha256": "cd61489dc35e7c32e0b61f2a94fc58eeaf14523e53bab348c41cf4d856fe8d80"
+    }
 ]

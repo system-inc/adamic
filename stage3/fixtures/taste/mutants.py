@@ -41,8 +41,8 @@ for form, file, before, after in rewrites:
         text = text.replace('arrayReceiver()[index()] ??= right();', '{ const array = arrayReceiver(); const key = index(); if (array[key] === undefined) array[key] = right(); }')
         text = text.replace('expressionMayContainStrings &&= mayContainStrings;', 'if (expressionMayContainStrings) expressionMayContainStrings = mayContainStrings;')
     elif form == 'truthy_loops':
-        text = text.replace('while (node)', 'while (node !== undefined)').replace('; label; label =', '; label !== undefined; label =')
-        text = text.replace('if (type.flags & TypeFlags.IndexedAccess)', 'if ((type.flags & TypeFlags.IndexedAccess) !== 0)').replace('while (type.flags & TypeFlags.IndexedAccess)', 'while ((type.flags & TypeFlags.IndexedAccess) !== 0)')
+        text = text.replace('while(node)', 'while(node !== undefined)').replace('; label; label =', '; label !== undefined; label =')
+        text = text.replace('if(type.flags & TypeFlags.IndexedAccess)', 'if((type.flags & TypeFlags.IndexedAccess) !== 0)').replace('while(type.flags & TypeFlags.IndexedAccess)', 'while((type.flags & TypeFlags.IndexedAccess) !== 0)')
     elif form == 'finally_jumps':
         text = text.replace('loopB:', '').replace('loopA:', '')
         header = 'for (let offsetB = 0; offsetB < 3; offsetB += 1) {'
