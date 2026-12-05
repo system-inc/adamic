@@ -5,39 +5,41 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // graphSharedAllocationBalanced lowers source as main.<extension>, and holds it to Node and to the counted
 // build's balance; graph says whether it must have selected a graph region.
-func graphSharedAllocationBalanced(t *testing.T, extension, source string, graph bool) {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "main."+extension)
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+func graphSharedAllocationBalanced(test *testing.T, extension, source string, graph bool) {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "main."+extension)
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	if graph && len(program.GraphTypes) == 0 {
-		t.Fatal("the cycle selected no graph region")
+		test.Fatal("the cycle selected no graph region")
 	}
-	t.Logf("%d graph types", len(program.GraphTypes))
-	truth := onNode(t, path)
-	got, _ := natively(t, program)
+	test.Logf("%d graph types", len(program.GraphTypes))
+	truth := onNode(test, path)
+	got, _ := natively(test, program)
 	if difference := disagreement(truth, got); difference != "" {
-		t.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
+		test.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
 	}
-	counted := filepath.Join(t.TempDir(), "counted")
-	if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-		t.Fatal(err)
+	counted := filepath.Join(test.TempDir(), "counted")
+	if buildError := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	ran := execute(t, counted)
-	if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode}); report != "" {
-		t.Fatal(report)
+	ran := execute(test, counted)
+	if report := leak_check.Unbalanced(
+		leak_check.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+	); report != "" {
+		test.Fatal(report)
 	}
 }
 
@@ -45,20 +47,20 @@ func graphSharedAllocationBalanced(t *testing.T, extension, source string, graph
 // mayShareAllocation): a known cycle still selects its graph region and frees it whole, a doubly linked list
 // (graph_regions_list.a) and a tree whose children name their parent through an array, whose element type an
 // array candidate holds.
-func TestGraphSharedAllocationKeepsKnownCycles(t *testing.T) {
-	t.Parallel()
-	list, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/graph_regions_list.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestGraphSharedAllocationKeepsKnownCycles(test *testing.T) {
+	test.Parallel()
+	list, readError := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/graph_regions_list.a"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	tree := "interface Parent { readonly name: string; kids: Kid[] }\ninterface Kid { readonly label: string; parent: Parent | undefined }\nfunction run(): void {\n\tconst root: Parent = { name: `root${1}`, kids: [] };\n\tfor (let index = 0; index < 3; index++) {\n\t\tconst kid: Kid = { label: `kid${index}`, parent: undefined };\n\t\tkid.parent = root;\n\t\troot.kids.push(kid);\n\t}\n\tlet named = 0;\n\tfor (const kid of root.kids) {\n\t\tnamed += kid.parent === root ? 1 : 0;\n\t}\n\tconsole.log(`${root.kids.length} ${named}`);\n}\nrun();\n"
 	for _, row := range []struct{ name, source string }{
 		{"a doubly linked list", string(list)},
 		{"a tree whose children name their parent", tree},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			graphSharedAllocationBalanced(t, "a", row.source, true)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			graphSharedAllocationBalanced(test, "a", row.source, true)
 		})
 	}
 }
@@ -70,8 +72,8 @@ func TestGraphSharedAllocationKeepsKnownCycles(t *testing.T) {
 // pair as one allocation that reachLinks' shapes road, which walks by IsTypeAssignableTo, never walks, and the
 // plain program's cycle would leak by the counted build (the mutant in internal/lower's
 // shared_allocation.mutants.md). The rows are .ts, where the cast stays checked.
-func TestGraphViewDepthSharedNames(t *testing.T) {
-	t.Parallel()
+func TestGraphViewDepthSharedNames(test *testing.T) {
+	test.Parallel()
 	types := "interface Cell { held: Y1 | undefined }\ninterface Y1 { a: number[] }\ninterface Y2 { a: string; b: Cell | undefined; c: number }\n"
 	anchor := "interface G { g: G | undefined }\nconst anchor: G = { g: undefined };\nanchor.g = anchor;\n"
 	narrowed := "interface Base { readonly kind: number; readonly f: Y1 | Y2 }\ninterface Narrow extends Base { readonly kind: 1; readonly f: Y1 }\nfunction make(cell: Cell): Base {\n\tconst y2: Y2 = { a: `y${2}`, b: cell, c: 7 };\n\treturn { kind: 1, f: y2 };\n}\n"
@@ -80,9 +82,9 @@ func TestGraphViewDepthSharedNames(t *testing.T) {
 		{"a narrowed field sharing a name, in a graph program", types + anchor + narrowed + run},
 		{"a narrowed field sharing a name, in a plain program", types + narrowed + run},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			graphSharedAllocationBalanced(t, "ts", row.source, false)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			graphSharedAllocationBalanced(test, "ts", row.source, false)
 		})
 	}
 }

@@ -1,5 +1,5 @@
 function syncContinue(): void {
-    for (let i = 0; i < 3; i++) {
+    for(let i = 0; i < 3; i++) {
         box: {
             console.log(`sync continue${i}`);
             continue;

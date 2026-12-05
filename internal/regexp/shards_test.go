@@ -28,22 +28,28 @@ func checkRuntimeReferenceMutantCoverage(shards []runtimeReferenceMutant) error 
 	return nil
 }
 
-func TestRuntimeReferenceShardCoverage(t *testing.T) {
-	t.Parallel()
-	source, err := os.ReadFile("parser.go")
-	if err != nil {
-		t.Fatal(err)
+func TestRuntimeReferenceShardCoverage(test *testing.T) {
+	test.Parallel()
+	source, readError := os.ReadFile("parser.go")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	shards := runtimeReferenceMutantShards(t, string(source))
-	if err := checkRuntimeReferenceMutantCoverage(shards); err != nil {
-		t.Fatal(err)
+	shards := runtimeReferenceMutantShards(test, string(source))
+	if checkRuntimeReferenceMutantCoverageError := checkRuntimeReferenceMutantCoverage(
+		shards,
+	); checkRuntimeReferenceMutantCoverageError != nil {
+		test.Fatal(checkRuntimeReferenceMutantCoverageError)
 	}
-	if err := checkRuntimeReferenceMutantCoverage(shards[1:]); err == nil {
-		t.Fatal("dropped mutant survived")
+	if checkRuntimeReferenceMutantCoverageError := checkRuntimeReferenceMutantCoverage(
+		shards[1:],
+	); checkRuntimeReferenceMutantCoverageError == nil {
+		test.Fatal("dropped mutant survived")
 	}
 	duplicated := append(append([]runtimeReferenceMutant{}, shards...), shards[0])
-	if err := checkRuntimeReferenceMutantCoverage(duplicated); err == nil {
-		t.Fatal("duplicate mutant survived")
+	if checkRuntimeReferenceMutantCoverageError := checkRuntimeReferenceMutantCoverage(
+		duplicated,
+	); checkRuntimeReferenceMutantCoverageError == nil {
+		test.Fatal("duplicate mutant survived")
 	}
-	t.Logf("all %d unchanged mutants scheduled exactly once", len(shards))
+	test.Logf("all %d unchanged mutants scheduled exactly once", len(shards))
 }

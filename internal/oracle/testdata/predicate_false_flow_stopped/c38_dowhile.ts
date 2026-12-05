@@ -19,7 +19,7 @@ function f(n: Node, test: Test): number {
     let seen = 0;
     do {
         seen = seen + 1;
-    } while (!test(n) && seen < n.e);
+    } while(!test(n) && seen < n.e);
     return seen;
 }
 console.log(String(f(statement, isS)));

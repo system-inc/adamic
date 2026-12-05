@@ -6,21 +6,21 @@ in one turn. library_node_watch_test.go holds each to Node on native under ASan 
 explicit environment, and on the JavaScript backend. The same fixtures run in the ordinary native,
 JavaScript, gob and counted families. recursive.a, view_other_event.a and view_after_close.a aren't
 among them: Node goes on in each, watching recursively or keeping the listener, and
-TestFSWatchRecursiveStopsByName, TestFSWatchViewOtherEventStopsByName and
-TestFSWatchViewAfterCloseStopsByName hold native, sanitized and in release, and the JavaScript backend
+TestFileSystemWatchRecursiveStopsByName, TestFsWatchViewOtherEventStopsByName and
+TestFileSystemWatchViewAfterCloseStopsByName hold native, sanitized and in release, and the JavaScript backend
 to one named stop instead. The two views are tsc's FsWatchWorkerWatcher, the road on takes at
 sys.ts:1270, where lowering's literal "error" can't look. two_events.a, whose async listener held each
 listener's microtask between two events in one read, is refused now (an async listener in a void slot,
 #8j8ecw0), so the per-event drain's mutant moves to the fs.watch C harness's drain mode, where
-TestFSWatchDrainsJobsPerEvent holds it and TestFSWatchMutantDrainDropped plants it
+TestFsWatchDrainsJobsPerEvent holds it and TestFileSystemWatchMutantDrainDropped plants it
 (internal/native/testdata/fswatch/harness.mutant.md, #cbj1hpd).
 
 | Mutation in node_fs_watch_impl.h | Fixture | Named pin | Caught by |
 | --- | --- | --- | --- |
-| 'change' and 'rename' swapped | create.a | TestFSWatchCreateMatchesNode | stdout against Node |
-| A self event's basename dropped | write.a | TestFSWatchWriteMatchesNode | stdout against Node |
-| close leaves the source registered | self_close.a | TestFSWatchSelfCloseExitsMatchesNode | its own 5 s deadline |
-| on's run-time event name check dropped | view_other_event.a | TestFSWatchViewOtherEventStopsByName | the run doesn't stop by name |
+| 'change' and 'rename' swapped | create.a | TestFsWatchCreateMatchesNode | stdout against Node |
+| A self event's basename dropped | write.a | TestFsWatchWriteMatchesNode | stdout against Node |
+| close leaves the source registered | self_close.a | TestFsWatchSelfCloseExitsMatchesNode | its own 5 s deadline |
+| on's run-time event name check dropped | view_other_event.a | TestFsWatchViewOtherEventStopsByName | the run doesn't stop by name |
 
 The pending close (#7s8hgd5, Runtime's ruling on #j71fn59) is loop state, so its mutants edit
 the loop's own files rather than node_fs_watch_impl.h. close_pending.a is Workers' program in
@@ -36,15 +36,15 @@ that turn deterministically.
 
 | Mutation | Fixture | Named pin | Caught by |
 | --- | --- | --- | --- |
-| sources_impl.h: adamic_source_pending_close counts the logical watcher close as done at once | close_pending.a | TestFSWatchClosePendingMatchesNode | stdout against Node: the three event lines vanish |
-| async_host_impl.h: the pending close's wait takes the default timeout | close_twice.a | TestFSWatchCloseTwiceMatchesNode | its own 5 s deadline |
-| node_watch_file_impl.h: the poller's retirement pends no close | unwatch_file_pending.a | TestFSWatchUnwatchFilePendingMatchesNode | stdout against Node: the three event lines vanish |
+| sources_impl.h: adamic_source_pending_close counts the logical watcher close as done at once | close_pending.a | TestFsWatchClosePendingMatchesNode | stdout against Node: the three event lines vanish |
+| async_host_impl.h: the pending close's wait takes the default timeout | close_twice.a | TestFsWatchCloseTwiceMatchesNode | its own 5 s deadline |
+| node_watch_file_impl.h: the poller's retirement pends no close | unwatch_file_pending.a | TestFsWatchUnwatchFilePendingMatchesNode | stdout against Node: the three event lines vanish |
 
 Real run for the retargeted `close-done-at-once` mutation, Linux and Node v24.19.0:
-`TestFSWatchMutantCloseDoneAtOnce` passed and printed this catch line:
+`TestFileSystemWatchMutantCloseDoneAtOnce` passed and printed this catch line:
 
 ```text
-TestFSWatchClosePendingMatchesNode goes red with close-done-at-once
+TestFsWatchClosePendingMatchesNode goes red with close-done-at-once
 ```
 
 The mutation removes `source_pending_closes++` from

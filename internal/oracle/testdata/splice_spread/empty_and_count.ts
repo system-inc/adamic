@@ -1,7 +1,7 @@
 // An empty spread inserts nothing and still removes (#p1qw4kf); a splice with no count, or no spread, lowers as
 // it did before.
 function show(label: string, removed: number[], left: number[]): void {
-	console.log(`${label}: [${removed.join(',')}] [${left.join(',')}]`);
+    console.log(`${label}: [${removed.join(',')}] [${left.join(',')}]`);
 }
 
 const none: number[] = [];

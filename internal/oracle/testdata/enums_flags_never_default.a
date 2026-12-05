@@ -1,9 +1,16 @@
-enum Color { Red, Green, Blue }
+enum Color {
+    Red,
+    Green,
+    Blue,
+}
 function describe(value: Color): string {
-    switch (value) {
-        case Color.Red: return 'red';
-        case Color.Green: return 'green';
-        case Color.Blue: return 'blue';
+    switch(value) {
+        case Color.Red:
+            return 'red';
+        case Color.Green:
+            return 'green';
+        case Color.Blue:
+            return 'blue';
         default: {
             const unreachable: never = value;
             console.log('unreachable');

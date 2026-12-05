@@ -1,1 +1,1 @@
-export const mismatch: number = "diagnostic";
+export const mismatch: number = 'diagnostic';

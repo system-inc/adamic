@@ -1,1 +1,8 @@
-{"status":"pass","adaptation":"79","path":["System","exit"],"before":"void","after":"number | undefined","ruling":"Adamic Oct 19 #se1zcgr"}
+{
+    "status": "pass",
+    "adaptation": "79",
+    "path": ["System", "exit"],
+    "before": "void",
+    "after": "number | undefined",
+    "ruling": "Adamic Oct 19 #se1zcgr"
+}

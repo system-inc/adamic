@@ -3,7 +3,7 @@ package wasm
 import (
 	"context"
 	"encoding/json"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,21 +13,21 @@ import (
 )
 
 // Not parallel: builds several reactors and runs the lifetime and independent mutant probes.
-func workersWASMProduct(t *testing.T) string {
-	t.Helper()
-	return buildcache.Product(t, integrationInputs(t, "workersWASMProduct"), func(directory string) error {
-		root, err := filepath.Abs("../../..")
-		if err != nil {
-			t.Fatal(err)
+func workersWasmProduct(test *testing.T) string {
+	test.Helper()
+	return build_cache.Product(test, integrationInputs(test, "workersWASMProduct"), func(directory string) error {
+		root, absolutePathError := filepath.Abs("../../..")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		write := func(path, text string) {
-			t.Helper()
-			if err := os.WriteFile(path, []byte(text), 0644); err != nil {
-				t.Fatal(err)
+			test.Helper()
+			if writeError := os.WriteFile(path, []byte(text), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}
-		run := commandRunner(t, root)
-		compiler := buildcache.AdamicBuiltElsewhere(t)
+		run := commandRunner(test, root)
+		compiler := build_cache.AdamicBuiltElsewhere(test)
 		fixtures := map[string]string{
 			"driver":  "cmd/adamic/testdata/wasi/request.a",
 			"counted": "internal/native/wasm/request.a",
@@ -35,7 +35,14 @@ func workersWASMProduct(t *testing.T) string {
 			"panic":   "internal/worker/wasm/panic.a",
 		}
 		for name, source := range fixtures {
-			arguments := []string{"build", "--target", "wasm32-wasi", source, "-o", filepath.Join(directory, name+".wasm")}
+			arguments := []string{
+				"build",
+				"--target",
+				"wasm32-wasi",
+				source,
+				"-o",
+				filepath.Join(directory, name+".wasm"),
+			}
 			if name != "panic" {
 				arguments = append(arguments, "--count")
 			}
@@ -46,58 +53,79 @@ func workersWASMProduct(t *testing.T) string {
 		for index := range requests {
 			requests[index] = inputs[index%len(inputs)]
 		}
-		data, err := json.Marshal(requests)
-		if err != nil {
-			t.Fatal(err)
+		data, encodeError := json.Marshal(requests)
+		if encodeError != nil {
+			test.Fatal(encodeError)
 		}
 		write(filepath.Join(directory, "requests.json"), string(data))
-		run("node", "--disable-warning=ExperimentalWarning", "internal/worker/wasm/reference.mjs",
-			filepath.Join(directory, "driver.wasm"), filepath.Join(root, "cmd/adamic/testdata/wasi/request-host.mjs"), filepath.Join(directory, "requests.json"), filepath.Join(directory, "expected.json"))
+		run(
+			"node",
+			"--disable-warning=ExperimentalWarning",
+			"internal/worker/wasm/reference.mjs",
+			filepath.Join(directory, "driver.wasm"),
+			filepath.Join(root, "cmd/adamic/testdata/wasi/request-host.mjs"),
+			filepath.Join(directory, "requests.json"),
+			filepath.Join(directory, "expected.json"),
+		)
 		write(filepath.Join(directory, "grow-requests.json"), `["世界🌍"]`)
-		run("node", "--disable-warning=ExperimentalWarning", "internal/worker/wasm/reference.mjs",
-			filepath.Join(directory, "grow.wasm"), filepath.Join(root, "cmd/adamic/testdata/wasi/request-host.mjs"), filepath.Join(directory, "grow-requests.json"), filepath.Join(directory, "grow-expected.json"))
+		run(
+			"node",
+			"--disable-warning=ExperimentalWarning",
+			"internal/worker/wasm/reference.mjs",
+			filepath.Join(directory, "grow.wasm"),
+			filepath.Join(root, "cmd/adamic/testdata/wasi/request-host.mjs"),
+			filepath.Join(directory, "grow-requests.json"),
+			filepath.Join(directory, "grow-expected.json"),
+		)
 		// Also execute the complete original driver's source-oracle host unchanged.
-		run("node", "--disable-warning=ExperimentalWarning", "cmd/adamic/testdata/wasi/request-host.mjs", filepath.Join(directory, "driver.wasm"), filepath.Join(root, "cmd/adamic/testdata/wasi/request.a"), filepath.Join(directory, "driver-stdout"))
+		run(
+			"node",
+			"--disable-warning=ExperimentalWarning",
+			"cmd/adamic/testdata/wasi/request-host.mjs",
+			filepath.Join(directory, "driver.wasm"),
+			filepath.Join(root, "cmd/adamic/testdata/wasi/request.a"),
+			filepath.Join(directory, "driver-stdout"),
+		)
 		generated := filepath.Join(directory, "generated")
 		run("node", "internal/worker/wasm/generate.mjs", generated)
-		binary, err := os.ReadFile(filepath.Join(directory, "panic.wasm"))
-		if err != nil {
-			t.Fatal(err)
+		binary, readError := os.ReadFile(filepath.Join(directory, "panic.wasm"))
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		if err := os.WriteFile(filepath.Join(generated, "handler.wasm"), binary, 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(generated, "handler.wasm"), binary, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 
 		// The oracle helper scripts name this build directory; only their JSON
 		// observations are portable inputs to the fresh harness.
 		for _, name := range []string{"expected.json.mjs", "grow-expected.json.mjs"} {
-			if err := os.Remove(filepath.Join(directory, name)); err != nil {
-				return err
+			if removeError := os.Remove(filepath.Join(directory, name)); removeError != nil {
+				return removeError
 			}
 		}
 		return nil
 	})
 }
 
-// Not parallel: prepares shared WASI module inputs before the harnesses.
-func TestProduct_WorkersWASMInputs(t *testing.T) { workersWASMProduct(t) }
+// Not parallel: prepares shared `WASI` module inputs before the harnesses.
+func TestProduct_WorkersWasmInputs(test *testing.T) { workersWasmProduct(test) }
 
-func TestWorkersWASM(t *testing.T) {
-	t.Parallel()
-	root, err := filepath.Abs("../../..")
-	if err != nil {
-		t.Fatal(err)
+func TestWorkersWasm(test *testing.T) {
+	test.Parallel()
+	root, absolutePathError := filepath.Abs("../../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	product := workersWASMProduct(t)
-	directory := t.TempDir()
-	if err := os.CopyFS(directory, os.DirFS(product)); err != nil {
-		t.Fatal(err)
+	product := workersWasmProduct(test)
+	directory := test.TempDir()
+	if copyFileSystemError := os.CopyFS(directory, os.DirFS(product)); copyFileSystemError != nil {
+		test.Fatal(copyFileSystemError)
 	}
-	run := commandRunner(t, root)
+	run := commandRunner(test, root)
 	write := func(path, text string) {
-		t.Helper()
-		if err := os.WriteFile(path, []byte(text), 0644); err != nil {
-			t.Fatal(err)
+		test.Helper()
+		if writeError := os.WriteFile(path, []byte(text), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	// A small real Wasm trap probe observes recreation independently of proc_exit.
@@ -120,43 +148,96 @@ __attribute__((export_name("adamic_response_bytes"))) void *response_bytes(void 
 __attribute__((export_name("adamic_response_length"))) size_t response_length(void *value) { (void)value; return 1; }
 __attribute__((export_name("adamic_release"))) void release(void *value) { (void)value; }
 `)
-	run(wasiClang(t), "--target=wasm32-unknown-unknown", "-nostdlib", "-Wl,--no-entry", "-Wl,--export-memory", trapSource, "-o", filepath.Join(directory, "trap.wasm"))
-	t.Log(string(run("node", "internal/worker/wasm/harness.mjs", directory)))
+	run(
+		wasiClang(test),
+		"--target=wasm32-unknown-unknown",
+		"-nostdlib",
+		"-Wl,--no-entry",
+		"-Wl,--export-memory",
+		trapSource,
+		"-o",
+		filepath.Join(directory, "trap.wasm"),
+	)
+	test.Log(string(run("node", "internal/worker/wasm/harness.mjs", directory)))
 	// Mutants operate on independent copies, never on the checked-in host.
 	mutants := []struct{ name, file, before, after, mode, diagnosis string }{
-		{"stderr", "wasi.mjs", "else logger.error(line);", "else { /* swallowed stderr */ }", "panic", "panic stderr lost"},
-		{"stale-view", "host.mjs", "const response = api.adamic_request(input, bytes.length) >>> 0;", "const stale = api.memory.buffer;\n        const response = api.adamic_request(input, bytes.length) >>> 0;", "compare", "detached"},
-		{"release", "host.mjs", "api.adamic_release(response);", "/* omitted release */", "lifetime", "warmup retained counted values"},
-		{"dead-instance", "host.mjs", "instance = undefined;", "/* kept terminated instance */", "panic", "terminated instance reused"},
+		{
+			"stderr",
+			"wasi.mjs",
+			"else logger.error(line);",
+			"else { /* swallowed stderr */ }",
+			"panic",
+			"panic stderr lost",
+		},
+		{
+			"stale-view",
+			"host.mjs",
+			"const response = api.adamic_request(input, bytes.length) >>> 0;",
+			"const stale = api.memory.buffer;\n        const response = api.adamic_request(input, bytes.length) >>> 0;",
+			"compare",
+			"detached",
+		},
+		{
+			"release",
+			"host.mjs",
+			"api.adamic_release(response);",
+			"/* omitted release */",
+			"lifetime",
+			"warmup retained counted values",
+		},
+		{
+			"dead-instance",
+			"host.mjs",
+			"instance = undefined;",
+			"/* kept terminated instance */",
+			"panic",
+			"terminated instance reused",
+		},
 	}
 	for _, mutant := range mutants {
-		t.Run(mutant.name, func(t *testing.T) {
-			scratch := t.TempDir()
+		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
+			scratch := test.TempDir()
 			for _, name := range []string{"harness.mjs", "host.mjs", "wasi.mjs", "bridge.mjs"} {
-				data, err := os.ReadFile(filepath.Join(root, "internal/worker/wasm", name))
-				if err != nil {
-					t.Fatal(err)
+				data, readError := os.ReadFile(filepath.Join(root, "internal/worker/wasm", name))
+				if readError != nil {
+					test.Fatal(readError)
 				}
 				source := string(data)
 				if name == mutant.file {
 					if !strings.Contains(source, mutant.before) {
-						t.Fatal("mutant target missing")
+						test.Fatal("mutant target missing")
 					}
 					source = strings.ReplaceAll(source, mutant.before, mutant.after)
 					if mutant.name == "stale-view" {
-						source = strings.Replace(source, "new Uint8Array(api.memory.buffer, pointer, length)", "new Uint8Array(stale, pointer, length)", 1)
+						source = strings.Replace(
+							source,
+							"new Uint8Array(api.memory.buffer, pointer, length)",
+							"new Uint8Array(stale, pointer, length)",
+							1,
+						)
 					}
 				}
-				write(filepath.Join(scratch, name), source)
+				if writeError := os.WriteFile(filepath.Join(scratch, name), []byte(source), 0o644); writeError != nil {
+					test.Fatal(writeError)
+				}
 			}
-			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+			timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 			defer cancel()
-			command := exec.CommandContext(ctx, "node", filepath.Join(scratch, "harness.mjs"), directory, mutant.mode)
-			output, err := command.CombinedOutput()
-			if err == nil || ctx.Err() != nil || !strings.Contains(string(output), mutant.diagnosis) {
-				t.Fatalf("mutant must fail its intended check: %v\n%s", err, output)
+			command := exec.CommandContext(
+				timeoutContext,
+				"node",
+				filepath.Join(scratch, "harness.mjs"),
+				directory,
+				mutant.mode,
+			)
+			output, combinedOutputError := command.CombinedOutput()
+			if combinedOutputError == nil ||
+				timeoutContext.Err() != nil ||
+				!strings.Contains(string(output), mutant.diagnosis) {
+				test.Fatalf("mutant must fail its intended check: %v\n%s", combinedOutputError, output)
 			}
-			t.Logf("caught %s: %s", mutant.name, mutant.diagnosis)
+			test.Logf("caught %s: %s", mutant.name, mutant.diagnosis)
 		})
 	}
 }

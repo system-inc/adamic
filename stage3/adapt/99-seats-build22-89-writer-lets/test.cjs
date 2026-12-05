@@ -17,13 +17,13 @@ const before = 'refs/stage3/99-seats-build22-89-writer-lets-before';
 const after = 'refs/stage3/99-seats-build22-89-writer-lets-after';
 const utilities = 'src/compiler/utilities.ts';
 const types = 'src/compiler/types.ts';
-const readSnapshot = (ref, file) => execFileSync('git', ['-C', tree, 'show', ref + ':' + file],
-    { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+const readSnapshot = (ref, file) =>
+    execFileSync('git', ['-C', tree, 'show', ref + ':' + file], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
 const original = readSnapshot(before, utilities);
 const originalTypes = readSnapshot(before, types);
 const adapted = readSnapshot(after, utilities);
 const eol = original.includes('\r\n') ? '\r\n' : '\n';
-const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 function replaceOnce(text, old, replacement) {
     const start = text.indexOf(old);
@@ -40,9 +40,8 @@ function scratch(t) {
 }
 
 function runAdapter(root) {
-    const result = spawnSync(process.execPath, [path.join(__dirname, 'adapt.cjs'), root],
-        { encoding: 'utf8' });
-    if (result.error) throw result.error;
+    const result = spawnSync(process.execPath, [path.join(__dirname, 'adapt.cjs'), root], { encoding: 'utf8' });
+    if(result.error) throw result.error;
     return result;
 }
 
@@ -54,13 +53,17 @@ function fixtureCase(t, input, exit, reason) {
     const result = runAdapter(root);
     const output = fs.readFileSync(file);
     const unchanged = digest(output) === initialHash;
-    if (exit === 1) {
-        assert.deepEqual({ exit: result.status, unchanged }, { exit, unchanged: true },
-            `adapter exit ${result.status}; ${unchanged ? 'unchanged' : 'wrote'}\n${result.stderr}`);
+    if(exit === 1) {
+        assert.deepEqual(
+            { exit: result.status, unchanged },
+            { exit, unchanged: true },
+            `adapter exit ${result.status}; ${unchanged ? 'unchanged' : 'wrote'}\n${result.stderr}`,
+        );
         assert.equal(output.toString('utf8'), input);
-        if (reason) assert.match(result.stderr, reason);
+        if(reason) assert.match(result.stderr, reason);
         t.diagnostic('exit 1, bytes unchanged');
-    } else {
+    }
+    else {
         assert.equal(result.status, 0, result.stderr);
     }
     return { root, file, output: output.toString('utf8') };
@@ -75,21 +78,43 @@ const lastLocal = '    var hasTrailingComment = false;';
 const resetCall = ['    reset();', '', '    return {', '        write,'].join(eol);
 
 const cases = [
-    ['duplicate var on original input', single, single + eol + duplicate,
-        /utilities\.ts:\d+: conflicting binding of str/],
-    ['duplicate var on adapted input', adaptedSingle, adaptedSingle + eol + duplicate,
+    [
+        'duplicate var on original input',
+        single,
+        single + eol + duplicate,
         /utilities\.ts:\d+: conflicting binding of str/,
-        () => adapted],
-    ['helper named indent', reset, '    function indent(): void {}' + eol + reset,
-        /utilities\.ts:\d+: conflicting binding of indent/],
-    ['parameter named indent', 'createTextWriter(newLine: string)',
+    ],
+    [
+        'duplicate var on adapted input',
+        adaptedSingle,
+        adaptedSingle + eol + duplicate,
+        /utilities\.ts:\d+: conflicting binding of str/,
+        () => adapted,
+    ],
+    [
+        'helper named indent',
+        reset,
+        '    function indent(): void {}' + eol + reset,
+        /utilities\.ts:\d+: conflicting binding of indent/,
+    ],
+    [
+        'parameter named indent',
+        'createTextWriter(newLine: string)',
         'createTextWriter(newLine: string, indent: number)',
-        /utilities\.ts:\d+: conflicting binding of indent/],
-    ['var binding hoisted from a nested block', single,
+        /utilities\.ts:\d+: conflicting binding of indent/,
+    ],
+    [
+        'var binding hoisted from a nested block',
+        single,
         single + eol + '    if (true) { var { value: str } = { value: "" }; }',
-        /utilities\.ts:\d+: conflicting binding of str/],
-    ['direct lexical binding', single, single + eol + '    const str = "";',
-        /utilities\.ts:\d+: conflicting binding of str/],
+        /utilities\.ts:\d+: conflicting binding of str/,
+    ],
+    [
+        'direct lexical binding',
+        single,
+        single + eol + '    const str = "";',
+        /utilities\.ts:\d+: conflicting binding of str/,
+    ],
     ['changed reset value', '        lineCount = 0;', '        lineCount = 1;'],
     ['seventh local', lastLocal, lastLocal + eol + '    var seventh = false;'],
     ['early statement', helper, '    output = "early";' + eol + helper],
@@ -97,11 +122,11 @@ const cases = [
     ['half applied', single, adaptedSingle],
 ];
 
-for (const [label, old, replacement, reason, input = () => original] of cases) {
-    test(label, t => fixtureCase(t, replaceOnce(input(), old, replacement), 1, reason));
+for(const [label, old, replacement, reason, input = () => original] of cases) {
+    test(label, (t) => fixtureCase(t, replaceOnce(input(), old, replacement), 1, reason));
 }
 
-test('nested functions and blocks can shadow str', t => {
+test('nested functions and blocks can shadow str', (t) => {
     const shadows = [
         '    function ownParameter(str: string): void {}',
         '    function ownVar(): void { var str = ""; }',
@@ -113,11 +138,13 @@ test('nested functions and blocks can shadow str', t => {
 
 function extract(text, file, names, predicate) {
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-    return names.map(name => {
-        const matches = source.statements.filter(node => predicate(node) && node.name?.text === name);
-        assert.equal(matches.length, 1, name);
-        return matches[0].getText(source).replaceAll('\r\n', '\n');
-    }).join('\n\n');
+    return names
+        .map((name) => {
+            const matches = source.statements.filter((node) => predicate(node) && node.name?.text === name);
+            assert.equal(matches.length, 1, name);
+            return matches[0].getText(source).replaceAll('\r\n', '\n');
+        })
+        .join('\n\n');
 }
 
 const dependencies = `
@@ -180,10 +207,18 @@ state("single b", b);
 `;
 
 function emit(text) {
-    const interfaces = extract(originalTypes, types, ['SymbolWriter', 'EmitTextWriter'],
-        ts.isInterfaceDeclaration).replace('symbol: Symbol', 'symbol: WriterSymbol');
-    const factories = extract(text, utilities, ['createSingleLineStringWriter', 'createTextWriter'],
-        ts.isFunctionDeclaration);
+    const interfaces = extract(
+        originalTypes,
+        types,
+        ['SymbolWriter', 'EmitTextWriter'],
+        ts.isInterfaceDeclaration,
+    ).replace('symbol: Symbol', 'symbol: WriterSymbol');
+    const factories = extract(
+        text,
+        utilities,
+        ['createSingleLineStringWriter', 'createTextWriter'],
+        ts.isFunctionDeclaration,
+    );
     const result = ts.transpileModule(dependencies + interfaces + '\n' + factories + fixture, {
         compilerOptions: { target: ts.ScriptTarget.ES2024, module: ts.ModuleKind.CommonJS },
         reportDiagnostics: true,
@@ -194,12 +229,12 @@ function emit(text) {
 
 function observe(javascript) {
     const lines = [];
-    const context = { exports: {}, console: { log: line => lines.push(line) } };
+    const context = { exports: {}, console: { log: (line) => lines.push(line) } };
     vm.runInNewContext(javascript, context, { timeout: 5000 });
     return lines;
 }
 
-test('clean input and byte-identical replay', t => {
+test('clean input and byte-identical replay', (t) => {
     const { root, file, output } = fixtureCase(t, original, 0);
     assert.notEqual(digest(output), digest(original));
     assert.equal(output, adapted);
@@ -209,14 +244,14 @@ test('clean input and byte-identical replay', t => {
     t.diagnostic('exit 0 on both runs, second run byte-identical');
 });
 
-test('interleaved writers preserve all ten Node observations', t => {
+test('interleaved writers preserve all ten Node observations', (t) => {
     const { output } = fixtureCase(t, original, 0);
     const expected = observe(emit(original));
     const adaptedJavascript = emit(output);
     const actual = observe(adaptedJavascript);
     assert.equal(expected.length, 10);
     assert.equal(actual.length, 10);
-    for (const [index, line] of expected.entries()) {
+    for(const [index, line] of expected.entries()) {
         assert.equal(actual[index], line, `writer observation ${index + 1}: ${line}`);
     }
     t.diagnostic('Node observations SHA-256 ' + digest(expected.join('\n') + '\n'));

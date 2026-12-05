@@ -9,16 +9,16 @@ it exists for each accepted, qualified export surface.
 
 ## Ordered rules
 
-| Order | Implemented rule | Example |
-| --- | --- | --- |
-| 1 | Literal `SwiftName` (`NS_SWIFT_NAME`) wins, then effective `APIName`, then the synchronous Swift 3 importer transformations. Keep the original spelling and the computed Swift spelling. | `dismissViewControllerAnimated:completion:` becomes `dismiss(animated:completion:)`. |
-| 2 | Remove the listed namespace prefix at an uppercase boundary. Export through `apple/<lowercase framework>/<kebab type>`. Members and nested types share their owning type's module. | `NSWindow` becomes `Window` in `apple/appkit/window`. |
-| 2a | A type hiding an ECMAScript global retains its framework as a prefix, including its module and references. | `NSError` becomes `FoundationError` in `apple/foundation/foundation-error`. |
-| 3 | Normalize acronym words; also split adjacent recognized acronyms inside an uppercase run. Types and literal cases use PascalCase; members use camelCase. Expand a terminal `ID` word to `Identifier`. | `HTTPURLResponse` becomes `HttpUrlResponse`; `taskID` becomes `taskIdentifier`. |
-| 4 | Expand only the explicit full-word table: `Rect` to `Rectangle`, and the identifier suffix above. | `contentRect` becomes `contentRectangle`; `max`, `min`, and `index` stay. |
-| 5 | Enum and option cases become PascalCase string literal names. A type supplied with `OptionCases` maps to a readonly array of their literal union. | `'Titled'`; `readonly ('Titled' \| 'Closable')[]`. |
-| 6 | An unlabeled first method argument stays positional. Labeled arguments go into one trailing options object. Initializers and inferred factories become constructors with the same layout. C functions keep every argument positional. | `setFrame(rectangle, { display, animate })`; `dataTask({ with: url, completionHandler })`. |
-| 7 | Map the specified scalar types to `number`, `BOOL` to `boolean`, and `NSString *` to `string`. Nullable and unspecified reference types retain `\| null`. Scalar values are inherently nonnull unless explicitly marked nullable. | `NSString *` becomes `string \| null`; nonnull becomes `string`. |
+| Order | Implemented rule                                                                                                                                                                                                                      | Example                                                                                    |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 1     | Literal `SwiftName` (`NS_SWIFT_NAME`) wins, then effective `APIName`, then the synchronous Swift 3 importer transformations. Keep the original spelling and the computed Swift spelling.                                              | `dismissViewControllerAnimated:completion:` becomes `dismiss(animated:completion:)`.       |
+| 2     | Remove the listed namespace prefix at an uppercase boundary. Export through `apple/<lowercase framework>/<kebab type>`. Members and nested types share their owning type's module.                                                    | `NSWindow` becomes `Window` in `apple/appkit/window`.                                      |
+| 2a    | A type hiding an ECMAScript global retains its framework as a prefix, including its module and references.                                                                                                                            | `NSError` becomes `FoundationError` in `apple/foundation/foundation-error`.                |
+| 3     | Normalize acronym words; also split adjacent recognized acronyms inside an uppercase run. Types and literal cases use PascalCase; members use camelCase. Expand a terminal `ID` word to `Identifier`.                                 | `HTTPURLResponse` becomes `HttpUrlResponse`; `taskID` becomes `taskIdentifier`.            |
+| 4     | Expand only the explicit full-word table: `Rect` to `Rectangle`, and the identifier suffix above.                                                                                                                                     | `contentRect` becomes `contentRectangle`; `max`, `min`, and `index` stay.                  |
+| 5     | Enum and option cases become PascalCase string literal names. A type supplied with `OptionCases` maps to a readonly array of their literal union.                                                                                     | `'Titled'`; `readonly ('Titled' \| 'Closable')[]`.                                         |
+| 6     | An unlabeled first method argument stays positional. Labeled arguments go into one trailing options object. Initializers and inferred factories become constructors with the same layout. C functions keep every argument positional. | `setFrame(rectangle, { display, animate })`; `dataTask({ with: url, completionHandler })`. |
+| 7     | Map the specified scalar types to `number`, `BOOL` to `boolean`, and `NSString *` to `string`. Nullable and unspecified reference types retain `\| null`. Scalar values are inherently nonnull unless explicitly marked nullable.     | `NSString *` becomes `string \| null`; nonnull becomes `string`.                           |
 
 The entire prefix table is `NS` (Foundation/AppKit's NeXT namespace), `UI`
 (UIKit), `CG` (CoreGraphics), `CF` (CoreFoundation), `CA` (QuartzCore's Core
@@ -183,24 +183,24 @@ the named test into a separate log, requires a test failure rather than a build
 failure, and restores the original source in `finally`. It records machine-readable
 results in `/tmp/apple-mutants.json`. All 16 mutants exited 1 through assertions:
 
-| Mutant | Check that caught it |
-| --- | --- |
-| Drop omitNeedlessWords | `TestDocumentationFixtures` |
-| Strip one extra enum-prefix character | `TestDocumentationFixtures` |
-| Leave URL uppercase | `TestNamesAndWordBoundaries` |
-| Permit an export collision | `TestCollisionsAreRejected` |
-| Retain the NS namespace | `TestDocumentationFixtures` |
-| Leave Rect unexpanded | `TestNamesAndWordBoundaries` |
-| Move the positional argument into options | `TestArgumentLayout` |
-| Shift original marshalling indexes | `TestArgumentLayout` |
-| Drop unspecified reference nullability | `TestTypeMapping` |
-| Ignore explicit Swift naming metadata | `TestDocumentationFixtures` |
-| Lose the refinement marker | `TestErrorsAndMetadata` |
-| Ignore a BOOL getter name | `TestErrorsAndMetadata` |
-| Fail to mark a constructor | `TestArgumentLayout` |
-| Accept a struct pointer as an object | `TestTypeMapping` |
-| Ignore property protection during omission | `TestPortSafeguards` |
-| Lose the reverse mapping | `TestFixtureBijection` |
+| Mutant                                     | Check that caught it         |
+| ------------------------------------------ | ---------------------------- |
+| Drop omitNeedlessWords                     | `TestDocumentationFixtures`  |
+| Strip one extra enum-prefix character      | `TestDocumentationFixtures`  |
+| Leave URL uppercase                        | `TestNamesAndWordBoundaries` |
+| Permit an export collision                 | `TestCollisionsAreRejected`  |
+| Retain the NS namespace                    | `TestDocumentationFixtures`  |
+| Leave Rect unexpanded                      | `TestNamesAndWordBoundaries` |
+| Move the positional argument into options  | `TestArgumentLayout`         |
+| Shift original marshalling indexes         | `TestArgumentLayout`         |
+| Drop unspecified reference nullability     | `TestTypeMapping`            |
+| Ignore explicit Swift naming metadata      | `TestDocumentationFixtures`  |
+| Lose the refinement marker                 | `TestErrorsAndMetadata`      |
+| Ignore a BOOL getter name                  | `TestErrorsAndMetadata`      |
+| Fail to mark a constructor                 | `TestArgumentLayout`         |
+| Accept a struct pointer as an object       | `TestTypeMapping`            |
+| Ignore property protection during omission | `TestPortSafeguards`         |
+| Lose the reverse mapping                   | `TestFixtureBijection`       |
 
 Setup reported Go 1.27.1, clang 20.1.8, Node 24.19.0; go/clang/node/submodules
 were ready at 0 seconds, cache warming at 97 seconds, and setup finished in

@@ -5,19 +5,19 @@
 import { propertyOf } from './hostErrors.ts';
 
 function show(label: string, value: unknown): void {
-	if (typeof value === 'string') console.log(`${label} string ${value}`);
-	else if (typeof value === 'number') console.log(`${label} number ${String(value)}`);
-	else if (typeof value === 'boolean') console.log(`${label} boolean ${value ? 'true' : 'false'}`);
-	else console.log(`${label} ${typeof value}`);
+    if(typeof value === 'string') console.log(`${label} string ${value}`);
+    else if(typeof value === 'number') console.log(`${label} number ${String(value)}`);
+    else if(typeof value === 'boolean') console.log(`${label} boolean ${value ? 'true' : 'false'}`);
+    else console.log(`${label} ${typeof value}`);
 }
 
 function read(label: string, tuple: unknown): void {
-	show(`${label} 0`, propertyOf(tuple, '0'));
-	show(`${label} 1`, propertyOf(tuple, '1'));
-	show(`${label} 2`, propertyOf(tuple, '2'));
-	show(`${label} length`, propertyOf(tuple, 'length'));
-	console.log(`${label} map is an array's: ${String(propertyOf(tuple, 'map') === propertyOf([0], 'map'))}`);
-	show(`${label} missing`, propertyOf(tuple, 'missing'));
+    show(`${label} 0`, propertyOf(tuple, '0'));
+    show(`${label} 1`, propertyOf(tuple, '1'));
+    show(`${label} 2`, propertyOf(tuple, '2'));
+    show(`${label} length`, propertyOf(tuple, 'length'));
+    console.log(`${label} map is an array's: ${String(propertyOf(tuple, 'map') === propertyOf([0], 'map'))}`);
+    show(`${label} missing`, propertyOf(tuple, 'missing'));
 }
 
 const flags = new Map<string, boolean>();

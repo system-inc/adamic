@@ -18,23 +18,33 @@ const spreadContextHeldPrelude = "interface L { readonly label: string; }\nconst
 // assign_value probes stop at earlier stage-0 stops today, so these rows hold the rule while those stops hide it.
 // Mutants (spread_prototype_members.mutants.md): alsoOwn always false reds the read assignment's row, and
 // spreadReturnHeld answering held for any function reds the two satisfies rows.
-func TestSpreadContextHeldAnswersByThePlace(t *testing.T) {
-	t.Parallel()
+func TestSpreadContextHeldAnswersByThePlace(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, source  string
 		held, alsoOwn bool
 	}{
 		{"an assignment statement", "held = { ...built };\n", true, false},
-		{"an assignment whose value is read", "const value = (held = { ...built });\nconsole.log(value.label);\n", true, true},
+		{
+			"an assignment whose value is read",
+			"const value = (held = { ...built });\nconsole.log(value.label);\n",
+			true,
+			true,
+		},
 		{"a for loop's initializer", "for (held = { ...built }; held.label === \"x\"; ) {}\n", true, false},
 		{"an arrow under satisfies", "const f = (() => ({ ...built })) satisfies () => L;\n", false, false},
-		{"a return under satisfies", "const f = (() => {\n\treturn { ...built };\n}) satisfies () => L;\n", false, false},
+		{
+			"a return under satisfies",
+			"const f = (() => {\n\treturn { ...built };\n}) satisfies () => L;\n",
+			false,
+			false,
+		},
 		{"an arrow held by an annotated declaration", "const f: () => L = () => ({ ...built });\n", true, false},
 		{"a return of an annotated function", "function f(): L {\n\treturn { ...built };\n}\n", true, false},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			withAccessChecker(t, spreadContextHeldPrelude+probe.source, func(_ *lowering, statements []*ast.Node) {
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			withAccessChecker(test, spreadContextHeldPrelude+probe.source, func(_ *lowering, statements []*ast.Node) {
 				var literal *ast.Node
 				var visit ast.Visitor
 				visit = func(node *ast.Node) bool {
@@ -47,10 +57,10 @@ func TestSpreadContextHeldAnswersByThePlace(t *testing.T) {
 					statement.ForEachChild(visit)
 				}
 				if literal == nil {
-					t.Fatal("no spread in the source")
+					test.Fatal("no spread in the source")
 				}
 				if held, alsoOwn := spreadContextHeld(literal); held != probe.held || alsoOwn != probe.alsoOwn {
-					t.Fatalf("spreadContextHeld = (%v, %v), want (%v, %v)", held, alsoOwn, probe.held, probe.alsoOwn)
+					test.Fatalf("spreadContextHeld = (%v, %v), want (%v, %v)", held, alsoOwn, probe.held, probe.alsoOwn)
 				}
 			})
 		})

@@ -1,6 +1,6 @@
 function add(values: string[] | undefined, more: string[]): void {
     console.log(String(values?.unshift(...more)));
-    console.log(values?.join(",") ?? "absent");
+    console.log(values?.join(',') ?? 'absent');
 }
-add(["last"], ["first", "next"]);
-add(undefined, ["first"]);
+add(['last'], ['first', 'next']);
+add(undefined, ['first']);

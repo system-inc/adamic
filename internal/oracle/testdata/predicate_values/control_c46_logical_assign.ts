@@ -18,7 +18,7 @@ const statement: Node = { kind: 'S', s: 'x' };
 function f(n: Node, test: Test): string {
     let ok = true;
     ok &&= test(n);
-    if (!ok) {
+    if(!ok) {
         return n.kind;
     }
     return '';

@@ -29,12 +29,12 @@ window and the hook arrow contains no `this`.
 The four twins are internal and each has one CLI call in the pinned
 input. These locations are in `executeCommandLine.ts` after lane a.
 
-| Twin | Caller | Input position |
-| --- | --- | --- |
-| `createDefaultSolutionBuilderWithWatchHost` | `performBuild`, watch | 863:9 |
-| `createDefaultSolutionBuilderHost` | `performBuild`, non-watch | 891:5 |
-| `createDefaultWatchCompilerHostOfConfigFile` | `createWatchOfConfigFile` | 1026:5 |
-| `createDefaultWatchCompilerHostOfFilesAndCompilerOptions` | `createWatchOfFilesAndCompilerOptions` | 1048:5 |
+| Twin                                                      | Caller                                 | Input position |
+| --------------------------------------------------------- | -------------------------------------- | -------------- |
+| `createDefaultSolutionBuilderWithWatchHost`               | `performBuild`, watch                  | 863:9          |
+| `createDefaultSolutionBuilderHost`                        | `performBuild`, non-watch              | 891:5          |
+| `createDefaultWatchCompilerHostOfConfigFile`              | `createWatchOfConfigFile`              | 1026:5         |
+| `createDefaultWatchCompilerHostOfFilesAndCompilerOptions` | `createWatchOfFilesAndCompilerOptions` | 1048:5         |
 
 Run `NODE_PATH="$PWD/stage3/api/node_modules" node stage3/adapt/99-zz-cli-hook-solution-builder-host/test.cjs APPLIED_TREE`.
 The test reads this adapter's before and after refs. The two wrong

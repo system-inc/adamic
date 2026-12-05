@@ -1,2 +1,9 @@
-async function f(): Promise<void> { try { await Promise.resolve(); } finally { await Promise.resolve(); } }
+async function f(): Promise<void> {
+    try {
+        await Promise.resolve();
+    }
+    finally {
+        await Promise.resolve();
+    }
+}
 await f();

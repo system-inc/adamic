@@ -67,8 +67,7 @@ The `Mutable<T>` view lifts `readonly` from every field of the node. What
   85-writable-range-setters constrains the setters to `TextRange`.
 
 So every field `update` writes is already writable on Node, and `T extends
-Node` carries all four. Node's readonly `kind` and `flags` (types.ts:943 and
-944) are never written, so the view that made them writable claimed more than
+Node` carries all four. Node's readonly `kind` and `flags` (types.ts:943 and 944) are never written, so the view that made them writable claimed more than
 tsc does. With `updated: T` there is nothing for the view to stand on.
 
 `update` keeps `T` as its return type, so every caller sees the same result

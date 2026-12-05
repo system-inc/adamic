@@ -10,19 +10,22 @@ function* words(prefix: string, count: number): Generator<string, void, undefine
 }
 function joined(items: Iterable<string>): string {
     const parts: string[] = [];
-    for (const word of items) {
+    for(const word of items) {
         parts.push(word.toUpperCase());
     }
     return parts.join('|');
 }
 function first(items: Iterable<string>): string {
-    for (const word of items) {
+    for(const word of items) {
         return `first ${word}`;
     }
     return 'none';
 }
 const n = 7;
-const byKey = new Map([['a', 'x' + String(n)], ['b', `y${String(n * 2)}`]]);
+const byKey = new Map([
+    ['a', 'x' + String(n)],
+    ['b', `y${String(n * 2)}`],
+]);
 console.log(joined(byKey.values()));
 console.log(joined(words('g', 3)));
 console.log(joined(words('e', 0)));

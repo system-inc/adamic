@@ -13,10 +13,10 @@ import (
 // call of compare stops in ir's words. Each line is what Node's own collator answers, the last aside.
 // Mutant: compare made an own data property in the constructor, so keys and hasOwn see it and the
 // write goes through.
-func TestIntlCollatorStandInHasNoOwnProperty(t *testing.T) {
-	t.Parallel()
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Skipf("missing Node: %v", err)
+func TestIntlCollatorStandInHasNoOwnProperty(test *testing.T) {
+	test.Parallel()
+	if _, lookPathError := exec.LookPath("node"); lookPathError != nil {
+		test.Skipf("missing Node: %v", lookPathError)
 	}
 	source := "const panic = message => { console.log('panic: ' + message); };\n" + intlCollatorRuntime() +
 		"const collator = adamicIntlCollator(undefined);\n" +
@@ -24,11 +24,12 @@ func TestIntlCollatorStandInHasNoOwnProperty(t *testing.T) {
 		"console.log(Object.getOwnPropertyNames(collator).length);\n" +
 		"console.log(Object.hasOwn(collator, 'compare'));\n" +
 		"console.log('compare' in collator);\n" +
-		"try { collator.compare = () => 0; console.log('wrote'); } catch (error) { console.log(error instanceof TypeError ? 'TypeError' : 'other'); }\n" +
+		"try { collator.compare = () => 0; console.log('wrote'); } catch (error) { console.log(error instanceof " +
+		"TypeError ? 'TypeError' : 'other'); }\n" +
 		"collator.compare(collator, 'a', 'b');\n"
-	result, err := exec.Command("node", "--input-type=module", "-e", source).CombinedOutput()
+	result, combinedOutputError := exec.Command("node", "--input-type=module", "-e", source).CombinedOutput()
 	want := "[]\n0\nfalse\ntrue\nTypeError\npanic: " + ir.IntlCollatorCompareStop + "\n"
-	if err != nil || string(result) != want {
-		t.Fatalf("got %v\n%s\nwant\n%s", err, result, want)
+	if combinedOutputError != nil || string(result) != want {
+		test.Fatalf("got %v\n%s\nwant\n%s", combinedOutputError, result, want)
 	}
 }

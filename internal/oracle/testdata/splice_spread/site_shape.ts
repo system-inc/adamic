@@ -2,31 +2,35 @@
 // where to is T[], from is readonly T[] and T is a Statement, an object (#p1qw4kf). The body is tsc's, with the
 // prologue read narrowed, since Adamic checks with noUncheckedIndexedAccess.
 interface Statement {
-	readonly kind: number;
-	readonly text: string;
+    readonly kind: number;
+    readonly text: string;
 }
 
-function insertAfterPrologue<T extends { readonly kind: number }>(to: T[], from: readonly T[] | undefined, isPrologue: (node: T) => boolean): T[] {
-	if (from === undefined || from.length === 0) {
-		return to;
-	}
-	let statementIndex = 0;
-	for (; statementIndex < to.length; ++statementIndex) {
-		const node = to[statementIndex];
-		if (node === undefined || !isPrologue(node)) {
-			break;
-		}
-	}
-	to.splice(statementIndex, 0, ...from);
-	return to;
+function insertAfterPrologue<T extends { readonly kind: number }>(
+    to: T[],
+    from: readonly T[] | undefined,
+    isPrologue: (node: T) => boolean,
+): T[] {
+    if(from === undefined || from.length === 0) {
+        return to;
+    }
+    let statementIndex = 0;
+    for(; statementIndex < to.length; ++statementIndex) {
+        const node = to[statementIndex];
+        if(node === undefined || !isPrologue(node)) {
+            break;
+        }
+    }
+    to.splice(statementIndex, 0, ...from);
+    return to;
 }
 
 function statement(kind: number, text: string): Statement {
-	return { kind, text };
+    return { kind, text };
 }
 
 function show(label: string, statements: readonly Statement[]): void {
-	console.log(`${label}: ${statements.map((node) => `${node.kind}:${node.text}`).join(' ')}`);
+    console.log(`${label}: ${statements.map((node) => `${node.kind}:${node.text}`).join(' ')}`);
 }
 
 const isDirective = (node: Statement): boolean => node.kind === 1;

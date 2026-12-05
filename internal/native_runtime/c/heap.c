@@ -1,4 +1,4 @@
-// heap.c: allocation, counting and freeing for every heap value (docs/memory.md).
+// heap.c: allocation, counting and freeing for every heap value (documentation/memory.md).
 
 // madvise and its MADV_ names under -std=c11 on glibc (spare chunks' return, below).
 #define _DEFAULT_SOURCE

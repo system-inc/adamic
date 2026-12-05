@@ -2,15 +2,15 @@
 
 Family 1 C's second head on #bbssdcy and #b81yh6t. The base is Adamic `1c5233e825ad72e8ad2ac7b7c553a252d16695a1` and TypeScript 6.0.3 at `050880ce59e30b356b686bd3144efe24f875ebc8`. Locations are in this adapter's `-before` snapshot of `src/compiler/resolutionCache.ts`.
 
-| Before location | Owner and binding | New type |
-| --- | --- | --- |
-| 355:25 | `getDirectoryToWatchFailedLookupLocation.rootPathComponents` parameter | `readonly Path[]` |
-| 360:39 | `getDirectoryToWatchFailedLookupLocation.failedLookupPathComponents` const | `readonly Path[]` |
-| 404:24 | `getDirectoryToWatchFromFailedLookupLocationDirectory.dirPathComponents` parameter | `readonly Path[]` |
-| 408:25 | `getDirectoryToWatchFromFailedLookupLocationDirectory.rootPathComponents` parameter | `readonly Path[]` |
-| 446:24 | `getDirectoryOfFailedLookupWatch.dirPathComponents` parameter | `readonly Path[]` |
-| 451:9 | `getDirectoryOfFailedLookupWatch.packageDirLength` let | `number \| undefined` |
-| 474:25 | `getDirectoryToWatchFailedLookupLocationFromTypeRoot.rootPathComponents` parameter | `readonly Path[]` |
+| Before location | Owner and binding                                                                   | New type              |
+| --------------- | ----------------------------------------------------------------------------------- | --------------------- |
+| 355:25          | `getDirectoryToWatchFailedLookupLocation.rootPathComponents` parameter              | `readonly Path[]`     |
+| 360:39          | `getDirectoryToWatchFailedLookupLocation.failedLookupPathComponents` const          | `readonly Path[]`     |
+| 404:24          | `getDirectoryToWatchFromFailedLookupLocationDirectory.dirPathComponents` parameter  | `readonly Path[]`     |
+| 408:25          | `getDirectoryToWatchFromFailedLookupLocationDirectory.rootPathComponents` parameter | `readonly Path[]`     |
+| 446:24          | `getDirectoryOfFailedLookupWatch.dirPathComponents` parameter                       | `readonly Path[]`     |
+| 451:9           | `getDirectoryOfFailedLookupWatch.packageDirLength` let                              | `number \| undefined` |
+| 474:25          | `getDirectoryToWatchFailedLookupLocationFromTypeRoot.rootPathComponents` parameter  | `readonly Path[]`     |
 
 The six array views use the first head's existing spelling and pass the same path components to its helpers. `stage3/apply.py:270` sorts adapter paths, so this sibling follows `99-value-of-type-adaptations` and precedes `99-wasm-crypto-import`. It checks all four of the first head's slots before planning edits. `Path` is already imported.
 

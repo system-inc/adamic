@@ -30,10 +30,12 @@ console.log(` + "`${a.next.length}`" + `);
 `
 
 var (
-	// recordGraphArray is the line recordCall makes a values or entries array with (emit_records.go).
+	// recordGraphArray is the line recordCall makes a values or entries array with (emitter_records.go).
 	recordGraphArray = regexp.MustCompile(`(?m)^\s*adamic_array \*\s*(\w+) = adamic_array_make\(0, [^;]*\);$`)
 	// recordGraphPairAdopted is an entries pair adopted as it's made.
-	recordGraphPairAdopted = regexp.MustCompile(`(\w+) = adamic_graph_adopt_owned\((\w+), adamic_object_allocation_size\((\w+)\)\);`)
+	recordGraphPairAdopted = regexp.MustCompile(
+		`(\w+) = adamic_graph_adopt_owned\((\w+), adamic_object_allocation_size\((\w+)\)\);`,
+	)
 )
 
 // recordGraphBumps is every way emitted C raises a value's count: a retain, and a graph hold or escape of
@@ -49,22 +51,22 @@ func recordGraphBumps(name string) *regexp.Regexp {
 // adoption, nothing may retain it; the adoption must be there at all; and each entries pair is adopted
 // as it's made, as adamic_map_entries adopts a graph map's (map.c:297). Only a values array is made
 // while a record's entries stops in a graph program; an entries array is held to the same if one is.
-func TestRecordGraphArraysAdoptedUnretained(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "main.a")
-	if err := os.WriteFile(path, []byte(recordGraphSource), 0600); err != nil {
-		t.Fatal(err)
+func TestRecordGraphArraysAdoptedUnretained(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "main.a")
+	if writeError := os.WriteFile(path, []byte(recordGraphSource), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	checked, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	checked, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.LowerWithOptions(context.Background(), checked, lower.Options{})
-	if err != nil {
-		t.Fatal(err)
+	program, lowerWithOptionsError := lower.LowerWithOptions(context.Background(), checked, lower.Options{})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	if len(program.GraphTypes) == 0 {
-		t.Fatal("no graph types selected: the program pins nothing of graph adoption")
+		test.Fatal("no graph types selected: the program pins nothing of graph adoption")
 	}
 	code := native.C(program)
 	made := recordGraphArray.FindAllStringSubmatchIndex(code, -1)
@@ -78,17 +80,22 @@ func TestRecordGraphArraysAdoptedUnretained(t *testing.T) {
 			}
 		}
 		if start < 0 {
-			t.Fatalf("a record walk at byte %d with no array made before it", iterate[0])
+			test.Fatalf("a record walk at byte %d with no array made before it", iterate[0])
 		}
 		adopt := name + " = adamic_graph_adopt_owned(" + name + ", sizeof *" + name + ");"
 		end := strings.Index(code[iterate[0]:], adopt)
 		if end < 0 {
-			t.Errorf("the record array %s is never adopted: no %q after its walk", name, adopt)
+			test.Errorf("the record array %s is never adopted: no %q after its walk", name, adopt)
 			continue
 		}
 		between := code[start : iterate[0]+end]
 		if bump := recordGraphBumps(name).FindString(between); bump != "" {
-			t.Errorf("the record array %s is retained before it's adopted (%s), so adamic_graph_adopt would refuse it:\n%s", name, bump, between)
+			test.Errorf(
+				"the record array %s is retained before it's adopted (%s), so adamic_graph_adopt would refuse it:\n%s",
+				name,
+				bump,
+				between,
+			)
 		}
 		if !strings.Contains(between, "->tuple = true;") {
 			values++
@@ -98,14 +105,19 @@ func TestRecordGraphArraysAdoptedUnretained(t *testing.T) {
 		pairs := recordGraphPairAdopted.FindAllStringSubmatch(between, -1)
 		adopted := false
 		for _, pair := range pairs {
-			adopted = adopted || pair[1] == pair[2] && pair[2] == pair[3] && strings.Contains(between, pair[1]+"->tuple = true;")
+			adopted = adopted ||
+				pair[1] == pair[2] && pair[2] == pair[3] && strings.Contains(between, pair[1]+"->tuple = true;")
 		}
 		if !adopted {
-			t.Errorf("the entries array %s's pairs aren't adopted as they're made:\n%s", name, between)
+			test.Errorf("the entries array %s's pairs aren't adopted as they're made:\n%s", name, between)
 		}
 	}
 	// A function the emitter writes twice (a region's copy) walks twice; each copy is held the same.
 	if values == 0 {
-		t.Errorf("found %d values and %d entries arrays adopted in the C, want a values array at least once", values, entries)
+		test.Errorf(
+			"found %d values and %d entries arrays adopted in the C, want a values array at least once",
+			values,
+			entries,
+		)
 	}
 }

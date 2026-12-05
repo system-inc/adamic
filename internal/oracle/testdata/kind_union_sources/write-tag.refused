@@ -1,1 +1,1 @@
-internal/oracle/testdata/kind_union_sources/write-tag.ts:6:5: Adamic 0.1 refuses a write through a union of 3 into a slot that holds 1 in A; narrow to one member before writing, so the value fits the slot it lands in; a discriminant is written only after narrowing (union-write)
+internal/oracle/testdata/kind_union_sources/write-tag.ts:15:5: Adamic 0.1 refuses a write through a union of 3 into a slot that holds 1 in A; narrow to one member before writing, so the value fits the slot it lands in; a discriminant is written only after narrowing (union-write)

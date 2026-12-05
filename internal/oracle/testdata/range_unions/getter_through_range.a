@@ -2,9 +2,17 @@
 // read of pos through the range type's dispatch runs the getter, since its object arm is the field read
 // finishAccessors turns into its accessor dispatcher. The slot is readonly, as tsc's ReadonlyTextRange is, so a
 // getter's pos is never seen as writable. A NodeArray goes through the same function.
-interface TextRange { pos: number; end: number; }
-interface ReadonlyTextRange { readonly pos: number; readonly end: number; }
-interface Node { kind: number; }
+interface TextRange {
+    pos: number;
+    end: number;
+}
+interface ReadonlyTextRange {
+    readonly pos: number;
+    readonly end: number;
+}
+interface Node {
+    kind: number;
+}
 interface NodeArray<T extends Node> extends Array<T>, TextRange {
     hasTrailingComma: boolean;
     transformFlags: number;

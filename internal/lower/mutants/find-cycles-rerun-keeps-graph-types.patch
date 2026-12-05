@@ -1,10 +1,11 @@
---- a/internal/lower/cycles_rerun.go
-+++ b/internal/lower/cycles_rerun.go
-@@ -72,7 +72,6 @@
- 		l.findCyclesStart = start
+diff --git a/internal/lower/lowering.go b/internal/lower/lowering.go
+--- a/internal/lower/lowering.go
++++ b/internal/lower/lowering.go
+@@ -1866,7 +1866,6 @@
+ 		lowering.findCyclesStart = start
  		return
  	}
 -	program.GraphTypes = maps.Clone(start.graphTypes)
  	program.ProgramTypes = maps.Clone(start.programTypes)
  	program.RestGraphTypes = maps.Clone(start.restGraphTypes)
- 	l.programPlan = start.programPlan
+ 	lowering.programPlan = start.programPlan

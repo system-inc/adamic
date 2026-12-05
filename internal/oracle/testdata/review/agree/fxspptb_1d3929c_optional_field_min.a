@@ -1,3 +1,5 @@
-interface Box { size?: number }
+interface Box {
+    size?: number;
+}
 const boxes: Box[] = [{}];
-for (const box of boxes) console.log(`${box.size === undefined}`);
+for(const box of boxes) console.log(`${box.size === undefined}`);

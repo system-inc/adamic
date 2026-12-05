@@ -22,19 +22,19 @@ namespace and trampoline implementation. The class declaration is also pinned
 to guard callback types and ordering. A mixed or unknown snapshot is rejected
 before a write. The exported overloads are outside the replacements.
 
-| Shape | Site coordinates in this adapter's pinned before snapshot |
-| --- | --- |
-| Compare a stack state with a named state | 1282:27, 1295:27, 1313:27, 1327:27, 1345:27, 1366:27 |
-| Pass a state to `nextState` | 1284:53, 1297:53, 1315:53, 1329:53, 1346:53 |
-| Write the result of `nextState` | 1284:34, 1297:34, 1315:34, 1329:34, 1346:34 |
-| Store an enter state directly | 1394:34, 1477:54 |
+| Shape                                    | Site coordinates in this adapter's pinned before snapshot |
+| ---------------------------------------- | --------------------------------------------------------- |
+| Compare a stack state with a named state | 1282:27, 1295:27, 1313:27, 1327:27, 1345:27, 1366:27      |
+| Pass a state to `nextState`              | 1284:53, 1297:53, 1315:53, 1329:53, 1346:53               |
+| Write the result of `nextState`          | 1284:34, 1297:34, 1315:34, 1329:34, 1346:34               |
+| Store an enter state directly            | 1394:34, 1477:54                                          |
 
 All coordinates refer to `src/compiler/factory/utilities.ts` in this adapter's
 `-before` tree `7a13290fa12616d8699d8d962c2cc56d49920b2b`, shared by Adamic
 `ef741d4f0860597ff8d4df5dd042973b2f20819d`, `0e7517acfe9e7a3631d12408766e880c76bd4e9d`,
 and `0147047509c7f8bc5343efdd8a749ec335b92622`.
 The quoted ruling refuses a binder-context compiler change for all 18 listed
-sites. The source adaptation follows `docs/rulings.md:96`, `:100`, and `:109`
+sites. The source adaptation follows `documentation/rulings.md:96`, `:100`, and `:109`
 for invariant nominal class views and `:131` for higher-rank generic function
 values. It uses the qualified namespace calls of `:276` and leaves the
 namespace identity contract of `:279` intact. The public declaration boundary

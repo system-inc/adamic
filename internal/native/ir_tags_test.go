@@ -10,21 +10,21 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestIRTypeTags(t *testing.T) {
-	t.Parallel()
-	contents, err := native_runtime.Sources.ReadFile("c/adamic.h")
-	if err != nil {
-		t.Fatal(err)
+func TestIrTypeTags(test *testing.T) {
+	test.Parallel()
+	contents, readFileError := native_runtime.Sources.ReadFile("c/adamic.h")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	body := regexp.MustCompile(`(?s)enum adamic_ir_type\s*\{([^}]+)\};`).FindStringSubmatch(string(contents))
 	if body == nil {
-		t.Fatal("missing C IR enum")
+		test.Fatal("missing C IR enum")
 	}
 	var definitions [][]string
 	for _, line := range strings.Split(strings.TrimSpace(body[1]), "\n") {
 		definition := regexp.MustCompile(`^\s*adamic_ir_([A-Za-z0-9]+)\s*=\s*([0-9]+),\s*$`).FindStringSubmatch(line)
 		if definition == nil {
-			t.Fatalf("unrecognized C IR declaration %q", line)
+			test.Fatalf("unrecognized C IR declaration %q", line)
 		}
 		definitions = append(definitions, definition)
 	}
@@ -32,19 +32,22 @@ func TestIRTypeTags(t *testing.T) {
 	seen := map[string]bool{}
 	for _, definition := range definitions {
 		name := definition[1]
-		number, _ := strconv.Atoi(definition[2])
+		number, atoiError := strconv.Atoi(definition[2])
+		if atoiError != nil {
+			test.Fatal(atoiError)
+		}
 		tag, exists := tags[name]
 		if !exists || seen[name] {
-			t.Fatalf("unknown or duplicate C IR tag %s", name)
+			test.Fatalf("unknown or duplicate C IR tag %s", name)
 		}
 		seen[name] = true
 		if int(tag) != number {
-			t.Errorf("%s: C=%d Go=%d", name, number, tag)
+			test.Errorf("%s: C=%d Go=%d", name, number, tag)
 		}
 	}
 	for name := range tags {
 		if !seen[name] {
-			t.Errorf("missing C IR tag %s", name)
+			test.Errorf("missing C IR tag %s", name)
 		}
 	}
 }

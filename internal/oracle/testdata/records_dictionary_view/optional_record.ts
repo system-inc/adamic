@@ -7,21 +7,21 @@ interface MapLike<T> {
 const hasOwnProperty = Object.prototype.hasOwnProperty;
 
 function show(exports: object): void {
-    for (const key in exports as MapLike<unknown>) {
-        if (hasOwnProperty.call(exports as MapLike<unknown>, key)) {
+    for(const key in exports as MapLike<unknown>) {
+        if(hasOwnProperty.call(exports as MapLike<unknown>, key)) {
             const value = (exports as MapLike<unknown>)[key];
-            if (typeof value === "string") {
-                console.log(key + "=string " + value);
+            if(typeof value === 'string') {
+                console.log(key + '=string ' + value);
             }
             else {
-                console.log(key + "=" + typeof value);
+                console.log(key + '=' + typeof value);
             }
         }
     }
 }
 
 const optional: Record<string, string | undefined> = {};
-optional["a"] = "x";
-optional["b"] = undefined;
+optional['a'] = 'x';
+optional['b'] = undefined;
 show(optional);
-console.log("done");
+console.log('done');

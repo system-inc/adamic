@@ -20,12 +20,12 @@ import (
 // second sort with its own closure comparator and then reads its own pair. arguments_kept.ts is the
 // pin on the condition: a comparator that keeps its arguments object would see the pair rewritten, so
 // it must stay refused. The planned mutant is in testdata/sort_shared_arguments/mutants.md.
-func TestSortSharedArguments(t *testing.T) {
-	t.Parallel()
+func TestSortSharedArguments(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/sort_shared_arguments"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -34,45 +34,56 @@ func TestSortSharedArguments(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				t.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, absolute)
+			program, loweredError := lowered(test, absolute)
 			if entry.Name() == "arguments_kept.ts" {
 				var notYet *lower.NotYet
 				var refused *lower.Refused
-				if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-					t.Fatalf("want a refusal of the arguments object, got %v", err)
+				if !errors.As(loweredError, &notYet) && !errors.As(loweredError, &refused) {
+					test.Fatalf("want a refusal of the arguments object, got %v", loweredError)
 				}
-				if !strings.Contains(err.Error(), "arguments other than a read of arguments.length") {
-					t.Fatalf("want the arguments object refused, got %v", err)
+				if !strings.Contains(loweredError.Error(), "arguments other than a read of arguments.length") {
+					test.Fatalf("want the arguments object refused, got %v", loweredError)
 				}
 				return
 			}
-			truth := onNode(t, absolute)
+			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
+				test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 			}
-			if err != nil {
-				t.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
-			sanitized, _ := natively(t, program)
+			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"sanitized", sanitized}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+			}{
+				{"release", released(test, program)},
+				{"sanitized", sanitized},
+				{"JavaScript", onJavaScriptBackend(test, program)},
+			} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Fatalf("%s: %s: Node %q, %s %q", backend.name, difference, truth.stdout, backend.name, backend.got.stdout)
+					test.Fatalf(
+						"%s: %s: Node %q, %s %q",
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.name,
+						backend.got.stdout,
+					)
 				}
 			}
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != 6 {
-		t.Fatalf("found %d programs, want 6", programs)
+		test.Fatalf("found %d programs, want 6", programs)
 	}
 }

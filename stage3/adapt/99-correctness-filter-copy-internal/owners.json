@@ -1,20 +1,20 @@
 [
-  {
-    "file": "src/compiler/transformers/utilities.ts",
-    "owner": "getStaticPropertiesAndClassStaticBlock",
-    "declarations": 3,
-    "before": "/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[];\r\n/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[];\r\n/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[] {\r\n    return filter(node.members, isStaticPropertyDeclarationOrClassStaticBlockDeclaration);\r\n}",
-    "after": "/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[];\r\n/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[];\r\n/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[] {\r\n    const items = node.members;\r\n    const result: (PropertyDeclaration | ClassStaticBlockDeclaration)[] = [];\r\n    for (const item of items) {\r\n        if (isStaticPropertyDeclarationOrClassStaticBlockDeclaration(item)) result.push(item);\r\n    }\r\n    return result;\r\n}",
-    "ownerBeforeSha256": "dab3972e026bdfad7c15debb2b057b0b599a836880d10ae469bfe6102b735440",
-    "ownerAfterSha256": "6a0647a7ebb0cebaee4ae06727bc11b9dd03d47c6e2247043d15725892b2dc84"
-  },
-  {
-    "file": "src/compiler/utilities.ts",
-    "owner": "getInitializedVariables",
-    "declarations": 1,
-    "before": "/** @internal */\r\nexport function getInitializedVariables(node: VariableDeclarationList): readonly InitializedVariableDeclaration[] {\r\n    return filter(node.declarations, isInitializedVariable);\r\n}",
-    "after": "/** @internal */\r\nexport function getInitializedVariables(node: VariableDeclarationList): readonly InitializedVariableDeclaration[] {\r\n    const items = node.declarations;\r\n    const result: InitializedVariableDeclaration[] = [];\r\n    for (const item of items) {\r\n        if (isInitializedVariable(item)) result.push(item);\r\n    }\r\n    return result;\r\n}",
-    "ownerBeforeSha256": "e61bc02e7ab969dca0cc043629f0b2b0fb48db0084b26887436dc94d19d634b2",
-    "ownerAfterSha256": "fc1bf3597111a6b96d54d843f17c53d4aadae7c221fda028e44ce86aa31cde43"
-  }
+    {
+        "file": "src/compiler/transformers/utilities.ts",
+        "owner": "getStaticPropertiesAndClassStaticBlock",
+        "declarations": 3,
+        "before": "/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[];\r\n/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[];\r\n/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[] {\r\n    return filter(node.members, isStaticPropertyDeclarationOrClassStaticBlockDeclaration);\r\n}",
+        "after": "/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[];\r\n/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[];\r\n/** @internal */\r\nexport function getStaticPropertiesAndClassStaticBlock(node: ClassExpression | ClassDeclaration): readonly (PropertyDeclaration | ClassStaticBlockDeclaration)[] {\r\n    const items = node.members;\r\n    const result: (PropertyDeclaration | ClassStaticBlockDeclaration)[] = [];\r\n    for (const item of items) {\r\n        if (isStaticPropertyDeclarationOrClassStaticBlockDeclaration(item)) result.push(item);\r\n    }\r\n    return result;\r\n}",
+        "ownerBeforeSha256": "dab3972e026bdfad7c15debb2b057b0b599a836880d10ae469bfe6102b735440",
+        "ownerAfterSha256": "6a0647a7ebb0cebaee4ae06727bc11b9dd03d47c6e2247043d15725892b2dc84"
+    },
+    {
+        "file": "src/compiler/utilities.ts",
+        "owner": "getInitializedVariables",
+        "declarations": 1,
+        "before": "/** @internal */\r\nexport function getInitializedVariables(node: VariableDeclarationList): readonly InitializedVariableDeclaration[] {\r\n    return filter(node.declarations, isInitializedVariable);\r\n}",
+        "after": "/** @internal */\r\nexport function getInitializedVariables(node: VariableDeclarationList): readonly InitializedVariableDeclaration[] {\r\n    const items = node.declarations;\r\n    const result: InitializedVariableDeclaration[] = [];\r\n    for (const item of items) {\r\n        if (isInitializedVariable(item)) result.push(item);\r\n    }\r\n    return result;\r\n}",
+        "ownerBeforeSha256": "e61bc02e7ab969dca0cc043629f0b2b0fb48db0084b26887436dc94d19d634b2",
+        "ownerAfterSha256": "fc1bf3597111a6b96d54d843f17c53d4aadae7c221fda028e44ce86aa31cde43"
+    }
 ]

@@ -121,7 +121,7 @@ adamic_string *adamic_fs_file_host_tmpdir(void) { return adamic_node_tmpdir(); }
 // process.platform (#t90fcv5): the target this runtime was built for, as Node's is the platform Node
 // was built for (host_platform.h). A wasm32-wasi module can't see its host's platform: wasi-libc's
 // uname says "wasi" where Node on the same host says "linux", so it stops there, named (Platforms'
-// ruling, docs/wasm-limits.md).
+// ruling, documentation/wasm-limits.md).
 adamic_string *adamic_fs_file_host_platform(void) {
 #ifdef ADAMIC_HOST_PLATFORM
     return text(ADAMIC_HOST_PLATFORM, sizeof ADAMIC_HOST_PLATFORM - 1);

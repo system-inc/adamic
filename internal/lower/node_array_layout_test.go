@@ -14,58 +14,67 @@ func parserNodeArrayFields() []FieldContract {
 	}
 }
 
-func TestParserNodeArrayLayout(t *testing.T) {
-	t.Parallel()
+func TestParserNodeArrayLayout(test *testing.T) {
+	test.Parallel()
 	fields := parserNodeArrayFields()
-	layout, err := NodeArrayLayout(ir.Object, fields)
-	if err != nil {
-		t.Fatal(err)
+	layout, nodeArrayLayoutError := NodeArrayLayout(ir.Object, fields)
+	if nodeArrayLayoutError != nil {
+		test.Fatal(nodeArrayLayoutError)
 	}
-	for i, name := range []string{"pos", "end", "hasTrailingComma", "transformFlags"} {
-		field, err := layout.Read(name)
-		if err != nil {
-			t.Fatal(err)
+	for index, name := range []string{"pos", "end", "hasTrailingComma", "transformFlags"} {
+		field, readError := layout.Read(name)
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		if field.Slot != i || field.PresenceBit != i || field.InitializationBit != i || field.Of != fields[i].Of {
-			t.Fatalf("wrong slot for %s: %+v", name, field)
+		if field.Slot != index ||
+			field.PresenceBit != index ||
+			field.InitializationBit != index ||
+			field.Of != fields[index].Of {
+			test.Fatalf("wrong slot for %s: %+v", name, field)
 		}
 	}
-	if _, err := layout.Read("unknown"); err == nil {
-		t.Fatal("unknown metadata admitted")
+	if _, readError := layout.Read("unknown"); readError == nil {
+		test.Fatal("unknown metadata admitted")
 	}
 }
 
-func TestParserNodeArrayPresence(t *testing.T) {
-	t.Parallel()
-	fields := append(parserNodeArrayFields(), FieldContract{Name: "cache", DeclaredType: "string | undefined", Of: ir.String, Optional: true})
-	layout, err := NodeArrayLayout(ir.Object, fields)
-	if err != nil {
-		t.Fatal(err)
+func TestParserNodeArrayPresence(test *testing.T) {
+	test.Parallel()
+	fields := append(
+		parserNodeArrayFields(),
+		FieldContract{Name: "cache", DeclaredType: "string | undefined", Of: ir.String, Optional: true},
+	)
+	layout, nodeArrayLayoutError := NodeArrayLayout(ir.Object, fields)
+	if nodeArrayLayoutError != nil {
+		test.Fatal(nodeArrayLayoutError)
 	}
-	cache, err := layout.Read("cache")
-	if err != nil {
-		t.Fatal(err)
+	cache, readError := layout.Read("cache")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if !cache.Optional || cache.Slot != 4 || cache.PresenceBit != 4 || cache.InitializationBit != 4 {
-		t.Fatalf("presence %+v", cache)
+		test.Fatalf("presence %+v", cache)
 	}
 
 }
 
-func TestParserNodeArraySchemaFailsClosed(t *testing.T) {
-	t.Parallel()
+func TestParserNodeArraySchemaFailsClosed(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"pos", "end", "hasTrailingComma", "transformFlags"} {
 		fields := parserNodeArrayFields()
-		for i := range fields {
-			if fields[i].Name == name {
-				fields[i].Of = ir.Object
+		for index := range fields {
+			if fields[index].Name == name {
+				fields[index].Of = ir.Object
 			}
 		}
-		if _, err := NodeArrayLayout(ir.Object, fields); err == nil {
-			t.Fatalf("wrong representation accepted for %s", name)
+		if _, nodeArrayLayoutError := NodeArrayLayout(ir.Object, fields); nodeArrayLayoutError == nil {
+			test.Fatalf("wrong representation accepted for %s", name)
 		}
 	}
-	if _, err := NodeArrayLayout(ir.Object, append(parserNodeArrayFields(), FieldContract{Name: "newRequired", DeclaredType: "number", Of: ir.Number})); err == nil {
-		t.Fatal("source schema drift ignored")
+	if _, nodeArrayLayoutError := NodeArrayLayout(
+		ir.Object,
+		append(parserNodeArrayFields(), FieldContract{Name: "newRequired", DeclaredType: "number", Of: ir.Number}),
+	); nodeArrayLayoutError == nil {
+		test.Fatal("source schema drift ignored")
 	}
 }

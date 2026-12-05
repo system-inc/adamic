@@ -21,7 +21,7 @@ const isT = (n: Node): n is Statement => {
     return calls > 1000;
 };
 function f(n: Node): number {
-    if (!isT(n)) {
+    if(!isT(n)) {
         return n.e;
     }
     return 0;

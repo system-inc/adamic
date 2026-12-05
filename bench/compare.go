@@ -2,7 +2,8 @@
 // candidate is faster, slower, or no different at 95% confidence, with the variation that verdict
 // rests on.
 //
-//	go run ./bench -compare <baseline sha> <candidate sha> -suite everyday [-samples 15] [-only trees] [-plant candidate [-plant-ms 25]] [-seed n]
+//	go run ./bench -compare <baseline sha> <candidate sha> -suite everyday [-samples 15] [-only trees] \
+//		[-plant candidate [-plant-ms 25]] [-seed n]
 //
 // cmd/adamic is built at each commit in a detached worktree, and every program in the suite is built
 // with each of the two compilers from the same source, the one in this checkout, so the compiler is
@@ -46,8 +47,10 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math/big"
 	"math/rand/v2"
 	"os"
@@ -63,15 +66,15 @@ import (
 
 // A compareRequest is what -compare was asked.
 type compareRequest struct {
-	baseline  string
-	candidate string
-	suite     string
-	samples   int
-	plant     string
-	plantMs   int
-	only      string
-	timeout   time.Duration
-	seed      uint64 // ADAMIC_BENCH_PAD's lengths are drawn from it
+	baseline            string
+	candidate           string
+	suite               string
+	samples             int
+	plant               string
+	plantInMilliseconds int
+	only                string
+	timeout             time.Duration
+	seed                uint64 // ADAMIC_BENCH_PAD's lengths are drawn from it
 }
 
 // suiteFile is bench/suites.json.
@@ -162,9 +165,27 @@ var runnerNames = [...]string{"baseline", "candidate", "node"}
 // their mean (combined).
 func sampleRuns(sample int) [8]int {
 	if sample%2 == 0 {
-		return [8]int{nodeRunner, baselineRunner, nodeRunner, candidateRunner, nodeRunner, candidateRunner, nodeRunner, baselineRunner}
+		return [8]int{
+			nodeRunner,
+			baselineRunner,
+			nodeRunner,
+			candidateRunner,
+			nodeRunner,
+			candidateRunner,
+			nodeRunner,
+			baselineRunner,
+		}
 	}
-	return [8]int{nodeRunner, candidateRunner, nodeRunner, baselineRunner, nodeRunner, baselineRunner, nodeRunner, candidateRunner}
+	return [8]int{
+		nodeRunner,
+		candidateRunner,
+		nodeRunner,
+		baselineRunner,
+		nodeRunner,
+		baselineRunner,
+		nodeRunner,
+		candidateRunner,
+	}
 }
 
 // A programComparison is one row's result: the median candidate-over-baseline ratio and its 95%
@@ -205,55 +226,77 @@ while (Date.now() - adamicBenchPlantStart < %d) {
 }
 
 func compareCommits(request compareRequest) {
-	if _, err := signTestRank(request.samples); err != nil {
-		fail(err)
+	if _, signTestRankError := signTestRank(request.samples); signTestRankError != nil {
+		fail(signTestRankError)
 	}
 	if request.plant != "" && request.plant != "candidate" {
 		fail(fmt.Errorf("-plant takes only candidate, not %q", request.plant))
 	}
-	if request.plant != "" && (request.plantMs < 1 || request.plantMs > 60000) {
-		fail(fmt.Errorf("-plant-ms must be from 1 to 60000, not %d", request.plantMs))
+	if request.plant != "" && (request.plantInMilliseconds < 1 || request.plantInMilliseconds > 60000) {
+		fail(fmt.Errorf("-plant-ms must be from 1 to 60000, not %d", request.plantInMilliseconds))
 	}
-	directory, err := benchDirectory()
-	if err != nil {
-		fail(err)
+	directory, benchDirectoryError := benchDirectory()
+	if benchDirectoryError != nil {
+		fail(benchDirectoryError)
 	}
 	root := filepath.Dir(directory)
-	members, harnesses, err := loadSuite(filepath.Join(directory, "suites.json"), request.suite, request.only)
-	if err != nil {
-		fail(err)
+	members, harnesses, loadSuiteError := loadSuite(
+		filepath.Join(directory, "suites.json"),
+		request.suite,
+		request.only,
+	)
+	if loadSuiteError != nil {
+		fail(loadSuiteError)
 	}
-	baselineCommit, err := resolveCommit(request.baseline)
-	if err != nil {
-		fail(err)
+	baselineCommit, resolveCommitError := resolveCommit(request.baseline)
+	if resolveCommitError != nil {
+		fail(resolveCommitError)
 	}
-	candidateCommit, err := resolveCommit(request.candidate)
-	if err != nil {
-		fail(err)
+	candidateCommit, resolveCommitError := resolveCommit(request.candidate)
+	if resolveCommitError != nil {
+		fail(resolveCommitError)
 	}
-	entries, err := compareEntries(directory, members)
-	if err != nil {
-		fail(err)
+	entries, compareEntriesError := compareEntries(directory, members)
+	if compareEntriesError != nil {
+		fail(compareEntriesError)
 	}
-	work, err := os.MkdirTemp("", "adamic-compare-")
-	if err != nil {
-		fail(err)
+	work, temporaryDirectoryError := os.MkdirTemp("", "adamic-compare-")
+	if temporaryDirectoryError != nil {
+		fail(temporaryDirectoryError)
 	}
-	defer os.RemoveAll(work)
-	if reaper, err = benchmark.BuildReaper(work); err != nil {
-		fail(err)
+	defer removeWork(work)
+	var buildReaperError error
+	if reaper, buildReaperError = benchmark.BuildReaper(work); buildReaperError != nil {
+		fail(buildReaperError)
 	}
 
-	describeMachine([]runtimeKind{{name: runnerNames[baselineRunner]}, {name: runnerNames[candidateRunner]}, {name: runnerNames[nodeRunner]}})
-	fmt.Printf("baseline: %s\ncandidate: %s\n", baselineCommit, candidateCommit)
+	describeMachine([]runtimeKind{
+		{name: runnerNames[baselineRunner]},
+		{name: runnerNames[candidateRunner]},
+		{name: runnerNames[nodeRunner]},
+	})
+	printReport("baseline: %s\ncandidate: %s\n", baselineCommit, candidateCommit)
 	plantDescription := "none"
 	if request.plant == "candidate" {
-		plantDescription = fmt.Sprintf("candidate, a fixed %d ms busy loop appended to every candidate program", request.plantMs)
+		plantDescription = fmt.Sprintf(
+			"candidate, a fixed %d ms busy loop appended to every candidate program",
+			request.plantInMilliseconds,
+		)
 	}
-	fmt.Printf("suite: %s, %d rows; samples: %d; plant: %s\n", request.suite, len(entries), request.samples, plantDescription)
-	fmt.Printf("seed: %d, which draws every run's ADAMIC_BENCH_PAD length; -seed %d draws the same again\n", request.seed, request.seed)
-	fmt.Printf("load before: %s\n", loadAverage())
-	fmt.Printf("processes over 5%% CPU at start: %s\n\n", busyProcesses())
+	printReport(
+		"suite: %s, %d rows; samples: %d; plant: %s\n",
+		request.suite,
+		len(entries),
+		request.samples,
+		plantDescription,
+	)
+	printReport(
+		"seed: %d, which draws every run's ADAMIC_BENCH_PAD length; -seed %d draws the same again\n",
+		request.seed,
+		request.seed,
+	)
+	printReport("load before: %s\n", loadAverage())
+	printReport("processes over 5%% CPU at start: %s\n\n", busyProcesses())
 
 	// Every binary the two sides run sits at a path of the same length, side 1 for the baseline and side 2
 	// for the candidate, with the same file name: a path's length moves the argument and environment
@@ -262,34 +305,37 @@ func compareCommits(request compareRequest) {
 	// the two sides' binaries were nbody.baseline and nbody.candidate).
 	sides := [2]string{filepath.Join(work, "1"), filepath.Join(work, "2")}
 	for _, side := range sides {
-		if err := os.MkdirAll(side, 0755); err != nil {
-			fail(err)
+		if createDirectoryError := os.MkdirAll(side, 0o755); createDirectoryError != nil {
+			fail(createDirectoryError)
 		}
 	}
 	baselineAdamic := filepath.Join(sides[0], "adamic")
-	if err := buildAdamicAt(root, baselineCommit, baselineAdamic); err != nil {
-		fail(err)
+	if buildAdamicAtError := buildAdamicAt(root, baselineCommit, baselineAdamic); buildAdamicAtError != nil {
+		fail(buildAdamicAtError)
 	}
 	candidateAdamic := filepath.Join(sides[1], "adamic")
-	if err := buildAdamicAt(root, candidateCommit, candidateAdamic); err != nil {
-		fail(err)
+	if buildAdamicAtError := buildAdamicAt(root, candidateCommit, candidateAdamic); buildAdamicAtError != nil {
+		fail(buildAdamicAtError)
 	}
 
 	floorSource := filepath.Join(work, "floor.ts")
-	if err := os.WriteFile(floorSource, []byte("console.log(\"0\");\n"), 0644); err != nil {
-		fail(err)
+	if writeError := os.WriteFile(floorSource, []byte("console.log(\"0\");\n"), 0o644); writeError != nil {
+		fail(writeError)
 	}
 	floor := program{name: "floor", source: floorSource}
 	floorBinaries := [2]string{filepath.Join(sides[0], "floor"), filepath.Join(sides[1], "floor")}
 	for index, adamic := range []string{baselineAdamic, candidateAdamic} {
-		if output, err := step("building the floor with the "+runnerNames[index]+"'s adamic", exec.Command(adamic, "build", floor.source, "-o", floorBinaries[index])); err != nil {
-			fail(fmt.Errorf("%s's adamic build %s: %v\n%s", runnerNames[index], floor.source, err, output))
+		if output, stepError := step(
+			"building the floor with the "+runnerNames[index]+"'s adamic",
+			exec.Command(adamic, "build", floor.source, "-o", floorBinaries[index]),
+		); stepError != nil {
+			fail(fmt.Errorf("%s's adamic build %s: %w\n%s", runnerNames[index], floor.source, stepError, output))
 		}
 	}
 
 	plantedDirectory := filepath.Join(work, "planted")
-	if err := os.MkdirAll(plantedDirectory, 0755); err != nil {
-		fail(err)
+	if createDirectoryError := os.MkdirAll(plantedDirectory, 0o755); createDirectoryError != nil {
+		fail(createDirectoryError)
 	}
 	// A program with several thread counts is one source, built once by each compiler.
 	built := map[string]compareEntry{}
@@ -304,16 +350,26 @@ func compareCommits(request compareRequest) {
 		entry.candidate = filepath.Join(sides[1], base)
 		candidateSource := entry.program.source
 		if request.plant == "candidate" {
-			candidateSource = filepath.Join(plantedDirectory, base+filepath.Ext(entry.program.source))
-			err = plantedCopy(entry.program.source, candidateSource, request.plantMs)
-			if err != nil {
-				fail(err)
+			var plantedCopyError error
+			candidateSource, plantedCopyError = plantedCopy(
+				entry.program.source,
+				filepath.Join(plantedDirectory, base),
+				request.plantInMilliseconds,
+			)
+			if plantedCopyError != nil {
+				fail(plantedCopyError)
 			}
 		}
-		if output, err := step("building "+entry.program.name+" with the baseline's adamic", exec.Command(baselineAdamic, "build", entry.program.source, "-o", entry.baseline)); err != nil {
-			entry.failure = fmt.Sprintf("the baseline's build failed: %v %s", err, firstLine(string(output)))
-		} else if output, err := step("building "+entry.program.name+" with the candidate's adamic", exec.Command(candidateAdamic, "build", candidateSource, "-o", entry.candidate)); err != nil {
-			entry.failure = fmt.Sprintf("the candidate's build failed: %v %s", err, firstLine(string(output)))
+		if output, stepError := step(
+			"building "+entry.program.name+" with the baseline's adamic",
+			exec.Command(baselineAdamic, "build", entry.program.source, "-o", entry.baseline),
+		); stepError != nil {
+			entry.failure = fmt.Sprintf("the baseline's build failed: %v %s", stepError, firstLine(string(output)))
+		} else if output, stepError := step(
+			"building "+entry.program.name+" with the candidate's adamic",
+			exec.Command(candidateAdamic, "build", candidateSource, "-o", entry.candidate),
+		); stepError != nil {
+			entry.failure = fmt.Sprintf("the candidate's build failed: %v %s", stepError, firstLine(string(output)))
 		}
 		built[entry.program.source] = *entry
 	}
@@ -329,14 +385,14 @@ func compareCommits(request compareRequest) {
 			entry.arguments = []string{path}
 			continue
 		}
-		path, err := makeInput(directory, work, baselineAdamic, *entry.input, key)
-		if err != nil {
-			entry.failure = err.Error()
+		path, makeInputError := makeInput(directory, work, baselineAdamic, *entry.input, key)
+		if makeInputError != nil {
+			entry.failure = makeInputError.Error()
 			continue
 		}
 		inputs[key] = path
 		entry.arguments = []string{path}
-		fmt.Printf("input %s: %s at size %d\n", path, entry.input.Generator, entry.input.Size)
+		printReport("input %s: %s at size %d\n", path, entry.input.Generator, entry.input.Size)
 	}
 	// Whether each row's two binaries are byte for byte the same: in an A/A run they should be, so a
 	// verdict there is the machine or the harness, never the compiler.
@@ -355,13 +411,23 @@ func compareCommits(request compareRequest) {
 			differing = append(differing, entry.program.name)
 		}
 	}
-	fmt.Printf("binaries byte for byte the same on both sides: %d (%s); differing: %d (%s)\n\n", len(identical), strings.Join(identical, ", "), len(differing), strings.Join(differing, ", "))
+	printReport(
+		"binaries byte for byte the same on both sides: %d (%s); differing: %d (%s)\n\n",
+		len(identical),
+		strings.Join(identical, ", "),
+		len(differing),
+		strings.Join(differing, ", "),
+	)
 
 	// samples[entry] holds each sample's three measurements, by runner.
 	samples := make([][][3]measurement, len(entries))
 	// floors[runner] holds every run of the floor program, each on its own, so its slowest is one run's.
 	floors := [3][]measurement{}
-	floorCommands := [3][]string{{floorBinaries[0]}, {floorBinaries[1]}, benchmark.NodeCommand(floor.source, floor.adamic, root)}
+	floorCommands := [3][]string{
+		{floorBinaries[0]},
+		{floorBinaries[1]},
+		benchmark.NodeCommand(floor.source, floor.adamic, root),
+	}
 	stopped := make([]bool, len(entries))
 	// natives is every native binary a sample runs, each once: a program with several thread counts
 	// shares its two.
@@ -374,8 +440,8 @@ func compareCommits(request compareRequest) {
 	random := rand.New(rand.NewPCG(request.seed, 0))
 	for sample := 0; sample < request.samples; sample++ {
 		for _, native := range natives {
-			if err := freshPages(native); err != nil {
-				fail(err)
+			if freshPagesError := freshPages(native); freshPagesError != nil {
+				fail(freshPagesError)
 			}
 		}
 		runs := sampleRuns(sample)
@@ -384,7 +450,13 @@ func compareCommits(request compareRequest) {
 			result := run(floorCommands[runner], request.timeout, padded(random, nil)...)
 			floors[runner] = append(floors[runner], result)
 			floorTurns[runner]++
-			fmt.Fprintf(os.Stderr, "sample %d floor %s run %d: %s\n", sample+1, runnerNames[runner], floorTurns[runner], short(result))
+			printProgress(
+				"sample %d floor %s run %d: %s\n",
+				sample+1,
+				runnerNames[runner],
+				floorTurns[runner],
+				short(result),
+			)
 		}
 		for index, entry := range entries {
 			// A row that failed to build, failed a run, or gave another answer than Node's gets no
@@ -392,18 +464,35 @@ func compareCommits(request compareRequest) {
 			if entry.failure != "" || stopped[index] {
 				continue
 			}
-			commands := [3][]string{append([]string{entry.baseline}, entry.arguments...), append([]string{entry.candidate}, entry.arguments...), append(benchmark.NodeCommand(entry.program.source, entry.program.adamic, root), entry.arguments...)}
+			commands := [3][]string{
+				append([]string{entry.baseline}, entry.arguments...),
+				append([]string{entry.candidate}, entry.arguments...),
+				append(benchmark.NodeCommand(entry.program.source, entry.program.adamic, root), entry.arguments...),
+			}
 			settings := [3][]string{entry.environment, entry.environment, nil}
 			turns := [3][]measurement{}
 			for _, runner := range runs {
 				result := run(commands[runner], request.timeout, padded(random, settings[runner])...)
 				turns[runner] = append(turns[runner], result)
-				fmt.Fprintf(os.Stderr, "sample %d %s %s run %d: %s\n", sample+1, entry.program.name, runnerNames[runner], len(turns[runner]), short(result))
+				printProgress(
+					"sample %d %s %s run %d: %s\n",
+					sample+1,
+					entry.program.name,
+					runnerNames[runner],
+					len(turns[runner]),
+					short(result),
+				)
 			}
-			taken := [3]measurement{combined(turns[baselineRunner]), combined(turns[candidateRunner]), combined(turns[nodeRunner])}
+			taken := [3]measurement{
+				combined(turns[baselineRunner]),
+				combined(turns[candidateRunner]),
+				combined(turns[nodeRunner]),
+			}
 			samples[index] = append(samples[index], taken)
 			for _, runner := range []int{baselineRunner, candidateRunner} {
-				if taken[runner].failure != "" || taken[nodeRunner].failure != "" || taken[runner].stdout != taken[nodeRunner].stdout {
+				if taken[runner].failure != "" ||
+					taken[nodeRunner].failure != "" ||
+					taken[runner].stdout != taken[nodeRunner].stdout {
 					stopped[index] = true
 				}
 			}
@@ -416,13 +505,35 @@ func compareCommits(request compareRequest) {
 	for runner := range floors {
 		floorSlowest[runner] = slowestOf(floors[runner])
 		if floorSlowest[runner].failure != "" {
-			fail(fmt.Errorf("the %s's floor, a program that only prints, did not run, so no row of its can be judged: %s", runnerNames[runner], floorSlowest[runner].failure))
+			fail(fmt.Errorf(
+				"the %s's floor, a program that only prints, did not run, so no row of its can be judged: %s",
+				runnerNames[runner],
+				floorSlowest[runner].failure,
+			))
 		}
-		floorCells = append(floorCells, fmt.Sprintf("%s %s to %s", runnerNames[runner], seconds(bestOf(floors[runner]).elapsed), seconds(floorSlowest[runner].elapsed)))
+		floorCells = append(floorCells, fmt.Sprintf(
+			"%s %s to %s",
+			runnerNames[runner],
+			seconds(bestOf(floors[runner]).elapsed),
+			seconds(floorSlowest[runner].elapsed),
+		))
 	}
-	rank, _ := signTestRank(request.samples)
-	fmt.Printf("wall clock resolution: %s; floor, a program that only prints, fastest to slowest of every run: %s\n", resolution, strings.Join(floorCells, ", "))
-	fmt.Printf("%d interleaved samples of eight runs a program: Node, baseline, Node, candidate, Node, candidate, Node, baseline, the sides swapped on odd samples, so every native run follows Node and a cost carried over from the run before lands on both sides alike, and the baseline at positions 1 and 7 and the candidate at 3 and 5 (from 0) put a steady drift on both alike too. Each runner's runs in a sample are combined as their mean. Every native binary gets fresh pages before each sample, and every run an ADAMIC_BENCH_PAD of random length. The ratio is the candidate's time over the baseline's in the same sample, on the program's judge: user, CPU time in user mode across every thread, or wall. The interval is the sign test's 95%% interval for the median ratio, the %s and %s smallest of %d ratios, which assumes nothing about how times are distributed. faster needs the interval's top below 1.00, slower its bottom above 1.00. A row whose two binaries are the same is a control and gets no verdict.\n\n", request.samples, ordinal(rank), ordinal(request.samples+1-rank), request.samples)
+	rank, signTestRankError := signTestRank(request.samples)
+	if signTestRankError != nil {
+		fail(signTestRankError)
+	}
+	printReport(
+		"wall clock resolution: %s; floor, a program that only prints, fastest to slowest of every run: %s\n",
+		resolution,
+		strings.Join(floorCells, ", "),
+	)
+	printReport(
+		"%d interleaved samples of eight runs a program: Node, baseline, Node, candidate, Node, candidate, Node, baseline, the sides swapped on odd samples, so every native run follows Node and a cost carried over from the run before lands on both sides alike, and the baseline at positions 1 and 7 and the candidate at 3 and 5 (from 0) put a steady drift on both alike too. Each runner's runs in a sample are combined as their mean. Every native binary gets fresh pages before each sample, and every run an ADAMIC_BENCH_PAD of random length. The ratio is the candidate's time over the baseline's in the same sample, on the program's judge: user, CPU time in user mode across every thread, or wall. The interval is the sign test's 95%% interval for the median ratio, the %s and %s smallest of %d ratios, which assumes nothing about how times are distributed. faster needs the interval's top below 1.00, slower its bottom above 1.00. A row whose two binaries are the same is a control and gets no verdict.\n\n",
+		request.samples,
+		ordinal(rank),
+		ordinal(request.samples+1-rank),
+		request.samples,
+	)
 	results := make([]programComparison, len(entries))
 	controls, claims, claimedSize := 0, []string{}, 0.0
 	for index, entry := range entries {
@@ -437,30 +548,58 @@ func compareCommits(request compareRequest) {
 		controls++
 		results[index] = asControl(results[index])
 		if results[index].claimed != "" {
-			claims = append(claims, fmt.Sprintf("%s %s %.3f (%.3f to %.3f)", entry.program.name, results[index].claimed, results[index].median, results[index].low, results[index].high))
+			claims = append(claims, fmt.Sprintf(
+				"%s %s %.3f (%.3f to %.3f)",
+				entry.program.name,
+				results[index].claimed,
+				results[index].median,
+				results[index].low,
+				results[index].high,
+			))
 			claimedSize = max(claimedSize, 1-results[index].low, results[index].high-1)
 		}
 	}
 	// The controls go above the table, so a verdict is never read without the size of change the same
 	// bytes made on this run.
-	fmt.Printf("controls: %d rows run the same binary on both sides; %d would have claimed a change", controls, len(claims))
+	printReport(
+		"controls: %d rows run the same binary on both sides; %d would have claimed a change",
+		controls,
+		len(claims),
+	)
 	if len(claims) > 0 {
-		fmt.Printf(": %s", strings.Join(claims, ", "))
+		printReport(": %s", strings.Join(claims, ", "))
 	}
-	fmt.Println()
+	printReport("\n")
 	if len(claims) > 0 {
-		fmt.Printf("so a verdict on this run within %.1f%% of 1.00, the farthest a control's interval reached, is unproven: identical binaries moved that far\n", 100*claimedSize)
+		printReport(
+			"so a verdict on this run within %.1f%% of 1.00, the farthest a control's interval reached, is unproven: identical binaries moved that far\n",
+			100*claimedSize,
+		)
 	}
-	fmt.Println()
-	fmt.Println("| program | judge | baseline, median | candidate / baseline, median | 95% interval | verdict | candidate / node, median and 95% interval |")
-	fmt.Println("|---|---|---|---|---|---|---|")
+	printReport("\n")
+	printReport(
+		"| program | judge | baseline, median | candidate / baseline, median | 95%% interval | verdict | candidate / node, median and 95%% interval |\n",
+	)
+	printReport("|---|---|---|---|---|---|---|\n")
 	for index, entry := range entries {
 		result := results[index]
 		if result.failure != "" {
-			fmt.Printf("| %s | %s | | | | %s | |\n", entry.program.name, entry.judge, result.failure)
+			printReport("| %s | %s | | | | %s | |\n", entry.program.name, entry.judge, result.failure)
 			continue
 		}
-		fmt.Printf("| %s | %s | %s | %.3f | %.3f to %.3f | %s | %.2fx, %.2f to %.2f |\n", entry.program.name, entry.judge, seconds(result.baselineMedian), result.median, result.low, result.high, verdictSentence(result.verdict, result.low, result.high), result.nodeRatio, result.nodeLow, result.nodeHigh)
+		printReport(
+			"| %s | %s | %s | %.3f | %.3f to %.3f | %s | %.2fx, %.2f to %.2f |\n",
+			entry.program.name,
+			entry.judge,
+			seconds(result.baselineMedian),
+			result.median,
+			result.low,
+			result.high,
+			verdictSentence(result.verdict, result.low, result.high),
+			result.nodeRatio,
+			result.nodeLow,
+			result.nodeHigh,
+		)
 	}
 
 	// Losses are listed first and beside the wins, so a comparison that improves one row can't hide
@@ -471,7 +610,16 @@ func compareCommits(request compareRequest) {
 		if result.failure != "" {
 			continue
 		}
-		line := fmt.Sprintf("- %s: %s against Node's %s on %s, %.2fx (95%% interval %.2f to %.2f)", entry.program.name, seconds(result.candidateMedian), seconds(result.nodeMedian), entry.judge, result.nodeRatio, result.nodeLow, result.nodeHigh)
+		line := fmt.Sprintf(
+			"- %s: %s against Node's %s on %s, %.2fx (95%% interval %.2f to %.2f)",
+			entry.program.name,
+			seconds(result.candidateMedian),
+			seconds(result.nodeMedian),
+			entry.judge,
+			result.nodeRatio,
+			result.nodeLow,
+			result.nodeHigh,
+		)
 		switch verdictOf(result.nodeLow, result.nodeHigh) {
 		case "slower":
 			losses = append(losses, line)
@@ -481,36 +629,48 @@ func compareCommits(request compareRequest) {
 			ties = append(ties, line)
 		}
 	}
-	fmt.Println()
-	fmt.Println("losses, where native at the candidate is slower than Node with the whole interval above 1.00 (on each program's judge):")
-	printList(os.Stdout, losses)
-	fmt.Println("wins, where it is faster with the whole interval below 1.00:")
-	printList(os.Stdout, wins)
-	fmt.Println("within the noise, where the interval holds 1.00, so neither is claimed:")
-	printList(os.Stdout, ties)
+	var lists bytes.Buffer
+	lists.WriteString("\n")
+	lists.WriteString(
+		"losses, where native at the candidate is slower than Node with the whole interval above 1.00 (on each program's judge):\n",
+	)
+	printList(&lists, losses)
+	lists.WriteString("wins, where it is faster with the whole interval below 1.00:\n")
+	printList(&lists, wins)
+	lists.WriteString("within the noise, where the interval holds 1.00, so neither is claimed:\n")
+	printList(&lists, ties)
 	if len(harnesses) > 0 {
-		fmt.Println("outside run.go, listed and not timed here:")
+		lists.WriteString("outside run.go, listed and not timed here:\n")
 		for _, harness := range harnesses {
-			fmt.Printf("- %s: %s on branch %s (%s): %s\n", harness.Name, harness.Path, harness.Branch, strings.Join(harness.Findings, ", "), harness.Note)
+			fmt.Fprintf(
+				&lists,
+				"- %s: %s on branch %s (%s): %s\n",
+				harness.Name,
+				harness.Path,
+				harness.Branch,
+				strings.Join(harness.Findings, ", "),
+				harness.Note,
+			)
 		}
 	}
-	fmt.Printf("\nload after: %s\n", loadAverage())
+	printReport("%s", lists.String())
+	printReport("\nload after: %s\n", loadAverage())
 }
 
 // loadSuite reads one suite's members, its included suites' first, and splits off the harnesses,
 // which run outside run.go. only, when set, keeps the members it names.
 func loadSuite(path, name, only string) ([]suiteMember, []suiteMember, error) {
-	contents, err := os.ReadFile(path)
-	if err != nil {
-		return nil, nil, err
+	contents, readError := os.ReadFile(path)
+	if readError != nil {
+		return nil, nil, readError
 	}
 	var file suiteFile
-	if err := json.Unmarshal(contents, &file); err != nil {
-		return nil, nil, fmt.Errorf("%s: %w", path, err)
+	if decodeError := json.Unmarshal(contents, &file); decodeError != nil {
+		return nil, nil, fmt.Errorf("%s: %w", path, decodeError)
 	}
-	members, err := suiteMembers(file, name, map[string]bool{})
-	if err != nil {
-		return nil, nil, err
+	members, suiteMembersError := suiteMembers(file, name, map[string]bool{})
+	if suiteMembersError != nil {
+		return nil, nil, suiteMembersError
 	}
 	wanted := map[string]bool{}
 	for _, wantedName := range strings.Split(only, ",") {
@@ -538,6 +698,9 @@ func loadSuite(path, name, only string) ([]suiteMember, []suiteMember, error) {
 	return programs, harnesses, nil
 }
 
+// suiteMembers is a suite's members, its included suites' first. visiting is the suites whose includes led
+// here, so a suite met again below itself is a cycle; each call extends its own copy, so a sibling's includes
+// never see this branch's suites.
 func suiteMembers(file suiteFile, name string, visiting map[string]bool) ([]suiteMember, error) {
 	suite, found := file.Suites[name]
 	if !found {
@@ -551,25 +714,35 @@ func suiteMembers(file suiteFile, name string, visiting map[string]bool) ([]suit
 	if visiting[name] {
 		return nil, fmt.Errorf("suite %s includes itself", name)
 	}
-	visiting[name] = true
+	including := maps.Clone(visiting)
+	including[name] = true
 	members := []suiteMember{}
 	for _, included := range suite.Includes {
-		includedMembers, err := suiteMembers(file, included, visiting)
-		if err != nil {
-			return nil, err
+		includedMembers, suiteMembersError := suiteMembers(file, included, including)
+		if suiteMembersError != nil {
+			return nil, suiteMembersError
 		}
 		members = append(members, includedMembers...)
 	}
 	for _, member := range suite.Programs {
 		if member.Kind != "" && member.Kind != "harness" {
-			return nil, fmt.Errorf("suite %s: %s has kind %q; a member is a program, or of kind harness", name, member.Name, member.Kind)
+			return nil, fmt.Errorf(
+				"suite %s: %s has kind %q; a member is a program, or of kind harness",
+				name,
+				member.Name,
+				member.Kind,
+			)
 		}
 		if member.Judge != "" && member.Judge != "user" && member.Judge != "wall" {
-			return nil, fmt.Errorf("suite %s: %s is judged on %q; a program is judged on user or wall", name, member.Name, member.Judge)
+			return nil, fmt.Errorf(
+				"suite %s: %s is judged on %q; a program is judged on user or wall",
+				name,
+				member.Name,
+				member.Judge,
+			)
 		}
 		members = append(members, member)
 	}
-	visiting[name] = false
 	return members, nil
 }
 
@@ -582,30 +755,48 @@ func compareEntries(directory string, members []suiteMember) ([]compareEntry, er
 		sources := []string{}
 		for _, extension := range []string{".ts", ".a"} {
 			source := filepath.Join(directory, filepath.FromSlash(member.Name)+extension)
-			if _, err := os.Stat(source); err == nil {
+			if _, statError := os.Stat(source); statError == nil {
 				sources = append(sources, source)
 			}
 		}
 		if len(sources) != 1 {
-			return nil, fmt.Errorf("suite member %s must be exactly one of bench/%s.ts and bench/%s.a; found %d", member.Name, member.Name, member.Name, len(sources))
+			return nil, fmt.Errorf(
+				"suite member %s must be exactly one of bench/%s.ts and bench/%s.a; found %d",
+				member.Name,
+				member.Name,
+				member.Name,
+				len(sources),
+			)
 		}
-		contents, err := os.ReadFile(sources[0])
-		if err != nil {
-			return nil, err
+		contents, readError := os.ReadFile(sources[0])
+		if readError != nil {
+			return nil, readError
 		}
 		judgeOn := member.Judge
 		if judgeOn == "" {
 			judgeOn = "user"
 		}
-		rows := []compareEntry{{program: program{name: member.Name, source: sources[0], adamic: benchmark.ImportsAdamic(string(contents))}, judge: judgeOn, input: member.Input}}
+		rows := []compareEntry{{
+			program: program{name: member.Name, source: sources[0], adamic: benchmark.ImportsAdamic(string(contents))},
+			judge:   judgeOn,
+			input:   member.Input,
+		}}
 		if len(member.Threads) > 0 {
 			rows = []compareEntry{}
 			for _, threads := range member.Threads {
 				if threads < 1 || threads > 4096 {
-					return nil, fmt.Errorf("suite member %s: threads must be from 1 to 4096, not %d", member.Name, threads)
+					return nil, fmt.Errorf(
+						"suite member %s: threads must be from 1 to 4096, not %d",
+						member.Name,
+						threads,
+					)
 				}
 				setting := strconv.Itoa(threads)
-				rows = append(rows, compareEntry{program: program{name: member.Name + "/" + setting, source: sources[0], adamic: benchmark.ImportsAdamic(string(contents))}, judge: judgeOn, environment: []string{"ADAMIC_THREADS=" + setting}})
+				rows = append(rows, compareEntry{program: program{
+					name:   member.Name + "/" + setting,
+					source: sources[0],
+					adamic: benchmark.ImportsAdamic(string(contents)),
+				}, judge: judgeOn, environment: []string{"ADAMIC_THREADS=" + setting}})
 			}
 		}
 		for _, row := range rows {
@@ -623,7 +814,12 @@ func compareEntries(directory string, members []suiteMember) ([]compareEntry, er
 // at both commits, before any time is read, so a wrong answer is never hidden behind a refusal; then
 // every reading must pass run.go's refusals; then the ratios give the median, the interval and the
 // verdict.
-func compareSamples(samples [][3]measurement, judgeOn string, floors [3]measurement, resolution time.Duration) programComparison {
+func compareSamples(
+	samples [][3]measurement,
+	judgeOn string,
+	floors [3]measurement,
+	resolution time.Duration,
+) programComparison {
 	for _, sample := range samples {
 		for runner, result := range sample {
 			if result.failure != "" {
@@ -638,8 +834,8 @@ func compareSamples(samples [][3]measurement, judgeOn string, floors [3]measurem
 			}
 		}
 	}
-	if _, err := signTestRank(len(samples)); err != nil {
-		return programComparison{failure: err.Error()}
+	if _, signTestRankError := signTestRank(len(samples)); signTestRankError != nil {
+		return programComparison{failure: signTestRankError.Error()}
 	}
 	ratios, nodeRatios := []float64{}, []float64{}
 	baselines, candidates, nodes := []time.Duration{}, []time.Duration{}, []time.Duration{}
@@ -651,7 +847,9 @@ func compareSamples(samples [][3]measurement, judgeOn string, floors [3]measurem
 		}
 		baselineTime := judgedTime(sample[baselineRunner], judgeOn)
 		if baselineTime <= 0 {
-			return programComparison{failure: fmt.Sprintf("the baseline's %s time read as zero, so it has no ratio", judgeOn)}
+			return programComparison{
+				failure: fmt.Sprintf("the baseline's %s time read as zero, so it has no ratio", judgeOn),
+			}
 		}
 		nodeTime := judgedTime(sample[nodeRunner], judgeOn)
 		if nodeTime <= 0 {
@@ -663,15 +861,26 @@ func compareSamples(samples [][3]measurement, judgeOn string, floors [3]measurem
 		candidates = append(candidates, judgedTime(sample[candidateRunner], judgeOn))
 		nodes = append(nodes, nodeTime)
 	}
-	median, low, high, err := signTestInterval(ratios)
-	if err != nil {
-		return programComparison{failure: err.Error()}
+	median, low, high, signTestIntervalError := signTestInterval(ratios)
+	if signTestIntervalError != nil {
+		return programComparison{failure: signTestIntervalError.Error()}
 	}
-	nodeMedianRatio, nodeLow, nodeHigh, err := signTestInterval(nodeRatios)
-	if err != nil {
-		return programComparison{failure: err.Error()}
+	nodeMedianRatio, nodeLow, nodeHigh, signTestIntervalError := signTestInterval(nodeRatios)
+	if signTestIntervalError != nil {
+		return programComparison{failure: signTestIntervalError.Error()}
 	}
-	return programComparison{median: median, low: low, high: high, verdict: verdictOf(low, high), baselineMedian: medianDuration(baselines), candidateMedian: medianDuration(candidates), nodeMedian: medianDuration(nodes), nodeRatio: nodeMedianRatio, nodeLow: nodeLow, nodeHigh: nodeHigh}
+	return programComparison{
+		median:          median,
+		low:             low,
+		high:            high,
+		verdict:         verdictOf(low, high),
+		baselineMedian:  medianDuration(baselines),
+		candidateMedian: medianDuration(candidates),
+		nodeMedian:      medianDuration(nodes),
+		nodeRatio:       nodeMedianRatio,
+		nodeLow:         nodeLow,
+		nodeHigh:        nodeHigh,
+	}
 }
 
 // asControl makes a judged row a control: its two binaries are byte for byte the same, so nothing the
@@ -708,27 +917,30 @@ func signTestRank(pairs int) (int, error) {
 	cumulative := new(big.Int)
 	binomial := big.NewInt(1) // C(n, 0)
 	rank := 0
-	for k := 1; k <= pairs; k++ {
+	for index := 1; index <= pairs; index++ {
 		cumulative.Add(cumulative, binomial)
 		if new(big.Int).Mul(cumulative, big.NewInt(40)).Cmp(total) > 0 {
 			break
 		}
-		rank = k
+		rank = index
 		// C(n, k) from C(n, k-1).
-		binomial.Mul(binomial, big.NewInt(int64(pairs-k+1)))
-		binomial.Quo(binomial, big.NewInt(int64(k)))
+		binomial.Mul(binomial, big.NewInt(int64(pairs-index+1)))
+		binomial.Quo(binomial, big.NewInt(int64(index)))
 	}
 	if rank < 1 {
-		return 0, fmt.Errorf("%d samples can't give a 95%% interval: the sign test needs at least 6, since below that even the smallest and largest ratio leave more than 2.5%% in a tail", pairs)
+		return 0, fmt.Errorf(
+			"%d samples can't give a 95%% interval: the sign test needs at least 6, since below that even the smallest and largest ratio leave more than 2.5%% in a tail",
+			pairs,
+		)
 	}
 	return rank, nil
 }
 
 // signTestInterval is the median ratio and its sign-test 95% interval.
 func signTestInterval(ratios []float64) (float64, float64, float64, error) {
-	rank, err := signTestRank(len(ratios))
-	if err != nil {
-		return 0, 0, 0, err
+	rank, signTestRankError := signTestRank(len(ratios))
+	if signTestRankError != nil {
+		return 0, 0, 0, signTestRankError
 	}
 	sorted := slices.Clone(ratios)
 	slices.Sort(sorted)
@@ -776,9 +988,9 @@ func medianDuration(durations []time.Duration) time.Duration {
 
 // resolveCommit is a commit's full sha, so the header names exactly what was built.
 func resolveCommit(revision string) (string, error) {
-	output, err := exec.Command("git", "rev-parse", "--verify", revision+"^{commit}").Output()
-	if err != nil {
-		return "", fmt.Errorf("%q is not a commit here: %w", revision, err)
+	output, outputError := exec.Command("git", "rev-parse", "--verify", revision+"^{commit}").Output()
+	if outputError != nil {
+		return "", fmt.Errorf("%q is not a commit here: %w", revision, outputError)
 	}
 	return strings.TrimSpace(string(output)), nil
 }
@@ -786,39 +998,51 @@ func resolveCommit(revision string) (string, error) {
 // buildAdamicAt builds cmd/adamic as it stands at a commit, in a detached worktree removed once the
 // binary is built: the binary embeds its runtime, so it needs nothing from the tree after.
 func buildAdamicAt(root, commit, binary string) error {
-	parent, err := os.MkdirTemp("", "adamic-compare-tree-")
-	if err != nil {
-		return err
+	parent, temporaryDirectoryError := os.MkdirTemp("", "adamic-compare-tree-")
+	if temporaryDirectoryError != nil {
+		return temporaryDirectoryError
 	}
-	defer os.Remove(parent)
+	defer func() {
+		if removeError := os.Remove(parent); removeError != nil {
+			printProgress("bench: removing %s: %v; remove it by hand\n", parent, removeError)
+		}
+	}()
 	tree := filepath.Join(parent, "tree")
 	add := exec.Command("git", "worktree", "add", "--detach", tree, commit)
 	add.Dir = root
-	if output, err := add.CombinedOutput(); err != nil {
-		return fmt.Errorf("git worktree add at %s: %v\n%s", commit, err, output)
+	if output, combinedOutputError := add.CombinedOutput(); combinedOutputError != nil {
+		return fmt.Errorf("git worktree add at %s: %w\n%s", commit, combinedOutputError, output)
 	}
 	defer func() {
 		// layCohere's link goes first, back to the empty directory git left, so the worktree reads
 		// clean and git removes it without --force.
 		cohere := filepath.Join(tree, "cohere")
-		if information, err := os.Lstat(cohere); err == nil && information.Mode()&os.ModeSymlink != 0 {
-			if err := os.Remove(cohere); err == nil {
-				_ = os.Mkdir(cohere, 0755)
+		if information, statError := os.Lstat(cohere); statError == nil && information.Mode()&os.ModeSymlink != 0 {
+			if removeError := os.Remove(cohere); removeError == nil {
+				// Without the empty directory the worktree reads dirty, and the removal below says so.
+				if createDirectoryError := os.Mkdir(cohere, 0o755); createDirectoryError != nil {
+					printProgress("bench: putting back %s's empty cohere: %v\n", tree, createDirectoryError)
+				}
 			}
 		}
 		remove := exec.Command("git", "worktree", "remove", tree)
 		remove.Dir = root
-		if output, err := remove.CombinedOutput(); err != nil {
-			fmt.Fprintf(os.Stderr, "bench: git worktree remove %s: %v %s; remove it by hand\n", tree, err, firstLine(string(output)))
+		if output, combinedOutputError := remove.CombinedOutput(); combinedOutputError != nil {
+			printProgress(
+				"bench: git worktree remove %s: %v %s; remove it by hand\n",
+				tree,
+				combinedOutputError,
+				firstLine(string(output)),
+			)
 		}
 	}()
-	if err := layCohere(root, tree, commit); err != nil {
-		return err
+	if layCohereError := layCohere(root, tree, commit); layCohereError != nil {
+		return layCohereError
 	}
 	build := exec.Command("go", "build", "-buildvcs=false", "-o", binary, "./cmd/adamic")
 	build.Dir = tree
-	if output, err := step("building adamic at "+commit, build); err != nil {
-		return fmt.Errorf("building adamic at %s: %v\n%s", commit, err, output)
+	if output, stepError := step("building adamic at "+commit, build); stepError != nil {
+		return fmt.Errorf("building adamic at %s: %w\n%s", commit, stepError, output)
 	}
 	return nil
 }
@@ -831,32 +1055,37 @@ func buildAdamicAt(root, commit, binary string) error {
 // committed as files, as a sealed job's is) is left as it is.
 func layCohere(root, tree, commit string) error {
 	target := filepath.Join(tree, "cohere")
-	entries, err := os.ReadDir(target)
-	if err == nil && len(entries) > 0 {
+	entries, readDirectoryError := os.ReadDir(target)
+	if readDirectoryError == nil && len(entries) > 0 {
 		return nil
 	}
 	pin := func(revision string) (string, error) {
 		command := exec.Command("git", "rev-parse", revision+":cohere")
 		command.Dir = root
-		output, err := command.Output()
-		return strings.TrimSpace(string(output)), err
+		output, outputError := command.Output()
+		return strings.TrimSpace(string(output)), outputError
 	}
-	wanted, err := pin(commit)
-	if err != nil {
-		return fmt.Errorf("reading %s's cohere pin: %w", commit, err)
+	wanted, pinError := pin(commit)
+	if pinError != nil {
+		return fmt.Errorf("reading %s's cohere pin: %w", commit, pinError)
 	}
-	laid, err := pin("HEAD")
-	if err != nil {
-		return fmt.Errorf("reading this checkout's cohere pin: %w", err)
+	laid, pinError := pin("HEAD")
+	if pinError != nil {
+		return fmt.Errorf("reading this checkout's cohere pin: %w", pinError)
 	}
 	if wanted != laid {
-		return fmt.Errorf("%s pins cohere %s, and this checkout has %s laid: lay the commit's cohere to compare it", commit, wanted, laid)
+		return fmt.Errorf(
+			"%s pins cohere %s, and this checkout has %s laid: lay the commit's cohere to compare it",
+			commit,
+			wanted,
+			laid,
+		)
 	}
-	if _, err := os.Stat(filepath.Join(root, "cohere", "go.mod")); err != nil {
-		return fmt.Errorf("this checkout's cohere isn't laid (no cohere/go.mod): %w", err)
+	if _, statError := os.Stat(filepath.Join(root, "cohere", "go.mod")); statError != nil {
+		return fmt.Errorf("this checkout's cohere isn't laid (no cohere/go.mod): %w", statError)
 	}
-	if err := os.Remove(target); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("clearing the worktree's empty cohere: %w", err)
+	if removeError := os.Remove(target); removeError != nil && !os.IsNotExist(removeError) {
+		return fmt.Errorf("clearing the worktree's empty cohere: %w", removeError)
 	}
 	return os.Symlink(filepath.Join(root, "cohere"), target)
 }
@@ -867,34 +1096,67 @@ func makeInput(directory, work, adamic string, input programInput, key string) (
 	sources := []string{}
 	for _, extension := range []string{".ts", ".a"} {
 		source := filepath.Join(directory, filepath.FromSlash(input.Generator)+extension)
-		if _, err := os.Stat(source); err == nil {
+		if _, statError := os.Stat(source); statError == nil {
 			sources = append(sources, source)
 		}
 	}
 	if len(sources) != 1 {
-		return "", fmt.Errorf("input generator %s must be exactly one of bench/%s.ts and bench/%s.a; found %d", input.Generator, input.Generator, input.Generator, len(sources))
+		return "", fmt.Errorf(
+			"input generator %s must be exactly one of bench/%s.ts and bench/%s.a; found %d",
+			input.Generator,
+			input.Generator,
+			input.Generator,
+			len(sources),
+		)
 	}
 	if input.Size < 1 {
 		return "", fmt.Errorf("input of %s: size must be positive, not %d", input.Generator, input.Size)
 	}
-	if err := os.MkdirAll(filepath.Join(work, "inputs"), 0755); err != nil {
-		return "", err
+	if createDirectoryError := os.MkdirAll(filepath.Join(work, "inputs"), 0o755); createDirectoryError != nil {
+		return "", createDirectoryError
 	}
 	generator := filepath.Join(work, "inputs", key+".generator")
-	if output, err := step("building the input generator "+input.Generator, exec.Command(adamic, "build", sources[0], "-o", generator)); err != nil {
-		return "", fmt.Errorf("building the input generator %s failed: %v %s", input.Generator, err, firstLine(string(output)))
+	if output, stepError := step(
+		"building the input generator "+input.Generator,
+		exec.Command(adamic, "build", sources[0], "-o", generator),
+	); stepError != nil {
+		return "", fmt.Errorf(
+			"building the input generator %s failed: %w %s",
+			input.Generator,
+			stepError,
+			firstLine(string(output)),
+		)
 	}
 	path := filepath.Join(work, "inputs", key+".txt")
-	file, err := os.Create(path)
-	if err != nil {
-		return "", err
+	file, createError := os.Create(path)
+	if createError != nil {
+		return "", createError
 	}
-	defer file.Close()
 	var stderr bytes.Buffer
 	command := exec.Command(generator, strconv.Itoa(input.Size))
 	command.Stdout, command.Stderr = file, &stderr
-	if _, err := step(fmt.Sprintf("making the input with %s at size %d", input.Generator, input.Size), command); err != nil {
-		return "", fmt.Errorf("making the input with %s at size %d failed: %v %s", input.Generator, input.Size, err, firstLine(stderr.String()))
+	_, stepError := step(fmt.Sprintf("making the input with %s at size %d", input.Generator, input.Size), command)
+	// The file is closed whether the step finished or not. A step that failed made no input, so its
+	// failure is the one named; after one that finished, a close that fails may have lost the input's
+	// last bytes.
+	closeError := file.Close()
+	if stepError != nil {
+		return "", fmt.Errorf(
+			"making the input with %s at size %d failed: %w %s",
+			input.Generator,
+			input.Size,
+			stepError,
+			firstLine(stderr.String()),
+		)
+	}
+	if closeError != nil {
+		return "", fmt.Errorf(
+			"making the input with %s at size %d, closing %s: %w",
+			input.Generator,
+			input.Size,
+			path,
+			closeError,
+		)
 	}
 	return path, nil
 }
@@ -908,8 +1170,10 @@ const stepLimit = 20 * time.Minute
 // step runs one such step: it says on stderr what it starts and how long it took, so a stalled run
 // shows the step it stalled in, and kills it at stepLimit, reported as an error. A command whose output
 // isn't already directed gives its combined output back, for the caller's message.
+//
+// Mutates: command step directs an output the caller left unset into the buffer it gives back
 func step(what string, command *exec.Cmd) ([]byte, error) {
-	fmt.Fprintf(os.Stderr, "bench: %s\n", what)
+	printProgress("bench: %s\n", what)
 	var output bytes.Buffer
 	if command.Stdout == nil {
 		command.Stdout = &output
@@ -918,17 +1182,22 @@ func step(what string, command *exec.Cmd) ([]byte, error) {
 		command.Stderr = &output
 	}
 	start := time.Now()
-	if err := command.Start(); err != nil {
-		return nil, err
+	if startError := command.Start(); startError != nil {
+		return nil, startError
 	}
-	timer := time.AfterFunc(stepLimit, func() { _ = command.Process.Kill() })
-	err := command.Wait()
-	if !timer.Stop() && err != nil {
-		fmt.Fprintf(os.Stderr, "bench: %s didn't finish in %s\n", what, stepLimit)
+	timer := time.AfterFunc(stepLimit, func() {
+		// A process that ended as the limit struck is already done, which is all the kill was for.
+		if killError := command.Process.Kill(); killError != nil && !errors.Is(killError, os.ErrProcessDone) {
+			printProgress("bench: stopping %s at %s: %v\n", what, stepLimit, killError)
+		}
+	})
+	waitError := command.Wait()
+	if !timer.Stop() && waitError != nil {
+		printProgress("bench: %s didn't finish in %s\n", what, stepLimit)
 		return output.Bytes(), fmt.Errorf("didn't finish in %s", stepLimit)
 	}
-	fmt.Fprintf(os.Stderr, "bench: %s took %.1f s\n", what, time.Since(start).Seconds())
-	return output.Bytes(), err
+	printProgress("bench: %s took %.1f s\n", what, time.Since(start).Seconds())
+	return output.Bytes(), waitError
 }
 
 // combined is one runner's runs in a sample as one measurement: the mean of their wall and of their
@@ -937,14 +1206,21 @@ func step(what string, command *exec.Cmd) ([]byte, error) {
 // print the same answer, or the sample fails naming where they part: a program whose answer changes
 // between two runs of the same binary has no time worth judging.
 func combined(runs []measurement) measurement {
-	var elapsed, user time.Duration
+	var elapsed time.Duration
+	var user time.Duration
 	result := measurement{stdout: runs[0].stdout}
 	for index, turn := range runs {
 		if turn.failure != "" {
 			return measurement{failure: fmt.Sprintf("in run %d of %d %s", index+1, len(runs), turn.failure)}
 		}
 		if turn.stdout != runs[0].stdout {
-			return measurement{failure: fmt.Sprintf("printed %q in run %d of %d and %q in run 1, the same binary giving two answers", firstLine(turn.stdout), index+1, len(runs), firstLine(runs[0].stdout))}
+			return measurement{failure: fmt.Sprintf(
+				"printed %q in run %d of %d and %q in run 1, the same binary giving two answers",
+				firstLine(turn.stdout),
+				index+1,
+				len(runs),
+				firstLine(runs[0].stdout),
+			)}
 		}
 		elapsed += turn.elapsed
 		user += turn.user
@@ -960,31 +1236,44 @@ func combined(runs []measurement) measurement {
 // keeps the same physical pages for the whole run, and with them the same cache aliasing, a constant
 // tied to its side that no number of samples averages away.
 func freshPages(path string) error {
-	source, err := os.Open(path)
-	if err != nil {
-		return fmt.Errorf("fresh pages for %s: %w", path, err)
+	source, openError := os.Open(path)
+	if openError != nil {
+		return fmt.Errorf("fresh pages for %s: %w", path, openError)
 	}
-	defer source.Close()
-	copied, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".fresh-")
-	if err != nil {
-		return fmt.Errorf("fresh pages for %s: %w", path, err)
+	copied, temporaryFileError := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".fresh-")
+	if temporaryFileError != nil {
+		return fmt.Errorf("fresh pages for %s: %w", path, errors.Join(temporaryFileError, source.Close()))
 	}
-	if _, err := io.Copy(copied, source); err != nil {
-		copied.Close()
-		os.Remove(copied.Name())
-		return fmt.Errorf("fresh pages for %s, copying: %w", path, err)
+	// Each failure below also cleans up what it leaves, and a cleanup that fails is joined to the error,
+	// so a stray copy beside the binary is named rather than left unseen.
+	_, copyError := io.Copy(copied, source)
+	if readError := errors.Join(copyError, source.Close()); readError != nil {
+		return fmt.Errorf(
+			"fresh pages for %s, copying: %w",
+			path,
+			errors.Join(readError, copied.Close(), os.Remove(copied.Name())),
+		)
 	}
-	if err := copied.Close(); err != nil {
-		os.Remove(copied.Name())
-		return fmt.Errorf("fresh pages for %s, closing the copy: %w", path, err)
+	if closeError := copied.Close(); closeError != nil {
+		return fmt.Errorf(
+			"fresh pages for %s, closing the copy: %w",
+			path,
+			errors.Join(closeError, os.Remove(copied.Name())),
+		)
 	}
-	if err := os.Chmod(copied.Name(), 0755); err != nil {
-		os.Remove(copied.Name())
-		return fmt.Errorf("fresh pages for %s, making the copy executable: %w", path, err)
+	if changeModeError := os.Chmod(copied.Name(), 0o755); changeModeError != nil {
+		return fmt.Errorf(
+			"fresh pages for %s, making the copy executable: %w",
+			path,
+			errors.Join(changeModeError, os.Remove(copied.Name())),
+		)
 	}
-	if err := os.Rename(copied.Name(), path); err != nil {
-		os.Remove(copied.Name())
-		return fmt.Errorf("fresh pages for %s, renaming the copy over it: %w", path, err)
+	if renameError := os.Rename(copied.Name(), path); renameError != nil {
+		return fmt.Errorf(
+			"fresh pages for %s, renaming the copy over it: %w",
+			path,
+			errors.Join(renameError, os.Remove(copied.Name())),
+		)
 	}
 	return nil
 }
@@ -997,22 +1286,49 @@ func padded(random *rand.Rand, settings []string) []string {
 	return append(slices.Clone(settings), "ADAMIC_BENCH_PAD="+strings.Repeat("x", random.IntN(4096)))
 }
 
-// plantedCopy writes a copy of a source with a plant of milliseconds appended.
-func plantedCopy(source, planted string, milliseconds int) error {
-	contents, err := os.ReadFile(source)
-	if err != nil {
-		return err
+// plantedCopy writes a copy of a source with a plant of milliseconds appended, into a directory of its own, and
+// returns the copy's path. A program can import modules beside it (devirtualize.a imports ./devirtualize/visitor.a),
+// so the directory links every other entry of the source's directory by its own name, and the copy's relative imports
+// reach the same modules the source's do.
+func plantedCopy(source, directory string, milliseconds int) (string, error) {
+	contents, readError := os.ReadFile(source)
+	if readError != nil {
+		return "", readError
 	}
-	return os.WriteFile(planted, append(contents, plantLoop(milliseconds)...), 0644)
+	sourceDirectory, absoluteError := filepath.Abs(filepath.Dir(source))
+	if absoluteError != nil {
+		return "", absoluteError
+	}
+	siblings, readDirectoryError := os.ReadDir(sourceDirectory)
+	if readDirectoryError != nil {
+		return "", readDirectoryError
+	}
+	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
+		return "", createDirectoryError
+	}
+	for _, sibling := range siblings {
+		if sibling.Name() == filepath.Base(source) {
+			continue
+		}
+		linkError := os.Symlink(
+			filepath.Join(sourceDirectory, sibling.Name()),
+			filepath.Join(directory, sibling.Name()),
+		)
+		if linkError != nil {
+			return "", linkError
+		}
+	}
+	planted := filepath.Join(directory, filepath.Base(source))
+	return planted, os.WriteFile(planted, append(contents, plantLoop(milliseconds)...), 0o644)
 }
 
 // busyProcesses names every process over 5% CPU, from ps. On Linux the figure is the process's
 // share over its life, and on macOS a recent decaying average, so a long-lived daemon that just woke
 // can read low; it's what the box was doing, not proof it was quiet.
 func busyProcesses() string {
-	output, err := exec.Command("ps", "-eo", "pcpu=,comm=").Output()
-	if err != nil {
-		return "unknown: " + err.Error()
+	output, outputError := exec.Command("ps", "-eo", "pcpu=,comm=").Output()
+	if outputError != nil {
+		return "unknown: " + outputError.Error()
 	}
 	busy := []string{}
 	for _, line := range strings.Split(string(output), "\n") {
@@ -1020,8 +1336,8 @@ func busyProcesses() string {
 		if len(fields) < 2 {
 			continue
 		}
-		share, err := strconv.ParseFloat(fields[0], 64)
-		if err != nil || share <= 5 {
+		share, parseError := strconv.ParseFloat(fields[0], 64)
+		if parseError != nil || share <= 5 {
 			continue
 		}
 		busy = append(busy, fmt.Sprintf("%s (%s%%)", strings.Join(fields[1:], " "), fields[0]))
@@ -1047,8 +1363,9 @@ func ordinal(number int) string {
 	return strconv.Itoa(number) + suffix
 }
 
-// printList writes each line, or "- none" when there are none, so an empty list still reads as looked at.
-func printList(out io.Writer, lines []string) {
+// printList writes each line into out, or "- none" when there are none, so an empty list still reads as
+// looked at. out is a report being made whole in memory, which its caller writes once.
+func printList(out *bytes.Buffer, lines []string) {
 	if len(lines) == 0 {
 		fmt.Fprintln(out, "- none")
 		return

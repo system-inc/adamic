@@ -11,26 +11,32 @@ import (
 
 // The write-site index skips reads. Ask the literal proof directly on the
 // oracle's read fixture so a permissive assignment test cannot go unnoticed.
-func TestKindUnionSourceAssignmentReadUsesWideProof(t *testing.T) {
-	t.Parallel()
-	program, err := load.Load([]string{"../oracle/testdata/kind_union_sources/read-right.ts"})
-	if err != nil {
-		t.Fatal(err)
+func TestKindUnionSourceAssignmentReadUsesWideProof(test *testing.T) {
+	test.Parallel()
+	program, loadError := load.Load([]string{"../oracle/testdata/kind_union_sources/read-right.ts"})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	check, release := program.Checker(context.Background(), file)
 	defer release()
-	l := &lowering{checker: check, program: program, result: &ir.Program{}, viewSites: (&viewSiteIndex{}).sites([]*ast.SourceFile{file})}
+	lowering := &lowering{
+		checker:   check,
+		program:   program,
+		result:    &ir.Program{},
+		viewSites: (&viewSiteIndex{}).sites([]*ast.SourceFile{file}),
+	}
 	var wide *kindUnion
 	var read *ast.Node
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		if node.Kind == ast.KindAsExpression && wide == nil {
-			wide = l.kindUnionExpressionCast(node)
+			wide = lowering.kindUnionExpressionCast(node)
 		}
 		if node.Kind == ast.KindBinaryExpression {
 			assignment := node.AsBinaryExpression()
-			if ast.IsAssignmentOperator(assignment.OperatorToken.Kind) && assignment.Right.Kind == ast.KindPropertyAccessExpression {
+			if ast.IsAssignmentOperator(assignment.OperatorToken.Kind) &&
+				assignment.Right.Kind == ast.KindPropertyAccessExpression {
 				read = assignment.Right
 			}
 		}
@@ -39,9 +45,9 @@ func TestKindUnionSourceAssignmentReadUsesWideProof(t *testing.T) {
 	}
 	file.AsNode().ForEachChild(visit)
 	if wide == nil || len(wide.literals) != 3 || read == nil {
-		t.Fatalf("fixture needs a three-tag proof and an assignment-side read")
+		test.Fatalf("fixture needs a three-tag proof and an assignment-side read")
 	}
-	if got := l.kindUnionWriteLiterals(read, wide); len(got) != len(wide.literals) {
-		t.Fatalf("assignment-side read used %d tags, want the wide proof's %d", len(got), len(wide.literals))
+	if got := lowering.kindUnionWriteLiterals(read, wide); len(got) != len(wide.literals) {
+		test.Fatalf("assignment-side read used %d tags, want the wide proof's %d", len(got), len(wide.literals))
 	}
 }

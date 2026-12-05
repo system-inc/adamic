@@ -3,7 +3,10 @@
 // as an absent slot and the object carries write_order. The spread copies that, pos still absent, and the explicit
 // pos is then written into the slot (internal/native/emit_objects.go:150) with no adamic_object_publish.
 // n is read again after the spread, so the spread copies rather than reusing n.
-interface Token { kind: number; pos: number }
+interface Token {
+    kind: number;
+    pos: number;
+}
 const n = { kind: 1 } as Token;
 const m = { ...n, pos: 5 };
 console.log(String(m.pos)); // Node: 5

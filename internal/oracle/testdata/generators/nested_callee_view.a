@@ -19,7 +19,7 @@ function weigh(label: string): string {
 }
 function report(base: number, tag: string): string {
     function* items(count: number): Generator<Item, void, undefined> {
-        for (let index = 0; index < count; index++) {
+        for(let index = 0; index < count; index++) {
             yield { name: `${tag}${String(base + index)}`, weight: base * (index + 1) };
             console.log(`${tag} after ${String(index)}`);
         }
@@ -28,15 +28,15 @@ function report(base: number, tag: string): string {
     function weigh(entries: Iterable<Item>): string {
         let names = '';
         let total = 0;
-        for (const entry of entries) {
+        for(const entry of entries) {
             names += `${entry.name};`;
             total += entry.weight;
         }
         return `${names}=${String(total)}`;
     }
     function heaviest(entries: Iterable<Item>): string {
-        for (const entry of entries) {
-            if (entry.weight > base) {
+        for(const entry of entries) {
+            if(entry.weight > base) {
                 return entry.name;
             }
         }
@@ -44,7 +44,7 @@ function report(base: number, tag: string): string {
     }
     function deeper(entries: Iterable<Item>, depth: number): string {
         let names = '';
-        for (const entry of entries) {
+        for(const entry of entries) {
             names += entry.name;
         }
         return depth > 0 ? `${names}|${deeper(items(depth), depth - 1)}` : names;

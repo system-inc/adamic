@@ -4,7 +4,7 @@
 native, release native and the JavaScript backend. Its getters log each read, so the order and count of reads per step
 are in its output.
 
-1. **destructureFrom reading a pattern's bindings in reverse** (`internal/lower/collections.go`, its binding loop run
+1. **destructureFrom reading a pattern's bindings in reverse** (`internal/lower/lowering_collections.go`, its binding loop run
    from the last element to the first, each binding keeping its index). The C compiles, and each step runs `b`'s getter
    before `a`'s. Red at `TestForOfObjectPatternReadsAsADeclaration/getters.ts`, "stdout differs": the native run prints
    `read b of one` first, where Node prints `read a of one` (Loom's J-1wty85y at wip f6ba0c39).

@@ -15,9 +15,9 @@ function locate(text) {
 
     const found = [];
     function visit(node) {
-        if (ts.SyntaxKind[node.kind] === pin.kind && node.name?.text === pin.owner && !node.body) {
+        if(ts.SyntaxKind[node.kind] === pin.kind && node.name?.text === pin.owner && !node.body) {
             const second = node.parameters[1]?.type;
-            if (second && ts.isLiteralTypeNode(second) && second.literal.kind === ts.SyntaxKind.TrueKeyword) {
+            if(second && ts.isLiteralTypeNode(second) && second.literal.kind === ts.SyntaxKind.TrueKeyword) {
                 found.push(node);
             }
         }
@@ -31,13 +31,27 @@ function locate(text) {
     const previous = source.statements[index - 1];
     const booleanOverload = source.statements[index + 1];
     const implementation = source.statements[index + 2];
-    const isBooleanDeclaration = node => node && ts.isFunctionDeclaration(node) && node.name?.text === pin.owner &&
+    const isBooleanDeclaration = (node) =>
+        node &&
+        ts.isFunctionDeclaration(node) &&
+        node.name?.text === pin.owner &&
         node.parameters[1]?.type?.kind === ts.SyntaxKind.BooleanKeyword;
-    assert(index > 0 && previous && ts.isFunctionDeclaration(previous) && previous.name?.text === pin.preceding &&
-        isBooleanDeclaration(booleanOverload) && !booleanOverload.body &&
-        isBooleanDeclaration(implementation) && implementation.body, `${pin.file}: moved literal-true overload`);
-    for (const node of [overload, booleanOverload, implementation]) {
-        assert(ts.getJSDocTags(node).some(tag => tag.tagName.text === 'internal'), `${pin.file}: expected @internal on ${pin.owner}`);
+    assert(
+        index > 0 &&
+            previous &&
+            ts.isFunctionDeclaration(previous) &&
+            previous.name?.text === pin.preceding &&
+            isBooleanDeclaration(booleanOverload) &&
+            !booleanOverload.body &&
+            isBooleanDeclaration(implementation) &&
+            implementation.body,
+        `${pin.file}: moved literal-true overload`,
+    );
+    for(const node of [overload, booleanOverload, implementation]) {
+        assert(
+            ts.getJSDocTags(node).some((tag) => tag.tagName.text === 'internal'),
+            `${pin.file}: expected @internal on ${pin.owner}`,
+        );
     }
     return { start: overload.getStart(source), end: overload.end };
 }
@@ -45,19 +59,19 @@ function locate(text) {
 function adapt(tree) {
     const file = path.join(tree, pin.file);
     const text = fs.readFileSync(file, 'utf8');
-    const {start, end} = locate(text);
+    const { start, end } = locate(text);
     const current = text.slice(start, end);
     assert(current === pin.before || current === pin.after, `${pin.file}: drift or half-applied overload`);
     const writes = Number(current === pin.before);
-    if (writes) {
+    if(writes) {
         assert.equal(fs.readFileSync(file, 'utf8'), text, `${pin.file}: source changed while planning`);
         fs.writeFileSync(file, text.slice(0, start) + pin.after + text.slice(end));
     }
-    return {files: writes, writes, owners: writes, javascriptChanging: false};
+    return { files: writes, writes, owners: writes, javascriptChanging: false };
 }
 
-module.exports = {adapt};
-if (require.main === module) {
+module.exports = { adapt };
+if(require.main === module) {
     assert.equal(process.argv.length, 3, 'usage: node adapt.cjs TREE');
     console.log(JSON.stringify(adapt(path.resolve(process.argv[2]))));
 }

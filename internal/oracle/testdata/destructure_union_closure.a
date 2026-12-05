@@ -1,5 +1,9 @@
-interface Holder { f: string | (() => string); }
-interface OptionalHolder { f?: string | (() => string); }
+interface Holder {
+    f: string | (() => string);
+}
+interface OptionalHolder {
+    f?: string | (() => string);
+}
 
 function callable(value: string): () => string {
     return () => value;
@@ -7,13 +11,13 @@ function callable(value: string): () => string {
 
 function show(o: Holder): void {
     const { f } = o;
-    if (typeof f === 'function') console.log(f());
+    if(typeof f === 'function') console.log(f());
     else console.log(f);
 }
 
 function showOptional(o: OptionalHolder): void {
     const { f = () => 'd' } = o;
-    if (typeof f === 'function') console.log(f());
+    if(typeof f === 'function') console.log(f());
     else console.log(f);
 }
 

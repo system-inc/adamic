@@ -14,7 +14,7 @@
 
 #include <math.h>
 
-// ir.Type representation ABI; TestIRTypeTags checks both inventories and numbers.
+// ir.Type representation ABI; TestIrTypeTags checks both inventories and numbers.
 enum adamic_ir_type {
 	adamic_ir_Number = 1,
 	adamic_ir_Boolean = 2,
@@ -76,7 +76,7 @@ enum adamic_stream {
 	adamic_stderr = 2,
 };
 
-// adamic_heap begins every value on the heap: strings, objects and arrays (heap.c, docs/memory.md).
+// adamic_heap begins every value on the heap: strings, objects and arrays (heap.c, documentation/memory.md).
 // references 0 is a constant the program spelled out, immortal; anything made at runtime starts at 1,
 // and its last release frees it and releases what it holds.
 enum adamic_kind {
@@ -603,7 +603,7 @@ void adamic_object_construction_start(adamic_object *object, const adamic_shape 
 size_t adamic_object_allocation_size(const adamic_object *object);
 
 // adamic_foreign is a value another runtime made, held by Adamic: an Objective-C object, so far
-// (foreign.c, docs/apple.md). It's an object of no fields to everything that looks at objects, so
+// (foreign.c, documentation/apple.md). It's an object of no fields to everything that looks at objects, so
 // nothing can read it as one by accident, and its last release lets go of what it holds, through its
 // kind's release.
 typedef struct adamic_foreign_kind {
@@ -930,7 +930,7 @@ adamic_array *adamic_node_array_keys(const adamic_array *array);
 bool adamic_array_has_own_key(const adamic_array *array, const adamic_string *key);
 
 
-// Fixed-width typed arrays (typed_array.c, docs/typed-arrays.md). Constructors and
+// Fixed-width typed arrays (typed_array.c, documentation/typed-arrays.md). Constructors and
 // subarray return one owned reference. Arguments are borrowed; fill and sort return borrowed self.
 enum adamic_typed_array_kind {
 	adamic_typed_array_uint8 = 1,
@@ -1190,7 +1190,7 @@ bool adamic_map_is(const void *value);
 // shape's address, a matchAll iterator's by regexp.c's, a WeakMap's or a WeakSet's by its kind and set flag, and a
 // Promise's by its kind. Any other value, NULL among them, answers NULL, whose tag is Object. map_set.c's
 // object_tags is the one native spelling of a library tag, held to ir.LibraryObjectTags, the Go one, by
-// TestRuntimeObjectTagsAreIRs. The string is an immortal literal.
+// TestRuntimeObjectTagsAreIrs. The string is an immortal literal.
 adamic_string *adamic_object_tag(const void *value);
 // adamic_object_to_string is adamic_object_tag's answer, or "[object Object]" where it's NULL.
 adamic_string *adamic_object_to_string(const void *value);
@@ -1756,7 +1756,7 @@ void adamic_weak_map_free_children(adamic_weak_map *map, void (*let_go)(void *))
 size_t adamic_weak_entries_live(void);
 #endif
 
-// OrdinaryToPrimitive's typed call seam (exceptions.c, docs/step22-to-primitive.md).
+// OrdinaryToPrimitive's typed call seam (exceptions.c, documentation/step22-to-primitive.md).
 // The existing method ABI is untagged; generated adapters must classify its result.
 enum adamic_primitive_kind {
 	adamic_primitive_undefined,

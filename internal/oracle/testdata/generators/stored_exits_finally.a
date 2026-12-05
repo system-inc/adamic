@@ -5,7 +5,8 @@
 function* guarded(label: string): Generator<string, undefined, undefined> {
     try {
         console.log(`body ${label}`);
-    } finally {
+    }
+    finally {
         console.log(`finally ${label}`);
     }
     yield `${label}<`;
@@ -13,22 +14,23 @@ function* guarded(label: string): Generator<string, undefined, undefined> {
 }
 function total(items: Iterable<string>): string {
     let all = '';
-    for (const item of items) {
+    for(const item of items) {
         all += item;
     }
     return all;
 }
 function throwsBetween(label: string, fail: boolean): string {
     const stored = guarded(`${label}!`);
-    if (fail) {
+    if(fail) {
         throw new Error(`failed ${label}`);
     }
     return total(stored);
 }
 try {
     console.log(throwsBetween(`t${String(1)}`, true));
-} catch (error) {
-    if (error instanceof Error) {
+}
+catch(error) {
+    if(error instanceof Error) {
         console.log(`caught ${error.message}`);
     }
 }

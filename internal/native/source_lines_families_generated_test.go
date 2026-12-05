@@ -5,53 +5,53 @@ package native
 
 import "testing"
 
-func TestDebugStrippedIR_000(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 0) }
+func TestDebugStrippedIR_000(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 0) }
 
-func TestDebugStrippedIR_001(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 1) }
+func TestDebugStrippedIR_001(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 1) }
 
-func TestDebugStrippedIR_002(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 2) }
+func TestDebugStrippedIR_002(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 2) }
 
-func TestDebugStrippedIR_003(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 3) }
+func TestDebugStrippedIR_003(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 3) }
 
-func TestDebugStrippedIR_004(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 4) }
+func TestDebugStrippedIR_004(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 4) }
 
-func TestDebugStrippedIR_005(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 5) }
+func TestDebugStrippedIR_005(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 5) }
 
-func TestDebugStrippedIR_006(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 6) }
+func TestDebugStrippedIR_006(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 6) }
 
-func TestDebugStrippedIR_007(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 7) }
+func TestDebugStrippedIR_007(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 7) }
 
-func TestDebugStrippedIR_008(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 8) }
+func TestDebugStrippedIR_008(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 8) }
 
-func TestDebugStrippedIR_009(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 9) }
+func TestDebugStrippedIR_009(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 9) }
 
-func TestDebugStrippedIR_010(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 10) }
+func TestDebugStrippedIR_010(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 10) }
 
-func TestDebugStrippedIR_011(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 11) }
+func TestDebugStrippedIR_011(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 11) }
 
-func TestDebugStrippedIR_012(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 12) }
+func TestDebugStrippedIR_012(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 12) }
 
-func TestDebugStrippedIR_013(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 13) }
+func TestDebugStrippedIR_013(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 13) }
 
-func TestDebugStrippedIR_014(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 14) }
+func TestDebugStrippedIR_014(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 14) }
 
-func TestDebugStrippedIR_015(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 15) }
+func TestDebugStrippedIR_015(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 15) }
 
-func TestDebugStrippedIR_016(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 16) }
+func TestDebugStrippedIR_016(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 16) }
 
-func TestDebugStrippedIR_017(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 17) }
+func TestDebugStrippedIR_017(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 17) }
 
-func TestDebugStrippedIR_018(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 18) }
+func TestDebugStrippedIR_018(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 18) }
 
-func TestDebugStrippedIR_019(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 19) }
+func TestDebugStrippedIR_019(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 19) }
 
-func TestDebugStrippedIR_020(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 20) }
+func TestDebugStrippedIR_020(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 20) }
 
-func TestDebugStrippedIR_021(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 21) }
+func TestDebugStrippedIR_021(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 21) }
 
-func TestDebugStrippedIR_022(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 22) }
+func TestDebugStrippedIR_022(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 22) }
 
-func TestDebugStrippedIR_023(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, 23) }
+func TestDebugStrippedIR_023(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, 23) }
 
 func TestDebugByteIdentity_000(t *testing.T) { t.Parallel(); runDebugByteIdentity(t, 0) }
 
@@ -221,7 +221,7 @@ func TestDebugReviewOutputAndOwnership_023(t *testing.T) {
 	runDebugReviewOutputAndOwnership(t, 23)
 }
 
-func TestDebugStrippedIRGraphRegions(t *testing.T) { t.Parallel(); runDebugStrippedIR(t, -1) }
+func TestDebugStrippedIRGraphRegions(t *testing.T) { t.Parallel(); runDebugStrippedIr(t, -1) }
 
 func TestProduct_DebugReviewRelease_000(t *testing.T) { t.Parallel(); runDebugReviewProducts(t, 0, 0) }
 

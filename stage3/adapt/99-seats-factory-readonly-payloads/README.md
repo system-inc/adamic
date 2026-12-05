@@ -2,7 +2,7 @@
 
 Compiler's Nov 16, 2026 16:37:52Z ruling on #b5w3ycg, parts (b) and
 (c), calls for truthful readonly declarations for read-only views. This
-applies the mutable invariance rule in docs/rulings.md at the Nov 29 pin.
+applies the mutable invariance rule in documentation/rulings.md at the Nov 29 pin.
 
 ## Built sites
 

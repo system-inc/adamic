@@ -5,20 +5,20 @@ from pathlib import Path
 import subprocess
 
 root = Path(__file__).resolve().parents[4]
-source = root / 'internal/lower/census_small.go'
+source = root / 'internal/lower/lowering_census_small.go'
 original = source.read_text()
-start = original.index('func (l *lowering) censusOverload(')
-end = original.index('\nfunc (l *lowering) censusOverloadParameter', start)
+start = original.index('func (lowering *lowering) censusOverload(')
+end = original.index('\nfunc (lowering *lowering) censusOverloadParameter', start)
 body = original[start:end]
 logs = Path('/tmp/notyet-overloads-mutants')
 logs.mkdir(exist_ok=True)
 mutants = [
-    ('additional-binder-refusal', 'declaredTypes, servedTypes := overload.TypeParameters(), implementation.TypeParameters()', 'declaredTypes, servedTypes := overload.TypeParameters(), implementation.TypeParameters(); if len(servedTypes) > len(declaredTypes) { return l.notYet(overload, label + \" with additional implementation type parameters\") }', 'TestNativeAgreesWithNode/internal/oracle/testdata/(census_overload_binders|overload_(array_to_|ancestor_directory|leading_comment_range|trailing_comment_range|original_node|mutate_map|resolve_type_names|sort_deduplicate))'),
+    ('additional-binder-refusal', 'declaredTypes, servedTypes := overload.TypeParameters(), implementation.TypeParameters()', 'declaredTypes, servedTypes := overload.TypeParameters(), implementation.TypeParameters(); if len(servedTypes) > len(declaredTypes) { return lowering.notYet(overload, label + \" with additional implementation type parameters\") }', 'TestNativeAgreesWithNode/internal/oracle/testdata/(census_overload_binders|overload_(array_to_|ancestor_directory|leading_comment_range|trailing_comment_range|original_node|mutate_map|resolve_type_names|sort_deduplicate))'),
     ('parameter-inference', 'l.inferTypes(l.checker.GetTypeAtLocation(parameter), l.checker.GetTypeAtLocation(overload.Parameters()[index]), inferred)', '_ = parameter // missing parameter inference', 'TestNativeAgreesWithNode/internal/oracle/testdata/census_overload_binders'),
-    ('bottom-witness', 'l.checker.GetNonNullableType(l.checker.GetUndefinedType())', 'l.checker.GetTypeAtLocation(implementation.Name())', 'TestNativeAgreesWithNode/internal/oracle/testdata/census_overload_binders'),
-    ('constraint', 'constraint != nil && !l.censusRelated(targets[index], constraint)', 'false && constraint != nil && !l.censusRelated(targets[index], constraint)', 'TestCensusOverloadBinderGuards/constraint'),
+    ('bottom-witness', 'lowering.checker.GetNonNullableType(lowering.checker.GetUndefinedType())', 'lowering.checker.GetTypeAtLocation(implementation.Name())', 'TestNativeAgreesWithNode/internal/oracle/testdata/census_overload_binders'),
+    ('constraint', 'constraint != nil && !lowering.censusRelated(targets[index], constraint)', 'false && constraint != nil && !lowering.censusRelated(targets[index], constraint)', 'TestCensusOverloadBinderGuards/constraint'),
     ('parameter', 'if !l.censusRelated(given, takes) {', 'if false && !l.censusRelated(given, takes) {', 'TestCensusOverloadBinderGuards/parameter'),
-    ('result', 'if !l.censusRelated(produced, promised) {', 'if false && !l.censusRelated(produced, promised) {', 'TestCensusOverloadBinderGuards/result'),
+    ('result', 'if !lowering.censusRelated(produced, promised) {', 'if false && !lowering.censusRelated(produced, promised) {', 'TestCensusOverloadBinderGuards/result'),
 ]
 for name, before, after, test in mutants:
     if body.count(before) != 1:
@@ -50,16 +50,16 @@ for name, before, after, test in mutants:
     finally:
         source.write_text(original)
 
-source = root / 'internal/lower/generic.go'
+source = root / 'internal/lower/lowering_generic.go'
 original = source.read_text()
-start = original.index('func (l *lowering) inferTypes(')
+start = original.index('func (lowering *lowering) inferTypes(')
 end = original.index('\n// JSON descriptors', start)
 body = original[start:end]
 mutants = [
-    ('union-inference', 'if missing != nil {\n\t\t\tinto[missing] = l.concrete(instantiated)', 'if false && missing != nil {\n\t\t\tinto[missing] = l.concrete(instantiated)', 'one_compatible_binder'),
-    ('known-union-member', 'if !l.checker.IsTypeAssignableTo(known, l.concrete(instantiated)) {', 'if false && !l.checker.IsTypeAssignableTo(known, l.concrete(instantiated)) {', 'incompatible_known_member'),
+    ('union-inference', 'if missing != nil {\n\t\t\tinto[missing] = lowering.concrete(instantiated)', 'if false && missing != nil {\n\t\t\tinto[missing] = lowering.concrete(instantiated)', 'one_compatible_binder'),
+    ('known-union-member', 'if !lowering.checker.IsTypeAssignableTo(known, lowering.concrete(instantiated)) {', 'if false && !lowering.checker.IsTypeAssignableTo(known, lowering.concrete(instantiated)) {', 'incompatible_known_member'),
     ('multiple-union-binders', 'return // More than one unknown binder has no unique witness.', '// accept the last unknown binder', 'multiple_unknown_binders'),
-    ('optional-rigid-binder', 'l.inferTypes(present[0], given, into)', 'l.inferTypes(l.checker.GetNonNullableType(declared), l.checker.GetNonNullableType(instantiated), into)', 'optional_rigid_binder'),
+    ('optional-rigid-binder', 'lowering.inferTypes(present[0], given, into)', 'lowering.inferTypes(lowering.checker.GetNonNullableType(declared), lowering.checker.GetNonNullableType(instantiated), into)', 'optional_rigid_binder'),
 ]
 for name, before, after, subtest in mutants:
     if body.count(before) != 1:

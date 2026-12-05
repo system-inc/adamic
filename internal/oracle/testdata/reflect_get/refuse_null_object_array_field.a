@@ -4,7 +4,7 @@
 import { propertyOf } from './hostErrors.ts';
 
 class Point {
-	x = 1;
+    x = 1;
 }
 const holder = { items: [new Point(), null] as (Point | null)[] };
 console.log(propertyOf(propertyOf(holder, 'items'), '1') === null ? 'null' : 'not null');

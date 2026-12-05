@@ -6,6 +6,9 @@ function fail(message: string): never {
 }
 try {
     fail('Invalid version');
-} catch (error) {
-    if (error instanceof Error) { console.log(error.message); }
+}
+catch(error) {
+    if(error instanceof Error) {
+        console.log(error.message);
+    }
 }

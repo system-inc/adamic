@@ -11,6 +11,7 @@ it, as a reader that finds TypeScript by where it points would.
 Run: `go test -count=1 ./internal/submodules/`, sealed, at the mutant's commit 1978dc70e2 (Loom job J-s0hcrvf).
 
 Red, exit 1, three tests:
+
 - `TestSubmodulePathFindsTypeScriptBeforeTheMove`
 - `TestSubmodulePathFindsTypeScriptAfterTheMove`
 - `TestSubmodulePathRefusesANameTwiceAtOneDepth`
@@ -26,4 +27,4 @@ Red, exit 1, one test: `TestSubmodulePathRefusesANameAtTwoDepths`, at `gitmodule
 answers "cohere/TypeScript", want a refusal`.
 
 Green at this head: Loom job J-0z7qyqk at e7326b7d6f9ab6f0e7169a3d12886ca8e11cd725, gofmt, go vet and all 11 tests,
-then `internal/compilercensus` and `cmd/adamic-gate/parallelcensus`, `PASS`.
+then `internal/compiler_census` and `cmd/adamic-gate/parallel_census`, `PASS`.

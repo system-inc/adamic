@@ -21,15 +21,25 @@ import (
 
 var updateGobTypes = flag.Bool("update-gob-types", false, "regenerate gob_types_generated.go")
 
+// gobInterfaceShapes is each interface gobSourceTypes relies on, by the entries of its declaration in order: an
+// embedded interface by its name, a method by its own.
+var gobInterfaceShapes = map[string]string{
+	"Node":            "node",
+	"Expression":      "Node Type",
+	"Statement":       "Node statementMarker",
+	"statementMarker": "statement",
+}
+
 // gobSourceTypes is every type internal/ir declares behind an Expression or a Statement, from its source: each type
-// with a value-receiver Type() Type (Expression's one method) or statement() (Statement's). It holds as long as no
-// struct embeds a type, whose methods it would take on without declaring them, and neither interface grows a method.
-func gobSourceTypes(t *testing.T) []string {
-	t.Helper()
+// with a value-receiver Type() Type (Expression's own method) or statement() (Statement's, through statementMarker).
+// Node's node() is on exactly those types too, so it tells them from no other. It holds as long as no struct embeds a
+// type, whose methods it would take on without declaring them, and none of the interfaces grows a method.
+func gobSourceTypes(test *testing.T) []string {
+	test.Helper()
 	// Reads: internal/ir/*.go
-	paths, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
+	paths, globError := filepath.Glob("*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	files := token.NewFileSet()
 	names := map[string]bool{}
@@ -38,28 +48,51 @@ func gobSourceTypes(t *testing.T) []string {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(files, path, nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			switch node := node.(type) {
 			case *ast.TypeSpec:
-				if node.Name.Name == "Expression" || node.Name.Name == "Statement" {
+				if want, relied := gobInterfaceShapes[node.Name.Name]; relied {
 					interfaces++
-					if methods, ok := node.Type.(*ast.InterfaceType); !ok || len(methods.Methods.List) != 1 {
-						t.Fatalf("%s: ir.%s is no longer one method, which this enumeration relies on", files.Position(node.Pos()), node.Name.Name)
+					entries := []string{}
+					if methods, ok := node.Type.(*ast.InterfaceType); ok {
+						for _, entry := range methods.Methods.List {
+							if embedded, isName := entry.Type.(*ast.Ident); isName && len(entry.Names) == 0 {
+								entries = append(entries, embedded.Name)
+							}
+							for _, name := range entry.Names {
+								entries = append(entries, name.Name)
+							}
+						}
+					}
+					if got := strings.Join(entries, " "); got != want {
+						test.Fatalf(
+							"%s: ir.%s declares %q, not %q, which this enumeration relies on",
+							files.Position(node.Pos()),
+							node.Name.Name,
+							got,
+							want,
+						)
 					}
 				}
 				if structure, ok := node.Type.(*ast.StructType); ok {
 					for _, field := range structure.Fields.List {
 						if len(field.Names) == 0 {
-							t.Fatalf("%s: ir.%s embeds a type, whose methods this enumeration can't see", files.Position(field.Pos()), node.Name.Name)
+							test.Fatalf(
+								"%s: ir.%s embeds a type, whose methods this enumeration can't see",
+								files.Position(field.Pos()),
+								node.Name.Name,
+							)
 						}
 					}
 				}
 			case *ast.FuncDecl:
-				if node.Recv == nil || !(node.Name.Name == "Type" && node.Type.Params.NumFields() == 0 && node.Type.Results.NumFields() == 1 ||
+				if node.Recv == nil || !(node.Name.Name == "Type" &&
+					node.Type.Params.NumFields() == 0 &&
+					node.Type.Results.NumFields() == 1 ||
 					node.Name.Name == "statement") {
 					return false
 				}
@@ -70,7 +103,11 @@ func gobSourceTypes(t *testing.T) []string {
 				}
 				identifier, ok := node.Recv.List[0].Type.(*ast.Ident)
 				if !ok {
-					t.Fatalf("%s: a %s method on a pointer receiver: only a value receiver is enumerated", files.Position(node.Pos()), node.Name.Name)
+					test.Fatalf(
+						"%s: a %s method on a pointer receiver: only a value receiver is enumerated",
+						files.Position(node.Pos()),
+						node.Name.Name,
+					)
 				}
 				names[identifier.Name] = true
 				return false
@@ -78,24 +115,35 @@ func gobSourceTypes(t *testing.T) []string {
 			return true
 		})
 	}
-	if interfaces != 2 || len(names) < 100 {
-		t.Fatalf("found %d of Expression and Statement and %d types behind them: the enumeration no longer finds the IR", interfaces, len(names))
+	if interfaces != len(gobInterfaceShapes) || len(names) < 100 {
+		test.Fatalf(
+			"found %d of the %d interfaces and %d types behind them: the enumeration no longer finds the IR",
+			interfaces,
+			len(gobInterfaceShapes),
+			len(names),
+		)
 	}
 	return slices.Sorted(maps.Keys(names))
 }
 
-func gobTypesSource(t *testing.T) []byte {
-	t.Helper()
+func gobTypesSource(test *testing.T) []byte {
+	test.Helper()
 	var text bytes.Buffer
-	fmt.Fprint(&text, "// Code generated by TestGobRegistersEveryInterfaceType; DO NOT EDIT.\n// go test ./internal/ir -run '^TestGobRegistersEveryInterfaceType$' -args -update-gob-types\n\npackage ir\n\n")
-	fmt.Fprint(&text, "// gobTypes is every type internal/ir declares behind an Expression or a Statement, which RegisterGob registers.\nvar gobTypes = []any{\n")
-	for _, name := range gobSourceTypes(t) {
+	fmt.Fprint(
+		&text,
+		"// Code generated by TestGobRegistersEveryInterfaceType; DO NOT EDIT.\n// go test ./internal/ir -run '^TestGobRegistersEveryInterfaceType$' -args -update-gob-types\n\npackage ir\n\n",
+	)
+	fmt.Fprint(
+		&text,
+		"// gobTypes is every type internal/ir declares behind an Expression or a Statement, which RegisterGob registers.\nvar gobTypes = []any{\n",
+	)
+	for _, name := range gobSourceTypes(test) {
 		fmt.Fprintf(&text, "%s{},\n", name)
 	}
 	fmt.Fprint(&text, "}\n")
-	source, err := format.Source(text.Bytes())
-	if err != nil {
-		t.Fatal(err)
+	source, formatError := format.Source(text.Bytes())
+	if formatError != nil {
+		test.Fatal(formatError)
 	}
 	return source
 }
@@ -105,22 +153,22 @@ func gobTypesSource(t *testing.T) []byte {
 // list.
 //
 // Not parallel: the update flag rewrites the checked-in gob_types_generated.go.
-func TestGobRegistersEveryInterfaceType(t *testing.T) {
-	want := gobTypesSource(t)
+func TestGobRegistersEveryInterfaceType(test *testing.T) {
+	want := gobTypesSource(test)
 	if *updateGobTypes {
-		if err := os.WriteFile("gob_types_generated.go", want, 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile("gob_types_generated.go", want, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 		return
 	}
-	got, err := os.ReadFile("gob_types_generated.go")
-	if err != nil || !bytes.Equal(got, want) {
-		t.Fatal("gob_types_generated.go is stale; run with -update-gob-types", err)
+	got, readError := os.ReadFile("gob_types_generated.go")
+	if readError != nil || !bytes.Equal(got, want) {
+		test.Fatal("gob_types_generated.go is stale; run with -update-gob-types", readError)
 	}
 	expression, statement := reflect.TypeFor[Expression](), reflect.TypeFor[Statement]()
 	for _, value := range gobTypes {
 		if kind := reflect.TypeOf(value); !kind.Implements(expression) && !kind.Implements(statement) {
-			t.Errorf("ir.%s is registered and is neither an Expression nor a Statement", kind.Name())
+			test.Errorf("ir.%s is registered and is neither an Expression nor a Statement", kind.Name())
 		}
 	}
 }
@@ -182,8 +230,8 @@ func holdsFloat(kind reflect.Type) bool {
 // (unexported, a function or a channel) unless its type writes it itself or it's a cache rebuilt when nil, every float
 // is written by a type that keeps its bits, and no such type is a plain struct field, which gob drops when it's zero (a
 // -0 with it). Mutants: NumberConstant's GobEncode gone; a field of a type holding no GobEncode made unexported.
-func TestEveryTypeAProgramHoldsGobsExactly(t *testing.T) {
-	t.Parallel()
+func TestEveryTypeAProgramHoldsGobsExactly(test *testing.T) {
+	test.Parallel()
 	encoder, decoder := reflect.TypeFor[gob.GobEncoder](), reflect.TypeFor[gob.GobDecoder]()
 	expression, statement := reflect.TypeFor[Expression](), reflect.TypeFor[Statement]()
 	allowed := map[string]bool{}
@@ -192,13 +240,13 @@ func TestEveryTypeAProgramHoldsGobsExactly(t *testing.T) {
 		switch kind.Kind() {
 		case reflect.Interface:
 			if kind != expression && kind != statement {
-				t.Errorf("%s is a %s, which RegisterGob registers nothing behind", at, kind)
+				test.Errorf("%s is a %s, which RegisterGob registers nothing behind", at, kind)
 			}
 		case reflect.Func, reflect.Chan, reflect.UnsafePointer, reflect.Complex64, reflect.Complex128:
-			t.Errorf("%s is a %s, which gob can't carry exactly", at, kind)
+			test.Errorf("%s is a %s, which gob can't carry exactly", at, kind)
 		}
 		if kind.Kind() != reflect.Pointer && writesItself(kind) && !reflect.PointerTo(kind).Implements(decoder) {
-			t.Errorf("%s has GobEncode and no GobDecode", kind)
+			test.Errorf("%s has GobEncode and no GobDecode", kind)
 		}
 		if kind.Kind() != reflect.Struct {
 			return
@@ -207,7 +255,12 @@ func TestEveryTypeAProgramHoldsGobsExactly(t *testing.T) {
 			field := kind.Field(index)
 			name := kind.Name() + "." + field.Name
 			if field.Type.Kind() == reflect.Struct && writesItself(field.Type) {
-				t.Errorf("%s.%s is a %s held as a plain field, which gob drops when it's zero: hold it through a pointer, a slice or an interface", at, field.Name, field.Type)
+				test.Errorf(
+					"%s.%s is a %s held as a plain field, which gob drops when it's zero: hold it through a pointer, a slice or an interface",
+					at,
+					field.Name,
+					field.Type,
+				)
 			}
 			if writesItself(kind) {
 				continue
@@ -217,16 +270,26 @@ func TestEveryTypeAProgramHoldsGobsExactly(t *testing.T) {
 					allowed[name] = true
 					continue
 				}
-				t.Errorf("%s.%s is unexported, so gob skips it: give %s a GobEncode that writes it, or list it in rebuiltWhenNil with why", at, field.Name, kind.Name())
+				test.Errorf(
+					"%s.%s is unexported, so gob skips it: give %s a GobEncode that writes it, or list it in rebuiltWhenNil with why",
+					at,
+					field.Name,
+					kind.Name(),
+				)
 			}
 			if holdsFloat(field.Type) {
-				t.Errorf("%s.%s holds a float gob writes by value, -0 read back as +0: give %s a GobEncode that keeps its bits (gob.go)", at, field.Name, kind.Name())
+				test.Errorf(
+					"%s.%s holds a float gob writes by value, -0 read back as +0: give %s a GobEncode that keeps its bits (gob.go)",
+					at,
+					field.Name,
+					kind.Name(),
+				)
 			}
 		}
 	})
 	for name := range rebuiltWhenNil {
 		if !allowed[name] {
-			t.Errorf("rebuiltWhenNil lists %s, which no type a program holds has", name)
+			test.Errorf("rebuiltWhenNil lists %s, which no type a program holds has", name)
 		}
 	}
 }
@@ -238,8 +301,8 @@ var floatProbes = []float64{math.Copysign(0, -1), 0, 1.5, math.Inf(-1), math.Flo
 // Every float a program holds reads back with its bits, -0 and every NaN payload included, each float of each type
 // holding one, written alone and inside a slice, as a program holds them. Mutant: a GobDecode setting a float from
 // the copy gob wrote by value.
-func TestEveryFloatAProgramHoldsReadsBackByItsBits(t *testing.T) {
-	t.Parallel()
+func TestEveryFloatAProgramHoldsReadsBackByItsBits(test *testing.T) {
+	test.Parallel()
 	RegisterGob()
 	holders := 0
 	walkGobTypes(func(kind reflect.Type, at string) {
@@ -255,41 +318,54 @@ func TestEveryFloatAProgramHoldsReadsBackByItsBits(t *testing.T) {
 				value := reflect.New(kind).Elem()
 				value.Field(index).SetFloat(probe)
 				var encoded bytes.Buffer
-				if err := gob.NewEncoder(&encoded).EncodeValue(reflect.Append(reflect.MakeSlice(reflect.SliceOf(kind), 0, 1), value)); err != nil {
-					t.Fatalf("%s: %v", at, err)
+				if encodeValueError := gob.NewEncoder(&encoded).EncodeValue(
+					reflect.Append(reflect.MakeSlice(reflect.SliceOf(kind), 0, 1), value),
+				); encodeValueError != nil {
+					test.Fatalf("%s: %v", at, encodeValueError)
 				}
 				read := reflect.New(reflect.SliceOf(kind))
-				if err := gob.NewDecoder(&encoded).DecodeValue(read); err != nil {
-					t.Fatalf("%s: %v", at, err)
+				if decodeValueError := gob.NewDecoder(&encoded).DecodeValue(read); decodeValueError != nil {
+					test.Fatalf("%s: %v", at, decodeValueError)
 				}
 				if got := read.Elem().Index(0).Field(index).Float(); math.Float64bits(got) != math.Float64bits(probe) {
-					t.Errorf("%s.%s: %#x read back as %#x", at, kind.Field(index).Name, math.Float64bits(probe), math.Float64bits(got))
+					test.Errorf(
+						"%s.%s: %#x read back as %#x",
+						at,
+						kind.Field(index).Name,
+						math.Float64bits(probe),
+						math.Float64bits(got),
+					)
 				}
 			}
 		}
 	})
 	if holders < 4 {
-		t.Fatalf("found %d float fields; NumberConstant, CounterGuard, ViewLiteral and JSONDecodeNode hold one each", holders)
+		test.Fatalf(
+			"found %d float fields; NumberConstant, CounterGuard, ViewLiteral and JsonDecodeNode hold one each",
+			holders,
+		)
 	}
 }
 
 // A -0 a program holds behind an Expression, and one in a counter guard held by pointer, read back as -0, and a
 // guard with nothing in it reads back as a guard, not as none. Mutant: NumberConstant's GobEncode gone.
-func TestANegativeZeroReadsBackFromGob(t *testing.T) {
-	t.Parallel()
+func TestANegativeZeroReadsBackFromGob(test *testing.T) {
+	test.Parallel()
 	RegisterGob()
 	negative := math.Copysign(0, -1)
 	program := Program{
-		Functions: []Function{{Body: []Statement{Evaluate{NumberConstant{negative}}, Return{NumberConstant{negative}}}}},
-		Locals:    []Local{{CounterGuard: &CounterGuard{MaxStep: negative}}, {CounterGuard: &CounterGuard{}}},
+		Functions: []Function{
+			{Body: []Statement{Evaluate{NumberConstant{negative}}, Return{NumberConstant{negative}}}},
+		},
+		Locals: []Local{{CounterGuard: &CounterGuard{MaxStep: negative}}, {CounterGuard: &CounterGuard{}}},
 	}
 	var encoded bytes.Buffer
-	if err := gob.NewEncoder(&encoded).Encode(program); err != nil {
-		t.Fatal(err)
+	if encodeError := gob.NewEncoder(&encoded).Encode(program); encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	var read Program
-	if err := gob.NewDecoder(&encoded).Decode(&read); err != nil {
-		t.Fatal(err)
+	if decodeError := gob.NewDecoder(&encoded).Decode(&read); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	for position, statement := range read.Functions[0].Body {
 		var value Expression
@@ -298,58 +374,67 @@ func TestANegativeZeroReadsBackFromGob(t *testing.T) {
 			value = statement.Value
 		case Return:
 			value = statement.Value
+		case AllocateEnvironment, Assign, Block, Break, Continue, Debugger, Declare, ForOf, If, Labeled, Loop, Panic,
+			SetIndex, SetProperty, SourceLine, Switch, Throw, Try, WriteLine:
+			// The body written above holds only an Evaluate and a Return, so any other statement read back leaves
+			// value nil, which the check below reports.
 		}
 		if constant, ok := value.(NumberConstant); !ok || !math.Signbit(constant.Value) || constant.Value != 0 {
-			t.Errorf("statement %d's -0 read back as %#v", position, value)
+			test.Errorf("statement %d's -0 read back as %#v", position, value)
 		}
 	}
 	if guard := read.Locals[0].CounterGuard; guard == nil || !math.Signbit(guard.MaxStep) {
-		t.Errorf("a guard's -0 MaxStep read back as %#v", guard)
+		test.Errorf("a guard's -0 MaxStep read back as %#v", guard)
 	}
 	if read.Locals[1].CounterGuard == nil {
-		t.Error("a guard with nothing in it read back as none")
+		test.Error("a guard with nothing in it read back as none")
 	}
 }
 
 // A generated type's identity, which the cycle finder reads and gob skips, reads back as the one canonical identity,
 // and a type without one reads back without one. Mutant: GeneratedType without GobEncode.
-func TestAGeneratedTypeReadsBackWithItsIdentity(t *testing.T) {
-	t.Parallel()
+func TestAGeneratedTypeReadsBackWithItsIdentity(test *testing.T) {
+	test.Parallel()
 	program := Program{Generated: append(AsyncGeneratedTypes(), &GeneratedType{Name: "plain"})}
 	var encoded bytes.Buffer
-	if err := gob.NewEncoder(&encoded).Encode(program); err != nil {
-		t.Fatal(err)
+	if encodeError := gob.NewEncoder(&encoded).Encode(program); encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	var read Program
-	if err := gob.NewDecoder(&encoded).Decode(&read); err != nil {
-		t.Fatal(err)
+	if decodeError := gob.NewDecoder(&encoded).Decode(&read); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	if len(read.Generated) != len(program.Generated) {
-		t.Fatalf("%d generated types read back as %d", len(program.Generated), len(read.Generated))
+		test.Fatalf("%d generated types read back as %d", len(program.Generated), len(read.Generated))
 	}
 	for index, generated := range read.Generated {
 		if generated.Name != program.Generated[index].Name || generated.identity != program.Generated[index].identity ||
 			generated.RuntimeBreaksCycles() != (index < 3) {
-			t.Errorf("%s read back as %s with identity %v", program.Generated[index].Name, generated.Name, generated.identity)
+			test.Errorf(
+				"%s read back as %s with identity %v",
+				program.Generated[index].Name,
+				generated.Name,
+				generated.identity,
+			)
 		}
 	}
 }
 
 // A boundary table gob read interns a string it already holds at the index it holds it at.
-func TestABoundaryTableGobReadInternsWhatItHolds(t *testing.T) {
-	t.Parallel()
+func TestABoundaryTableGobReadInternsWhatItHolds(test *testing.T) {
+	test.Parallel()
 	var table BoundaryStringTable
 	table.Intern("first")
 	table.Intern("second")
 	var encoded bytes.Buffer
-	if err := gob.NewEncoder(&encoded).Encode(table); err != nil {
-		t.Fatal(err)
+	if encodeError := gob.NewEncoder(&encoded).Encode(table); encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	var read BoundaryStringTable
-	if err := gob.NewDecoder(&encoded).Decode(&read); err != nil {
-		t.Fatal(err)
+	if decodeError := gob.NewDecoder(&encoded).Decode(&read); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	if read.Intern("second") != 1 || read.Intern("third") != 2 || len(read.Values) != 3 {
-		t.Fatalf("the table read back interns as %v", read.Values)
+		test.Fatalf("the table read back interns as %v", read.Values)
 	}
 }

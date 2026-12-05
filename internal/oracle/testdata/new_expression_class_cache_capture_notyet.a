@@ -1,7 +1,9 @@
 class Box {
-    static readonly label = "box";
+    static readonly label = 'box';
     readonly value: number;
-    constructor(value: number) { this.value = value; }
+    constructor(value: number) {
+        this.value = value;
+    }
 }
 function factory(initializer: () => typeof Box): (value: number) => Box {
     let Cached: typeof Box | undefined = undefined;

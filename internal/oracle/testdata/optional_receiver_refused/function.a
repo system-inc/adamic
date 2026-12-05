@@ -1,2 +1,4 @@
-function probe(x: Set<string> | undefined): void { x?.delete?.('link'); }
+function probe(x: Set<string> | undefined): void {
+    x?.delete?.('link');
+}
 probe(undefined);

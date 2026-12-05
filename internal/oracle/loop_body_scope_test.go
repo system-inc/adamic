@@ -18,7 +18,17 @@ import (
 // whose type admits a rest function of the program's, which is what makes the call's layout collect a
 // rest (ir.ClosureArgumentLayout): a rest function handed to a library callback itself is NotYet
 // (rest_fixed_view's r19), and Array.from refuses a first parameter that's a rest.
-var loopBodyScopePrograms = []string{"q1", "map", "for_each", "reduce", "map_for_each", "array_from", "search", "mapped", "throw"}
+var loopBodyScopePrograms = []string{
+	"q1",
+	"map",
+	"for_each",
+	"reduce",
+	"map_for_each",
+	"array_from",
+	"search",
+	"mapped",
+	"throw",
+}
 
 // packedSlotBySlot is copyRest's C for a pack whose slots the rest doesn't hold alike, each slot read
 // out of the call's compound literal by its index (restSlot): no other C reads a slot that way.
@@ -31,12 +41,12 @@ var packedSlotBySlot = regexp.MustCompile(`\}\[[0-9]+\]\.(reference|number|boole
 // is left undefined in a rest that can't hold it, never retained as a reference (copyRest): should
 // lowering stop packing these rests, the pins no longer reach what they hold, and this says so.
 // Mutants are in testdata/loop_body_scope/mutants.md.
-func TestLoopBodyScope(t *testing.T) {
-	t.Parallel()
+func TestLoopBodyScope(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/loop_body_scope"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -45,42 +55,53 @@ func TestLoopBodyScope(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			if !slices.Contains(loopBodyScopePrograms, name) {
-				t.Fatalf("%s isn't one of loopBodyScopePrograms", entry.Name())
+				test.Fatalf("%s isn't one of loopBodyScopePrograms", entry.Name())
 			}
-			absolute, err := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
-			if err != nil {
-				t.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			truth := onNode(t, absolute)
+			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
+				test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 			}
-			program, err := lowered(t, absolute)
-			if err != nil {
-				t.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, absolute)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			if !packedSlotBySlot.MatchString(native.C(program)) {
-				t.Fatalf("no rest is packed slot by slot in %s's C", entry.Name())
+				test.Fatalf("no rest is packed slot by slot in %s's C", entry.Name())
 			}
-			sanitized, binary := natively(t, program)
+			sanitized, binary := natively(test, program)
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"sanitized", sanitized}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+			}{
+				{"release", released(test, program)},
+				{"sanitized", sanitized},
+				{"JavaScript", onJavaScriptBackend(test, program)},
+			} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Errorf("%s: %s: Node %q, %s %q", backend.name, difference, truth.stdout, backend.name, backend.got.stdout)
+					test.Errorf(
+						"%s: %s: Node %q, %s %q",
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.name,
+						backend.got.stdout,
+					)
 				}
 			}
-			if leaked := leaks(t, program, binary); leaked != "" {
-				t.Errorf("leaks: %s", leaked)
+			if leaked := leaks(test, program, binary); leaked != "" {
+				test.Errorf("leaks: %s", leaked)
 			}
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != len(loopBodyScopePrograms) {
-		t.Fatalf("found %d programs, want %d", programs, len(loopBodyScopePrograms))
+		test.Fatalf("found %d programs, want %d", programs, len(loopBodyScopePrograms))
 	}
 }

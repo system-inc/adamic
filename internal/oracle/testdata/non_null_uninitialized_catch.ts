@@ -3,9 +3,11 @@ function run(): void {
     try {
         console.log('before');
         console.log(`${value}`);
-    } catch {
+    }
+    catch {
         console.log('caught');
-    } finally {
+    }
+    finally {
         console.log('finally');
     }
 }

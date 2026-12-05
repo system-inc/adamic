@@ -1,4 +1,4 @@
-# generic_spread_copy_reads.go's mutants
+# lowering_generic_spread_copy_reads.go's mutants
 
 - **The stop answers nil** (`checkGenericSpreadCopyReads` returns nil before its walk): generic_method_call.ts and
   private_read.ts lower again, so `TestGenericSpreadPrototypeMember`
@@ -8,7 +8,7 @@
   backstop, "runtime invariant broken: a class method entered with a this that isn't an instance of its class"
   (`adamic_method_this`, internal/native_runtime/c/class_inheritance.c), never printing a number.
 - **The stop answers nil and the backstop is dropped too** (`methodOwner`'s guard in
-  internal/native/class_inheritance.go's `callCode` never taken): private_read.ts prints 14 natively, ASan and
+  internal/native/emitter_class_inheritance.go's `callCode` never taken): private_read.ts prints 14 natively, ASan and
   UBSan silent, where Node throws, since Scale's weigh reads #grams and extra at offsets the copy lays out
   differently. That is main's wrong answer, and the backstop's red.
 

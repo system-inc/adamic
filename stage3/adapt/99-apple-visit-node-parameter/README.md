@@ -44,7 +44,7 @@ after the first sees the same type it saw.
   transpiles to the same bytes at ES2020 and ESNext, with and without comments.
 - **No declaration moves.** The implementation of an overloaded function is never
   emitted as a declaration: tsc's declaration transformer elides it (`// Elide
-  implementation signatures from overload sets`, `resolver.isImplementationOfOverload`,
+implementation signatures from overload sets`, `resolver.isImplementationOfOverload`,
   transformers/declarations.ts:1036 and :1405 at 050880ce), so the bundled
   `typescript.d.ts` carries visitNode's two overloads alone. The file's declaration emit
   is the same bytes with and without `stripInternal`.

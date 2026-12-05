@@ -11,24 +11,36 @@ interface Resolved {
     resolvedUsingTsExtension: boolean | undefined;
 }
 function built(path: string): Resolved | undefined {
-    return { path, extension: ".ts", packageId: undefined, resolvedUsingTsExtension: false };
+    return { path, extension: '.ts', packageId: undefined, resolvedUsingTsExtension: false };
 }
 function cached(): Resolved {
-    return { path: "/a.ts", extension: ".ts", packageId: undefined, originalPath: undefined, resolvedUsingTsExtension: false };
+    return {
+        path: '/a.ts',
+        extension: '.ts',
+        packageId: undefined,
+        originalPath: undefined,
+        resolvedUsingTsExtension: false,
+    };
 }
-function handle(resolved: Resolved | undefined, resolvedFileName: string, found: string | undefined): Resolved | undefined {
-    if (resolved && !resolved.originalPath) {
+function handle(
+    resolved: Resolved | undefined,
+    resolvedFileName: string,
+    found: string | undefined,
+): Resolved | undefined {
+    if(resolved && !resolved.originalPath) {
         const originalPath = found;
-        if (originalPath) resolved = { ...resolved, path: resolvedFileName, originalPath };
+        if(originalPath) resolved = { ...resolved, path: resolvedFileName, originalPath };
     }
     return resolved;
 }
 function show(resolved: Resolved | undefined): void {
-    if (resolved) {
-        console.log(Object.keys(resolved).join(","));
-        console.log(`${resolved.path} ${resolved.extension} ${String(resolved.packageId)} ${String(resolved.originalPath)} ${String(resolved.resolvedUsingTsExtension)}`);
+    if(resolved) {
+        console.log(Object.keys(resolved).join(','));
+        console.log(
+            `${resolved.path} ${resolved.extension} ${String(resolved.packageId)} ${String(resolved.originalPath)} ${String(resolved.resolvedUsingTsExtension)}`,
+        );
     }
 }
-show(handle(built("/a.ts"), "/b.ts", "/c.ts"));
-show(handle(cached(), "/b.ts", "/c.ts"));
-show(handle(built("/a.ts"), "/b.ts", undefined));
+show(handle(built('/a.ts'), '/b.ts', '/c.ts'));
+show(handle(cached(), '/b.ts', '/c.ts'));
+show(handle(built('/a.ts'), '/b.ts', undefined));

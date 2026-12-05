@@ -1,473 +1,473 @@
 {
-  "_comment": "Adding an entry is a ruling-dependent action. A new form is routed to @system_adamic alone. A head may add a program entry under an already ruled form (docs/rulings.md:412). A run-time NotYet (#zhgxzjg, Adamic, Nov 2) is an honest stop where a key or a receiver can't be known before the read; it is never a type lie, so it is never listed in negative-witnesses.json, and a program can't sit in both. Schema: stops maps SHA-256 of exact source bytes to path (where the program lives, documentary and for scheduling), ruling_task, lifting_task (the task that lifts the stop; an entry without either is refused), and stderr (exact bytes: adamic: panic: <form> (reading '<key>'), with the form one of the tool's allowlisted forms, each naming its ruling, never a compiler bug). A listed program passes only when both backends exit 70 with exactly that stderr, their stdout is byte for byte Node's first bytes, and Node runs the source to the end, exit 0, printing more. One that now runs to the end and agrees with Node fails the gate as stale, so its entry leaves. No name lookup; an edit falls out of the list and demands Node agreement.",
-  "stops": {
-    "0dab161a02796edef8759dd99b6321a4c29b1774b06cb395f25305456ebf7e4f": {
-      "path": "internal/oracle/testdata/sort_optional_comparator/absent.ts",
-      "ruling_task": "#v48gxes",
-      "lifting_task": "#t73360z",
-      "stderr": "adamic: panic: sort without a comparator isn't built yet (#v48gxes)\n"
-    },
-    "b07ac08e5804d02852d154f7344c00f7fe90541ab6b7e8b21284375f066a784f": {
-      "path": "internal/oracle/testdata/error_own_intrinsic/system-error-info.ts",
-      "ruling_task": "#hh1cezv",
-      "lifting_task": "#nw1kfem",
-      "stderr": "adamic: panic: an Error's own property isn't represented yet\n"
-    },
-    "686710669bc6743f3645bf6804bb7c8fb57085b7185066ce05ee12a7628d633d": {
-      "path": "internal/oracle/testdata/error_own_intrinsic/realpath-syscall.ts",
-      "ruling_task": "#hh1cezv",
-      "lifting_task": "#nw1kfem",
-      "stderr": "adamic: panic: an Error's own property isn't represented yet\n"
-    },
-    "bb9010b2abdf86b09ed9f86fe6a126bdde8c78fad9e96b639266fd782ce0305b": {
-      "path": "internal/oracle/testdata/error_own_intrinsic/host-syscall.ts",
-      "ruling_task": "#hh1cezv",
-      "lifting_task": "#nw1kfem",
-      "stderr": "adamic: panic: an Error's own property isn't represented yet\n"
-    },
-    "2715b4ac1d6d363d8db4ba8b78293de04cf6561d8ff8cb142a637de1d289bd08": {
-      "path": "internal/oracle/testdata/error_own_intrinsic/unknown-key.ts",
-      "ruling_task": "#hh1cezv",
-      "lifting_task": "#nw1kfem",
-      "stderr": "adamic: panic: an Error's own property isn't represented yet\n"
-    },
-    "61a75d38d1a7b7a8d51c71c929c5fad79a8755cca1ef1ff6895fa6c13593073b": {
-      "path": "internal/oracle/testdata/error_own_intrinsic/stack-value.ts",
-      "ruling_task": "#zhgxzjg",
-      "lifting_task": "#xf4n18n",
-      "stderr": "adamic: panic: an Error property Node sets and the native Error lacks isn't read yet (reading 'stack')\n"
-    },
-    "47fd37fa64c58682983a994cff4dccab02b90932f9410baa9422c0b045a37676": {
-      "path": "internal/oracle/testdata/reflect_get/stop_error_stack.a",
-      "ruling_task": "#zhgxzjg",
-      "lifting_task": "#xf4n18n",
-      "stderr": "adamic: panic: an Error property Node sets and the native Error lacks isn't read yet (reading 'stack')\n"
-    },
-    "57f21dfdb2d6f8bbc3f6284226b3667ccbf1541edc7c383e107bd6074278f47c": {
-      "path": "internal/oracle/testdata/reflect_get/stop_hasownproperty_host.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading '_fsFileMode')\n"
-    },
-    "36e791eea8d979d01f9e098a893ef6e459365de89553eb20f6758fc01abc63ab": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_dirent.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'isFile')\n"
-    },
-    "9e48a0bc5c59e3afe1d960ffa221751d3ddc51018ddb49a1051c1a99a5a3e8a7": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_error_prototype.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'valueOf')\n"
-    },
-    "ddbe524ba552ee27cb6673c4d998594dff55c6afa2dbad082c87c4d2d770b756": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_fs_error_prototype.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'hasOwnProperty')\n"
-    },
-    "5692e688674ce2e623435c4d375bfd08f31285106cf96c3a0698d6a47a09c49a": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_groups.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'letter')\n"
-    },
-    "2a6b2acdb5053dd60d01721963247833ff2abc64bc408a9252c10085d41fdc28": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_handle.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'setBlocking')\n"
-    },
-    "9524d0d905aaed909824e68503739642ad05ebd6db83500754599dc4275e0b8b": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_iterator.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'constructor')\n"
-    },
-    "7d8334cf5f021f5548203cd0e7e2a99c1c326156007ddeeb8a29ba604bd0a4e7": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_iterator_next.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'next')\n"
-    },
-    "7396f919b46d71b5d3a2de381b1788d0575bd098f58b6b41c2636a753fc0a470": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_set_iterator_next.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'next')\n"
-    },
-    "69e9c3d041929407ad1357a6b13941c75e1871803d77884f0a4a13311473d845": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_memory_field.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'rss')\n"
-    },
-    "9c43137963b3560e5d04759d62e25e3adf19be887e23250c170cb456e11ee1b8": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_memory_heap.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'heapUsed')\n"
-    },
-    "90406dcda01828f3d028937b6880a4884f06c47da6eba78182f3449625e7dee6": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_performance_mark.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'name')\n"
-    },
-    "4c808dc99612b12a396515ec6307d160c6636213a8559c88a580020369bb55a9": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_stats_date.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'getTime')\n"
-    },
-    "f8a2954f9c6f0d7f4c068effaf7c6d10a2776f547b55ad0203b4cd4998d47993": {
-      "path": "internal/oracle/testdata/reflect_get/stop_in_host_error_code.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'code')\n"
-    },
-    "ab83683be49bda1afb05d6131a3e67d94c0b3ebd3a58a36d8ba564aeb9046942": {
-      "path": "internal/oracle/testdata/reflect_get/stop_in_host_internal.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading '_fsFileMode')\n"
-    },
-    "5f8e23812752e665ff3722690b27c8bdcaf5e66b2a37a9342a63c28bdbc28e27": {
-      "path": "internal/oracle/testdata/reflect_get/stop_in_host_iterator.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'input')\n"
-    },
-    "e29fa09069d73f10ddff4eb24b857166d25272e2fca24bbf746235e7183d7bef": {
-      "path": "internal/oracle/testdata/reflect_get/stop_in_host_literal.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'isFile')\n"
-    },
-    "fd360608a1a88886ecbb1b816dadce8151adbc537786bed220c046fcf15b0a10": {
-      "path": "internal/oracle/testdata/reflect_get/stop_in_host_method.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'isFile')\n"
-    },
-    "6cac291dd336a97ce2e305836c78022d1b4a95388a455cb1bbcdf2180f054daa": {
-      "path": "internal/oracle/testdata/reflect_get/stop_keys_host.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's own keys aren't enumerated yet\n"
-    },
-    "8d832a5cefb82c9952cf3f9c5c047899616552fa5147db48104f96bd9d27b145": {
-      "path": "internal/oracle/testdata/reflect_get/stop_keys_iterator.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's own keys aren't enumerated yet\n"
-    },
-    "93c0024cbb797d15f3d25795733bbbdf78927719cf4649aaded8f9f3f08782b3": {
-      "path": "internal/oracle/testdata/reflect_get/stop_keys_memory.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's own keys aren't enumerated yet\n"
-    },
-    "52d247f51dbecd80396018b218cf9901674de0f8527b6fa57931cbbedde7b4c6": {
-      "path": "internal/oracle/testdata/reflect_get/stop_literal_getter.a",
-      "ruling_task": "#zhgxzjg",
-      "lifting_task": "#80kf7th",
-      "stderr": "adamic: panic: an object literal's getter isn't read by a run-time key yet (reading 'value')\n"
-    },
-    "d936d4e28a60b2a9b68c2ea4d0c74dd286e7b661b074b96ed3ab2d865fa99011": {
-      "path": "internal/oracle/testdata/reflect_get/stop_method.a",
-      "ruling_task": "#zhgxzjg",
-      "lifting_task": "#abn11yw",
-      "stderr": "adamic: panic: a method isn't read by a run-time key yet (reading 'describe')\n"
-    },
-    "43e4665c25e4f7a7628575284b498293dfcb4cde51583cc3ab11e9a657593b7e": {
-      "path": "internal/oracle/testdata/reflect_get/stop_primitive.a",
-      "ruling_task": "#zhgxzjg",
-      "lifting_task": "#2ear8zk",
-      "stderr": "adamic: panic: a primitive receiver's properties aren't read yet (reading 'length')\n"
-    },
-    "9a3a00037ca3cc8ba10e69863a34b7ab8da3e3095b2257e2fcac3d37f312fca6": {
-      "path": "internal/oracle/testdata/reflect_get/stop_private.a",
-      "ruling_task": "#zhgxzjg",
-      "lifting_task": "#jgtzxh6",
-      "stderr": "adamic: panic: a name beginning with # isn't read by a run-time key yet (reading '#x')\n"
-    },
-    "0ea13db1aebc123d0e4e0c4e1c9494e52ff8dc571a0bf9fdfdb7b4a685c25d58": {
-      "path": "internal/oracle/testdata/to_primitive/stop_boolean_array.a",
-      "ruling_task": "#09dvwny",
-      "lifting_task": "#0cmbkgt",
-      "stderr": "adamic: panic: converting an array of only numbers, booleans, null or undefined to a string is not yet lowered\n"
-    },
-    "d973403c9f1c49e9ac92e203f0dacf03f0bfdb47ca7253ea84033d87ad28d0e7": {
-      "path": "internal/oracle/testdata/to_primitive/stop_record_function.a",
-      "ruling_task": "#09dvwny",
-      "lifting_task": "#5k0tfr2",
-      "stderr": "adamic: panic: converting an object whose own toString is a function this program can't name to a string is not yet lowered\n"
-    },
-    "d81d33f7b1e353b862e4e67fa5789abc0a3c581de529c752eab5e4943df46883": {
-      "path": "internal/oracle/testdata/to_primitive/stop_scalar_array.a",
-      "ruling_task": "#09dvwny",
-      "lifting_task": "#0cmbkgt",
-      "stderr": "adamic: panic: converting an array of only numbers, booleans, null or undefined to a string is not yet lowered\n"
-    },
-    "42b291fb686148ceeddaa70593d3b49f3b31f13e3d9293dabf7b673912a9ed49": {
-      "path": "internal/oracle/testdata/to_primitive/stop_static_class.a",
-      "ruling_task": "#09dvwny",
-      "lifting_task": "#vwsqqt3",
-      "stderr": "adamic: panic: converting a class object to a string is not yet lowered\n"
-    },
-    "87ee5791f1bc60d3e5fbf419dc35ff3b0060d05e4d694d1e9bdbbc3de8256e51": {
-      "path": "internal/oracle/testdata/to_primitive/stop_undefined_array.a",
-      "ruling_task": "#09dvwny",
-      "lifting_task": "#0cmbkgt",
-      "stderr": "adamic: panic: converting an array of only numbers, booleans, null or undefined to a string is not yet lowered\n"
-    },
-    "fdf3e71b7278bca26b6acae346a9a37d901dfbf8b30609f8762698c13de83f80": {
-      "path": "internal/oracle/testdata/to_primitive/stop_union_numbers.a",
-      "ruling_task": "#09dvwny",
-      "lifting_task": "#0cmbkgt",
-      "stderr": "adamic: panic: converting an array of only numbers, booleans, null or undefined to a string is not yet lowered\n"
-    },
-    "2b83f1258c6b091b582c7779cec81fd2b28d3e3493fe1cefc73322cd82d446bb": {
-      "path": "internal/oracle/testdata/reflect_get/stop_proto.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#fzv1zwa",
-      "stderr": "adamic: panic: __proto__ isn't read by a run-time key yet (reading '__proto__')\n"
-    },
-    "9c3d828b571883e7ae08c3a2feb58d92e6cc952f6159605736b93603f3d332d1": {
-      "path": "internal/oracle/testdata/reflect_get/stop_prototype_class.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#tr1zpbv",
-      "stderr": "adamic: panic: a class instance's constructor isn't read by a run-time key yet (reading 'constructor')\n"
-    },
-    "d4af2c5e32e0d38e06e6d53bd7a19931ac210c25c84bea11c991d8dbf8135f0a": {
-      "path": "internal/oracle/testdata/reflect_get/stop_string_host.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'toString')\n"
-    },
-    "beeac396abdbe64c9b695f53e9f5263e538071467a3fae12a5131fd2edb94b4c": {
-      "path": "internal/oracle/testdata/reflect_get/stop_function_name.a",
-      "ruling_task": "#zhrjf2t",
-      "lifting_task": "#xdcec18",
-      "stderr": "adamic: panic: a function's properties aren't read by a run-time key yet (reading 'name')\n"
-    },
-    "3de8221b6596d0df1ee1ec7237073e7135aea33b6aebf57fac7e6c9e2d714063": {
-      "path": "internal/oracle/testdata/intl_collator/tsc_shape.a",
-      "ruling_task": "#zjndrx5",
-      "lifting_task": "#s82g5nx",
-      "stderr": "adamic: panic: Intl.Collator's compare isn't built yet\n"
-    },
-    "4ad19072fad5b631cc77a9441d180f8b753d57ae53e827ffa24d80b2a347751f": {
-      "path": "internal/oracle/testdata/intl_collator/user_and_host.a",
-      "ruling_task": "#zjndrx5",
-      "lifting_task": "#s82g5nx",
-      "stderr": "adamic: panic: Intl.Collator's compare isn't built yet\n"
-    },
-    "e0d7ea000bb002aaa349f2a833e79f4b2a725f2a006d8c892ca88bbc40369ce7": {
-      "path": "internal/oracle/testdata/intl_collator_compare_value/p01_tsc_shape.a",
-      "ruling_task": "#zjndrx5",
-      "lifting_task": "#s82g5nx",
-      "stderr": "adamic: panic: Intl.Collator's compare isn't built yet\n"
-    },
-    "17ba03b974e625b0e971ceedd1a4e1a642e216b3b76ed9636b3012f9d3f70864": {
-      "path": "internal/oracle/testdata/intl_collator_compare_value/p01_tsc_shape.ts",
-      "ruling_task": "#zjndrx5",
-      "lifting_task": "#s82g5nx",
-      "stderr": "adamic: panic: Intl.Collator's compare isn't built yet\n"
-    },
-    "50d8e44d7dc0e61c7b90e69e26f9ed4cf052f8af0acbda1149ffa2bf635d3937": {
-      "path": "internal/oracle/testdata/intl_collator/locale_en.a",
-      "ruling_task": "#zjndrx5",
-      "lifting_task": "#s82g5nx",
-      "stderr": "adamic: panic: Intl.Collator with a defined locale isn't built yet\n"
-    },
-    "10018d18712ebe91d646415dd9ca8deec7298f874f4e3c0e2bb15816cf9c37b7": {
-      "path": "internal/oracle/testdata/intl_collator/locale_malformed.a",
-      "ruling_task": "#zjndrx5",
-      "lifting_task": "#s82g5nx",
-      "stderr": "adamic: panic: Intl.Collator with a defined locale isn't built yet\n"
-    },
-    "13aecd56bdab1dcd792efc118e16c9090682f63b05427c021b15b8190266ca0f": {
-      "path": "internal/oracle/testdata/intl_collator/locale_variable.a",
-      "ruling_task": "#zjndrx5",
-      "lifting_task": "#s82g5nx",
-      "stderr": "adamic: panic: Intl.Collator with a defined locale isn't built yet\n"
-    },
-    "6380eea6d3b9f38a061455f5ef45f91090617ce7edfc42afd67ac7bf34312db3": {
-      "path": "internal/oracle/testdata/intl_collator/own_keys.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's own keys aren't enumerated yet\n"
-    },
-    "8bae138cf034825f24b5880490abe2ded7d5adb1a766f1ab0c3f845b8e17d627": {
-      "path": "internal/oracle/testdata/intl_collator/in_compare.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'compare')\n"
-    },
-    "e99fc458f38b356640370bde3b3f0e0da4dc15870f1acb12417f51e89f988757": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_collator.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'compare')\n"
-    },
-    "72f8e814b9be5ef992874a7aba9601c8a66865c75949570674848177e7df6221": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_timeout.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'refresh')\n"
-    },
-    "de356517d4276677054e8f8df6299afc77e016f63dd38d23746f3ee697487ebc": {
-      "path": "internal/oracle/testdata/timers_source/stop_foreign_handle.a",
-      "ruling_task": "#995spev",
-      "lifting_task": "#6a8w6bn",
-      "stderr": "adamic: panic: clearTimeout of an object that isn't a timer but holds _onTimeout isn't built yet; pass clearTimeout only what setTimeout or setInterval returned, or undefined\n"
-    },
-    "622dc56e366ab8cf590e6ab9c53ca91210a06c6173f80af0d70d4d9dc47a92ef": {
-      "path": "internal/oracle/testdata/timers_source/stop_foreign_intersection.a",
-      "ruling_task": "#995spev",
-      "lifting_task": "#6a8w6bn",
-      "stderr": "adamic: panic: clearTimeout of an object that isn't a timer but holds _onTimeout isn't built yet; pass clearTimeout only what setTimeout or setInterval returned, or undefined\n"
-    },
-    "2a7e37ae763d339ed31623ac5d4b3f9a548094abdf8a5b6c20c02edc6ce9bcab": {
-      "path": "internal/oracle/testdata/timers_source/stop_foreign_record.a",
-      "ruling_task": "#995spev",
-      "lifting_task": "#6a8w6bn",
-      "stderr": "adamic: panic: clearTimeout of an object that isn't a timer but holds _onTimeout isn't built yet; pass clearTimeout only what setTimeout or setInterval returned, or undefined\n"
-    },
-    "875c4005b481833d8d9e59bbf5a06933f36d799e1b18661d43c52e997cd8ec6c": {
-      "path": "internal/oracle/testdata/timers_source/stop_foreign_generic.a",
-      "ruling_task": "#995spev",
-      "lifting_task": "#6a8w6bn",
-      "stderr": "adamic: panic: clearTimeout of an object that isn't a timer but holds _onTimeout isn't built yet; pass clearTimeout only what setTimeout or setInterval returned, or undefined\n"
-    },
-    "f65ce231afe1ba4a079b8f50e20f3d0be2611dd95d451dcbda746372adf77312": {
-      "path": "internal/oracle/testdata/timers_source/stop_extra_assignment.a",
-      "ruling_task": "#995spev",
-      "lifting_task": "#8q1pjsp",
-      "stderr": "adamic: panic: a host function called with more arguments than it forwards isn't built yet\n"
-    },
-    "62434e67a6ba285385cb9185111ae636553a56bedcad9c409da8e83e1bda77ca": {
-      "path": "internal/oracle/testdata/timers_source/stop_extra_argument.a",
-      "ruling_task": "#995spev",
-      "lifting_task": "#8q1pjsp",
-      "stderr": "adamic: panic: a host function called with more arguments than it forwards isn't built yet\n"
-    },
-    "0d24f27ccd7174be7e81937189013512d9ac9c78986a630c30a6868ed3c69fc1": {
-      "path": "internal/oracle/testdata/timers_source/stop_extra_array.a",
-      "ruling_task": "#995spev",
-      "lifting_task": "#8q1pjsp",
-      "stderr": "adamic: panic: a host function called with more arguments than it forwards isn't built yet\n"
-    },
-    "8386322d4a4f3a47b42d3fc79f9d18f00043d773fdbd217ef21e25f83c0cdcb6": {
-      "path": "internal/oracle/testdata/json_errors/direct.a",
-      "ruling_task": "#z4a9p9e",
-      "lifting_task": "#ejcaz75",
-      "stderr": "adamic: panic: JSON.stringify of an Error whose name, or a message it was made without, was written isn't built yet\n"
-    },
-    "6e925374e45ebba207b9fa94c47cd48e0ab9bb3a801aa6d9dc91485158f48276": {
-      "path": "internal/oracle/testdata/json_errors/view.a",
-      "ruling_task": "#z4a9p9e",
-      "lifting_task": "#ejcaz75",
-      "stderr": "adamic: panic: JSON.stringify of an Error whose name, or a message it was made without, was written isn't built yet\n"
-    },
-    "927cb432c10119f5482fca5367ba690c10d9971e94a2db9d52affb28b331e70e": {
-      "path": "internal/oracle/testdata/json_errors/logical.a",
-      "ruling_task": "#z4a9p9e",
-      "lifting_task": "#ejcaz75",
-      "stderr": "adamic: panic: JSON.stringify of an Error whose name, or a message it was made without, was written isn't built yet\n"
-    },
-    "5a1dc2af6354f05752af8481da2d076ca65940779dba03d1274c9779ee175757": {
-      "path": "internal/oracle/testdata/json_errors/message_absent.a",
-      "ruling_task": "#z4a9p9e",
-      "lifting_task": "#ejcaz75",
-      "stderr": "adamic: panic: JSON.stringify of an Error whose name, or a message it was made without, was written isn't built yet\n"
-    },
-    "63eccac3025be2faaaf9b244d8c1e09ef24fec18373026e1b79a984d4abc1d15": {
-      "path": "internal/oracle/testdata/node_process_handle_other_members/empty_in.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'fd')\n"
-    },
-    "6aaf7da68a35e63d14018ca84e544aaa5e76dbfb3da0df87758f495c5f3a6e66": {
-      "path": "internal/oracle/testdata/enum_views/stop_literal_getter.a",
-      "ruling_task": "#zhgxzjg",
-      "lifting_task": "#80kf7th",
-      "stderr": "adamic: panic: an object literal's getter isn't read by a run-time key yet (reading 'a')\n"
-    },
-    "6fa57d9165ea9938657b730800803b198b7acb0c3739ac7d6f76c98e86f8f33e": {
-      "path": "internal/oracle/testdata/json_errors_named/named.a",
-      "ruling_task": "#z4a9p9e",
-      "lifting_task": "#ejcaz75",
-      "stderr": "adamic: panic: JSON.stringify of an Error whose name, or a message it was made without, was written isn't built yet\n"
-    },
-    "9971402ead5718a67a672267a4661d4141f57ca0ac7b299c25db01fee7ba86a3": {
-      "path": "internal/oracle/testdata/regexp_structural/in.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'test')\n"
-    },
-    "7e57cc8c625333e244f1677b97a9d757237f86e5dce1bba3f197af636397afea": {
-      "path": "internal/oracle/testdata/review/refused/fxspptb_903f25b_iterator_own.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'next')\n"
-    },
-    "ad58ca58e0c53fe29c5bcbc23e8e548bcdf0bb0ebd9fd46df007f4fd9f809987": {
-      "path": "internal/oracle/testdata/enum_views/stop_proto.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#fzv1zwa",
-      "stderr": "adamic: panic: __proto__ isn't read by a run-time key yet (reading '__proto__')\n"
-    },
-    "52e12f2ed5c200043e7e1b97848dc7c877158eb12358f21cdfdad647d75e0b30": {
-      "path": "internal/oracle/testdata/reflect_get/stop_host_watcher.a",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#zhrjf2t",
-      "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'close')\n"
-    },
-    "43cd2eaccbb759c5ea9617329aee146961ca619ed573bd5ef022c1f86ebb8894": {
-      "path": "internal/oracle/testdata/rest_fixed_view/r21_host_rest_widened.a",
-      "ruling_task": "#995spev",
-      "lifting_task": "#8q1pjsp",
-      "stderr": "adamic: panic: a host function called with more arguments than it forwards isn't built yet\n"
-    },
-    "16ceb663a34e1ed2dc4809531fceb82f04428bc8be933883ea0bd989919a76c4": {
-      "path": "internal/oracle/testdata/spread_with/backstop_tuple.ts",
-      "ruling_task": "#k7g6f9h",
-      "lifting_task": "#n0744ek",
-      "stderr": "adamic: panic: a spread of a value not stored as a plain object into an object literal isn't built yet (#k7g6f9h)\n"
-    },
-    "02667d0017c9c4c274a0f6869e464d34b0c36c915e88392f9d986cb3025ef717": {
-      "path": "internal/oracle/testdata/records_dictionary_view/array_proto.ts",
-      "ruling_task": "#0sps03r",
-      "lifting_task": "#fzv1zwa",
-      "stderr": "adamic: panic: __proto__ isn't read by a run-time key yet (reading '__proto__')\n"
-    },
-    "4bdabb8c232c201b414b8e0f490016e714d5c3373047d083aec61677b29dae55": {
-      "path": "internal/oracle/testdata/records_dictionary_view/class_instance.ts",
-      "ruling_task": "#2v3xtgm",
-      "lifting_task": "#28ryata",
-      "stderr": "adamic: panic: a cast to an index-signature type of a value not held as a record isn't built yet\n"
-    },
-    "67469442ef585ee29cf002612c3fdbc028da0e1ca14620a5a1677d2a8e850357": {
-      "path": "internal/oracle/testdata/records_dictionary_view/fixed_literal.ts",
-      "ruling_task": "#2v3xtgm",
-      "lifting_task": "#28ryata",
-      "stderr": "adamic: panic: a cast to an index-signature type of a value not held as a record isn't built yet\n"
-    },
-    "6f721c4a6dcbe73f9ff212bef1ac0d3f1fc1cc6bcccc62ad740cfb7169fcdc9a": {
-      "path": "internal/oracle/testdata/records_dictionary_view/boolean_record.ts",
-      "ruling_task": "#2v3xtgm",
-      "lifting_task": "#28ryata",
-      "stderr": "adamic: panic: a cast to an index-signature type of a record whose values aren't held as references isn't built yet\n"
-    },
-    "9cd93fcc043afde8340ca9821c50e7f8e3083c9ed88714ae4f964e9bbe6db3b2": {
-      "path": "internal/oracle/testdata/records_dictionary_view/number_record.ts",
-      "ruling_task": "#2v3xtgm",
-      "lifting_task": "#28ryata",
-      "stderr": "adamic: panic: a cast to an index-signature type of a record whose values aren't held as references isn't built yet\n"
+    "_comment": "Adding an entry is a ruling-dependent action. A new form is routed to @system_adamic alone. A head may add a program entry under an already ruled form (documentation/rulings.md:412). A run-time NotYet (#zhgxzjg, Adamic, Nov 2) is an honest stop where a key or a receiver can't be known before the read; it is never a type lie, so it is never listed in negative-witnesses.json, and a program can't sit in both. Schema: stops maps SHA-256 of exact source bytes to path (where the program lives, documentary and for scheduling), ruling_task, lifting_task (the task that lifts the stop; an entry without either is refused), and stderr (exact bytes: adamic: panic: <form> (reading '<key>'), with the form one of the tool's allowlisted forms, each naming its ruling, never a compiler bug). A listed program passes only when both backends exit 70 with exactly that stderr, their stdout is byte for byte Node's first bytes, and Node runs the source to the end, exit 0, printing more. One that now runs to the end and agrees with Node fails the gate as stale, so its entry leaves. No name lookup; an edit falls out of the list and demands Node agreement.",
+    "stops": {
+        "57a77acda68c23f890f38b32b24302d7c9a444dc7504093f1e482e76278e0ee3": {
+            "path": "internal/oracle/testdata/sort_optional_comparator/absent.ts",
+            "ruling_task": "#v48gxes",
+            "lifting_task": "#t73360z",
+            "stderr": "adamic: panic: sort without a comparator isn't built yet (#v48gxes)\n"
+        },
+        "b07ac08e5804d02852d154f7344c00f7fe90541ab6b7e8b21284375f066a784f": {
+            "path": "internal/oracle/testdata/error_own_intrinsic/system-error-info.ts",
+            "ruling_task": "#hh1cezv",
+            "lifting_task": "#nw1kfem",
+            "stderr": "adamic: panic: an Error's own property isn't represented yet\n"
+        },
+        "686710669bc6743f3645bf6804bb7c8fb57085b7185066ce05ee12a7628d633d": {
+            "path": "internal/oracle/testdata/error_own_intrinsic/realpath-syscall.ts",
+            "ruling_task": "#hh1cezv",
+            "lifting_task": "#nw1kfem",
+            "stderr": "adamic: panic: an Error's own property isn't represented yet\n"
+        },
+        "bb9010b2abdf86b09ed9f86fe6a126bdde8c78fad9e96b639266fd782ce0305b": {
+            "path": "internal/oracle/testdata/error_own_intrinsic/host-syscall.ts",
+            "ruling_task": "#hh1cezv",
+            "lifting_task": "#nw1kfem",
+            "stderr": "adamic: panic: an Error's own property isn't represented yet\n"
+        },
+        "b4e8ca2f9dc9cc594950c31850884806701e5ea674501bb1357c5f8f952fc289": {
+            "path": "internal/oracle/testdata/error_own_intrinsic/unknown-key.ts",
+            "ruling_task": "#hh1cezv",
+            "lifting_task": "#nw1kfem",
+            "stderr": "adamic: panic: an Error's own property isn't represented yet\n"
+        },
+        "87fb3481403cf21ec0ac9c35e5b394b1c216947bcae2fa68eeae4de9e5408dd4": {
+            "path": "internal/oracle/testdata/error_own_intrinsic/stack-value.ts",
+            "ruling_task": "#zhgxzjg",
+            "lifting_task": "#xf4n18n",
+            "stderr": "adamic: panic: an Error property Node sets and the native Error lacks isn't read yet (reading 'stack')\n"
+        },
+        "47fd37fa64c58682983a994cff4dccab02b90932f9410baa9422c0b045a37676": {
+            "path": "internal/oracle/testdata/reflect_get/stop_error_stack.a",
+            "ruling_task": "#zhgxzjg",
+            "lifting_task": "#xf4n18n",
+            "stderr": "adamic: panic: an Error property Node sets and the native Error lacks isn't read yet (reading 'stack')\n"
+        },
+        "57f21dfdb2d6f8bbc3f6284226b3667ccbf1541edc7c383e107bd6074278f47c": {
+            "path": "internal/oracle/testdata/reflect_get/stop_hasownproperty_host.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading '_fsFileMode')\n"
+        },
+        "36e791eea8d979d01f9e098a893ef6e459365de89553eb20f6758fc01abc63ab": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_dirent.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'isFile')\n"
+        },
+        "9e48a0bc5c59e3afe1d960ffa221751d3ddc51018ddb49a1051c1a99a5a3e8a7": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_error_prototype.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'valueOf')\n"
+        },
+        "ddbe524ba552ee27cb6673c4d998594dff55c6afa2dbad082c87c4d2d770b756": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_fs_error_prototype.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'hasOwnProperty')\n"
+        },
+        "5692e688674ce2e623435c4d375bfd08f31285106cf96c3a0698d6a47a09c49a": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_groups.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'letter')\n"
+        },
+        "2a6b2acdb5053dd60d01721963247833ff2abc64bc408a9252c10085d41fdc28": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_handle.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'setBlocking')\n"
+        },
+        "9524d0d905aaed909824e68503739642ad05ebd6db83500754599dc4275e0b8b": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_iterator.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'constructor')\n"
+        },
+        "7d8334cf5f021f5548203cd0e7e2a99c1c326156007ddeeb8a29ba604bd0a4e7": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_iterator_next.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'next')\n"
+        },
+        "7396f919b46d71b5d3a2de381b1788d0575bd098f58b6b41c2636a753fc0a470": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_set_iterator_next.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'next')\n"
+        },
+        "69e9c3d041929407ad1357a6b13941c75e1871803d77884f0a4a13311473d845": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_memory_field.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'rss')\n"
+        },
+        "9c43137963b3560e5d04759d62e25e3adf19be887e23250c170cb456e11ee1b8": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_memory_heap.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'heapUsed')\n"
+        },
+        "90406dcda01828f3d028937b6880a4884f06c47da6eba78182f3449625e7dee6": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_performance_mark.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'name')\n"
+        },
+        "4c808dc99612b12a396515ec6307d160c6636213a8559c88a580020369bb55a9": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_stats_date.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'getTime')\n"
+        },
+        "f8a2954f9c6f0d7f4c068effaf7c6d10a2776f547b55ad0203b4cd4998d47993": {
+            "path": "internal/oracle/testdata/reflect_get/stop_in_host_error_code.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'code')\n"
+        },
+        "ab83683be49bda1afb05d6131a3e67d94c0b3ebd3a58a36d8ba564aeb9046942": {
+            "path": "internal/oracle/testdata/reflect_get/stop_in_host_internal.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading '_fsFileMode')\n"
+        },
+        "5f8e23812752e665ff3722690b27c8bdcaf5e66b2a37a9342a63c28bdbc28e27": {
+            "path": "internal/oracle/testdata/reflect_get/stop_in_host_iterator.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'input')\n"
+        },
+        "e29fa09069d73f10ddff4eb24b857166d25272e2fca24bbf746235e7183d7bef": {
+            "path": "internal/oracle/testdata/reflect_get/stop_in_host_literal.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'isFile')\n"
+        },
+        "fd360608a1a88886ecbb1b816dadce8151adbc537786bed220c046fcf15b0a10": {
+            "path": "internal/oracle/testdata/reflect_get/stop_in_host_method.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'isFile')\n"
+        },
+        "6cac291dd336a97ce2e305836c78022d1b4a95388a455cb1bbcdf2180f054daa": {
+            "path": "internal/oracle/testdata/reflect_get/stop_keys_host.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's own keys aren't enumerated yet\n"
+        },
+        "8d832a5cefb82c9952cf3f9c5c047899616552fa5147db48104f96bd9d27b145": {
+            "path": "internal/oracle/testdata/reflect_get/stop_keys_iterator.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's own keys aren't enumerated yet\n"
+        },
+        "93c0024cbb797d15f3d25795733bbbdf78927719cf4649aaded8f9f3f08782b3": {
+            "path": "internal/oracle/testdata/reflect_get/stop_keys_memory.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's own keys aren't enumerated yet\n"
+        },
+        "06a0660f7115efc8d5b310f8ecb144b2dcef50b5a925ed4738e2c36ccf09b1be": {
+            "path": "internal/oracle/testdata/reflect_get/stop_literal_getter.a",
+            "ruling_task": "#zhgxzjg",
+            "lifting_task": "#80kf7th",
+            "stderr": "adamic: panic: an object literal's getter isn't read by a run-time key yet (reading 'value')\n"
+        },
+        "5f18971f1a33d9bd56ccd29009e4a096235c6e222325f509dc2a9964b27f1416": {
+            "path": "internal/oracle/testdata/reflect_get/stop_method.a",
+            "ruling_task": "#zhgxzjg",
+            "lifting_task": "#abn11yw",
+            "stderr": "adamic: panic: a method isn't read by a run-time key yet (reading 'describe')\n"
+        },
+        "43e4665c25e4f7a7628575284b498293dfcb4cde51583cc3ab11e9a657593b7e": {
+            "path": "internal/oracle/testdata/reflect_get/stop_primitive.a",
+            "ruling_task": "#zhgxzjg",
+            "lifting_task": "#2ear8zk",
+            "stderr": "adamic: panic: a primitive receiver's properties aren't read yet (reading 'length')\n"
+        },
+        "94f703eca7252f6d7b8ac3766da90722b6f75d3e84a14054044d0a3d436442c6": {
+            "path": "internal/oracle/testdata/reflect_get/stop_private.a",
+            "ruling_task": "#zhgxzjg",
+            "lifting_task": "#jgtzxh6",
+            "stderr": "adamic: panic: a name beginning with # isn't read by a run-time key yet (reading '#x')\n"
+        },
+        "a59285e31e88ca4ab31484fc55cfebd8218b336d10ef36816b978cd4afa9080f": {
+            "path": "internal/oracle/testdata/to_primitive/stop_boolean_array.a",
+            "ruling_task": "#09dvwny",
+            "lifting_task": "#0cmbkgt",
+            "stderr": "adamic: panic: converting an array of only numbers, booleans, null or undefined to a string is not yet lowered\n"
+        },
+        "309a4e7ad3a02a816fd1cee1484db16d8db654966fc9d03da3a6de2b9c85f09a": {
+            "path": "internal/oracle/testdata/to_primitive/stop_record_function.a",
+            "ruling_task": "#09dvwny",
+            "lifting_task": "#5k0tfr2",
+            "stderr": "adamic: panic: converting an object whose own toString is a function this program can't name to a string is not yet lowered\n"
+        },
+        "827793bb5b4deffc2c085f7adb7a5621cfbdffbbafec0237bcacd6908957c628": {
+            "path": "internal/oracle/testdata/to_primitive/stop_scalar_array.a",
+            "ruling_task": "#09dvwny",
+            "lifting_task": "#0cmbkgt",
+            "stderr": "adamic: panic: converting an array of only numbers, booleans, null or undefined to a string is not yet lowered\n"
+        },
+        "b4716691403f9ca793783dd58b97927b488e78d29208cbe5ba5ec0d907d84282": {
+            "path": "internal/oracle/testdata/to_primitive/stop_static_class.a",
+            "ruling_task": "#09dvwny",
+            "lifting_task": "#vwsqqt3",
+            "stderr": "adamic: panic: converting a class object to a string is not yet lowered\n"
+        },
+        "0952f181c63dcb3c693ef41ba81303c95417f97ab13c157e247e24d172e9728d": {
+            "path": "internal/oracle/testdata/to_primitive/stop_undefined_array.a",
+            "ruling_task": "#09dvwny",
+            "lifting_task": "#0cmbkgt",
+            "stderr": "adamic: panic: converting an array of only numbers, booleans, null or undefined to a string is not yet lowered\n"
+        },
+        "fd3604df36baeac3a0cf4d3bc61278388df7441cf9c4a9b1d13c7e83014fa788": {
+            "path": "internal/oracle/testdata/to_primitive/stop_union_numbers.a",
+            "ruling_task": "#09dvwny",
+            "lifting_task": "#0cmbkgt",
+            "stderr": "adamic: panic: converting an array of only numbers, booleans, null or undefined to a string is not yet lowered\n"
+        },
+        "2b83f1258c6b091b582c7779cec81fd2b28d3e3493fe1cefc73322cd82d446bb": {
+            "path": "internal/oracle/testdata/reflect_get/stop_proto.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#fzv1zwa",
+            "stderr": "adamic: panic: __proto__ isn't read by a run-time key yet (reading '__proto__')\n"
+        },
+        "599f72c59333de491af37126ef576e900cc53c15af260db350f53e7beffc406f": {
+            "path": "internal/oracle/testdata/reflect_get/stop_prototype_class.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#tr1zpbv",
+            "stderr": "adamic: panic: a class instance's constructor isn't read by a run-time key yet (reading 'constructor')\n"
+        },
+        "d4af2c5e32e0d38e06e6d53bd7a19931ac210c25c84bea11c991d8dbf8135f0a": {
+            "path": "internal/oracle/testdata/reflect_get/stop_string_host.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'toString')\n"
+        },
+        "beeac396abdbe64c9b695f53e9f5263e538071467a3fae12a5131fd2edb94b4c": {
+            "path": "internal/oracle/testdata/reflect_get/stop_function_name.a",
+            "ruling_task": "#zhrjf2t",
+            "lifting_task": "#xdcec18",
+            "stderr": "adamic: panic: a function's properties aren't read by a run-time key yet (reading 'name')\n"
+        },
+        "b20cb9d4e160713d978f7befee031dac92d3b5a2db0363c57ac0654a858a7d4c": {
+            "path": "internal/oracle/testdata/intl_collator/tsc_shape.a",
+            "ruling_task": "#zjndrx5",
+            "lifting_task": "#s82g5nx",
+            "stderr": "adamic: panic: Intl.Collator's compare isn't built yet\n"
+        },
+        "2131d84b155cac0c1b2b079a07ed750ee695453660d19a9b1ff4ee3034468c5d": {
+            "path": "internal/oracle/testdata/intl_collator/user_and_host.a",
+            "ruling_task": "#zjndrx5",
+            "lifting_task": "#s82g5nx",
+            "stderr": "adamic: panic: Intl.Collator's compare isn't built yet\n"
+        },
+        "1c489bb363f3188f8ed92408a5a77cc8c4c8883904dd0988e5ab1de626745ee4": {
+            "path": "internal/oracle/testdata/intl_collator_compare_value/p01_tsc_shape.a",
+            "ruling_task": "#zjndrx5",
+            "lifting_task": "#s82g5nx",
+            "stderr": "adamic: panic: Intl.Collator's compare isn't built yet\n"
+        },
+        "6f60f9b004c6f12868adaf5e112f2acbbb8005ac016ec8ccf99c4afb14fce97c": {
+            "path": "internal/oracle/testdata/intl_collator_compare_value/p01_tsc_shape.ts",
+            "ruling_task": "#zjndrx5",
+            "lifting_task": "#s82g5nx",
+            "stderr": "adamic: panic: Intl.Collator's compare isn't built yet\n"
+        },
+        "50d8e44d7dc0e61c7b90e69e26f9ed4cf052f8af0acbda1149ffa2bf635d3937": {
+            "path": "internal/oracle/testdata/intl_collator/locale_en.a",
+            "ruling_task": "#zjndrx5",
+            "lifting_task": "#s82g5nx",
+            "stderr": "adamic: panic: Intl.Collator with a defined locale isn't built yet\n"
+        },
+        "bb7220f6be186e6b0d900993cb304b457dbafbe172ff3cb64e2e9e1d4b0e2cdc": {
+            "path": "internal/oracle/testdata/intl_collator/locale_malformed.a",
+            "ruling_task": "#zjndrx5",
+            "lifting_task": "#s82g5nx",
+            "stderr": "adamic: panic: Intl.Collator with a defined locale isn't built yet\n"
+        },
+        "1a372186768ba133159c8f534a6e73c3a0cebcefc4d5d9558dc5bbcd4d02e0ef": {
+            "path": "internal/oracle/testdata/intl_collator/locale_variable.a",
+            "ruling_task": "#zjndrx5",
+            "lifting_task": "#s82g5nx",
+            "stderr": "adamic: panic: Intl.Collator with a defined locale isn't built yet\n"
+        },
+        "6380eea6d3b9f38a061455f5ef45f91090617ce7edfc42afd67ac7bf34312db3": {
+            "path": "internal/oracle/testdata/intl_collator/own_keys.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's own keys aren't enumerated yet\n"
+        },
+        "8bae138cf034825f24b5880490abe2ded7d5adb1a766f1ab0c3f845b8e17d627": {
+            "path": "internal/oracle/testdata/intl_collator/in_compare.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'compare')\n"
+        },
+        "e99fc458f38b356640370bde3b3f0e0da4dc15870f1acb12417f51e89f988757": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_collator.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'compare')\n"
+        },
+        "72f8e814b9be5ef992874a7aba9601c8a66865c75949570674848177e7df6221": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_timeout.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'refresh')\n"
+        },
+        "de356517d4276677054e8f8df6299afc77e016f63dd38d23746f3ee697487ebc": {
+            "path": "internal/oracle/testdata/timers_source/stop_foreign_handle.a",
+            "ruling_task": "#995spev",
+            "lifting_task": "#6a8w6bn",
+            "stderr": "adamic: panic: clearTimeout of an object that isn't a timer but holds _onTimeout isn't built yet; pass clearTimeout only what setTimeout or setInterval returned, or undefined\n"
+        },
+        "622dc56e366ab8cf590e6ab9c53ca91210a06c6173f80af0d70d4d9dc47a92ef": {
+            "path": "internal/oracle/testdata/timers_source/stop_foreign_intersection.a",
+            "ruling_task": "#995spev",
+            "lifting_task": "#6a8w6bn",
+            "stderr": "adamic: panic: clearTimeout of an object that isn't a timer but holds _onTimeout isn't built yet; pass clearTimeout only what setTimeout or setInterval returned, or undefined\n"
+        },
+        "2a7e37ae763d339ed31623ac5d4b3f9a548094abdf8a5b6c20c02edc6ce9bcab": {
+            "path": "internal/oracle/testdata/timers_source/stop_foreign_record.a",
+            "ruling_task": "#995spev",
+            "lifting_task": "#6a8w6bn",
+            "stderr": "adamic: panic: clearTimeout of an object that isn't a timer but holds _onTimeout isn't built yet; pass clearTimeout only what setTimeout or setInterval returned, or undefined\n"
+        },
+        "875c4005b481833d8d9e59bbf5a06933f36d799e1b18661d43c52e997cd8ec6c": {
+            "path": "internal/oracle/testdata/timers_source/stop_foreign_generic.a",
+            "ruling_task": "#995spev",
+            "lifting_task": "#6a8w6bn",
+            "stderr": "adamic: panic: clearTimeout of an object that isn't a timer but holds _onTimeout isn't built yet; pass clearTimeout only what setTimeout or setInterval returned, or undefined\n"
+        },
+        "f65ce231afe1ba4a079b8f50e20f3d0be2611dd95d451dcbda746372adf77312": {
+            "path": "internal/oracle/testdata/timers_source/stop_extra_assignment.a",
+            "ruling_task": "#995spev",
+            "lifting_task": "#8q1pjsp",
+            "stderr": "adamic: panic: a host function called with more arguments than it forwards isn't built yet\n"
+        },
+        "62434e67a6ba285385cb9185111ae636553a56bedcad9c409da8e83e1bda77ca": {
+            "path": "internal/oracle/testdata/timers_source/stop_extra_argument.a",
+            "ruling_task": "#995spev",
+            "lifting_task": "#8q1pjsp",
+            "stderr": "adamic: panic: a host function called with more arguments than it forwards isn't built yet\n"
+        },
+        "0d24f27ccd7174be7e81937189013512d9ac9c78986a630c30a6868ed3c69fc1": {
+            "path": "internal/oracle/testdata/timers_source/stop_extra_array.a",
+            "ruling_task": "#995spev",
+            "lifting_task": "#8q1pjsp",
+            "stderr": "adamic: panic: a host function called with more arguments than it forwards isn't built yet\n"
+        },
+        "8386322d4a4f3a47b42d3fc79f9d18f00043d773fdbd217ef21e25f83c0cdcb6": {
+            "path": "internal/oracle/testdata/json_errors/direct.a",
+            "ruling_task": "#z4a9p9e",
+            "lifting_task": "#ejcaz75",
+            "stderr": "adamic: panic: JSON.stringify of an Error whose name, or a message it was made without, was written isn't built yet\n"
+        },
+        "6e925374e45ebba207b9fa94c47cd48e0ab9bb3a801aa6d9dc91485158f48276": {
+            "path": "internal/oracle/testdata/json_errors/view.a",
+            "ruling_task": "#z4a9p9e",
+            "lifting_task": "#ejcaz75",
+            "stderr": "adamic: panic: JSON.stringify of an Error whose name, or a message it was made without, was written isn't built yet\n"
+        },
+        "927cb432c10119f5482fca5367ba690c10d9971e94a2db9d52affb28b331e70e": {
+            "path": "internal/oracle/testdata/json_errors/logical.a",
+            "ruling_task": "#z4a9p9e",
+            "lifting_task": "#ejcaz75",
+            "stderr": "adamic: panic: JSON.stringify of an Error whose name, or a message it was made without, was written isn't built yet\n"
+        },
+        "5a1dc2af6354f05752af8481da2d076ca65940779dba03d1274c9779ee175757": {
+            "path": "internal/oracle/testdata/json_errors/message_absent.a",
+            "ruling_task": "#z4a9p9e",
+            "lifting_task": "#ejcaz75",
+            "stderr": "adamic: panic: JSON.stringify of an Error whose name, or a message it was made without, was written isn't built yet\n"
+        },
+        "63eccac3025be2faaaf9b244d8c1e09ef24fec18373026e1b79a984d4abc1d15": {
+            "path": "internal/oracle/testdata/node_process_handle_other_members/empty_in.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'fd')\n"
+        },
+        "b8292675b7b3226bcd9b25c7470b3d9c753715dfc145559e947890626245c3a1": {
+            "path": "internal/oracle/testdata/enum_views/stop_literal_getter.a",
+            "ruling_task": "#zhgxzjg",
+            "lifting_task": "#80kf7th",
+            "stderr": "adamic: panic: an object literal's getter isn't read by a run-time key yet (reading 'a')\n"
+        },
+        "89522cc060cd29723ba0abef789642067cd058de90580e3cffe91c54cc81875c": {
+            "path": "internal/oracle/testdata/json_errors_named/named.a",
+            "ruling_task": "#z4a9p9e",
+            "lifting_task": "#ejcaz75",
+            "stderr": "adamic: panic: JSON.stringify of an Error whose name, or a message it was made without, was written isn't built yet\n"
+        },
+        "9b4e90db791f04e12e89251c4f6c4a936313ad0c498cedea8131506a3c2e41c3": {
+            "path": "internal/oracle/testdata/regexp_structural/in.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'test')\n"
+        },
+        "7e57cc8c625333e244f1677b97a9d757237f86e5dce1bba3f197af636397afea": {
+            "path": "internal/oracle/testdata/review/refused/fxspptb_903f25b_iterator_own.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'next')\n"
+        },
+        "35fc7ad3fba39c4ecd2d4dd88ef29bc63aa690ae8705be26953ac38d276ddf81": {
+            "path": "internal/oracle/testdata/enum_views/stop_proto.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#fzv1zwa",
+            "stderr": "adamic: panic: __proto__ isn't read by a run-time key yet (reading '__proto__')\n"
+        },
+        "52e12f2ed5c200043e7e1b97848dc7c877158eb12358f21cdfdad647d75e0b30": {
+            "path": "internal/oracle/testdata/reflect_get/stop_host_watcher.a",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#zhrjf2t",
+            "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'close')\n"
+        },
+        "43cd2eaccbb759c5ea9617329aee146961ca619ed573bd5ef022c1f86ebb8894": {
+            "path": "internal/oracle/testdata/rest_fixed_view/r21_host_rest_widened.a",
+            "ruling_task": "#995spev",
+            "lifting_task": "#8q1pjsp",
+            "stderr": "adamic: panic: a host function called with more arguments than it forwards isn't built yet\n"
+        },
+        "0a049719851b08e5fd6545e490401083aaebe39222e50e3112f05be92d76158d": {
+            "path": "internal/oracle/testdata/spread_with/backstop_tuple.ts",
+            "ruling_task": "#k7g6f9h",
+            "lifting_task": "#n0744ek",
+            "stderr": "adamic: panic: a spread of a value not stored as a plain object into an object literal isn't built yet (#k7g6f9h)\n"
+        },
+        "10d9ae2f4cff34ca36a9f284cf4c2c884e77cccaddab0b6cc6122a42f3a18d62": {
+            "path": "internal/oracle/testdata/records_dictionary_view/array_proto.ts",
+            "ruling_task": "#0sps03r",
+            "lifting_task": "#fzv1zwa",
+            "stderr": "adamic: panic: __proto__ isn't read by a run-time key yet (reading '__proto__')\n"
+        },
+        "71ea25117b465892b8426d819a7ba2c8cd62b8e9b9bc67b9c00b70cf1e03eb1f": {
+            "path": "internal/oracle/testdata/records_dictionary_view/class_instance.ts",
+            "ruling_task": "#2v3xtgm",
+            "lifting_task": "#28ryata",
+            "stderr": "adamic: panic: a cast to an index-signature type of a value not held as a record isn't built yet\n"
+        },
+        "14b4c331b986e567415845bc06ce6211ea4a9f072ae7109f952b8b848f5a7bf4": {
+            "path": "internal/oracle/testdata/records_dictionary_view/fixed_literal.ts",
+            "ruling_task": "#2v3xtgm",
+            "lifting_task": "#28ryata",
+            "stderr": "adamic: panic: a cast to an index-signature type of a value not held as a record isn't built yet\n"
+        },
+        "f4a1cb2c7a59719cefd0fb897565ff431d197df0b91a8024db3cb99806a53825": {
+            "path": "internal/oracle/testdata/records_dictionary_view/boolean_record.ts",
+            "ruling_task": "#2v3xtgm",
+            "lifting_task": "#28ryata",
+            "stderr": "adamic: panic: a cast to an index-signature type of a record whose values aren't held as references isn't built yet\n"
+        },
+        "0979fd1e69c815ba7510760490bc5097b2eb6d4044c8275913d69adc6dfa8850": {
+            "path": "internal/oracle/testdata/records_dictionary_view/number_record.ts",
+            "ruling_task": "#2v3xtgm",
+            "lifting_task": "#28ryata",
+            "stderr": "adamic: panic: a cast to an index-signature type of a record whose values aren't held as references isn't built yet\n"
+        }
     }
-  }
 }

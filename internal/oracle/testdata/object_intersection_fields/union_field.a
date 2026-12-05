@@ -1,6 +1,11 @@
 // An intersection whose fields are a boxed union and an object that may be undefined.
-interface Counter { readonly count: number; }
-interface Holder { readonly kind: 1; readonly value: string | number; }
+interface Counter {
+    readonly count: number;
+}
+interface Holder {
+    readonly kind: 1;
+    readonly value: string | number;
+}
 type Maybe = Holder & { readonly counter: Counter | undefined };
 function describe(item: Maybe): string {
     const counted = item.counter === undefined ? 'none' : `${item.counter.count}`;

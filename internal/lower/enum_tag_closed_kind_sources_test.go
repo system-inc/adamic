@@ -38,34 +38,69 @@ const closedKindSourcesNarrowing = "function isIdent(n: Node): n is Ident { retu
 // Mutants: closedKindSourcesFit's relation dropped (every source fits) lowers every lie, and the anonymous
 // literal's reads name off a value that has none; a union judged whole refuses the declared union of sources;
 // a union judged by its first member alone lowers the anonymous member's union.
-func TestClosedKindSourcesNarrowByThePredicate(t *testing.T) {
-	t.Parallel()
+func TestClosedKindSourcesNarrowByThePredicate(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, stdout string }{
 		{"honest", "", "other\nx\n"},
-		{"anonymous literal", "const raw = { kind: K.Ident as const, pos: 9, name: 'y', _expressionBrand: undefined };\nconst anon: Ex = raw;\nconsole.log(show(anon));\n", "other\nx\ny\n"},
-		// anonymous literal, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/anonymous_literal,_no_name".
-		{"class", "class OwnIdent { readonly kind = K.Ident as const; readonly pos = 0; readonly name = 'c'; readonly _expressionBrand = undefined; }\nconst made: Ex = new OwnIdent();\nconsole.log(show(made));\n", "other\nx\nc\n"},
-		// class, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/class,_no_name".
-		{"literal cast as Ex", "const cast = { kind: K.Ident as const, pos: 1, name: 'z', _expressionBrand: undefined } as Ex;\nconsole.log(show(cast));\n", "other\nx\nz\n"},
-		// literal cast as Ex, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/literal_cast_as_Ex,_no_name".
+		{
+			"anonymous literal",
+			"const raw = { kind: K.Ident as const, pos: 9, name: 'y', _expressionBrand: undefined };\nconst anon: Ex = raw;\nconsole.log(show(anon));\n",
+			"other\nx\ny\n",
+		},
+		// anonymous literal, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is
+		// enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/anonymous_literal,_no_name".
+		{
+			"class",
+			"class OwnIdent { readonly kind = K.Ident as const; readonly pos = 0; readonly name = 'c'; readonly _expressionBrand = undefined; }\nconst made: Ex = new OwnIdent();\nconsole.log(show(made));\n",
+			"other\nx\nc\n",
+		},
+		// class, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is
+		// enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/class,_no_name".
+		{
+			"literal cast as Ex",
+			"const cast = { kind: K.Ident as const, pos: 1, name: 'z', _expressionBrand: undefined } as Ex;\nconsole.log(show(cast));\n",
+			"other\nx\nz\n",
+		},
+		// literal cast as Ex, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is
+		// enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/literal_cast_as_Ex,_no_name".
 		{"declared union of sources", "type IdentOrNum = Ident | NumLit;\n", "other\nx\n"},
-		// declared union with an anonymous member, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/declared_union_with_an_anonymous_member,_no_name".
-		{"inline intersection", "const inter: Node & { readonly kind: K.Ident; readonly pos: number; readonly _expressionBrand: undefined; readonly name: string } = { kind: K.Ident, pos: 3, _expressionBrand: undefined, name: 'i' };\nconst viaInter: Ex = inter;\nconsole.log(show(viaInter));\n", "other\nx\ni\n"},
-		// inline intersection, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/inline_intersection,_no_name".
-		{"return type", "function make(): { readonly kind: K.Ident; readonly pos: number; readonly _expressionBrand: undefined; readonly name: string } { return { kind: K.Ident, pos: 4, _expressionBrand: undefined, name: 'r' }; }\nconst made: Ex = make();\nconsole.log(show(made));\n", "other\nx\nr\n"},
-		// return type, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/return_type,_no_name".
-		{"parameter type", "function take(odd: { readonly kind: K.Ident; readonly pos: number; readonly _expressionBrand: undefined; readonly name: string }): string { const viaParam: Ex = odd; return show(viaParam); }\nconsole.log(take({ kind: K.Ident, pos: 5, _expressionBrand: undefined, name: 'p' }));\n", "other\nx\np\n"},
-		// parameter type, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/parameter_type,_no_name".
-		// widened kind: .a stops earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/widened_kind".
-		// widened kind, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/widened_kind,_no_name".
-		// declared source with another field type: .a stops earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/declared_source_with_another_field_type".
+		// declared union with an anonymous member, no name: .a stops earlier at a type predicate whose return is not
+		// proven; its .ts side is enumTagSwingRows'
+		// "TestClosedKindSourcesNarrowByThePredicate/declared_union_with_an_anonymous_member,_no_name".
+		{
+			"inline intersection",
+			"const inter: Node & { readonly kind: K.Ident; readonly pos: number; readonly _expressionBrand: undefined; readonly name: string } = { kind: K.Ident, pos: 3, _expressionBrand: undefined, name: 'i' };\nconst viaInter: Ex = inter;\nconsole.log(show(viaInter));\n",
+			"other\nx\ni\n",
+		},
+		// inline intersection, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side
+		// is enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/inline_intersection,_no_name".
+		{
+			"return type",
+			"function make(): { readonly kind: K.Ident; readonly pos: number; readonly _expressionBrand: undefined; readonly name: string } { return { kind: K.Ident, pos: 4, _expressionBrand: undefined, name: 'r' }; }\nconst made: Ex = make();\nconsole.log(show(made));\n",
+			"other\nx\nr\n",
+		},
+		// return type, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is
+		// enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/return_type,_no_name".
+		{
+			"parameter type",
+			"function take(odd: { readonly kind: K.Ident; readonly pos: number; readonly _expressionBrand: undefined; readonly name: string }): string { const viaParam: Ex = odd; return show(viaParam); }\nconsole.log(take({ kind: K.Ident, pos: 5, _expressionBrand: undefined, name: 'p' }));\n",
+			"other\nx\np\n",
+		},
+		// parameter type, no name: .a stops earlier at a type predicate whose return is not proven; its .ts side is
+		// enumTagSwingRows' "TestClosedKindSourcesNarrowByThePredicate/parameter_type,_no_name". widened kind: .a stops
+		// earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows'
+		// "TestClosedKindSourcesNarrowByThePredicate/widened_kind". widened kind, no name: .a stops earlier at a type
+		// predicate whose return is not proven; its .ts side is enumTagSwingRows'
+		// "TestClosedKindSourcesNarrowByThePredicate/widened_kind,_no_name". declared source with another field type:
+		// .a stops earlier at a type predicate whose return is not proven; its .ts side is enumTagSwingRows'
+		// "TestClosedKindSourcesNarrowByThePredicate/declared_source_with_another_field_type".
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			source := closedKindTypes + closedKindSourcesNarrowing + probe.source
-			program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-			if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != probe.stdout {
-				t.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, probe.stdout)
+			program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+			if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != probe.stdout {
+				test.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, probe.stdout)
 			}
 		})
 	}
@@ -80,43 +115,55 @@ func TestClosedKindSourcesNarrowByThePredicate(t *testing.T) {
 // program file is a declared source too and hid the declaration file's (J-8gfsn48).
 // Mutant: the declared sources read from the program's own files only (closedKindDeclaredTypes), never its
 // declaration files, fits the first row, so it takes no swing site and goes red.
-func TestClosedKindSourcesReadTypeOnlyImports(t *testing.T) {
-	t.Parallel()
+func TestClosedKindSourcesReadTypeOnlyImports(test *testing.T) {
+	test.Parallel()
 	const exports = "export type { K, Ex, Ident };\nimport type { WideIdent } from './lib';\nfunction wideOther(w: WideIdent): number { return w.other; }\n"
 	for _, probe := range []struct {
 		name, lib string
 		lowers    bool
 	}{
-		{"no name", "import type { K, Ex } from './main';\nexport interface WideIdent extends Ex { readonly kind: K.Ident; readonly other: number }\n", false},
-		{"named", "import type { K, Ex } from './main';\nexport interface WideIdent extends Ex { readonly kind: K.Ident; readonly name: string; readonly other: number }\n", true},
+		{
+			"no name",
+			"import type { K, Ex } from './main';\nexport interface WideIdent extends Ex { readonly kind: K.Ident; readonly other: number }\n",
+			false,
+		},
+		{
+			"named",
+			"import type { K, Ex } from './main';\nexport interface WideIdent extends Ex { readonly kind: K.Ident; readonly name: string; readonly other: number }\n",
+			true,
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			main := writeAgreementSource(t, "main.ts", closedKindTypes+exports+closedKindSourcesNarrowing)
-			if err := os.WriteFile(filepath.Join(filepath.Dir(main), "lib.d.ts"), []byte(probe.lib), 0o644); err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			main := writeAgreementSource(test, "main.ts", closedKindTypes+exports+closedKindSourcesNarrowing)
+			if writeError := os.WriteFile(
+				filepath.Join(filepath.Dir(main), "lib.d.ts"),
+				[]byte(probe.lib),
+				0o644,
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
-			loaded, err := load.Load([]string{main})
-			if err != nil {
-				t.Fatalf("Load: %v", err)
+			loaded, loadError := load.Load([]string{main})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			program, err := Lower(context.Background(), loaded)
+			program, lowerError := Lower(context.Background(), loaded)
 			// Without a name the sources don't fit, so the walk can't prove the refinement and the swing reads
 			// it through the checked view (enumTagSwingSites); with one they fit, and cause A narrows it.
 			if swung := enumTagSwungAt(main); probe.lowers == (len(swung) > 0) {
-				t.Fatalf("want the swing at a site %v, got sites %v and %v", !probe.lowers, swung, err)
+				test.Fatalf("want the swing at a site %v, got sites %v and %v", !probe.lowers, swung, lowerError)
 			}
 			if !probe.lowers {
-				if err != nil {
-					t.Fatalf("want it lowered through the swing, got %v", err)
+				if lowerError != nil {
+					test.Fatalf("want it lowered through the swing, got %v", lowerError)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatalf("want it lowered, got %v", err)
+			if lowerError != nil {
+				test.Fatalf("want it lowered, got %v", lowerError)
 			}
-			if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "other\nx\n" {
-				t.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, "other\nx\n")
+			if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "other\nx\n" {
+				test.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, "other\nx\n")
 			}
 		})
 	}
@@ -125,14 +172,14 @@ func TestClosedKindSourcesReadTypeOnlyImports(t *testing.T) {
 // A value fact never proves a representation fact (Adamic's condition 5, Lower's Nov 17 rule): a LongIdent,
 // an Ident with a field ahead of name in its literal, narrowed to Ident and read natively under ASan and
 // UBSan, reads name off its own storage, beside its twin built at Ident itself.
-func TestClosedKindSourcesReadEachSourceStorage(t *testing.T) {
-	t.Parallel()
+func TestClosedKindSourcesReadEachSourceStorage(test *testing.T) {
+	test.Parallel()
 	source := closedKindTypes + "interface LongIdent extends Ident { readonly extra: number }\n" +
 		"const long: LongIdent = { kind: K.Ident, pos: 2, extra: 7, name: 'w', _expressionBrand: undefined };\n" +
 		closedKindSourcesNarrowing + "console.log(show(long));\nconsole.log(String(long.extra));\n"
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "other\nx\nw\n7\n" {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, "other\nx\nw\n7\n")
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "other\nx\nw\n7\n" {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, "other\nx\nw\n7\n")
 	}
 }
 
@@ -141,14 +188,23 @@ func TestClosedKindSourcesReadEachSourceStorage(t *testing.T) {
 // it: with the probe on, u02 lowers with no fit row and no enum-tag row (J-ng3x53g), where a judged YA would have
 // failed castAssignable as NumIdent does. The checked predicate admits it, as on main 893acd78, and the read it
 // checks stops loudly where Node prints 3number. Pinned by its words, so a change to either road shows here.
-func TestClosedKindSourcesNestedUnionLieStopsAtTheRead(t *testing.T) {
-	t.Parallel()
+func TestClosedKindSourcesNestedUnionLieStopsAtTheRead(test *testing.T) {
+	test.Parallel()
 	const source = "enum Kind {\n  A,\n  B,\n  C,\n}\ninterface Base {\n  readonly kind: Kind;\n}\ninterface XA extends Base {\n  readonly kind: Kind.A;\n  readonly a: string;\n}\ninterface XB extends Base {\n  readonly kind: Kind.B;\n  readonly b: number;\n}\nfunction isA(node: Base): node is XA {\n  return node.kind === Kind.A;\n}\nfunction guard(run: () => string): string {\n  try {\n    return run();\n  } catch (error) {\n    return \"threw\";\n  }\n}\ninterface YA extends Base {\n  readonly kind: Kind.A;\n  readonly a: number;\n}\ntype Inner = YA | XB;\ntype Outer = Inner | XA;\nfunction show(s: Outer): string {\n  return isA(s) ? guard(() => String(s.a).toUpperCase() + typeof s.a) : \"b\";\n}\nconst ya: YA = { kind: Kind.A, a: 3 };\nconsole.log(show(ya));\n"
-	program, err := lowerSourceAs(t, source, ".ts")
-	if err != nil {
-		t.Fatalf("want it lowered to the checked read, got %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("want it lowered to the checked read, got %v", lowerSourceAsError)
 	}
-	if code, stdout, stderr := brandedNative(t, program); code != 70 || !strings.Contains(stderr, "s.a is not a string") {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want 70 and %q", code, stdout, stderr, "s.a is not a string")
+	if code, stdout, stderr := brandedNative(
+		test,
+		program,
+	); code != 70 || !strings.Contains(stderr, "s.a is not a string") {
+		test.Fatalf(
+			"native: exit %d, stdout %q, stderr %q; want 70 and %q",
+			code,
+			stdout,
+			stderr,
+			"s.a is not a string",
+		)
 	}
 }

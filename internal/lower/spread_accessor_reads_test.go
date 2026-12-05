@@ -19,25 +19,53 @@ const spreadAccessorPrelude = "interface Source { readonly label: string; readon
 // without the class's accessors (probe J-qy3z2fy), and a spread of a type parameter passes over every class
 // its constraint admits. Mutant (spread_accessor_reads.mutants.md): setter-only names left out reds the
 // setter row here and read_setter_typeof.ts in TestSpreadPrototypeField.
-func TestSpreadAccessorNames(t *testing.T) {
-	t.Parallel()
+func TestSpreadAccessorNames(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, source string
 		want         []string
 	}{
-		{"a getter through a view", "class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\n", []string{"weight"}},
-		{"a setter-only name through a view", "class Sized { readonly label = \"t\"; set weight(value: number) {} }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\n", []string{"weight"}},
-		{"a class instance's own type", "class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst copy = { ...new Sized() };\n", nil},
-		{"no spread", "class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst built: Source = new Sized();\n", nil},
-		{"a name another class holds as a method", "class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nclass Scale { readonly label = \"s\"; weight(): number { return 1; } }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\n", nil},
-		{"a name an object literal holds as an accessor", "class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst literal: Source = { label: \"l\", get weight() { return 3; } };\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\n", nil},
-		{"a type parameter's constraint", "class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nfunction copy<T extends Source>(source: T): T { return { ...source }; }\n", []string{"weight"}},
+		{
+			"a getter through a view",
+			"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\n",
+			[]string{"weight"},
+		},
+		{
+			"a setter-only name through a view",
+			"class Sized { readonly label = \"t\"; set weight(value: number) {} }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\n",
+			[]string{"weight"},
+		},
+		{
+			"a class instance's own type",
+			"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst copy = { ...new Sized() };\n",
+			nil,
+		},
+		{
+			"no spread",
+			"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst built: Source = new Sized();\n",
+			nil,
+		},
+		{
+			"a name another class holds as a method",
+			"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nclass Scale { readonly label = \"s\"; weight(): number { return 1; } }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\n",
+			nil,
+		},
+		{
+			"a name an object literal holds as an accessor",
+			"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst literal: Source = { label: \"l\", get weight() { return 3; } };\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\n",
+			nil,
+		},
+		{
+			"a type parameter's constraint",
+			"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nfunction copy<T extends Source>(source: T): T { return { ...source }; }\n",
+			[]string{"weight"},
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			withAccessChecker(t, spreadAccessorPrelude+probe.source, func(l *lowering, _ []*ast.Node) {
-				if got := slices.Sorted(maps.Keys(l.spreadAccessorNames())); !slices.Equal(got, probe.want) {
-					t.Fatalf("spreadAccessorNames = %v, want %v", got, probe.want)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			withAccessChecker(test, spreadAccessorPrelude+probe.source, func(lowering *lowering, _ []*ast.Node) {
+				if got := slices.Sorted(maps.Keys(lowering.spreadAccessorNames())); !slices.Equal(got, probe.want) {
+					test.Fatalf("spreadAccessorNames = %v, want %v", got, probe.want)
 				}
 			})
 		})
@@ -55,48 +83,69 @@ func TestSpreadAccessorNames(t *testing.T) {
 // written and the kind it wants, then the kind it found, typeof's word or null, which only the run time knows:
 // "field read failed: copy.weight is not a number; expected number, found string". Mutant
 // (spread_accessor_reads.mutants.md): the check dropped reds this test.
-func TestSpreadAccessorReadChecksTheKind(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSourceAs(t, spreadAccessorPrelude+"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\nconsole.log(typeof copy.weight);\n", ".ts")
-	if err != nil {
-		t.Fatal(err)
+func TestSpreadAccessorReadChecksTheKind(test *testing.T) {
+	test.Parallel()
+	program, lowerSourceAsError := lowerSourceAs(
+		test,
+		spreadAccessorPrelude+
+			"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\nconsole.log(typeof copy.weight);\n",
+		".ts",
+	)
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
-	helper := slices.IndexFunc(program.Functions, func(function ir.Function) bool { return function.Name == "spread_accessor_read" })
+	helper := slices.IndexFunc(
+		program.Functions,
+		func(function ir.Function) bool { return function.Name == "spread_accessor_read" },
+	)
 	if helper < 0 {
-		t.Fatal("no spread_accessor_read helper: the read wasn't read by name")
+		test.Fatal("no spread_accessor_read helper: the read wasn't read by name")
 	}
 	function := program.Functions[helper]
 	if !function.CheckedUnionNarrow || function.Returns != ir.MaybeNumber || len(function.Body) != 2 {
-		t.Fatalf("the helper is %+v, want a checked narrow to number | undefined after one test", function)
+		test.Fatalf("the helper is %+v, want a checked narrow to number | undefined after one test", function)
 	}
-	test, tested := function.Body[0].(ir.If)
-	if !tested || len(test.Then) != 1 {
-		t.Fatalf("the helper's first statement is %#v, want the tag's test", function.Body[0])
+	tagTest, tested := function.Body[0].(ir.If)
+	if !tested || len(tagTest.Then) != 1 {
+		test.Fatalf("the helper's first statement is %#v, want the tag's test", function.Body[0])
 	}
-	stop, stops := test.Then[0].(ir.Panic)
+	stop, stops := tagTest.Then[0].(ir.Panic)
 	message, joined := stop.Message.(ir.Concat)
 	if !stops || !joined || len(message.Parts) != 2 {
-		t.Fatalf("the test's arm is %#v, want a panic with the read's words and the kind it found", test.Then[0])
+		test.Fatalf("the test's arm is %#v, want a panic with the read's words and the kind it found", tagTest.Then[0])
 	}
 	const words = "field read failed: copy.weight is not a number; expected number, found "
 	if start, constant := message.Parts[0].(ir.StringConstant); !constant || program.Strings[start.Index] != words {
-		t.Fatalf("the panic's words start %#v, want %q", message.Parts[0], words)
+		test.Fatalf("the panic's words start %#v, want %q", message.Parts[0], words)
 	}
 	foundWord, conditional := message.Parts[1].(ir.Conditional)
 	_, nullTested := foundWord.Condition.(ir.IsNull)
 	null, nullNamed := foundWord.WhenTrue.(ir.StringConstant)
 	_, otherwise := foundWord.WhenNot.(ir.TypeOf)
-	if !conditional || !nullTested || !nullNamed || program.Strings[null.Index] != "null" || !otherwise || foundWord.Of != ir.String {
-		t.Fatalf("the panic's found word is %#v, want null for null and typeof's word otherwise", message.Parts[1])
+	if !conditional ||
+		!nullTested ||
+		!nullNamed ||
+		program.Strings[null.Index] != "null" ||
+		!otherwise ||
+		foundWord.Of != ir.String {
+		test.Fatalf("the panic's found word is %#v, want null for null and typeof's word otherwise", message.Parts[1])
 	}
-	negated, not := test.Condition.(ir.Unary)
+	negated, not := tagTest.Condition.(ir.Unary)
 	either, or := negated.Operand.(ir.Binary)
 	kind, compared := either.Left.(ir.Binary)
 	named, constant := kind.Right.(ir.StringConstant)
 	_, typed := kind.Left.(ir.TypeOf)
 	_, undefined := either.Right.(ir.IsUndefined)
-	if !not || negated.Operator != ir.Not || !or || either.Operator != ir.Or || !compared || !typed || !constant || program.Strings[named.Index] != "number" || !undefined {
-		t.Fatalf("the test is %#v, want typeof against number or undefined", test.Condition)
+	if !not ||
+		negated.Operator != ir.Not ||
+		!or ||
+		either.Operator != ir.Or ||
+		!compared ||
+		!typed ||
+		!constant ||
+		program.Strings[named.Index] != "number" ||
+		!undefined {
+		test.Fatalf("the test is %#v, want typeof against number or undefined", tagTest.Condition)
 	}
 	found := false
 	walk(program.Main, func(node any) bool {
@@ -108,7 +157,7 @@ func TestSpreadAccessorReadChecksTheKind(t *testing.T) {
 		return true
 	})
 	if !found {
-		t.Fatal("the helper isn't called with Reflect's run-time key read of weight")
+		test.Fatal("the helper isn't called with Reflect's run-time key read of weight")
 	}
 }
 
@@ -118,11 +167,16 @@ func TestSpreadAccessorReadChecksTheKind(t *testing.T) {
 // can't tell the two roads apart for the literal, which both answer number (read_literal.ts agrees with Node in
 // TestSpreadPrototypeField), so this holds the road. Mutant (spread_accessor_reads.mutants.md): spreadAccessorStops
 // answering true for every read, the wide gate, reds this test.
-func TestSpreadAccessorReadKeepsMainsRead(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSourceAs(t, spreadAccessorPrelude+"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\nconst plain: Source = { label: \"l\", weight: 3 };\nconsole.log(typeof plain.weight);\nconsole.log(typeof copy.weight);\n", ".ts")
-	if err != nil {
-		t.Fatal(err)
+func TestSpreadAccessorReadKeepsMainsRead(test *testing.T) {
+	test.Parallel()
+	program, lowerSourceAsError := lowerSourceAs(
+		test,
+		spreadAccessorPrelude+
+			"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\nconst plain: Source = { label: \"l\", weight: 3 };\nconsole.log(typeof plain.weight);\nconsole.log(typeof copy.weight);\n",
+		".ts",
+	)
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	keyed, properties := 0, 0
 	count := func(node any) bool {
@@ -143,6 +197,10 @@ func TestSpreadAccessorReadKeepsMainsRead(t *testing.T) {
 		walk(function.Body, count)
 	}
 	if keyed != 1 || properties == 0 {
-		t.Fatalf("%d run-time key reads of weight and %d ir.Property reads of it, want the copy's one key read and the literal's Property", keyed, properties)
+		test.Fatalf(
+			"%d run-time key reads of weight and %d ir.Property reads of it, want the copy's one key read and the literal's Property",
+			keyed,
+			properties,
+		)
 	}
 }

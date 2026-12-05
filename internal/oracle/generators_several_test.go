@@ -17,12 +17,12 @@ import (
 // functions in turn, each holding a built string across its yields, broken out of early so the
 // view's block closes a frame still holding it. The mutants are in
 // testdata/generators_several/mutants.md.
-func TestGeneratorsSeveralAgreeWithNode(t *testing.T) {
-	t.Parallel()
+func TestGeneratorsSeveralAgreeWithNode(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/generators_several"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -30,13 +30,17 @@ func TestGeneratorsSeveralAgreeWithNode(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			// generatorAgrees holds any program to Node on every backend and to leaking nothing.
-			generatorAgrees(t, directory+"/"+entry.Name())
+			generatorAgrees(test, directory+"/"+entry.Name())
 		})
 	}
 	if programs != 3 {
-		t.Fatalf("%d programs in %s, want 3: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 3: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }

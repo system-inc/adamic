@@ -1,7 +1,7 @@
 #ifndef ADAMIC_REGEXP_H
 #define ADAMIC_REGEXP_H
 
-// Kept in the same opcode order as internal/regexp/matcher.go.
+// Kept in the same opcode order as internal/regexp/program.go.
 typedef struct {
 	uint32_t first, last;
 } adamic_regex_range;
