@@ -50,7 +50,7 @@ func TestExplainChecksOutput(t *testing.T) {
 					if err := command.Run(); err != nil {
 						t.Fatalf("%s: %v, %s", backend, err, diagnostic.Bytes())
 					}
-					if diagnosticString := strings.ReplaceAll(diagnostic.String(), path, witness); diagnosticString != string(want) {
+					if diagnosticString := strings.ReplaceAll(programStderr(t, diagnostic.String()), path, witness); diagnosticString != string(want) {
 						t.Fatalf("%s explanation:\n%s\nwant:\n%s", backend, diagnostic.Bytes(), want)
 					}
 					if backend != "build" && output.Len() == 0 {

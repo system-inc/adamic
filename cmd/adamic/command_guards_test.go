@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -210,5 +211,67 @@ func runGuardCommandIn(t *testing.T, environment []string, arguments []string) (
 			t.Fatal(err)
 		}
 	}
-	return code, output.String(), diagnostic.String()
+	return code, output.String(), programStderr(t, diagnostic.String())
+}
+
+// coverageMetaEmitFailure starts the line Go's coverage runtime writes when a covered process can't finish writing
+// its meta file.
+const coverageMetaEmitFailure = "error: coverage meta-data emit failed: "
+
+// programStderr is a covered child's stderr as the program wrote it. Go's coverage runtime names the meta temp file
+// by the nanosecond with no pid, so a covered child of a test binary can write that error into the shared coverage
+// directory as it exits, and an exact-stderr test would go red on a line that is not the program's (#r09q15d). Each
+// line it drops is logged, so the unit's log keeps the evidence.
+func programStderr(t *testing.T, stderr string) string {
+	t.Helper()
+	kept, dropped := withoutCoverageMetaEmitFailures(stderr)
+	for _, line := range dropped {
+		t.Logf("dropped a line Go's coverage runtime wrote to the child's stderr: %q", line)
+	}
+	return kept
+}
+
+// withoutCoverageMetaEmitFailures returns stderr without each line that begins exactly with coverageMetaEmitFailure,
+// and the lines it dropped, each without its newline. A line is dropped only at its start, so a program line that
+// merely mentions the failure stays, and every other byte is kept.
+func withoutCoverageMetaEmitFailures(stderr string) (string, []string) {
+	var kept strings.Builder
+	var dropped []string
+	for _, line := range strings.SplitAfter(stderr, "\n") {
+		if strings.HasPrefix(line, coverageMetaEmitFailure) {
+			dropped = append(dropped, strings.TrimSuffix(line, "\n"))
+			continue
+		}
+		kept.WriteString(line)
+	}
+	return kept.String(), dropped
+}
+
+// A covered child's stderr loses only the lines Go's coverage runtime wrote. Mutants: the filter returning its input
+// unchanged, and the line-start match replaced by a substring match.
+func TestWithoutCoverageMetaEmitFailures(t *testing.T) {
+	t.Parallel()
+	failure := coverageMetaEmitFailure + "writing covmeta.0123: rename from tmp.covmeta.0123456 failed: rename a b: no such file or directory"
+	for _, test := range []struct {
+		name, stderr, wantKept string
+		wantDropped            []string
+	}{
+		{"only the usage text", usage + "\n", usage + "\n", nil},
+		{"the usage text then the Go line", usage + "\n" + failure + "\n", usage + "\n", []string{failure}},
+		{"the Go line between two program lines", "first\n" + failure + "\nsecond\n", "first\nsecond\n", []string{failure}},
+		{"a program line that mentions the failure", "adamic: saw " + coverageMetaEmitFailure + "x\n", "adamic: saw " + coverageMetaEmitFailure + "x\n", nil},
+		{"the prefix without its colon and space", "error: coverage meta-data emit failed\n", "error: coverage meta-data emit failed\n", nil},
+		{"the prefix with its colon and no space", "error: coverage meta-data emit failed:x\n", "error: coverage meta-data emit failed:x\n", nil},
+		{"empty", "", "", nil},
+		{"a final Go line with no newline", "first\n" + failure, "first\n", []string{failure}},
+		{"a final program line with no newline", "first\nlast", "first\nlast", nil},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			kept, dropped := withoutCoverageMetaEmitFailures(test.stderr)
+			if kept != test.wantKept || !slices.Equal(dropped, test.wantDropped) {
+				t.Errorf("withoutCoverageMetaEmitFailures(%q) = %q and %q, want %q and %q", test.stderr, kept, dropped, test.wantKept, test.wantDropped)
+			}
+		})
+	}
 }
