@@ -168,9 +168,9 @@ func conditionLedgerDifference(source, stdout []byte) error {
 		condition := ""
 		switch site.Context {
 		case "IfStatement":
-			condition = "if (" + site.Expression + ")"
+			condition = "if(" + site.Expression + ")"
 		case "WhileStatement":
-			condition = "while (" + site.Expression + ")"
+			condition = "while(" + site.Expression + ")"
 		case "ConditionalExpression":
 			condition = "return " + site.Expression + " ? true : false;"
 		default:
