@@ -24,7 +24,7 @@
         {
             "from": "internal/oracle/testdata/non_null.a",
             "to": "internal/oracle/testdata/non_null.ts",
-            "sha256": "98d968a399908f315c477a18e18ca10c357465a7c0656eb0564ea9fcfa8c80ee",
+            "sha256": "7b6657dc470f50bb1b9f959ce8df9e0f650f22dc1b547440bbf924ba74827cde",
             "had_count_row": true
         },
         {
@@ -36,67 +36,67 @@
         {
             "from": "internal/oracle/testdata/non_null_boolean.a",
             "to": "internal/oracle/testdata/non_null_boolean.ts",
-            "sha256": "bc345bd3707a1ff0c3f7100c88f4d54b5b5d8fcaccc81b7edd484344257c4e31",
+            "sha256": "9a6f6cbea2e64a4b78b1769fd5bcfa7b0ae7411c2cfb25e55d03a42259bb98fa",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_capture.a",
             "to": "internal/oracle/testdata/non_null_capture.ts",
-            "sha256": "7a0bd9f0f5b52afa409a31a34b6388f8624f19040678ae792b6d00012f2f1335",
+            "sha256": "9dc373f56a9cf781ad1d1dd7a83e9e6e5c6df096f68adef2fac9fc600b101937",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_catch.a",
             "to": "internal/oracle/testdata/non_null_catch.ts",
-            "sha256": "eddc4a14bc52c35e112bfaced7c98df2f04644e876b5f358e03a62f6a6ff0c5a",
+            "sha256": "1cb1107cf16e3fb05246930fd4dce760401ab0f949ccdfe004675c7faadb01d0",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_definite.a",
             "to": "internal/oracle/testdata/non_null_definite.ts",
-            "sha256": "be6c4e2483cfe7914c259986531f908b4fe902bde8242d88f0c462aebd690efc",
+            "sha256": "470f1dce89a8b0e69ee5efe865a1668661d879d421254cce1942ef8014c43d25",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_definite_field.a",
             "to": "internal/oracle/testdata/non_null_definite_field.ts",
-            "sha256": "dbf32e3f97e22e4e22d4359143a342d4d556ad2119135430f85d2165b4b2ce61",
+            "sha256": "0f5371ac319be3f18854188f917b5ff4a7d174ee494666fe85a17314b62957fe",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_definite_local.a",
             "to": "internal/oracle/testdata/non_null_definite_local.ts",
-            "sha256": "8bbaa99cabe4bce3027c9389d6f72acd713fc85b7b9de28916914754b6c344a1",
+            "sha256": "652feeb3d1b3f0afa7d30372b82b62bfea089dcca8d90e8497376ca4267c6a31",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_field.a",
             "to": "internal/oracle/testdata/non_null_field.ts",
-            "sha256": "f14fae04f072fb1604550e234eef42b05b03d68b1ca24295954ffed081e7821c",
+            "sha256": "63ded5e14811bfad97c6e05a7445e5287e03aad86cf10ea70cf5d835b993e027",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_initialized.a",
             "to": "internal/oracle/testdata/non_null_initialized.ts",
-            "sha256": "b0301d276a460b271cfce9c71e4ae88d6447849e1bce28371a1f7a54ac52cdf9",
+            "sha256": "268c1fc7741e4e8d13f37d8c35e33dccba03321610833b4e974dc339aea58d89",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_lazy_default.a",
             "to": "internal/oracle/testdata/non_null_lazy_default.ts",
-            "sha256": "dacd13a8735ed1d57d6fd480729b6e3309782716e8353a27e8fbd90dd9797c4d",
+            "sha256": "413ec5979da28f6315e26c82cf19b7e77dda9054fc899bea6e7f900ddcfed1be",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_lazy_field.a",
             "to": "internal/oracle/testdata/non_null_lazy_field.ts",
-            "sha256": "a8deb44656b229417d0098ae624bbcdfa7f05e69b4d8672310d62656fe6b7c2d",
+            "sha256": "d6bf82d073e950aa484dcab0b53b3de74c2d69a740b2175cbb19f9b8759f075b",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_lazy_initialized.a",
             "to": "internal/oracle/testdata/non_null_lazy_initialized.ts",
-            "sha256": "7f843c4431152745263650b3762eb72b1f0360774b23ac1871c15f394dcd35fa",
+            "sha256": "c5ac5f5b132081ea72146d5020fad64d7ef7ff9575c4ab68fd6117b0199d4cce",
             "had_count_row": true
         },
         {
@@ -108,7 +108,7 @@
         {
             "from": "internal/oracle/testdata/non_null_lazy_static.a",
             "to": "internal/oracle/testdata/non_null_lazy_static.ts",
-            "sha256": "a0a6d0e4889b0d388903a312a97c64dacf86b6d815fe68489d4b7a996749686d",
+            "sha256": "c539f05af107efcfa3f88a7adcf5cc06329a9a806bc3ae630bece8eca5359371",
             "had_count_row": true
         },
         {
@@ -120,7 +120,7 @@
         {
             "from": "internal/oracle/testdata/non_null_literal_return.a",
             "to": "internal/oracle/testdata/non_null_literal_return.ts",
-            "sha256": "3196aab2539b775fece86766385326e18643acf3ff3cef29662b13a35d0fca43",
+            "sha256": "53ed624ba942560084c6402e5998ab98aece0a92eec70d459616e4b450f789b1",
             "had_count_row": true
         },
         {
@@ -144,13 +144,13 @@
         {
             "from": "internal/oracle/testdata/non_null_static_initialized.a",
             "to": "internal/oracle/testdata/non_null_static_initialized.ts",
-            "sha256": "6604a2c092cde78ceeba046ef405c8de4e5da22a9ad900c89fc47d37d8489d1a",
+            "sha256": "a25c17f9c58f7fd096dbaf0d503243e0ef8894f0888caf92c2d8880ed7a17c7d",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_static_uninitialized.a",
             "to": "internal/oracle/testdata/non_null_static_uninitialized.ts",
-            "sha256": "d29f5d776a721ccb51c5fd4fe5d949451c2a8a8de19c90e4a65ca7c0a3a90faf",
+            "sha256": "65b580cddc234675d96fae21243dccc7e3b110e1a83905f79258a15677fb8dbb",
             "had_count_row": true
         },
         {
@@ -174,7 +174,7 @@
         {
             "from": "internal/oracle/testdata/non_null_uninitialized_catch.a",
             "to": "internal/oracle/testdata/non_null_uninitialized_catch.ts",
-            "sha256": "b33913594bc77825f8fd392ee8b2a0c38253a707f8b46515f3ccaa5e17e63751",
+            "sha256": "3fd9810a111fd8019ff2bd8ca97001286538fe8e7c2dff9f66fff7a910956a9f",
             "had_count_row": true
         },
         {
@@ -186,37 +186,37 @@
         {
             "from": "internal/oracle/testdata/non_null_uninitialized_default.a",
             "to": "internal/oracle/testdata/non_null_uninitialized_default.ts",
-            "sha256": "e382901004167c9d99bfe78532ef3d0d5fa0a485385d15edff4077d3db413ae4",
+            "sha256": "dcb942fb9c18a225c2f7c9162a655df03533441f31027717e29f9a0a9c489d75",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_uninitialized_exception.a",
             "to": "internal/oracle/testdata/non_null_uninitialized_exception.ts",
-            "sha256": "9e8572e7c31439fe0621c7a3ff9c5a38ef844ccf0dc9e68d01c7da6f20297e28",
+            "sha256": "89af1d9238daba968dff9ebb714b0a24df7a2e5eec826db7f91a71d4e42c5aa9",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_uninitialized_field.a",
             "to": "internal/oracle/testdata/non_null_uninitialized_field.ts",
-            "sha256": "b06010169bd2bfbc2cef6202703af8aa1c005a3e97eddcc93e9b7da3bc0115f5",
+            "sha256": "94d6e76ea0bdb8e0102a1923773445a783a41971e8b38aec0257de521ce91d25",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_uninitialized_interface.a",
             "to": "internal/oracle/testdata/non_null_uninitialized_interface.ts",
-            "sha256": "9b8376461d5dfa248e3170792cb7374906d529f7defd7ff6973549b90d05d39c",
+            "sha256": "aa388ce7c523ca1121ee7dacc6a2f43c43bb11a9f5fd534eb3d3c898054a6054",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_uninitialized_iteration.a",
             "to": "internal/oracle/testdata/non_null_uninitialized_iteration.ts",
-            "sha256": "9110a72165258975baa1dac37c800f6486fa270cf1bfe8d9553a8d4a1cf0221a",
+            "sha256": "753d69e9293cc78b68487734f014c3669b97c80935f7a244215d75a1b7dd59b2",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_uninitialized_loop.a",
             "to": "internal/oracle/testdata/non_null_uninitialized_loop.ts",
-            "sha256": "8a8b8e73217fba0f646c0257fed4a6c41adf645c8380d217a11ae90bd4ab7f51",
+            "sha256": "370f736ec1d0d1ba9a81901162e8be57defc66bd06c388e9ec9e1a306bda1c3e",
             "had_count_row": true
         },
         {
@@ -228,31 +228,31 @@
         {
             "from": "internal/oracle/testdata/non_null_uninitialized_optional.a",
             "to": "internal/oracle/testdata/non_null_uninitialized_optional.ts",
-            "sha256": "dace092e01a53305f6f4634d77f18a078472b3e15065de51e67e7005c0ff0c84",
+            "sha256": "7cd00b73825cf0ef5e6c0dc45897b82a39928d3700210ade0d34fbcdd512cc67",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_uninitialized_spread.a",
             "to": "internal/oracle/testdata/non_null_uninitialized_spread.ts",
-            "sha256": "d43aba9ffeddbcdc6db38f6c8b4566ccd9b680be617c576e4097243626993025",
+            "sha256": "e966a764285a2a91e94f1c3f33a02bd93c841bf141055360b5f67e1a22d8c36b",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_union.a",
             "to": "internal/oracle/testdata/non_null_union.ts",
-            "sha256": "ca62439491b845b6401342b76851d5a05934d2fac4e9b3aef878bfe1af0c1bfd",
+            "sha256": "b7ee89ef53e7591e2f83219db2d4840d0203211b342810627c08b39b328bd17c",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_weak.a",
             "to": "internal/oracle/testdata/non_null_weak.ts",
-            "sha256": "e0259550c279249fbc3c5d3f7f082c44310df478eea2598046efdac2277fbe41",
+            "sha256": "0742fba9a2a4d281ffb0f805126123d571a29ba183e0eaa6dc4bf17f5db34400",
             "had_count_row": true
         },
         {
             "from": "internal/oracle/testdata/non_null_weak_freed.a",
             "to": "internal/oracle/testdata/non_null_weak_freed.ts",
-            "sha256": "22b590dde6763a2d157f4bbfd7f0e2d8bb76e52cd7326ee8d0c066c8b37f9567",
+            "sha256": "d2ddd9b7883940cc23dab592332b9d58997d54b84f201c013758e3fd15bb22c5",
             "had_count_row": false
         },
         {
@@ -310,5 +310,5 @@
     "flow_cases_restored": 108,
     "retired_original_count_rows": 0,
     "retired_original_flow_cases": 0,
-    "note": "Ordinary assertions now execute as eager checked .ts assertions. The three definite-declaration programs retain readiness. Deliberate .a refusal pins remain .a."
+    "note": "Ordinary assertions now execute as eager checked .ts assertions. The three definite-declaration programs retain readiness. Deliberate .a refusal pins remain .a. The fixture format (714f912d34) rewrote 28 of these programs, so their sha256 is of the formatted bytes."
 }
