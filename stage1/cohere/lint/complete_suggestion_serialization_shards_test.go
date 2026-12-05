@@ -19,7 +19,6 @@ import (
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 )
 
@@ -138,6 +137,9 @@ func completeSuggestionFixture(t *testing.T, mutant bool) string {
 		if err = os.WriteFile(filepath.Join(directory, "rules/no-debugger", name), data, 0644); err != nil {
 			t.Fatal(err)
 		}
+		if name == "rule.a" {
+			noteCopiedFile(filepath.Join(directory, "rules/no-debugger", name), filepath.Join(packageDirectory, "testdata/serialization", name))
+		}
 	}
 	if err = os.Remove(filepath.Join(directory, "rules/no-debugger/rule.ts")); err != nil {
 		t.Fatal(err)
@@ -174,7 +176,7 @@ func completeSuggestionLoweredProduct(ctx context.Context, t *testing.T, directo
 		if err != nil {
 			return err
 		}
-		lowered, err := lower.Lower(ctx, program)
+		lowered, err := lowerPort(ctx, program)
 		if err != nil {
 			return err
 		}

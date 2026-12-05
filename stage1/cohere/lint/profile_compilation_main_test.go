@@ -27,7 +27,6 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
@@ -293,7 +292,7 @@ func compilationLowered(t *testing.T, inputs buildcache.Inputs) string {
 		if err != nil {
 			return err
 		}
-		value, err := lower.Lower(context.Background(), program)
+		value, err := lowerPort(context.Background(), program)
 		if err != nil {
 			return err
 		}

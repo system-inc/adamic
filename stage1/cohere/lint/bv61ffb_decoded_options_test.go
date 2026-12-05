@@ -22,7 +22,6 @@ import (
 	_ "github.com/system-inc/adamic/internal/ccjobserver"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -343,7 +342,7 @@ func decodedOptionsLowered(t *testing.T, mutated bool) (buildcache.Inputs, func(
 		if err != nil {
 			return err
 		}
-		lowered, err := lower.Lower(context.Background(), program)
+		lowered, err := lowerPort(context.Background(), program)
 		if err != nil {
 			return err
 		}

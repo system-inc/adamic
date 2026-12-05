@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index bb9e7f44e6..dc85e769ee 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -165,7 +165,7 @@ func importSpecifier(node *ast.Node) *ast.Node {
+ 			specifier = reference.AsExternalModuleReference().Expression
+ 		}
+ 	case ast.KindCallExpression:
+-		if ast.IsImportCall(node) || ast.IsRequireCall(node, false) {
++		if ast.IsImportCall(node) {
+ 			if arguments := node.AsCallExpression().Arguments; arguments != nil && len(arguments.Nodes) > 0 {
+ 				specifier = arguments.Nodes[0]
+ 			}

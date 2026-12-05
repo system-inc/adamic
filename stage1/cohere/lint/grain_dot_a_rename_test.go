@@ -23,7 +23,6 @@ import (
 	"github.com/system-inc/adamic/internal/childguard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -130,7 +129,7 @@ func dotARenameLowered(t *testing.T, renamed bool) string {
 		}
 		t.Logf("%s load: %.3fs", name, time.Since(phase).Seconds())
 		phase = time.Now()
-		result, err := lower.Lower(context.Background(), program)
+		result, err := lowerPort(context.Background(), program)
 		if err != nil {
 			return err
 		}

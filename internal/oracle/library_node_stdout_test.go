@@ -113,7 +113,7 @@ func stdoutWASIClosedPipe(t *testing.T, source string) {
 
 func TestStdoutWriteParenthesizedReceiverMatchesNode(t *testing.T) {
 	t.Parallel()
-	path := filepath.Join(t.TempDir(), "main.a")
+	path := filepath.Join(t.TempDir(), "main.ts")
 	source := "import process from 'node:process';\n(process.stdout).write('x');\n"
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 		t.Fatal(err)
