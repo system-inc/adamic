@@ -65,7 +65,7 @@ func TestNonNullExplainChecks(test *testing.T) {
 					if runError := command.Run(); runError != nil {
 						test.Fatalf("%s: %v %s", backend, runError, diagnostic.Bytes())
 					}
-					if diagnostic.String() != want {
+					if programStderr(test, diagnostic.String()) != want {
 						test.Fatalf("%s explanation:\n%s\nwant:\n%s", backend, diagnostic.Bytes(), want)
 					}
 				})
