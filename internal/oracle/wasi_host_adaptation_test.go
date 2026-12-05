@@ -29,7 +29,7 @@ func wasiFileAdapter(t *testing.T, index int, wasm bool) {
 		t.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
 	probe := wasiFileAdapters[index]
-	path := filepath.Join(t.TempDir(), "main.a")
+	path := filepath.Join(t.TempDir(), "main.ts")
 	source := `import * as fs from 'node:fs'; try {` + probe.node + `} catch(error) {console.log(error.code);}`
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 		t.Fatal(err)
@@ -93,7 +93,7 @@ func TestWASIHostBuildBoundaryNodeMutant(t *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		t.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
-	path := filepath.Join(t.TempDir(), "main.a")
+	path := filepath.Join(t.TempDir(), "main.ts")
 	if err := os.WriteFile(path, []byte(`import process from 'node:process'; console.log(process.pid > 0 ? "true" : "false");`), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestWASIHostTimestampPrecisionNodeMutant(t *testing.T) {
 	}
 	directory := t.TempDir()
 	file := filepath.Join(directory, "timestamp")
-	path := filepath.Join(directory, "main.a")
+	path := filepath.Join(directory, "main.ts")
 	if err := os.WriteFile(path, []byte(`import * as fs from 'node:fs'; const path=process.argv[2]; fs.writeFileSync(path,''); fs.utimesSync(path,1000.5,1000.5); console.log(fs.statSync(path).mtimeMs === 1000500 ? 'true' : 'false');`), 0600); err != nil {
 		t.Fatal(err)
 	}

@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/testguard"
@@ -287,7 +286,7 @@ func testShardsAgreeLowered(t *testing.T, directory string) string {
 		if err != nil {
 			return err
 		}
-		lowered, err := lower.Lower(context.Background(), program)
+		lowered, err := lowerPort(context.Background(), program)
 		if err != nil {
 			return err
 		}

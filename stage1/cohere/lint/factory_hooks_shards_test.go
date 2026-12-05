@@ -18,7 +18,6 @@ import (
 	"github.com/system-inc/adamic/internal/childguard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
@@ -261,7 +260,7 @@ func factoryHooksLowered(t *testing.T, ctx context.Context, index int) string {
 			if err != nil {
 				return err
 			}
-			lowered, err := lower.Lower(ctx, program)
+			lowered, err := lowerPort(ctx, program)
 			if err != nil {
 				return err
 			}

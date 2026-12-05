@@ -14,7 +14,6 @@ import (
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
 )
 
@@ -97,7 +96,7 @@ func mutantRuleProduct(t *testing.T, slug string) string {
 			if err != nil {
 				return err
 			}
-			lowered, err := lower.Lower(context.Background(), program)
+			lowered, err := lowerPort(context.Background(), program)
 			if err != nil {
 				return err
 			}
