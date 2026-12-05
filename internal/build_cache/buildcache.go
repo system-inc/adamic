@@ -279,7 +279,45 @@ func Get(inputs Inputs, build func(directory string) error) (string, error) {
 // built ahead" refusal is a BuiltAhead (cmd/adamic-gate/parallel_census's TestNoLookupThatOnlyRefusesGoesThroughGet).
 func BuiltAhead(inputs Inputs, missing error) (string, error) {
 	directory, _, getError := get(inputs, func(string) error { return missing }, nil, true)
+	if errors.Is(getError, missing) {
+		return directory, missedBecause(inputs, getError)
+	}
 	return directory, getError
+}
+
+// missedBecause is refusal, a lookup's own refusal, with what the lookup that missed knew and the refusal dropped: the
+// name key's first 12 characters and why no read set under it valued to a product here (found.why), asked again of the
+// cache as it is now. The four ways a miss happens read differently: no traced build recorded a set under the name key;
+// a set is refused (lean keys off, or a product it reads reads it back); a set's values moved, naming how many entries
+// of each kind and the first 8; or its values are as recorded and no product is cached under the key it gives. Without
+// them a refused lookup read the same under all four (tree 07b01c1c, Dec 5: 27 internal/worker tests failed on a
+// compiler their owner had built, and nothing said which). refusal stays its error (errors.Is).
+func missedBecause(inputs Inputs, refusal error) error {
+	root, repositoryRootError := repositoryRoot()
+	if repositoryRootError != nil {
+		return fmt.Errorf("%w (why isn't known: the repository's root: %v)", refusal, repositoryRootError)
+	}
+	cache, cacheDirectoryError := cacheDirectory()
+	if cacheDirectoryError != nil {
+		return fmt.Errorf("%w (why isn't known: the build cache's directory: %v)", refusal, cacheDirectoryError)
+	}
+	var nameKey string
+	var looked found
+	var lookedError error
+	keying(func() {
+		nameKey = NameKey(root, inputs)
+		looked, lookedError = productFor(root, cache, nameKey, 0, nil)
+	})
+	why := looked.why
+	switch {
+	case lookedError != nil:
+		why = "its read sets couldn't be looked up: " + lookedError.Error()
+	case looked.directory != "":
+		why = "a second look found it, so it was settled after the first"
+	case why == "":
+		why = "no read set under the name key values to a key with a product here"
+	}
+	return fmt.Errorf("%w (name key %s: %s)", refusal, nameKey[:min(12, len(nameKey))], why)
 }
 
 // ErrUntraced is a product Workshop's tree builder (ADAMIC_BUILD_STORE=traced) would build outside cmd/traced: what it

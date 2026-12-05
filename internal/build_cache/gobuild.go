@@ -195,6 +195,9 @@ func BuiltElsewhere(
 		return Product(test, inputs, build)
 	}
 	directory, getError := Get(inputs, func(string) error { return errorBuiltElsewhere })
+	if errors.Is(getError, errorBuiltElsewhere) {
+		getError = missedBecause(inputs, getError)
+	}
 	if getError != nil {
 		test.Fatalf(
 			"%s is %s's to build, and it isn't here: is this test in the tree's product order after it? %v",
