@@ -3,32 +3,45 @@ package oracles
 
 import (
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"path/filepath"
 	"testing"
 )
 
 var producer bool
 
-func Program(t *testing.T, file, output string) string {
-	t.Helper()
-	path, err := filepath.Abs(file)
-	if err != nil {
-		t.Fatal(err)
+func Program(test *testing.T, file, output string) string {
+	test.Helper()
+	path, absolutePathError := filepath.Abs(file)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	return stock(t, output+"-owner-v1", path, nil)
+	return stock(test, output+"-owner-v1", path, nil)
 }
 
 // stock is the identical stock request in owners and finders; only the owner builds.
-func stock(t testing.TB, output, pkg string, arguments []string, environment ...string) string {
-	t.Helper()
+func stock(test testing.TB, output, packagePath string, arguments []string, environment ...string) string {
+	test.Helper()
 	if producer {
-		return buildcache.GoBuildIn(t, "cohere", output, pkg, arguments, environment...)
+		return build_cache.GoBuildIn(test, "cohere", output, packagePath, arguments, environment...)
 	}
-	inputs, err := buildcache.GoBuildInInputs("cohere", output, pkg, arguments, nil, environment...)
-	if err != nil {
-		t.Fatal(err)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs(
+		"cohere",
+		output,
+		packagePath,
+		arguments,
+		nil,
+		environment...,
+	)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(t, "Go oracle", inputs, "stage1/cohere/lint/regex/oracles owners", func(string) error { return fmt.Errorf("settle the oracle owner first") })
+	directory := build_cache.BuiltElsewhere(
+		test,
+		"Go oracle",
+		inputs,
+		"stage1/cohere/lint/regex/oracles owners",
+		func(string) error { return fmt.Errorf("settle the oracle owner first") },
+	)
 	return filepath.Join(directory, output)
 }

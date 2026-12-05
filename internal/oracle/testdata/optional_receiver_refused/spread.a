@@ -1,2 +1,5 @@
-function probe(x: Set<string> | undefined): void { const args: [string] = ['link']; x?.delete(...args); }
+function probe(x: Set<string> | undefined): void {
+    const args: [string] = ['link'];
+    x?.delete(...args);
+}
 probe(undefined);

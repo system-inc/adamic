@@ -5,12 +5,13 @@
 const o = { a: 1, b: 'x' };
 Object.freeze(o);
 try {
-	({ c: o.a } = { c: 2 });
-	console.log('wrote');
-} catch (error) {
-	if (error instanceof Error) {
-		console.log(error.name);
-		console.log(error.message);
-	}
+    ({ c: o.a } = { c: 2 });
+    console.log('wrote');
+}
+catch(error) {
+    if(error instanceof Error) {
+        console.log(error.name);
+        console.log(error.message);
+    }
 }
 console.log(`${o.a} ${o.b}`);

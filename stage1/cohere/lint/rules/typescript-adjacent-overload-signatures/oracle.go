@@ -3,9 +3,8 @@
 package main
 
 import (
-	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/typescript"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/typescript"
 )
 
 func oracleAdjacentOverloadSignatures(options any) rule.Bound {
@@ -17,9 +16,7 @@ func oracleAdjacentOverloadSignatures(options any) rule.Bound {
 func oracleAdjacentOverloadSignaturesOptions(fields []string) any {
 	var options struct{}
 	if len(fields) > 5 && fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
-			panic(err)
-		}
+		decodeOptionsCell(rules.AdjacentOverloadSignatures.Name, fields, &options)
 	}
 	return options
 }

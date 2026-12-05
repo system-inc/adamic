@@ -5,7 +5,7 @@ build22-97). It applies to the call bound at the family 97 finding at
 `src/compiler/utilities.ts:9043:26` on the base tree. The edits replace the key alias with fixed dependency metadata and use it
 for the type parameter constraint and mapped keys in
 `createComputedCompilerOptions`. The binding judgment in
-`docs/rulings.md:137` still applies.
+`documentation/rulings.md:137` still applies.
 
 The fixed keys are `allowImportingTsExtensions`, `target`, `module`,
 `moduleResolution`, `moduleDetection`, `isolatedModules`, `esModuleInterop`,

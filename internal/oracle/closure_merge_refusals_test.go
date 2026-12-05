@@ -12,42 +12,42 @@ import (
 
 // These incoming witnesses meet existing area boundaries, so keep their source
 // and pin the complete diagnostic instead of silently excluding them from scans.
-func TestClosureMergeRefusals(t *testing.T) {
-	t.Parallel()
+func TestClosureMergeRefusals(test *testing.T) {
+	test.Parallel()
 	paths := []string{
 		"stage3/fixtures/nested-functions/refused/01_scanner_frame.a",
 	}
-	for _, name := range fsFileRefusedFixtures {
+	for _, name := range fileSystemFileRefusedFixtures {
 		paths = append(paths, "internal/oracle/testdata/optional_widening_refused/node_fs_file_"+name+".a")
 	}
 	for _, path := range paths {
-		t.Run(path, func(t *testing.T) {
-			t.Parallel()
-			absolute, pathErr := filepath.Abs(filepath.Join(repository, path))
-			if pathErr != nil {
-				t.Fatal(pathErr)
+		test.Run(path, func(test *testing.T) {
+			test.Parallel()
+			absolute, pathError := filepath.Abs(filepath.Join(repository, path))
+			if pathError != nil {
+				test.Fatal(pathError)
 			}
 			var truth run
 			if strings.Contains(path, "node_fs_file_") {
-				truth = onNodeWith(t, fsFilePrepare(t, sharedDirectory(t), "refused-node"), absolute)
+				truth = onNodeWith(test, fileSystemFilePrepare(test, sharedDirectory(test), "refused-node"), absolute)
 			} else {
-				truth = onNode(t, absolute)
+				truth = onNode(test, absolute)
 			}
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
+				test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 			}
-			_, err := lowered(t, absolute)
+			_, loweredError := lowered(test, absolute)
 			var refused *lower.Refused
-			if !errors.As(err, &refused) {
-				t.Fatalf("want pinned refusal, got %v", err)
+			if !errors.As(loweredError, &refused) {
+				test.Fatalf("want pinned refusal, got %v", loweredError)
 			}
-			expected, readErr := os.ReadFile(strings.TrimSuffix(absolute, ".a") + ".refused")
-			if readErr != nil {
-				t.Fatal(readErr)
+			expected, readError := os.ReadFile(strings.TrimSuffix(absolute, ".a") + ".refused")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			got := strings.ReplaceAll(err.Error(), strings.TrimSuffix(absolute, path), "")
+			got := strings.ReplaceAll(loweredError.Error(), strings.TrimSuffix(absolute, path), "")
 			if got != strings.TrimSpace(string(expected)) {
-				t.Fatalf("diagnostic: got %q, want %q", got, strings.TrimSpace(string(expected)))
+				test.Fatalf("diagnostic: got %q, want %q", got, strings.TrimSpace(string(expected)))
 			}
 		})
 	}

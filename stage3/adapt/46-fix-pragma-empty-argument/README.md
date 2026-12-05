@@ -1,5 +1,7 @@
 # 46: Fix empty single-quoted pragma arguments
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/46-fix-pragma-empty-argument/evidence/.
+
 This is a fork bug fix, separate from adaptation 45's soundness assertions.
 It replaces only the `||` token in parser.ts:10731's argument selection:
 

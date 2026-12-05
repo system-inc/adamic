@@ -1,6 +1,5 @@
 import type { RuleContext } from '../../context.ts';
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
-import { Finding } from '../../finding.ts';
 import { message } from './messages.a';
 import { first, last, trim } from './helpers.a';
 
@@ -136,18 +135,7 @@ function report(context: RuleContext, node: ParseNode, index: number, id: string
         }
     }
     const rule = 'nexus/consistency-no-multiline-arrow-function';
-    context.findings.push(
-        new Finding(
-            rule,
-            id,
-            message(id, fields),
-            context.start(index),
-            node.end,
-            safe ? 'fix' : '',
-            safe ? replacement : '',
-            '',
-        ),
-    );
+    context.report(index, rule, id, message(id, fields), safe ? 'fix' : '', safe ? replacement : '', '');
 }
 function noMultilineArrowFunction(context: RuleContext, node: ParseNode, index: number): void {
     if(node.kind === 'CallExpression') {

@@ -13,7 +13,7 @@ Slot 0 is the `message: DiagnosticMessage` argument and slot 1 is the
 inside the same callback branch.
 
 The family 103 ruling permits the two indexed arguments here under
-`docs/rulings.md` line 220, which records the general call-spread refusal.
+`documentation/rulings.md` line 220, which records the general call-spread refusal.
 The adapter pins the complete producer and validator declarations from
 the adapted baseline and changes the single spread call.
 

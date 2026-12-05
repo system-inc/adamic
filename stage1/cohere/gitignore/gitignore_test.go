@@ -16,7 +16,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -30,7 +30,21 @@ import (
 const repository = "../../.."
 
 // portFiles are the port and its driver.
-var portFiles = []string{"path.ts", "glob.ts", "gitignore.ts", "case.ts", "main.ts"}
+var portFiles = []string{
+	"path.ts",
+	"position_set.ts",
+	"glob.ts",
+	"strings.ts",
+	"sha.ts",
+	"source.ts",
+	"rule.ts",
+	"gitignore.ts",
+	"tracked_index.ts",
+	"matcher.ts",
+	"patterns.ts",
+	"case.ts",
+	"main.ts",
+}
 
 // generatedSeed fixes the generated trees, so a failure names trees anyone can make again. Setting
 // COHERE_GITIGNORE_SEED, as for cohere's own differential, asks for others.
@@ -41,6 +55,14 @@ type cases struct {
 	Trees    []tree     `json:"trees"`
 	Patterns []patterns `json:"patterns"`
 	Globs    []glob     `json:"globs"`
+	Digests  []digest   `json:"digests"`
+}
+
+// digest is one message for sha.ts to sum, as the index reader sums an index's body: Format is "sha1" or
+// "sha256".
+type digest struct {
+	Format string `json:"format"`
+	Text   string `json:"text"`
 }
 
 type patterns struct {
@@ -57,6 +79,12 @@ type tree struct {
 	Queries  []query  `json:"queries"`
 	Git      string   `json:"git"`
 	Expected []string `json:"expected"`
+}
+
+// asksGit says whether git check-ignore is run on a tree: "run" with its index, as cohere reads it, and
+// "no-index" without, for an index cohere falls back from.
+func asksGit(tree tree) bool {
+	return tree.Git == "run" || tree.Git == "no-index"
 }
 
 type entry struct {
@@ -94,9 +122,9 @@ type run struct {
 // as real trees, each asked path by path and again as cohere's walk asks it, pattern lists, and, when
 // COHERE_GIT_SOURCE names a git source checkout as it does for cohere, git's t0008 check-ignore corpus
 // and t3070 wildmatch corpus.
-func TestThePortAnswersAsGoCohereAndGitDoUnion(t *testing.T) {
-	t.Parallel()
-	checkPortAnswerUnion(t)
+func TestThePortAnswersAsGoCohereAndGitDoUnion(test *testing.T) {
+	test.Parallel()
+	checkPortAnswerUnion(test)
 }
 
 // agreement is how the port's answers stand against git's.
@@ -114,7 +142,7 @@ func againstGit(asked cases, gitAnswers map[string][]string, output string) agre
 	for _, tree := range asked.Trees {
 		var gits []string
 		switch tree.Git {
-		case "run":
+		case "run", "no-index":
 			gits = gitAnswers[tree.Name]
 		case "script":
 			gits = tree.Expected
@@ -124,7 +152,10 @@ func againstGit(asked cases, gitAnswers map[string][]string, output string) agre
 		}
 		ours := port[tree.Name]
 		if len(ours) != len(gits) {
-			result.differences = append(result.differences, fmt.Sprintf("%s: the port answered %d paths, git %d", tree.Name, len(ours), len(gits)))
+			result.differences = append(
+				result.differences,
+				fmt.Sprintf("%s: the port answered %d paths, git %d", tree.Name, len(ours), len(gits)),
+			)
 			continue
 		}
 		for index := range ours {
@@ -135,7 +166,10 @@ func againstGit(asked cases, gitAnswers map[string][]string, output string) agre
 				result.reincluded++
 			}
 			if ours[index] != gits[index] {
-				result.differences = append(result.differences, fmt.Sprintf("%s: the port says %q, git %q", tree.Name, ours[index], gits[index]))
+				result.differences = append(
+					result.differences,
+					fmt.Sprintf("%s: the port says %q, git %q", tree.Name, ours[index], gits[index]),
+				)
 			}
 		}
 	}
@@ -147,7 +181,13 @@ func againstGit(asked cases, gitAnswers map[string][]string, output string) agre
 		result.globs++
 		want := fmt.Sprintf("glob %d %s", index, glob.Expected)
 		if index >= len(globAnswers) || globAnswers[index] != want {
-			result.differences = append(result.differences, fmt.Sprintf("glob %q against %q (path %v): git expects %s", glob.Pattern, glob.Text, glob.Path, glob.Expected))
+			result.differences = append(result.differences, fmt.Sprintf(
+				"glob %q against %q (path %v): git expects %s",
+				glob.Pattern,
+				glob.Text,
+				glob.Path,
+				glob.Expected,
+			))
 		}
 	}
 	return result
@@ -172,8 +212,8 @@ var mutants = []mutant{
 	{
 		name: "** matching one segment too few",
 		file: "glob.ts",
-		from: "\t\t\t\t\t\taddPosition(nextInside, position);\n",
-		to:   "\t\t\t\t\t\tif (character !== 0x2f) {\n\t\t\t\t\t\t\taddPosition(nextInside, position);\n\t\t\t\t\t\t}\n",
+		from: "                        nextInside.add(position);\n",
+		to:   "                        if (character !== 0x2f) {\n                            nextInside.add(position);\n                        }\n",
 
 		seenByGit: true,
 	},
@@ -181,16 +221,16 @@ var mutants = []mutant{
 	// on the way down to it. From the root there is nothing else to forget, so only a walk sees it.
 	{
 		name: "entering from below the root forgetting the files above",
-		file: "gitignore.ts",
-		from: "const entered = new Matcher(this.#tree, this.#directory, this.#files.slice(), this.#exclude, this.#excludedBy);",
-		to:   "const entered = new Matcher(this.#tree, this.#directory, this.#files.slice(0, 1), this.#exclude, this.#excludedBy);",
+		file: "matcher.ts",
+		from: "            this.#files.slice(),\n",
+		to:   "            this.#files.slice(0, 1),\n",
 	},
 	// The deepest ignore file no longer goes first: the root's decides before a subdirectory's.
 	{
 		name: "precedence read from the root down",
-		file: "gitignore.ts",
-		from: "for (let fileIndex = fileCount - 1; fileIndex >= 0; fileIndex--) {",
-		to:   "for (let fileIndex = 0; fileIndex < fileCount; fileIndex++) {",
+		file: "matcher.ts",
+		from: "for(let fileIndex = fileCount - 1; fileIndex >= 0; fileIndex--) {",
+		to:   "for(let fileIndex = 0; fileIndex < fileCount; fileIndex++) {",
 
 		seenByGit: true,
 	},
@@ -198,8 +238,8 @@ var mutants = []mutant{
 	{
 		name: "a linked exclude file refused",
 		file: "gitignore.ts",
-		from: "if (!follow) {",
-		to:   "if (follow || !follow) {",
+		from: "if(!follow) {",
+		to:   "if(follow || !follow) {",
 
 		seenByGit: true,
 	},
@@ -227,14 +267,14 @@ var mutants = []mutant{
 	{
 		name: "R2 an escaped range end read as the backslash",
 		file: "glob.ts",
-		from: "\t\t\t\tupper = utf8At(pattern, index);\n",
-		to:   "\t\t\t\tupper = 0x5c;\n",
+		from: "                upper = utf8At(pattern, index);\n",
+		to:   "                upper = 0x5c;\n",
 	},
 	{
 		name: "R2 a trailing tab trimmed as a space",
 		file: "gitignore.ts",
-		from: "\t\t\tcase ' ':\n\t\t\t\tif (spacesStart < 0) {",
-		to:   "\t\t\tcase ' ':\n\t\t\tcase '\\t':\n\t\t\t\tif (spacesStart < 0) {",
+		from: "            case ' ':\n                if(spacesStart < 0) {",
+		to:   "            case ' ':\n\t\t\tcase '\\t':\n                if(spacesStart < 0) {",
 
 		seenByGit: true,
 	},
@@ -247,10 +287,60 @@ var mutants = []mutant{
 	{
 		name: "R2 the size limit one byte lower",
 		file: "gitignore.ts",
-		from: "if (utf8Length(info.contents) > maximumFileSize) {",
-		to:   "if (utf8Length(info.contents) >= maximumFileSize) {",
+		from: "if(utf8Length(info.contents) > maximumFileSize) {",
+		to:   "if(utf8Length(info.contents) >= maximumFileSize) {",
 
 		needsLargest: true,
+	},
+	// A worktree's git directory taken for the common directory, as though it had no `commondir`: the
+	// exclude file its main checkout shares is looked for in the worktree's own git directory, where it
+	// isn't, so what it excludes reads not ignored.
+	{
+		name: "a worktree's commondir ignored",
+		file: "tracked_index.ts",
+		from: "const pointer = readTextFile(join(gitDirectory, 'commondir'));",
+		to:   "const pointer = readTextFile(join(gitDirectory, 'no-commondir'));",
+
+		seenByGit: true,
+	},
+	// A tracked path answered by the rules alone, as before the index was read: a file `git add -f` tracked
+	// under a pattern reads ignored, and a directory a rule excludes is pruned though it holds tracked files.
+	{
+		name: "the tracked check dropped",
+		file: "matcher.ts",
+		from: "if(this.#index !== undefined && this.#index.tracks(relativePath)) {",
+		to:   "if(this.#index !== undefined && this.#index.tracks(relativePath) && false) {",
+
+		seenByGit: true,
+	},
+	// Version 4's paths rebuilt without the prefix each shares with the one before: a path is only its
+	// suffix, the length its flags give no longer matches, and the index is refused as one git never wrote.
+	{
+		name: "version 4's prefix dropped",
+		file: "tracked_index.ts",
+		from: "name = previous.slice(0, previous.length - removed);",
+		to:   "name = previous.slice(0, 0);",
+
+		seenByGit: true,
+	},
+	// A SHA-256 round constant one bit off: the short messages' sums differ from Go's crypto/sha256 at once,
+	// and every SHA-256 index fails its checksum and falls back, so what it tracks reads ignored.
+	{
+		name: "a SHA-256 round constant one bit off",
+		file: "sha.ts",
+		from: "0x428a2f98, 0x71374491,",
+		to:   "0x428a2f99, 0x71374491,",
+
+		seenByGit: true,
+	},
+	// An index read whatever its checksum says, so one cut short is taken for what it tracks.
+	{
+		name: "the checksum unchecked",
+		file: "tracked_index.ts",
+		from: "if(!checksumMatches(contents, body, hashSize)) {",
+		to:   "if(false && !checksumMatches(contents, body, hashSize)) {",
+
+		seenByGit: true,
 	},
 }
 
@@ -265,39 +355,16 @@ func gitSource() string {
 	return os.Getenv("COHERE_GIT_SOURCE")
 }
 
-// portDirectory copies the port into a directory of its own, with a mutant applied when there is one.
-func portDirectory(t *testing.T, applied *mutant) string {
-	t.Helper()
-	directory := t.TempDir()
-	for _, name := range portFiles {
-		contents, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		source := string(contents)
-		if applied != nil && applied.file == name {
-			if strings.Count(source, applied.from) != 1 {
-				t.Fatalf("the mutant %q must change exactly one place in %s", applied.name, name)
-			}
-			source = strings.Replace(source, applied.from, applied.to, 1)
-		}
-		if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return directory
-}
-
 // casesFile writes asked into directory as the cases file main.ts reads (case.ts says the format), and
 // returns its path. ADAMIC_GITIGNORE_KEEP names a path to keep a copy at, to run the port on by hand.
-func casesFile(t *testing.T, directory string, asked cases) string {
-	t.Helper()
+func casesFile(test *testing.T, directory string, asked cases) string {
+	test.Helper()
 	escape := strings.NewReplacer("\\", "\\\\", "\t", "\\t", "\n", "\\n", "\r", "\\r")
 	var text strings.Builder
 	record := func(fields ...string) {
 		for index, field := range fields {
 			if !utf8.ValidString(field) {
-				t.Fatalf("%q is not UTF-8, which the port reads its cases as", field)
+				test.Fatalf("%q is not UTF-8, which the port reads its cases as", field)
 			}
 			if index > 0 {
 				text.WriteByte('\t')
@@ -313,7 +380,7 @@ func casesFile(t *testing.T, directory string, asked cases) string {
 		return "0"
 	}
 	for _, tree := range asked.Trees {
-		record("tree", tree.Name, tree.Root)
+		record("tree", tree.Name, tree.Root, tree.Disk)
 		for _, entry := range tree.Entries {
 			switch entry.Kind {
 			case "File":
@@ -323,7 +390,7 @@ func casesFile(t *testing.T, directory string, asked cases) string {
 			case "Directory", "Other":
 				record("entry", entry.Path, entry.Kind)
 			default:
-				t.Fatalf("an entry of kind %q", entry.Kind)
+				test.Fatalf("an entry of kind %q", entry.Kind)
 			}
 		}
 		for _, query := range tree.Queries {
@@ -342,20 +409,23 @@ func casesFile(t *testing.T, directory string, asked cases) string {
 	for _, glob := range asked.Globs {
 		record("glob", glob.Pattern, glob.Text, bit(glob.Path))
 	}
+	for _, digest := range asked.Digests {
+		record("digest", digest.Format, digest.Text)
+	}
 	path := filepath.Join(directory, "cases.txt")
-	if err := os.WriteFile(path, []byte(text.String()), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(text.String()), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	if keep := os.Getenv("ADAMIC_GITIGNORE_KEEP"); keep != "" {
-		if err := os.WriteFile(keep, []byte(text.String()), 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(keep, []byte(text.String()), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	return path
 }
 
 // answersByTree splits main.ts's output into each tree's answer lines, and the glob lines under
-// "globs".
+// "globs". A tree's index line is no answer to a path, so git has none to hold it to.
 func answersByTree(output string) map[string][]string {
 	answers := map[string][]string{}
 	current := ""
@@ -367,6 +437,10 @@ func answersByTree(output string) map[string][]string {
 			current = line
 		case strings.HasPrefix(line, "glob "):
 			answers["globs"] = append(answers["globs"], line)
+		case strings.HasPrefix(line, "index\t"):
+			continue
+		case strings.HasPrefix(line, "digest "):
+			answers["digests"] = append(answers["digests"], line)
 		default:
 			answers[current] = append(answers[current], line)
 		}
@@ -381,7 +455,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -396,99 +471,102 @@ func firstDifference(got string, want string) string {
 }
 
 // lowered checks and lowers a program, failing the test with stage 0's refusal if it can't.
-func lowered(t *testing.T, path string) *ir.Program {
-	t.Helper()
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func lowered(test *testing.T, path string) *ir.Program {
+	test.Helper()
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	result, err := lower.Lower(context.Background(), program)
-	if err != nil {
-		t.Fatalf("Lower: %v", err)
+	result, lowerError := lower.Lower(context.Background(), program)
+	if lowerError != nil {
+		test.Fatalf("Lower: %v", lowerError)
 	}
 	return result
 }
 
-// bounded prepares a child; execute and combinedOutput run it with progress-based guards.
-func bounded(t *testing.T, name string, arguments ...string) *exec.Cmd {
-	t.Helper()
+// bounded prepares a child; execute runs it with progress-based guards.
+func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
+	test.Helper()
 	// The child guard owns hang detection, including for Go test children.
+	childArguments := arguments
 	if name == "go" && len(arguments) > 0 && arguments[0] == "test" {
-		arguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
+		childArguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
 	}
 	if !strings.ContainsRune(name, filepath.Separator) {
 		// A bare name (node, leaks) is a tool: the one internal/toolchain resolves, with a tool's environment, not
 		// PATH's. A program a test built (the port) runs as named, with this process's environment.
-		return toolchain.Command(name, arguments...)
+		return toolchain.Command(name, childArguments...)
 	}
-	return exec.Command(name, arguments...)
+	return exec.Command(name, childArguments...)
 }
 
-func combinedOutput(command *exec.Cmd) ([]byte, error) {
-	return childguard.CombinedOutput(command, childguard.Options{})
-}
-
-func execute(t *testing.T, environment []string, name string, arguments ...string) run {
-	t.Helper()
-	command := bounded(t, name, arguments...)
+func execute(test *testing.T, environment []string, name string, arguments ...string) run {
+	test.Helper()
+	command := bounded(test, name, arguments...)
 	if environment != nil {
 		// On top of the environment the command already runs with: a tool's is toolchain's, not this process's.
 		command.Env = append(command.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	err := childguard.Run(command, childguard.Options{})
+	runError := child_guard.Run(command, child_guard.Options{})
 	var exitError *exec.ExitError
-	if err != nil && !errors.As(err, &exitError) {
-		t.Fatalf("running %s: %v", name, err)
+	if runError != nil && !errors.As(runError, &exitError) {
+		test.Fatalf("running %s: %v", name, runError)
 	}
 	return run{stdout: stdout.Bytes(), stderr: stderr.Bytes(), exitCode: command.ProcessState.ExitCode()}
 }
 
 // onNode runs a program's source on Node, through the oracle's runner, with its arguments.
-func onNode(t *testing.T, path string, arguments ...string) run {
-	t.Helper()
-	runner, err := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
-	if err != nil {
-		t.Fatal(err)
+func onNode(test *testing.T, path string, arguments ...string) run {
+	test.Helper()
+	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	return execute(t, nil, "node", append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...)
+	return execute(
+		test,
+		nil,
+		"node",
+		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...,
+	)
 }
 
 // onJavaScriptBackend runs the lowered port through the JavaScript backend, on Node.
-func onJavaScriptBackend(t *testing.T, program *ir.Program, arguments ...string) run {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "program.mjs")
-	if err := os.WriteFile(path, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+func onJavaScriptBackend(test *testing.T, program *ir.Program, arguments ...string) run {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "program.mjs")
+	if writeError := os.WriteFile(path, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	return onNode(t, path, arguments...)
+	return onNode(test, path, arguments...)
 }
 
 // leaks returns a report of everything the finished port never let go of, or "": macOS's leaks tool on
 // an unsanitized build, or LeakSanitizer on Linux running the sanitized binary again, as the oracle
 // checks every fixture.
-func leaks(t *testing.T, program *ir.Program, sanitized string, arguments ...string) string {
-	t.Helper()
+func leaks(test *testing.T, program *ir.Program, sanitized string, arguments ...string) string {
+	test.Helper()
 	switch runtime.GOOS {
 	case "darwin":
-		binary := filepath.Join(t.TempDir(), "port")
-		if err := native.Build(native.C(program), binary, native_runtime.Options{}); err != nil {
-			t.Fatal(err)
+		binary := filepath.Join(test.TempDir(), "port")
+		if buildError := native.Build(native.C(program), binary, native_runtime.Options{}); buildError != nil {
+			test.Fatal(buildError)
 		}
-		report := execute(t, nil, "leaks", append([]string{"--atExit", "--", binary}, arguments...)...)
+		report := execute(test, nil, "leaks", append([]string{"--atExit", "--", binary}, arguments...)...)
 		if report.exitCode == 0 {
 			return ""
 		}
 		return string(report.stdout)
 	case "linux":
-		report := execute(t, []string{"ASAN_OPTIONS=detect_leaks=1"}, sanitized, arguments...)
+		report := execute(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, sanitized, arguments...)
 		if report.exitCode == 0 {
 			return ""
 		}
 		return fmt.Sprintf("exit %d\n%s", report.exitCode, report.stderr)
 	}
-	t.Fatalf("no leak check for %s", runtime.GOOS)
+	test.Fatalf("no leak check for %s", runtime.GOOS)
 	return ""
 }

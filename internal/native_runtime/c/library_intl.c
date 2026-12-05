@@ -11,7 +11,7 @@
 // its address (object.c), never by a field's name. The closure captures the locale, the one thing a
 // compare would read, and never the collator itself, which would be a cycle no count frees. Nothing
 // here compares: a call of compare stops in one fixed run-time NotYet, never an ordinal answer, since
-// faking a locale's order would be a silent miscompile (docs/rulings.md, localeCompare). Real
+// faking a locale's order would be a silent miscompile (documentation/rulings.md, localeCompare). Real
 // collation is #s82g5nx.
 
 #include "adamic.h"

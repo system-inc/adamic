@@ -70,11 +70,13 @@ npm install --no-audit --no-fund typescript@6.0.3
 Save this as repro.cjs and run `node repro.cjs`:
 
 ```js
-const ts = require("typescript");
+const ts = require('typescript');
 const host = ts.createCompilerHost({});
-for (const thrown of [{ message: 42 }, {}]) {
-    host.readFile = () => { throw thrown; };
-    host.getSourceFile("a.ts", ts.ScriptTarget.Latest, message => console.log(typeof message, message));
+for(const thrown of [{ message: 42 }, {}]) {
+    host.readFile = () => {
+        throw thrown;
+    };
+    host.getSourceFile('a.ts', ts.ScriptTarget.Latest, (message) => console.log(typeof message, message));
 }
 ```
 

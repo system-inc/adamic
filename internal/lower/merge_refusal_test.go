@@ -16,8 +16,8 @@ put(m, "m");
 console.log(read(m) + " " + Object.keys(m).join(","));
 `
 
-func TestClassMergeRefusal(t *testing.T) {
-	t.Parallel()
+func TestClassMergeRefusal(test *testing.T) {
+	test.Parallel()
 	const inherited = "Adamic 0.1 refuses an interface declaration merged into class Merged, adding member "
 	const optional = "Adamic 0.1 refuses an interface declaration merged into class Merged, adding member f; declare f on the class itself"
 	for _, probe := range []struct {
@@ -32,11 +32,17 @@ console.log(String(m.f));
 		{"required_unused", `class Base { inherited = 2; }
 class Merged extends Base { a = 1; }
 interface Merged { a: number; inherited: number; g: string; later: number; }
-`, "main.a:3:1: Adamic 0.1 refuses an interface declaration merged into class Merged, adding member g; declare g on the class itself"},
+`, "main.a:3:1: Adamic 0.1 refuses an interface declaration merged into class Merged, adding member g; " +
+			"declare g on the class itself"},
 		{"namespace_unused", `class Merged { a = 1; static duplicate = 0; }
 namespace Merged { export type duplicate = number; const local = 0; export const k = 1, later = 2; }
-`, "main.a:2:1: Adamic 0.1 refuses a namespace declaration merged into class Merged, adding member k; declare k as a static member on the class itself or export it separately"},
-		{"namespace_class_merge_twin", `class N {} namespace N {export const x=1;}`, "main.a:1:12: Adamic 0.1 refuses a namespace declaration merged into class N, adding member x; declare x as a static member on the class itself or export it separately"},
+`, "main.a:2:1: Adamic 0.1 refuses a namespace declaration merged into class Merged, adding member k; declare k as a " +
+			"static member on the class itself or export it separately"},
+		{
+			"namespace_class_merge_twin",
+			`class N {} namespace N {export const x=1;}`,
+			"main.a:1:12: Adamic 0.1 refuses a namespace declaration merged into class N, adding member x; declare x as a static member on the class itself or export it separately",
+		},
 		{"m01", `interface Extra { f?: string; g: string }
 class Merged { a = 1 }
 interface Merged extends Extra {}
@@ -59,63 +65,63 @@ class Merged { a = 1 }
 interface Merged extends Extra {}
 `, "main.a:3:1: " + inherited + "run; declare run on the class itself"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, probe.source)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var refused *Refused
-			if !errors.As(err, &refused) {
-				t.Fatalf("want Refused %q, got %v", probe.want, err)
+			if !errors.As(lowerSourceError, &refused) {
+				test.Fatalf("want Refused %q, got %v", probe.want, lowerSourceError)
 			}
 			got := refused.Error()
 			if slash := strings.LastIndex(refused.Where, "/"); slash >= 0 {
 				got = got[slash+1:]
 			}
 			if got != probe.want {
-				t.Fatalf("got %q, want %q", got, probe.want)
+				test.Fatalf("got %q, want %q", got, probe.want)
 			}
-			t.Log(got)
+			test.Log(got)
 		})
 	}
 }
 
-func TestClassMergeAllowed(t *testing.T) {
-	t.Parallel()
-	t.Run("class_field", func(t *testing.T) {
-		t.Parallel()
+func TestClassMergeAllowed(test *testing.T) {
+	test.Parallel()
+	test.Run("class_field", func(test *testing.T) {
+		test.Parallel()
 		source := strings.Replace(classMergeWriteSource,
 			"class Merged { a = 1; }\ninterface Merged { f?: string; }",
 			"class Merged { a = 1; f?: string; }", 1)
-		lowersAndAgreesWithNodeAs(t, source, ".a")
+		lowersAndAgreesWithNodeAs(test, source, ".a")
 	})
-	t.Run("duplicate_field", func(t *testing.T) {
-		t.Parallel()
-		lowersAndAgreesWithNodeAs(t, `class Present { promised = 7; }
+	test.Run("duplicate_field", func(test *testing.T) {
+		test.Parallel()
+		lowersAndAgreesWithNodeAs(test, `class Present { promised = 7; }
 interface Present { promised: number; }
 console.log(String(new Present().promised));
 `, ".a")
 	})
-	t.Run("inherited_field", func(t *testing.T) {
-		t.Parallel()
-		lowersAndAgreesWithNodeAs(t, `class Base { promised = 8; }
+	test.Run("inherited_field", func(test *testing.T) {
+		test.Parallel()
+		lowersAndAgreesWithNodeAs(test, `class Base { promised = 8; }
 class Present extends Base {}
 interface Present { promised: number; }
 console.log(String(new Present().promised));
 `, ".a")
 	})
-	t.Run("m11", func(t *testing.T) {
-		t.Parallel()
-		lowersAndAgreesWithNodeAs(t, `interface Extra { f?: string; g: string }
+	test.Run("m11", func(test *testing.T) {
+		test.Parallel()
+		lowersAndAgreesWithNodeAs(test, `interface Extra { f?: string; g: string }
 class Merged { a = 1; f?: string = "f"; g = "g"; }
 interface Merged extends Extra {}
 const m = new Merged();
 console.log(String(m.f) + m.g);
 `, ".a")
 	})
-	t.Run("typescript", func(t *testing.T) {
-		t.Parallel()
+	test.Run("typescript", func(test *testing.T) {
+		test.Parallel()
 		// The TypeScript merge reserves f on Merged, so a write through X
 		// reaches a slot even before the instance has an own property for f.
-		lowersAndAgreesWithNodeAs(t, classMergeWriteSource, ".ts")
+		lowersAndAgreesWithNodeAs(test, classMergeWriteSource, ".ts")
 	})
 	for _, probe := range []struct {
 		name, source string
@@ -130,10 +136,10 @@ interface Merged {}
 console.log(String(new Merged().a));
 `},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			if _, err := lowerSource(t, probe.source); err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			if _, lowerSourceError := lowerSource(test, probe.source); lowerSourceError != nil {
+				test.Fatal(lowerSourceError)
 			}
 		})
 	}

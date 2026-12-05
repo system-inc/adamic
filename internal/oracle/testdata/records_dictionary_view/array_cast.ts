@@ -4,10 +4,10 @@ interface MapLike<T> {
     [index: string]: T;
 }
 function first(exports: object): unknown {
-    return (exports as MapLike<unknown>)["0"];
+    return (exports as MapLike<unknown>)['0'];
 }
 
-const files: string[] = ["a.js", "b.js"];
-console.log("before");
+const files: string[] = ['a.js', 'b.js'];
+console.log('before');
 console.log(typeof first(files));
-console.log("after");
+console.log('after');

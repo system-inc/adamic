@@ -1,6 +1,6 @@
 # Skip the yielded-item judgment (#2p41tb1)
 
-In `container_fit.go`, replace the return inside `if containerYieldResultPair(value, target)`
+In `container_fit.go`, replace the return inside `if containerYieldResultPair(value, judgedTarget)`
 with `return ""`. Leave the other walk branches unchanged.
 
 `go test ./internal/oracle -run '^TestYieldResultUnwrapRefused/hazard$' -count=1`

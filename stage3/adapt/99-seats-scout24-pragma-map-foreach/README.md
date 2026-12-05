@@ -26,7 +26,7 @@ terms. Loom's paired census measures E3 and the 1c cast at
 `parser.ts:10585:23` with those methods present. The parser source,
 including the cast and the callback body, retains its bytes.
 
-Rows 12 and 130 of `docs/rulings.md` govern callback signature casts and
+Rows 12 and 130 of `documentation/rulings.md` govern callback signature casts and
 proof of generic bodies for every type argument.
 
 The adapter finds each `forEach` member by its property name, refuses a computed member name, and `test.cjs` pins this behavior.

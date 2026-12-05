@@ -3,8 +3,8 @@
 package main
 
 import (
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/nexus"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/nexus"
 )
 
 func oracleNexusConsistencyNoShouting(options any) rule.Bound {

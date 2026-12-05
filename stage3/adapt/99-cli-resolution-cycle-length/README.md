@@ -31,13 +31,13 @@ resolutionTargets' length, written as upstream's pattern or as this read. A seco
 
 Sealed, over two adapted trees built by apply, without and with this directory (J-bnf7z2k at 5f71057a, main 0efbdb08):
 
-| Measurement | Result |
-| --- | --- |
-| The trees' `src/` | checker.ts alone differs, at line 11501 alone |
-| Stock tsc over all 713 files of src, as (file, code, message) | 2,719 before and after, 0 new, 0 gone |
-| Emitted checker.js, 47,514 lines | one line differs, the statement itself |
-| Second run | writes nothing |
-| The statement rewritten another way | refused, nothing written |
+| Measurement                                                   | Result                                        |
+| ------------------------------------------------------------- | --------------------------------------------- |
+| The trees' `src/`                                             | checker.ts alone differs, at line 11501 alone |
+| Stock tsc over all 713 files of src, as (file, code, message) | 2,719 before and after, 0 new, 0 gone         |
+| Emitted checker.js, 47,514 lines                              | one line differs, the statement itself        |
+| Second run                                                    | writes nothing                                |
+| The statement rewritten another way                           | refused, nothing written                      |
 
 **The value, counted in Node** (J-panmd8z). Stock typescript.js bundles the statement as
 `const { length: length2 } = resolutionTargets;`. Instrumented there to read the length both ways and compare, it ran

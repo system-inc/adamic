@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -17,20 +17,20 @@ import (
 // planned into the cycle it's stored in, and the counted build frees everything. Held to Node and the
 // counted build, over a local array and over an array literal, whose elements are the binding's
 // sources too. A counted build runs here, not in internal/lower, which builds no binaries.
-func TestGraphFlowReboundBinding(t *testing.T) {
-	t.Parallel()
-	for _, c := range []struct{ name, iterable string }{
+func TestGraphFlowReboundBinding(test *testing.T) {
+	test.Parallel()
+	for _, testCase := range []struct{ name, iterable string }{
 		{"over a local array", "cells"},
 		{"over an array literal", "[a, b]"},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
 			source := `interface Cell { name: string; next: Cell | undefined }
 const a: Cell = { name: 'a' + '', next: undefined };
 const b: Cell = { name: 'b' + '', next: a };
 a.next = b; // a cycle: the program is a graph program
 const cells: Cell[] = [a, b];
-for (let cell of ` + c.iterable + `) {
+for (let cell of ` + testCase.iterable + `) {
 	cell = { name: cell.name + '!', next: a };
 	b.next = cell;
 }
@@ -42,29 +42,41 @@ for (let i = 0; i < 4 && at !== undefined; i++) {
 }
 console.log(names + String(cells.length));
 `
-			path := filepath.Join(t.TempDir(), "main.a")
-			if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-				t.Fatal(err)
+			path := filepath.Join(test.TempDir(), "main.a")
+			if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			if len(program.GraphTypes) == 0 {
-				t.Fatal("no graph types selected, so the loop measures nothing of graph regions")
+				test.Fatal("no graph types selected, so the loop measures nothing of graph regions")
 			}
-			truth := onNode(t, path)
-			got, _ := natively(t, program)
+			truth := onNode(test, path)
+			got, _ := natively(test, program)
 			if difference := disagreement(truth, got); difference != "" {
-				t.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
+				test.Fatalf(
+					"native: %s; Node %q; native %q; stderr %q",
+					difference,
+					truth.stdout,
+					got.stdout,
+					got.stderr,
+				)
 			}
-			counted := filepath.Join(t.TempDir(), "counted")
-			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+			counted := filepath.Join(test.TempDir(), "counted")
+			if buildError := native.Build(
+				native.C(program),
+				counted,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
-			ran := execute(t, counted)
-			if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode}); report != "" {
-				t.Fatal(report)
+			ran := execute(test, counted)
+			if report := leak_check.Unbalanced(
+				leak_check.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+			); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}

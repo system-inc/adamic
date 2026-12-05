@@ -36,7 +36,14 @@ isJsonEqual, before:
 ```ts
 export function isJsonEqual(a: unknown, b: unknown): boolean {
     // eslint-disable-next-line no-restricted-syntax
-    return a === b || typeof a === "object" && a !== null && typeof b === "object" && b !== null && equalOwnProperties(a as MapLike<unknown>, b as MapLike<unknown>, isJsonEqual);
+    return (
+        a === b ||
+        (typeof a === 'object' &&
+            a !== null &&
+            typeof b === 'object' &&
+            b !== null &&
+            equalOwnProperties(a as MapLike<unknown>, b as MapLike<unknown>, isJsonEqual))
+    );
 }
 ```
 
@@ -44,32 +51,33 @@ After (its comment shortened here; `pins.json` holds every byte):
 
 ```ts
 export function isJsonEqual(a: unknown, b: unknown): boolean {
-    if (a === b) return true;
+    if(a === b) return true;
     // eslint-disable-next-line no-restricted-syntax
-    if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return false;
+    if(typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) return false;
     // (why, and the premise)
-    if (isArray(a) && isArray(b)) return a.length === b.length && every(a, (element, index) => isJsonEqual(element, b[index]));
-    if (isArray(a)) {
+    if(isArray(a) && isArray(b))
+        return a.length === b.length && every(a, (element, index) => isJsonEqual(element, b[index]));
+    if(isArray(a)) {
         const right = b as MapLike<unknown>;
-        for (let index = 0; index < a.length; index++) {
-            if (!hasProperty(right, String(index)) || !isJsonEqual(a[index], right[String(index)])) return false;
+        for(let index = 0; index < a.length; index++) {
+            if(!hasProperty(right, String(index)) || !isJsonEqual(a[index], right[String(index)])) return false;
         }
-        for (const key in right) {
-            if (hasProperty(right, key) && key !== "length" && !isIndexBelow(key, a.length)) return false;
+        for(const key in right) {
+            if(hasProperty(right, key) && key !== 'length' && !isIndexBelow(key, a.length)) return false;
         }
         return true;
     }
-    if (isArray(b)) {
+    if(isArray(b)) {
         const left = a as MapLike<unknown>;
-        for (const key in left) {
-            if (!hasProperty(left, key)) continue;
-            if (key === "length") {
-                if (!isJsonEqual(left[key], b.length)) return false;
+        for(const key in left) {
+            if(!hasProperty(left, key)) continue;
+            if(key === 'length') {
+                if(!isJsonEqual(left[key], b.length)) return false;
             }
-            else if (!isIndexBelow(key, b.length) || !isJsonEqual(left[key], b[Number(key)])) return false;
+            else if(!isIndexBelow(key, b.length) || !isJsonEqual(left[key], b[Number(key)])) return false;
         }
-        for (let index = 0; index < b.length; index++) {
-            if (!hasProperty(left, String(index))) return false;
+        for(let index = 0; index < b.length; index++) {
+            if(!hasProperty(left, String(index))) return false;
         }
         return true;
     }
@@ -91,9 +99,9 @@ the file already, so no import's elision moves.
 
 loadModuleFromExports, two conditions, each given a guard in front of it:
 
-| Site | Before | After |
-|---|---|---|
-| 2629 | `else if (hasProperty(exports as MapLike<unknown>, "."))` | `else if (typeof exports === "object" && hasProperty(exports as MapLike<unknown>, "."))` |
+| Site | Before                                                       | After                                                                                                            |
+| ---- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| 2629 | `else if (hasProperty(exports as MapLike<unknown>, "."))`    | `else if (typeof exports === "object" && hasProperty(exports as MapLike<unknown>, "."))`                         |
 | 2637 | `else if (allKeysStartWithDot(exports as MapLike<unknown>))` | `else if (typeof exports === "object" && !isArray(exports) && allKeysStartWithDot(exports as MapLike<unknown>))` |
 
 2630's `(exports as MapLike<unknown>)["."]` stays: only a record that owns `"."` reaches it. The inner
@@ -108,14 +116,14 @@ right, with equal values compared left first, then every own enumerable key of t
 left, by presence alone. An array's own enumerable keys are its indices, and its own keys add `"length"`, which
 `for...in` never visits but `hasOwnProperty` finds.
 
-| a, b | Node before | After |
-|---|---|---|
-| `a === b` | true | true, the first line |
-| either side not an object, or null | false | false, the second line |
-| two arrays | each index of a owned by b with isJsonEqual(a[i], b[i]), then each index of b owned by a: for dense arrays, equal lengths and equal elements | `a.length === b.length` and each pair isJsonEqual, left first |
-| an array, then a record | each index i of a owned by the record with isJsonEqual(a[i], record[i]), then each own enumerable key of the record owned by a: an index below a's length, or `"length"` | the same two walks, in the same order |
-| a record, then an array | each own enumerable key k of the record owned by the array, an index below its length or `"length"`, with isJsonEqual(record[k], array[k]) (`array["length"]` is its length), then each index of the array owned by the record | the same two walks, in the same order |
-| two records | equalOwnProperties | the same call |
+| a, b                               | Node before                                                                                                                                                                                                                    | After                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `a === b`                          | true                                                                                                                                                                                                                           | true, the first line                                          |
+| either side not an object, or null | false                                                                                                                                                                                                                          | false, the second line                                        |
+| two arrays                         | each index of a owned by b with isJsonEqual(a[i], b[i]), then each index of b owned by a: for dense arrays, equal lengths and equal elements                                                                                   | `a.length === b.length` and each pair isJsonEqual, left first |
+| an array, then a record            | each index i of a owned by the record with isJsonEqual(a[i], record[i]), then each own enumerable key of the record owned by a: an index below a's length, or `"length"`                                                       | the same two walks, in the same order                         |
+| a record, then an array            | each own enumerable key k of the record owned by the array, an index below its length or `"length"`, with isJsonEqual(record[k], array[k]) (`array["length"]` is its length), then each index of the array owned by the record | the same two walks, in the same order                         |
+| two records                        | equalOwnProperties                                                                                                                                                                                                             | the same call                                                 |
 
 The answer is asymmetric: `[]` against `{ length: 5 }` is true, since the second walk tests `"length"` for
 presence alone, and `{ length: 5 }` against `[]` is false, since the first compares 5 with 0. So every
@@ -127,22 +135,22 @@ it is kept anyway.
 The function returns undefined, untraced, on a falsy `exports` (2620), and 2626 sends a string, an array, and a
 record with no key starting with `"."` to mainExport before 2629.
 
-| exports | 2629 before | 2629 after | Outcome, both |
-|---|---|---|---|
-| false, 0, `""`, null | not reached | not reached | undefined, no trace |
-| a string, an array, a record with no dot key | not reached | not reached | mainExport is exports |
-| true, a nonzero number | `hasProperty` is false: a primitive's wrapper owns no `"."` | `typeof` is false | mainExport is undefined: the trace at the end, then undefined |
-| a record with a dot key | `hasProperty(exports, ".")` | true, then the same | the same |
+| exports                                      | 2629 before                                                 | 2629 after          | Outcome, both                                                 |
+| -------------------------------------------- | ----------------------------------------------------------- | ------------------- | ------------------------------------------------------------- |
+| false, 0, `""`, null                         | not reached                                                 | not reached         | undefined, no trace                                           |
+| a string, an array, a record with no dot key | not reached                                                 | not reached         | mainExport is exports                                         |
+| true, a nonzero number                       | `hasProperty` is false: a primitive's wrapper owns no `"."` | `typeof` is false   | mainExport is undefined: the trace at the end, then undefined |
+| a record with a dot key                      | `hasProperty(exports, ".")`                                 | true, then the same | the same                                                      |
 
 ### loadModuleFromExports at 2637, any other subpath
 
-| exports | 2637 before | Before, then | 2637 after | After, then |
-|---|---|---|---|---|
-| true, a nonzero number | true: `getOwnKeys` of a primitive is `[]`, and `every` of `[]` is true | the inner `typeof !== "object"`: the trace, then undefined | false | the trace at the end, then undefined |
-| a nonempty string | false: its key `"0"` doesn't start with `"."` | the trace at the end, then undefined | false | the same |
-| a nonempty array | false: its key `"0"` | the trace at the end, then undefined | false, by `isArray` | the same |
-| an empty array | true: no keys | loadModuleFromExportsOrImports with `[]`: `hasProperty([], subpath)` is false, since every subpath starts with `"."` (2596, 3152) and none is `"length"`; `getOwnKeys([])` is `[]`, so no expanding key; it returns undefined, so the trace at the end, then undefined | false, by `isArray` | the trace at the end, then undefined |
-| a record | computed | computed | true, true, then the same | the same |
+| exports                | 2637 before                                                            | Before, then                                                                                                                                                                                                                                                           | 2637 after                | After, then                          |
+| ---------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------ |
+| true, a nonzero number | true: `getOwnKeys` of a primitive is `[]`, and `every` of `[]` is true | the inner `typeof !== "object"`: the trace, then undefined                                                                                                                                                                                                             | false                     | the trace at the end, then undefined |
+| a nonempty string      | false: its key `"0"` doesn't start with `"."`                          | the trace at the end, then undefined                                                                                                                                                                                                                                   | false                     | the same                             |
+| a nonempty array       | false: its key `"0"`                                                   | the trace at the end, then undefined                                                                                                                                                                                                                                   | false, by `isArray`       | the same                             |
+| an empty array         | true: no keys                                                          | loadModuleFromExportsOrImports with `[]`: `hasProperty([], subpath)` is false, since every subpath starts with `"."` (2596, 3152) and none is `"length"`; `getOwnKeys([])` is `[]`, so no expanding key; it returns undefined, so the trace at the end, then undefined | false, by `isArray`       | the trace at the end, then undefined |
+| a record               | computed                                                               | computed                                                                                                                                                                                                                                                               | true, true, then the same | the same                             |
 
 Both traces are the same message with the same two arguments (`Export_specifier_0_does_not_exist_in_package_json_scope_at_path_1`,
 subpath and the package directory), and each returns `toSearchResult(undefined)`, undefined. The empty array's
@@ -199,14 +207,14 @@ passes only with isJsonEqual reached, 0 holes, 0 extra keys and 0 differing answ
 stage3 names no corpus of its own for this, so the count runs over the tsc repository's own projects; the lane's
 oracle programs would be the wider count.
 
-| Measurement | Value |
-|---|---:|
-| isJsonEqual calls | `<at landing>` |
-| Arrays received | `<at landing>` |
-| Holes | `<at landing>` |
-| Keys beside indices | `<at landing>` |
+| Measurement            |          Value |
+| ---------------------- | -------------: |
+| isJsonEqual calls      | `<at landing>` |
+| Arrays received        | `<at landing>` |
+| Holes                  | `<at landing>` |
+| Keys beside indices    | `<at landing>` |
 | Array and record pairs | `<at landing>` |
-| Answers differing | `<at landing>` |
+| Answers differing      | `<at landing>` |
 
 ## Check
 
@@ -218,11 +226,11 @@ the tree with both before owners put back, and the after owners' eight casts eac
 
 The census over utilities.ts's and moduleNameResolver.ts's closures, with and without this directory on one box:
 
-| Measurement | Without | With |
-|---|---:|---:|
+| Measurement    |        Without |           With |
+| -------------- | -------------: | -------------: |
 | Distinct stops | `<at landing>` | `<at landing>` |
-| Sites cleared | | `<at landing>` |
-| Sites new | | `<at landing>` |
+| Sites cleared  |                | `<at landing>` |
+| Sites new      |                | `<at landing>` |
 
 ## What this leaves
 

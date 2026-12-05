@@ -1,6 +1,6 @@
 {
-  "name": "and-left-undefined-ignored",
-  "file": "rule.a",
-  "from": "if(operator === 'AmpersandAmpersandToken') { this.reaching(node.children[0] ?? -1, arithmetic); }",
-  "to": "if(false) { this.reaching(node.children[0] ?? -1, arithmetic); }"
+    "name": "and-left-undefined-ignored",
+    "file": "rule.a",
+    "from": "if(operator === 'AmpersandAmpersandToken') {\n                this.reaching(node.children[0] ?? -1, arithmetic);\n            }",
+    "to": "if(false) {\n                this.reaching(node.children[0] ?? -1, arithmetic);\n            }"
 }

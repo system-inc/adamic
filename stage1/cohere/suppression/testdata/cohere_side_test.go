@@ -1,5 +1,5 @@
 // This file is not built here. suppression_test.go lays it into cohere's own package,
-// cohere/internal/lint/suppression, with `go test -overlay`, so that it can call cohere's Build and its
+// cohere/internal/typescript_language/suppression, with `go test -overlay`, so that it can call cohere's Build and its
 // scanner exactly as cohere's tests do, without a byte of the submodule changing.
 //
 // It writes every case the port is asked, as the cases file main.ts reads, and Go cohere's answer to
@@ -26,7 +26,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/system-inc/cohere/internal/lint/ecmascript/directives"
+	"github.com/system-inc/cohere/internal/typescript_language/ecmascript/directives"
 )
 
 // adamicRequest is what suppression_test.go asks.

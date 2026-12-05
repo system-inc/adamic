@@ -9,18 +9,18 @@ interface Entry {
 }
 function survey(offset: number, label: string): string {
     function* numbers(count: number): Generator<number, void, undefined> {
-        for (let index = 0; index < count; index++) {
+        for(let index = 0; index < count; index++) {
             yield offset + index;
         }
     }
     function* entries(count: number): Generator<Entry, void, undefined> {
-        for (let index = 0; index < count; index++) {
+        for(let index = 0; index < count; index++) {
             yield { key: `${label}${String(index)}`, size: offset * index };
         }
     }
     function render<T>(items: Iterable<T>, show: (item: T) => string): string {
         let out = '';
-        for (const item of items) {
+        for(const item of items) {
             out += `[${show(item)}]`;
         }
         return out;

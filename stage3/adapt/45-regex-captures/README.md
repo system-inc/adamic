@@ -1,5 +1,7 @@
 # 45: Proven regex captures and split density
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/45-regex-captures/evidence/.
+
 `adapt.cjs` resolves all 29 upstream-config regex diagnostics. The original
 proof recorded 19 AST-planned edits in eight compiler files; the parseRange
 amendment below also removes the obsolete separator declaration. It uses stock
@@ -39,7 +41,7 @@ Counts: TS2345 15, TS18048 6, TS2322 4, TS2532 4; 29 total.
 A successful match is not proof that every capture participated. A group must
 participate on every successful path through the expression. A quantifier with
 minimum zero on the group or an enclosing group, or an alternative which
-bypasses it, defeats that proof. Alternation *inside* a mandatory capture does
+bypasses it, defeats that proof. Alternation _inside_ a mandatory capture does
 not defeat it. An empty captured string is still a present string. The expression-specific proofs below justify the analyzer decisions.
 The analyzer is conservative; it is not a general ECMAScript regex optimizer.
 
@@ -55,37 +57,37 @@ B = real runtime bug; R = required positional argument checked at the use.
 The table keeps original census locations. Shared source edits resolve multiple
 diagnostics, so there are fewer edits than diagnostic rows.
 
-| File | Line:column | Code | Decision and proof |
-| --- | --- | --- | --- |
-| checker.ts | 8062:153 | TS18048 | D: `/\r\n|\n|\r/` has no captures; callback receives strings. |
-| debug.ts | 378:28 | TS2322 | M: `/^function\s+([\w$]+)\s*\(/` requires group 1 on its only successful path. |
-| emitter.ts | 4111:27 | TS2345 | D: `/\r\n?|\n/` has no captures; iteration receives strings. |
-| emitter.ts | 4977:46 | TS2345 | D: same separator; array passed to guessIndentation contains only strings. |
-| emitter.ts | 4979:40 | TS18048 | D: same separator; lineText is a string. |
-| emitter.ts | 4980:17 | TS18048 | D: lineText and its sliced result are strings. |
-| emitter.ts | 4982:23 | TS2345 | D: same string result passed to write. |
-| parser.ts | 10717:22 | TS2532 | M: `/^\/\/\/\s*<(\S+)\s.*?\/>/m` requires group 1, including at least one nonspace. |
-| parser.ts | 10733:74 | TS2532 | M: named-argument group 1 precedes the quote alternatives and is mandatory for fixed pragma names. |
-| parser.ts | 10735:29 | TS2322 | B: quote groups 2 and 3 are alternative branches; `group2 || group3` loses empty single quotes. |
-| parser.ts | 10737:45 | TS18048 | B: same value can be undefined; captureSpan reads value.length. |
-| parser.ts | 10741:25 | TS2322 | B: same value can be undefined; non-span argument receives it. |
-| parser.ts | 10769:18 | TS2532 | M: both callers require group 1; see pragma expressions below. |
-| parser.ts | 10794:9 | TS2322 | R: `/\s+/` has no captures, but indexes can be absent; existing required-argument guard proves current calls. |
-| semver.ts | 149:25 | TS2345 | M: versionRegExp group 1 is required; optional enclosing suffix starts after it. |
-| semver.ts | 283:30 | TS2345 | M: hyphenRegExp groups 1 and 2 each require `[a-z0-9-+.*]+`; neither branch is optional. |
-| semver.ts | 287:48 | TS18048 | D: whitespaceRegExp `/\s+/` has no captures. |
-| semver.ts | 288:48 | TS2345 | H: rangeRegExp group 1 is optional; parseComparator explicitly handles case undefined, but its parameter is declared string. Group 2 is mandatory. |
-| semver.ts | 302:20 | TS2345 | M: partialRegExp group 1 is required, even with its internal alternative. |
-| semver.ts | 302:42 | TS2345 | M: same major capture at parseInt. |
-| semver.ts | 303:20 | TS2345 | M: same major capture at isWildcard. |
-| semver.ts | 304:20 | TS2345 | M: same major capture at isWildcard. |
-| semver.ts | 319:21 | TS2345 | M: leftResult.major originates in mandatory partialRegExp group 1. |
-| semver.ts | 323:21 | TS2345 | M: rightResult.major originates in mandatory partialRegExp group 1. |
-| semver.ts | 339:21 | TS2345 | M: result.major originates in mandatory partialRegExp group 1. |
-| sourcemap.ts | 394:20 | TS2532 | M: `/^\/\/[@#] source[M]appingURL=(.+)\r?\n?$/` requires group 1; trailing newline optionality does not bypass it. |
-| utilities.ts | 1330:53 | TS18048 | D: `/\r\n|\n|\r/` has no captures; callback receives strings. |
-| utilitiesPublic.ts | 713:94 | TS2345 | M: locale group 1 `[a-z]+` required; optional territory suffix starts after it. |
-| utilitiesPublic.ts | 714:36 | TS2345 | M: same required language capture. |
+| File               | Line:column | Code    | Decision and proof                                                                                                                                 |
+| ------------------ | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| checker.ts         | 8062:153    | TS18048 | D: `/\r\n\|\n\|\r/` has no captures; callback receives strings.                                                                                    |
+| debug.ts           | 378:28      | TS2322  | M: `/^function\s+([\w$]+)\s*\(/` requires group 1 on its only successful path.                                                                     |
+| emitter.ts         | 4111:27     | TS2345  | D: `/\r\n?\|\n/` has no captures; iteration receives strings.                                                                                      |
+| emitter.ts         | 4977:46     | TS2345  | D: same separator; array passed to guessIndentation contains only strings.                                                                         |
+| emitter.ts         | 4979:40     | TS18048 | D: same separator; lineText is a string.                                                                                                           |
+| emitter.ts         | 4980:17     | TS18048 | D: lineText and its sliced result are strings.                                                                                                     |
+| emitter.ts         | 4982:23     | TS2345  | D: same string result passed to write.                                                                                                             |
+| parser.ts          | 10717:22    | TS2532  | M: `/^\/\/\/\s*<(\S+)\s.*?\/>/m` requires group 1, including at least one nonspace.                                                                |
+| parser.ts          | 10733:74    | TS2532  | M: named-argument group 1 precedes the quote alternatives and is mandatory for fixed pragma names.                                                 |
+| parser.ts          | 10735:29    | TS2322  | B: quote groups 2 and 3 are alternative branches; `group2 \|\| group3` loses empty single quotes.                                                  |
+| parser.ts          | 10737:45    | TS18048 | B: same value can be undefined; captureSpan reads value.length.                                                                                    |
+| parser.ts          | 10741:25    | TS2322  | B: same value can be undefined; non-span argument receives it.                                                                                     |
+| parser.ts          | 10769:18    | TS2532  | M: both callers require group 1; see pragma expressions below.                                                                                     |
+| parser.ts          | 10794:9     | TS2322  | R: `/\s+/` has no captures, but indexes can be absent; existing required-argument guard proves current calls.                                      |
+| semver.ts          | 149:25      | TS2345  | M: versionRegExp group 1 is required; optional enclosing suffix starts after it.                                                                   |
+| semver.ts          | 283:30      | TS2345  | M: hyphenRegExp groups 1 and 2 each require `[a-z0-9-+.*]+`; neither branch is optional.                                                           |
+| semver.ts          | 287:48      | TS18048 | D: whitespaceRegExp `/\s+/` has no captures.                                                                                                       |
+| semver.ts          | 288:48      | TS2345  | H: rangeRegExp group 1 is optional; parseComparator explicitly handles case undefined, but its parameter is declared string. Group 2 is mandatory. |
+| semver.ts          | 302:20      | TS2345  | M: partialRegExp group 1 is required, even with its internal alternative.                                                                          |
+| semver.ts          | 302:42      | TS2345  | M: same major capture at parseInt.                                                                                                                 |
+| semver.ts          | 303:20      | TS2345  | M: same major capture at isWildcard.                                                                                                               |
+| semver.ts          | 304:20      | TS2345  | M: same major capture at isWildcard.                                                                                                               |
+| semver.ts          | 319:21      | TS2345  | M: leftResult.major originates in mandatory partialRegExp group 1.                                                                                 |
+| semver.ts          | 323:21      | TS2345  | M: rightResult.major originates in mandatory partialRegExp group 1.                                                                                |
+| semver.ts          | 339:21      | TS2345  | M: result.major originates in mandatory partialRegExp group 1.                                                                                     |
+| sourcemap.ts       | 394:20      | TS2532  | M: `/^\/\/[@#] source[M]appingURL=(.+)\r?\n?$/` requires group 1; trailing newline optionality does not bypass it.                                 |
+| utilities.ts       | 1330:53     | TS18048 | D: `/\r\n\|\n\|\r/` has no captures; callback receives strings.                                                                                    |
+| utilitiesPublic.ts | 713:94      | TS2345  | M: locale group 1 `[a-z]+` required; optional territory suffix starts after it.                                                                    |
+| utilitiesPublic.ts | 714:36      | TS2345  | M: same required language capture.                                                                                                                 |
 
 There are 16 M diagnostics, 8 D diagnostics, 3 B diagnostics, 1 H diagnostic,
 and 1 R diagnostic. These are diagnostic counts, not independent edit counts.
@@ -227,16 +229,16 @@ checker configuration, and the census overlay are unchanged.
 
 ## Mutants and catches
 
-| Mutant | Dedicated catch |
-| --- | --- |
-| Debug regex alternative `anonymous` bypasses group 1 | Participation proof and actual adapter decline; successful Node match has undefined group 1; all input hashes unchanged. |
-| Split separator `/\r\n?|(\n)?/` inserts an optional capture | Capture-free density guard declines; `"a\r\nb"` really produces `["a", undefined, "b"]`; no writes. |
-| JSX positional argument becomes optional | Caller-invariant guard declines before the map element assertion; no writes. |
-| Pragma name adds `(extra)` and changes capture numbering | Both adapters' fixed-name guards decline; parser bytes unchanged. |
-| Debug assertion removed after a zero-edit observation | Independent source-hash comparison fails. |
-| Fork fix puts `||` back | Empty-single-quote selector expectation fails; real original compiler also fails the fixed public-API observation. |
-| One review-table row omitted (initial review) | Exact census location/code multiset comparison fails. |
-| Wrong expected alternative-capture value (initial review) | Node observation assertion fails. |
+| Mutant                                                       | Dedicated catch                                                                                                          |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Debug regex alternative `anonymous` bypasses group 1         | Participation proof and actual adapter decline; successful Node match has undefined group 1; all input hashes unchanged. |
+| Split separator `/\r\n?\|(\n)?/` inserts an optional capture | Capture-free density guard declines; `"a\r\nb"` really produces `["a", undefined, "b"]`; no writes.                      |
+| JSX positional argument becomes optional                     | Caller-invariant guard declines before the map element assertion; no writes.                                             |
+| Pragma name adds `(extra)` and changes capture numbering     | Both adapters' fixed-name guards decline; parser bytes unchanged.                                                        |
+| Debug assertion removed after a zero-edit observation        | Independent source-hash comparison fails.                                                                                |
+| Fork fix puts `\|\|` back                                    | Empty-single-quote selector expectation fails; real original compiler also fails the fixed public-API observation.       |
+| One review-table row omitted (initial review)                | Exact census location/code multiset comparison fails.                                                                    |
+| Wrong expected alternative-capture value (initial review)    | Node observation assertion fails.                                                                                        |
 
 The direct adapter suites record their catches in `logs/adapter-tests.log` and
 adaptation 46's logs. Unsupported regex constructs are also declined by direct
@@ -364,19 +366,19 @@ All three processes exit 0, have empty checker diagnostics, and emit their
 complete relation trailers. latent-provenance.json pins the generator, binary,
 and generated overlay files.
 
-| Tree | Units | Finding occurrences | Unique phase/kind/site/reason entries |
-| --- | --- | --- | --- |
-| Main | 29 | 60 | 19 |
-| Amended | 28 | 57 | 16 |
-| Restoring mutant | 29 | 60 | 19 |
+| Tree             | Units | Finding occurrences | Unique phase/kind/site/reason entries |
+| ---------------- | ----- | ------------------- | ------------------------------------- |
+| Main             | 29    | 60                  | 19                                    |
+| Amended          | 28    | 57                  | 16                                    |
+| Restoring mutant | 29    | 60                  | 19                                    |
 
 The amendment removes exactly these three occurrences, with no added findings:
 
-| Phase | Kind | semver.ts site | Meaning |
-| --- | --- | --- | --- |
-| refusal_scan | Refused | 287:34 | A cast the runtime cannot check |
-| lowering | Refused | 287:34 | The same split cast |
-| lowering | Boundary | 287:13 | Rollback of the failed for-of statement |
+| Phase        | Kind     | semver.ts site | Meaning                                 |
+| ------------ | -------- | -------------- | --------------------------------------- |
+| refusal_scan | Refused  | 287:34         | A cast the runtime cannot check         |
+| lowering     | Refused  | 287:34         | The same split cast                     |
+| lowering     | Boundary | 287:13         | Rollback of the failed for-of statement |
 
 The restoring mutant's semver.ts is byte-identical to main. Its ordered full
 finding list equals main's after normalizing only the tree path prefix. The
@@ -417,15 +419,15 @@ lane-shard-reports.jsonl.gz preserve all test identities and unit reports.
 
 All ten emitted JavaScript files were compared. These are all seven hunks:
 
-| File | Before hunk line | Classification |
-| --- | --- | --- |
-| _tsc.js | 2386 | Shared declaration removal |
-| _tsc.js | 2400 | parseRange split |
-| run.js | 2639 | parseRange split |
-| run.js | 2775 | Shared declaration binding removal |
-| run.js | 2873 | Shared declaration initialization removal |
-| typescript.js | 4963 | Shared declaration removal |
-| typescript.js | 4977 | parseRange split |
+| File          | Before hunk line | Classification                            |
+| ------------- | ---------------- | ----------------------------------------- |
+| _tsc.js       | 2386             | Shared declaration removal                |
+| _tsc.js       | 2400             | parseRange split                          |
+| run.js        | 2639             | parseRange split                          |
+| run.js        | 2775             | Shared declaration binding removal        |
+| run.js        | 2873             | Shared declaration initialization removal |
+| typescript.js | 4963             | Shared declaration removal                |
+| typescript.js | 4977             | parseRange split                          |
 
 semver-split-emitted.py removes only those approved declaration forms and
 substitutes the split in the baseline output, then requires exact equality to

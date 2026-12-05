@@ -12,6 +12,7 @@ Measured red at 32edac07 (this change's lowering, before the sha moved), Codex 0
 The other three bodies' shas are unchanged (Codex 01a1c1f3 computed all four at 32edac07).
 
 What was shown before the sha moved (Codex 01a1c24d, 32edac07, the adapted tree at the pinned upstream 050880ce):
+
 - Over the whole program, 1,258 carried entriesRecords answers; exactly 2 literals pass the new satisfies parent
   test (transformers/declarations/diagnostics.ts:616:48 and :631:36 adapted, 607 and 622 upstream), and both
   answers are false, so no carried answer moves in tsc.

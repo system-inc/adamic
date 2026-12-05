@@ -1,5 +1,7 @@
 # Native tsc entry measurement
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/tsc-entry/evidence/.
+
 The project-reference build witness and scratch source-root experiment are in
 [PROJECT-REFERENCES.md](PROJECT-REFERENCES.md). All compiler changes for that
 experiment remain outside this publication checkout.

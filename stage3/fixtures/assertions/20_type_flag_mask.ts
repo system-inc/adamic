@@ -4,8 +4,12 @@
 
 type ObjectFlags = number;
 const TypeFlags = { ObjectFlagsType: 403963917 } as const;
-interface Type { readonly flags: number; }
-interface ObjectFlagsType extends Type { readonly objectFlags: ObjectFlags; }
+interface Type {
+    readonly flags: number;
+}
+interface ObjectFlagsType extends Type {
+    readonly objectFlags: ObjectFlags;
+}
 
 export function getObjectFlags(type: Type): ObjectFlags {
     return type.flags & TypeFlags.ObjectFlagsType ? (type as ObjectFlagsType).objectFlags : 0;

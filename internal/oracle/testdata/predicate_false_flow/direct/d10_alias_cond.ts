@@ -21,7 +21,7 @@ const held = isS;
 const statement: Node = { kind: 'S', s: 'x' };
 function f(n: Node): number {
     const ok = isS(n);
-    if (!ok) {
+    if(!ok) {
         return n.e;
     }
     return 0;

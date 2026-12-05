@@ -1,22 +1,13 @@
 // PostCSS 8.5.16 Input, with cohere's UTF-16 to byte boundary convention.
 import { panic, utf8Length } from 'adamic';
 import { quote } from '../selector/nodes.ts';
+import { Position } from './position.ts';
 
-export class Position {
-    offset: number;
-    readonly line: number;
-    readonly column: number;
-    constructor(offset: number, line: number, column: number) {
-        this.offset = offset;
-        this.line = line;
-        this.column = column;
-    }
-}
 export class Input {
     readonly css: string;
     readonly byteOffsets: number[] = [];
     readonly lines: number[] = [0];
-    constructor(text: string, stripBOM: boolean = true) {
+    constructor(text: string, stripBOM = true) {
         this.css = stripBOM && (text[0] === '\ufeff' || text[0] === '\ufffe') ? text.slice(1) : text;
         let bytes = 0;
         for(const character of this.css) {
@@ -42,16 +33,26 @@ export class Input {
         }
         return this.byteOffsets[offset] ?? panic('missing CSS byte offset');
     }
-    slice(start: number, end: number): string {
-        start = Math.min(Math.max(start, 0), this.css.length);
-        end = Math.min(Math.max(end, 0), this.css.length);
+    slice(startOffset: number, endOffset: number): string {
+        let start = Math.min(Math.max(startOffset, 0), this.css.length);
+        let end = Math.min(Math.max(endOffset, 0), this.css.length);
         if(end <= start) {
             return '';
         }
-        if(this.css.charCodeAt(start) >= 0xdc00 && this.css.charCodeAt(start) <= 0xdfff && this.css.charCodeAt(start - 1) >= 0xd800 && this.css.charCodeAt(start - 1) <= 0xdbff) {
+        if(
+            this.css.charCodeAt(start) >= 0xdc00 &&
+            this.css.charCodeAt(start) <= 0xdfff &&
+            this.css.charCodeAt(start - 1) >= 0xd800 &&
+            this.css.charCodeAt(start - 1) <= 0xdbff
+        ) {
             start++;
         }
-        if(this.css.charCodeAt(end) >= 0xdc00 && this.css.charCodeAt(end) <= 0xdfff && this.css.charCodeAt(end - 1) >= 0xd800 && this.css.charCodeAt(end - 1) <= 0xdbff) {
+        if(
+            this.css.charCodeAt(end) >= 0xdc00 &&
+            this.css.charCodeAt(end) <= 0xdfff &&
+            this.css.charCodeAt(end - 1) >= 0xd800 &&
+            this.css.charCodeAt(end - 1) <= 0xdbff
+        ) {
             end++;
         }
         return this.css.slice(start, end);
@@ -70,7 +71,7 @@ export class Input {
         }
         return new Position(offset, low + 1, offset - (this.lines[low] ?? panic('missing line')) + 1);
     }
-    error(reason: string, offset: number, end: number = -1): string {
+    error(reason: string, offset: number, end = -1): string {
         const start = this.position(offset);
         const fields: string[] = [`"column":${start.column}`];
         if(end >= 0) {

@@ -1,13 +1,11 @@
 {
-  "name": "no-useless-catch",
-  "kinds": [
-    "CatchClause"
-  ],
-  "visit": "visit",
-  "node": true,
-  "factory": "create",
-  "class": "Rule",
-  "oracle": "oracleNoUselessCatch",
-  "upstreamPackage": "core",
-  "upstreamTest": "TestNoUselessCatch"
+    "name": "no-useless-catch",
+    "kinds": ["CatchClause"],
+    "visit": "visit",
+    "node": true,
+    "factory": "create",
+    "class": "Rule",
+    "oracle": "oracleNoUselessCatch",
+    "upstreamPackage": "core",
+    "upstreamTest": "TestNoUselessCatch"
 }

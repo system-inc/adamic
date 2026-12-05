@@ -4,13 +4,13 @@
 import { propertyOf } from './hostErrors.ts';
 
 function joined(left: string, right: string): string {
-	return left + right;
+    return left + right;
 }
 class Secret {
-	#x = 'hidden';
-	reveal(): string {
-		return this.#x;
-	}
+    #x = 'hidden';
+    reveal(): string {
+        return this.#x;
+    }
 }
 const secret = new Secret();
 console.log(secret.reveal());

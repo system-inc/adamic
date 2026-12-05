@@ -27,13 +27,13 @@ API failure, zero skipped tests. The counter recorded 1,936 calls. Every observe
 offset is -1, 0 or 1. Independent reclassification of every raw line agrees.
 Non-integer offsets are zero even when undefined-array calls are considered.
 
-| Class | Calls | Required caller sites and call counts |
-| --- | ---: | --- |
-| in-range non-negative integer | 414 | not requested |
-| in-range negative integer | 1,138 | `src/compiler/transformers/es2015.ts:4452` (569); `src/compiler/transformers/es2015.ts:4471` (569) |
-| out-of-range integer | 217 | `src/services/codefixes/convertToAsyncFunction.ts:389` (211); `src/services/codefixes/convertToAsyncFunction.ts:392` (5); `src/services/codefixes/convertToAsyncFunction.ts:395` (1) |
-| non-integer | 0 | none |
-| array undefined | 167 | `src/services/codefixes/convertToAsyncFunction.ts:269` (134); `src/services/codefixes/convertToAsyncFunction.ts:273` (3); `src/services/codefixes/convertToAsyncFunction.ts:277` (30) |
+| Class                         | Calls | Required caller sites and call counts                                                                                                                                                 |
+| ----------------------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| in-range non-negative integer |   414 | not requested                                                                                                                                                                         |
+| in-range negative integer     | 1,138 | `src/compiler/transformers/es2015.ts:4452` (569); `src/compiler/transformers/es2015.ts:4471` (569)                                                                                    |
+| out-of-range integer          |   217 | `src/services/codefixes/convertToAsyncFunction.ts:389` (211); `src/services/codefixes/convertToAsyncFunction.ts:392` (5); `src/services/codefixes/convertToAsyncFunction.ts:395` (1)  |
+| non-integer                   |     0 | none                                                                                                                                                                                  |
+| array undefined               |   167 | `src/services/codefixes/convertToAsyncFunction.ts:269` (134); `src/services/codefixes/convertToAsyncFunction.ts:273` (3); `src/services/codefixes/convertToAsyncFunction.ts:277` (30) |
 
 ELEMENTAT-COUNT.json contains the piece records, full callers and whole-run
 comparison. Each successful piece was committed and plainly pushed before any
@@ -80,10 +80,10 @@ for equal original/fallback witnesses for every class, including absent ones.
 The existing fallback cannot meet that requirement on ordinary nonempty arrays:
 
 | Input array | Offset | Original elementAt | Unchanged fallback | Equal |
-| --- | --- | --- | --- | --- |
-| [10, 20] | 0.5 | 10 | undefined | no |
-| [10, 20] | -0.5 | 10 | undefined | no |
-| [10, 20] | NaN | 10 | undefined | no |
+| ----------- | ------ | ------------------ | ------------------ | ----- |
+| [10, 20]    | 0.5    | 10                 | undefined          | no    |
+| [10, 20]    | -0.5   | 10                 | undefined          | no    |
+| [10, 20]    | NaN    | 10                 | undefined          | no    |
 
 The Node program extracts the original owner and its actual existing fallback,
 plus toOffset, from the full-applied tree. It also records equal witnesses for

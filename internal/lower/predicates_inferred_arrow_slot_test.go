@@ -44,8 +44,8 @@ export function findAncestor(node: Node | undefined, callback: (element: Node) =
 }
 `
 
-func TestInferredArrowSlotCheckedPredicate(t *testing.T) {
-	t.Parallel()
+func TestInferredArrowSlotCheckedPredicate(test *testing.T) {
+	test.Parallel()
 	const find = `
 function use(values: N[]): void {
     const result = values.find(n => isA(n) || isB(n));
@@ -82,7 +82,12 @@ use([one, three, two]);`, "2\n", ""},
     console.log(String(values.every(n => isA(n) || isB(n))));
 }
 use([one, two]); use([three]);`, "true\nfalse\n", ""},
-		{"lying_or_switch", strings.Replace(inferredSlotTypes, "n.kind + 0 === 2", "n.kind + 0 === 3", 1) + find + "use([three]);", "finished\n", "isB"},
+		{
+			"lying_or_switch",
+			strings.Replace(inferredSlotTypes, "n.kind + 0 === 2", "n.kind + 0 === 3", 1) + find + "use([three]);",
+			"finished\n",
+			"isB",
+		},
 		{"lying_and", strings.Replace(inferredSlotTypes, "n.kind + 0 === 1", "n.kind + 0 === 3", 1) + `
 function isAB(n: N): n is A | B { return n.kind + 0 < 3; }
 function use(values: N[]): void {
@@ -91,67 +96,85 @@ function use(values: N[]): void {
 }
 use([three]);`, "finished\n", "isA"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			path := writeAgreementSource(t, "main.ts", probe.source)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path := writeAgreementSource(test, "main.ts", probe.source)
 			if probe.name == "findAncestor" {
-				path = filepath.Join(t.TempDir(), "src", "compiler", "utilitiesPublic.ts")
-				if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-					t.Fatal(err)
+				path = filepath.Join(test.TempDir(), "src", "compiler", "utilitiesPublic.ts")
+				if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o700); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
 				}
-				if err := os.WriteFile(path, []byte(probe.source), 0600); err != nil {
-					t.Fatal(err)
+				if writeError := os.WriteFile(path, []byte(probe.source), 0o600); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
-			want := runAgreementNode(t, path)
+			want := runAgreementNode(test, path)
 			if want.code != 0 || string(want.stdout) != probe.output || len(want.stderr) != 0 {
-				t.Fatalf("Node: exit %d stdout %q stderr %q", want.code, want.stdout, want.stderr)
+				test.Fatalf("Node: exit %d stdout %q stderr %q", want.code, want.stdout, want.stderr)
 			}
-			program := lowerAgreementEntry(t, path)
+			program := lowerAgreementEntry(test, path)
 			var checkedFailure *nodeObservation
 			if probe.lie != "" {
 				for _, site := range program.PredicateChecks.Sites {
 					if site.Function == probe.lie {
 						types := strings.Split(site.Directions[0].Reason, " -> ")
-						diagnostic := fmt.Sprintf("adamic: panic: predicate %s at %s true branch: source %s, target %s\n", probe.lie, site.Where, types[0], types[1])
+						diagnostic := fmt.Sprintf(
+							"adamic: panic: predicate %s at %s true branch: source %s, target %s\n",
+							probe.lie,
+							site.Where,
+							types[0],
+							types[1],
+						)
 						checkedFailure = &nodeObservation{stderr: []byte(diagnostic), code: 70}
 						break
 					}
 				}
 				if checkedFailure == nil {
-					t.Fatal("missing inner predicate check")
+					test.Fatal("missing inner predicate check")
 				}
 			}
-			agreeEntry(t, path, program, 0, checkedFailure, nil)
+			agreeEntry(test, path, program, 0, checkedFailure, nil)
 			if checkedFailure != nil {
 				want = *checkedFailure
 			}
-			binary := filepath.Join(t.TempDir(), "native")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-				t.Fatal(err)
+			binary := filepath.Join(test.TempDir(), "native")
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Sanitize: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			command := exec.Command(binary)
 			command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 			var stderr strings.Builder
 			command.Stderr = &stderr
-			stdout, err := command.Output()
+			stdout, outputError := command.Output()
 			code := 0
-			if err != nil {
-				exit, ok := err.(*exec.ExitError)
+			if outputError != nil {
+				exit, ok := outputError.(*exec.ExitError)
 				if !ok {
-					t.Fatal(err)
+					test.Fatal(outputError)
 				}
 				code = exit.ExitCode()
 			}
 			if code != want.code || string(stdout) != string(want.stdout) || stderr.String() != string(want.stderr) {
-				t.Fatalf("native: exit %d stdout %q stderr %q; want %d %q %q", code, stdout, stderr.String(), want.code, want.stdout, want.stderr)
+				test.Fatalf(
+					"native: exit %d stdout %q stderr %q; want %d %q %q",
+					code,
+					stdout,
+					stderr.String(),
+					want.code,
+					want.stdout,
+					want.stderr,
+				)
 			}
 		})
 	}
 }
 
-func TestInferredArrowSlotPredicateRefusals(t *testing.T) {
-	t.Parallel()
+func TestInferredArrowSlotPredicateRefusals(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
 		{"negated", inferredSlotTypes + `function use(ns: N[]): void { ns.find(n => !isA(n)); }`},
 		{"other_consumer", inferredSlotTypes + `
@@ -197,35 +220,35 @@ function use(ns: Input[]): void { const found = ns.find(x => isA(x.parent) || is
 		{"async", inferredSlotTypes + `function use(ns: N[]): void { ns.find(async n => isA(n) || isB(n)); }`},
 		{"await", inferredSlotTypes + `function use(ns: N[]): void { ns.find(async n => isA(n) || await isB(n)); }`},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			path := writeAgreementSource(t, "main.ts", probe.source)
-			program, err := load.Load([]string{path})
-			if err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path := writeAgreementSource(test, "main.ts", probe.source)
+			program, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
-			c, release := program.Checker(context.Background(), file)
-			l := &lowering{checker: c, program: program}
+			checker, release := program.Checker(context.Background(), file)
+			lowering := &lowering{checker: checker, program: program}
 			var visit ast.Visitor
 			seen := 0
-			visit = func(n *ast.Node) bool {
-				if n.Kind == ast.KindArrowFunction && n.Parent.Kind == ast.KindCallExpression {
+			visit = func(node *ast.Node) bool {
+				if node.Kind == ast.KindArrowFunction && node.Parent.Kind == ast.KindCallExpression {
 					seen++
-					if l.checkedInferredArrowSlot(n) != nil {
-						t.Errorf("admitted %s", sourceExpression(n))
+					if lowering.checkedInferredArrowSlot(node) != nil {
+						test.Errorf("admitted %s", sourceExpression(node))
 					}
 				}
-				n.ForEachChild(visit)
+				node.ForEachChild(visit)
 				return false
 			}
 			file.AsNode().ForEachChild(visit)
 			release()
 			if seen != 1 {
-				t.Fatalf("want one arrow, got %d", seen)
+				test.Fatalf("want one arrow, got %d", seen)
 			}
-			if _, err := Lower(context.Background(), program); err == nil {
-				t.Fatal("lowered a refused callback")
+			if _, lowerError := Lower(context.Background(), program); lowerError == nil {
+				test.Fatal("lowered a refused callback")
 			}
 		})
 	}

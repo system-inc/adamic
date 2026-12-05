@@ -102,36 +102,36 @@ All 77 pristine source SHA256s match `stage3/census/data/files.json`. Its fresh
 whole-program diagnostic counts exactly match `data/stock.jsonl.gz` at `429c117`.
 Neither tree reaches lowering. Whole-program total: **6,569 -> 2,851**.
 
-| Reason | Pristine | Adapted |
-| --- | ---: | ---: |
-| TS1294 | 180 | 180 |
-| TS1484 | 3,718 | 0 |
-| TS2304 | 6 | 6 |
-| TS2307 | 2 | 2 |
-| TS2322 | 120 | 120 |
-| TS2339 | 28 | 28 |
-| TS2345 | 735 | 735 |
-| TS2366 | 1 | 1 |
-| TS2375 | 76 | 76 |
-| TS2379 | 31 | 31 |
-| TS2412 | 617 | 617 |
-| TS2420 | 1 | 1 |
-| TS2488 | 11 | 11 |
-| TS2532 | 224 | 224 |
-| TS2538 | 7 | 7 |
-| TS2556 | 2 | 2 |
-| TS2591 | 54 | 54 |
-| TS2684 | 2 | 2 |
-| TS2722 | 2 | 2 |
-| TS2724 | 17 | 17 |
-| TS2740 | 1 | 1 |
-| TS2769 | 10 | 10 |
-| TS7006 | 1 | 1 |
-| TS7029 | 83 | 83 |
-| TS7030 | 251 | 251 |
-| TS7031 | 1 | 1 |
-| TS18046 | 8 | 8 |
-| TS18048 | 380 | 380 |
+| Reason  | Pristine | Adapted |
+| ------- | -------: | ------: |
+| TS1294  |      180 |     180 |
+| TS1484  |    3,718 |       0 |
+| TS2304  |        6 |       6 |
+| TS2307  |        2 |       2 |
+| TS2322  |      120 |     120 |
+| TS2339  |       28 |      28 |
+| TS2345  |      735 |     735 |
+| TS2366  |        1 |       1 |
+| TS2375  |       76 |      76 |
+| TS2379  |       31 |      31 |
+| TS2412  |      617 |     617 |
+| TS2420  |        1 |       1 |
+| TS2488  |       11 |      11 |
+| TS2532  |      224 |     224 |
+| TS2538  |        7 |       7 |
+| TS2556  |        2 |       2 |
+| TS2591  |       54 |      54 |
+| TS2684  |        2 |       2 |
+| TS2722  |        2 |       2 |
+| TS2724  |       17 |      17 |
+| TS2740  |        1 |       1 |
+| TS2769  |       10 |      10 |
+| TS7006  |        1 |       1 |
+| TS7029  |       83 |      83 |
+| TS7030  |      251 |     251 |
+| TS7031  |        1 |       1 |
+| TS18046 |        8 |       8 |
+| TS18048 |      380 |     380 |
 
 Every other diagnostic bucket is unchanged. For each tree, the walk also
 attempted three JSON files and returned one extension error each for
@@ -197,10 +197,10 @@ Logs: `/tmp/type-imports-raw-idempotence.log`,
 `/tmp/type-imports-prepared-idempotence.log`,
 `/tmp/type-imports-idempotence-proof.log`.
 
-| Mutant | Named check and observed failure |
-| --- | --- |
-| Mark the value import `Debug` in `src/compiler/scanner.ts` as inline `type` | Upstream `npm run build:compiler` exited 1; its typechecking reported TS1361 at scanner's actual `Debug` value uses. Log: `/tmp/type-imports-value-mutant.log`. |
-| Skip `CommentDirective` in the same file, removing its inline modifier | The census whole-program TS1484 count became **1**, violating the required zero. Every other bucket stayed unchanged. Logs: `/tmp/type-imports-skipped-census.log`, `/tmp/type-imports-skip-mutant-proof.log`; raw records: `/workspace/type-imports/skipped.jsonl`. |
+| Mutant                                                                      | Named check and observed failure                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mark the value import `Debug` in `src/compiler/scanner.ts` as inline `type` | Upstream `npm run build:compiler` exited 1; its typechecking reported TS1361 at scanner's actual `Debug` value uses. Log: `/tmp/type-imports-value-mutant.log`.                                                                                                      |
+| Skip `CommentDirective` in the same file, removing its inline modifier      | The census whole-program TS1484 count became **1**, violating the required zero. Every other bucket stayed unchanged. Logs: `/tmp/type-imports-skipped-census.log`, `/tmp/type-imports-skip-mutant-proof.log`; raw records: `/workspace/type-imports/skipped.jsonl`. |
 
 Both mutants ran in separate external copies; neither contaminated the adapted
 tree. The value mutant was caught by the **build**, not claimed as a suite kill.
@@ -271,13 +271,13 @@ remains zero. Those rows describe the tree immediately after apply.
 
 ```json
 {
-  "status": "pass",
-  "runners": "all",
-  "tests": null,
-  "workers": 4,
-  "counts": { "passing": 106367, "failing": 0, "pending": 0 },
-  "baseline_diffs": [],
-  "wall_seconds": 331.761
+    "status": "pass",
+    "runners": "all",
+    "tests": null,
+    "workers": 4,
+    "counts": { "passing": 106367, "failing": 0, "pending": 0 },
+    "baseline_diffs": [],
+    "wall_seconds": 331.761
 }
 ```
 

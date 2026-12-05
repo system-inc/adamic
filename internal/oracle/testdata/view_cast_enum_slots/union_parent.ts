@@ -1,10 +1,30 @@
 // emitter 1868: `node as JSDocTag`, whose parent is a union of members, a Doc or a TypeLiteral. Its kind is
 // checked at each read through the view against both members' literals.
-enum Kind { Root, Doc, Tag, Param, Prop, Name, Computed, Literal, Other }
-interface Node { readonly kind: Kind; readonly parent: Node | undefined; }
-interface Doc extends Node { readonly kind: Kind.Doc; }
-interface TypeLiteral extends Node { readonly kind: Kind.Literal; }
-interface Tag extends Node { readonly kind: Kind.Tag | Kind.Param | Kind.Prop; readonly parent: Doc | TypeLiteral; }
+enum Kind {
+    Root,
+    Doc,
+    Tag,
+    Param,
+    Prop,
+    Name,
+    Computed,
+    Literal,
+    Other,
+}
+interface Node {
+    readonly kind: Kind;
+    readonly parent: Node | undefined;
+}
+interface Doc extends Node {
+    readonly kind: Kind.Doc;
+}
+interface TypeLiteral extends Node {
+    readonly kind: Kind.Literal;
+}
+interface Tag extends Node {
+    readonly kind: Kind.Tag | Kind.Param | Kind.Prop;
+    readonly parent: Doc | TypeLiteral;
+}
 function owner(node: Node): Kind {
     const tag = node as Tag;
     return tag.parent.kind;

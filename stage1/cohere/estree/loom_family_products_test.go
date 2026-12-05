@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -29,29 +29,29 @@ func estreeFamilyNativeOptions() native_runtime.Options {
 	return native_runtime.Options{Sanitize: true, Split: true, Jobs: 4}
 }
 
-func TestProduct_DeepMutantsNative0(t *testing.T) {
-	t.Parallel()
+func TestProduct_DeepMutantsNative0(test *testing.T) {
+	test.Parallel()
 	started := time.Now()
-	deepMutantsNative(t, deepMutantsEnumeration()[0])
-	t.Logf("product: %.3fs", time.Since(started).Seconds())
+	deepMutantsNative(test, deepMutantsEnumeration()[0])
+	test.Logf("product: %.3fs", time.Since(started).Seconds())
 }
 
-func TestProduct_SyntaxMutantNative_000(t *testing.T) {
-	t.Parallel()
-	syntaxMutantNativeProduct(t, syntaxMutantEnumeration()[0])
+func TestProduct_SyntaxMutantNative_000(test *testing.T) {
+	test.Parallel()
+	syntaxMutantNativeProduct(test, syntaxMutantEnumeration()[0])
 }
 
-func TestProduct_SyntaxMutantsSetup_000(t *testing.T) {
-	t.Parallel()
-	syntaxMutantPreparedProduct(t, 0)
+func TestProduct_SyntaxMutantsSetup_000(test *testing.T) {
+	test.Parallel()
+	syntaxMutantPreparedProduct(test, 0)
 }
-func TestProduct_SyntaxMutantsSetup_001(t *testing.T) {
-	t.Parallel()
-	syntaxMutantPreparedProduct(t, 1)
+func TestProduct_SyntaxMutantsSetup_001(test *testing.T) {
+	test.Parallel()
+	syntaxMutantPreparedProduct(test, 1)
 }
-func TestProduct_SyntaxMutantsSetup_002(t *testing.T) {
-	t.Parallel()
-	syntaxMutantPreparedProduct(t, 2)
+func TestProduct_SyntaxMutantsSetup_002(test *testing.T) {
+	test.Parallel()
+	syntaxMutantPreparedProduct(test, 2)
 }
 
 // Checkpoint the checked IR so the native emitter has its own cached build stage. Gob retains the concrete
@@ -59,128 +59,153 @@ func TestProduct_SyntaxMutantsSetup_002(t *testing.T) {
 // remain stable for Node execution.
 func estreeFamilyLowerCheckpoint(dir string, snapshot map[string][]byte) error {
 	source := filepath.Join(dir, "source")
-	if err := os.Mkdir(source, 0755); err != nil {
-		return err
+	if createDirectoryError := os.Mkdir(source, 0o755); createDirectoryError != nil {
+		return createDirectoryError
 	}
 	for name, data := range snapshot {
-		if err := os.WriteFile(filepath.Join(source, name), data, 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(filepath.Join(source, name), data, 0o644); writeError != nil {
+			return writeError
 		}
 	}
 	// Named placelessly: the IR's positions would otherwise carry this build directory, random per build (#tqrqx60).
-	program, err := load.LoadDisplayed([]string{filepath.Join(source, "main.ts")}, buildcache.Relative)
-	if err != nil {
-		return err
+	program, loadDisplayedError := load.LoadDisplayed([]string{filepath.Join(source, "main.ts")}, build_cache.Relative)
+	if loadDisplayedError != nil {
+		return loadDisplayedError
 	}
-	lowered, err := lower.Lower(context.Background(), program)
-	if err != nil {
-		return err
+	lowered, lowerError := lower.Lower(context.Background(), program)
+	if lowerError != nil {
+		return lowerError
 	}
 	ir.RegisterGob()
-	file, err := os.Create(filepath.Join(dir, "program.gob"))
-	if err != nil {
-		return err
+	file, createError := os.Create(filepath.Join(dir, "program.gob"))
+	if createError != nil {
+		return createError
 	}
-	err = gob.NewEncoder(file).Encode(lowered)
-	closeErr := file.Close()
-	if err != nil {
-		return fmt.Errorf("encode checked IR: %w", err)
+	encodeError := gob.NewEncoder(file).Encode(lowered)
+	closeError := file.Close()
+	if encodeError != nil {
+		return fmt.Errorf("encode checked IR: %w", encodeError)
 	}
-	if closeErr != nil {
-		return closeErr
+	if closeError != nil {
+		return closeError
 	}
 	// The source's imports name this checkout for the lowering above; the product names it <repository> (#tqrqx60).
-	return buildcache.RelativeFiles(source)
+	return build_cache.RelativeFiles(source)
 }
 func estreeFamilyReadCheckpoint(dir string) (*ir.Program, error) {
 	ir.RegisterGob()
-	file, err := os.Open(filepath.Join(dir, "program.gob"))
-	if err != nil {
-		return nil, err
+	file, openError := os.Open(filepath.Join(dir, "program.gob"))
+	if openError != nil {
+		return nil, openError
 	}
+	// Ignored: the file is open only for reading, and the decode below has read all it keeps, so a failed close
+	// loses nothing.
 	defer file.Close()
 	var program ir.Program
-	if err := gob.NewDecoder(file).Decode(&program); err != nil {
-		return nil, err
+	if decodeError := gob.NewDecoder(file).Decode(&program); decodeError != nil {
+		return nil, decodeError
 	}
 	return &program, nil
 }
 func estreeFamilyCopySource(from, to string) error {
-	if err := os.Mkdir(filepath.Join(to, "source"), 0755); err != nil {
-		return err
+	if createDirectoryError := os.Mkdir(filepath.Join(to, "source"), 0o755); createDirectoryError != nil {
+		return createDirectoryError
 	}
-	files, err := filepath.Glob(filepath.Join(from, "source", "*.ts"))
-	if err != nil {
-		return err
+	files, globError := filepath.Glob(filepath.Join(from, "source", "*.ts"))
+	if globError != nil {
+		return globError
 	}
 	for _, file := range files {
-		data, err := os.ReadFile(file)
-		if err != nil {
-			return err
+		data, readError := os.ReadFile(file)
+		if readError != nil {
+			return readError
 		}
-		if err := os.WriteFile(filepath.Join(to, "source", filepath.Base(file)), data, 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(to, "source", filepath.Base(file)),
+			data,
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
 	}
 	return nil
 }
-func TestProduct_DeepMutantsIR0(t *testing.T) {
-	t.Parallel()
-	deepMutantsIRProduct(t, deepMutantsEnumeration()[0])
+func TestProduct_DeepMutantsIr0(test *testing.T) {
+	test.Parallel()
+	deepMutantsIrProduct(test, deepMutantsEnumeration()[0])
 }
-func TestProduct_DeepMutantsIR1(t *testing.T) {
-	t.Parallel()
-	deepMutantsIRProduct(t, deepMutantsEnumeration()[1])
+func TestProduct_DeepMutantsIr1(test *testing.T) {
+	test.Parallel()
+	deepMutantsIrProduct(test, deepMutantsEnumeration()[1])
 }
-func TestProduct_DeepMutantsIR2(t *testing.T) {
-	t.Parallel()
-	deepMutantsIRProduct(t, deepMutantsEnumeration()[2])
+func TestProduct_DeepMutantsIr2(test *testing.T) {
+	test.Parallel()
+	deepMutantsIrProduct(test, deepMutantsEnumeration()[2])
 }
 
 // Hash actual Go dependencies (including embeds and local modules), rather than
 // unrelated upstream test corpora. This caches metadata only, never a build.
 var estreeFamilyDependencies struct {
-	once     sync.Once
-	files    []string
-	external []string
-	err      error
+	once      sync.Once
+	files     []string
+	external  []string
+	listError error
 }
 
-func estreeFamilyDependencyFiles(t *testing.T) []string {
-	t.Helper()
+func estreeFamilyDependencyFiles(test *testing.T) []string {
+	test.Helper()
 	estreeFamilyDependencies.once.Do(func() {
-		repo := root(t)
-		command := toolchain.CommandIn(repo, "go", "list", "-deps", "-json", "./internal/load", "./internal/lower", "./internal/native", "./internal/javascript", "github.com/system-inc/cohere/internal/format/estree")
-		output, err := command.Output()
-		if err != nil {
-			estreeFamilyDependencies.err = fmt.Errorf("Go dependencies: %w", err)
+		repo := root(test)
+		command := toolchain.CommandIn(
+			repo,
+			"go",
+			"list",
+			"-deps",
+			"-json",
+			"./internal/load",
+			"./internal/lower",
+			"./internal/native",
+			"./internal/javascript",
+			"github.com/system-inc/cohere/internal/format/estree",
+		)
+		output, outputError := command.Output()
+		if outputError != nil {
+			estreeFamilyDependencies.listError = fmt.Errorf("Go dependencies: %w", outputError)
 			return
 		}
 		decoder := json.NewDecoder(bytes.NewReader(output))
-		files := map[string]bool{"go.mod": true, "go.work": true, "stage1/typescript": true, "stage1/cohere/estree": true}
-		// add keys a file the build reads: by its repository path inside the tree, and outside it (go's module cache) by
-		// module, version and its path from the module's directory, never by where this machine keeps the cache. A Loom
-		// runner's is /tmp/loom-sources/<blob>-modcache, and an absolute path keyed the Go oracle apart from Workshop's
-		// (landable-10's run).
+		files := map[string]bool{
+			"go.mod":               true,
+			"go.work":              true,
+			"stage1/typescript":    true,
+			"stage1/cohere/estree": true,
+		}
+		// add keys a file the build reads: by its repository path inside the tree, and outside it (go's module cache)
+		// by module, version and its path from the module's directory, never by where this machine keeps the cache. A
+		// Loom runner's is /tmp/loom-sources/<blob>-modcache, and an absolute path keyed the Go oracle apart from
+		// Workshop's (landable-10's run).
 		add := func(path string, module *estreeModule) error {
-			relative, err := filepath.Rel(repo, path)
-			if err != nil {
-				return err
+			relative, relativePathError := filepath.Rel(repo, path)
+			if relativePathError != nil {
+				return relativePathError
 			}
 			if relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-				data, err := os.ReadFile(path)
-				if err != nil {
-					return err
+				data, readError := os.ReadFile(path)
+				if readError != nil {
+					return readError
 				}
 				name := path
-				if module != nil && module.Dir != "" {
-					inside, err := filepath.Rel(module.Dir, path)
-					if err != nil {
-						return err
+				if module != nil && module.Directory != "" {
+					inside, relativePathError := filepath.Rel(module.Directory, path)
+					if relativePathError != nil {
+						return relativePathError
 					}
 					name = module.Path + "@" + module.Version + "/" + filepath.ToSlash(inside)
 				}
-				estreeFamilyDependencies.external = append(estreeFamilyDependencies.external, fmt.Sprintf("external=%s:%x", name, sha256.Sum256(data)))
+				estreeFamilyDependencies.external = append(
+					estreeFamilyDependencies.external,
+					fmt.Sprintf("external=%s:%x", name, sha256.Sum256(data)),
+				)
 				return nil
 			}
 			files[filepath.ToSlash(relative)] = true
@@ -188,42 +213,54 @@ func estreeFamilyDependencyFiles(t *testing.T) []string {
 		}
 		for {
 			var item struct {
-				Standard                                                                   bool
-				Dir                                                                        string
-				GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
-				Module                                                                     *estreeModule
-				Error                                                                      *struct{ Err string }
+				Standard                                                         bool
+				Directory                                                        string `json:"Dir"`
+				GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
+				CxxFiles                                                         []string `json:"CXXFiles"`
+				Module                                                           *estreeModule
+				Error                                                            *struct {
+					Message string `json:"Err"`
+				}
 			}
-			if err := decoder.Decode(&item); err == io.EOF {
+			if decodeError := decoder.Decode(&item); decodeError == io.EOF {
 				break
-			} else if err != nil {
-				estreeFamilyDependencies.err = err
+			} else if decodeError != nil {
+				estreeFamilyDependencies.listError = decodeError
 				return
 			}
 			if item.Error != nil {
-				estreeFamilyDependencies.err = fmt.Errorf("Go dependency: %s", item.Error.Err)
+				estreeFamilyDependencies.listError = fmt.Errorf("Go dependency: %s", item.Error.Message)
 				return
 			}
 			if item.Standard {
 				continue
 			}
-			for _, group := range [][]string{item.GoFiles, item.CgoFiles, item.CFiles, item.CXXFiles, item.HFiles, item.SFiles, item.SysoFiles, item.EmbedFiles} {
+			for _, group := range [][]string{
+				item.GoFiles,
+				item.CgoFiles,
+				item.CFiles,
+				item.CxxFiles,
+				item.HFiles,
+				item.SFiles,
+				item.SysoFiles,
+				item.EmbedFiles,
+			} {
 				for _, name := range group {
-					if err := add(filepath.Join(item.Dir, name), item.Module); err != nil {
-						estreeFamilyDependencies.err = err
+					if addError := add(filepath.Join(item.Directory, name), item.Module); addError != nil {
+						estreeFamilyDependencies.listError = addError
 						return
 					}
 				}
 			}
 			if item.Module != nil && item.Module.GoMod != "" {
-				if err := add(item.Module.GoMod, item.Module); err != nil {
-					estreeFamilyDependencies.err = err
+				if addError := add(item.Module.GoMod, item.Module); addError != nil {
+					estreeFamilyDependencies.listError = addError
 					return
 				}
 				sum := filepath.Join(filepath.Dir(item.Module.GoMod), "go.sum")
-				if _, err := os.Stat(sum); err == nil {
-					if err := add(sum, item.Module); err != nil {
-						estreeFamilyDependencies.err = err
+				if _, statError := os.Stat(sum); statError == nil {
+					if addError := add(sum, item.Module); addError != nil {
+						estreeFamilyDependencies.listError = addError
 						return
 					}
 				}
@@ -235,30 +272,33 @@ func estreeFamilyDependencyFiles(t *testing.T) []string {
 		sort.Strings(estreeFamilyDependencies.files)
 		sort.Strings(estreeFamilyDependencies.external)
 	})
-	if estreeFamilyDependencies.err != nil {
-		t.Fatal(estreeFamilyDependencies.err)
+	if estreeFamilyDependencies.listError != nil {
+		test.Fatal(estreeFamilyDependencies.listError)
 	}
 	return estreeFamilyDependencies.files
 }
 
-func TestProduct_SyntaxMutantIR_000(t *testing.T) {
-	t.Parallel()
-	syntaxMutantIRProduct(t, syntaxMutantEnumeration()[0])
+func TestProduct_SyntaxMutantIr_000(test *testing.T) {
+	test.Parallel()
+	syntaxMutantIrProduct(test, syntaxMutantEnumeration()[0])
 }
-func TestProduct_SyntaxMutantIR_001(t *testing.T) {
-	t.Parallel()
-	syntaxMutantIRProduct(t, syntaxMutantEnumeration()[1])
+func TestProduct_SyntaxMutantIr_001(test *testing.T) {
+	test.Parallel()
+	syntaxMutantIrProduct(test, syntaxMutantEnumeration()[1])
 }
-func TestProduct_SyntaxMutantIR_002(t *testing.T) {
-	t.Parallel()
-	syntaxMutantIRProduct(t, syntaxMutantEnumeration()[2])
+func TestProduct_SyntaxMutantIr_002(test *testing.T) {
+	test.Parallel()
+	syntaxMutantIrProduct(test, syntaxMutantEnumeration()[2])
 }
 
 // estreeModule is the module go list reports a dependency in.
-type estreeModule struct{ Path, Version, GoMod, Dir string }
+type estreeModule struct {
+	Path, Version, GoMod string
+	Directory            string `json:"Dir"`
+}
 
-func estreeFamilyDependencyFlags(t *testing.T) []string {
-	t.Helper()
-	estreeFamilyDependencyFiles(t)
+func estreeFamilyDependencyFlags(test *testing.T) []string {
+	test.Helper()
+	estreeFamilyDependencyFiles(test)
 	return estreeFamilyDependencies.external
 }

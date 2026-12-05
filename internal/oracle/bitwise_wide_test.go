@@ -11,13 +11,13 @@ import (
 // that line, and every operator, a shift's count included, must print what Node prints, natively under the
 // sanitizers, in the release build and on the JavaScript backend. Its three mutants are in
 // testdata/bitwise_wide/wide.mutants.md, each red here in the release build or under the sanitizers.
-func TestBitwiseWideValuesAgreeWithNode(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bitwise_wide/wide.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestBitwiseWideValuesAgreeWithNode(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bitwise_wide/wide.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	node := onNode(t, path)
+	node := onNode(test, path)
 	// Node's own lines for the three values the mutants turn on, so the fixture can't drift off them unseen.
 	for _, pinned := range []string{
 		"4294967301: -6 5 5 5 4 40 0 0 32 0\n",
@@ -25,23 +25,34 @@ func TestBitwiseWideValuesAgreeWithNode(t *testing.T) {
 		"10000000000000000000: 1981284351 -1981284352 2313682944 0 -1981284351 1329594368 -247660544 289210368 1 1\n",
 	} {
 		if !strings.Contains(string(node.stdout), pinned) {
-			t.Fatalf("Node doesn't print %q: %s", pinned, optionsBaseShown(node))
+			test.Fatalf("Node doesn't print %q: %s", pinned, optionsBaseShown(node))
 		}
 	}
 	if node.exitCode != 0 || len(node.stderr) != 0 {
-		t.Fatalf("Node: %s", optionsBaseShown(node))
+		test.Fatalf("Node: %s", optionsBaseShown(node))
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatalf("bitwise operators over numbers must lower: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("bitwise operators over numbers must lower: %v", loweredError)
 	}
-	sanitized, binary := natively(t, program)
-	for backend, got := range map[string]run{"release": released(t, program), "sanitized": sanitized, "javascript": onJavaScriptBackend(t, program)} {
+	sanitized, binary := natively(test, program)
+	for backend, got := range map[string]run{
+		"release":    released(test, program),
+		"sanitized":  sanitized,
+		"javascript": onJavaScriptBackend(test, program),
+	} {
 		if difference := disagreement(node, got); difference != "" {
-			t.Fatalf("%s disagrees with Node (%s): Node %s; %s %s", backend, difference, optionsBaseShown(node), backend, optionsBaseShown(got))
+			test.Fatalf(
+				"%s disagrees with Node (%s): Node %s; %s %s",
+				backend,
+				difference,
+				optionsBaseShown(node),
+				backend,
+				optionsBaseShown(got),
+			)
 		}
 	}
-	if report := leaks(t, program, binary); report != "" {
-		t.Fatal(report)
+	if report := leaks(test, program, binary); report != "" {
+		test.Fatal(report)
 	}
 }

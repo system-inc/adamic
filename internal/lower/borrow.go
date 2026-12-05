@@ -2,7 +2,7 @@ package lower
 
 import "github.com/system-inc/adamic/internal/ir"
 
-// borrow marks which reference parameters are borrowed (docs/memory.md, "Borrowed parameters").
+// borrow marks which reference parameters are borrowed (documentation/memory.md, "Borrowed parameters").
 //
 // The caller already keeps every argument alive to the end of its statement, and every place that
 // keeps a reference past its statement takes a count of its own. So a parameter needs its own count
@@ -36,6 +36,7 @@ func borrow(program *ir.Program) {
 // findAssigned adds every local an ir.Assign in statements writes, however deeply nested: walk goes
 // into every statement that holds others (a try's body, catch and finally among them), so one added
 // to the IR later isn't missed, as a hand-written list missed try.
+// Mutates: assigned is the set it adds to, since its callers gather one set across several statement lists.
 func findAssigned(statements []ir.Statement, assigned map[int]bool) {
 	walk(statements, func(node any) bool {
 		if assign, ok := node.(ir.Assign); ok {

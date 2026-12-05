@@ -11,4 +11,4 @@ JavaScript-changing, #7ez1s16. The cache is one private strong Map keyed by the 
 
 ## Clone test
 
-Run `go test -count=1 -timeout 60m -v -run '^TestJSDocTagsAreSharedByClones$' ./stage3/lane/adaptedtree/` from the repository root. The test runs the clone fixture against stock TypeScript 6.0.3 and the lane's adapted product. The function clone shares the parsed function's JSDoc array before either read. The second read must reuse the first cached tag array. Keying the table by node makes the clone's tag read empty.
+Run `go test -count=1 -timeout 60m -v -run '^TestJsDocTagsAreSharedByClones$' ./stage3/lane/adapted_tree/` from the repository root. The test runs the clone fixture against stock TypeScript 6.0.3 and the lane's adapted product. The function clone shares the parsed function's JSDoc array before either read. The second read must reuse the first cached tag array. Keying the table by node makes the clone's tag read empty.

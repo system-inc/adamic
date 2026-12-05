@@ -11,7 +11,7 @@ interface Element {
 }
 function elaborate(tag: string, count: number): string {
     function* fromArray(): Generator<Element, void, undefined> {
-        for (let index = 0; index < count; index++) {
+        for(let index = 0; index < count; index++) {
             yield { label: `${tag}a${String(index)}`, size: index };
         }
     }
@@ -19,19 +19,19 @@ function elaborate(tag: string, count: number): string {
         yield { label: `${tag}o`, size: count * 10 };
     }
     function* fromChildren(): Generator<Element, void, undefined> {
-        for (let index = count; index > 0; index--) {
+        for(let index = count; index > 0; index--) {
             yield { label: `${tag}c${String(index)}`, size: index * 2 };
         }
     }
     function* fromNothing(): Generator<Element, void, undefined> {
-        if (count > 100) {
+        if(count > 100) {
             yield { label: `${tag}never`, size: -1 };
         }
     }
     function elaborateElementwise(elements: Iterable<Element>): string {
         let seen = '';
         let total = 0;
-        for (const element of elements) {
+        for(const element of elements) {
             seen += `${element.label};`;
             total += element.size;
         }

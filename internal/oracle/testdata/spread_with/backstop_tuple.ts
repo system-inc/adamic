@@ -6,8 +6,8 @@
 type Either = readonly [number, number] | { readonly a: number };
 function copy(source: Either): void {
     const made = { ...source, k: 1 };
-    console.log(Object.keys(made).join(",") + " " + String(made.k));
+    console.log(Object.keys(made).join(',') + ' ' + String(made.k));
 }
 copy({ a: 2 });
 copy([1, 2]);
-console.log("end");
+console.log('end');

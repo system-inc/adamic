@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/lint/rules/no-iterator/evidence/.
+
 Built: no-iterator is registered on the unified harness with a handed ParseNode listener, .a modules, verbatim messages, precise human-only suggestions and positive raw witnesses.
 Commits: based on lint-area d3a37422, then advanced to current main 4e0bfda5 after its runtime merge. Only this rule directory is added on codex/lint-port-no-iterator.
 Checks: lint-registry, gofmt, registry tests, vet, TestRulesAgree, all 41 TestMutants and TestOwnedWitnesses pass on current main. The complete lint-area run also passes.

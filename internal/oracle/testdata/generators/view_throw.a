@@ -10,7 +10,7 @@ function* risky(limit: number): Generator<number, void, undefined> {
 }
 function total(items: Iterable<number>): number {
     let sum = 0;
-    for (const value of items) {
+    for(const value of items) {
         sum += value;
         console.log(`got ${String(value)}`);
     }

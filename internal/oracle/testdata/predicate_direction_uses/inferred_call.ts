@@ -9,18 +9,18 @@ interface Declaration extends Node {
     readonly name: string;
 }
 interface ModuleDeclaration extends Declaration {
-    readonly kind: "M";
+    readonly kind: 'M';
     readonly body: string;
 }
 interface Identifier extends Declaration {
-    readonly kind: "I";
+    readonly kind: 'I';
     readonly text: string;
 }
 interface Symbol {
     valueDeclaration: Declaration | undefined;
 }
-const moduleKinds: string[] = ["M"];
-const identifierKinds: string[] = ["I"];
+const moduleKinds: string[] = ['M'];
+const identifierKinds: string[] = ['I'];
 // Unproven: the prover can't read a list, so each call is checked.
 function isModuleDeclaration(node: Node): node is ModuleDeclaration {
     return moduleKinds.includes(node.kind);
@@ -33,15 +33,15 @@ function isEffectiveModuleDeclaration(node: Node) {
 }
 function setValueDeclaration(symbol: Symbol, node: Declaration): void {
     const valueDeclaration = symbol.valueDeclaration;
-    if (!valueDeclaration || (valueDeclaration.kind !== node.kind && isEffectiveModuleDeclaration(valueDeclaration))) {
+    if(!valueDeclaration || (valueDeclaration.kind !== node.kind && isEffectiveModuleDeclaration(valueDeclaration))) {
         symbol.valueDeclaration = node;
     }
 }
-const module: Declaration = { kind: "M", name: "m" };
-const variable: Declaration = { kind: "V", name: "v" };
-const other: Declaration = { kind: "F", name: "f" };
+const module: Declaration = { kind: 'M', name: 'm' };
+const variable: Declaration = { kind: 'V', name: 'v' };
+const other: Declaration = { kind: 'F', name: 'f' };
 const symbol: Symbol = { valueDeclaration: undefined };
-for (const declaration of [module, variable, other]) {
+for(const declaration of [module, variable, other]) {
     setValueDeclaration(symbol, declaration);
-    console.log(symbol.valueDeclaration === undefined ? "none" : symbol.valueDeclaration.name);
+    console.log(symbol.valueDeclaration === undefined ? 'none' : symbol.valueDeclaration.name);
 }

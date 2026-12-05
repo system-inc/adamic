@@ -7,8 +7,8 @@
 // yields objects, as tsc's yields Symbols: an Iterable<string> | undefined is held as a union, which
 // the nullable view doesn't take yet.
 export function firstOrUndefinedIterator<T>(iter: Iterable<T> | undefined): T | undefined {
-    if (iter !== undefined) {
-        for (const value of iter) {
+    if(iter !== undefined) {
+        for(const value of iter) {
             return value;
         }
     }
@@ -16,7 +16,7 @@ export function firstOrUndefinedIterator<T>(iter: Iterable<T> | undefined): T | 
 }
 export function arrayFrom<T>(iterator: Iterable<T>): T[] {
     const result: T[] = [];
-    for (const value of iterator) {
+    for(const value of iterator) {
         result.push(value);
     }
     return result;
@@ -31,27 +31,39 @@ function createChecker(label: string): string {
         lookups.set(name, (lookups.get(name) ?? 0) + 1);
         return names.indexOf(name) >= 0 ? `${label}.${name}` : undefined;
     }
-    function* getUnmatchedProperties(source: readonly string[], target: readonly Property[], requireOptionalProperties: boolean): Generator<Property, void, undefined> {
-        for (const targetProp of target) {
-            if (requireOptionalProperties || !targetProp.optional) {
+    function* getUnmatchedProperties(
+        source: readonly string[],
+        target: readonly Property[],
+        requireOptionalProperties: boolean,
+    ): Generator<Property, void, undefined> {
+        for(const targetProp of target) {
+            if(requireOptionalProperties || !targetProp.optional) {
                 const sourceProp = getPropertyOfType(source, targetProp.name);
-                if (sourceProp === undefined) {
+                if(sourceProp === undefined) {
                     yield targetProp;
                     console.log(`${label} after ${targetProp.name}`);
                 }
             }
         }
     }
-    function getUnmatchedProperty(source: readonly string[], target: readonly Property[], requireOptionalProperties: boolean): string {
+    function getUnmatchedProperty(
+        source: readonly string[],
+        target: readonly Property[],
+        requireOptionalProperties: boolean,
+    ): string {
         const unmatched = firstOrUndefinedIterator(getUnmatchedProperties(source, target, requireOptionalProperties));
         return unmatched === undefined ? 'none' : `${label} misses ${unmatched.name}`;
     }
-    const target: Property[] = [{ name: 'a', optional: false }, { name: 'b', optional: true }, { name: 'c', optional: false }];
+    const target: Property[] = [
+        { name: 'a', optional: false },
+        { name: 'b', optional: true },
+        { name: 'c', optional: false },
+    ];
     console.log(getUnmatchedProperty(['a'], target, true));
     console.log(getUnmatchedProperty(['a', 'b', 'c'], target, true));
     const all = arrayFrom(getUnmatchedProperties([], target, false));
     let names = `${String(all.length)}:`;
-    for (const property of all) {
+    for(const property of all) {
         names += ` ${property.name}`;
     }
     console.log(names);

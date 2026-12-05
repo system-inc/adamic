@@ -4,7 +4,7 @@
 import { propertyOf } from './hostErrors.ts';
 
 class Point {
-	x = 1;
+    x = 1;
 }
 const lists: (Point | null)[][] = [[new Point(), null]];
 console.log(propertyOf(propertyOf(lists, '0'), '1') === null ? 'null' : 'not null');

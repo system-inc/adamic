@@ -1,2 +1,6 @@
-interface Item {readonly id:number;}
-[{id:1},{id:2},{id:3}].forEach((x: Item | number): void => {console.log(typeof x === 'number' ? `${x}` : `${x.id}`);});
+interface Item {
+    readonly id: number;
+}
+[{ id: 1 }, { id: 2 }, { id: 3 }].forEach((x: Item | number): void => {
+    console.log(typeof x === 'number' ? `${x}` : `${x.id}`);
+});

@@ -33,44 +33,62 @@ const access: PropertyAccess = { kind: 3, name: joined };
 // since the tag proves the kind and not the layout: its read of the refined expression's text stops there, on every
 // backend alike, in the view's words, where Node prints undefined. Mutant: kindUnionCast's old intersection decline,
 // and neither program lowers.
-func TestKindUnionCastIntersectionMemberAgreesWithNode(t *testing.T) {
-	t.Parallel()
-	t.Run("honest", func(t *testing.T) {
-		t.Parallel()
-		path := filepath.Join(t.TempDir(), "honest.ts")
-		source := kindUnionIntersectionTypes + "const call: CallExpression = { kind: 1, expression: id, arguments: [joined] };\nconsole.log(required(call));\nconsole.log(required(access));\n"
-		if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-			t.Fatal(err)
+func TestKindUnionCastIntersectionMemberAgreesWithNode(test *testing.T) {
+	test.Parallel()
+	test.Run("honest", func(test *testing.T) {
+		test.Parallel()
+		path := filepath.Join(test.TempDir(), "honest.ts")
+		source := kindUnionIntersectionTypes +
+			"const call: CallExpression = { kind: 1, expression: id, arguments: [joined] };\nconsole.log(required(call));\nconsole.log(required(access));\n"
+		if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		node := onNode(t, path)
+		node := onNode(test, path)
 		if node.exitCode != 0 || string(node.stdout) != "fs\njoin\n" {
-			t.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
+			test.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
 		}
-		program, err := lowered(t, path)
-		if err != nil {
-			t.Fatalf("want the kind union with an intersection member lowered, got %v", err)
+		program, loweredError := lowered(test, path)
+		if loweredError != nil {
+			test.Fatalf("want the kind union with an intersection member lowered, got %v", loweredError)
 		}
-		native, _ := natively(t, program)
-		for backend, result := range map[string]run{"native": native, "release": released(t, program), "JavaScript": onJavaScriptBackend(t, program)} {
+		native, _ := natively(test, program)
+		for backend, result := range map[string]run{
+			"native":     native,
+			"release":    released(test, program),
+			"JavaScript": onJavaScriptBackend(test, program),
+		} {
 			if difference := disagreement(node, result); difference != "" {
-				t.Errorf("%s: %s: exit %d stdout %q stderr %q", backend, difference, result.exitCode, result.stdout, result.stderr)
+				test.Errorf(
+					"%s: %s: exit %d stdout %q stderr %q",
+					backend,
+					difference,
+					result.exitCode,
+					result.stdout,
+					result.stderr,
+				)
 			}
 		}
 	})
-	t.Run("lie", func(t *testing.T) {
-		t.Parallel()
-		path := filepath.Join(t.TempDir(), "lie.ts")
-		source := kindUnionIntersectionTypes + "const call: CallExpression = { kind: 1, expression: access, arguments: [] };\nconsole.log('casting');\nconsole.log(String(required(call)));\n"
-		if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-			t.Fatal(err)
+	test.Run("lie", func(test *testing.T) {
+		test.Parallel()
+		path := filepath.Join(test.TempDir(), "lie.ts")
+		source := kindUnionIntersectionTypes +
+			"const call: CallExpression = { kind: 1, expression: access, arguments: [] };\nconsole.log('casting');\nconsole.log(String(required(call)));\n"
+		if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		if truth := onNode(t, path); disagreement(run{stdout: []byte("casting\nundefined\n")}, truth) != "" {
-			t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+		if truth := onNode(test, path); disagreement(run{stdout: []byte("casting\nundefined\n")}, truth) != "" {
+			test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 		}
-		program, err := lowered(t, path)
-		if err != nil {
-			t.Fatalf("want the kind union with an intersection member lowered, got %v", err)
+		program, loweredError := lowered(test, path)
+		if loweredError != nil {
+			test.Fatalf("want the kind union with an intersection member lowered, got %v", loweredError)
 		}
-		stopsAtFieldRead(t, program, "casting\n", "field read failed: x.expression.text is not initialized; expected string, found missing")
+		stopsAtFieldRead(
+			test,
+			program,
+			"casting\n",
+			"field read failed: x.expression.text is not initialized; expected string, found missing",
+		)
 	})
 }

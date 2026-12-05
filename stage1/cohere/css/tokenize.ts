@@ -1,29 +1,13 @@
 // Cohere's port of postcss 8.5.16 lib/tokenize.js.
 import { panic } from 'adamic';
 import type { Input } from './input.ts';
+import { Token } from './token.ts';
 
-export class Token {
-    readonly kind: string;
-    readonly value: string;
-    readonly start: number;
-    readonly end: number;
-    readonly inline: boolean;
-    constructor(kind: string, value: string, start: number, end: number = -1, inline: boolean = false) {
-        this.kind = kind;
-        this.value = value;
-        this.start = start;
-        this.end = end;
-        this.inline = inline;
-    }
-    endOrStart(): number {
-        return this.end > 0 ? this.end : this.start;
-    }
-}
 function space(code: number): boolean {
     return code === 32 || code === 10 || code === 9 || code === 13 || code === 12;
 }
 function hex(code: number): boolean {
-    return code >= 48 && code <= 57 || code >= 65 && code <= 70 || code >= 97 && code <= 102;
+    return (code >= 48 && code <= 57) || (code >= 65 && code <= 70) || (code >= 97 && code <= 102);
 }
 export class Tokenizer {
     readonly input: Input;
@@ -32,7 +16,7 @@ export class Tokenizer {
     readonly buffer: Token[] = [];
     readonly returned: Token[] = [];
     lastBadParen = -1;
-    constructor(input: Input, scss: boolean = false) {
+    constructor(input: Input, scss = false) {
         this.input = input;
         this.scss = scss;
     }
@@ -41,9 +25,9 @@ export class Tokenizer {
     }
     indexOf(text: string, from: number): number {
         // The prelude only has indexOf(search). Search a suffix and add its origin.
-        from = Math.max(from, 0);
-        const found = this.input.css.slice(from).indexOf(text);
-        return found < 0 ? -1 : from + found;
+        const origin = Math.max(from, 0);
+        const found = this.input.css.slice(origin).indexOf(text);
+        return found < 0 ? -1 : origin + found;
     }
     back(token: Token): void {
         this.returned.push(token);
@@ -51,7 +35,8 @@ export class Tokenizer {
     endOfFile(): boolean {
         return this.returned.length === 0 && this.pos >= this.input.css.length;
     }
-    interpolation(next: number): number {
+    interpolation(start: number): number {
+        let next = start;
         let deep = 1;
         let stringQuote = 0;
         let escaped = false;
@@ -69,9 +54,7 @@ export class Tokenizer {
                 else if(code === 92) {
                     escaped = !escaped;
                 }
-                else if(escaped) {
-                    escaped = false;
-                }
+                else escaped = false;
             }
             else if(code === 39 || code === 34) {
                 stringQuote = code;
@@ -89,9 +72,8 @@ export class Tokenizer {
         if(this.returned.length > 0) {
             return this.returned.pop() ?? panic('missing returned token');
         }
-        const length = this.input.css.length;
         const pos = this.pos;
-        if(pos >= length) {
+        if(pos >= this.input.css.length) {
             return undefined;
         }
         let code = this.code(pos);
@@ -108,7 +90,15 @@ export class Tokenizer {
             start = -1;
             next--;
         }
-        else if(code === 91 || code === 93 || code === 123 || code === 125 || code === 58 || code === 59 || code === 41) {
+        else if(
+            code === 91 ||
+            code === 93 ||
+            code === 123 ||
+            code === 125 ||
+            code === 58 ||
+            code === 59 ||
+            code === 41
+        ) {
             kind = this.input.slice(pos, pos + 1);
         }
         else if(this.scss && code === 44) {
@@ -116,11 +106,11 @@ export class Tokenizer {
         }
         else if(code === 40) {
             const previous = this.buffer.length > 0 ? (this.buffer.pop() ?? panic('missing buffered token')).value : '';
-            const n = this.code(pos + 1);
-            if(this.scss && previous === 'url' && n !== 39 && n !== 34) {
+            const following = this.code(pos + 1);
+            if(this.scss && previous === 'url' && following !== 39 && following !== 34) {
                 let brackets = 1;
                 next = pos + 1;
-                while(next < length) {
+                while(next < this.input.css.length) {
                     const character = this.code(next);
                     if(character === 40) {
                         brackets++;
@@ -136,8 +126,8 @@ export class Tokenizer {
                 kind = 'brackets';
                 end = next;
             }
-            else if(!this.scss && previous === 'url' && n !== 39 && n !== 34 && !space(n)) {
-                do {
+            else if(!this.scss && previous === 'url' && following !== 39 && following !== 34 && !space(following)) {
+                for(;;) {
                     next = this.indexOf(')', next + 1);
                     if(next < 0) {
                         throw new Error(this.input.error('Unclosed bracket', pos));
@@ -151,7 +141,7 @@ export class Tokenizer {
                     if(!escaped) {
                         break;
                     }
-                } while(true);
+                }
                 kind = 'brackets';
                 end = next;
             }
@@ -161,7 +151,7 @@ export class Tokenizer {
             else {
                 next = this.indexOf(')', pos + 1);
                 if(next < 0 || /.[\r\n"'(/\\]/.test(this.input.slice(pos, next + 1))) {
-                    this.lastBadParen = next < 0 ? length : next;
+                    this.lastBadParen = next < 0 ? this.input.css.length : next;
                     kind = '(';
                     next = pos;
                 }
@@ -175,9 +165,9 @@ export class Tokenizer {
             if(this.scss) {
                 const quoteCode = code;
                 let escaped = false;
-                while(next < length) {
+                while(next < this.input.css.length) {
                     next++;
-                    if(next === length) {
+                    if(next === this.input.css.length) {
                         throw new Error(this.input.error('Unclosed string', pos));
                     }
                     const character = this.code(next);
@@ -200,7 +190,7 @@ export class Tokenizer {
                 return new Token(kind, this.input.slice(pos, next + 1), start, end);
             }
             const quote = code === 39 ? "'" : '"';
-            do {
+            for(;;) {
                 next = this.indexOf(quote, next + 1);
                 if(next < 0) {
                     throw new Error(this.input.error('Unclosed string', pos));
@@ -214,13 +204,13 @@ export class Tokenizer {
                 if(!escaped) {
                     break;
                 }
-            } while(true);
+            }
             kind = 'string';
             end = next;
         }
         else if(code === 64) {
             next = pos + 1;
-            while(next < length && !/[\t\n\f\r "#'()/;[\\\]{}]/.test(this.input.slice(next, next + 1))) {
+            while(next < this.input.css.length && !/[\t\n\f\r "#'()/;[\\\]{}]/.test(this.input.slice(next, next + 1))) {
                 next++;
             }
             next--;
@@ -253,7 +243,12 @@ export class Tokenizer {
         }
         else if(this.scss && code === 47 && this.code(pos + 1) === 47) {
             next = pos + 1;
-            while(next < length && this.code(next) !== 10 && this.code(next) !== 12 && this.code(next) !== 13) {
+            while(
+                next < this.input.css.length &&
+                this.code(next) !== 10 &&
+                this.code(next) !== 12 &&
+                this.code(next) !== 13
+            ) {
                 next++;
             }
             next--;
@@ -271,7 +266,12 @@ export class Tokenizer {
         }
         else {
             next = pos + 1;
-            while(next < length && !(this.scss && this.code(next) === 44) && !/[\t\n\f\r !"#'():;@[\\\]{}]/.test(this.input.slice(next, next + 1)) && !(this.code(next) === 47 && this.code(next + 1) === 42)) {
+            while(
+                next < this.input.css.length &&
+                !(this.scss && this.code(next) === 44) &&
+                !/[\t\n\f\r !"#'():;@[\\\]{}]/.test(this.input.slice(next, next + 1)) &&
+                !(this.code(next) === 47 && this.code(next + 1) === 42)
+            ) {
                 next++;
             }
             next--;

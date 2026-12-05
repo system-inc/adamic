@@ -12,7 +12,7 @@ import (
 )
 
 // unbrandedCheckerArrayCalls are the checker's array questions that see a phantom brand as a non-array.
-var unbrandedCheckerArrayCalls = []string{"IsArrayType", "GetElementTypeOfArrayType", "Checker_isArrayOrTupleType"}
+var unbrandedCheckerArrayCalls = []string{"IsArrayType", "GetElementTypeOfArrayType", "CheckerIsArrayOrTupleType"}
 
 // unbrandedAllowed is each file that may ask the checker's array questions directly, with how many times
 // and why: every other file asks isArrayType and elementTypeOfArray, which see a phantom extension as its
@@ -21,20 +21,29 @@ var unbrandedAllowed = map[string]struct {
 	calls int
 	why   string
 }{
-	"unbranded.go":               {3, "isArrayType, elementTypeOfArray and unbranded are the one place lowering asks the checker"},
-	"cast_proof.go":              {1, "arrayLikeType judges a cast, which sees the brand: a plain array never relates to a branded one by layout"},
-	"overload_phantom_result.go": {2, "overloadMintSource asks whether an overload mint's base is an array as the checker sees it, so the base of a chain of extensions is never an array there and the chain is judged whole (#z1qkw7d)"},
+	"lowering_unbranded.go": {
+		3,
+		"isArrayType, elementTypeOfArray and unbranded are the one place lowering asks the checker",
+	},
+	"lowering.go": {
+		1,
+		"arrayLikeType judges a cast, which sees the brand: a plain array never relates to a branded one by layout",
+	},
+	"lowering_overload_phantom_result.go": {
+		2,
+		"overloadMintSource asks whether an overload mint's base is an array as the checker sees it, so the base of a chain of extensions is never an array there and the chain is judged whole (#z1qkw7d)",
+	},
 }
 
-// Lowering decides an array's layout through unbranded.go alone, so a phantom extension is held as its
+// Lowering decides an array's layout through lowering_unbranded.go alone, so a phantom extension is held as its
 // base everywhere it's held. The test reads every non-test file of the package and fails on a direct call
 // of the checker's array questions outside unbrandedAllowed, and on an allowance no longer used as given.
-// Mutant: one raw l.checker.IsArrayType put back in representation (expression.go); this goes red.
-func TestArrayQuestionsGoThroughUnbranded(t *testing.T) {
-	t.Parallel()
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		t.Fatal(err)
+// Mutant: one raw l.checker.IsArrayType put back in representation (lowering_expression.go); this goes red.
+func TestArrayQuestionsGoThroughUnbranded(test *testing.T) {
+	test.Parallel()
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	files := token.NewFileSet()
 	counted := map[string]int{}
@@ -43,9 +52,9 @@ func TestArrayQuestionsGoThroughUnbranded(t *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(files, entry.Name(), nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, entry.Name(), nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			call, isCall := node.(*ast.CallExpr)
@@ -64,11 +73,20 @@ func TestArrayQuestionsGoThroughUnbranded(t *testing.T) {
 		})
 	}
 	if len(direct) > 0 {
-		t.Errorf("lowering asks the checker's array questions directly, which see a phantom brand as no array; ask l.isArrayType or l.elementTypeOfArray (unbranded.go):\n%s", strings.Join(direct, "\n"))
+		test.Errorf(
+			"lowering asks the checker's array questions directly, which see a phantom brand as no array; ask l.isArrayType or l.elementTypeOfArray (lowering_unbranded.go):\n%s",
+			strings.Join(direct, "\n"),
+		)
 	}
 	for _, name := range slices.Sorted(maps.Keys(unbrandedAllowed)) {
 		if counted[name] != unbrandedAllowed[name].calls {
-			t.Errorf("%s asks the checker's array questions %d times, but unbrandedAllowed allows %d (%s); update the allowance with why", name, counted[name], unbrandedAllowed[name].calls, unbrandedAllowed[name].why)
+			test.Errorf(
+				"%s asks the checker's array questions %d times, but unbrandedAllowed allows %d (%s); update the allowance with why",
+				name,
+				counted[name],
+				unbrandedAllowed[name].calls,
+				unbrandedAllowed[name].why,
+			)
 		}
 	}
 }

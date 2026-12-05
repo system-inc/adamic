@@ -20,7 +20,7 @@ try:
         # Retain the exact bytes the regression compares, only in this temporary
         # test copy. No capture switch or mutant branch remains in the Go test.
         changed = original.replace(capture, capture + '''
-                if err := os.WriteFile(filepath.Join(os.Getenv("ADAMIC_PREFIX_MAP_EVIDENCE"), fmt.Sprintf("%d-%s", len(products), file.name)), data, 0600); err != nil { t.Fatal(err) }
+                if err := os.WriteFile(filepath.Join(os.Getenv("ADAMIC_PREFIX_MAP_EVIDENCE"), fmt.Sprintf("%d-%s", len(products), file.name)), data, 0600); err != nil { test.Fatal(err) }
 ''')
         if name == "drop-maps":
             changed = changed.replace(seam, "\treturn arguments\n")

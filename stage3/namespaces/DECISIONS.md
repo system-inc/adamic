@@ -28,17 +28,17 @@ ASan/UBSan with leak checks and through checked JavaScript. The merge changes
 no namespace outcome row. The factory cut is an additional oracle fixture and
 therefore changes no count in this twelve-fixture matrix.
 
-| Step | Compiles | NotYet | Refused | Changed row |
-| --- | ---: | ---: | ---: | --- |
-| Fixture branch merge | 4 | 6 | 2 | None |
-| 08 returned singleton assignment | 5 | 5 | 2 | 08 NotYet to Compiles |
-| Parser factory var bindings | 5 | 5 | 2 | Additional parser cut, outside the twelve |
-| 01 BuilderState review | 5 | 5 | 2 | None, language decision |
-| 05 Debug.log review | 5 | 5 | 2 | None, callable container and language decision |
-| 10 tracing review | 5 | 5 | 2 | None, real container unimplemented |
-| 02 JsxNames review | 5 | 5 | 2 | None, primitive-brand decision |
-| 03 ReactNames review | 5 | 5 | 2 | None, primitive-brand decision |
-| Current main merge and fresh matrix | 5 | 5 | 2 | None |
+| Step                                | Compiles | NotYet | Refused | Changed row                                    |
+| ----------------------------------- | -------: | -----: | ------: | ---------------------------------------------- |
+| Fixture branch merge                |        4 |      6 |       2 | None                                           |
+| 08 returned singleton assignment    |        5 |      5 |       2 | 08 NotYet to Compiles                          |
+| Parser factory var bindings         |        5 |      5 |       2 | Additional parser cut, outside the twelve      |
+| 01 BuilderState review              |        5 |      5 |       2 | None, language decision                        |
+| 05 Debug.log review                 |        5 |      5 |       2 | None, callable container and language decision |
+| 10 tracing review                   |        5 |      5 |       2 | None, real container unimplemented             |
+| 02 JsxNames review                  |        5 |      5 |       2 | None, primitive-brand decision                 |
+| 03 ReactNames review                |        5 |      5 |       2 | None, primitive-brand decision                 |
+| Current main merge and fresh matrix |        5 |      5 |       2 | None                                           |
 
 Below are the exact unchanged programs, the complete fresh build diagnostic,
 Node's output, and the judgment. Absolute prefixes in diagnostics reflect this
@@ -57,14 +57,21 @@ export interface BuilderState {
     readonly referencedMap?: BuilderState.ReadonlyManyToManyPathMap | undefined;
 }
 export namespace BuilderState {
-    export interface ReadonlyManyToManyPathMap { readonly marker: number; }
-    export function canReuseOldState(newReferencedMap: ReadonlyManyToManyPathMap | undefined, oldState: BuilderState | undefined): boolean | undefined {
+    export interface ReadonlyManyToManyPathMap {
+        readonly marker: number;
+    }
+    export function canReuseOldState(
+        newReferencedMap: ReadonlyManyToManyPathMap | undefined,
+        oldState: BuilderState | undefined,
+    ): boolean | undefined {
         return oldState && !oldState.referencedMap === !newReferencedMap;
     }
 }
 const map: BuilderState.ReadonlyManyToManyPathMap = { marker: 1 };
-for (const oldState of [undefined, {}, { referencedMap: map }]) {
-    console.log(`${BuilderState.canReuseOldState(undefined, oldState)} ${BuilderState.canReuseOldState(map, oldState)}`);
+for(const oldState of [undefined, {}, { referencedMap: map }]) {
+    console.log(
+        `${BuilderState.canReuseOldState(undefined, oldState)} ${BuilderState.canReuseOldState(map, oldState)}`,
+    );
 }
 ```
 
@@ -82,7 +89,7 @@ true false
 false true
 ```
 
-Judgment: the interface/namespace merge itself is supported. The blocker is object truthiness in `oldState && !oldState.referencedMap === !newReferencedMap`. docs/0.1.md explicitly admits &&, || and ! only on booleans, and identifies boolean-only conditions as a language choice rather than a type-soundness rule. The current NotYet describes the unimplemented operator; accepting the unchanged body needs a language decision. The NotYet classification understates a current 0.1 policy exclusion; it is not merely a missing namespace feature. No truthiness extension was made.
+Judgment: the interface/namespace merge itself is supported. The blocker is object truthiness in `oldState && !oldState.referencedMap === !newReferencedMap`. documentation/0.1.md explicitly admits &&, || and ! only on booleans, and identifies boolean-only conditions as a language choice rather than a type-soundness rule. The current NotYet describes the unimplemented operator; accepting the unchanged body needs a language decision. The NotYet classification understates a current 0.1 policy exclusion; it is not merely a missing namespace feature. No truthiness extension was made.
 
 Narrowest sound extension: for exactly object-or-undefined operands, prove every defined object is truthy. Evaluate the left operand once; !x is x === undefined, and x && right is undefined when x is undefined and otherwise evaluates right once. Preserve the boolean-or-undefined result and short-circuiting. Do not apply a numeric, string, any, or arbitrary-union truthiness conversion. A reviewed source port can spell the tests explicitly, but it would not be the unchanged fixture.
 
@@ -112,13 +119,12 @@ export namespace Debug {
     export let loggingHost: LoggingHost | undefined;
     /* eslint-enable prefer-const */
 
-
     export function shouldLog(level: LogLevel): boolean {
         return currentLogLevel <= level;
     }
 
     function logMessage(level: LogLevel, s: string): void {
-        if (loggingHost && shouldLog(level)) {
+        if(loggingHost && shouldLog(level)) {
             loggingHost.log(level, s);
         }
     }
@@ -146,18 +152,22 @@ export namespace Debug {
     }
 }
 const messages: string[] = [];
-Debug.loggingHost = { log: (level, s) => { messages.push(`${level}:${s}`); } };
-Debug.log("info at warning");
-Debug.log.error("error");
-Debug.log.warn("warning");
+Debug.loggingHost = {
+    log: (level, s) => {
+        messages.push(`${level}:${s}`);
+    },
+};
+Debug.log('info at warning');
+Debug.log.error('error');
+Debug.log.warn('warning');
 Debug.currentLogLevel = LogLevel.Verbose;
-Debug.log("info");
-Debug.log.log("nested info");
-Debug.log.trace("trace");
-console.log(messages.join("|"));
+Debug.log('info');
+Debug.log.log('nested info');
+Debug.log.trace('trace');
+console.log(messages.join('|'));
 console.log(`${Debug.log === Debug.log} ${Debug.log === Debug.log.log}`);
 Debug.loggingHost = undefined;
-Debug.log.error("no host");
+Debug.log.error('no host');
 console.log(`${messages.length}`);
 ```
 
@@ -187,35 +197,37 @@ Narrowest future implementation: a single canonical callable container with fixe
 // From TypeScript 6.0.3, src/compiler/tracing.ts:95
 // From TypeScript 6.0.3, src/compiler/tracing.ts:126
 // Census reason: a namespace
-interface Type { readonly id: number; }
+interface Type {
+    readonly id: number;
+}
 export namespace tracingEnabled {
-    type Mode = "project" | "build" | "server";
+    type Mode = 'project' | 'build' | 'server';
     let mode: Mode;
 
     const typeCatalog: Type[] = []; // NB: id is index + 1
     export function recordType(type: Type): void {
-        if (mode !== "server") {
+        if(mode !== 'server') {
             typeCatalog.push(type);
         }
     }
 
     export const enum Phase {
-        Parse = "parse",
-        Program = "program",
-        Bind = "bind",
-        Check = "check", // Before we get into checking types (e.g. checkSourceFile)
-        CheckTypes = "checkTypes",
-        Emit = "emit",
-        Session = "session",
+        Parse = 'parse',
+        Program = 'program',
+        Bind = 'bind',
+        Check = 'check', // Before we get into checking types (e.g. checkSourceFile)
+        CheckTypes = 'checkTypes',
+        Emit = 'emit',
+        Session = 'session',
     }
     export function run(): void {
-        mode = "project";
+        mode = 'project';
         recordType({ id: 1 });
-        mode = "server";
+        mode = 'server';
         recordType({ id: 2 });
-        mode = "build";
+        mode = 'build';
         recordType({ id: 3 });
-        console.log(typeCatalog.map(type => `${type.id}`).join(","));
+        console.log(typeCatalog.map((type) => `${type.id}`).join(','));
     }
 }
 let tracing: typeof tracingEnabled | undefined;
@@ -250,22 +262,24 @@ The additional alias-replacement probe below is checker-accepted. Fresh Node pri
 // From TypeScript 6.0.3, src/compiler/types.ts:6196
 // Census reason: a namespace
 // Keep the string arm of the upstream escaped-name type.
-type __String = string & { __escapedIdentifier: void; };
+type __String = string & { __escapedIdentifier: void };
 namespace JsxNames {
-    export const JSX = "JSX" as __String;
-    export const IntrinsicElements = "IntrinsicElements" as __String;
-    export const ElementClass = "ElementClass" as __String;
-    export const ElementAttributesPropertyNameContainer = "ElementAttributesProperty" as __String; // TODO: Deprecate and remove support
-    export const ElementChildrenAttributeNameContainer = "ElementChildrenAttribute" as __String;
-    export const Element = "Element" as __String;
-    export const ElementType = "ElementType" as __String;
-    export const IntrinsicAttributes = "IntrinsicAttributes" as __String;
-    export const IntrinsicClassAttributes = "IntrinsicClassAttributes" as __String;
-    export const LibraryManagedAttributes = "LibraryManagedAttributes" as __String;
+    export const JSX = 'JSX' as __String;
+    export const IntrinsicElements = 'IntrinsicElements' as __String;
+    export const ElementClass = 'ElementClass' as __String;
+    export const ElementAttributesPropertyNameContainer = 'ElementAttributesProperty' as __String; // TODO: Deprecate and remove support
+    export const ElementChildrenAttributeNameContainer = 'ElementChildrenAttribute' as __String;
+    export const Element = 'Element' as __String;
+    export const ElementType = 'ElementType' as __String;
+    export const IntrinsicAttributes = 'IntrinsicAttributes' as __String;
+    export const IntrinsicClassAttributes = 'IntrinsicClassAttributes' as __String;
+    export const LibraryManagedAttributes = 'LibraryManagedAttributes' as __String;
 }
 console.log(`${JsxNames.JSX} ${JsxNames.IntrinsicElements} ${JsxNames.ElementClass}`);
 console.log(`${JsxNames.ElementAttributesPropertyNameContainer} ${JsxNames.ElementChildrenAttributeNameContainer}`);
-console.log(`${JsxNames.Element} ${JsxNames.ElementType} ${JsxNames.IntrinsicAttributes} ${JsxNames.IntrinsicClassAttributes} ${JsxNames.LibraryManagedAttributes}`);
+console.log(
+    `${JsxNames.Element} ${JsxNames.ElementType} ${JsxNames.IntrinsicAttributes} ${JsxNames.IntrinsicClassAttributes} ${JsxNames.LibraryManagedAttributes}`,
+);
 ```
 
 Exact diagnostic (build exit 1):
@@ -293,9 +307,9 @@ Narrowest possible decision: explicitly defined primitive phantom brands with a 
 // From TypeScript 6.0.3, src/compiler/types.ts:6196
 // Census reason: a namespace
 // Keep the string arm of the upstream escaped-name type.
-type __String = string & { __escapedIdentifier: void; };
+type __String = string & { __escapedIdentifier: void };
 namespace ReactNames {
-    export const Fragment = "Fragment" as __String;
+    export const Fragment = 'Fragment' as __String;
 }
 console.log(ReactNames.Fragment);
 ```
@@ -323,12 +337,36 @@ Judgment: the same __String representation and unchecked-brand-construction deci
 // Census reason: a namespace
 // Minimal machine/node support; done does not read their fields.
 interface BinaryExpressionStateMachine<TOuterState, TState, TResult> {}
-interface BinaryExpression { readonly kind: number; }
-const Debug = { assertEqual: <T>(a: T, b: T): void => { if (a !== b) { throw new Error("state mismatch"); } } };
-type BinaryExpressionState = <TOuterState, TState, TResult>(machine: BinaryExpressionStateMachine<TOuterState, TState, TResult>, stackIndex: number, stateStack: BinaryExpressionState[], nodeStack: BinaryExpression[], userStateStack: TState[], resultHolder: { value: TResult; }, outerState: TOuterState) => number;
+interface BinaryExpression {
+    readonly kind: number;
+}
+const Debug = {
+    assertEqual: <T>(a: T, b: T): void => {
+        if(a !== b) {
+            throw new Error('state mismatch');
+        }
+    },
+};
+type BinaryExpressionState = <TOuterState, TState, TResult>(
+    machine: BinaryExpressionStateMachine<TOuterState, TState, TResult>,
+    stackIndex: number,
+    stateStack: BinaryExpressionState[],
+    nodeStack: BinaryExpression[],
+    userStateStack: TState[],
+    resultHolder: { value: TResult },
+    outerState: TOuterState,
+) => number;
 
 namespace BinaryExpressionState {
-    export function done<TOuterState, TState, TResult>(_machine: BinaryExpressionStateMachine<TOuterState, TState, TResult>, stackIndex: number, stateStack: BinaryExpressionState[], _nodeStack: BinaryExpression[], _userStateStack: TState[], _resultHolder: { value: TResult; }, _outerState: TOuterState): number {
+    export function done<TOuterState, TState, TResult>(
+        _machine: BinaryExpressionStateMachine<TOuterState, TState, TResult>,
+        stackIndex: number,
+        stateStack: BinaryExpressionState[],
+        _nodeStack: BinaryExpression[],
+        _userStateStack: TState[],
+        _resultHolder: { value: TResult },
+        _outerState: TOuterState,
+    ): number {
         Debug.assertEqual(stateStack[stackIndex], done);
         return stackIndex;
     }
@@ -363,11 +401,18 @@ Narrowest sound acceptance: prove alpha-equivalence of the universal signatures 
 // From TypeScript 6.0.3, src/compiler/parser.ts:10130
 // From TypeScript 6.0.3, src/compiler/parser.ts:10550
 // Census reason: a namespace
-enum SyntaxKind { EndOfFileToken = 1, NumericLiteral = 9, StringLiteral = 11, Identifier = 80 }
-interface Node { readonly kind: SyntaxKind; }
+enum SyntaxKind {
+    EndOfFileToken = 1,
+    NumericLiteral = 9,
+    StringLiteral = 11,
+    Identifier = 80,
+}
+interface Node {
+    readonly kind: SyntaxKind;
+}
 namespace IncrementalParser {
     function shouldCheckNode(node: Node) {
-        switch (node.kind) {
+        switch(node.kind) {
             case SyntaxKind.StringLiteral:
             case SyntaxKind.NumericLiteral:
             case SyntaxKind.Identifier:
@@ -380,7 +425,12 @@ namespace IncrementalParser {
         Value = -1,
     }
     export function run(): void {
-        for (const kind of [SyntaxKind.StringLiteral, SyntaxKind.NumericLiteral, SyntaxKind.Identifier, SyntaxKind.EndOfFileToken]) {
+        for(const kind of [
+            SyntaxKind.StringLiteral,
+            SyntaxKind.NumericLiteral,
+            SyntaxKind.Identifier,
+            SyntaxKind.EndOfFileToken,
+        ]) {
             console.log(`${kind} ${shouldCheckNode({ kind })} ${InvalidPosition.Value}`);
         }
     }
@@ -413,11 +463,15 @@ Narrowest sound language acceptance: permit an incomplete enum switch when contr
 
 ```typescript
 namespace tracingEnabled {
-    export function run(): void { console.log('original'); }
+    export function run(): void {
+        console.log('original');
+    }
 }
 let tracing: typeof tracingEnabled | undefined;
 tracing = tracingEnabled;
-tracing.run = (): void => { console.log('replacement'); };
+tracing.run = (): void => {
+    console.log('replacement');
+};
 tracingEnabled.run();
 ```
 
@@ -431,7 +485,7 @@ exit status 1
 ### Brand cast independent of namespace representation
 
 ```typescript
-type __String = string & { __escapedIdentifier: void; };
+type __String = string & { __escapedIdentifier: void };
 console.log('JSX' as __String);
 ```
 
@@ -468,11 +522,11 @@ effects, while constructing an Error without user code is admitted by the
 borrow analysis and its operands remain checked. Two new oracle programs cover
 throw and virtual-store lifetimes. In counts-table order:
 
-| Row | Before | After | Reason |
-| --- | --- | --- | --- |
-| borrow_element_throw.a | Absent | 38, 38, 34, 54, 8, 0 | New exception-lifetime oracle |
-| borrow_element_virtual_store.a | Absent | 13, 11, 9, 15, 7, 2 | New virtual-call mutation oracle |
-| borrow_element_virtual_move.a | 26, 24, 10, 22, 12, 2 | 25, 23, 11, 26, 11, 2 | Virtual-call borrow rejection changes reuse and ownership accounting |
+| Row                            | Before                | After                 | Reason                                                               |
+| ------------------------------ | --------------------- | --------------------- | -------------------------------------------------------------------- |
+| borrow_element_throw.a         | Absent                | 38, 38, 34, 54, 8, 0  | New exception-lifetime oracle                                        |
+| borrow_element_virtual_store.a | Absent                | 13, 11, 9, 15, 7, 2   | New virtual-call mutation oracle                                     |
+| borrow_element_virtual_move.a  | 26, 24, 10, 22, 12, 2 | 25, 23, 11, 26, 11, 2 | Virtual-call borrow rejection changes reuse and ownership accounting |
 
 The parser-factory fixture is 8 allocations, 8 frees, 7 retains, 17 releases,
 peak 6, zero in-region values. Its complete release count and the sanitized
@@ -518,16 +572,16 @@ closure lookup temporaries disappear when exact interface receivers call the
 adapter directly. Its allocations 372, frees 372, peak 60 and regions 0 stay
 unchanged. Exact inherited rows, in counts-table order:
 
-| New row | Counts |
-| --- | --- |
-| call_targets_element.a | 45, 43, 36, 64, 7, 2 |
-| call_targets_region.a | 27, 22, 13, 33, 9, 5 |
-| call_targets_reuse.a | 15, 12, 9, 21, 6, 3 |
-| call_targets_closure.a | 25, 25, 8, 31, 6, 0 |
-| call_targets_sort.a | 11, 11, 9, 15, 7, 0 |
-| devirtualize.a | 43, 39, 26, 66, 10, 4 |
+| New row                | Counts                |
+| ---------------------- | --------------------- |
+| call_targets_element.a | 45, 43, 36, 64, 7, 2  |
+| call_targets_region.a  | 27, 22, 13, 33, 9, 5  |
+| call_targets_reuse.a   | 15, 12, 9, 21, 6, 3   |
+| call_targets_closure.a | 25, 25, 8, 31, 6, 0   |
+| call_targets_sort.a    | 11, 11, 9, 15, 7, 0   |
+| devirtualize.a         | 43, 39, 26, 66, 10, 4 |
 
-These are main's changes; [its devirtualization report](../../docs/devirtualize.md)
+These are main's changes; [its devirtualization report](../../documentation/devirtualize.md)
 explains their independent Node validation and mutants.
 
 ## Final verification commands
@@ -557,29 +611,29 @@ gate; the concluding commit contains documentation and matrix observations.
 
 ## Complete unit mutant table
 
-| Mutation | What caught it | Evidence |
-| --- | --- | --- |
-| Wrong scoped function result | Independent Node stdout, clean native exit and sanitizers | REPORT.md |
-| Wrong scoped constant | Independent Node stdout, clean native exit and sanitizers | REPORT.md |
-| Parser enum SourceElements becomes 99 | Independent Node stdout, clean native exit and sanitizers | REPORT.md |
-| Swap initialized namespace/module outputs | Independent Node stdout, clean native exit and sanitizers | REPORT.md |
-| Outside exported state 3 becomes 30 | Independent Node stdout, clean native exit and sanitizers | REPORT.md |
-| Drop parser string initialization assignment | Node comparison catches premature ready-check failure | REPORT.md |
-| Remove all hoisted token declarations | Node comparison catches premature read failure | REPORT.md |
-| Remove singleton ready check | Checked JavaScript exit comparison | REPORT.md |
-| Parser countNode++ becomes += 2 | Fresh matrix Node equality assertion, clean sanitized native | REAL_FIXTURES.md |
-| Drop returned singleton assignment | Node stdout, clean sanitized native | PROGRESS.md |
-| Wrong same-signature factory method | Node stdout, clean sanitized native | PROGRESS.md |
-| Remove escaped-container guard | Specific NotYet-reason assertion | REPORT.md |
-| Remove function merge guard | Callable-container NotYet assertion | REPORT.md |
-| Remove class merge guard | Constructor-identity NotYet assertion | REPORT.md |
-| Remove namespace-class guard | Namespace constructor NotYet assertion | REPORT.md |
-| Remove control-flow var guard | Namespace block-var NotYet assertion | REPORT.md |
-| Remove returned-assignment scalar boundary | Reference/optional returned assignment NotYet assertion | PROGRESS.md |
-| Replace located NotYet with ordinary missing-symbol error | Structured diagnostic Where assertion | PROGRESS.md |
-| Remove flat-pattern identifier-leaf guard | Nested namespace var diagnostic assertion | This report |
-| Remove flat-pattern no-default guard | Default namespace var diagnostic assertion | This report |
-| Remove flat-pattern no-rest guard | Rest namespace var diagnostic assertion | This report |
+| Mutation                                                  | What caught it                                               | Evidence         |
+| --------------------------------------------------------- | ------------------------------------------------------------ | ---------------- |
+| Wrong scoped function result                              | Independent Node stdout, clean native exit and sanitizers    | REPORT.md        |
+| Wrong scoped constant                                     | Independent Node stdout, clean native exit and sanitizers    | REPORT.md        |
+| Parser enum SourceElements becomes 99                     | Independent Node stdout, clean native exit and sanitizers    | REPORT.md        |
+| Swap initialized namespace/module outputs                 | Independent Node stdout, clean native exit and sanitizers    | REPORT.md        |
+| Outside exported state 3 becomes 30                       | Independent Node stdout, clean native exit and sanitizers    | REPORT.md        |
+| Drop parser string initialization assignment              | Node comparison catches premature ready-check failure        | REPORT.md        |
+| Remove all hoisted token declarations                     | Node comparison catches premature read failure               | REPORT.md        |
+| Remove singleton ready check                              | Checked JavaScript exit comparison                           | REPORT.md        |
+| Parser countNode++ becomes += 2                           | Fresh matrix Node equality assertion, clean sanitized native | REAL_FIXTURES.md |
+| Drop returned singleton assignment                        | Node stdout, clean sanitized native                          | PROGRESS.md      |
+| Wrong same-signature factory method                       | Node stdout, clean sanitized native                          | PROGRESS.md      |
+| Remove escaped-container guard                            | Specific NotYet-reason assertion                             | REPORT.md        |
+| Remove function merge guard                               | Callable-container NotYet assertion                          | REPORT.md        |
+| Remove class merge guard                                  | Constructor-identity NotYet assertion                        | REPORT.md        |
+| Remove namespace-class guard                              | Namespace constructor NotYet assertion                       | REPORT.md        |
+| Remove control-flow var guard                             | Namespace block-var NotYet assertion                         | REPORT.md        |
+| Remove returned-assignment scalar boundary                | Reference/optional returned assignment NotYet assertion      | PROGRESS.md      |
+| Replace located NotYet with ordinary missing-symbol error | Structured diagnostic Where assertion                        | PROGRESS.md      |
+| Remove flat-pattern identifier-leaf guard                 | Nested namespace var diagnostic assertion                    | This report      |
+| Remove flat-pattern no-default guard                      | Default namespace var diagnostic assertion                   | This report      |
+| Remove flat-pattern no-rest guard                         | Rest namespace var diagnostic assertion                      | This report      |
 
 All real compiler guard mutations were restored. Exploratory surviving or
 invalid attempts are recorded in the linked reports and above, and are not

@@ -5,15 +5,15 @@ import (
 	"testing"
 )
 
-func TestMain(m *testing.M) {
-	if err := os.Chdir(".."); err != nil {
-		panic(err)
+func TestMain(suite *testing.M) {
+	if chdirError := os.Chdir(".."); chdirError != nil {
+		panic(chdirError)
 	}
 	EnableProduction()
-	os.Exit(m.Run())
+	os.Exit(suite.Run())
 }
-func TestProduct_GraphQLPrinterGoOracle(t *testing.T) { t.Parallel(); Printer(t) }
-func TestProduct_GraphQLPrinterDefaults(t *testing.T) { t.Parallel(); Cases(t, "defaults") }
-func TestProduct_GraphQLPrinterNarrow(t *testing.T)   { t.Parallel(); Cases(t, "narrow") }
-func TestProduct_GraphQLPrinterTight(t *testing.T)    { t.Parallel(); Cases(t, "tight") }
-func TestProduct_GraphQLPrinterTabs(t *testing.T)     { t.Parallel(); Cases(t, "tabs") }
+func TestProduct_GraphQlPrinterGoOracle(test *testing.T) { test.Parallel(); Printer(test) }
+func TestProduct_GraphQlPrinterDefaults(test *testing.T) { test.Parallel(); Cases(test, "defaults") }
+func TestProduct_GraphQlPrinterNarrow(test *testing.T)   { test.Parallel(); Cases(test, "narrow") }
+func TestProduct_GraphQlPrinterTight(test *testing.T)    { test.Parallel(); Cases(test, "tight") }
+func TestProduct_GraphQlPrinterTabs(test *testing.T)     { test.Parallel(); Cases(test, "tabs") }

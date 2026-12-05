@@ -8,18 +8,26 @@
 // hostErrors.ts's, written here: that file's errorCode reads with in, which doesn't lower yet beside
 // a possibly absent spread.
 function propertyOf(value: unknown, key: string): unknown {
-	if (value === null || value === undefined) {
-		throw new TypeError(`Cannot read properties of ${value === null ? 'null' : 'undefined'} (reading '${key}')`);
-	}
-	return Reflect.get(Object(value), key, value);
+    if(value === null || value === undefined) {
+        throw new TypeError(`Cannot read properties of ${value === null ? 'null' : 'undefined'} (reading '${key}')`);
+    }
+    return Reflect.get(Object(value), key, value);
 }
 
-interface Point { readonly x: number; readonly y: number; }
-function copyOf(point: Point | undefined): { readonly x?: number; readonly y?: number } { return { ...point }; }
+interface Point {
+    readonly x: number;
+    readonly y: number;
+}
+function copyOf(point: Point | undefined): { readonly x?: number; readonly y?: number } {
+    return { ...point };
+}
 const made = copyOf(undefined);
 console.log(`constructor ${typeof propertyOf(made, 'constructor')}`);
 const given = copyOf({ x: 2, y: 3 });
 console.log(`given x ${typeof propertyOf(given, 'x')} constructor ${typeof propertyOf(given, 'constructor')}`);
-class Box { readonly width: number = 2; readonly label: string = 'b'; }
+class Box {
+    readonly width: number = 2;
+    readonly label: string = 'b';
+}
 const copy = { ...new Box() };
 console.log(`width ${typeof propertyOf(copy, 'width')} constructor ${typeof propertyOf(copy, 'constructor')}`);

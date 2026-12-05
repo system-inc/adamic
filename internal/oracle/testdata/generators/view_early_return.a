@@ -9,11 +9,11 @@ function* labelled(prefix: string, count: number): Generator<number, void, undef
     }
 }
 function evens(items: Iterable<number>, count: number): number[] {
-    if (count === 0) {
+    if(count === 0) {
         return [];
     }
     const result: number[] = [];
-    for (const value of items) {
+    for(const value of items) {
         result.push(value);
     }
     return result;

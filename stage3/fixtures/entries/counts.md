@@ -2,14 +2,14 @@
 
 Six baseline fixtures and six single-edit source mutants. Six additional header mutants prove the existing gate predicate. Native heap-event counts are not recorded by this bucket; successful programs are leak-checked by the shared runner.
 
-| Fixture | Node stdout bytes | Current main | Ruled mode | Ruled runtime exit |
-| --- | ---: | --- | --- | --- |
-| 01_scanner_keywords.a | 884 | Compiles | proven | 0 |
-| 02_hidden_same_type.a | 56 | Compiles | proven | 0 |
-| 03_hidden_other_type.a | 60 | CheckedStop | checked | 70 |
-| 04_alias_add_key.a | 54 | Compiles | checked | 0 |
-| 05_getter.a | 71 | Refused | refused | compile refusal |
-| 06_symbol_key.a | 47 | Refused | refused | compile refusal |
+| Fixture                | Node stdout bytes | Current main | Ruled mode | Ruled runtime exit |
+| ---------------------- | ----------------: | ------------ | ---------- | ------------------ |
+| 01_scanner_keywords.a  |               884 | Compiles     | proven     | 0                  |
+| 02_hidden_same_type.a  |                56 | Compiles     | proven     | 0                  |
+| 03_hidden_other_type.a |                60 | CheckedStop  | checked    | 70                 |
+| 04_alias_add_key.a     |                54 | Compiles     | checked    | 0                  |
+| 05_getter.a            |                71 | Refused      | refused    | compile refusal    |
+| 06_symbol_key.a        |                47 | Refused      | refused    | compile refusal    |
 
 Scanner coverage: all 84 keyword entries in their upstream insertion order, including the computed constructor string key.
 

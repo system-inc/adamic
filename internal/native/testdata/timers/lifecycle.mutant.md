@@ -20,7 +20,7 @@ harness. All must compile. A compiler failure never counts as a caught mutant.
 | Release callback before its final interval fire | interval | ASan heap-use-after-free |
 | Ignore the provider brand during cancellation | foreign | The foreign-handle assertion |
 | Ignore unref | unref | Node stdout comparison |
-| Leak a cancelled registration | cancel | Shared leakcheck's allocation/leak proof |
+| Leak a cancelled registration | cancel | Shared leak_check's allocation/leak proof |
 | Free a callback while it cancels itself | cancel-self | ASan heap-use-after-free |
 | Omit the post-timer promise checkpoint | order | Node stdout comparison |
 | Drop a timer's identity table insert | cancel | The cancel assertion |

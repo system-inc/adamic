@@ -6,8 +6,8 @@ export function append<T extends {}>(to: T[] | undefined, value: T): T[];
 /** @internal */
 export function append<T extends {}>(to: T[] | undefined, value: T | undefined): T[] | undefined;
 export function append<T extends {}>(to: T[] | undefined, value: T | undefined): T[] | undefined {
-    if (value === undefined) return to;
-    if (to === undefined) return [value];
+    if(value === undefined) return to;
+    if(to === undefined) return [value];
     to.push(value);
     return to;
 }

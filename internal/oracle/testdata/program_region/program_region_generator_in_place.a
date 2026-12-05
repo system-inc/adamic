@@ -6,10 +6,13 @@
 // that made its carrier, and a one-read Iterable<T> parameter steps the second. The names are built by
 // template strings, so a member read after it was freed shows as a wrong name or a sanitizer report,
 // never as an immortal string literal that survives it.
-interface Tree { name: string; next: Tree | undefined; }
+interface Tree {
+    name: string;
+    next: Tree | undefined;
+}
 function names(trees: Iterable<Tree>): string {
     let out = '';
-    for (const tree of trees) {
+    for(const tree of trees) {
         out = out + tree.name + ',';
     }
     return out;
@@ -17,18 +20,22 @@ function names(trees: Iterable<Tree>): string {
 function run(): void {
     const root: Tree = { name: `root${1}`, next: undefined };
     const branch: Tree = { name: `branch${2}`, next: root };
-    for (const tree of (function* (): Generator<Tree, void, undefined> {
+    for(const tree of (function*(): Generator<Tree, void, undefined> {
         let at: Tree | undefined = branch;
-        while (at !== undefined) {
+        while(at !== undefined) {
             yield at;
             at = at.next;
         }
     })()) {
         console.log(tree.name);
     }
-    console.log(names((function* (): Generator<Tree, void, undefined> {
-        yield branch;
-        yield root;
-    })()));
+    console.log(
+        names(
+            (function*(): Generator<Tree, void, undefined> {
+                yield branch;
+                yield root;
+            })(),
+        ),
+    );
 }
 run();

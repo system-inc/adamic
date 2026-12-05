@@ -7,7 +7,7 @@ function cut(word: string): string {
     outer = 'gone';
     return inner;
 }
-for (const word of ['abc', 'é世', '🌍x']) {
+for(const word of ['abc', 'é世', '🌍x']) {
     const kept = cut(word);
     console.log(`${kept} ${kept.length} ${kept.charCodeAt(0)} ${kept.at(-1) ?? 'missing'}`);
 }

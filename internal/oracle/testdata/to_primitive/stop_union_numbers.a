@@ -7,7 +7,7 @@ const numbers: Item[] = [];
 numbers.push(1);
 numbers.push(2);
 function show(value: unknown): void {
-	console.log(String(value));
+    console.log(String(value));
 }
 console.log('before');
 show(numbers);

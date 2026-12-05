@@ -1,2 +1,4 @@
-async function fail(): Promise<void> { throw new Error(''); }
+async function fail(): Promise<void> {
+    throw new Error('');
+}
 await fail();

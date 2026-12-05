@@ -132,16 +132,16 @@ other commands and mutations are retained under validation/ or beside the data.
 Each baseline runs under the identical exact test filter before its mutant.
 Every counted mutant compiles and fails the named test, not Go's build check.
 
-| Mutant | Check that catches it |
-|---|---|
-| Treat FAIL/unrun-family text as an ok summary | TestFailedFamilyCannotBeMarkedPassed |
-| Replace the unsupported .a input with supported .ts | TestAdamicCorpusRequiresExplicitBridge |
-| Treat any quoted rule name as an implementation | TestBranchEvidenceRequiresExecutableSelector |
-| Drop traversal into called sibling functions | TestTransitiveSiblingAndMethodDependencies |
-| Hide reachable Context.TypeChecker field use | TestTransitiveSiblingAndMethodDependencies |
-| Inflate distinct-rule helper denominator by one | TestHelperRankingCountsRulesOnce |
-| Print an unmeasured frequency as zero | TestUnknownFrequencyIsNotZero |
-| Count each actual Go finding twice | TestRegisteredCorpusControl |
+| Mutant                                              | Check that catches it                        |
+| --------------------------------------------------- | -------------------------------------------- |
+| Treat FAIL/unrun-family text as an ok summary       | TestFailedFamilyCannotBeMarkedPassed         |
+| Replace the unsupported .a input with supported .ts | TestAdamicCorpusRequiresExplicitBridge       |
+| Treat any quoted rule name as an implementation     | TestBranchEvidenceRequiresExecutableSelector |
+| Drop traversal into called sibling functions        | TestTransitiveSiblingAndMethodDependencies   |
+| Hide reachable Context.TypeChecker field use        | TestTransitiveSiblingAndMethodDependencies   |
+| Inflate distinct-rule helper denominator by one     | TestHelperRankingCountsRulesOnce             |
+| Print an unmeasured frequency as zero               | TestUnknownFrequencyIsNotZero                |
+| Count each actual Go finding twice                  | TestRegisteredCorpusControl                  |
 
 The real no-debugger positive control must fire exactly once, and a clean
 identifier control must add no finding. The resolved-call fixture also proves

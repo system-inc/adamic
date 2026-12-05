@@ -1,13 +1,11 @@
 {
-  "name": "react/no-is-mounted",
-  "order": 14,
-  "kinds": [
-    "CallExpression"
-  ],
-  "visit": "visit",
-  "oracle": "oracleNoIsMounted",
-  "upstreamPackage": "react",
-  "upstreamTest": "TestNoIsMounted",
-  "factory": "create",
-  "class": "Rule"
+    "name": "react/no-is-mounted",
+    "order": 14,
+    "kinds": ["CallExpression"],
+    "visit": "visit",
+    "oracle": "oracleNoIsMounted",
+    "upstreamPackage": "react",
+    "upstreamTest": "TestNoIsMounted",
+    "factory": "create",
+    "class": "Rule"
 }

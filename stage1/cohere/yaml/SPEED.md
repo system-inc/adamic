@@ -66,10 +66,10 @@ banner, all 9,922,820 output bytes equal ten copies of the saved Go answers;
 target stderr is empty. No compiler/runtime source was edited for profiling.
 
 | Baseline exclusive cost | Sample-weighted seconds | Percent |
-| --- | ---: | ---: |
-| `adamic_release` | 5.5 | 15.28% |
-| `adamic_string_slice` | 4.3 | 11.94% |
-| `adamic_allocate` | 3.9 | 10.83% |
+| ----------------------- | ----------------------: | ------: |
+| `adamic_release`        |                     5.5 |  15.28% |
+| `adamic_string_slice`   |                     4.3 |  11.94% |
+| `adamic_allocate`       |                     3.9 |  10.83% |
 
 `SchemaPattern_atom` appears on 50.83% of sampled stacks (inclusive, overlapping
 with the exclusive costs above). This identified repeated schema construction.
@@ -129,11 +129,11 @@ misses, zero hits. Vet/gofmt logs are empty. Cohere reports 276 rules, 43 files,
 The three new qualifying mutants compile and finish with empty stderr on both
 native and Node; only byte comparison catches them:
 
-| Mutant | Held comparison | First differing byte |
-| --- | --- | ---: |
-| Nullable schema prefix excludes following first units | Schema vs Go | 6953 |
-| Batch backslash numeric test recognizes CR instead | Formatter vs Go | 79 |
-| Emoji first-unit range omits its endpoint | Formatter vs Go | 865030 |
+| Mutant                                                | Held comparison | First differing byte |
+| ----------------------------------------------------- | --------------- | -------------------: |
+| Nullable schema prefix excludes following first units | Schema vs Go    |                 6953 |
+| Batch backslash numeric test recognizes CR instead    | Formatter vs Go |                   79 |
+| Emoji first-unit range omits its endpoint             | Formatter vs Go |               865030 |
 
 All 24 earlier port mutants still pass their detection tests, for 27 qualifying
 mutants total. An attempted initial-branch-order reversal survived the formatter
@@ -201,10 +201,10 @@ hash. It inserts 185 values, looks each up 10,000 times and prints the same
 checksum 170,200,000 for integer or fractional key distributions. Five fresh
 runs, with exact Node checksum and empty stderr, measured:
 
-| Driver | Integer keys | Fractional keys |
-| --- | ---: | ---: |
-| Native release | 0.481702s | 0.031763s |
-| Source Node | 0.087917s | 0.117898s |
+| Driver         | Integer keys | Fractional keys |
+| -------------- | -----------: | --------------: |
+| Native release |    0.481702s |       0.031763s |
+| Source Node    |    0.087917s |       0.117898s |
 
 Native integer lookups take 15.2 times fractional lookups here. Observation:
 `map.c` hashes number bits with `(bits ^ (bits >> 29)) * 14695981039346656037`.
@@ -277,9 +277,10 @@ state transitions are unchanged. Paths needing strings retain the ASCII cache.
 
 An attempted `case -1` was refused by stage 0 as a nonconstant case.
 [gaps/negativeCase.ts](gaps/negativeCase.ts) proves that refusal while Node prints
+
 1. The port uses an explicit predicate instead; no lowerer change is needed.
-This brings compiler refusal programs to eleven, separately from the three
-performance probes and the existing shared-slice runtime correctness gap.
+   This brings compiler refusal programs to eleven, separately from the three
+   performance probes and the existing shared-slice runtime correctness gap.
 
 String-based tests delegate to that same numeric whitespace predicate, keeping
 all seven paths consistent. The old string-only tab mutant ran for over 79s
@@ -291,13 +292,11 @@ at byte 864210 and space at byte 6772. The cache mutant still qualifies (now
 caught at byte 926523). There are 30 qualifying port mutants, six added in this
 speed unit; the tab mutant replaces its former string-based definition.
 
-
 The first numeric suite was stopped during the old tab mutant. It also exposed
 a type-check error in the first negative-case probe (`console.log(number)`).
 The probe now explicitly converts the result with `String`, reaches the intended
 lowering refusal, and passes its separate 0.115s test. A complete suite is rerun
 with both corrections; the interrupted log is retained for transparency.
-
 
 The final counted native build matches Go and reports:
 
@@ -366,15 +365,15 @@ no concurrent tests or profiles, checked every saved Go byte on all seven
 drivers. All 35 runs exited zero with empty stderr and reproduced 992,282
 answer bytes for 10,026 formatting calls (all 36 repository files included).
 
-| Driver / checkpoint | Median texts/s | Median elapsed seconds |
-| --- | ---: | ---: |
-| Original native / 77327e3 | 2,808.75 | 3.569556 |
-| Shared schemas / 26c379e | 8,003.25 | 1.252741 |
-| Matcher fast paths with Map / 6385e9e | 9,753.31 | 1.027959 |
-| Final native / f053bec | 11,504.03 | 0.871521 |
-| Original source Node / 77327e3 | 7,838.61 | 1.279053 |
-| Final source Node / f053bec | 13,818.88 | 0.725529 |
-| Go cohere / 715ba94 | 15,190.25 | 0.660028 |
+| Driver / checkpoint                   | Median texts/s | Median elapsed seconds |
+| ------------------------------------- | -------------: | ---------------------: |
+| Original native / 77327e3             |       2,808.75 |               3.569556 |
+| Shared schemas / 26c379e              |       8,003.25 |               1.252741 |
+| Matcher fast paths with Map / 6385e9e |       9,753.31 |               1.027959 |
+| Final native / f053bec                |      11,504.03 |               0.871521 |
+| Original source Node / 77327e3        |       7,838.61 |               1.279053 |
+| Final source Node / f053bec           |      13,818.88 |               0.725529 |
+| Go cohere / 715ba94                   |      15,190.25 |               0.660028 |
 
 Native is 4.10 times its rebuilt baseline
 and 1.47 times the original Node port.

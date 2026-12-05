@@ -2,24 +2,32 @@ interface Declaration {
     readonly kind: 'class';
     readonly symbol?: Holder;
 }
-interface Holder { declarations?: readonly Declaration[]; }
+interface Holder {
+    declarations?: readonly Declaration[];
+}
 function first(symbol: Holder): Declaration | undefined {
     return symbol.declarations?.find(() => true);
 }
-function identity(value: Holder): Holder { return value as Holder; }
+function identity(value: Holder): Holder {
+    return value as Holder;
+}
 
 interface NamedDeclaration {
     readonly category: 'class' | 'other';
     readonly owner?: NamedHolder;
 }
-interface NamedHolder { declarations?: readonly NamedDeclaration[]; }
+interface NamedHolder {
+    declarations?: readonly NamedDeclaration[];
+}
 function isClassLike(node: NamedDeclaration): boolean {
     return node.category === 'class';
 }
 function named(symbol: NamedHolder): NamedDeclaration | undefined {
     return symbol.declarations?.find(isClassLike);
 }
-function namedIdentity(value: NamedHolder): NamedHolder { return value as NamedHolder; }
+function namedIdentity(value: NamedHolder): NamedHolder {
+    return value as NamedHolder;
+}
 
 let receiverCalls = 0;
 function receiver(symbol: Holder): Holder {

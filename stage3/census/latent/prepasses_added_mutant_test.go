@@ -5,25 +5,30 @@ import (
 	"testing"
 )
 
-func TestLatentPrepassesAddedProductionMutantSygfnmc(t *testing.T) {
-	t.Parallel()
-	source := latentPrepassRead(t, "../../../internal/lower/lower.go")
-	mutant := strings.Replace(source, "lowering.noteOmittedOptionals(modules)", "lowering.noteOmittedOptionals(modules)\n lowering.fakeCensusPrepass(modules)", 1)
+func TestLatentPrepassesAddedProductionMutantSygfnmc(test *testing.T) {
+	test.Parallel()
+	source := latentPrepassRead(test, "../../../internal/lower/lower.go")
+	mutant := strings.Replace(
+		source,
+		"lowering.noteOmittedOptionals(modules)",
+		"lowering.noteOmittedOptionals(modules)\n lowering.fakeCensusPrepass(modules)",
+		1,
+	)
 	if mutant == source {
-		t.Fatal("mutant did not add fakeCensusPrepass")
+		test.Fatal("mutant did not add fakeCensusPrepass")
 	}
 	templates := map[string]string{}
 	for _, path := range latentPrepassTemplates {
-		templates[path] = latentPrepassRead(t, "../../../"+path)
+		templates[path] = latentPrepassRead(test, "../../../"+path)
 	}
 	gaps := latentPrepassGaps(mutant, templates)
 	if len(gaps) != len(templates) {
-		t.Fatalf("mutant must fail every template: %v", gaps)
+		test.Fatalf("mutant must fail every template: %v", gaps)
 	}
 	for _, gap := range gaps {
 		if !strings.Contains(gap, "fakeCensusPrepass") {
-			t.Fatal(gap)
+			test.Fatal(gap)
 		}
-		t.Log("guard red as required: " + gap)
+		test.Log("guard red as required: " + gap)
 	}
 }

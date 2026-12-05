@@ -14,13 +14,13 @@ import (
 	"testing"
 )
 
-func TestRegExpRuntimeBytecodeIdentity(t *testing.T) {
-	t.Parallel()
-	runtimeBytecodeIdentity(t, false, "")
+func TestRegExpRuntimeBytecodeIdentity(test *testing.T) {
+	test.Parallel()
+	runtimeBytecodeIdentity(test, false, "")
 }
-func TestRegExpRuntimeBytecodeWASI(t *testing.T) {
-	t.Parallel()
-	runtimeBytecodeIdentity(t, true, "")
+func TestRegExpRuntimeBytecodeWasi(test *testing.T) {
+	test.Parallel()
+	runtimeBytecodeIdentity(test, true, "")
 }
 
 const runtimeBytecodeWriter = `
@@ -39,14 +39,35 @@ static void program(const adamic_regex_program *p) {
 }
 `
 
-func runtimeBytecodeIdentity(t *testing.T, wasi bool, mutant string) {
-	t.Helper()
-	cases, _ := runtimeRegexCompilerCases(t)
+func runtimeBytecodeIdentity(test *testing.T, wasi bool, mutant string) {
+	test.Helper()
+	cases, _ := runtimeRegexCompilerCases(test)
 	checked := strings.HasPrefix(mutant, "v8")
 	if checked {
 		cases = append(cases, []string{`[\q{a}]{18446744073709551616}`, "iv"})
 		for _, prefix := range []string{"", "(?i:^)", "(?-i:^)", "(?i:^)(?:)", "(?i:^)(?-i:)"} {
-			for _, atom := range []string{`[b]`, `[a-z]`, `[0-9]`, `\w`, `[\w]`, `\W`, `[\W]`, `[\w\W]`, `[^\w]`, `[^\W]`, `[^b]`, `\p{Lowercase_Letter}`, `[\q{a}]`, `[a\q{a}]`, `[\q{AB}]`, `[\q{ab}]`, `[\q{Ss|x}]`, `[[\q{a}]&&[A]]`, `[[A]--[\q{a}]]`, `[\q{ab|a|}]`} {
+			for _, atom := range []string{
+				`[b]`,
+				`[a-z]`,
+				`[0-9]`,
+				`\w`,
+				`[\w]`,
+				`\W`,
+				`[\W]`,
+				`[\w\W]`,
+				`[^\w]`,
+				`[^\W]`,
+				`[^b]`,
+				`\p{Lowercase_Letter}`,
+				`[\q{a}]`,
+				`[a\q{a}]`,
+				`[\q{AB}]`,
+				`[\q{ab}]`,
+				`[\q{Ss|x}]`,
+				`[[\q{a}]&&[A]]`,
+				`[[A]--[\q{a}]]`,
+				`[\q{ab|a|}]`,
+			} {
 				for _, flags := range []string{"u", "iu", "v", "iv"} {
 					cases = append(cases, []string{prefix + atom, flags})
 				}
@@ -54,44 +75,49 @@ func runtimeBytecodeIdentity(t *testing.T, wasi bool, mutant string) {
 		}
 	}
 	var source strings.Builder
-	source.WriteString("#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include \"regexp_compile_v8.h\"\n")
+	source.WriteString(
+		"#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include \"regexp_compile_v8.h\"\n",
+	)
 	source.WriteString(runtimeBytecodeWriter)
-	source.WriteString("struct test {const unsigned char *pattern,*flags;size_t length,flag_length;};\nstatic const struct test cases[]={\n")
+	source.WriteString(
+		"struct test {const unsigned char *pattern,*flags;size_t length,flag_length;};\nstatic const struct test cases[]={\n",
+	)
 	emit := func(value string) string {
 		var out strings.Builder
 		out.WriteString("(const unsigned char[]){")
-		for _, b := range []byte(value) {
-			fmt.Fprintf(&out, "%d,", b)
+		for _, character := range []byte(value) {
+			fmt.Fprintf(&out, "%d,", character)
 		}
 		out.WriteString("0}")
 		return out.String()
 	}
 	expected := make([][]byte, len(cases))
 	accepted, refused := 0, 0
-	for i, c := range cases {
-		p, err := reference.Compile(c[0], c[1])
+	for index, testCase := range cases {
+		program, compileError := reference.Compile(testCase[0], testCase[1])
 		status := uint64(0)
 		refusal := ""
-		if err == nil && checked {
-			err = p.NativeCompatibility()
+		if compileError == nil && checked {
+			compileError = program.NativeCompatibility()
 		}
-		if err != nil {
+		if compileError != nil {
 			var divergence *reference.V8DivergenceError
-			if errors.As(err, &divergence) {
+			if errors.As(compileError, &divergence) {
 				status = 3
-				refusal = err.Error()
+				refusal = compileError.Error()
 			} else {
 				var syntax *reference.SyntaxError
-				if !errors.As(err, &syntax) {
-					t.Fatalf("unexpected Go compilation error: %v", err)
+				if !errors.As(compileError, &syntax) {
+					test.Fatalf("unexpected Go compilation error: %v", compileError)
 				}
 				status = 1
 			}
 		}
 		var wire []byte
 		if status == 0 {
-			wire, err = p.NativeBytecodeSnapshot()
-			if err != nil {
+			var nativeBytecodeSnapshotError error
+			wire, nativeBytecodeSnapshotError = program.NativeBytecodeSnapshot()
+			if nativeBytecodeSnapshotError != nil {
 				status = 4
 			} else {
 				accepted++
@@ -100,131 +126,193 @@ func runtimeBytecodeIdentity(t *testing.T, wasi bool, mutant string) {
 		if status != 0 {
 			refused++
 		}
-		expected[i] = binary.LittleEndian.AppendUint64(nil, status)
-		expected[i] = append(expected[i], wire...)
+		expected[index] = binary.LittleEndian.AppendUint64(nil, status)
+		expected[index] = append(expected[index], wire...)
 		if checked && status == 3 {
-			expected[i] = binary.LittleEndian.AppendUint64(expected[i], uint64(len(refusal)))
-			expected[i] = append(expected[i], refusal...)
+			expected[index] = binary.LittleEndian.AppendUint64(expected[index], uint64(len(refusal)))
+			expected[index] = append(expected[index], refusal...)
 		}
-		fmt.Fprintf(&source, "{%s,%s,%d,%d},\n", emit(c[0]), emit(c[1]), len(c[0]), len(c[1]))
+		fmt.Fprintf(
+			&source,
+			"{%s,%s,%d,%d},\n",
+			emit(testCase[0]),
+			emit(testCase[1]),
+			len(testCase[0]),
+			len(testCase[1]),
+		)
 	}
 	if checked {
 		source.WriteString("#define adamic_regex_compile_bytecode adamic_regex_compile_checked\n")
 	}
-	source.WriteString("};\nint main(void){for(size_t j=0;j<sizeof(cases)/sizeof(cases[0]);j++){const struct test *c=&cases[j];adamic_regex_parse_result r;adamic_regex_parse_native(c->pattern,c->length,c->flags,c->flag_length,&r);adamic_regex_program *p=NULL;if(r.status==0)p=adamic_regex_compile_bytecode(&r);number((uint64_t)r.status);if(r.status==0)program(p);adamic_regex_parse_free(&r);}return 0;}\n")
+	source.WriteString(
+		"};\nint main(void){for(size_t j=0;j<sizeof(cases)/sizeof(cases[0]);j++){const struct test *c=&cases[j];adamic_regex_parse_result r;adamic_regex_parse_native(c->pattern,c->length,c->flags,c->flag_length,&r);adamic_regex_program *p=NULL;if(r.status==0)p=adamic_regex_compile_bytecode(&r);number((uint64_t)r.status);if(r.status==0)program(p);adamic_regex_parse_free(&r);}return 0;}\n",
+	)
 	if checked {
 		text := source.String()
-		text = strings.Replace(text, "if(r.status==0)program(p);", "if(r.status==0)program(p);if(r.status==3){number(r.message_length);fwrite(r.message,1,r.message_length,stdout);}", 1)
+		text = strings.Replace(
+			text,
+			"if(r.status==0)program(p);",
+			"if(r.status==0)program(p);if(r.status==3){number(r.message_length);fwrite(r.message,1,r.message_length,stdout);}",
+			1,
+		)
 		source.Reset()
 		source.WriteString(text)
 	}
-	dir := t.TempDir()
+	dir := test.TempDir()
 	main := filepath.Join(dir, "main.c")
-	if err := os.WriteFile(main, []byte(source.String()), 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(main, []byte(source.String()), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	runtimeDirectory, _ := filepath.Abs("../native_runtime/c")
+	runtimeDirectory, absolutePathError := filepath.Abs("../native_runtime/c")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	bytecode := filepath.Join(runtimeDirectory, "regexp_compile_bytecode.c")
 	parser := filepath.Join(runtimeDirectory, "regexp_compile_parser.c")
 	if mutant == "set opcode" {
-		data, err := os.ReadFile(bytecode)
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(bytecode)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		old := "base.op=1;base.ranges"
 		if bytes.Count(data, []byte(old)) != 1 {
-			t.Fatal("mutation site moved")
+			test.Fatal("mutation site moved")
 		}
 		changed := bytes.Replace(data, []byte(old), []byte("base.op=5;base.ranges"), 1)
 		bytecode = filepath.Join(dir, "mutant.c")
-		if err := os.WriteFile(bytecode, changed, 0600); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(bytecode, changed, 0o600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	if mutant == "accept syntax" {
-		data, err := os.ReadFile(parser)
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(parser)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		old := `if (regex_parse_in(byte, "*+?")) return regex_parse_fail(p, p->position, "nothing to repeat", "Nothing to repeat");`
 		if bytes.Count(data, []byte(old)) != 1 {
-			t.Fatal("syntax mutant site moved")
+			test.Fatal("syntax mutant site moved")
 		}
-		changed := bytes.Replace(data, []byte(old), []byte(`if (regex_parse_in(byte, "*+?")) return regex_parse_literal(p);`), 1)
+		changed := bytes.Replace(
+			data,
+			[]byte(old),
+			[]byte(`if (regex_parse_in(byte, "*+?")) return regex_parse_literal(p);`),
+			1,
+		)
 		parser = filepath.Join(dir, "parser-mutant.c")
-		if err := os.WriteFile(parser, changed, 0600); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(parser, changed, 0o600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	v8 := filepath.Join(runtimeDirectory, "regexp_compile_v8.c")
 	if mutant == "v8 bypass" {
-		data, err := os.ReadFile(v8)
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(v8)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		old := []byte("!adamic_regex_compile_v8_check(result)")
 		if bytes.Count(data, old) != 1 {
-			t.Fatal("v8 mutant site moved")
+			test.Fatal("v8 mutant site moved")
 		}
 		data = bytes.Replace(data, old, []byte("false"), 1)
 		v8 = filepath.Join(dir, "v8-mutant.c")
-		if err := os.WriteFile(v8, data, 0600); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(v8, data, 0o600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	binaryPath := filepath.Join(dir, "check")
-	args := []string{"-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-O1", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-DADAMIC_REGEXP_RUNTIME_COMPILER=1", "-I", runtimeDirectory, main, parser, filepath.Join(runtimeDirectory, "regexp_compile_properties.c"), filepath.Join(runtimeDirectory, "regexp_compile_sets.c"), bytecode, "-o", binaryPath}
+	arguments := []string{
+		"-std=c11",
+		"-Wall",
+		"-Wextra",
+		"-Werror",
+		"-pedantic",
+		"-O1",
+		"-g",
+		"-fsanitize=address,undefined",
+		"-fno-sanitize-recover=all",
+		"-DADAMIC_REGEXP_RUNTIME_COMPILER=1",
+		"-I",
+		runtimeDirectory,
+		main,
+		parser,
+		filepath.Join(runtimeDirectory, "regexp_compile_properties.c"),
+		filepath.Join(runtimeDirectory, "regexp_compile_sets.c"),
+		bytecode,
+		"-o",
+		binaryPath,
+	}
 	if checked {
-		args = append(args, v8)
+		arguments = append(arguments, v8)
 	}
 	compiler := "clang"
 	if wasi {
 		sysroot := os.Getenv("WASI_SYSROOT")
 		if sysroot == "" {
-			t.Fatal("WASI_SYSROOT required")
+			test.Fatal("WASI_SYSROOT required")
 		}
 		compiler = filepath.Join(filepath.Dir(filepath.Dir(sysroot)), "bin", "clang")
-		args = append([]string{"--target=wasm32-wasi", "--sysroot=" + sysroot, "-DADAMIC_TARGET_WASI=1", "-mno-atomics", "-Wl,-z,stack-size=1048576"}, args...)
-		filtered := args[:0]
-		for _, arg := range args {
-			if arg != "-fsanitize=address,undefined" && arg != "-fno-sanitize-recover=all" && arg != "-g" {
-				filtered = append(filtered, arg)
+		arguments = append([]string{
+			"--target=wasm32-wasi",
+			"--sysroot=" + sysroot,
+			"-DADAMIC_TARGET_WASI=1",
+			"-mno-atomics",
+			"-Wl,-z,stack-size=1048576",
+		}, arguments...)
+		filtered := arguments[:0]
+		for _, argument := range arguments {
+			if argument != "-fsanitize=address,undefined" &&
+				argument != "-fno-sanitize-recover=all" &&
+				argument != "-g" {
+				filtered = append(filtered, argument)
 			}
 		}
-		args = filtered
+		arguments = filtered
 	}
-	command := exec.Command(compiler, args...)
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("compile: %v %s", err, output)
+	command := exec.Command(compiler, arguments...)
+	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("compile: %v %s", combinedOutputError, output)
 	}
 	outputFile := filepath.Join(dir, "actual.bin")
-	out, err := os.Create(outputFile)
-	if err != nil {
-		t.Fatal(err)
+	out, createError := os.Create(outputFile)
+	if createError != nil {
+		test.Fatal(createError)
 	}
 	command = exec.Command(binaryPath)
 	if wasi {
-		command = exec.Command("node", "--no-warnings", "-e", `const fs=require('fs');const {WASI}=require('node:wasi');const wasi=new WASI({version:'preview1',args:[],env:{},returnOnExit:true});WebAssembly.instantiate(fs.readFileSync(process.argv[1]),{wasi_snapshot_preview1:wasi.wasiImport}).then(({instance})=>{process.exitCode=wasi.start(instance)});`, binaryPath)
+		command = exec.Command(
+			"node",
+			"--no-warnings",
+			"-e",
+			`const fs=require('fs');const {WASI}=require('node:wasi');const wasi=new WASI({version:'preview1',args:[],env:{},returnOnExit:true});WebAssembly.instantiate(fs.readFileSync(process.argv[1]),{wasi_snapshot_preview1:wasi.wasiImport}).then(({instance})=>{process.exitCode=wasi.start(instance)});`,
+			binaryPath,
+		)
 	}
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var diagnostics bytes.Buffer
 	command.Stdout = out
 	command.Stderr = &diagnostics
-	err = command.Run()
-	out.Close()
-	if err != nil {
-		t.Fatalf("execution: %v %s", err, diagnostics.Bytes())
+	runError := command.Run()
+	if closeError := out.Close(); closeError != nil {
+		test.Fatal(closeError)
 	}
-	actual, err := os.Open(outputFile)
-	if err != nil {
-		t.Fatal(err)
+	if runError != nil {
+		test.Fatalf("execution: %v %s", runError, diagnostics.Bytes())
 	}
-	defer actual.Close()
+	actual, openError := os.Open(outputFile)
+	if openError != nil {
+		test.Fatal(openError)
+	}
+	defer func() {
+		if closeError := actual.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	mismatch := ""
-	for i, want := range expected {
+	for index, want := range expected {
 		got := make([]byte, len(want))
-		if _, err := io.ReadFull(actual, got); err != nil {
-			mismatch = fmt.Sprintf("case %d %q/%s truncated: %v", i, cases[i][0], cases[i][1], err)
+		if _, readError := io.ReadFull(actual, got); readError != nil {
+			mismatch = fmt.Sprintf("case %d %q/%s truncated: %v", index, cases[index][0], cases[index][1], readError)
 			break
 		}
 		if !bytes.Equal(want, got) {
@@ -232,45 +320,53 @@ func runtimeBytecodeIdentity(t *testing.T, wasi bool, mutant string) {
 			for at < len(want) && want[at] == got[at] {
 				at++
 			}
-			mismatch = fmt.Sprintf("case %d %q/%s byte %d Go=%d C=%d", i, cases[i][0], cases[i][1], at, want[at], got[at])
+			mismatch = fmt.Sprintf(
+				"case %d %q/%s byte %d Go=%d C=%d",
+				index,
+				cases[index][0],
+				cases[index][1],
+				at,
+				want[at],
+				got[at],
+			)
 			break
 		}
 	}
 	if mutant != "" && mutant != "v8" {
 		if mismatch == "" {
-			t.Fatal("bytecode mutant survived")
+			test.Fatal("bytecode mutant survived")
 		}
-		t.Logf("caught %s mutant: %s", mutant, mismatch)
+		test.Logf("caught %s mutant: %s", mutant, mismatch)
 		return
 	}
 	if mismatch != "" {
-		t.Fatal(mismatch)
+		test.Fatal(mismatch)
 	}
 	var extra [1]byte
-	if n, err := actual.Read(extra[:]); n != 0 || err != io.EOF {
-		t.Fatal("extra C bytecode output")
+	if count, readError := actual.Read(extra[:]); count != 0 || readError != io.EOF {
+		test.Fatal("extra C bytecode output")
 	}
-	t.Logf("byte-identical: %d programs, %d syntax/refusal cases (WASI=%v)", accepted, refused, wasi)
+	test.Logf("byte-identical: %d programs, %d syntax/refusal cases (WASI=%v)", accepted, refused, wasi)
 }
-func TestRegExpRuntimeBytecodeEmissionMutant(t *testing.T) {
-	t.Parallel()
-	runtimeBytecodeIdentity(t, false, "set opcode")
-}
-
-func TestRegExpRuntimeRejectedPatternMutant(t *testing.T) {
-	t.Parallel()
-	runtimeBytecodeIdentity(t, false, "accept syntax")
+func TestRegExpRuntimeBytecodeEmissionMutant(test *testing.T) {
+	test.Parallel()
+	runtimeBytecodeIdentity(test, false, "set opcode")
 }
 
-func TestRegExpRuntimeV8Refusals(t *testing.T) {
-	t.Parallel()
-	runtimeBytecodeIdentity(t, false, "v8")
+func TestRegExpRuntimeRejectedPatternMutant(test *testing.T) {
+	test.Parallel()
+	runtimeBytecodeIdentity(test, false, "accept syntax")
 }
-func TestRegExpRuntimeV8WASI(t *testing.T) {
-	t.Parallel()
-	runtimeBytecodeIdentity(t, true, "v8")
+
+func TestRegExpRuntimeV8Refusals(test *testing.T) {
+	test.Parallel()
+	runtimeBytecodeIdentity(test, false, "v8")
 }
-func TestRegExpRuntimeV8RefusalMutant(t *testing.T) {
-	t.Parallel()
-	runtimeBytecodeIdentity(t, false, "v8 bypass")
+func TestRegExpRuntimeV8Wasi(test *testing.T) {
+	test.Parallel()
+	runtimeBytecodeIdentity(test, true, "v8")
+}
+func TestRegExpRuntimeV8RefusalMutant(test *testing.T) {
+	test.Parallel()
+	runtimeBytecodeIdentity(test, false, "v8 bypass")
 }

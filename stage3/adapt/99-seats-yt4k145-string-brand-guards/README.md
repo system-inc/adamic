@@ -17,12 +17,12 @@ covers R1 only. The R2 witness remains in the audit.
 Adamic, Nov 29 2026 22:23:07Z, #bbssdcy:
 
 > 2. **97: yes to both**, on the same rule, with the Node witnesses as
-> conditions: the length keeps the escaped spelling, and the prefix keeps the
-> original node fallback. A malformed non-string input is outside the
-> contract, since both inputs are typed `string` by tsc's own declarations.
-> Pin the two witnesses, and name the non-string row as outside. The 63
-> bare-`string` casts are a separate scout, counted by first stop before any
-> lane builds.
+>    conditions: the length keeps the escaped spelling, and the prefix keeps the
+>    original node fallback. A malformed non-string input is outside the
+>    contract, since both inputs are typed `string` by tsc's own declarations.
+>    Pin the two witnesses, and name the non-string row as outside. The 63
+>    bare-`string` casts are a separate scout, counted by first stop before any
+>    lane builds.
 
 Adamic, Nov 23 2026 03:52:11Z, #bbssdcy:
 

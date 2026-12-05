@@ -20,15 +20,15 @@ const nodeTypesRoot = "bundled:///node/node_modules/@types"
 // The exact published package travels with the compiler, independent of its
 // working directory. Build-time integrity tests hold every embedded byte.
 func nodeTypesIndex() (tspath.RootedFilePath, error) {
-	if err := validateNodeHostAxioms(embeddedNodeTypes); err != nil {
-		return "", err
+	if validateNodeHostAxiomsError := validateNodeHostAxioms(embeddedNodeTypes); validateNodeHostAxiomsError != nil {
+		return "", validateNodeHostAxiomsError
 	}
-	return nodeTypesIndexFromFS(embeddedNodeTypes)
+	return nodeTypesIndexFromFileSystem(embeddedNodeTypes)
 }
 
-func nodeTypesIndexFromFS(files fs.FS) (tspath.RootedFilePath, error) {
-	data, err := fs.ReadFile(files, "node_types/node_modules/@types/node/package.json")
-	if err != nil {
+func nodeTypesIndexFromFileSystem(files fs.FS) (tspath.RootedFilePath, error) {
+	data, readFileError := fs.ReadFile(files, "node_types/node_modules/@types/node/package.json")
+	if readFileError != nil {
 		return "", fmt.Errorf("load: this compiler is missing its bundled Node declarations; reinstall Adamic")
 	}
 	var pin struct {
@@ -36,13 +36,53 @@ func nodeTypesIndexFromFS(files fs.FS) (tspath.RootedFilePath, error) {
 		Version string `json:"version"`
 	}
 	if json.Unmarshal(data, &pin) != nil || pin.Name != "@types/node" || pin.Version != NodeTypesVersion {
-		return "", fmt.Errorf("load: this compiler's bundled Node declarations are not @types/node %s; reinstall Adamic", NodeTypesVersion)
+		return "", fmt.Errorf(
+			"load: this compiler's bundled Node declarations are not @types/node %s; reinstall Adamic",
+			NodeTypesVersion,
+		)
 	}
-	if _, err := fs.ReadFile(files, "node_types/node_modules/@types/node/index.d.ts"); err != nil {
-		return "", fmt.Errorf("load: this compiler's bundled Node declarations are incomplete (missing index.d.ts); reinstall Adamic")
+	if _, readFileError := fs.ReadFile(files, "node_types/node_modules/@types/node/index.d.ts"); readFileError != nil {
+		return "", fmt.Errorf(
+			"load: this compiler's bundled Node declarations are incomplete (missing index.d.ts); reinstall Adamic",
+		)
 	}
 	return tspath.RootedDirectoryPathFromNormalized(nodeTypesDirectory).ResolveFile("index.d.ts"), nil
 }
+
+// moduleDeclaration is a published declaration file's declare module "name" line.
+var moduleDeclaration = regexp.MustCompile(`(?m)^declare module "([^"]+)"`)
+
+// Read module names from the pinned published declarations, so builtin subpaths
+// and prefix-only modules follow the bundled Node version rather than a hand list.
+var nodeBuiltinModules = sync.OnceValue(func() map[string]bool {
+	modules := map[string]bool{}
+	walkDirectoryError := fs.WalkDir(embeddedNodeTypes, "node_types/node_modules/@types/node", func(
+		name string,
+		entry fs.DirEntry,
+		pathError error,
+	) error {
+		if pathError != nil {
+			return pathError
+		}
+		if entry.IsDir() || !strings.HasSuffix(name, ".d.ts") {
+			return nil
+		}
+		data, readFileError := embeddedNodeTypes.ReadFile(name)
+		if readFileError != nil {
+			return readFileError
+		}
+		for _, match := range moduleDeclaration.FindAllSubmatch(data, -1) {
+			modules[string(match[1])] = true
+		}
+		return nil
+	})
+	if walkDirectoryError != nil {
+		// Invariant: the embedded Node declarations are fixed at build time, where the integrity tests read every
+		// byte, and the walk reads only files it listed.
+		panic(walkDirectoryError)
+	}
+	return modules
+})
 
 // UsesNodeModules reports whether a program is given Node's declarations: it names the node type library, or one of its
 // files imports or exports from a node: specifier, requires a builtin by one string, or imports a builtin's types. Load
@@ -67,7 +107,10 @@ func UsesNodeModules(program *compiler.Program) bool {
 			}
 		case ast.KindCallExpression:
 			call := node.AsCallExpression()
-			if ast.IsIdentifier(call.Expression) && call.Expression.Text() == "require" && call.Arguments != nil && len(call.Arguments.Nodes) == 1 {
+			if ast.IsIdentifier(call.Expression) &&
+				call.Expression.Text() == "require" &&
+				call.Arguments != nil &&
+				len(call.Arguments.Nodes) == 1 {
 				argument := call.Arguments.Nodes[0]
 				if argument.Kind == ast.KindStringLiteral && nodeBuiltinModules()[argument.Text()] {
 					return true
@@ -92,34 +135,9 @@ func UsesNodeModules(program *compiler.Program) bool {
 	return false
 }
 
-// Read module names from the pinned published declarations, so builtin subpaths
-// and prefix-only modules follow the bundled Node version rather than a hand list.
-var nodeBuiltinModules = sync.OnceValue(func() map[string]bool {
-	modules := map[string]bool{}
-	declaration := regexp.MustCompile(`(?m)^declare module "([^"]+)"`)
-	err := fs.WalkDir(embeddedNodeTypes, "node_types/node_modules/@types/node", func(name string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() || !strings.HasSuffix(name, ".d.ts") {
-			return nil
-		}
-		data, err := embeddedNodeTypes.ReadFile(name)
-		if err != nil {
-			return err
-		}
-		for _, match := range declaration.FindAllSubmatch(data, -1) {
-			modules[string(match[1])] = true
-		}
-		return nil
-	})
-	if err != nil {
-		panic(err) // The embedded filesystem is fixed at build time.
-	}
-	return modules
-})
-
 // Unit lowerers use declaration identity, not the spelling of an imported name.
 func IsNodeLibrary(file *ast.SourceFile) bool {
-	return file != nil && strings.HasPrefix(file.FileName().AsString(), nodeTypesDirectory+"/") && strings.HasSuffix(file.FileName().AsString(), ".d.ts")
+	return file != nil &&
+		strings.HasPrefix(file.FileName().AsString(), nodeTypesDirectory+"/") &&
+		strings.HasSuffix(file.FileName().AsString(), ".d.ts")
 }

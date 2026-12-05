@@ -11,7 +11,10 @@ assert.equal(process.argv.length, 3, 'usage: node test.cjs APPLIED_TREE');
 const applied = path.resolve(process.argv[2]);
 const ref = 'refs/stage3/99-seats-build22-170-inner-set-array';
 function snapshot(side) {
-    return execFileSync('git', ['-C', applied, 'show', `${ref}-${side}:${relativeFile}`], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+    return execFileSync('git', ['-C', applied, 'show', `${ref}-${side}:${relativeFile}`], {
+        encoding: 'utf8',
+        maxBuffer: 8 * 1024 * 1024,
+    });
 }
 const [base, head] = ['before', 'after'].map(snapshot);
 assert.deepEqual(plan(base), { text: head, edits: 1 });
@@ -19,10 +22,10 @@ assert.deepEqual(plan(head), { text: head, edits: 0 });
 
 const plain = 'unprefixedNodeCoreModulesList';
 const exclusive = 'exclusivelyPrefixedNodeCoreModules';
-const [stock, adapted] = [base, head].map(text => {
+const [stock, adapted] = [base, head].map((text) => {
     const source = parse(text);
     return {
-        lists: [plain, exclusive].map(name => `const ${declaration(source, name).getText(source)};`).join('\n'),
+        lists: [plain, exclusive].map((name) => `const ${declaration(source, name).getText(source)};`).join('\n'),
         initializer: `const ${declaration(source, 'nodeCoreModules').getText(source)};`,
     };
 });

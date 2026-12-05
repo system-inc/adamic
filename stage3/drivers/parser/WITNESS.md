@@ -11,10 +11,10 @@ empty stderr. Both parsers emitted 915,578 nodes. There are 639 changed node
 records in 24 files. Every difference is a kind difference; positions, ends,
 identifier text, preorder and node population match. The changes are:
 
-| createSourceFile kind | Stage1 kind | Nodes |
-| --- | --- | ---: |
-| ExpressionWithTypeArguments | TypeReference | 635 |
-| OmittedExpression | BindingElement | 4 |
+| createSourceFile kind       | Stage1 kind    | Nodes |
+| --------------------------- | -------------- | ----: |
+| ExpressionWithTypeArguments | TypeReference  |   635 |
+| OmittedExpression           | BindingElement |     4 |
 
 [evidence/witness-every-difference.json.gz](evidence/witness-every-difference.json.gz)
 contains every differing record, its file and both node ordinals. The
@@ -55,7 +55,7 @@ export interface JSDoc extends Node {
 A reduced complete single-line reproducer is:
 
 ```typescript
-interface I extends N{}
+interface I extends N {}
 ```
 
 The changed node occupies [19, 21), including the space before N:
@@ -92,7 +92,7 @@ The shortest trimmed line among the four changed nodes is
 A reduced complete single-line reproducer is:
 
 ```typescript
-let[,x]=a;
+let [, x] = a;
 ```
 
 The hole occupies the zero-width range [4, 4): `OmittedExpression 4 4` on
@@ -117,13 +117,13 @@ Five ASCII sources were run through the adapted tsc source on Node, stage1
 on Node, and the unmodified Go parser pinned above. All exited 0 with empty
 stderr; tsc reported zero parse diagnostics on every source.
 
-| Source | tsc changed node | Stage1 / Go node |
-| --- | --- | --- |
-| interface I extends N{} | ExpressionWithTypeArguments | TypeReference |
-| let[,x]=a; | OmittedExpression | BindingElement |
-| class C implements N{} | ExpressionWithTypeArguments | TypeReference |
-| class C extends N{} | ExpressionWithTypeArguments | ExpressionWithTypeArguments |
-| [,x]; | OmittedExpression | OmittedExpression |
+| Source                  | tsc changed node            | Stage1 / Go node            |
+| ----------------------- | --------------------------- | --------------------------- |
+| interface I extends N{} | ExpressionWithTypeArguments | TypeReference               |
+| let[,x]=a;              | OmittedExpression           | BindingElement              |
+| class C implements N{}  | ExpressionWithTypeArguments | TypeReference               |
+| class C extends N{}     | ExpressionWithTypeArguments | ExpressionWithTypeArguments |
+| [,x];                   | OmittedExpression           | OmittedExpression           |
 
 Stage1's original rich whole-tree protocol was byte-identical to Go for all
 five cases. The simpler stage3 projection had exactly three changed records,

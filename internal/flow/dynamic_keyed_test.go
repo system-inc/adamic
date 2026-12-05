@@ -7,8 +7,8 @@ import (
 )
 
 // A descriptor selected at runtime can throw through the keyed read into the surrounding catch.
-func TestDynamicKeyedGetterThrowEdge(t *testing.T) {
-	t.Parallel()
+func TestDynamicKeyedGetterThrowEdge(test *testing.T) {
+	test.Parallel()
 	for _, throwing := range []bool{false, true} {
 		read := ir.DynamicKeyedProperty{
 			Object:  ir.Null{},
@@ -28,29 +28,32 @@ func TestDynamicKeyedGetterThrowEdge(t *testing.T) {
 			},
 		}
 		graph := Build(program, 0)
-		var readBlock, catchBlock *BasicBlock
+		var readBlock *BasicBlock
+		var catchBlock *BasicBlock
 		for _, block := range graph.Blocks {
 			for position, id := range block.Instructions {
 				switch graph.Instructions[id].Expression.(type) {
 				case ir.DynamicKeyedProperty:
 					readBlock = block
 					if throwing && position != len(block.Instructions)-1 {
-						t.Fatal("the throwing read does not end its block")
+						test.Fatal("the throwing read does not end its block")
 					}
 				case ir.NumberConstant:
 					catchBlock = block
+				default:
+					// Every other instruction is neither the keyed read nor the catch's constant.
 				}
 			}
 		}
 		if readBlock == nil {
-			t.Fatal("missing read instruction")
+			test.Fatal("missing read instruction")
 		}
 		edge, hasThrow := readBlock.Terminal.(*MayThrow)
 		if hasThrow != throwing {
-			t.Fatalf("getter MayThrow=%t, read terminal %T", throwing, readBlock.Terminal)
+			test.Fatalf("getter MayThrow=%t, read terminal %T", throwing, readBlock.Terminal)
 		}
 		if hasThrow && (catchBlock == nil || edge.Handler != catchBlock.Id) {
-			t.Fatalf("keyed read has no edge to the catch: %+v", edge)
+			test.Fatalf("keyed read has no edge to the catch: %+v", edge)
 		}
 	}
 }

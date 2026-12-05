@@ -10,10 +10,13 @@ interface Elaboration {
     readonly innerExpression: string;
 }
 function createChecker(seed: string): string {
-    function* generateJsxChildren(node: readonly string[], label: string): Generator<Elaboration, undefined, undefined> {
-        for (let index = 0; index < node.length; index++) {
+    function* generateJsxChildren(
+        node: readonly string[],
+        label: string,
+    ): Generator<Elaboration, undefined, undefined> {
+        for(let index = 0; index < node.length; index++) {
             const child = node[index];
-            if (child === undefined || child.length === 0) {
+            if(child === undefined || child.length === 0) {
                 continue;
             }
             yield { errorNode: `${seed}${label}${String(index)}`, innerExpression: `${child}!` };
@@ -21,14 +24,14 @@ function createChecker(seed: string): string {
     }
     function elaborateIterableOrArrayLikeTargetElementwise(iterator: Iterable<Elaboration>, source: string): string {
         let reported = '';
-        for (const value of iterator) {
+        for(const value of iterator) {
             reported += `<${source}|${value.errorNode}=${value.innerExpression}>`;
         }
         return reported;
     }
     function elaborateJsxComponents(children: readonly string[], target: string): string {
         let result = `${target}:`;
-        if (children.length > 1) {
+        if(children.length > 1) {
             const realSource = `tuple(${children.join(',')})`;
             const generated = generateJsxChildren(children, `${target}#`);
             result = elaborateIterableOrArrayLikeTargetElementwise(generated, realSource) + result;

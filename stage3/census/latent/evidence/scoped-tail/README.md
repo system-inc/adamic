@@ -1,5 +1,7 @@
 # Scoped-tail measurement evidence
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/latent/evidence/scoped-tail/.
+
 `summary.json` contains all per-pass counts/times, both exact tail findings, the
 paired child resource records, and the census unit-clock totals.
 `unit-ledger.json.gz` retains all 4,566 unit records with their pass ledgers.

@@ -8,13 +8,13 @@ namespace BuilderState {
     }
 }
 namespace JsxNames {
-    export const Element = "Element";
-    export const IntrinsicElements = "IntrinsicElements";
+    export const Element = 'Element';
+    export const IntrinsicElements = 'IntrinsicElements';
 }
 namespace ReactNames {
-    export const Element = "Fragment";
+    export const Element = 'Fragment';
 }
 const version: BuilderState.Types.Version = `${JsxNames.Element}:${ReactNames.Element}`;
-const info: BuilderState.FileInfo = {version, affectsGlobalScope: false};
+const info: BuilderState.FileInfo = { version, affectsGlobalScope: false };
 console.log(`${info.version} ${info.affectsGlobalScope}`);
 console.log(`${JsxNames.IntrinsicElements} ${JsxNames.Element} ${ReactNames.Element}`);

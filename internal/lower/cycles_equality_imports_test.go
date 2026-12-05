@@ -5,49 +5,49 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
-// Hold fixture dependencies independently of compilerinputs.Lowering(): today's
+// Hold fixture dependencies independently of compiler_inputs.Lowering(): today's
 // broad "internal" compiler input must not mask a missing sibling-module input.
-func TestCycleEqualityProgramInputsTrackSiblingChanges(t *testing.T) {
-	t.Parallel()
+func TestCycleEqualityProgramInputsTrackSiblingChanges(test *testing.T) {
+	test.Parallel()
 	const path = "internal/oracle/testdata/program_region/parse.a"
-	root := t.TempDir()
+	root := test.TempDir()
 	for _, directory := range []string{"review", "stage1", "stage3/fixtures/cycles", filepath.Dir(path)} {
-		if err := os.MkdirAll(filepath.Join(root, directory), 0700); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Join(root, directory), 0o700); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
 	}
 	for _, name := range []string{"parse.a", "context.a"} {
-		source, err := os.ReadFile(filepath.Join("../..", filepath.Dir(path), name))
-		if err != nil {
-			t.Fatal(err)
+		source, readError := os.ReadFile(filepath.Join("../..", filepath.Dir(path), name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		if err := os.WriteFile(filepath.Join(root, filepath.Dir(path), name), source, 0600); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(root, filepath.Dir(path), name), source, 0o600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	inputs := buildcache.Inputs{Name: "cycle-equality-import-control", Files: cycleEqualityProgramFiles(path)}
-	before, err := buildcache.Key(root, inputs)
-	if err != nil {
-		t.Fatal(err)
+	inputs := build_cache.Inputs{Name: "cycle-equality-import-control", Files: cycleEqualityProgramFiles(path)}
+	before, keyError := build_cache.Key(root, inputs)
+	if keyError != nil {
+		test.Fatal(keyError)
 	}
 	context := filepath.Join(root, filepath.Dir(path), "context.a")
-	file, err := os.OpenFile(context, os.O_APPEND|os.O_WRONLY, 0600)
-	if err != nil {
-		t.Fatal(err)
+	file, openError := os.OpenFile(context, os.O_APPEND|os.O_WRONLY, 0o600)
+	if openError != nil {
+		test.Fatal(openError)
 	}
-	_, writeErr := file.WriteString("\n// Harmless sibling-module key control.\n")
-	closeErr := file.Close()
-	if writeErr != nil || closeErr != nil {
-		t.Fatalf("append context comment: %v, %v", writeErr, closeErr)
+	_, writeError := file.WriteString("\n// Harmless sibling-module key control.\n")
+	closeError := file.Close()
+	if writeError != nil || closeError != nil {
+		test.Fatalf("append context comment: %v, %v", writeError, closeError)
 	}
-	after, err := buildcache.Key(root, inputs)
-	if err != nil {
-		t.Fatal(err)
+	after, keyError := build_cache.Key(root, inputs)
+	if keyError != nil {
+		test.Fatal(keyError)
 	}
 	if before == after {
-		t.Fatal("fixture input key ignored imported context.a; compiler inputs must not mask a missing import")
+		test.Fatal("fixture input key ignored imported context.a; compiler inputs must not mask a missing import")
 	}
 }

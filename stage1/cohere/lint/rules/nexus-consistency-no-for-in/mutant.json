@@ -1,5 +1,5 @@
 {
-  "name": "nexus-for-in-message",
-  "from": "'forIn', forInMessage",
-  "to": "'forIn-mutant', forInMessage"
+    "name": "nexus-for-in-message",
+    "from": "'forIn',\n            forInMessage",
+    "to": "'forIn-mutant',\n            forInMessage"
 }

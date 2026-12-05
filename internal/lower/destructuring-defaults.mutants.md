@@ -10,7 +10,7 @@ ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -count=1 -run 'TestDestructurin
 
 ## (a) The default evaluated eagerly
 
-internal/lower/collections.go, `destructuredDefault`. Old:
+internal/lower/lowering_collections.go, `destructuredDefault`. Old:
 
 ```go
 	chosen := ir.Conditional{Condition: ir.IsUndefined{Value: held}, WhenTrue: fallback, WhenNot: present, Of: of}
@@ -28,7 +28,7 @@ field too, and twice for an absent one, so pick prints 1, 103, 105, 0 and a coun
 
 ## (b) ?? in place of the undefined test
 
-internal/lower/collections.go, `destructuredDefault`. Old:
+internal/lower/lowering_collections.go, `destructuredDefault`. Old:
 
 ```go
 	chosen := ir.Conditional{Condition: ir.IsUndefined{Value: held}, WhenTrue: fallback, WhenNot: present, Of: of}
@@ -52,18 +52,19 @@ undefined-or-null condition mutant that was run and caught on all three backends
 internal/lower/expression.go, `mayHoldNull`. Old:
 
 ```go
-	return l.includesNull(concrete) || concrete.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny|checker.TypeFlagsInstantiable) != 0
+	return lowering.includesNull(concrete) ||
+		concrete.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny|checker.TypeFlagsInstantiable) != 0
 ```
 
 New:
 
 ```go
-	return l.includesNull(concrete)
+	return lowering.includesNull(concrete)
 ```
 
 There is no destructuring witness for this narrower guard: unknown is held as
 Union and deliberately bypasses mayHoldNull because its null sentinel is distinct.
 The former unknown refusal is now an agreement in
 internal/oracle/testdata/destructure_union_former_stops.a. Its live witness is
-#1mw3c4x's unknown_param.a, since functions.go's parameter default calls mayHoldNull too
+#1mw3c4x's unknown_param.a, since lowering_functions.go's parameter default calls mayHoldNull too
 (parameter-default-null.mutants.md's mutant (b) is this same edit).

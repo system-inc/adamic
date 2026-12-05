@@ -15,8 +15,8 @@ import (
 // is. Both loops read size, the field both arms hold. Without the record checkViewArrays' rewrite walk still stops the
 // loop, but at the program's file with no line, so the mutant that leaves the record to the identifier road alone reds
 // the pattern row here by its position.
-func TestForOfObjectPatternRecordsAViewedArrayUse(t *testing.T) {
-	t.Parallel()
+func TestForOfObjectPatternRecordsAViewedArrayUse(test *testing.T) {
+	test.Parallel()
 	const prelude = `interface Node { readonly kind: number; readonly size: number; }
 interface Base { readonly tag: 1; }
 class Counted { readonly kind: number = 2; readonly size: number = 1; }
@@ -30,13 +30,15 @@ const values: readonly (Node | Counted)[] = view._children;
 		{"identifier", "for (const item of values) { console.log(String(item.size)); }\n"},
 		{"object pattern", "for (const { size } of values) { console.log(String(size)); }\n"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, prelude+row.loop, ".ts")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, prelude+row.loop, ".ts")
 			want := "a checked view's array read through for-of (not checked yet)"
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != want || !strings.HasSuffix(notYet.Where, "main.ts:9:1") {
-				t.Fatalf("got %v, want %q at main.ts:9:1", err, want)
+			if !errors.As(lowerSourceAsError, &notYet) ||
+				notYet.What != want ||
+				!strings.HasSuffix(notYet.Where, "main.ts:9:1") {
+				test.Fatalf("got %v, want %q at main.ts:9:1", lowerSourceAsError, want)
 			}
 		})
 	}

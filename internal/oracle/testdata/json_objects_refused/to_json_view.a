@@ -1,10 +1,10 @@
 // A toJSON field written through a view the allocation can be seen as is an own toJSON, and Node calls it.
 interface Plain {
-	readonly value: number;
+    readonly value: number;
 }
 interface Hooked {
-	value: number;
-	toJSON: () => string;
+    value: number;
+    toJSON: () => string;
 }
 const hooked: Hooked = { value: 1, toJSON: (): string => 'initial' };
 hooked.toJSON = (): string => 'view';

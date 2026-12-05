@@ -25,26 +25,26 @@ import (
 
 const testMutantsReactJsxNoCommentTextnodesShards = 16
 
-func jsxTextnodesDescriptor(t *testing.T) registry.Descriptor {
-	t.Helper()
-	for _, d := range prepareRegistry(t, ".") {
-		if d.Name == nativeCanaryRule {
-			return d
+func jsxTextnodesDescriptor(test *testing.T) registry.Descriptor {
+	test.Helper()
+	for _, descriptor := range prepareRegistry(test, ".") {
+		if descriptor.Name == nativeCanaryRule {
+			return descriptor
 		}
 	}
-	t.Fatal("missing JSX textnode canary")
+	test.Fatal("missing JSX textnode canary")
 	return registry.Descriptor{}
 }
 
 // A generated file's temporary directory is not a stable key. Its contents,
 // basename and complete options are; distinct rows with the same key remain
 // separate occurrences in the live enumeration.
-func jsxTextnodesKey(t *testing.T, row string) string {
-	t.Helper()
+func jsxTextnodesKey(test *testing.T, row string) string {
+	test.Helper()
 	fields := strings.SplitN(row, "\t", 2)
-	data, err := os.ReadFile(fields[0])
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(fields[0])
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	options := ""
 	if len(fields) == 2 {
@@ -52,146 +52,153 @@ func jsxTextnodesKey(t *testing.T, row string) string {
 	}
 	return fmt.Sprintf("%s\x00%x\x00%s", filepath.Base(fields[0]), sha256.Sum256(data), options)
 }
-func jsxTextnodesPartition(t *testing.T, rows []string) [testMutantsReactJsxNoCommentTextnodesShards][]int {
-	t.Helper()
+func jsxTextnodesPartition(test *testing.T, rows []string) [testMutantsReactJsxNoCommentTextnodesShards][]int {
+	test.Helper()
 	var slices [testMutantsReactJsxNoCommentTextnodesShards][]int
-	for i, row := range rows {
-		sum := sha256.Sum256([]byte(jsxTextnodesKey(t, row)))
+	for index, row := range rows {
+		sum := sha256.Sum256([]byte(jsxTextnodesKey(test, row)))
 		shard := int(binary.LittleEndian.Uint64(sum[:8]) % testMutantsReactJsxNoCommentTextnodesShards)
-		slices[shard] = append(slices[shard], i)
+		slices[shard] = append(slices[shard], index)
 	}
 	return slices
 }
-func jsxTextnodesRows(t *testing.T, oracle string) []string {
-	t.Helper()
-	d := jsxTextnodesDescriptor(t)
+func jsxTextnodesRows(test *testing.T, oracle string) []string {
+	test.Helper()
+	descriptor := jsxTextnodesDescriptor(test)
 	var rows []string
-	for _, row := range generated(t) {
+	for _, row := range generated(test) {
 		selected := "all"
 		fields := strings.Split(row, "\t")
 		if len(fields) > 1 && fields[1] != "" {
 			selected = fields[1]
 		}
-		if selected == "all" || selected == d.Name {
+		if selected == "all" || selected == descriptor.Name {
 			rows = append(rows, row)
 		}
 	}
-	return append(rows, recoveryRows(t, oracle, ownedWitnessRows(t, ".", d))...)
+	return append(rows, recoveryRows(test, oracle, ownedWitnessRows(test, ".", descriptor))...)
 }
 
-func jsxTextnodesShard(t *testing.T, shard int) {
-	t.Helper()
-	bundle, _ := yepestaFetch(t)
+func jsxTextnodesShard(test *testing.T, shard int) {
+	test.Helper()
+	bundle, _ := yepestaFetch(test)
 	started := time.Now()
 	oracle := bundle.Oracle
 	rows := bundle.Rows
-	slices := jsxTextnodesPartition(t, rows)
+	slices := jsxTextnodesPartition(test, rows)
 	var selected []string
-	for _, i := range slices[shard] {
-		selected = append(selected, rows[i])
+	for _, index := range slices[shard] {
+		selected = append(selected, rows[index])
 	}
-	port, js, binary := jsxTextnodesProducts(t)
-	t.Logf("shard-%03d cases=%d", shard, len(selected))
-	path := manifest(t, selected)
-	want := yepestaExecute(t, "", oracle, "--manifest", path).output
-	mutated := yepestaJavaScript(t, filepath.Join(port, "main.ts"), path, false).output
-	emitted := yepestaJavaScript(t, js, path, false).output
+	port, js, binary := jsxTextnodesProducts(test)
+	test.Logf("shard-%03d cases=%d", shard, len(selected))
+	path := manifest(test, selected)
+	want := yepestaExecute(test, "", oracle, "--manifest", path).output
+	mutated := yepestaJavaScript(test, filepath.Join(port, "main.ts"), path, false).output
+	emitted := yepestaJavaScript(test, js, path, false).output
 	if diff := difference(emitted, mutated); diff != "" {
-		t.Fatalf("emitted mutant differs from Node: %s", diff)
+		test.Fatalf("emitted mutant differs from Node: %s", diff)
 	}
-	got := yepestaExecute(t, "", binary, "--manifest", path).output
+	got := yepestaExecute(test, "", binary, "--manifest", path).output
 	if diff := difference(got, mutated); diff != "" {
-		t.Fatalf("sanitized native canary differs from mutated Node: %s", diff)
+		test.Fatalf("sanitized native canary differs from mutated Node: %s", diff)
 	}
-	t.Logf("shard-%03d %.3fs; mutant detected=%t", shard, time.Since(started).Seconds(), !bytes.Equal(want, mutated))
+	test.Logf("shard-%03d %.3fs; mutant detected=%t", shard, time.Since(started).Seconds(), !bytes.Equal(want, mutated))
 }
 
-func TestMutantsReactJsxNoCommentTextnodesUnion(t *testing.T) {
-	t.Parallel()
-	bundle, _ := yepestaFetch(t)
+func TestMutantsReactJsxNoCommentTextnodesUnion(test *testing.T) {
+	test.Parallel()
+	bundle, _ := yepestaFetch(test)
 	rows := bundle.Rows
-	live := jsxTextnodesRows(t, bundle.Oracle)
+	live := jsxTextnodesRows(test, bundle.Oracle)
 	counts := map[string]int{}
 	for _, row := range live {
-		counts[jsxTextnodesKey(t, row)]++
+		counts[jsxTextnodesKey(test, row)]++
 	}
 	for _, row := range rows {
-		counts[jsxTextnodesKey(t, row)]--
+		counts[jsxTextnodesKey(test, row)]--
 	}
 	for key, count := range counts {
 		if count != 0 {
-			t.Fatalf("live enumeration differs for %q: %d", key, count)
+			test.Fatalf("live enumeration differs for %q: %d", key, count)
 		}
 	}
-	slices := jsxTextnodesPartition(t, rows)
+	slices := jsxTextnodesPartition(test, rows)
 	if len(slices) != testMutantsReactJsxNoCommentTextnodesShards {
-		t.Fatal("shard enumeration mismatch")
+		test.Fatal("shard enumeration mismatch")
 	}
 	// Check the gate-visible top-level enumeration, not merely the array size.
-	file, err := parser.ParseFile(token.NewFileSet(), "yepesta_independent_shards_test.go", nil, 0)
-	if err != nil {
-		t.Fatal(err)
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "yepesta_independent_shards_test.go", nil, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	functions := map[int]bool{}
 	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
+		function, ok := decl.(*ast.FuncDecl)
 		if !ok {
 			continue
 		}
-		suffix, ok := strings.CutPrefix(fn.Name.Name, "TestMutantsReactJsxNoCommentTextnodes_")
+		suffix, ok := strings.CutPrefix(function.Name.Name, "TestMutantsReactJsxNoCommentTextnodes_")
 		if !ok {
 			continue
 		}
-		i, err := strconv.Atoi(suffix)
-		if err != nil || suffix != fmt.Sprintf("%03d", i) || i < 0 || i >= len(slices) {
-			t.Fatalf("invalid shard function %s", fn.Name.Name)
+		number, parseError := strconv.Atoi(suffix)
+		if parseError != nil || suffix != fmt.Sprintf("%03d", number) || number < 0 || number >= len(slices) {
+			test.Fatalf("invalid shard function %s", function.Name.Name)
 		}
-		functions[i] = true
+		functions[number] = true
 	}
 	if len(functions) != testMutantsReactJsxNoCommentTextnodesShards {
-		t.Fatalf("enumerated %d top-level shards, want %d", len(functions), testMutantsReactJsxNoCommentTextnodesShards)
+		test.Fatalf(
+			"enumerated %d top-level shards, want %d",
+			len(functions),
+			testMutantsReactJsxNoCommentTextnodesShards,
+		)
 	}
 	seen := make([]int, len(rows))
 	for _, slice := range slices {
-		for _, i := range slice {
-			seen[i]++
+		for _, index := range slice {
+			seen[index]++
 		}
 	}
-	for i, count := range seen {
+	for index, count := range seen {
 		if count != 1 {
-			t.Fatalf("case %d covered %d times", i, count)
+			test.Fatalf("case %d covered %d times", index, count)
 		}
 	}
-	t.Logf("union: %d cases exactly once across %d shards", len(rows), len(slices))
+	test.Logf("union: %d cases exactly once across %d shards", len(rows), len(slices))
 }
 
-func TestMutantsReactJsxNoCommentTextnodesMutantKilled(t *testing.T) {
-	t.Parallel()
-	bundle, _ := yepestaFetch(t)
+func TestMutantsReactJsxNoCommentTextnodesMutantKilled(test *testing.T) {
+	test.Parallel()
+	bundle, _ := yepestaFetch(test)
 	oracle := bundle.Oracle
 	// Preserve the original existential mutant-must-fail checks, with the owned
 	// witnesses alone: these must kill both Node and emitted JavaScript mutants.
 	witnesses := bundle.Witnesses
-	path := manifest(t, witnesses)
-	want := yepestaExecute(t, "", oracle, "--manifest", path).output
-	port, js, _ := jsxTextnodesProducts(t)
+	path := manifest(test, witnesses)
+	want := yepestaExecute(test, "", oracle, "--manifest", path).output
+	port, js, _ := jsxTextnodesProducts(test)
 	for _, side := range []struct {
 		name   string
 		output []byte
-	}{{"Node", yepestaJavaScript(t, filepath.Join(port, "main.ts"), path, false).output}, {"emitted JavaScript", yepestaJavaScript(t, js, path, false).output}} {
+	}{
+		{"Node", yepestaJavaScript(test, filepath.Join(port, "main.ts"), path, false).output},
+		{"emitted JavaScript", yepestaJavaScript(test, js, path, false).output},
+	} {
 		if bytes.Equal(side.output, want) {
-			t.Fatalf("JSX textnode mutant survived on %s", side.name)
+			test.Fatalf("JSX textnode mutant survived on %s", side.name)
 		}
-		t.Logf("mutant caught on %s: %s", side.name, difference(side.output, want))
+		test.Logf("mutant caught on %s: %s", side.name, difference(side.output, want))
 	}
 }
-func TestMutantsReactJsxNoCommentTextnodesPlantedFailure(t *testing.T) {
-	t.Parallel()
-	bundle, _ := yepestaFetch(t)
+func TestMutantsReactJsxNoCommentTextnodesPlantedFailure(test *testing.T) {
+	test.Parallel()
+	bundle, _ := yepestaFetch(test)
 	rows := bundle.Rows
-	slices := jsxTextnodesPartition(t, rows)
+	slices := jsxTextnodesPartition(test, rows)
 	if len(rows) == 0 {
-		t.Fatal("empty corpus")
+		test.Fatal("empty corpus")
 	}
 	planted := len(rows) / 2
 	caught := 0
@@ -199,21 +206,21 @@ func TestMutantsReactJsxNoCommentTextnodesPlantedFailure(t *testing.T) {
 	for shard, slice := range slices {
 		var selected []string
 		plantPosition := -1
-		for position, i := range slice {
-			selected = append(selected, rows[i])
-			if i == planted {
+		for position, index := range slice {
+			selected = append(selected, rows[index])
+			if index == planted {
 				plantPosition = position
 			}
 		}
-		path := manifest(t, selected)
-		got := yepestaExecute(t, "", bundle.Oracle, "--manifest", path).output
+		path := manifest(test, selected)
+		got := yepestaExecute(test, "", bundle.Oracle, "--manifest", path).output
 		want := append([]byte(nil), got...)
 		// Insert one disagreeing finding into exactly the planted case's record.
 		// The real leaves' byte comparator must catch only its owning shard.
 		if plantPosition >= 0 {
 			marker := []byte(fmt.Sprintf("case %d\n", plantPosition))
 			if bytes.Count(want, marker) != 1 {
-				t.Fatalf("planted case header missing or repeated: %q", marker)
+				test.Fatalf("planted case header missing or repeated: %q", marker)
 			}
 			replacement := append(append([]byte(nil), marker...), []byte("planted disagreement\n")...)
 			want = bytes.Replace(want, marker, replacement, 1)
@@ -224,28 +231,76 @@ func TestMutantsReactJsxNoCommentTextnodesPlantedFailure(t *testing.T) {
 		}
 	}
 	if caught != 1 {
-		t.Fatalf("planted disagreement caught by %d shards", caught)
+		test.Fatalf("planted disagreement caught by %d shards", caught)
 	}
-	t.Logf("planted case %d caught only by shard-%03d", planted, owner)
+	test.Logf("planted case %d caught only by shard-%03d", planted, owner)
 }
-func TestMutantsReactJsxNoCommentTextnodes_000(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 0) }
-func TestMutantsReactJsxNoCommentTextnodes_001(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 1) }
-func TestMutantsReactJsxNoCommentTextnodes_002(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 2) }
-func TestMutantsReactJsxNoCommentTextnodes_003(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 3) }
-func TestMutantsReactJsxNoCommentTextnodes_004(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 4) }
-func TestMutantsReactJsxNoCommentTextnodes_005(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 5) }
-func TestMutantsReactJsxNoCommentTextnodes_006(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 6) }
-func TestMutantsReactJsxNoCommentTextnodes_007(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 7) }
-func TestMutantsReactJsxNoCommentTextnodes_008(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 8) }
-func TestMutantsReactJsxNoCommentTextnodes_009(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 9) }
-func TestMutantsReactJsxNoCommentTextnodes_010(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 10) }
-func TestMutantsReactJsxNoCommentTextnodes_011(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 11) }
-func TestMutantsReactJsxNoCommentTextnodes_012(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 12) }
-func TestMutantsReactJsxNoCommentTextnodes_013(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 13) }
-func TestMutantsReactJsxNoCommentTextnodes_014(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 14) }
-func TestMutantsReactJsxNoCommentTextnodes_015(t *testing.T) { t.Parallel(); jsxTextnodesShard(t, 15) }
+func TestMutantsReactJsxNoCommentTextnodes_000(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 0)
+}
+func TestMutantsReactJsxNoCommentTextnodes_001(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 1)
+}
+func TestMutantsReactJsxNoCommentTextnodes_002(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 2)
+}
+func TestMutantsReactJsxNoCommentTextnodes_003(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 3)
+}
+func TestMutantsReactJsxNoCommentTextnodes_004(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 4)
+}
+func TestMutantsReactJsxNoCommentTextnodes_005(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 5)
+}
+func TestMutantsReactJsxNoCommentTextnodes_006(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 6)
+}
+func TestMutantsReactJsxNoCommentTextnodes_007(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 7)
+}
+func TestMutantsReactJsxNoCommentTextnodes_008(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 8)
+}
+func TestMutantsReactJsxNoCommentTextnodes_009(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 9)
+}
+func TestMutantsReactJsxNoCommentTextnodes_010(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 10)
+}
+func TestMutantsReactJsxNoCommentTextnodes_011(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 11)
+}
+func TestMutantsReactJsxNoCommentTextnodes_012(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 12)
+}
+func TestMutantsReactJsxNoCommentTextnodes_013(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 13)
+}
+func TestMutantsReactJsxNoCommentTextnodes_014(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 14)
+}
+func TestMutantsReactJsxNoCommentTextnodes_015(test *testing.T) {
+	test.Parallel()
+	jsxTextnodesShard(test, 15)
+}
 
-func yepestaPrepare(t *testing.T) string { t.Helper(); return oracles.YepestaSetup(t) }
+func yepestaPrepare(test *testing.T) string { test.Helper(); return oracles.YepestaSetup(test) }
 
 // yepestaBundle is the shards' shared preparation, every path in it relative to its product's directory: the Go
 // oracle and the rows and witnesses it judges. The mutated port, its JavaScript and its native build are products of
@@ -264,69 +319,71 @@ var yepestaPrepared struct {
 	directory string
 }
 
-func yepestaFetch(t *testing.T) (yepestaBundle, string) {
-	t.Helper()
-	yepestaPrepared.once.Do(func() { yepestaPrepared.directory = yepestaPrepare(t) })
+func yepestaFetch(test *testing.T) (yepestaBundle, string) {
+	test.Helper()
+	yepestaPrepared.once.Do(func() { yepestaPrepared.directory = yepestaPrepare(test) })
 	directory := yepestaPrepared.directory
 	if directory == "" {
-		t.Fatal("shared preparation failed")
+		test.Fatal("shared preparation failed")
 	}
-	data, err := os.ReadFile(filepath.Join(directory, "bundle.json"))
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(filepath.Join(directory, "bundle.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var bundle yepestaBundle
-	if err := json.Unmarshal(data, &bundle); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(data, &bundle); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	bundle.Oracle = filepath.Join(directory, bundle.Oracle)
 	for _, rows := range [][]string{bundle.Rows, bundle.Witnesses} {
-		for i, row := range rows {
+		for index, row := range rows {
 			fields := strings.Split(row, "\t")
 			fields[0] = filepath.Join(directory, fields[0])
-			rows[i] = strings.Join(fields, "\t")
+			rows[index] = strings.Join(fields, "\t")
 		}
 	}
 	return bundle, directory
 }
 
-func yepestaExecute(t *testing.T, directory, name string, args ...string) execution {
-	t.Helper()
+func yepestaExecute(test *testing.T, directory, name string, arguments ...string) execution {
+	test.Helper()
 	deadline := time.Now().Add(90 * time.Second)
-	if end, ok := t.Deadline(); ok && end.Before(deadline) {
+	if end, ok := test.Deadline(); ok && end.Before(deadline) {
 		deadline = end.Add(-time.Second)
 	}
-	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	timeoutContext, cancel := context.WithDeadline(context.Background(), deadline)
 	defer cancel()
-	cmd := lintCommand(ctx, directory, name, args...)
-	out, err := os.CreateTemp(t.TempDir(), "stdout-")
-	if err != nil {
-		t.Fatal(err)
+	command := lintCommand(timeoutContext, directory, name, arguments...)
+	out, temporaryFileError := os.CreateTemp(test.TempDir(), "stdout-")
+	if temporaryFileError != nil {
+		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer out.Close()
-	cmd.Stdout = out
+	command.Stdout = out
 	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	command.Stderr = &stderr
 	started := time.Now()
-	err = cmd.Run()
-	if err != nil || len(commandDiagnostics(name, stderr.Bytes())) != 0 {
-		t.Fatalf("%s %v: %v\n%s", name, args, err, &stderr)
+	runError := command.Run()
+	if runError != nil || len(commandDiagnostics(name, stderr.Bytes())) != 0 {
+		test.Fatalf("%s %v: %v\n%s", name, arguments, runError, &stderr)
 	}
-	data, err := os.ReadFile(out.Name())
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(out.Name())
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return execution{data, time.Since(started)}
 }
-func yepestaJavaScript(t *testing.T, module, path string, count bool) execution {
-	t.Helper()
-	runner, err := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
-	if err != nil {
-		t.Fatal(err)
+func yepestaJavaScript(test *testing.T, module, path string, count bool) execution {
+	test.Helper()
+	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	args := []string{"--disable-warning=ExperimentalWarning", runner, module, "--manifest", path}
+	arguments := []string{"--disable-warning=ExperimentalWarning", runner, module, "--manifest", path}
 	if count {
-		args = append(args, "--count")
+		arguments = append(arguments, "--count")
 	}
-	return yepestaExecute(t, "", "node", args...)
+	return yepestaExecute(test, "", "node", arguments...)
 }

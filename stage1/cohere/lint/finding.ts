@@ -1,4 +1,5 @@
-import type { Suggestion, SuggestionEdit } from './suggestions.a';
+import type { SuggestionEdit } from './suggestion_edit.a';
+import type { Suggestion } from './suggestions.a';
 
 export class Finding {
     readonly suggestions: Suggestion[] = [];

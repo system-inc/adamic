@@ -3,19 +3,19 @@
 // written: tsc refuses `for (const letter of v)` with TS2488, since past === undefined v is T & {}, which has
 // no [Symbol.iterator]() (J-r5vf3kf), so no program brings this read to iterable_views' for-of.
 interface Box<T> {
-	f: T;
+    f: T;
 }
 
 function shout(s: string): string {
-	return s.toUpperCase();
+    return s.toUpperCase();
 }
 
 function handed<T extends string | undefined>(o: Box<T>): string {
-	const v = o.f;
-	if (v === undefined) {
-		return 'none';
-	}
-	return shout(v);
+    const v = o.f;
+    if(v === undefined) {
+        return 'none';
+    }
+    return shout(v);
 }
 
 console.log(handed<undefined>({ f: undefined }));

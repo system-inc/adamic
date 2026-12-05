@@ -1,8 +1,8 @@
 class B {
-	get x(): string | undefined {
-		return 'four';
-	}
-	set x(value: string | undefined) {}
+    get x(): string | undefined {
+        return 'four';
+    }
+    set x(value: string | undefined) {}
 }
 const b = new B();
 b.x = undefined;

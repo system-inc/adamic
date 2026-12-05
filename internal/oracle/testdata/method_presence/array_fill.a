@@ -3,7 +3,8 @@
 function fill<T>(array: T[], value: T): T[] {
     if(array.fill) {
         array.fill(value);
-    } else {
+    }
+    else {
         for(let index = 0; index < array.length; index++) {
             array[index] = value;
         }

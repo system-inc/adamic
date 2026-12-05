@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/fixtures/real/logs/.
+
 Built: ten real tsc source extracts, each with a deterministic source-Node oracle and a-check header.
 Base: origin/main 89ac4a8c1de0b02d95965be72f7f8bf1c92433d2; branch codex/stage3-real-fixtures.
 Checks: ten fixtures, twenty Node/full-diagnostic comparisons; three Refused and seven NotYet.
@@ -14,18 +16,18 @@ new current-main census totals. Continue down that ranking to obtain ten
 surviving families after checking landed representations and earlier refusals.
 The current fixture compiler is the unedited topic base `89ac4a8c`.
 
-| Historical count | Reason | Function and source |
-| ---: | --- | --- |
-| 588 | a type predicate | [isIdentifier](type-predicate/README.md), factory/nodeTests.ts:318 |
-| 484 | the non-null assertion ! | [first](non-null-assertion/README.md), core.ts:1098 |
-| 191 | a function without a body | [getDirectoryPath](function-without-body/README.md), path.ts:310 |
-| 85 | a PrefixUnaryExpression on a value | [isPlainJsFile](prefix-unary-value/README.md), utilities.ts:997 |
-| 80 | structural method call in a program with statics | [readFile callback](structural-method-statics/README.md), commandLineParser.ts:2239 |
-| 66 | a function returning T \| undefined | [firstOrUndefined](generic-optional-return/README.md), core.ts:1083 |
-| 56 | a value as a condition | [numberOfDirectorySeparators](value-condition/README.md), utilities.ts:10157 |
-| 32 | a BinaryExpression with a value and a value | [getWatchOptionsNameMap](binary-value-value/README.md), commandLineParser.ts:2317 |
-| 30 | a value of type any | [compareDataObjects](any-value/README.md), utilities.ts:8147 |
-| 25 | a field of type boolean \| undefined | [getStartsOnNewLine](optional-boolean-field/README.md), factory/emitNode.ts:166 |
+| Historical count | Reason                                           | Function and source                                                                 |
+| ---------------: | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
+|              588 | a type predicate                                 | [isIdentifier](type-predicate/README.md), factory/nodeTests.ts:318                  |
+|              484 | the non-null assertion !                         | [first](non-null-assertion/README.md), core.ts:1098                                 |
+|              191 | a function without a body                        | [getDirectoryPath](function-without-body/README.md), path.ts:310                    |
+|               85 | a PrefixUnaryExpression on a value               | [isPlainJsFile](prefix-unary-value/README.md), utilities.ts:997                     |
+|               80 | structural method call in a program with statics | [readFile callback](structural-method-statics/README.md), commandLineParser.ts:2239 |
+|               66 | a function returning T \| undefined              | [firstOrUndefined](generic-optional-return/README.md), core.ts:1083                 |
+|               56 | a value as a condition                           | [numberOfDirectorySeparators](value-condition/README.md), utilities.ts:10157        |
+|               32 | a BinaryExpression with a value and a value      | [getWatchOptionsNameMap](binary-value-value/README.md), commandLineParser.ts:2317   |
+|               30 | a value of type any                              | [compareDataObjects](any-value/README.md), utilities.ts:8147                        |
+|               25 | a field of type boolean \| undefined             | [getStartsOnNewLine](optional-boolean-field/README.md), factory/emitNode.ts:166     |
 
 Every program has a source note, a first-line a-check header, its own
 `expected.stdout`, and a [shared status entry](status.json) with the complete
@@ -38,16 +40,16 @@ predicate diagnostic is not claimed to remain available.
 
 # Skipped ranked rows
 
-| Historical count | Row | Evidence and scope |
-| ---: | --- | --- |
-| 484 | reading SyntaxKind | Enum member reads are landed; enum control compiles. |
-| 162 | enum | Numeric enums are landed; flags control compiles. |
-| 154 | an EnumDeclaration | Same landed enum declaration representation. |
-| 77 | an ExportDeclaration | Named exports are landed; export control compiles. |
-| 60 | a NonNullExpression | Earlier refusal catches this syntax as the non-null assertion !; covered once by first. This is diagnostic precedence, not a claim that ! compiles. |
-| 50 | a function returning T | Generic scalar return specialization is landed; the real identity function compiles for number and string. |
-| 37 | reading CharacterCodes | Same landed enum representation; CharacterCodes member control compiles. |
-| 30 | a value of type T | Ordinary generic parameter specialization is landed; the real equateValues function compiles with numeric parameters. The latent meter attempts unspecialized functions independently. This does not claim that every higher-order generic signature works. |
+| Historical count | Row                    | Evidence and scope                                                                                                                                                                                                                                          |
+| ---------------: | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|              484 | reading SyntaxKind     | Enum member reads are landed; enum control compiles.                                                                                                                                                                                                        |
+|              162 | enum                   | Numeric enums are landed; flags control compiles.                                                                                                                                                                                                           |
+|              154 | an EnumDeclaration     | Same landed enum declaration representation.                                                                                                                                                                                                                |
+|               77 | an ExportDeclaration   | Named exports are landed; export control compiles.                                                                                                                                                                                                          |
+|               60 | a NonNullExpression    | Earlier refusal catches this syntax as the non-null assertion !; covered once by first. This is diagnostic precedence, not a claim that ! compiles.                                                                                                         |
+|               50 | a function returning T | Generic scalar return specialization is landed; the real identity function compiles for number and string.                                                                                                                                                  |
+|               37 | reading CharacterCodes | Same landed enum representation; CharacterCodes member control compiles.                                                                                                                                                                                    |
+|               30 | a value of type T      | Ordinary generic parameter specialization is landed; the real equateValues function compiles with numeric parameters. The latent meter attempts unspecialized functions independently. This does not claim that every higher-order generic signature works. |
 
 [landed-controls.json](logs/landed-controls.json) contains all six control
 programs and compiler exits; enum controls cover both declaration and member

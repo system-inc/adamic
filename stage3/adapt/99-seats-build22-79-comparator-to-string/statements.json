@@ -1,234 +1,180 @@
 [
-  {
-    "index": 0,
-    "kind": "ImportDeclaration",
-    "names": [
-      "compareStringsCaseSensitive",
-      "compareValues",
-      "Comparison",
-      "Debug",
-      "emptyArray",
-      "every",
-      "isArray",
-      "map",
-      "some"
-    ],
-    "text": "import {\n    compareStringsCaseSensitive,\n    compareValues,\n    Comparison,\n    Debug,\n    emptyArray,\n    every,\n    isArray,\n    map,\n    some,\n} from \"./_namespaces/ts.js\";"
-  },
-  {
-    "index": 1,
-    "kind": "VariableStatement",
-    "names": [
-      "versionRegExp"
-    ],
-    "text": "const versionRegExp = /^(0|[1-9]\\d*)(?:\\.(0|[1-9]\\d*)(?:\\.(0|[1-9]\\d*)(?:-([a-z0-9-.]+))?(?:\\+([a-z0-9-.]+))?)?)?$/i;"
-  },
-  {
-    "index": 2,
-    "kind": "VariableStatement",
-    "names": [
-      "prereleaseRegExp"
-    ],
-    "text": "const prereleaseRegExp = /^(?:0|[1-9]\\d*|[a-z-][a-z0-9-]*)(?:\\.(?:0|[1-9]\\d*|[a-z-][a-z0-9-]*))*$/i;"
-  },
-  {
-    "index": 3,
-    "kind": "VariableStatement",
-    "names": [
-      "prereleasePartRegExp"
-    ],
-    "text": "const prereleasePartRegExp = /^(?:0|[1-9]\\d*|[a-z-][a-z0-9-]*)$/i;"
-  },
-  {
-    "index": 4,
-    "kind": "VariableStatement",
-    "names": [
-      "buildRegExp"
-    ],
-    "text": "const buildRegExp = /^[a-z0-9-]+(?:\\.[a-z0-9-]+)*$/i;"
-  },
-  {
-    "index": 5,
-    "kind": "VariableStatement",
-    "names": [
-      "buildPartRegExp"
-    ],
-    "text": "const buildPartRegExp = /^[a-z0-9-]+$/i;"
-  },
-  {
-    "index": 6,
-    "kind": "VariableStatement",
-    "names": [
-      "numericIdentifierRegExp"
-    ],
-    "text": "const numericIdentifierRegExp = /^(?:0|[1-9]\\d*)$/;"
-  },
-  {
-    "index": 7,
-    "kind": "ClassDeclaration",
-    "names": [
-      "Version"
-    ],
-    "text": "export class Version {\n    static readonly zero: Version = new Version(0, 0, 0, [\"0\"]);\n\n    readonly major: number;\n    readonly minor: number;\n    readonly patch: number;\n    readonly prerelease: readonly string[];\n    readonly build: readonly string[];\n\n    constructor(text: string);\n    constructor(major: number, minor?: number, patch?: number, prerelease?: string | readonly string[], build?: string | readonly string[]);\n    constructor(major: number | string, minor = 0, patch = 0, prerelease: string | readonly string[] = \"\", build: string | readonly string[] = \"\") {\n        if (typeof major === \"string\") {\n            const result = Debug.checkDefined(tryParseComponents(major), \"Invalid version\");\n            ({ major, minor, patch, prerelease, build } = result);\n        }\n\n        Debug.assert(major >= 0, \"Invalid argument: major\");\n        Debug.assert(minor >= 0, \"Invalid argument: minor\");\n        Debug.assert(patch >= 0, \"Invalid argument: patch\");\n\n        const prereleaseArray = prerelease ? isArray(prerelease) ? prerelease : prerelease.split(\".\") : emptyArray;\n        const buildArray = build ? isArray(build) ? build : build.split(\".\") : emptyArray;\n\n        Debug.assert(every(prereleaseArray, s => prereleasePartRegExp.test(s)), \"Invalid argument: prerelease\");\n        Debug.assert(every(buildArray, s => buildPartRegExp.test(s)), \"Invalid argument: build\");\n\n        this.major = major;\n        this.minor = minor;\n        this.patch = patch;\n        this.prerelease = prereleaseArray;\n        this.build = buildArray;\n    }\n\n    static tryParse(text: string): Version | undefined {\n        const result = tryParseComponents(text);\n        if (!result) return undefined;\n\n        const { major, minor, patch, prerelease, build } = result;\n        return new Version(major, minor, patch, prerelease, build);\n    }\n\n    compareTo(other: Version | undefined): Comparison {\n        // https://semver.org/#spec-item-11\n        // > Precedence is determined by the first difference when comparing each of these\n        // > identifiers from left to right as follows: Major, minor, and patch versions are\n        // > always compared numerically.\n        //\n        // https://semver.org/#spec-item-11\n        // > Precedence for two pre-release versions with the same major, minor, and patch version\n        // > MUST be determined by comparing each dot separated identifier from left to right until\n        // > a difference is found [...]\n        //\n        // https://semver.org/#spec-item-11\n        // > Build metadata does not figure into precedence\n        if (this === other) return Comparison.EqualTo;\n        if (other === undefined) return Comparison.GreaterThan;\n        return compareValues(this.major, other.major)\n            || compareValues(this.minor, other.minor)\n            || compareValues(this.patch, other.patch)\n            || comparePrereleaseIdentifiers(this.prerelease, other.prerelease);\n    }\n\n    increment(field: \"major\" | \"minor\" | \"patch\"): Version {\n        switch (field) {\n            case \"major\":\n                return new Version(this.major + 1, 0, 0);\n            case \"minor\":\n                return new Version(this.major, this.minor + 1, 0);\n            case \"patch\":\n                return new Version(this.major, this.minor, this.patch + 1);\n            default:\n                return Debug.assertNever(field);\n        }\n    }\n\n    with(fields: { major?: number; minor?: number; patch?: number; prerelease?: string | readonly string[]; build?: string | readonly string[]; }): Version {\n        const {\n            major = this.major,\n            minor = this.minor,\n            patch = this.patch,\n            prerelease = this.prerelease,\n            build = this.build,\n        } = fields;\n        return new Version(major, minor, patch, prerelease, build);\n    }\n\n    toString(): string {\n        let result = `${this.major}.${this.minor}.${this.patch}`;\n        if (some(this.prerelease)) result += `-${this.prerelease.join(\".\")}`;\n        if (some(this.build)) result += `+${this.build.join(\".\")}`;\n        return result;\n    }\n}"
-  },
-  {
-    "index": 8,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "tryParseComponents"
-    ],
-    "text": "function tryParseComponents(text: string) {\n    const match = versionRegExp.exec(text);\n    if (!match) return undefined;\n\n    const major = match[1]!;\n    const [, , minor = \"0\", patch = \"0\", prerelease = \"\", build = \"\"] = match;\n    if (prerelease && !prereleaseRegExp.test(prerelease)) return undefined;\n    if (build && !buildRegExp.test(build)) return undefined;\n    return {\n        major: parseInt(major, 10),\n        minor: parseInt(minor, 10),\n        patch: parseInt(patch, 10),\n        prerelease,\n        build,\n    };\n}"
-  },
-  {
-    "index": 9,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "comparePrereleaseIdentifiers"
-    ],
-    "text": "function comparePrereleaseIdentifiers(left: readonly string[], right: readonly string[]) {\n    // https://semver.org/#spec-item-11\n    // > When major, minor, and patch are equal, a pre-release version has lower precedence\n    // > than a normal version.\n    if (left === right) return Comparison.EqualTo;\n    if (left.length === 0) return right.length === 0 ? Comparison.EqualTo : Comparison.GreaterThan;\n    if (right.length === 0) return Comparison.LessThan;\n\n    // https://semver.org/#spec-item-11\n    // > Precedence for two pre-release versions with the same major, minor, and patch version\n    // > MUST be determined by comparing each dot separated identifier from left to right until\n    // > a difference is found [...]\n    const length = Math.min(left.length, right.length);\n    for (let i = 0; i < length; i++) {\n        const leftIdentifier = left[i]!;\n        const rightIdentifier = right[i]!;\n        if (leftIdentifier === rightIdentifier) continue;\n\n        const leftIsNumeric = numericIdentifierRegExp.test(leftIdentifier);\n        const rightIsNumeric = numericIdentifierRegExp.test(rightIdentifier);\n        if (leftIsNumeric || rightIsNumeric) {\n            // https://semver.org/#spec-item-11\n            // > Numeric identifiers always have lower precedence than non-numeric identifiers.\n            if (leftIsNumeric !== rightIsNumeric) return leftIsNumeric ? Comparison.LessThan : Comparison.GreaterThan;\n\n            // https://semver.org/#spec-item-11\n            // > identifiers consisting of only digits are compared numerically\n            const result = compareValues(+leftIdentifier, +rightIdentifier);\n            if (result) return result;\n        }\n        else {\n            // https://semver.org/#spec-item-11\n            // > identifiers with letters or hyphens are compared lexically in ASCII sort order.\n            const result = compareStringsCaseSensitive(leftIdentifier, rightIdentifier);\n            if (result) return result;\n        }\n    }\n\n    // https://semver.org/#spec-item-11\n    // > A larger set of pre-release fields has a higher precedence than a smaller set, if all\n    // > of the preceding identifiers are equal.\n    return compareValues(left.length, right.length);\n}"
-  },
-  {
-    "index": 10,
-    "kind": "ClassDeclaration",
-    "names": [
-      "VersionRange"
-    ],
-    "text": "export class VersionRange {\n    private _alternatives: readonly (readonly Comparator[])[];\n\n    constructor(spec: string) {\n        this._alternatives = spec ? Debug.checkDefined(parseRange(spec), \"Invalid range spec.\") : emptyArray;\n    }\n\n    static tryParse(text: string): VersionRange | undefined {\n        const sets = parseRange(text);\n        if (sets) {\n            const range = new VersionRange(\"\");\n            range._alternatives = sets;\n            return range;\n        }\n        return undefined;\n    }\n\n    /**\n     * Tests whether a version matches the range. This is equivalent to `satisfies(version, range, { includePrerelease: true })`.\n     * in `node-semver`.\n     */\n    test(version: Version | string): boolean {\n        if (typeof version === \"string\") version = new Version(version);\n        return testDisjunction(version, this._alternatives);\n    }\n\n    toString(): string {\n        return formatDisjunction(this._alternatives);\n    }\n}"
-  },
-  {
-    "index": 11,
-    "kind": "InterfaceDeclaration",
-    "names": [
-      "Comparator"
-    ],
-    "text": "interface Comparator {\n    readonly operator: \"<\" | \"<=\" | \">\" | \">=\" | \"=\";\n    readonly operand: Version;\n}"
-  },
-  {
-    "index": 12,
-    "kind": "VariableStatement",
-    "names": [
-      "logicalOrRegExp"
-    ],
-    "text": "const logicalOrRegExp = /\\|\\|/;"
-  },
-  {
-    "index": 13,
-    "kind": "VariableStatement",
-    "names": [
-      "partialRegExp"
-    ],
-    "text": "const partialRegExp = /^([x*0]|[1-9]\\d*)(?:\\.([x*0]|[1-9]\\d*)(?:\\.([x*0]|[1-9]\\d*)(?:-([a-z0-9-.]+))?(?:\\+([a-z0-9-.]+))?)?)?$/i;"
-  },
-  {
-    "index": 14,
-    "kind": "VariableStatement",
-    "names": [
-      "hyphenRegExp"
-    ],
-    "text": "const hyphenRegExp = /^\\s*([a-z0-9-+.*]+)\\s+-\\s+([a-z0-9-+.*]+)\\s*$/i;"
-  },
-  {
-    "index": 15,
-    "kind": "VariableStatement",
-    "names": [
-      "rangeRegExp"
-    ],
-    "text": "const rangeRegExp = /^([~^<>=]|<=|>=)?\\s*([a-z0-9-+.*]+)$/i;"
-  },
-  {
-    "index": 16,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "parseRange"
-    ],
-    "text": "function parseRange(text: string) {\n    const alternatives: Comparator[][] = [];\n    for (let range of text.trim().split(logicalOrRegExp)) {\n        if (!range) continue;\n        const comparators: Comparator[] = [];\n        range = range.trim();\n        const match = hyphenRegExp.exec(range);\n        if (match) {\n            if (!parseHyphen(match[1]!, match[2]!, comparators)) return undefined;\n        }\n        else {\n            for (const simple of range.split(/\\s+/) as string[]) {\n                const match = rangeRegExp.exec(simple.trim());\n                if (!match || !parseComparator(match[1], match[2]!, comparators)) return undefined;\n            }\n        }\n        alternatives.push(comparators);\n    }\n    return alternatives;\n}"
-  },
-  {
-    "index": 17,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "parsePartial"
-    ],
-    "text": "function parsePartial(text: string) {\n    const match = partialRegExp.exec(text);\n    if (!match) return undefined;\n\n    const major = match[1]!;\n    const [, , minor = \"*\", patch = \"*\", prerelease, build] = match;\n    const version = new Version(\n        isWildcard(major) ? 0 : parseInt(major, 10),\n        isWildcard(major) || isWildcard(minor) ? 0 : parseInt(minor, 10),\n        isWildcard(major) || isWildcard(minor) || isWildcard(patch) ? 0 : parseInt(patch, 10),\n        prerelease,\n        build,\n    );\n\n    return { version, major, minor, patch };\n}"
-  },
-  {
-    "index": 18,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "parseHyphen"
-    ],
-    "text": "function parseHyphen(left: string, right: string, comparators: Comparator[]) {\n    const leftResult = parsePartial(left);\n    if (!leftResult) return false;\n\n    const rightResult = parsePartial(right);\n    if (!rightResult) return false;\n\n    if (!isWildcard(leftResult.major)) {\n        comparators.push(createComparator(\">=\", leftResult.version));\n    }\n\n    if (!isWildcard(rightResult.major)) {\n        comparators.push(\n            isWildcard(rightResult.minor) ? createComparator(\"<\", rightResult.version.increment(\"major\")) :\n                isWildcard(rightResult.patch) ? createComparator(\"<\", rightResult.version.increment(\"minor\")) :\n                createComparator(\"<=\", rightResult.version),\n        );\n    }\n\n    return true;\n}"
-  },
-  {
-    "index": 19,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "parseComparator"
-    ],
-    "text": "function parseComparator(operator: string | undefined, text: string, comparators: Comparator[]) {\n    const result = parsePartial(text);\n    if (!result) return false;\n\n    const { version, major, minor, patch } = result;\n    if (!isWildcard(major)) {\n        switch (operator) {\n            case \"~\":\n                comparators.push(createComparator(\">=\", version));\n                comparators.push(createComparator(\n                    \"<\",\n                    version.increment(\n                        isWildcard(minor) ? \"major\" :\n                            \"minor\",\n                    ),\n                ));\n                break;\n            case \"^\":\n                comparators.push(createComparator(\">=\", version));\n                comparators.push(createComparator(\n                    \"<\",\n                    version.increment(\n                        version.major > 0 || isWildcard(minor) ? \"major\" :\n                            version.minor > 0 || isWildcard(patch) ? \"minor\" :\n                            \"patch\",\n                    ),\n                ));\n                break;\n            case \"<\":\n            case \">=\":\n                comparators.push(\n                    isWildcard(minor) || isWildcard(patch) ? createComparator(operator, version.with({ prerelease: \"0\" })) :\n                        createComparator(operator, version),\n                );\n                break;\n            case \"<=\":\n            case \">\":\n                comparators.push(\n                    isWildcard(minor) ? createComparator(operator === \"<=\" ? \"<\" : \">=\", version.increment(\"major\").with({ prerelease: \"0\" })) :\n                        isWildcard(patch) ? createComparator(operator === \"<=\" ? \"<\" : \">=\", version.increment(\"minor\").with({ prerelease: \"0\" })) :\n                        createComparator(operator, version),\n                );\n                break;\n            case \"=\":\n            case undefined:\n                if (isWildcard(minor) || isWildcard(patch)) {\n                    comparators.push(createComparator(\">=\", version.with({ prerelease: \"0\" })));\n                    comparators.push(createComparator(\"<\", version.increment(isWildcard(minor) ? \"major\" : \"minor\").with({ prerelease: \"0\" })));\n                }\n                else {\n                    comparators.push(createComparator(\"=\", version));\n                }\n                break;\n            default:\n                // unrecognized\n                return false;\n        }\n    }\n    else if (operator === \"<\" || operator === \">\") {\n        comparators.push(createComparator(\"<\", Version.zero));\n    }\n\n    return true;\n}"
-  },
-  {
-    "index": 20,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "isWildcard"
-    ],
-    "text": "function isWildcard(part: string) {\n    return part === \"*\" || part === \"x\" || part === \"X\";\n}"
-  },
-  {
-    "index": 21,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "createComparator"
-    ],
-    "text": "function createComparator(operator: Comparator[\"operator\"], operand: Version) {\n    return { operator, operand };\n}"
-  },
-  {
-    "index": 22,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "testDisjunction"
-    ],
-    "text": "function testDisjunction(version: Version, alternatives: readonly (readonly Comparator[])[]) {\n    // an empty disjunction is treated as \"*\" (all versions)\n    if (alternatives.length === 0) return true;\n    for (const alternative of alternatives) {\n        if (testAlternative(version, alternative)) return true;\n    }\n    return false;\n}"
-  },
-  {
-    "index": 23,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "testAlternative"
-    ],
-    "text": "function testAlternative(version: Version, comparators: readonly Comparator[]) {\n    for (const comparator of comparators) {\n        if (!testComparator(version, comparator.operator, comparator.operand)) return false;\n    }\n    return true;\n}"
-  },
-  {
-    "index": 24,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "testComparator"
-    ],
-    "text": "function testComparator(version: Version, operator: Comparator[\"operator\"], operand: Version) {\n    const cmp = version.compareTo(operand);\n    switch (operator) {\n        case \"<\":\n            return cmp < 0;\n        case \"<=\":\n            return cmp <= 0;\n        case \">\":\n            return cmp > 0;\n        case \">=\":\n            return cmp >= 0;\n        case \"=\":\n            return cmp === 0;\n        default:\n            return Debug.assertNever(operator);\n    }\n}"
-  },
-  {
-    "index": 25,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "formatDisjunction"
-    ],
-    "text": "function formatDisjunction(alternatives: readonly (readonly Comparator[])[]) {\n    return map(alternatives, formatAlternative).join(\" || \") || \"*\";\n}"
-  },
-  {
-    "index": 26,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "formatAlternative"
-    ],
-    "text": "function formatAlternative(comparators: readonly Comparator[]) {\n    return map(comparators, formatComparator).join(\" \");\n}"
-  },
-  {
-    "index": 27,
-    "kind": "FunctionDeclaration",
-    "names": [
-      "formatComparator"
-    ],
-    "text": "function formatComparator(comparator: Comparator) {\n    return `${comparator.operator}${comparator.operand}`;\n}"
-  }
+    {
+        "index": 0,
+        "kind": "ImportDeclaration",
+        "names": [
+            "compareStringsCaseSensitive",
+            "compareValues",
+            "Comparison",
+            "Debug",
+            "emptyArray",
+            "every",
+            "isArray",
+            "map",
+            "some"
+        ],
+        "text": "import {\n    compareStringsCaseSensitive,\n    compareValues,\n    Comparison,\n    Debug,\n    emptyArray,\n    every,\n    isArray,\n    map,\n    some,\n} from \"./_namespaces/ts.js\";"
+    },
+    {
+        "index": 1,
+        "kind": "VariableStatement",
+        "names": ["versionRegExp"],
+        "text": "const versionRegExp = /^(0|[1-9]\\d*)(?:\\.(0|[1-9]\\d*)(?:\\.(0|[1-9]\\d*)(?:-([a-z0-9-.]+))?(?:\\+([a-z0-9-.]+))?)?)?$/i;"
+    },
+    {
+        "index": 2,
+        "kind": "VariableStatement",
+        "names": ["prereleaseRegExp"],
+        "text": "const prereleaseRegExp = /^(?:0|[1-9]\\d*|[a-z-][a-z0-9-]*)(?:\\.(?:0|[1-9]\\d*|[a-z-][a-z0-9-]*))*$/i;"
+    },
+    {
+        "index": 3,
+        "kind": "VariableStatement",
+        "names": ["prereleasePartRegExp"],
+        "text": "const prereleasePartRegExp = /^(?:0|[1-9]\\d*|[a-z-][a-z0-9-]*)$/i;"
+    },
+    {
+        "index": 4,
+        "kind": "VariableStatement",
+        "names": ["buildRegExp"],
+        "text": "const buildRegExp = /^[a-z0-9-]+(?:\\.[a-z0-9-]+)*$/i;"
+    },
+    {
+        "index": 5,
+        "kind": "VariableStatement",
+        "names": ["buildPartRegExp"],
+        "text": "const buildPartRegExp = /^[a-z0-9-]+$/i;"
+    },
+    {
+        "index": 6,
+        "kind": "VariableStatement",
+        "names": ["numericIdentifierRegExp"],
+        "text": "const numericIdentifierRegExp = /^(?:0|[1-9]\\d*)$/;"
+    },
+    {
+        "index": 7,
+        "kind": "ClassDeclaration",
+        "names": ["Version"],
+        "text": "export class Version {\n    static readonly zero: Version = new Version(0, 0, 0, [\"0\"]);\n\n    readonly major: number;\n    readonly minor: number;\n    readonly patch: number;\n    readonly prerelease: readonly string[];\n    readonly build: readonly string[];\n\n    constructor(text: string);\n    constructor(major: number, minor?: number, patch?: number, prerelease?: string | readonly string[], build?: string | readonly string[]);\n    constructor(major: number | string, minor = 0, patch = 0, prerelease: string | readonly string[] = \"\", build: string | readonly string[] = \"\") {\n        if (typeof major === \"string\") {\n            const result = Debug.checkDefined(tryParseComponents(major), \"Invalid version\");\n            ({ major, minor, patch, prerelease, build } = result);\n        }\n\n        Debug.assert(major >= 0, \"Invalid argument: major\");\n        Debug.assert(minor >= 0, \"Invalid argument: minor\");\n        Debug.assert(patch >= 0, \"Invalid argument: patch\");\n\n        const prereleaseArray = prerelease ? isArray(prerelease) ? prerelease : prerelease.split(\".\") : emptyArray;\n        const buildArray = build ? isArray(build) ? build : build.split(\".\") : emptyArray;\n\n        Debug.assert(every(prereleaseArray, s => prereleasePartRegExp.test(s)), \"Invalid argument: prerelease\");\n        Debug.assert(every(buildArray, s => buildPartRegExp.test(s)), \"Invalid argument: build\");\n\n        this.major = major;\n        this.minor = minor;\n        this.patch = patch;\n        this.prerelease = prereleaseArray;\n        this.build = buildArray;\n    }\n\n    static tryParse(text: string): Version | undefined {\n        const result = tryParseComponents(text);\n        if (!result) return undefined;\n\n        const { major, minor, patch, prerelease, build } = result;\n        return new Version(major, minor, patch, prerelease, build);\n    }\n\n    compareTo(other: Version | undefined): Comparison {\n        // https://semver.org/#spec-item-11\n        // > Precedence is determined by the first difference when comparing each of these\n        // > identifiers from left to right as follows: Major, minor, and patch versions are\n        // > always compared numerically.\n        //\n        // https://semver.org/#spec-item-11\n        // > Precedence for two pre-release versions with the same major, minor, and patch version\n        // > MUST be determined by comparing each dot separated identifier from left to right until\n        // > a difference is found [...]\n        //\n        // https://semver.org/#spec-item-11\n        // > Build metadata does not figure into precedence\n        if (this === other) return Comparison.EqualTo;\n        if (other === undefined) return Comparison.GreaterThan;\n        return compareValues(this.major, other.major)\n            || compareValues(this.minor, other.minor)\n            || compareValues(this.patch, other.patch)\n            || comparePrereleaseIdentifiers(this.prerelease, other.prerelease);\n    }\n\n    increment(field: \"major\" | \"minor\" | \"patch\"): Version {\n        switch (field) {\n            case \"major\":\n                return new Version(this.major + 1, 0, 0);\n            case \"minor\":\n                return new Version(this.major, this.minor + 1, 0);\n            case \"patch\":\n                return new Version(this.major, this.minor, this.patch + 1);\n            default:\n                return Debug.assertNever(field);\n        }\n    }\n\n    with(fields: { major?: number; minor?: number; patch?: number; prerelease?: string | readonly string[]; build?: string | readonly string[]; }): Version {\n        const {\n            major = this.major,\n            minor = this.minor,\n            patch = this.patch,\n            prerelease = this.prerelease,\n            build = this.build,\n        } = fields;\n        return new Version(major, minor, patch, prerelease, build);\n    }\n\n    toString(): string {\n        let result = `${this.major}.${this.minor}.${this.patch}`;\n        if (some(this.prerelease)) result += `-${this.prerelease.join(\".\")}`;\n        if (some(this.build)) result += `+${this.build.join(\".\")}`;\n        return result;\n    }\n}"
+    },
+    {
+        "index": 8,
+        "kind": "FunctionDeclaration",
+        "names": ["tryParseComponents"],
+        "text": "function tryParseComponents(text: string) {\n    const match = versionRegExp.exec(text);\n    if (!match) return undefined;\n\n    const major = match[1]!;\n    const [, , minor = \"0\", patch = \"0\", prerelease = \"\", build = \"\"] = match;\n    if (prerelease && !prereleaseRegExp.test(prerelease)) return undefined;\n    if (build && !buildRegExp.test(build)) return undefined;\n    return {\n        major: parseInt(major, 10),\n        minor: parseInt(minor, 10),\n        patch: parseInt(patch, 10),\n        prerelease,\n        build,\n    };\n}"
+    },
+    {
+        "index": 9,
+        "kind": "FunctionDeclaration",
+        "names": ["comparePrereleaseIdentifiers"],
+        "text": "function comparePrereleaseIdentifiers(left: readonly string[], right: readonly string[]) {\n    // https://semver.org/#spec-item-11\n    // > When major, minor, and patch are equal, a pre-release version has lower precedence\n    // > than a normal version.\n    if (left === right) return Comparison.EqualTo;\n    if (left.length === 0) return right.length === 0 ? Comparison.EqualTo : Comparison.GreaterThan;\n    if (right.length === 0) return Comparison.LessThan;\n\n    // https://semver.org/#spec-item-11\n    // > Precedence for two pre-release versions with the same major, minor, and patch version\n    // > MUST be determined by comparing each dot separated identifier from left to right until\n    // > a difference is found [...]\n    const length = Math.min(left.length, right.length);\n    for (let i = 0; i < length; i++) {\n        const leftIdentifier = left[i]!;\n        const rightIdentifier = right[i]!;\n        if (leftIdentifier === rightIdentifier) continue;\n\n        const leftIsNumeric = numericIdentifierRegExp.test(leftIdentifier);\n        const rightIsNumeric = numericIdentifierRegExp.test(rightIdentifier);\n        if (leftIsNumeric || rightIsNumeric) {\n            // https://semver.org/#spec-item-11\n            // > Numeric identifiers always have lower precedence than non-numeric identifiers.\n            if (leftIsNumeric !== rightIsNumeric) return leftIsNumeric ? Comparison.LessThan : Comparison.GreaterThan;\n\n            // https://semver.org/#spec-item-11\n            // > identifiers consisting of only digits are compared numerically\n            const result = compareValues(+leftIdentifier, +rightIdentifier);\n            if (result) return result;\n        }\n        else {\n            // https://semver.org/#spec-item-11\n            // > identifiers with letters or hyphens are compared lexically in ASCII sort order.\n            const result = compareStringsCaseSensitive(leftIdentifier, rightIdentifier);\n            if (result) return result;\n        }\n    }\n\n    // https://semver.org/#spec-item-11\n    // > A larger set of pre-release fields has a higher precedence than a smaller set, if all\n    // > of the preceding identifiers are equal.\n    return compareValues(left.length, right.length);\n}"
+    },
+    {
+        "index": 10,
+        "kind": "ClassDeclaration",
+        "names": ["VersionRange"],
+        "text": "export class VersionRange {\n    private _alternatives: readonly (readonly Comparator[])[];\n\n    constructor(spec: string) {\n        this._alternatives = spec ? Debug.checkDefined(parseRange(spec), \"Invalid range spec.\") : emptyArray;\n    }\n\n    static tryParse(text: string): VersionRange | undefined {\n        const sets = parseRange(text);\n        if (sets) {\n            const range = new VersionRange(\"\");\n            range._alternatives = sets;\n            return range;\n        }\n        return undefined;\n    }\n\n    /**\n     * Tests whether a version matches the range. This is equivalent to `satisfies(version, range, { includePrerelease: true })`.\n     * in `node-semver`.\n     */\n    test(version: Version | string): boolean {\n        if (typeof version === \"string\") version = new Version(version);\n        return testDisjunction(version, this._alternatives);\n    }\n\n    toString(): string {\n        return formatDisjunction(this._alternatives);\n    }\n}"
+    },
+    {
+        "index": 11,
+        "kind": "InterfaceDeclaration",
+        "names": ["Comparator"],
+        "text": "interface Comparator {\n    readonly operator: \"<\" | \"<=\" | \">\" | \">=\" | \"=\";\n    readonly operand: Version;\n}"
+    },
+    {
+        "index": 12,
+        "kind": "VariableStatement",
+        "names": ["logicalOrRegExp"],
+        "text": "const logicalOrRegExp = /\\|\\|/;"
+    },
+    {
+        "index": 13,
+        "kind": "VariableStatement",
+        "names": ["partialRegExp"],
+        "text": "const partialRegExp = /^([x*0]|[1-9]\\d*)(?:\\.([x*0]|[1-9]\\d*)(?:\\.([x*0]|[1-9]\\d*)(?:-([a-z0-9-.]+))?(?:\\+([a-z0-9-.]+))?)?)?$/i;"
+    },
+    {
+        "index": 14,
+        "kind": "VariableStatement",
+        "names": ["hyphenRegExp"],
+        "text": "const hyphenRegExp = /^\\s*([a-z0-9-+.*]+)\\s+-\\s+([a-z0-9-+.*]+)\\s*$/i;"
+    },
+    {
+        "index": 15,
+        "kind": "VariableStatement",
+        "names": ["rangeRegExp"],
+        "text": "const rangeRegExp = /^([~^<>=]|<=|>=)?\\s*([a-z0-9-+.*]+)$/i;"
+    },
+    {
+        "index": 16,
+        "kind": "FunctionDeclaration",
+        "names": ["parseRange"],
+        "text": "function parseRange(text: string) {\n    const alternatives: Comparator[][] = [];\n    for (let range of text.trim().split(logicalOrRegExp)) {\n        if (!range) continue;\n        const comparators: Comparator[] = [];\n        range = range.trim();\n        const match = hyphenRegExp.exec(range);\n        if (match) {\n            if (!parseHyphen(match[1]!, match[2]!, comparators)) return undefined;\n        }\n        else {\n            for (const simple of range.split(/\\s+/) as string[]) {\n                const match = rangeRegExp.exec(simple.trim());\n                if (!match || !parseComparator(match[1], match[2]!, comparators)) return undefined;\n            }\n        }\n        alternatives.push(comparators);\n    }\n    return alternatives;\n}"
+    },
+    {
+        "index": 17,
+        "kind": "FunctionDeclaration",
+        "names": ["parsePartial"],
+        "text": "function parsePartial(text: string) {\n    const match = partialRegExp.exec(text);\n    if (!match) return undefined;\n\n    const major = match[1]!;\n    const [, , minor = \"*\", patch = \"*\", prerelease, build] = match;\n    const version = new Version(\n        isWildcard(major) ? 0 : parseInt(major, 10),\n        isWildcard(major) || isWildcard(minor) ? 0 : parseInt(minor, 10),\n        isWildcard(major) || isWildcard(minor) || isWildcard(patch) ? 0 : parseInt(patch, 10),\n        prerelease,\n        build,\n    );\n\n    return { version, major, minor, patch };\n}"
+    },
+    {
+        "index": 18,
+        "kind": "FunctionDeclaration",
+        "names": ["parseHyphen"],
+        "text": "function parseHyphen(left: string, right: string, comparators: Comparator[]) {\n    const leftResult = parsePartial(left);\n    if (!leftResult) return false;\n\n    const rightResult = parsePartial(right);\n    if (!rightResult) return false;\n\n    if (!isWildcard(leftResult.major)) {\n        comparators.push(createComparator(\">=\", leftResult.version));\n    }\n\n    if (!isWildcard(rightResult.major)) {\n        comparators.push(\n            isWildcard(rightResult.minor) ? createComparator(\"<\", rightResult.version.increment(\"major\")) :\n                isWildcard(rightResult.patch) ? createComparator(\"<\", rightResult.version.increment(\"minor\")) :\n                createComparator(\"<=\", rightResult.version),\n        );\n    }\n\n    return true;\n}"
+    },
+    {
+        "index": 19,
+        "kind": "FunctionDeclaration",
+        "names": ["parseComparator"],
+        "text": "function parseComparator(operator: string | undefined, text: string, comparators: Comparator[]) {\n    const result = parsePartial(text);\n    if (!result) return false;\n\n    const { version, major, minor, patch } = result;\n    if (!isWildcard(major)) {\n        switch (operator) {\n            case \"~\":\n                comparators.push(createComparator(\">=\", version));\n                comparators.push(createComparator(\n                    \"<\",\n                    version.increment(\n                        isWildcard(minor) ? \"major\" :\n                            \"minor\",\n                    ),\n                ));\n                break;\n            case \"^\":\n                comparators.push(createComparator(\">=\", version));\n                comparators.push(createComparator(\n                    \"<\",\n                    version.increment(\n                        version.major > 0 || isWildcard(minor) ? \"major\" :\n                            version.minor > 0 || isWildcard(patch) ? \"minor\" :\n                            \"patch\",\n                    ),\n                ));\n                break;\n            case \"<\":\n            case \">=\":\n                comparators.push(\n                    isWildcard(minor) || isWildcard(patch) ? createComparator(operator, version.with({ prerelease: \"0\" })) :\n                        createComparator(operator, version),\n                );\n                break;\n            case \"<=\":\n            case \">\":\n                comparators.push(\n                    isWildcard(minor) ? createComparator(operator === \"<=\" ? \"<\" : \">=\", version.increment(\"major\").with({ prerelease: \"0\" })) :\n                        isWildcard(patch) ? createComparator(operator === \"<=\" ? \"<\" : \">=\", version.increment(\"minor\").with({ prerelease: \"0\" })) :\n                        createComparator(operator, version),\n                );\n                break;\n            case \"=\":\n            case undefined:\n                if (isWildcard(minor) || isWildcard(patch)) {\n                    comparators.push(createComparator(\">=\", version.with({ prerelease: \"0\" })));\n                    comparators.push(createComparator(\"<\", version.increment(isWildcard(minor) ? \"major\" : \"minor\").with({ prerelease: \"0\" })));\n                }\n                else {\n                    comparators.push(createComparator(\"=\", version));\n                }\n                break;\n            default:\n                // unrecognized\n                return false;\n        }\n    }\n    else if (operator === \"<\" || operator === \">\") {\n        comparators.push(createComparator(\"<\", Version.zero));\n    }\n\n    return true;\n}"
+    },
+    {
+        "index": 20,
+        "kind": "FunctionDeclaration",
+        "names": ["isWildcard"],
+        "text": "function isWildcard(part: string) {\n    return part === \"*\" || part === \"x\" || part === \"X\";\n}"
+    },
+    {
+        "index": 21,
+        "kind": "FunctionDeclaration",
+        "names": ["createComparator"],
+        "text": "function createComparator(operator: Comparator[\"operator\"], operand: Version) {\n    return { operator, operand };\n}"
+    },
+    {
+        "index": 22,
+        "kind": "FunctionDeclaration",
+        "names": ["testDisjunction"],
+        "text": "function testDisjunction(version: Version, alternatives: readonly (readonly Comparator[])[]) {\n    // an empty disjunction is treated as \"*\" (all versions)\n    if (alternatives.length === 0) return true;\n    for (const alternative of alternatives) {\n        if (testAlternative(version, alternative)) return true;\n    }\n    return false;\n}"
+    },
+    {
+        "index": 23,
+        "kind": "FunctionDeclaration",
+        "names": ["testAlternative"],
+        "text": "function testAlternative(version: Version, comparators: readonly Comparator[]) {\n    for (const comparator of comparators) {\n        if (!testComparator(version, comparator.operator, comparator.operand)) return false;\n    }\n    return true;\n}"
+    },
+    {
+        "index": 24,
+        "kind": "FunctionDeclaration",
+        "names": ["testComparator"],
+        "text": "function testComparator(version: Version, operator: Comparator[\"operator\"], operand: Version) {\n    const cmp = version.compareTo(operand);\n    switch (operator) {\n        case \"<\":\n            return cmp < 0;\n        case \"<=\":\n            return cmp <= 0;\n        case \">\":\n            return cmp > 0;\n        case \">=\":\n            return cmp >= 0;\n        case \"=\":\n            return cmp === 0;\n        default:\n            return Debug.assertNever(operator);\n    }\n}"
+    },
+    {
+        "index": 25,
+        "kind": "FunctionDeclaration",
+        "names": ["formatDisjunction"],
+        "text": "function formatDisjunction(alternatives: readonly (readonly Comparator[])[]) {\n    return map(alternatives, formatAlternative).join(\" || \") || \"*\";\n}"
+    },
+    {
+        "index": 26,
+        "kind": "FunctionDeclaration",
+        "names": ["formatAlternative"],
+        "text": "function formatAlternative(comparators: readonly Comparator[]) {\n    return map(comparators, formatComparator).join(\" \");\n}"
+    },
+    {
+        "index": 27,
+        "kind": "FunctionDeclaration",
+        "names": ["formatComparator"],
+        "text": "function formatComparator(comparator: Comparator) {\n    return `${comparator.operator}${comparator.operand}`;\n}"
+    }
 ]

@@ -1,7 +1,7 @@
 # Mutants of splice with a spread among its items (#p1qw4kf)
 
 The test is internal/oracle/splice_spread_test.go, `TestSpliceSpread`. Each mutant is one exact line of
-`internal/lower/array_call_arguments.go` or `internal/lower/object.go` replaced, run alone with the unmutated head
+`internal/lower/lowering_array_call_arguments.go` or `internal/lower/object.go` replaced, run alone with the unmutated head
 beside it, then put back byte for byte. They were run on Loom's J-08zxgw8 (F64, at ab14a158): unmutated, all six
 programs pass; mutated, each goes red on exactly the programs named below, on release, sanitized and the JavaScript
 backend alike, and every other program stays green.
@@ -9,13 +9,13 @@ backend alike, and every other program stays green.
 ## M1: the insertion index taken from the raw start
 
 ```go
-at := ir.Binary{Operator: ir.Add, Left: b.read(index), Right: b.read(position)}
+at := ir.Binary{Operator: ir.Add, Left: builder.read(index), Right: builder.read(position)}
 ```
 
 becomes
 
 ```go
-at := ir.Binary{Operator: ir.Add, Left: start, Right: b.read(position)}
+at := ir.Binary{Operator: ir.Add, Left: start, Right: builder.read(position)}
 ```
 
 Red: `TestSpliceSpread/bounds.ts`, alone. values.splice(-1, 0, ...[8, 9]) inserts 8 at -1, which the runtime resolves to
@@ -25,13 +25,13 @@ inserts every item at 0, reversed.
 ## M2: the removal done after the insertion
 
 ```go
-b.body = append(b.body, removal, insertion)
+builder.body = append(builder.body, removal, insertion)
 ```
 
 becomes
 
 ```go
-b.body = append(b.body, insertion, removal)
+builder.body = append(builder.body, insertion, removal)
 ```
 
 Red: `TestSpliceSpread/bounds.ts`, `empty_and_count.ts`, `mixed.ts` and `self.ts`, each with a count over 0: the
@@ -42,7 +42,7 @@ and `stop_representation.ts` stay green, the one's count 0 and the other a stop.
 ## M3: the spread expanded after the removal
 
 ```go
-b := l.libraryArrayBuilder([]ir.Expression{array, arguments[0], arguments[1], packed})
+builder := lowering.libraryArrayBuilder([]ir.Expression{array, arguments[0], arguments[1], packed})
 ```
 
 becomes, for a splice whose only item is one spread, the spread's source handed to the helper as it is, so its
@@ -53,7 +53,7 @@ unpacked := ir.Expression(packed)
 if len(packed.Elements) == 1 && packed.Spread[0] {
 	unpacked = packed.Elements[0]
 }
-b := l.libraryArrayBuilder([]ir.Expression{array, arguments[0], arguments[1], unpacked})
+builder := lowering.libraryArrayBuilder([]ir.Expression{array, arguments[0], arguments[1], unpacked})
 ```
 
 Red: `TestSpliceSpread/self.ts`, alone. values.splice(1, 0, ...values) on `[1,2,3]` reads values[1] after 1 went in at 1,

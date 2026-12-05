@@ -5,15 +5,15 @@ class Item {
         this.label = label;
     }
     get a(): number {
-        console.log("read a of " + this.label);
+        console.log('read a of ' + this.label);
         return this.label.length;
     }
     get b(): string {
-        console.log("read b of " + this.label);
-        return this.label + "!";
+        console.log('read b of ' + this.label);
+        return this.label + '!';
     }
 }
-const items = [new Item("one"), new Item("three")];
-for (const { a, b } of items) {
-    console.log(String(a) + " " + b);
+const items = [new Item('one'), new Item('three')];
+for(const { a, b } of items) {
+    console.log(String(a) + ' ' + b);
 }

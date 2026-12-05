@@ -91,7 +91,8 @@ function numeric(value: number | undefined): string {
 
 // Cohere converts UTF-16 positions to bytes, including a position in the middle
 // of a surrogate pair and a splitWord position beyond the end of the input.
-export function convertSourceIndexes(nodes: readonly SelectorNode[], text: string): void {
+// byteOffsets is each UTF-16 position's byte offset, the end's last.
+export function byteOffsets(text: string): readonly number[] {
     const offsets: number[] = [];
     let bytes = 0;
     for(const character of text) {
@@ -102,18 +103,19 @@ export function convertSourceIndexes(nodes: readonly SelectorNode[], text: strin
         bytes += utf8Length(character);
     }
     offsets.push(bytes);
-    for(const node of nodes) {
-        const index = node.sourceIndex;
-        if(index !== undefined && !Number.isNaN(index) && index >= 0) {
-            node.sourceIndex =
-                index < offsets.length
-                    ? (offsets[index] ?? panic('missing offset'))
-                    : bytes + index - offsets.length + 1;
-        }
-    }
+    return offsets;
 }
 
-// Canonical JSON of every own property, including own undefined properties.
+// byteSourceIndex is a node's sourceIndex in bytes, given byteOffsets of its text. An index that is
+// undefined, NaN or negative stays as it is.
+export function byteSourceIndex(offsets: readonly number[], index: number | undefined): number | undefined {
+    if(index === undefined || Number.isNaN(index) || index < 0) {
+        return index;
+    }
+    const bytes = offsets[offsets.length - 1] ?? panic('missing offset');
+    return index < offsets.length ? (offsets[index] ?? panic('missing offset')) : bytes + index - offsets.length + 1;
+}
+
 export function render(nodes: readonly SelectorNode[], index: number, text: string): string {
     const node = nodes[index] ?? panic('missing selector node');
     const fields = new Map<string, string>();

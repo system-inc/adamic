@@ -1,7 +1,10 @@
 // toSorted's copy is an ArraySlice inside an ArraySort, which graphFlows plans through the sort (#y7wexf5).
-interface Node { name: string; next: Node[] }
+interface Node {
+    name: string;
+    next: Node[];
+}
 function sortedByName(nodes: Node[]): Node[] {
- return nodes.toSorted((x, y) => (x.name < y.name ? -1 : 1));
+    return nodes.toSorted((x, y) => (x.name < y.name ? -1 : 1));
 }
 const a: Node = { name: 'a' + '', next: [] };
 const b: Node = { name: 'b' + '', next: [a] };

@@ -1,7 +1,7 @@
 {
-  "file": "debug.ts",
-  "roots": 78,
-  "code_filter": null,
-  "total": 0,
-  "diagnostics": []
+    "file": "debug.ts",
+    "roots": 78,
+    "code_filter": null,
+    "total": 0,
+    "diagnostics": []
 }

@@ -1,2 +1,4 @@
-function run(value: number = undefined!): void { console.log(`${value}`); }
+function run(value: number = undefined!): void {
+    console.log(`${value}`);
+}
 run();

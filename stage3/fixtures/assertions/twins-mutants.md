@@ -8,19 +8,19 @@ The directory matched the three requested fixtures; the other seventeen remain u
 
 Each outcome records exit, stdout and stderr; `\n` is an LF byte. Before is `.a`, after is `.ts`. N and J mean native and JavaScript. Equal identifiers mean equal exits and byte-identical stdout/stderr.
 
-| File (now .ts) | Native before | Native after | JavaScript before | JavaScript after | Identical | Type predicate | Non-null assertion | Definite assignment |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 11_parenthesized_kind.ts | N1 | N1 | J1 | J1 | yes | no | no | no |
-| 13_flag_downcast.ts | N2 | N2 | J2 | J2 | yes | no | no | no |
-| 20_type_flag_mask.ts | N3 | N3 | J3 | J3 | yes | no | no | no |
+| File (now .ts)           | Native before | Native after | JavaScript before | JavaScript after | Identical | Type predicate | Non-null assertion | Definite assignment |
+| ------------------------ | ------------- | ------------ | ----------------- | ---------------- | --------- | -------------- | ------------------ | ------------------- |
+| 11_parenthesized_kind.ts | N1            | N1           | J1                | J1               | yes       | no             | no                 | no                  |
+| 13_flag_downcast.ts      | N2            | N2           | J2                | J2               | yes       | no             | no                 | no                  |
+| 20_type_flag_mask.ts     | N3            | N3           | J3                | J3               | yes       | no             | no                 | no                  |
 
 No non-twin was found. Every native outcome also equals its JavaScript outcome.
 
 | Outcomes | Exit | Stdout (JSON string) | Stderr (JSON string) |
-| --- | --- | --- | --- |
-| N1, J1 | 0 | `"110\n110\n"` | `""` |
-| N2, J2 | 0 | `"8\n0\n"` | `""` |
-| N3, J3 | 0 | `"2\n0\n"` | `""` |
+| -------- | ---- | -------------------- | -------------------- |
+| N1, J1   | 0    | `"110\n110\n"`       | `""`                 |
+| N2, J2   | 0    | `"8\n0\n"`           | `""`                 |
+| N3, J3   | 0    | `"2\n0\n"`           | `""`                 |
 
 ## Method and readers
 
@@ -88,10 +88,10 @@ Final checks verified unchanged source bytes for all three fixtures, unchanged s
 
 On the unmodified base, `python3 stage3/fixtures/assertions/audit.py stage3/census/data /tmp/item8-typescript` exits 1 at `audit.py:47` with `AssertionError: native differs from Node` (log `/tmp/item8-assertions-audit-baseline.log`). The first failing row is `11_parenthesized_kind.a`; evaluating the same comparison for every Compiles row identifies these three stale records:
 
-| Historical log fixture | Saved native | Saved Node stdout = current status stdout | Node stderr | Node exit |
-| --- | --- | --- | --- | --- |
-| 11_parenthesized_kind.a | `null` | `"110\n110\n"` | `""` | 0 |
-| 13_flag_downcast.a | `null` | `"8\n0\n"` | `""` | 0 |
-| 20_type_flag_mask.a | `null` | `"2\n0\n"` | `""` | 0 |
+| Historical log fixture  | Saved native | Saved Node stdout = current status stdout | Node stderr | Node exit |
+| ----------------------- | ------------ | ----------------------------------------- | ----------- | --------- |
+| 11_parenthesized_kind.a | `null`       | `"110\n110\n"`                            | `""`        | 0         |
+| 13_flag_downcast.a      | `null`       | `"8\n0\n"`                                | `""`        | 0         |
+| 20_type_flag_mask.a     | `null`       | `"2\n0\n"`                                | `""`        | 0         |
 
 The old builds exited 1: the first reported `Adamic 0.1 refuses a cast the runtime can't check`; the other two reported `Adamic 0.1 refuses a number as a condition`. No native run was saved. This is a stale-log mismatch, not a current native/JavaScript disagreement; current before/after outcomes are recorded above. Historical logs and the audit implementation remain unchanged.

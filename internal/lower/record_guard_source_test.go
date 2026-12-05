@@ -50,8 +50,8 @@ const specifier: ImportSpecifier = { kind: SyntaxKind.ImportSpecifier, parent: n
 // lowers beside the program's record. Held to Node on JavaScript and natively under the sanitizers.
 // Mutant: checkRecordGuardedReads asks ir.Program.CheckedField again, so any registered key stops it, and
 // both rows stop as "a union or optional field read in a program with record storage".
-func TestRecordGuardLowersTscImportShapes(t *testing.T) {
-	t.Parallel()
+func TestRecordGuardLowersTscImportShapes(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, want string }{
 		{"isTypeOnlyImportDeclaration", recordGuardImports + `function isTypeOnly(node: Node): boolean {
 	switch (node.kind) {
@@ -76,11 +76,17 @@ console.log(String(isTypeDeclaration(specifier)));
 console.log(String(isTypeDeclaration(clause)));
 `, "true\nfalse\n"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program := lowersAndAgreesWithNodeAs(t, probe.source, ".ts")
-			if code, out, errs := brandedNative(t, program); code != 0 || out != probe.want || errs != "" {
-				t.Fatalf("native: exit %d stdout %q stderr %q; want exit 0 and %q, as Node prints", code, out, errs, probe.want)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program := lowersAndAgreesWithNodeAs(test, probe.source, ".ts")
+			if code, out, errs := brandedNative(test, program); code != 0 || out != probe.want || errs != "" {
+				test.Fatalf(
+					"native: exit %d stdout %q stderr %q; want exit 0 and %q, as Node prints",
+					code,
+					out,
+					errs,
+					probe.want,
+				)
 			}
 		})
 	}
@@ -93,9 +99,9 @@ console.log(String(isTypeDeclaration(clause)));
 // union with such a member (Node | Weak), no source at all, a key a record-free view and a reachable one
 // both registered, in either order, and a key added past markCheckedField.
 // Mutant: viewRecordFree answering true for every view, and the Weak, union and no-source rows lower.
-func TestRecordGuardKeepsAReachableSource(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "main.ts")
+func TestRecordGuardKeepsAReachableSource(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "main.ts")
 	source := `enum SyntaxKind { ImportClause, TypeKeyword }
 interface Node {
 	readonly kind: SyntaxKind;
@@ -114,12 +120,12 @@ function put(key: string): void {
 }
 put(String(1));
 `
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -127,12 +133,14 @@ put(String(1));
 	types := map[string]*checker.Type{}
 	for _, statement := range file.Statements.Nodes {
 		if statement.Kind == ast.KindInterfaceDeclaration || statement.Kind == ast.KindTypeAliasDeclaration {
-			types[statement.Name().Text()] = checked.GetDeclaredTypeOfSymbol(checked.GetSymbolAtLocation(statement.Name()))
+			types[statement.Name().Text()] = checked.GetDeclaredTypeOfSymbol(
+				checked.GetSymbolAtLocation(statement.Name()),
+			)
 		}
 	}
 	for _, name := range []string{"Node", "ImportClause", "Weak", "Either"} {
 		if types[name] == nil {
-			t.Fatalf("no type %s", name)
+			test.Fatalf("no type %s", name)
 		}
 	}
 	clause := types["ImportClause"]
@@ -151,18 +159,24 @@ put(String(1));
 		{"from Weak, then Node", []*checker.Type{types["Weak"], types["Node"]}, false, true},
 		{"past markCheckedField", nil, true, true},
 	} {
-		l := &lowering{program: program, checker: checked, result: &ir.Program{}}
+		lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
 		for _, source := range row.sources {
-			l.markCheckedField(key, "phaseModifier", l.viewRecordFree(source, []*checker.Type{clause}))
+			lowering.markCheckedField(key, "phaseModifier", lowering.viewRecordFree(source, []*checker.Type{clause}))
 		}
 		if row.direct {
-			l.result.CheckedFields = map[string]bool{key: true}
+			lowering.result.CheckedFields = map[string]bool{key: true}
 		}
-		l.recordGuardedReads = append(l.recordGuardedReads, recordGuardedRead{node: file.Statements.Nodes[0], receiverTypeID: int(clause.Id()), name: "phaseModifier"})
-		err := l.checkRecordGuardedReads()
+		lowering.recordGuardedReads = append(
+			lowering.recordGuardedReads,
+			recordGuardedRead{node: file.Statements.Nodes[0], receiverTypeId: int(clause.Id()), name: "phaseModifier"},
+		)
+		checkRecordGuardedReadsError := lowering.checkRecordGuardedReads()
 		var notYet *NotYet
-		if stopped := errors.As(err, &notYet); stopped != row.stops || err != nil && !stopped {
-			t.Errorf("%s: want stopped %v, got %v", row.name, row.stops, err)
+		if stopped := errors.As(
+			checkRecordGuardedReadsError,
+			&notYet,
+		); stopped != row.stops || checkRecordGuardedReadsError != nil && !stopped {
+			test.Errorf("%s: want stopped %v, got %v", row.name, row.stops, checkRecordGuardedReadsError)
 		}
 	}
 }

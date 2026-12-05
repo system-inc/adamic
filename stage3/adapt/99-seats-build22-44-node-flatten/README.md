@@ -1,6 +1,6 @@
 # Flatten JSDoc parameter node lists
 
-Family 44, core.ts:406:47 from utilities.ts:6917:1 and utilitiesPublic.ts:1324:1. Adamic reads this new shape under her Nov 22 ruling on #bbssdcy and her Nov 23 07:21Z answer, “The flatten helper: (i) one head,” with the U extends Node bound accepted and the worker move conditional on the named first stops. See docs/rulings.md rows 68, 141, 142, 158, 397 and 398.
+Family 44, core.ts:406:47 from utilities.ts:6917:1 and utilitiesPublic.ts:1324:1. Adamic reads this new shape under her Nov 22 ruling on #bbssdcy and her Nov 23 07:21Z answer, “The flatten helper: (i) one head,” with the U extends Node bound accepted and the worker move conditional on the named first stops. See documentation/rulings.md rows 68, 141, 142, 158, 397 and 398.
 
 The getJSDocTypeParameterDeclarations callback and both getEffectiveTypeParameterDeclarations callbacks return NodeArray<TypeParameterDeclaration> or undefined. The helper keeps increasing indexes, one callback per input, addRange for each present list and the shared empty result.
 

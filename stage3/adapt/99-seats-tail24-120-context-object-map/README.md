@@ -10,11 +10,11 @@ Ruling 329
 
 > - **Array writes are allowed only at an existing index; writing past the end, or at a negative or fractional index, panics in both backends; `push` appends; `length` can't be assigned.** Check, Refuse for `length`. Oct 5 2026, Kirk; source: #8vpywxp. Spec: Semantics that differ from JavaScript (Array writes). Test: internal/oracle/oracle_test.go:208 (`writes_past_end.a`); internal/conformance/testdata/checks/array_write_negative.ts, array_write_past_end.a and array_write_fractional.ts (panics, Nov 3); `length` assignment NONE (not found).
 
-| Adapted `system.ts`, before this head | After this head | Owner | Symbol reference |
-|---|---|---|---|
-| 164 | 164 | `transformSystemModule` | Allocates the table |
-| 212 | 212 to 214 | `transformSourceFile` | Writes once with `getOriginalNodeId(node)`, before `createSystemModuleBody` |
-| 1776 | 1778 | `onEmitNode` | Reads by `getOriginalNodeId(node)` before calling `previousOnEmitNode` |
+| Adapted `system.ts`, before this head | After this head | Owner                   | Symbol reference                                                            |
+| ------------------------------------- | --------------- | ----------------------- | --------------------------------------------------------------------------- |
+| 164                                   | 164             | `transformSystemModule` | Allocates the table                                                         |
+| 212                                   | 212 to 214      | `transformSourceFile`   | Writes once with `getOriginalNodeId(node)`, before `createSystemModuleBody` |
+| 1776                                  | 1778            | `onEmitNode`            | Reads by `getOriginalNodeId(node)` before calling `previousOnEmitNode`      |
 
 The table entries reach two functions: `transformSourceFile` has one write and `onEmitNode` has one read. The writer runs when a source file is transformed. For that file, the emit notification reads the previously stored identifier. An unwritten ID reads as `undefined`, and a repeated write replaces only that ID.
 
