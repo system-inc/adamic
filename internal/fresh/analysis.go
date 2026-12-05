@@ -428,6 +428,10 @@ func (analysis *analysis) value(expression ir.Expression) value {
 			// place, so it's taken as the most it could be.
 			return outsideValue()
 		}
+		if analysis.window != nil && analysis.window.viewed[expression.Local] {
+			// A view made over what the local holds hands it out (Confined).
+			analysis.state.escape(held)
+		}
 		return held.copy()
 	case ir.Void:
 		analysis.value(expression.Value)

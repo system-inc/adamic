@@ -378,7 +378,7 @@ func (lowering *lowering) viewedAllocations(
 		lowering.resultSitings++
 	}
 	graph := lowering.flowGraph(program)
-	viewed, unknown := graph.viewedFrom(program.ViewOrigins, throughSpreads)
+	viewed, unknown := graph.viewedFrom(lowering.viewOrigins(program, 0, 0), throughSpreads)
 	return graph, viewed, unknown
 }
 

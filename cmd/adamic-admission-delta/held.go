@@ -12,9 +12,11 @@ import (
 )
 
 // heldStop is one row of cloud/admission-corpus/held-stops.json: a program whose both-stop a test already holds, so
-// the agreement mode counts it as a checked stop rather than a disagreement, but only at that exact path and only
-// while the backends' stderr is the row's, byte for byte. The row is itself the pin of the stop's words (Adamic on
-// #d358hc1): the tests that hold these programs hold that they stop, and few hold what the stop says.
+// the agreement mode counts it as a checked stop and the delta passes a newly accepted one as a held stop, rather than
+// a disagreement, but only at that exact path and only while the backends' stderr is the row's, byte for byte. One
+// function judges it for both (heldStopList.holds), so the daily and the gate hold a stop to one rule (#ga8cxre).
+// The row is itself the pin of the stop's words (Adamic on #d358hc1): the tests that hold these programs hold that
+// they stop, and few hold what the stop says.
 type heldStop struct {
 	Path string `json:"path"`
 	// Stderr writes the checkout the run judges as {root}, since a stop that names its program's file names it inside
@@ -116,7 +118,9 @@ func readHeldStops(path string) (heldStopList, error) {
 }
 
 // bothStop says the backends stopped alike where Node ran to the end: the JavaScript backend and native have the same
-// exit, stdout and stderr, that exit is 70, and Node exits 0, none of the three with an execution error.
+// exit, stdout and stderr, that exit is 70, Node exits 0, none of the three with an execution error, and what the
+// backends printed before they stopped is the start of what Node printed, so a stop never excuses a wrong line printed
+// before it.
 func bothStop(node, javascript, native observation) bool {
 	return node.Error == "" &&
 		javascript.Error == "" &&
@@ -125,5 +129,6 @@ func bothStop(node, javascript, native observation) bool {
 		javascript.Exit == 70 &&
 		native.Exit == 70 &&
 		javascript.Stdout == native.Stdout &&
-		javascript.Stderr == native.Stderr
+		javascript.Stderr == native.Stderr &&
+		strings.HasPrefix(node.Stdout, native.Stdout)
 }

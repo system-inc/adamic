@@ -33,14 +33,15 @@ func init() { narrowedArmViewSites = &enumTagSwingRecord{} }
 // the call is still the checker's A (Language's e01), so the program's own re-check reads got.kind through A's view:
 // Node goes on, since it re-checks, and prints changed, while native and the JavaScript backend stop at the
 // re-check's read, exit 70, the checked view's loud boundary on a stale type, as the swing gives a re-checked stale
-// refinement. A stale value made by a spread of a viewed type, the extended interface and
-// intersection member lies and their twins, keeps a compile-time stop, the view's copy rule at make's spread
-// (main.ts:8:43). A getter named n stops on .ts too, even with nothing between, since it answers each read itself.
-// Rows with nothing between the check and the read, a held binding the call can't rewrite, and an unrelated getter
-// lower as they stand and agree with Node. Each row the floor judges records a view at its read
-// (narrowedArmViewSites) and each row it passes over records none, so a read moved across that line is seen even
-// where the program prints the same. Mutants (narrowed_arm_property.mutants.md) hold each part: the property
-// dispatch, the write test, the view itself and the superseded filter restored.
+// refinement. A stale value made by a spread, the extended interface and intersection member lies and their twins,
+// is read through the arm's checked view as the base class rows are: the lies stop at the read and the twins agree.
+// The view's copy rule stops a spread whose source may hold a view's value, and make's source holds only the literal
+// it's handed, which no view reaches (#ga8cxre). A getter named n stops on .ts too, even with nothing between, since
+// it answers each read itself. Rows with nothing between the check and the read, a held binding the call can't
+// rewrite, and an unrelated getter lower as they stand and agree with Node. Each row the floor judges records a
+// view at its read (narrowedArmViewSites) and each row it passes over records none, so a read moved across that
+// line is seen even where the program prints the same. Mutants (narrowed_arm_property.mutants.md) hold each part:
+// the property dispatch, the write test, the view itself and the superseded filter restored.
 func TestNarrowedArmPropertyRead(test *testing.T) {
 	test.Parallel()
 	const enumTypes = "enum K { A = 1, B = 2 }\ninterface A { readonly kind: K.A; readonly v: number }\ninterface B { readonly kind: K.B; readonly v: string }\ntype N = A | B;\ninterface M { n: N }\nconst a: A = { kind: K.A, v: 1 };\nconst b: B = { kind: K.B, v: \"x\" };\nfunction reset(m: M): void { m.n = b; }\nfunction keep(m: M): void { m.n = a; }\nfunction use(x: A): string { return String(x.v + 1); }\n"
@@ -49,7 +50,6 @@ func TestNarrowedArmPropertyRead(test *testing.T) {
 	const numberTypes = "type A = { readonly kind: 'a'; readonly v: number };\ntype B = { readonly kind: 'b'; readonly v: number };\ntype N = A | B;\ninterface M { n: N }\nconst a: A = { kind: 'a', v: 1 };\nconst b: B = { kind: 'b', v: 5 };\nfunction reset(m: M): void { m.n = b; }\n"
 	const stop = "narrowed to A where a call may have rewritten it"
 	const refusedInA = ": Adamic 0.1 refuses a read of property n narrowed to A where a call may have rewritten it: the narrowing is kept across the call, which nothing proves leaves it holding; test the property again after the call, or read it into a const before the call and narrow that"
-	const viewCopy = "main.ts:8:43: stage 0 can't lower a whole-object copy of a value of type Base that may hold a checked view's value yet"
 	const stringDirectLie = stringTypes +
 		"function show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n"
 	const enumDirectLie = enumTypes +
@@ -190,22 +190,22 @@ func TestNarrowedArmPropertyRead(test *testing.T) {
 			"interface Base { readonly v: string }\ninterface Bin extends Base { readonly kind: 'b' }\n" +
 			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
 			"function reset(m: M): void { m.n = make({ v: \"s\" }); }\n" +
-			inheritedShow, "ViewCopy", ""},
+			inheritedShow, "STOP", ""},
 		{"extended interface twin", inheritedTypes +
 			"interface Base { readonly v: number }\ninterface Bin extends Base { readonly kind: 'b' }\n" +
 			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
 			"function reset(m: M): void { m.n = make({ v: 5 }); }\n" +
-			inheritedShow, "ViewCopy", ""},
+			inheritedShow, "AGREE", ""},
 		{"intersection member lie", inheritedTypes +
 			"type Base = { readonly v: string };\ntype Bin = { readonly kind: 'b' } & Base;\n" +
 			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
 			"function reset(m: M): void { m.n = make({ v: \"s\" }); }\n" +
-			inheritedShow, "ViewCopy", ""},
+			inheritedShow, "STOP", ""},
 		{"intersection member twin", inheritedTypes +
 			"type Base = { readonly v: number };\ntype Bin = { readonly kind: 'b' } & Base;\n" +
 			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
 			"function reset(m: M): void { m.n = make({ v: 5 }); }\n" +
-			inheritedShow, "ViewCopy", ""},
+			inheritedShow, "AGREE", ""},
 		{
 			"string held binding",
 			stringTypes +
@@ -220,9 +220,7 @@ func TestNarrowedArmPropertyRead(test *testing.T) {
 			// only its site shows where the program prints the same either way. The getter's row stops before any
 			// view.
 			sites := narrowedArmViewedAt(test, row.source)
-			if viewed := row.want == "STOP" ||
-				row.want == "AGREE" ||
-				row.want == "ViewCopy"; viewed != (len(sites) > 0) {
+			if viewed := row.want == "STOP" || row.want == "AGREE"; viewed != (len(sites) > 0) {
 				test.Fatalf("want a view taken %v, got sites %v", viewed, sites)
 			}
 			switch row.want {
@@ -231,11 +229,6 @@ func TestNarrowedArmPropertyRead(test *testing.T) {
 				var notYet *NotYet
 				if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(lowerSourceAsError.Error(), stop) {
 					test.Fatalf("want a not yet with %q, got %v", stop, lowerSourceAsError)
-				}
-			case "ViewCopy":
-				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
-				if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), viewCopy) {
-					test.Fatalf("want a not yet with %q, got %v", viewCopy, lowerSourceAsError)
 				}
 			case "STOP", "AGREE":
 				nativeClass, javascriptClass, observed := narrowedArmViewClasses(test, row.source)

@@ -71,6 +71,10 @@ type entry struct {
 	// one retry (#pajbaba); Retried says the run was retried alone because of it.
 	TimedOut []string `json:"timed_out,omitempty"`
 	Retried  bool     `json:"retried,omitempty"`
+	// HeldStop says the delta passed this newly run program as a held stop: a both-stop at a held-stops.json row's
+	// path with that row's exact stderr, by heldStopList.holds. The agreement mode never sets it: it counts the same
+	// run as a checked stop of its own.
+	HeldStop bool `json:"held_stop"`
 }
 type report struct {
 	DarwinCount                 int                `json:"darwin_count"`
@@ -124,6 +128,11 @@ type report struct {
 	// CrashFixedPaths names every program the compiler crashed on at base and doesn't at head, sorted; each is
 	// judged by head alone, so one newly accepted is held to Node as any admission is (#ppgk12h).
 	CrashFixedPaths []string `json:"crash_fixed_paths"`
+	// HeldStopCount is held-stops.json's rows; HeldStops counts the programs the run passed as one, named in
+	// HeldStopPaths.
+	HeldStopCount int      `json:"held_stop_count"`
+	HeldStops     int      `json:"held_stops"`
+	HeldStopPaths []string `json:"held_stop_paths"`
 }
 
 // jsonTypesTool is how a run finds head's JSON types tool: the one --json-types names, else head's oracle/json_types.go
@@ -311,7 +320,8 @@ func run(arguments []string) error {
 	heldStopsPath := flags.String(
 		"held-stops",
 		"cloud/admission-corpus/held-stops.json",
-		"both-stops a test holds, by exact path and stderr, which --agreement counts as checked stops",
+		"both-stops a test holds, by exact path and stderr, which --agreement counts as checked stops and the delta "+
+			"passes as held stops",
 	)
 	openTasksPath := flags.String(
 		"open-tasks",
@@ -393,16 +403,17 @@ func run(arguments []string) error {
 	if readRuledBackendDivergencesError != nil {
 		return readRuledBackendDivergencesError
 	}
+	// Both modes read the held stops and judge a both-stop by one function (heldStopList.holds), so the daily and the
+	// gate hold a stop to one rule (#ga8cxre): the agreement mode counts it a checked stop, the delta passes a newly
+	// accepted one as a held stop.
+	heldStops, readHeldStopsError := readHeldStops(*heldStopsPath)
+	if readHeldStopsError != nil {
+		return readHeldStopsError
+	}
+	if _, writeError := fmt.Fprintf(os.Stderr, "held stops: %d\n", len(heldStops.Stops)); writeError != nil {
+		return fmt.Errorf("writing the held stops' count: %w", writeError)
+	}
 	if *agreement {
-		// Only the agreement mode reads the held stops: the ruling that made the list is how it judges, and the delta
-		// judges a newly accepted program as it did before.
-		heldStops, readHeldStopsError := readHeldStops(*heldStopsPath)
-		if readHeldStopsError != nil {
-			return readHeldStopsError
-		}
-		if _, writeError := fmt.Fprintf(os.Stderr, "held stops: %d\n", len(heldStops.Stops)); writeError != nil {
-			return fmt.Errorf("writing the held stops' count: %w", writeError)
-		}
 		openTasks, readOpenTasksError := readOpenTasks(*openTasksPath)
 		if readOpenTasksError != nil {
 			return readOpenTasksError
@@ -436,6 +447,7 @@ func run(arguments []string) error {
 		StaleRuntimeStops:           []string{},
 		PendingRuntimeStops:         []string{},
 		RuledBackendDivergencePaths: []string{},
+		HeldStopPaths:               []string{},
 		Verdict:                     "pass",
 		Phases:                      map[string]float64{},
 		Workers:                     *workers,
@@ -444,6 +456,7 @@ func run(arguments []string) error {
 	result.NegativeWitnessCount = len(negatives.Witnesses)
 	result.RuntimeNotYetCount = len(runtimeStops.Stops)
 	result.BackendDivergenceCount = len(divergences.Divergences)
+	result.HeldStopCount = len(heldStops.Stops)
 	var commitError error
 	result.Base, commitError = git(root, "rev-parse", *base+"^{commit}")
 	if commitError != nil {
@@ -745,6 +758,20 @@ func run(arguments []string) error {
 			result.RuledBackendDivergences++
 			result.RuledBackendDivergencePaths = append(result.RuledBackendDivergencePaths, record.Path)
 		}
+		// A disagreement no other ruling passes is a held stop when a test holds it at its row's path with the row's
+		// exact stderr, judged as the agreement mode judges a checked stop, so a stop the daily passes never fails
+		// the gate, nor the other way round.
+		if !*record.Agree && !record.ruled() && heldStops.holds(
+			record.Path,
+			headTree,
+			*record.Node,
+			*record.JavaScript,
+			*record.Native,
+		) {
+			record.HeldStop = true
+			result.HeldStops++
+			result.HeldStopPaths = append(result.HeldStopPaths, record.Path)
+		}
 		if record.disagrees() {
 			if record.VoidReason != "" {
 				voids = append(voids, record.Path+": "+record.VoidReason)
@@ -812,6 +839,7 @@ func run(arguments []string) error {
 	fmt.Fprintf(&summary, "darwin: %d (unjudged here; judged by the darwin witnesses)\n", result.DarwinCount)
 	fmt.Fprintf(&summary, "ruled run-time stops: %d\n", result.RuledRuntimeStops)
 	fmt.Fprintf(&summary, "ruled backend divergences: %d\n", result.RuledBackendDivergences)
+	fmt.Fprintf(&summary, "held stops passed: %d\n", result.HeldStops)
 	fmt.Fprintf(
 		&summary,
 		"runtime timeouts: %d runs timed out, %d retried alone, %d timed out again\n",
@@ -968,6 +996,8 @@ func admittedJudgment(record entry) string {
 		return "a ruled run-time stop"
 	case record.RuledBackendDivergence:
 		return "a ruled backend divergence"
+	case record.HeldStop:
+		return "a held stop"
 	}
 	return "disagrees with Node"
 }
@@ -1056,10 +1086,10 @@ func outputsAgree(left, right, observation observation) bool {
 		left.Stdout == observation.Stdout
 }
 
-// ruled says a run that disagrees with Node passes as a ruled exception: a negative witness, a run-time stop or a
-// backend divergence.
+// ruled says a run that disagrees with Node passes as a ruled exception: a negative witness, a run-time stop, a
+// backend divergence, or, in the delta, a held stop.
 func (record entry) ruled() bool {
-	return record.NegativeWitness || record.RuledRuntimeStop || record.RuledBackendDivergence
+	return record.NegativeWitness || record.RuledRuntimeStop || record.RuledBackendDivergence || record.HeldStop
 }
 
 // disagrees says a judged run neither agrees with Node nor passes as a ruled exception. Whether it is charged or void

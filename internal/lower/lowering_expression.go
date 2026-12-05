@@ -388,9 +388,19 @@ func (lowering *lowering) mayHoldNull(proven *checker.Type) bool {
 		concrete.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny|checker.TypeFlagsInstantiable) != 0
 }
 
-// expression lowers a value. What's kept weakly (a Weak<Target> variable, field, element or map value)
-// is read here as its target, so no value of a Weak type goes further; keeping one is fit's WeakOf.
+// expression lowers a value (expressionValue). A read a narrowing view was registered for is where the view's
+// value enters it, so what it lowers to is that view's origin (lowering_narrowing_view_origins.go, #ga8cxre).
 func (lowering *lowering) expression(node *ast.Node) (ir.Expression, error) {
+	lowered, expressionValueError := lowering.expressionValue(node)
+	if _, site := lowering.narrowingOrigins.keys[node]; site && expressionValueError == nil {
+		lowering.narrowingOrigin(node, lowered)
+	}
+	return lowered, expressionValueError
+}
+
+// expressionValue lowers a value. What's kept weakly (a Weak<Target> variable, field, element or map value)
+// is read here as its target, so no value of a Weak type goes further; keeping one is fit's WeakOf.
+func (lowering *lowering) expressionValue(node *ast.Node) (ir.Expression, error) {
 	if lowering.firstLinkTraps {
 		// A trapped unit's code never lowers (lowering_first_link_units.go).
 		if firstLinkInsideError := lowering.firstLinkInside(node); firstLinkInsideError != nil {

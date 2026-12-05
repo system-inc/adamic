@@ -1002,6 +1002,11 @@ var irProgramFields = map[string]irFieldPolicy{
 		deepIr,
 		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
 	},
+	"Program.ViewNarrowings": {
+		"[]ViewNarrowing",
+		deepIr,
+		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
+	},
 	"Program.ViewContracts": {
 		"[]ViewContract",
 		deepIr,

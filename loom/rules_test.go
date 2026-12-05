@@ -1,6 +1,7 @@
 package loom
 
 import (
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -195,6 +196,41 @@ func TestRulesRefuseMistakes(test *testing.T) {
 			"door a list",
 			`{"blocks": {"on": true, "budget": 2}, "restack": {"on": false}, "door": [2]}`,
 			"cannot unmarshal array",
+		},
+		{
+			"admission censusWithin zero",
+			`{"blocks": {"on": true, "budget": 2}, "restack": {"on": false}, "admission": {"censusWithin": 0}}`,
+			"admission's censusWithin is 0",
+		},
+		{
+			"admission null",
+			`{"blocks": {"on": true, "budget": 2}, "restack": {"on": false}, "admission": null}`,
+			"admission is null, and it's an object of bounds",
+		},
+		{
+			"admission bound unknown",
+			`{"blocks": {"on": true, "budget": 2}, "restack": {"on": false}, "admission": {"budget": 2}}`,
+			`unknown field "budget"`,
+		},
+		{
+			"admission and door equal",
+			`{"blocks": {"on": true, "budget": 2}, "restack": {"on": false}, "admission": {"heavy": 1000}, "door": {"heavy": 1000}}`,
+			"both admission and door",
+		},
+		{
+			"admission and door different",
+			`{"blocks": {"on": true, "budget": 2}, "restack": {"on": false}, "admission": {"heavy": 1000}, "door": {"files": 400}}`,
+			"both admission and door",
+		},
+		{
+			"admission null beside door",
+			`{"blocks": {"on": true, "budget": 2}, "restack": {"on": false}, "admission": null, "door": {"heavy": 1000}}`,
+			"both admission and door",
+		},
+		{
+			"door null beside admission",
+			`{"blocks": {"on": true, "budget": 2}, "restack": {"on": false}, "admission": {"heavy": 1000}, "door": null}`,
+			"both admission and door",
 		},
 		{
 			"builders twice",
@@ -574,47 +610,82 @@ func TestRulesTakeADoor(test *testing.T) {
 		`{"blocks": {"on": true, "budget": 4}, "restack": {"on": false}, "door": {"heavy": 100000, "files": 9007199254740991}}`,
 	))
 	if parseRulesError != nil ||
-		rules.Door == nil ||
-		rules.Door.Heavy == nil ||
-		*rules.Door.Heavy != 100000 ||
-		*rules.Door.Files != 9007199254740991 ||
-		rules.Door.PacedAfter != nil ||
-		rules.Door.Waiting != nil ||
-		rules.Door.Lines != nil {
-		test.Fatalf("%+v, %v", rules.Door, parseRulesError)
+		rules.Admission == nil ||
+		rules.Admission.Heavy == nil ||
+		*rules.Admission.Heavy != 100000 ||
+		*rules.Admission.Files != 9007199254740991 ||
+		rules.Admission.PacedAfter != nil ||
+		rules.Admission.Waiting != nil ||
+		rules.Admission.Lines != nil {
+		test.Fatalf("%+v, %v", rules.Admission, parseRulesError)
 	}
 	rules, parseRulesError = ParseRules(
 		[]byte(`{"blocks": {"on": true, "budget": 4}, "restack": {"on": false}, "door": {}}`),
 	)
-	if parseRulesError != nil || rules.Door == nil || rules.Door.Heavy != nil {
-		test.Fatalf("%+v, %v", rules.Door, parseRulesError)
+	if parseRulesError != nil || rules.Admission == nil || rules.Admission.Heavy != nil {
+		test.Fatalf("%+v, %v", rules.Admission, parseRulesError)
 	}
 	rules, parseRulesError = ParseRules([]byte(`{"blocks": {"on": true, "budget": 4}, "restack": {"on": false}}`))
-	if parseRulesError != nil || rules.Door != nil {
-		test.Fatalf("%+v, %v", rules.Door, parseRulesError)
+	if parseRulesError != nil || rules.Admission != nil {
+		test.Fatalf("%+v, %v", rules.Admission, parseRulesError)
+	}
+}
+
+// Admission bounds under admission read exactly as the same bounds under door: every bound at once, one at its
+// largest, and an empty object as no bounds, so rules.json can move its bounds to admission without a bound changing.
+// Mutants: admission dropped from Rules (these files refused as an unknown field); the bounds check reading door alone
+// (TestRulesRefuseMistakes' "admission censusWithin zero" taken); the refusal of both keys dropped ("admission and
+// door equal" taken).
+func TestRulesReadAdmissionAsDoor(test *testing.T) {
+	test.Parallel()
+	for _, bounds := range []string{
+		`{"heavy": 1000, "pacedAfter": 2, "waiting": 30, "files": 400, "censusWithin": 15}`,
+		`{"lines": 9007199254740991}`,
+		`{}`,
+	} {
+		underAdmission, admissionError := ParseRules(
+			[]byte(`{"blocks": {"on": true, "budget": 4}, "restack": {"on": false}, "admission": ` + bounds + `}`),
+		)
+		if admissionError != nil || underAdmission.Admission == nil {
+			test.Fatalf("%s under admission: %+v, %v", bounds, underAdmission.Admission, admissionError)
+		}
+		underDoor, doorError := ParseRules(
+			[]byte(`{"blocks": {"on": true, "budget": 4}, "restack": {"on": false}, "door": ` + bounds + `}`),
+		)
+		if doorError != nil || underDoor.Admission == nil {
+			test.Fatalf("%s under door: %+v, %v", bounds, underDoor.Admission, doorError)
+		}
+		if !reflect.DeepEqual(underAdmission, underDoor) {
+			test.Fatalf(
+				"%s read %+v under admission and %+v under door",
+				bounds,
+				*underAdmission.Admission,
+				*underDoor.Admission,
+			)
+		}
 	}
 }
 
 // A censusWithin the lander takes reads here too (Loom 0.8.510, the census door, #1kz9c3d), so a rules.json that turns
 // the door on is taken by adamic's own reader: a whole number of minutes from 1 to 2^53-1, beside the other bounds, and
-// absent as absent. Mutant that fails it: the field dropped from DoorRule (an unknown field, refused).
+// absent as absent. Mutant that fails it: the field dropped from AdmissionRule (an unknown field, refused).
 func TestRulesTakeACensusWithin(test *testing.T) {
 	test.Parallel()
 	rules, parseRulesError := ParseRules([]byte(
 		`{"blocks": {"on": true, "budget": 4}, "restack": {"on": false}, "door": {"heavy": 1000, "censusWithin": 10}}`,
 	))
 	if parseRulesError != nil ||
-		rules.Door == nil ||
-		rules.Door.CensusWithin == nil ||
-		*rules.Door.CensusWithin != 10 ||
-		*rules.Door.Heavy != 1000 {
-		test.Fatalf("%+v, %v", rules.Door, parseRulesError)
+		rules.Admission == nil ||
+		rules.Admission.CensusWithin == nil ||
+		*rules.Admission.CensusWithin != 10 ||
+		*rules.Admission.Heavy != 1000 {
+		test.Fatalf("%+v, %v", rules.Admission, parseRulesError)
 	}
 	rules, parseRulesError = ParseRules(
 		[]byte(`{"blocks": {"on": true, "budget": 4}, "restack": {"on": false}, "door": {"heavy": 1000}}`),
 	)
-	if parseRulesError != nil || rules.Door.CensusWithin != nil {
-		test.Fatalf("%+v, %v", rules.Door, parseRulesError)
+	if parseRulesError != nil || rules.Admission.CensusWithin != nil {
+		test.Fatalf("%+v, %v", rules.Admission, parseRulesError)
 	}
 }
 

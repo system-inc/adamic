@@ -820,6 +820,12 @@ var reachBackChecked = func(nameKey string) {
 	// Alone it does nothing: a test sets its own hook here.
 }
 
+// beforeRetire runs as recordUnion finds a ring and is about to retire the sets that close it, with the lock it holds
+// on nameKey's file: a test holds two recorders there; alone it does nothing.
+var beforeRetire = func(nameKey string) {
+	// Alone it does nothing: a test sets its own hook here.
+}
+
 // productKeyKind is a test read set's entry for a product the run used, by its name key, valued by the key the product
 // is found under: a product's own sets name what they read by the bytes of it (kind product), a test set by its key.
 const productKeyKind = "product key"
@@ -848,10 +854,20 @@ func recordUnion(
 ) (readSet, evaluation, string, error) {
 	var evaluated evaluation
 	var product string
-	if slices.ContainsFunc(
-		set.Entries,
-		func(entry readEntry) bool { return entry.Kind == "product" || entry.Kind == productKeyKind },
-	) {
+	namesProduct := func(entry readEntry) bool { return entry.Kind == "product" || entry.Kind == productKeyKind }
+	holdsGraph := slices.ContainsFunc(set.Entries, namesProduct)
+	if !holdsGraph {
+		// The older sets folded in below add their entries to this one, so a set that names no product can come to
+		// name one, and a ring found then is retired under the graph lock like any other: the lock is taken here,
+		// before withReads', for a file whose sets name a product. A file that can't be read takes it too, since
+		// withReads fails on it and costs nothing more.
+		file, loadReadsError := loadReads(cache, nameKey)
+		holdsGraph = loadReadsError != nil || slices.ContainsFunc(
+			file.Sets,
+			func(other readSet) bool { return slices.ContainsFunc(other.Entries, namesProduct) },
+		)
+	}
+	if holdsGraph {
 		unlock, lockReadsGraphError := lockReadsGraph(cache)
 		if lockReadsGraphError != nil {
 			return set, evaluated, product, lockReadsGraphError
@@ -885,7 +901,34 @@ func recordUnion(
 				continue
 			}
 			if back := readsBackTo(cache, entry.Path, nameKey); back != "" {
-				return fmt.Errorf("it reads product %s, %s", entry.Path[:min(12, len(entry.Path))], back)
+				// The older sets that close the ring are given up before this one is recorded (retireRing), never
+				// the set itself: a lookup would never have chosen them, and the ring refuses as it always did when
+				// they can't be.
+				beforeRetire(nameKey)
+				plan, why := retireRing(cache, entry.Path, nameKey)
+				if !holdsGraph {
+					// Retiring writes another product's file inside this one's lock, which only the graph lock makes
+					// safe.
+					plan, why = nil, "the cache's graph lock isn't held"
+				}
+				if why == "" {
+					if applyRetirementsError := applyRetirements(cache, nameKey, plan); applyRetirementsError != nil {
+						why = applyRetirementsError.Error()
+					}
+				}
+				if why != "" {
+					return fmt.Errorf(
+						"it reads product %s, %s; its older sets that close the ring weren't retired: %s",
+						entry.Path[:min(12, len(entry.Path))],
+						back,
+						why,
+					)
+				}
+				if back = readsBackTo(cache, entry.Path, nameKey); back != "" {
+					return fmt.Errorf("it reads product %s, %s", entry.Path[:min(12, len(entry.Path))], back)
+				}
+				// What the pass held of the products it looked up, and their components, was read with the ring in it.
+				known = freshMemo(nameKey)
 			}
 		}
 		reachBackChecked(nameKey)

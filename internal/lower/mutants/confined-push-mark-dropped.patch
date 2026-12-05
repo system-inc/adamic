@@ -1,0 +1,12 @@
+diff --git a/internal/lower/lowering_view_arrays.go b/internal/lower/lowering_view_arrays.go
+--- a/internal/lower/lowering_view_arrays.go
++++ b/internal/lower/lowering_view_arrays.go
+@@ -339,7 +339,7 @@
+ 				}
+ 				mark(node.Spread, node)
+ 			case ir.ArrayPush:
+-				mark(node.Value, node.Array)
++				_ = node
+ 			case ir.SetIndex:
+ 				mark(node.Value, node.Array)
+ 			case ir.SetProperty:

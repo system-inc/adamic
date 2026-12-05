@@ -26,8 +26,9 @@ type Rules struct {
 	// First: changes the queue puts at the head of the next block to open, ahead of the line, as it does a change to
 	// these rules. Optional; each a change id, once (Loom 0.8.15).
 	First []string `json:"first"`
-	// Door: the door's laws, each bound off while absent (Loom 0.8.93, #qvcm8ez). Optional, and never null.
-	Door *DoorRule `json:"door"`
+	// Admission: the admission bounds, each bound off while absent (Loom 0.8.93, #qvcm8ez), read under admission or
+	// door. Optional, never null, and refused when the file names both keys.
+	Admission *AdmissionRule `json:"admission"`
 	// Witness: the witness of main (Loom 0.8.589, #6ayc2q8), a box off the line building main's tip cold and running
 	// every unit. Optional, and never null; absent turns it off.
 	Witness *WitnessRule `json:"witness"`
@@ -64,13 +65,13 @@ const (
 	MaximumWitnessMachines = 8
 )
 
-// DoorRule is the door's bounds, each a whole number from 1 to MaximumDoorBound while present: pacedAfter (an owner
-// whose changes go red waits), waiting (the most an owner has on its way), files and lines (the largest diff), and
-// heavy (the most units a block prefix's plan moves before its change rides apart from light ones; a declared rekey is
-// heavy at any count, #mdect20), and censusWithin (the census door, #1kz9c3d: a checked change joins no block until the
-// planner has censused its own diff, and this many minutes on the queue's clock with no census let it in). The lander's
-// DoorRule.
-type DoorRule struct {
+// AdmissionRule is the admission bounds, each a whole number from 1 to MaximumAdmissionBound while present:
+// pacedAfter (an owner whose changes go red waits), waiting (the most an owner has on its way), files and lines (the
+// largest diff), and heavy (the most units a block prefix's plan moves before its change rides apart from light ones;
+// a declared rekey is heavy at any count, #mdect20), and censusWithin (the census door, #1kz9c3d: a checked change
+// joins no block until the planner has censused its own diff, and this many minutes on the queue's clock with no
+// census let it in). The bounds the lander reads.
+type AdmissionRule struct {
 	PacedAfter   *int64 `json:"pacedAfter"`
 	Waiting      *int64 `json:"waiting"`
 	Files        *int64 `json:"files"`
@@ -79,8 +80,8 @@ type DoorRule struct {
 	CensusWithin *int64 `json:"censusWithin"`
 }
 
-// MaximumDoorBound is the queue's largest safe integer, 2^53-1 (Loom's lander/rules.go).
-const MaximumDoorBound = 1<<53 - 1
+// MaximumAdmissionBound is the queue's largest safe integer, 2^53-1 (Loom's lander/rules.go).
+const MaximumAdmissionBound = 1<<53 - 1
 
 type BlocksRule struct {
 	On     *bool `json:"on"`
@@ -184,17 +185,23 @@ func ReadRules() (Rules, error) {
 }
 
 // ParseRules reads a rules file strictly: a rule the queue doesn't know, a field a rule doesn't take, a missing field,
-// a budget that isn't a whole number of 1 or more, any blocks key, a door or a witness the lander would refuse, or
-// anything after the object is refused, so a typo can't land as a rule nobody meant. Every blocks key the queue's
-// checkLandedRules takes is read here, with the lander's bounds and words (#hp18dwz): the queue takes a key first, the
-// lander second, and this package third, and only then may rules.json name it.
+// a budget that isn't a whole number of 1 or more, any blocks key, admission bounds or a witness the lander would
+// refuse, admission bounds named under both admission and door, or anything after the object is refused, so a typo
+// can't land as a rule nobody meant. Every blocks key the queue's checkLandedRules takes is read here, with the
+// lander's bounds and words (#hp18dwz): the queue takes a key first, the lander second, and this package third, and
+// only then may rules.json name it.
 func ParseRules(data []byte) (Rules, error) {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	var rules Rules
-	if decodeError := decoder.Decode(&rules); decodeError != nil {
+	var file struct {
+		Rules
+		// Door: the admission bounds under their other key, which a file may name in admission's place.
+		Door *AdmissionRule `json:"door"`
+	}
+	if decodeError := decoder.Decode(&file); decodeError != nil {
 		return Rules{}, fmt.Errorf("rules.json: %w", decodeError)
 	}
+	rules := file.Rules
 	if decodeError := decoder.Decode(&struct{}{}); !errors.Is(decodeError, io.EOF) {
 		return Rules{}, errors.New("rules.json: something after the rules object")
 	}
@@ -225,9 +232,10 @@ func ParseRules(data []byte) (Rules, error) {
 	// Present or absent, never null, as the lander reads it: a null decodes as absent, so it's read from the raw
 	// object.
 	var raw struct {
-		Blocks  map[string]json.RawMessage `json:"blocks"`
-		Door    json.RawMessage            `json:"door"`
-		Witness json.RawMessage            `json:"witness"`
+		Blocks    map[string]json.RawMessage `json:"blocks"`
+		Admission json.RawMessage            `json:"admission"`
+		Door      json.RawMessage            `json:"door"`
+		Witness   json.RawMessage            `json:"witness"`
 	}
 	if decodeError := json.Unmarshal(data, &raw); decodeError != nil {
 		return Rules{}, fmt.Errorf("rules.json: %w", decodeError)
@@ -355,25 +363,39 @@ func ParseRules(data []byte) (Rules, error) {
 			seen[name] = true
 		}
 	}
+	// The admission bounds read under admission or door, and a file naming both is refused whatever either holds, null
+	// included, so no bound is read from one key while the other says something else. Each refusal names the key the
+	// file used.
+	key, admission := "admission", raw.Admission
 	if raw.Door != nil {
+		if raw.Admission != nil {
+			return Rules{}, errors.New(
+				"rules.json: names the admission bounds under both admission and door, and they're read under one key",
+			)
+		}
+		key, admission = "door", raw.Door
+		rules.Admission = file.Door
+	}
+	if admission != nil {
 		var bounds map[string]json.RawMessage
-		if bytes.Equal(bytes.TrimSpace(raw.Door), []byte("null")) || json.Unmarshal(raw.Door, &bounds) != nil {
-			return Rules{}, fmt.Errorf("rules.json: door is %s, and it's an object of bounds", raw.Door)
+		if bytes.Equal(bytes.TrimSpace(admission), []byte("null")) || json.Unmarshal(admission, &bounds) != nil {
+			return Rules{}, fmt.Errorf("rules.json: %s is %s, and it's an object of bounds", key, admission)
 		}
 		for name, bound := range map[string]*int64{
-			"pacedAfter":   rules.Door.PacedAfter,
-			"waiting":      rules.Door.Waiting,
-			"files":        rules.Door.Files,
-			"lines":        rules.Door.Lines,
-			"heavy":        rules.Door.Heavy,
-			"censusWithin": rules.Door.CensusWithin,
+			"pacedAfter":   rules.Admission.PacedAfter,
+			"waiting":      rules.Admission.Waiting,
+			"files":        rules.Admission.Files,
+			"lines":        rules.Admission.Lines,
+			"heavy":        rules.Admission.Heavy,
+			"censusWithin": rules.Admission.CensusWithin,
 		} {
-			if _, present := bounds[name]; present && (bound == nil || *bound < 1 || *bound > MaximumDoorBound) {
+			if _, present := bounds[name]; present && (bound == nil || *bound < 1 || *bound > MaximumAdmissionBound) {
 				return Rules{}, fmt.Errorf(
-					"rules.json: door's %s is %s, and it's a whole number from 1 to %d",
+					"rules.json: %s's %s is %s, and it's a whole number from 1 to %d",
+					key,
 					name,
 					bounds[name],
-					int64(MaximumDoorBound),
+					int64(MaximumAdmissionBound),
 				)
 			}
 		}

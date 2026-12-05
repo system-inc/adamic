@@ -10,6 +10,6 @@
     },
     "restack": { "on": true },
     "first": [],
-    "door": { "heavy": 1000, "pacedAfter": 2, "waiting": 30, "files": 400, "censusWithin": 15 },
+    "admission": { "heavy": 1000, "pacedAfter": 2, "waiting": 30, "files": 400, "censusWithin": 15 },
     "witness": { "every": 1000, "hours": 36, "fullBlock": { "box": "Eve", "hours": 24 } }
 }

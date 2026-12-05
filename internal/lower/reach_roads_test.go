@@ -793,6 +793,7 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(test *testing.T) {
 		"TrapRepeatPassedOver.Count":        "how many times a first link's gathered pass met a recorded stop again and passed it over (#wavembw wall 12 A)",
 		"ViewArrayCast.OriginStart":         "the start of a range of Program.ViewOrigins",
 		"ViewArrayCast.OriginEnd":           "the end of a range of Program.ViewOrigins",
+		"ViewNarrowing.Origin":              "a narrowing view's slot in Program.ViewOrigins",
 		"ViewContract.ObjectPresent":        contractId,
 		"ViewContract.RepresentationMask":   "a mask of a callable union's members",
 		"ViewContract.Payload":              contractId,

@@ -133,6 +133,16 @@ var irViewFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
+	"ViewNarrowing.Origin": {
+		"int",
+		copiedIr,
+		"scalar or aggregate of immutable values; assignment owns its entire value",
+	},
+	"ViewNarrowing.Value": {
+		"Expression",
+		deepIr,
+		"owned container, pointer, or dynamic graph; recursively copy mutable descendants",
+	},
 	"ViewArrayUse.Array": {
 		"Expression",
 		deepIr,
