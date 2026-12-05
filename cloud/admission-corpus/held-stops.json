@@ -262,43 +262,43 @@
         {
             "path": "internal/oracle/testdata/narrowing_tag_check/record_slot.ts",
             "stderr": "adamic: panic: element read failed: opts.lib[1] is not a string; expected string, found number\n",
-            "hatch": "computed-key (computed-key entry stores a value the declared property's type denies), line 20: const opts: Options = { target: 9, lib: [\"es2020\"], [key]: alias };",
+            "hatch": "computed-key (computed-key entry stores a value the declared property's type denies), line 28: const opts: Options = { target: 9, lib: ['es2020'], [key]: alias };",
             "test": "internal/oracle/narrowing_tag_check_test.go: TestNarrowingTagCheckStopsOrAgrees"
         },
         {
             "path": "internal/oracle/testdata/narrowing_tag_check/two_element_types.ts",
             "stderr": "adamic: panic: narrowing failed: field.value is no longer kind 'numbers'\n",
-            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 12: const n = field.value.nodes[0];",
+            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 16: const n = field.value.nodes[0];",
             "test": "internal/oracle/narrowing_tag_check_test.go: TestNarrowingTagCheckStopsOrAgrees"
         },
         {
             "path": "internal/oracle/testdata/narrowing_tag_check/upcast_mutable.ts",
             "stderr": "adamic: panic: narrowing failed: d is no longer kind 'A'\n",
-            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 13: const first = d.nodes[0];",
+            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 15: const first = d.nodes[0];",
             "test": "internal/oracle/narrowing_tag_check_test.go: TestNarrowingTagCheckStopsOrAgrees"
         },
         {
             "path": "internal/oracle/testdata/narrowing_tag_check/upcast_readonly.ts",
             "stderr": "adamic: panic: narrowing failed: d is no longer kind 'A'\n",
-            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 13: const first = d.nodes[0];",
+            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 15: const first = d.nodes[0];",
             "test": "internal/oracle/narrowing_tag_check_test.go: TestNarrowingTagCheckStopsOrAgrees"
         },
         {
             "path": "internal/oracle/testdata/narrowing_tag_check/upcast_subclass.ts",
             "stderr": "adamic: panic: narrowing failed: d is no longer kind 'A'\n",
-            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 13: const first = d.nodes[0];",
+            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 19: const first = d.nodes[0];",
             "test": "internal/oracle/narrowing_tag_check_test.go: TestNarrowingTagCheckStopsOrAgrees"
         },
         {
             "path": "internal/oracle/testdata/narrowing_tag_check/wide_build_site.ts",
             "stderr": "adamic: panic: narrowing failed: d is no longer kind Kind.A\n",
-            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 14: const first = d.nodes[0];",
+            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 19: const first = d.nodes[0];",
             "test": "internal/oracle/narrowing_tag_check_test.go: TestNarrowingTagCheckStopsOrAgrees"
         },
         {
             "path": "internal/oracle/testdata/narrowing_tag_check/writable_beside_readonly.ts",
             "stderr": "adamic: panic: narrowing failed: field.value is no longer kind 'open'\n",
-            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 12: field.value.nodes.push(3);",
+            "hatch": "language (documentation/rulings.md:163, \"A narrowed read after a call whose write set reaches the narrowed variable\"), line 16: field.value.nodes.push(3);",
             "test": "internal/oracle/narrowing_tag_check_test.go: TestNarrowingTagCheckStopsOrAgrees"
         },
         {
