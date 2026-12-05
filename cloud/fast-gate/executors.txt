@@ -260,6 +260,13 @@ reads internal/lower/firstlinkphases internal/lower/*.go
 # .a in the tree and holds each one's imports to lower's claim rule, a test-only package of its own so an edit to any .a
 # reruns one small guard and never internal/lower or its products' holders (#w3h2sx6).
 reads internal/extensionclaimguard *.a
+# TestOnlyATestNamesACopy, internal/extensionclaimguard/extension_claim_guard_test.go:133-179: it walks cmd/ and internal/
+# and parses every non-test .go file (skipping testdata and node_modules), holding that none calls load.Program.CopiedFrom
+# (#w3h2sx6). The lines take the test files too, since a star here spans directories and names every .go there; a new .go
+# file anywhere under them is a path the guard now reads, so any .go edit under cmd/ or internal/ plans the guard's one
+# small unit, about 0.3 s of parsing.
+reads internal/extensionclaimguard cmd/*.go
+reads internal/extensionclaimguard internal/*.go
 # TestNbodyIndexedElementsBorrow — internal/native/element_borrow_test.go:18
 # TestNbodyBorrowedLoopC — internal/native/loop_borrow_test.go:64
 # TestLoopArrayHoldC — internal/native/loop_borrow_test.go:120
