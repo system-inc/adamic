@@ -214,9 +214,21 @@ func runGuardCommandIn(t *testing.T, environment []string, arguments []string) (
 	return code, output.String(), programStderr(t, diagnostic.String())
 }
 
-// coverageMetaEmitFailure starts the line Go's coverage runtime writes when a covered process can't finish writing
-// its meta file.
-const coverageMetaEmitFailure = "error: coverage meta-data emit failed: "
+// The two lines Go's coverage runtime writes when a covered process can't finish writing its meta file or its counter
+// file, each ending a line the program did not write.
+const (
+	coverageMetaEmitFailure    = "error: coverage meta-data emit failed: "
+	coverageCounterEmitFailure = "error: coverage counter data emit failed: "
+)
+
+var coverageEmitFailures = []string{coverageMetaEmitFailure, coverageCounterEmitFailure}
+
+// coverageMessagesEndingInNewline begin the messages of Go's coverage runtime (internal/coverage/cfile/emit.go) whose
+// own text ends in a newline, so the line Go prints after the prefix is followed by an empty line: the renames and
+// writes ("writing <file>: ..."), and the two clashes between packages' counter modes and granularities. Every other
+// message (closing a file, creating a file, an output directory that is missing or not one, mode unavailable) ends
+// without one, so an empty line after it is the program's.
+var coverageMessagesEndingInNewline = []string{"writing ", "coverage counter mode clash: ", "coverage counter granularity clash: "}
 
 // programStderr is a covered child's stderr as the program wrote it. Go's coverage runtime names the meta temp file
 // by the nanosecond with no pid, so a covered child of a test binary can write that error into the shared coverage
@@ -224,34 +236,68 @@ const coverageMetaEmitFailure = "error: coverage meta-data emit failed: "
 // line it drops is logged, so the unit's log keeps the evidence.
 func programStderr(t *testing.T, stderr string) string {
 	t.Helper()
-	kept, dropped := withoutCoverageMetaEmitFailures(stderr)
+	kept, dropped := withoutCoverageEmitFailures(stderr)
 	for _, line := range dropped {
 		t.Logf("dropped a line Go's coverage runtime wrote to the child's stderr: %q", line)
 	}
 	return kept
 }
 
-// withoutCoverageMetaEmitFailures returns stderr without each line that begins exactly with coverageMetaEmitFailure,
-// and the lines it dropped, each without its newline. A line is dropped only at its start, so a program line that
-// merely mentions the failure stays, and every other byte is kept.
-func withoutCoverageMetaEmitFailures(stderr string) (string, []string) {
+// withoutCoverageEmitFailures returns stderr without each line that begins exactly with a coverageEmitFailures prefix,
+// and the lines it dropped, each without its newline. When the message after the prefix is one that ends in a newline
+// of its own (coverageMessagesEndingInNewline), the one empty line right after it is Go's too: it is dropped and the
+// record ends with " + blank line". A line is dropped only at its start, so a program line that merely mentions a
+// failure stays, and every other byte is kept.
+func withoutCoverageEmitFailures(stderr string) (string, []string) {
 	var kept strings.Builder
 	var dropped []string
-	for _, line := range strings.SplitAfter(stderr, "\n") {
-		if strings.HasPrefix(line, coverageMetaEmitFailure) {
-			dropped = append(dropped, strings.TrimSuffix(line, "\n"))
+	lines := strings.SplitAfter(stderr, "\n")
+	for index := 0; index < len(lines); index++ {
+		message, found := coverageEmitFailureMessage(lines[index])
+		if !found {
+			kept.WriteString(lines[index])
 			continue
 		}
-		kept.WriteString(line)
+		record := strings.TrimSuffix(lines[index], "\n")
+		if coverageMessageEndsInNewline(message) && index+1 < len(lines) && lines[index+1] == "\n" {
+			index++
+			record += " + blank line"
+		}
+		dropped = append(dropped, record)
 	}
 	return kept.String(), dropped
 }
 
-// A covered child's stderr loses only the lines Go's coverage runtime wrote. Mutants: the filter returning its input
-// unchanged, and the line-start match replaced by a substring match.
-func TestWithoutCoverageMetaEmitFailures(t *testing.T) {
+// coverageEmitFailureMessage is what follows a coverageEmitFailures prefix at the start of line, and whether one starts it.
+func coverageEmitFailureMessage(line string) (string, bool) {
+	for _, prefix := range coverageEmitFailures {
+		if message, found := strings.CutPrefix(line, prefix); found {
+			return message, true
+		}
+	}
+	return "", false
+}
+
+func coverageMessageEndsInNewline(message string) bool {
+	for _, prefix := range coverageMessagesEndingInNewline {
+		if strings.HasPrefix(message, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// A covered child's stderr loses only the lines Go's coverage runtime wrote, and the empty line after a message that
+// ends in a newline of its own. Mutants: the filter returning its input unchanged; the line-start match replaced by a
+// substring match; the empty-line drop removed; the counter prefix removed from coverageEmitFailures.
+func TestWithoutCoverageEmitFailures(t *testing.T) {
 	t.Parallel()
 	failure := coverageMetaEmitFailure + "writing covmeta.0123: rename from tmp.covmeta.0123456 failed: rename a b: no such file or directory"
+	unitFailure := coverageMetaEmitFailure + "writing /x/covmeta.0123: rename from /x/tmp.covmeta.01234567 failed: rename /x/tmp.covmeta.01234567 /x/covmeta.0123: no such file or directory"
+	closing := coverageMetaEmitFailure + "closing meta data temp file: file already closed"
+	counter := coverageCounterEmitFailure + "writing /x/covcounters.0123.45.678: rename from /x/tmp.covcounters.0123 failed: rename /x/tmp.covcounters.0123 /x/covcounters.0123.45.678: no such file or directory"
+	counterClosing := coverageCounterEmitFailure + "closing counter data file: file already closed"
+	clash := coverageMetaEmitFailure + "coverage counter mode clash: package a uses mode=1, but package b uses mode=set"
 	for _, test := range []struct {
 		name, stderr, wantKept string
 		wantDropped            []string
@@ -260,17 +306,30 @@ func TestWithoutCoverageMetaEmitFailures(t *testing.T) {
 		{"the usage text then the Go line", usage + "\n" + failure + "\n", usage + "\n", []string{failure}},
 		{"the Go line between two program lines", "first\n" + failure + "\nsecond\n", "first\nsecond\n", []string{failure}},
 		{"a program line that mentions the failure", "adamic: saw " + coverageMetaEmitFailure + "x\n", "adamic: saw " + coverageMetaEmitFailure + "x\n", nil},
+		{"a program line that mentions the counter failure", "adamic: saw " + coverageCounterEmitFailure + "x\n", "adamic: saw " + coverageCounterEmitFailure + "x\n", nil},
 		{"the prefix without its colon and space", "error: coverage meta-data emit failed\n", "error: coverage meta-data emit failed\n", nil},
 		{"the prefix with its colon and no space", "error: coverage meta-data emit failed:x\n", "error: coverage meta-data emit failed:x\n", nil},
+		{"the counter prefix without its colon and space", "error: coverage counter data emit failed\n", "error: coverage counter data emit failed\n", nil},
 		{"empty", "", "", nil},
 		{"a final Go line with no newline", "first\n" + failure, "first\n", []string{failure}},
 		{"a final program line with no newline", "first\nlast", "first\nlast", nil},
+		{"the real shape: usage, a writing failure and its blank line", usage + "\n" + unitFailure + "\n\n", usage + "\n", []string{unitFailure + " + blank line"}},
+		{"a writing failure then a program line that is not empty", usage + "\n" + unitFailure + "\nlast\n", usage + "\nlast\n", []string{unitFailure}},
+		{"a writing failure as the last line with no blank line", usage + "\n" + unitFailure + "\n", usage + "\n", []string{unitFailure}},
+		{"a writing failure then two blank lines", usage + "\n" + unitFailure + "\n\n\n", usage + "\n\n", []string{unitFailure + " + blank line"}},
+		{"a blank line after a program line after a failure", unitFailure + "\nlast\n\n", "last\n\n", []string{unitFailure}},
+		{"a failure that is not a writing one, then an empty line", closing + "\n\n", "\n", []string{closing}},
+		{"a clash message and its blank line", usage + "\n" + clash + "\n\n", usage + "\n", []string{clash + " + blank line"}},
+		{"a counter writing failure and its blank line", usage + "\n" + counter + "\n\n", usage + "\n", []string{counter + " + blank line"}},
+		{"a counter writing failure with no blank line", usage + "\n" + counter + "\n", usage + "\n", []string{counter}},
+		{"a counter failure that is not a writing one, then an empty line", counterClosing + "\n\n", "\n", []string{counterClosing}},
+		{"a meta and a counter failure together", usage + "\n" + unitFailure + "\n\n" + counter + "\n\n", usage + "\n", []string{unitFailure + " + blank line", counter + " + blank line"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			kept, dropped := withoutCoverageMetaEmitFailures(test.stderr)
+			kept, dropped := withoutCoverageEmitFailures(test.stderr)
 			if kept != test.wantKept || !slices.Equal(dropped, test.wantDropped) {
-				t.Errorf("withoutCoverageMetaEmitFailures(%q) = %q and %q, want %q and %q", test.stderr, kept, dropped, test.wantKept, test.wantDropped)
+				t.Errorf("withoutCoverageEmitFailures(%q) = %q and %q, want %q and %q", test.stderr, kept, dropped, test.wantKept, test.wantDropped)
 			}
 		})
 	}
