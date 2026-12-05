@@ -16,7 +16,7 @@ function isS(n: Node): n is Statement {
 }
 const statement: Node = { kind: 'S', s: 'x' };
 function f(n: Node, test: Test): number {
-    switch (true) {
+    switch(true) {
         case test(n):
             return 0;
         default:

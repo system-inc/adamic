@@ -11,8 +11,8 @@ import (
 	"unicode/utf16"
 )
 
-func TestV8CompatibilityRefusals(t *testing.T) {
-	t.Parallel()
+func TestV8CompatibilityRefusals(test *testing.T) {
+	test.Parallel()
 	for _, row := range [][3]string{
 		{`[\q{a}]`, "iv", "singleton"}, {`[\q{Ss|x}]`, "iv", "singleton"},
 		{`(?i:a)[b]`, "v", "scoped"}, {`(?-i:a)[b]`, "iv", "scoped"},
@@ -20,54 +20,94 @@ func TestV8CompatibilityRefusals(t *testing.T) {
 		{`(?i:x|[^a-z])`, "", "scoped"},
 		{`[\q{ab|a|}]`, "v", "empty"},
 	} {
-		t.Run(row[0]+"/"+row[1], func(t *testing.T) {
-			p, err := Compile(row[0], row[1])
-			if err != nil {
-				t.Fatal(err)
+		test.Run(row[0]+"/"+row[1], func(test *testing.T) {
+			test.Parallel()
+			program, compileError := Compile(row[0], row[1])
+			if compileError != nil {
+				test.Fatal(compileError)
 			}
-			_, err = p.NativeDeclarations("probe")
+			_, nativeDeclarationsError := program.NativeDeclarations("probe")
 			var divergence *V8DivergenceError
-			if !errors.As(err, &divergence) {
-				t.Fatalf("expected V8 compatibility refusal, got %v", err)
+			if !errors.As(nativeDeclarationsError, &divergence) {
+				test.Fatalf("expected V8 compatibility refusal, got %v", nativeDeclarationsError)
 			}
-			t.Log(err)
+			test.Log(nativeDeclarationsError)
 		})
 	}
 }
 
-func TestV8VisibleShapesNode(t *testing.T) {
-	t.Parallel()
+func TestV8VisibleShapesNode(test *testing.T) {
+	test.Parallel()
 	var cases []executionCase
 	for _, prefix := range []string{"", "(?i:^)", "(?-i:^)", "(?i:^)(?:)", "(?i:^)(?-i:)"} {
-		for _, atom := range []string{`[b]`, `[a-z]`, `[0-9]`, `\w`, `[\w]`, `\W`, `[\W]`, `[\w\W]`, `[^\w]`, `[^\W]`, `[^b]`, `\p{Lowercase_Letter}`, `[\q{a}]`, `[a\q{a}]`, `[\q{AB}]`, `[\q{ab}]`, `[\q{Ss|x}]`, `[[\q{a}]&&[A]]`, `[[A]--[\q{a}]]`} {
+		for _, atom := range []string{
+			`[b]`,
+			`[a-z]`,
+			`[0-9]`,
+			`\w`,
+			`[\w]`,
+			`\W`,
+			`[\W]`,
+			`[\w\W]`,
+			`[^\w]`,
+			`[^\W]`,
+			`[^b]`,
+			`\p{Lowercase_Letter}`,
+			`[\q{a}]`,
+			`[a\q{a}]`,
+			`[\q{AB}]`,
+			`[\q{ab}]`,
+			`[\q{Ss|x}]`,
+			`[[\q{a}]&&[A]]`,
+			`[[A]--[\q{a}]]`,
+		} {
 			for _, flags := range []string{"u", "iu", "v", "iv"} {
 				pattern := prefix + atom
-				if _, err := Compile(pattern, flags); err != nil {
+				if _, compileError := Compile(pattern, flags); compileError != nil {
 					continue
 				}
-				for _, input := range []string{"", "a", "A", "b", "B", "x", "X", "AB", "ab", "sſ", "ſ", "K", "k", "1", "🌍"} {
-					cases = append(cases, executionCase{Pattern: pattern, Flags: flags, Input: utf16.Encode([]rune(input))})
+				for _, input := range []string{
+					"",
+					"a",
+					"A",
+					"b",
+					"B",
+					"x",
+					"X",
+					"AB",
+					"ab",
+					"sſ",
+					"ſ",
+					"K",
+					"k",
+					"1",
+					"🌍",
+				} {
+					cases = append(
+						cases,
+						executionCase{Pattern: pattern, Flags: flags, Input: utf16.Encode([]rune(input))},
+					)
 				}
 			}
 		}
 	}
-	results := nodeResults(t, cases)
+	results := nodeResults(test, cases)
 	accepted, refusedAgree, refusedDisagree := 0, 0, 0
 	refusedPatterns := map[string]bool{}
-	for i, c := range cases {
-		p, err := Compile(c.Pattern, c.Flags)
-		if err != nil {
-			t.Fatal(err)
+	for index, executionCase := range cases {
+		program, compileError := Compile(executionCase.Pattern, executionCase.Flags)
+		if compileError != nil {
+			test.Fatal(compileError)
 		}
-		r := p.New()
-		r.StepLimit = 1000000
-		got, err := matcherResult(r, c.Input)
-		if err != nil {
-			t.Fatal(err)
+		exp := program.New()
+		exp.StepLimit = 1000000
+		got, matcherResultError := matcherResult(exp, executionCase.Input)
+		if matcherResultError != nil {
+			test.Fatal(matcherResultError)
 		}
-		agrees := reflect.DeepEqual(got, results[i])
-		if p.NativeCompatibility() != nil {
-			refusedPatterns[c.Pattern+"/"+c.Flags] = true
+		agrees := reflect.DeepEqual(got, results[index])
+		if program.NativeCompatibility() != nil {
+			refusedPatterns[executionCase.Pattern+"/"+executionCase.Flags] = true
 			if agrees {
 				refusedAgree++
 			} else {
@@ -77,14 +117,28 @@ func TestV8VisibleShapesNode(t *testing.T) {
 		}
 		accepted++
 		if !agrees {
-			t.Errorf("accepted divergence %s/%s input=%v got=%+v Node=%+v", c.Pattern, c.Flags, c.Input, got, results[i])
+			test.Errorf(
+				"accepted divergence %s/%s input=%v got=%+v Node=%+v",
+				executionCase.Pattern,
+				executionCase.Flags,
+				executionCase.Input,
+				got,
+				results[index],
+			)
 		}
 	}
-	t.Logf("visible shapes: %d cases; %d accepted with zero disagreements; %d refused patterns, %d refused cases agreeing with Node and %d differing", len(cases), accepted, len(refusedPatterns), refusedAgree, refusedDisagree)
+	test.Logf(
+		"visible shapes: %d cases; %d accepted with zero disagreements; %d refused patterns, %d refused cases agreeing with Node and %d differing",
+		len(cases),
+		accepted,
+		len(refusedPatterns),
+		refusedAgree,
+		refusedDisagree,
+	)
 }
 
-func TestV8CompatibilityAcceptedNode(t *testing.T) {
-	t.Parallel()
+func TestV8CompatibilityAcceptedNode(test *testing.T) {
+	test.Parallel()
 	cases := []executionCase{}
 	for _, row := range [][3]string{
 		{`[\q{AB}]`, "iv", "ab"}, {`[\q{ab}]`, "iv", "AB"}, {`[\q{Ss}]`, "iv", "sſ"},
@@ -100,52 +154,80 @@ func TestV8CompatibilityAcceptedNode(t *testing.T) {
 		{`(?i:a)\w`, "", "aK"},
 		{`[[\q{ab|a|}]--[\q{}]]`, "v", "a"}, {`[\q{ab|}]`, "v", "a"},
 	} {
-		p, err := Compile(row[0], row[1])
-		if err != nil {
-			t.Fatal(err)
+		program, compileError := Compile(row[0], row[1])
+		if compileError != nil {
+			test.Fatal(compileError)
 		}
-		if err := p.NativeCompatibility(); err != nil {
-			t.Fatalf("agreed shape over-refused %s/%s: %v", row[0], row[1], err)
+		if nativeCompatibilityError := program.NativeCompatibility(); nativeCompatibilityError != nil {
+			test.Fatalf("agreed shape over-refused %s/%s: %v", row[0], row[1], nativeCompatibilityError)
 		}
 		cases = append(cases, executionCase{Pattern: row[0], Flags: row[1], Input: utf16.Encode([]rune(row[2]))})
 	}
-	compareExecutionCases(t, cases, true)
+	compareExecutionCases(test, cases, true)
 }
 
 // Pin the observed Node 24 slow-path failure without allowing a test hang.
 // Direct exec ordering agrees with CompileAtom; this is not an ordering oracle.
-func TestV8EmptyClassStringReplacement(t *testing.T) {
-	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+func TestV8EmptyClassStringReplacement(test *testing.T) {
+	test.Parallel()
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "node", "-e", `const r=/[\q{ab|a|}]/gv; r.lastIndex=0; console.log("🌍a🌍".replace(r,"")); console.log(JSON.stringify(/[\q{ab|a|}]/v.exec("a"))); console.log(process.version,process.versions.v8);`).CombinedOutput()
-	if err != nil {
-		t.Fatalf("control: %v: %s", err, out)
+	out, combinedOutputError := exec.CommandContext(
+		timeoutContext,
+		"node",
+		"-e",
+		`const r=/[\q{ab|a|}]/gv; r.lastIndex=0; console.log("🌍a🌍".replace(r,"")); console.log(JSON.stringify(/[\q{ab|a|}]/v.exec("a"))); console.log(process.version,process.versions.v8);`,
+	).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("control: %v: %s", combinedOutputError, out)
 	}
-	t.Logf("optimized control and conforming direct exec: %s", out)
+	test.Logf("optimized control and conforming direct exec: %s", out)
 	if !strings.HasPrefix(string(out), "🌍🌍\n") {
-		t.Fatalf("unexpected control %q", out)
+		test.Fatalf("unexpected control %q", out)
 	}
-	ctxSlow, cancelSlow := context.WithTimeout(context.Background(), 2*time.Second)
+	slowContext, cancelSlow := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancelSlow()
-	out, err = exec.CommandContext(ctxSlow, "node", "-e", `const r=/[\q{ab|a|}]/gv; const [zero]=[0,NaN]; r.lastIndex=zero; console.log("🌍a🌍".replace(r,""));`).CombinedOutput()
-	if ctxSlow.Err() != context.DeadlineExceeded {
-		t.Fatalf("recorded slow-path hang changed: err=%v output=%q", err, out)
+	out, combinedOutputError = exec.CommandContext(
+		slowContext,
+		"node",
+		"-e",
+		`const r=/[\q{ab|a|}]/gv; const [zero]=[0,NaN]; r.lastIndex=zero; console.log("🌍a🌍".replace(r,""));`,
+	).CombinedOutput()
+	if slowContext.Err() != context.DeadlineExceeded {
+		test.Fatalf("recorded slow-path hang changed: err=%v output=%q", combinedOutputError, out)
 	}
-	t.Log("slow-path reproduction: timed out after 2s (process killed)")
+	test.Log("slow-path reproduction: timed out after 2s (process killed)")
 }
 
-func TestV8SurrogateAssertionsNode(t *testing.T) {
-	t.Parallel()
+func TestV8SurrogateAssertionsNode(test *testing.T) {
+	test.Parallel()
 	var cases []executionCase
-	for _, pattern := range []string{`\B`, `\b`, `(?!\W)`, `(?=\W)`, `(?!.)`, `(?<!.)`, `(?:)`, `\B(a?)`, `\B.`, `(?!\W).`, `(?=\B)`} {
+	for _, pattern := range []string{
+		`\B`,
+		`\b`,
+		`(?!\W)`,
+		`(?=\W)`,
+		`(?!.)`,
+		`(?<!.)`,
+		`(?:)`,
+		`\B(a?)`,
+		`\B.`,
+		`(?!\W).`,
+		`(?=\B)`,
+	} {
 		for _, flags := range []string{"g", "y", "gu", "yu", "giu", "yiu", "gv", "yv"} {
 			for _, input := range []string{"a🌍b", "🌍", " 🌍 ", "ab", ""} {
 				for index := uint64(0); index < 6; index++ {
-					cases = append(cases, executionCase{Pattern: pattern, Flags: flags, Input: utf16.Encode([]rune(input)), LastIndex: index, Source: "V8 surrogate assertions"})
+					cases = append(cases, executionCase{
+						Pattern:   pattern,
+						Flags:     flags,
+						Input:     utf16.Encode([]rune(input)),
+						LastIndex: index,
+						Source:    "V8 surrogate assertions",
+					})
 				}
 			}
 		}
 	}
-	compareExecutionCases(t, cases, true)
+	compareExecutionCases(test, cases, true)
 }

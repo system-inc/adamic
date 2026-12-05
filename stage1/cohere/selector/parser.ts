@@ -3,7 +3,7 @@
 // Lossless defaults only, as Prettier calls it. Methods are callee first;
 // parentheses and parse share one recursion (GraphQL's forward-method gap).
 import { panic } from 'adamic';
-import { convertSourceIndexes, SelectorNode } from './nodes.ts';
+import { byteOffsets, byteSourceIndex, SelectorNode } from './nodes.ts';
 import { Source } from './source.ts';
 import { type Token, tokenize } from './tokenize.ts';
 
@@ -404,7 +404,10 @@ export function parse(css: string): ParseResultType {
     try {
         const parser = new Parser(css);
         parser.loop();
-        convertSourceIndexes(parser.nodes, css);
+        const offsets = byteOffsets(css);
+        for(const node of parser.nodes) {
+            node.sourceIndex = byteSourceIndex(offsets, node.sourceIndex);
+        }
         return { kind: 'Parsed', nodes: parser.nodes };
     }
     catch(error) {

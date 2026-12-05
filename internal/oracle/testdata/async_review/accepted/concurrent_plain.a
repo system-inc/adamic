@@ -3,14 +3,15 @@
 // always fulfills, and awaiting the first before the second leaves no rejection unobserved. The
 // suspension mutants read this one.
 async function task(start: string, resume: string, result: string): Promise<string> {
-	console.log(start);
-	try {
-		await Promise.resolve();
-	} catch {
-		return 'never';
-	}
-	console.log(resume);
-	return result;
+    console.log(start);
+    try {
+        await Promise.resolve();
+    }
+    catch {
+        return 'never';
+    }
+    console.log(resume);
+    return result;
 }
 const first = task('one:start', 'one:resume', 'one:ok');
 const second = task('two:start', 'two:resume', 'two:ok');

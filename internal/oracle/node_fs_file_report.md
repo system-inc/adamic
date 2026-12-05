@@ -31,67 +31,67 @@ Validation (all command output redirected to logs):
 
 Real acceptance outcomes on both backends:
 
-| Fixture | Native | JavaScript | Current first blocker |
-|---|---|---|---|
-| 01_readFile_utf8 | Checker | Checker | Buffer indexed reads can be undefined in the swap assignments |
-| 02_readFile_utf16le | Checker | Checker | Same indexed-read typing |
-| 03_readFile_utf16be | Checker | Checker | Same indexed-read typing |
-| 04_readFile_missing | Checker | Checker | Same indexed-read typing |
-| 05_writeFile | NotYet | NotYet | node:fs.mkdtempSync in driver |
-| 06_fileExists | NotYet | NotYet | node:fs.mkdtempSync in driver |
-| 10_getModifiedTime | NotYet | NotYet | node:fs.mkdtempSync in driver |
-| 11_setModifiedTime | NotYet | NotYet | node:fs.mkdtempSync in driver |
-| 12_deleteFile | NotYet | NotYet | node:fs.mkdtempSync in driver |
-| 13_createDirectory | Checker | Checker | catch variable e is unknown at e.code |
+| Fixture             | Native  | JavaScript | Current first blocker                                         |
+| ------------------- | ------- | ---------- | ------------------------------------------------------------- |
+| 01_readFile_utf8    | Checker | Checker    | Buffer indexed reads can be undefined in the swap assignments |
+| 02_readFile_utf16le | Checker | Checker    | Same indexed-read typing                                      |
+| 03_readFile_utf16be | Checker | Checker    | Same indexed-read typing                                      |
+| 04_readFile_missing | Checker | Checker    | Same indexed-read typing                                      |
+| 05_writeFile        | NotYet  | NotYet     | node:fs.mkdtempSync in driver                                 |
+| 06_fileExists       | NotYet  | NotYet     | node:fs.mkdtempSync in driver                                 |
+| 10_getModifiedTime  | NotYet  | NotYet     | node:fs.mkdtempSync in driver                                 |
+| 11_setModifiedTime  | NotYet  | NotYet     | node:fs.mkdtempSync in driver                                 |
+| 12_deleteFile       | NotYet  | NotYet     | node:fs.mkdtempSync in driver                                 |
+| 13_createDirectory  | Checker | Checker    | catch variable e is unknown at e.code                         |
 
 One-line language reproducers: const b=Buffer.from([1,2]); b[0]=b[1]; and try { throw new Error('x'); } catch(e) { console.log(e.code); }. Typed/narrowed catches work and correctly observe filesystem error code/message. These diagnostics are not an inability to throw catchable fs errors. Scratch drivers also need rmSync, symlinkSync, path.join and os.tmpdir, outside this unit's census contract; a dependency branch was requested through the user. No real fixture is reported green.
 
 Behavioral mutants (each compiles, exits zero and has no sanitizer/leak failure; only source Node stdout catches it):
 
-| Member | Mutation |
-|---|---|
-| readFileSync UTF-8 | Append an exclamation mark to the result |
-| readFileSync fd | Append an exclamation mark to the descriptor result |
-| openSync | Replace truncate flag w with append a |
-| writeSync | Add one to the returned byte count |
-| closeSync | Swallow a closed-descriptor error |
-| writeFileSync | Replace append a with truncate w |
-| existsSync | Return false for existing directories |
-| statSync | Ignore throwIfNoEntry and suppress missing errors |
-| Stats.size | Add one |
-| Stats.mtimeMs | Add one millisecond |
-| Stats.mtime | Add one millisecond to Date |
-| Stats.isFile | Invert the answer |
-| Stats.isDirectory | Invert the answer |
-| Stats.isSymbolicLink | Return true despite stat following links |
-| mkdirSync | Discard the first-created-directory result |
-| unlinkSync | Swallow unlink errors |
-| utimesSync | Add one second to mtime |
-| Date.getTime/valueOf | Add one millisecond |
-| System.writeFile | Drop the BOM before writing |
-| System.fileExists | Treat every Stats value as not a file |
-| System.getFileSize | Add one to the underlying size |
-| System.getModifiedTime | Add one millisecond to returned Date |
-| System.setModifiedTime | Write a Date one second too late |
-| System.deleteFile | Skip unlink entirely |
-| System.createDirectory | Swallow mkdir failure, including EACCES |
-| readFileSync Buffer path | Increment the first byte modulo 256 |
-| readFileSync Buffer fd | Increment the first byte modulo 256 |
-| readSync | Add one to the returned byte count |
-| Stats.atime | Add one millisecond to the Date |
-| writeFileSync Buffer path | Replace append with truncate |
-| writeFileSync Buffer fd | Skip the write |
+| Member                    | Mutation                                            |
+| ------------------------- | --------------------------------------------------- |
+| readFileSync UTF-8        | Append an exclamation mark to the result            |
+| readFileSync fd           | Append an exclamation mark to the descriptor result |
+| openSync                  | Replace truncate flag w with append a               |
+| writeSync                 | Add one to the returned byte count                  |
+| closeSync                 | Swallow a closed-descriptor error                   |
+| writeFileSync             | Replace append a with truncate w                    |
+| existsSync                | Return false for existing directories               |
+| statSync                  | Ignore throwIfNoEntry and suppress missing errors   |
+| Stats.size                | Add one                                             |
+| Stats.mtimeMs             | Add one millisecond                                 |
+| Stats.mtime               | Add one millisecond to Date                         |
+| Stats.isFile              | Invert the answer                                   |
+| Stats.isDirectory         | Invert the answer                                   |
+| Stats.isSymbolicLink      | Return true despite stat following links            |
+| mkdirSync                 | Discard the first-created-directory result          |
+| unlinkSync                | Swallow unlink errors                               |
+| utimesSync                | Add one second to mtime                             |
+| Date.getTime/valueOf      | Add one millisecond                                 |
+| System.writeFile          | Drop the BOM before writing                         |
+| System.fileExists         | Treat every Stats value as not a file               |
+| System.getFileSize        | Add one to the underlying size                      |
+| System.getModifiedTime    | Add one millisecond to returned Date                |
+| System.setModifiedTime    | Write a Date one second too late                    |
+| System.deleteFile         | Skip unlink entirely                                |
+| System.createDirectory    | Swallow mkdir failure, including EACCES             |
+| readFileSync Buffer path  | Increment the first byte modulo 256                 |
+| readFileSync Buffer fd    | Increment the first byte modulo 256                 |
+| readSync                  | Add one to the returned byte count                  |
+| Stats.atime               | Add one millisecond to the Date                     |
+| writeFileSync Buffer path | Replace append with truncate                        |
+| writeFileSync Buffer fd   | Skip the write                                      |
 
 Guard and proof mutants, all restored:
 
-- Remove the fs case: TestNodeFSFileOperationsAreKnown fails for all 20 then-current operations, /tmp/fs_fresh_unknown_mutant.log.
-- Omit argument evaluation: TestNodeFSFileOperandsStillJudgeWrites fails, /tmp/fs_fresh_operand_mutant.log.
-- Treat returned objects as outside: TestNodeFSFileResultsAreFresh fails, /tmp/fs_fresh_result_mutant.log.
+- Remove the fs case: TestNodeFileSystemFileOperationsAreKnown fails for all 20 then-current operations, /tmp/fs_fresh_unknown_mutant.log.
+- Omit argument evaluation: TestNodeFileSystemFileOperandsStillJudgeWrites fails, /tmp/fs_fresh_operand_mutant.log.
+- Treat returned objects as outside: TestNodeFileSystemFileResultsAreFresh fails, /tmp/fs_fresh_result_mutant.log.
 - Remove declaring owners: TestNodeLibraryDistinguishesReceiverOwners fails with node:fs.isFile, /tmp/node_owner_mutant.log; restored tests pass /tmp/node_owner_restored.log.
 - Restore the shadow Console signatures: TestNodeLibraryKeepsOfficialConsoleSignatures fails with real checker diagnostics, /tmp/node_console_shadow_mutant.log; restored test passes /tmp/node_console_restored.log.
 - Remove the pinned version check: TestNodeLibraryRejectsDifferentVersion fails, /tmp/node_types_pin_mutant.log.
 - Remove the named member guard: TestNodeLibraryNamesUnimplementedMembers fails, /tmp/node_types_guard_mutant.log.
-- Remove the qualified assertion identifier check: TestNodeFSFileQualifiedErrorType panics on QualifiedName, /tmp/fs_file_qualified_mutant.log.
+- Remove the qualified assertion identifier check: TestNodeFileSystemFileQualifiedErrorType panics on QualifiedName, /tmp/fs_file_qualified_mutant.log.
 - Remove void-value, option-effect or runtime-shape guards: their designated tests fail, /tmp/fs_file_void_mutant.log, /tmp/fs_file_effect_mutant.log and /tmp/fs_file_layout_mutant.log.
 - Historical raw-Buffer refusal mutant before Buffer integration: /tmp/fs_file_buffer_guard_mutant.log. The refusal is now deliberately replaced by real Buffer support.
 - The first raw-byte mutant after adding a 0xff case produced byte 256 and UBSan caught it. That did not count as an oracle catch. It now increments modulo 256, and passes sanitizer/leak checks before Node stdout catches it.
@@ -102,7 +102,7 @@ Landing validation on origin/main e8ba3d5:
 
 - The fs and Buffer oracle command above passed again in /tmp/fs_file_land_oracle.log, 84.399s, after rebase.
 - The unchanged host acceptance runner was rerun with the rebased CLI: /tmp/fs_file_land_host.log, expected exit 1 with the same ten recorded blockers; all Node comparisons and ten source mutants agree.
-- Disable the fs Buffer borrow exception: TestNodeFSFileBufferBorrow fails with named node:fs.readSync NotYet in /tmp/fs_file_borrow_mutant.log, 1.302s. Restored test passes /tmp/fs_file_borrow_restored.log, 0.824s.
+- Disable the fs Buffer borrow exception: TestNodeFileSystemFileBufferBorrow fails with named node:fs.readSync NotYet in /tmp/fs_file_borrow_mutant.log, 1.302s. Restored test passes /tmp/fs_file_borrow_restored.log, 0.824s.
 - Date TimeClip normalizes negative zero after truncation; the rebase retained this original fs merge resolution.
 - go test ./internal/load ./internal/lower ./internal/native ./internal/flow ./internal/fresh ./internal/javascript -count=1 -timeout 30m: /tmp/fs_file_land_packages.log, PASS (load 5.076s, lower 69.885s, native 171.247s, flow 141.179s, fresh 90.594s; JavaScript has no package tests and is covered by the oracles).
 - go test ./internal/oracle -run ^TestCountsAreRecorded$ -count=1 -timeout 30m, without updates: /tmp/fs_file_land_counts.log, PASS 21.942s.

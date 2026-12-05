@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 
 	"github.com/system-inc/adamic/stage1/cohere/json/oracles"
 )
@@ -21,13 +21,9 @@ import (
 // corpus never fetches, and a missing pin is fatal.
 const repositoryCorpusCommit = oracles.RepositoryCorpusCommit
 
-// SHA256 of sorted name<TAB>SHA256(bytes)<LF>, including upstream inputs and
-// generated controls: 4,084 cases at cohere 5360753e, where 06af2e39 had 3,919.
-const repositoryCorpusIdentity = "66cb1846add346a00d20248856ae86bad5e63137673184e2e682765471b0c8a4"
-
-// The corpus files corpus.pin names under stage3/api/node_modules: npm ci --prefix stage3/api installs them from
-// stage3/api's lockfile, so no archive of tracked files carries them.
-const provisionedCorpusPrefix = oracles.ProvisionedCorpusPrefix
+// SHA256 of sorted `name<TAB>SHA256(bytes)<LF>`, including upstream inputs and
+// generated controls: 4,495 cases at cohere bea38f70, where 5360753e had 4,084.
+const repositoryCorpusIdentity = "0dc0bc844f747c283ce0823455da8e0ce5f1efabf1854dc6653935ad638e4b17"
 
 // The corpus product holds every input a runner's source archive lacks: the pin's repository JSON (Git objects,
 // and Loom's source archive is the tree's tracked files with no history) and the provisioned node_modules files
@@ -36,36 +32,36 @@ const provisionedCorpusPrefix = oracles.ProvisionedCorpusPrefix
 // names the repository bytes; the lockfile names the provisioned ones, and corpus.pin checks both byte for byte.
 //
 // The repository's tracked JSON is declared too. The corpus carries the pin's JSON text, whose reports name the
-// machines they ran on (/tmp/adamic-gate/..., /private/tmp/...), and buildcache's relocation check passes such a path
+// machines they ran on (/tmp/adamic-gate/..., /private/tmp/...), and build_cache's relocation check passes such a path
 // only when a tracked file the product declares holds it (#arw7837). Those reports are tracked and unchanged since the
 // pin, so the product's key also moves when one of them does.
-func jsonPinnedCorpusInputs() (buildcache.Inputs, error) { return oracles.PinnedCorpusInputs() }
+func jsonPinnedCorpusInputs() (build_cache.Inputs, error) { return oracles.PinnedCorpusInputs() }
 
 // jsonPinnedCorpusInputsAt is the corpus product's key with the repository JSON at pin: the whole commit id is a flag,
 // so a different pin, which any change to a corpus file at it makes, is a different key.
-func jsonPinnedCorpusInputsAt(pin string) (buildcache.Inputs, error) {
+func jsonPinnedCorpusInputsAt(pin string) (build_cache.Inputs, error) {
 	return oracles.PinnedCorpusInputsAt(pin)
 }
 
 // A different pin moves both the name key (what a runner finds the corpus by) and the declared key (what this machine
-// alone builds it by), so a corpus at another commit is never served for this one. A one-byte change to a corpus file at
-// the pin is a different commit id, so it is this case too. Keying builds nothing.
-func TestJSONPinnedCorpusRekeysWithThePin(t *testing.T) {
-	t.Parallel()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+// alone builds it by), so a corpus at another commit is never served for this one. A one-byte change to a corpus file
+// at the pin is a different commit id, so it is this case too. Keying builds nothing.
+func TestJsonPinnedCorpusRekeysWithThePin(test *testing.T) {
+	test.Parallel()
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	keys := func(pin string) (string, string) {
-		inputs, err := jsonPinnedCorpusInputsAt(pin)
-		if err != nil {
-			t.Fatal(err)
+		inputs, jsonPinnedCorpusInputsAtError := jsonPinnedCorpusInputsAt(pin)
+		if jsonPinnedCorpusInputsAtError != nil {
+			test.Fatal(jsonPinnedCorpusInputsAtError)
 		}
-		declared, err := buildcache.Key(root, inputs)
-		if err != nil {
-			t.Fatal(err)
+		declared, keyError := build_cache.Key(root, inputs)
+		if keyError != nil {
+			test.Fatal(keyError)
 		}
-		return buildcache.NameKey(root, inputs), declared
+		return build_cache.NameKey(root, inputs), declared
 	}
 	nameKey, declared := keys(repositoryCorpusCommit)
 	// The pin with its last hex digit changed: the smallest move to another commit id.
@@ -75,34 +71,42 @@ func TestJSONPinnedCorpusRekeysWithThePin(t *testing.T) {
 	}
 	otherNameKey, otherDeclared := keys(other)
 	if otherNameKey == nameKey || otherDeclared == declared {
-		t.Fatalf("pin %s kept name key %s or key %s", other, nameKey[:12], declared[:12])
+		test.Fatalf("pin %s kept name key %s or key %s", other, nameKey[:12], declared[:12])
 	}
-	t.Logf("pin %s to %s: name key %s to %s, key %s to %s", repositoryCorpusCommit, other, nameKey[:12], otherNameKey[:12], declared[:12], otherDeclared[:12])
+	test.Logf(
+		"pin %s to %s: name key %s to %s, key %s to %s",
+		repositoryCorpusCommit,
+		other,
+		nameKey[:12],
+		otherNameKey[:12],
+		declared[:12],
+		otherDeclared[:12],
+	)
 }
 
 // jsonTrackedSources is the repository's tracked JSON, listed once per process.
 
-// buildJSONPinnedCorpus is the build for the product inputs keys, and PinnedGit checks the pin against those same
+// buildJsonPinnedCorpus is the build for the product inputs keys, and PinnedGit checks the pin against those same
 // Inputs: the build never lists them again, so it never lists the tracked JSON, which reads .git, inside its trace.
-func buildJSONPinnedCorpus(inputs buildcache.Inputs) func(directory string) error {
+func buildJsonPinnedCorpus(inputs build_cache.Inputs) func(directory string) error {
 	return oracles.BuildPinnedCorpus(inputs)
 }
 
 // The product test and every corpus reader share one recipe and key.
-func TestProduct_JSONPinnedCorpus(t *testing.T) {
-	t.Parallel()
-	inputs, err := jsonPinnedCorpusInputs()
-	if err != nil {
-		t.Fatal(err)
+func TestProduct_JsonPinnedCorpus(test *testing.T) {
+	test.Parallel()
+	inputs, jsonPinnedCorpusInputsError := jsonPinnedCorpusInputs()
+	if jsonPinnedCorpusInputsError != nil {
+		test.Fatal(jsonPinnedCorpusInputsError)
 	}
-	buildcache.Product(t, inputs, buildJSONPinnedCorpus(inputs))
+	build_cache.Product(test, inputs, buildJsonPinnedCorpus(inputs))
 }
 
 // Every test in a process reads the product once. Callers get slice copies because hash partitioning sorts its
 // input in place.
 
-func pinnedCorpusProduct(t testing.TB) (tracked, provisioned []textCase) {
-	trackedCases, provisionedCases := oracles.PinnedCorpusProduct(t)
+func pinnedCorpusProduct(test testing.TB) (tracked, provisioned []textCase) {
+	trackedCases, provisionedCases := oracles.PinnedCorpusProduct(test)
 	return localCases(trackedCases), localCases(provisionedCases)
 }
 
@@ -112,24 +116,24 @@ func writeCorpusRecords(path string, cases []textCase) error {
 }
 
 func readCorpusRecords(path string) ([]textCase, error) {
-	cases, err := oracles.ReadCorpusRecords(path)
-	return localCases(cases), err
+	cases, readCorpusRecordsError := oracles.ReadCorpusRecords(path)
+	return localCases(cases), readCorpusRecordsError
 }
 
 // The corpus.pin manifest beside this file, read from the repository root.
 
 // provisionedCorpusFiles reads the node_modules files corpus.pin names from the product builder's disk, where npm ci
 // --prefix stage3/api put them. They're untracked, so a traced build could never key them; the reads run as key-time
-// work instead (buildcache.Keying), and that is sound only because each file must match the SHA256 corpus.pin gives it,
-// byte for byte: corpus.pin is a declared input, so any bytes accepted here are exactly what the key already names.
+// work instead (build_cache.Keying), and that is sound only because each file must match the SHA256 corpus.pin gives
+// it, byte for byte: corpus.pin is a declared input, so any bytes accepted here are exactly what the key already names.
 
 // repositoryCasesAtPin reads the pin's JSON from the checkout's own objects, on the corpus product's builder, through
-// buildcache.PinnedFiles: as key-time work, since inputs names the pin, so a traced build never reads .git (#jwn3n9q).
-// It runs git with no transport and no lazy fetch, so the corpus never fetches. The TypeScript corpusfiles selector
+// build_cache.PinnedFiles: as key-time work, since inputs names the pin, so a traced build never reads .git (#jwn3n9q).
+// It runs git with no transport and no lazy fetch, so the corpus never fetches. The TypeScript corpus_files selector
 // returns live paths, not pinned bytes.
-func repositoryCasesAtPin(root string, inputs buildcache.Inputs, pin string) ([]textCase, error) {
-	cases, err := oracles.RepositoryCasesAtPin(root, inputs, pin)
-	return localCases(cases), err
+func repositoryCasesAtPin(root string, inputs build_cache.Inputs, pin string) ([]textCase, error) {
+	cases, repositoryCasesAtPinError := oracles.RepositoryCasesAtPin(root, inputs, pin)
+	return localCases(cases), repositoryCasesAtPinError
 }
 
 // pinnedCorpusFiles is every non-generated input: the pin's repository JSON and the provisioned files from the
@@ -139,165 +143,194 @@ func repositoryCorpusIdentityError(pin string, cases []textCase, count int, iden
 	return oracles.RepositoryCorpusIdentityError(pin, oracleCases(cases), count, identity)
 }
 
-func TestPinnedRepositoryCorpusIdentity(t *testing.T) {
-	t.Parallel()
-	cases := corpusCases(t)
-	if err := repositoryCorpusIdentityError(repositoryCorpusCommit, cases, 4084, repositoryCorpusIdentity); err != nil {
-		t.Fatal(err)
+func TestPinnedRepositoryCorpusIdentity(test *testing.T) {
+	test.Parallel()
+	cases := corpusCases(test)
+	if identityError := repositoryCorpusIdentityError(
+		repositoryCorpusCommit,
+		cases,
+		4495,
+		repositoryCorpusIdentity,
+	); identityError != nil {
+		test.Fatal(identityError)
 	}
-	t.Logf("4084 cases; name/byte identity SHA256 %s", pinForCases(cases).SHA256)
+	test.Logf("4495 cases; name/byte identity SHA256 %s", pinForCases(cases).Sha256)
 }
 
 // fixtureCasesAtPin is repositoryCasesAtPin on a fixture repository, under a key that names the fixture's pin, as the
 // product's names its own.
 func fixtureCasesAtPin(root, pin string) ([]textCase, error) {
-	return repositoryCasesAtPin(root, buildcache.Inputs{Name: "json pinned corpus fixture", Flags: []string{"repository JSON at " + pin}}, pin)
+	return repositoryCasesAtPin(
+		root,
+		build_cache.Inputs{Name: "json pinned corpus fixture", Flags: []string{"repository JSON at " + pin}},
+		pin,
+	)
 }
 
-func TestPinnedRepositoryCorpusIgnoresWorkingTree(t *testing.T) {
-	t.Parallel()
-	fixture := newRepositoryFixture(t)
-	pin, err := gitCorpus(fixture.root, "rev-parse", "HEAD")
-	if err != nil {
-		t.Fatal(err)
+func TestPinnedRepositoryCorpusIgnoresWorkingTree(test *testing.T) {
+	test.Parallel()
+	fixture := newRepositoryFixture(test)
+	pin, gitCorpusError := gitCorpus(fixture.root, "rev-parse", "HEAD")
+	if gitCorpusError != nil {
+		test.Fatal(gitCorpusError)
 	}
-	before, err := fixtureCasesAtPin(fixture.root, strings.TrimSpace(string(pin)))
-	if err != nil {
-		t.Fatal(err)
+	before, fixtureCasesAtPinError := fixtureCasesAtPin(fixture.root, strings.TrimSpace(string(pin)))
+	if fixtureCasesAtPinError != nil {
+		test.Fatal(fixtureCasesAtPinError)
 	}
-	fixtureWrite(t, fixture.root, "tracked.json", "{changed:true}")
-	fixtureWrite(t, fixture.root, "added.json", "[42]")
-	fixtureGit(t, fixture.root, "add", "tracked.json", "added.json")
-	if err := os.Remove(filepath.Join(fixture.root, "nested/second.json")); err != nil {
-		t.Fatal(err)
+	fixtureWrite(test, fixture.root, "tracked.json", "{changed:true}")
+	fixtureWrite(test, fixture.root, "added.json", "[42]")
+	fixtureGit(test, fixture.root, "add", "tracked.json", "added.json")
+	if removeError := os.Remove(filepath.Join(fixture.root, "nested/second.json")); removeError != nil {
+		test.Fatal(removeError)
 	}
-	after, err := fixtureCasesAtPin(fixture.root, strings.TrimSpace(string(pin)))
-	if err != nil {
-		t.Fatal(err)
+	after, fixtureCasesAtPinError := fixtureCasesAtPin(fixture.root, strings.TrimSpace(string(pin)))
+	if fixtureCasesAtPinError != nil {
+		test.Fatal(fixtureCasesAtPinError)
 	}
 	if fmt.Sprint(before) != fmt.Sprint(after) {
-		t.Fatal("working-tree/index mutation changed pinned names or bytes")
+		test.Fatal("working-tree/index mutation changed pinned names or bytes")
 	}
-	t.Log("staged edit/addition and worktree deletion left pinned names and bytes unchanged")
+	test.Log("staged edit/addition and worktree deletion left pinned names and bytes unchanged")
 }
 
-func TestPinnedRepositoryCorpusPinMutant(t *testing.T) {
-	t.Parallel()
-	fixture := newRepositoryFixture(t)
-	pin, err := gitCorpus(fixture.root, "rev-parse", "HEAD")
-	if err != nil {
-		t.Fatal(err)
+func TestPinnedRepositoryCorpusPinMutant(test *testing.T) {
+	test.Parallel()
+	fixture := newRepositoryFixture(test)
+	pin, gitCorpusError := gitCorpus(fixture.root, "rev-parse", "HEAD")
+	if gitCorpusError != nil {
+		test.Fatal(gitCorpusError)
 	}
-	before, err := fixtureCasesAtPin(fixture.root, strings.TrimSpace(string(pin)))
-	if err != nil {
-		t.Fatal(err)
+	before, fixtureCasesAtPinError := fixtureCasesAtPin(fixture.root, strings.TrimSpace(string(pin)))
+	if fixtureCasesAtPinError != nil {
+		test.Fatal(fixtureCasesAtPinError)
 	}
-	fixtureWrite(t, fixture.root, "pin-added.json", "[42]")
-	commitFixtureJSON(t, fixture.root, "pin-added.json")
-	mutant, err := gitCorpus(fixture.root, "rev-parse", "HEAD")
-	if err != nil {
-		t.Fatal(err)
+	fixtureWrite(test, fixture.root, "pin-added.json", "[42]")
+	commitFixtureJson(test, fixture.root, "pin-added.json")
+	mutant, gitCorpusError := gitCorpus(fixture.root, "rev-parse", "HEAD")
+	if gitCorpusError != nil {
+		test.Fatal(gitCorpusError)
 	}
-	after, err := fixtureCasesAtPin(fixture.root, strings.TrimSpace(string(mutant)))
-	if err != nil {
-		t.Fatal(err)
+	after, fixtureCasesAtPinError := fixtureCasesAtPin(fixture.root, strings.TrimSpace(string(mutant)))
+	if fixtureCasesAtPinError != nil {
+		test.Fatal(fixtureCasesAtPinError)
 	}
-	if pinForCases(before).SHA256 == pinForCases(after).SHA256 || len(after) != len(before)+1 {
-		t.Fatal("pin mutant did not change its JSON set and identity")
+	if pinForCases(before).Sha256 == pinForCases(after).Sha256 || len(after) != len(before)+1 {
+		test.Fatal("pin mutant did not change its JSON set and identity")
 	}
 	want := pinForCases(before)
 	mutantPin := strings.TrimSpace(string(mutant))
-	if repositoryCorpusIdentityError(mutantPin, before, want.Count, want.SHA256) != nil {
-		t.Fatal("baseline identity failed")
+	if repositoryCorpusIdentityError(mutantPin, before, want.Count, want.Sha256) != nil {
+		test.Fatal("baseline identity failed")
 	}
-	if repositoryCorpusIdentityError(mutantPin, after, want.Count, want.SHA256) == nil {
-		t.Fatal("pin mutant survived the identity check")
+	if repositoryCorpusIdentityError(mutantPin, after, want.Count, want.Sha256) == nil {
+		test.Fatal("pin mutant survived the identity check")
 	}
-	t.Logf("pin mutant %s rejected: %v", strings.TrimSpace(string(mutant)), repositoryCorpusIdentityError(mutantPin, after, want.Count, want.SHA256))
+	test.Logf(
+		"pin mutant %s rejected: %v",
+		strings.TrimSpace(string(mutant)),
+		repositoryCorpusIdentityError(mutantPin, after, want.Count, want.Sha256),
+	)
 }
 
-func validatePinnedCorpus(t testing.TB, cases []textCase, expected corpusPin) (corpusPin, int, error) {
-	return oracles.ValidatePinnedCorpus(t, oracleCases(cases), expected)
+func validatePinnedCorpus(test testing.TB, cases []textCase, expected corpusPin) (corpusPin, int, error) {
+	return oracles.ValidatePinnedCorpus(test, oracleCases(cases), expected)
 }
 
-func TestJSONPinnedCorpusRecords(t *testing.T) {
-	t.Parallel()
-	cases := []textCase{{"a.json", "{}"}, {"with space/b.json", ""}, {"c.json", "[1,\n2]\n\n"}, {"d.json", "7 e.json\n"}}
-	path := filepath.Join(t.TempDir(), "records")
-	if err := writeCorpusRecords(path, cases); err != nil {
-		t.Fatal(err)
+func TestJsonPinnedCorpusRecords(test *testing.T) {
+	test.Parallel()
+	cases := []textCase{
+		{"a.json", "{}"},
+		{"with space/b.json", ""},
+		{"c.json", "[1,\n2]\n\n"},
+		{"d.json", "7 e.json\n"},
 	}
-	read, err := readCorpusRecords(path)
-	if err != nil || fmt.Sprint(read) != fmt.Sprint(cases) {
-		t.Fatalf("records changed names or bytes: %v %q", err, read)
+	path := filepath.Join(test.TempDir(), "records")
+	if writeCorpusRecordsError := writeCorpusRecords(path, cases); writeCorpusRecordsError != nil {
+		test.Fatal(writeCorpusRecordsError)
 	}
-	encoded, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	read, readCorpusRecordsError := readCorpusRecords(path)
+	if readCorpusRecordsError != nil || fmt.Sprint(read) != fmt.Sprint(cases) {
+		test.Fatalf("records changed names or bytes: %v %q", readCorpusRecordsError, read)
+	}
+	encoded, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	// A product cut short, or a record whose size is off by one, is refused rather than read as fewer or other cases.
 	for _, mutant := range []struct{ name, text string }{
 		{"truncated", string(encoded[:len(encoded)-1])},
 		{"size", strings.Replace(string(encoded), "2 a.json", "1 a.json", 1)},
 	} {
-		if err := os.WriteFile(path, []byte(mutant.text), 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(mutant.text), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		if _, err := readCorpusRecords(path); err == nil || !strings.Contains(err.Error(), "malformed record") {
-			t.Fatalf("%s product read without error: %v", mutant.name, err)
+		if _, readCorpusRecordsError := readCorpusRecords(
+			path,
+		); readCorpusRecordsError == nil || !strings.Contains(readCorpusRecordsError.Error(), "malformed record") {
+			test.Fatalf("%s product read without error: %v", mutant.name, readCorpusRecordsError)
 		}
 	}
-	if err := writeCorpusRecords(path, []textCase{{"new\nline.json", "{}"}}); err == nil {
-		t.Fatal("a name with a newline was written")
+	if writeCorpusRecordsError := writeCorpusRecords(
+		path,
+		[]textCase{{"new\nline.json", "{}"}},
+	); writeCorpusRecordsError == nil {
+		test.Fatal("a name with a newline was written")
 	}
 }
 
-// Not parallel: the process environment (GIT_TRACE2_EVENT, set by t.Setenv to trace git's fetches).
-func TestPinnedRepositoryCorpusNeverFetches(t *testing.T) {
-	fixture := newRepositoryFixture(t)
-	head, err := gitCorpus(fixture.root, "rev-parse", "HEAD")
-	if err != nil {
-		t.Fatal(err)
+// Not parallel: the process environment (GIT_TRACE2_EVENT, set by test.Setenv to trace git's fetches).
+func TestPinnedRepositoryCorpusNeverFetches(test *testing.T) {
+	fixture := newRepositoryFixture(test)
+	head, headError := gitCorpus(fixture.root, "rev-parse", "HEAD")
+	if headError != nil {
+		test.Fatal(headError)
 	}
 	pin := strings.TrimSpace(string(head))
-	full, err := fixtureCasesAtPin(fixture.root, pin)
-	if err != nil {
-		t.Fatal(err)
+	full, fullReadError := fixtureCasesAtPin(fixture.root, pin)
+	if fullReadError != nil {
+		test.Fatal(fullReadError)
 	}
 	// A shallow gate checkout without the pin, whose origin holds it and would serve it to any fetch: a read that
 	// fetched would succeed here.
-	shallow := t.TempDir()
-	fixtureGit(t, shallow, "init", "-q")
-	fixtureGit(t, shallow, "remote", "add", "origin", fixture.root)
+	shallow := test.TempDir()
+	fixtureGit(test, shallow, "init", "-q")
+	fixtureGit(test, shallow, "remote", "add", "origin", fixture.root)
 	var missing error
-	if fetches := gitFetchesTracing(t, func() { _, missing = fixtureCasesAtPin(shallow, pin) }); fetches != 0 {
-		t.Fatalf("a checkout without the pin fetched %d times, want none", fetches)
+	if fetches := gitFetchesTracing(test, func() { _, missing = fixtureCasesAtPin(shallow, pin) }); fetches != 0 {
+		test.Fatalf("a checkout without the pin fetched %d times, want none", fetches)
 	}
-	if missing == nil || !strings.Contains(missing.Error(), pin) || !strings.Contains(missing.Error(), "not in the checkout") {
-		t.Fatalf("a checkout without the pin read the corpus anyway, or lost the pin's name: %v", missing)
+	if missing == nil ||
+		!strings.Contains(missing.Error(), pin) ||
+		!strings.Contains(missing.Error(), "not in the checkout") {
+		test.Fatalf("a checkout without the pin read the corpus anyway, or lost the pin's name: %v", missing)
 	}
 	// The checkout step carries the pin, as a runner's must; the read then fetches nothing of its own.
-	fixtureGit(t, shallow, "fetch", "--quiet", "--depth=1", "origin", pin)
+	fixtureGit(test, shallow, "fetch", "--quiet", "--depth=1", "origin", pin)
 	var after []textCase
-	if fetches := gitFetchesTracing(t, func() { after, err = fixtureCasesAtPin(shallow, pin) }); fetches != 0 || err != nil {
-		t.Fatalf("a shallow checkout carrying the pin: %d fetches, %v", fetches, err)
+	var shallowReadError error
+	if fetches := gitFetchesTracing(
+		test,
+		func() { after, shallowReadError = fixtureCasesAtPin(shallow, pin) },
+	); fetches != 0 || shallowReadError != nil {
+		test.Fatalf("a shallow checkout carrying the pin: %d fetches, %v", fetches, shallowReadError)
 	}
 	if fmt.Sprint(full) != fmt.Sprint(after) {
-		t.Fatal("a shallow checkout carrying the pin read different names or bytes")
+		test.Fatal("a shallow checkout carrying the pin read different names or bytes")
 	}
-	t.Logf("without the pin: %v; with it at depth 1: %d identical inputs, no fetch", missing, len(after))
+	test.Logf("without the pin: %v; with it at depth 1: %d identical inputs, no fetch", missing, len(after))
 }
 
 // gitFetchesTracing counts the git processes a function starts whose arguments include fetch, from Git's trace2
 // event stream.
-func gitFetchesTracing(t *testing.T, run func()) int {
-	t.Helper()
-	trace := filepath.Join(t.TempDir(), "trace2.json")
-	t.Setenv("GIT_TRACE2_EVENT", trace)
+func gitFetchesTracing(test *testing.T, run func()) int {
+	test.Helper()
+	trace := filepath.Join(test.TempDir(), "trace2.json")
+	test.Setenv("GIT_TRACE2_EVENT", trace)
 	run()
-	encoded, err := os.ReadFile(trace)
-	if err != nil {
-		t.Fatal(err)
+	encoded, readError := os.ReadFile(trace)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	fetches := 0
 	for _, line := range strings.Split(string(encoded), "\n") {
@@ -318,36 +351,54 @@ func gitFetchesTracing(t *testing.T, run func()) int {
 	return fetches
 }
 
-// Not parallel: the process environment (GIT_TRACE2_EVENT, set by t.Setenv to trace git's fetches).
-func TestPinnedRepositoryCorpusBloblessCloneNeverFetches(t *testing.T) {
-	fixture := newRepositoryFixture(t)
+// Not parallel: the process environment (GIT_TRACE2_EVENT, set by test.Setenv to trace git's fetches).
+func TestPinnedRepositoryCorpusBloblessCloneNeverFetches(test *testing.T) {
+	fixture := newRepositoryFixture(test)
 	for index := 0; index < 8; index++ {
-		fixtureWrite(t, fixture.root, fmt.Sprintf("batch/%d.json", index), fmt.Sprintf("[%d]", index))
+		fixtureWrite(test, fixture.root, fmt.Sprintf("batch/%d.json", index), fmt.Sprintf("[%d]", index))
 	}
-	commitFixtureJSON(t, fixture.root, "batch")
-	head, err := gitCorpus(fixture.root, "rev-parse", "HEAD")
-	if err != nil {
-		t.Fatal(err)
+	commitFixtureJson(test, fixture.root, "batch")
+	head, headError := gitCorpus(fixture.root, "rev-parse", "HEAD")
+	if headError != nil {
+		test.Fatal(headError)
 	}
 	pin := strings.TrimSpace(string(head))
-	fixtureGit(t, fixture.root, "config", "uploadpack.allowFilter", "true")
-	fixtureGit(t, fixture.root, "config", "uploadpack.allowAnySHA1InWant", "true")
+	fixtureGit(test, fixture.root, "config", "uploadpack.allowFilter", "true")
+	fixtureGit(test, fixture.root, "config", "uploadpack.allowAnySHA1InWant", "true")
 	// The pool's checkout: every commit and tree, no blobs, and an origin that would serve each one.
-	clone := filepath.Join(t.TempDir(), "blobless")
-	fixtureGit(t, fixture.root, "clone", "--quiet", "--filter=blob:none", "--no-checkout", "file://"+fixture.root, clone)
+	clone := filepath.Join(test.TempDir(), "blobless")
+	fixtureGit(
+		test,
+		fixture.root,
+		"clone",
+		"--quiet",
+		"--filter=blob:none",
+		"--no-checkout",
+		"file://"+fixture.root,
+		clone,
+	)
 	var missing error
-	if fetches := gitFetchesTracing(t, func() { _, missing = fixtureCasesAtPin(clone, pin) }); fetches != 0 {
-		t.Fatalf("a blobless clone fetched %d times, want none", fetches)
+	if fetches := gitFetchesTracing(test, func() { _, missing = fixtureCasesAtPin(clone, pin) }); fetches != 0 {
+		test.Fatalf("a blobless clone fetched %d times, want none", fetches)
 	}
-	// A missing input is the checkout's, named, and never reads as a wrong answer (devtools/red-sort's WRONG).
-	wrong := regexp.MustCompile(`(?i)compile error|build.failed|undefined:|syntax error|assertion|\b(?:got|want|expected)\b|assert.*diff`)
-	if missing == nil || !strings.Contains(missing.Error(), pin) || !strings.Contains(missing.Error(), "10 of its 10 JSON files") ||
-		!strings.Contains(missing.Error(), "batch/0.json") || wrong.MatchString(missing.Error()) {
-		t.Fatalf("a blobless clone read the pinned corpus anyway, or didn't name what it lacks: %v", missing)
+	// A missing input is the checkout's, named, and never reads as a wrong answer (devtools/red-sort's `WRONG`).
+	wrong := regexp.MustCompile(
+		`(?i)compile error|build.failed|undefined:|syntax error|assertion|\b(?:got|want|expected)\b|assert.*diff`,
+	)
+	if missing == nil ||
+		!strings.Contains(missing.Error(), pin) ||
+		!strings.Contains(missing.Error(), "10 of its 10 JSON files") ||
+		!strings.Contains(missing.Error(), "batch/0.json") ||
+		wrong.MatchString(missing.Error()) {
+		test.Fatalf("a blobless clone read the pinned corpus anyway, or didn't name what it lacks: %v", missing)
 	}
 	// A full clone has every blob and fetches nothing.
-	if fetches := gitFetchesTracing(t, func() { _, err = fixtureCasesAtPin(fixture.root, pin) }); fetches != 0 || err != nil {
-		t.Fatalf("a full clone: %d fetches, %v", fetches, err)
+	var fullCloneReadError error
+	if fetches := gitFetchesTracing(
+		test,
+		func() { _, fullCloneReadError = fixtureCasesAtPin(fixture.root, pin) },
+	); fetches != 0 || fullCloneReadError != nil {
+		test.Fatalf("a full clone: %d fetches, %v", fetches, fullCloneReadError)
 	}
-	t.Log(missing)
+	test.Log(missing)
 }

@@ -1,1 +1,1 @@
-internal/oracle/testdata/record_declared_keys_stops/r06_assign.ts:7:1: stage 0 can't lower Object.assign on a record yet
+internal/oracle/testdata/record_declared_keys_stops/r06_assign.ts:12:1: stage 0 can't lower Object.assign on a record yet

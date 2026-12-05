@@ -24,7 +24,7 @@ resolution is to keep the integration tags and assign typed arrays 15, 16, 17.
 This is a proposal, not applied code or a certified ABI change.
 
 The typed-array native constructor mapping uses symbolic ir.Type constants in
-internal/native/typed_arrays.go and distinct C adamic_typed_array_kind values.
+internal/native/emitter_typed_arrays.go and distinct C adamic_typed_array_kind values.
 But object storage and checked view code carry numeric ir.Type slot tags:
 internal/native/runtime/object.c has explicit 12/13/14 handling. Therefore the
 combined merger needs typed-array field, union, array, checked-view, ownership

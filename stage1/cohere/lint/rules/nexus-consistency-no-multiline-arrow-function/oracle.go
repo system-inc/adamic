@@ -5,8 +5,8 @@ package main
 import (
 	"encoding/json"
 
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/nexus"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/nexus"
 )
 
 func oracleConsistencyNoMultilineArrowFunction(options any) rule.Bound {
@@ -16,11 +16,10 @@ func oracleConsistencyNoMultilineArrowFunction(options any) rule.Bound {
 // Upstream accepts any and reads no options. Decode the actual JSON value rather than
 // returning nil for an option-bearing row; there is no upstream concrete options struct.
 func oracleConsistencyNoMultilineArrowFunctionOptions(fields []string) any {
-	var decoded any
-	if fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-			panic(err)
-		}
+	if fields[5] == "" || fields[5] == "null" {
+		return nil
 	}
+	var decoded json.RawMessage
+	decodeOptionsCell(rules.ConsistencyNoMultilineArrowFunction.Name, fields, &decoded)
 	return decoded
 }

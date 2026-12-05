@@ -1,0 +1,15 @@
+internal/native/normalize_benchmark_test.go	TestNormalizeLongMeasurements
+internal/oracle/cache_test.go	TestGateCacheUncached
+internal/oracle/enums_test.go	TestEnumSemanticMutants
+internal/oracle/library_map_set_test.go	TestLibraryMapSetMutants
+internal/oracle/namespaces_test.go	TestNamespaceSemanticMutants
+internal/oracle/parameter_properties_test.go	TestParameterPropertyMutants
+internal/oracle/wasi_test.go	TestWasiOracleCatchesMutants
+internal/oracle/wasi_test.go	TestWasiRunnerCatchesMutants
+stage1/cohere/estree/misc_shards_test.go	TestMiscShardGrowthKeepsAssignments
+stage1/cohere/estree/misc_shards_test.go	TestMiscShardUnionRejectsInvalidEnumeration
+stage1/cohere/estree/recovery_cache_inputs_test.go	TestRecoveryCacheInputKeys
+stage1/cohere/estree/recovery_cache_test.go	TestRecoveryNativeRecipe
+stage1/cohere/estree/recovery_shards_test.go	TestRecoveryShardProofChild
+stage1/typescript/parser/performance_test.go	TestWholePerformance
+stage1/typescript/parser/whole_mutants_test.go	TestWholeCountCheckCatchesMutant

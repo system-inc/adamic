@@ -1,7 +1,10 @@
 // Object.values of a Record<string, Node> is a RecordCall, which carries GraphTypes and graphFlows plans (#y7wexf5).
-interface Node { name: string; next: Node[] }
+interface Node {
+    name: string;
+    next: Node[];
+}
 function valuesOf(record: Record<string, Node>): Node[] {
- return Object.values(record);
+    return Object.values(record);
 }
 const a: Node = { name: 'a' + '', next: [] };
 const b: Node = { name: 'b' + '', next: [a] };

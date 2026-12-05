@@ -13,11 +13,11 @@ branches were treated as held, including unfinished composition work.
 
 Commits pushed at green checkpoints:
 
-| Commit | Result |
-| --- | --- |
-| `ffa9ea6` | Claim pushed before implementation. |
-| `c77fb8d` | Model, visitor keys, locations, comments and postprocess; 47 cases, 46,768 identical bytes; three mutants caught. |
-| `fab8c3e` | Functions, declarations, members, generics, imports/exports and modules; 75 cases, 112,528 bytes; pinned original libraries and exact gaps. |
+| Commit    | Result                                                                                                                                                           |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ffa9ea6` | Claim pushed before implementation.                                                                                                                              |
+| `c77fb8d` | Model, visitor keys, locations, comments and postprocess; 47 cases, 46,768 identical bytes; three mutants caught.                                                |
+| `fab8c3e` | Functions, declarations, members, generics, imports/exports and modules; 75 cases, 112,528 bytes; pinned original libraries and exact gaps.                      |
 | `2619a35` | Import-type options, tagged escapes, JavaScript boundary, scalar helpers and cached offsets; 78 cases, 120,355 bytes; full source corpus audit and proving gaps. |
 
 The final audit/throughput commit contains this report and retained logs. Its SHA
@@ -36,14 +36,14 @@ checkout and its submodules; the final unit files were added separately. Inputs
 were frozen in scratch with SHA-256 recorded before Go and Node comparisons.
 The complete inventory and every disposition are retained as compressed JSONL.
 
-| Final source Node versus Go boundary | Files |
-| --- | ---: |
-| Identical | 14,699 |
-| Port refuses a Go answer | 861 |
-| Port answers when the Go boundary refuses | 123 |
-| Both refuse | 11,594 |
-| Different output | 92 |
-| Total | 27,369 |
+| Final source Node versus Go boundary      |  Files |
+| ----------------------------------------- | -----: |
+| Identical                                 | 14,699 |
+| Port refuses a Go answer                  |    861 |
+| Port answers when the Go boundary refuses |    123 |
+| Both refuse                               | 11,594 |
+| Different output                          |     92 |
+| Total                                     | 27,369 |
 
 Go refusal includes Parse API errors and caught panics at canonical serialization
 or Go location helpers; it does not mean every such source is language-invalid.
@@ -72,11 +72,11 @@ the original library produces Infinity/18446744073709552000.
 Three qualifying port mutants, each compiled and finished normally on source
 Node and sanitized native; byte comparison caught each on both:
 
-| Mutant | Caught difference in the final 78-case corpus |
-| --- | --- |
-| Reverse computed member access | Line 3810: `.computed bool 0` becomes `1`. |
-| Remove logical rebalancing | Line 3543: nested LogicalExpression becomes Identifier. |
-| Change merged JSDoc separator | Line 4661: `*//*` becomes `*/ /*` in the comment value. |
+| Mutant                         | Caught difference in the final 78-case corpus           |
+| ------------------------------ | ------------------------------------------------------- |
+| Reverse computed member access | Line 3810: `.computed bool 0` becomes `1`.              |
+| Remove logical rebalancing     | Line 3543: nested LogicalExpression becomes Identifier. |
+| Change merged JSDoc separator  | Line 4661: `*//*` becomes `*/ /*` in the comment value. |
 
 Compiler refusals, sanitizer failures and nonzero exits were not counted as
 qualifying port mutants. The separate interface-default gap is a compiler bug:
@@ -101,11 +101,11 @@ serialization, file-backed stdout and the verification read. This is a tree-driv
 measurement, not parser-only or whole-JavaScript-formatter throughput. Benchmarking
 ran after corpus validation finished, without concurrent test loads.
 
-| Driver | Five samples, texts/s | Median texts/s |
-| --- | --- | ---: |
-| Go | 11,345; 11,222; 11,088; 11,566; 11,618 | 11,345 |
-| Source Node | 4,578; 4,601; 4,638; 4,521; 4,872 | 4,601 |
-| Native | 5,004; 5,650; 5,736; 5,709; 5,873 | 5,709 |
+| Driver      | Five samples, texts/s                  | Median texts/s |
+| ----------- | -------------------------------------- | -------------: |
+| Go          | 11,345; 11,222; 11,088; 11,566; 11,618 |         11,345 |
+| Source Node | 4,578; 4,601; 4,638; 4,521; 4,872      |          4,601 |
+| Native      | 5,004; 5,650; 5,736; 5,709; 5,873      |          5,709 |
 
 Commands and observed results are retained in `validation/`:
 

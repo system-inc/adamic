@@ -5,11 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
-	"os/exec"
 	"strings"
-	"time"
 
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -26,10 +23,10 @@ func init() {
 	encoder := json.NewEncoder(os.Stdout)
 	for {
 		var path string
-		if err := decoder.Decode(&path); err != nil {
+		if decodeError := decoder.Decode(&path); decodeError != nil {
 			os.Exit(0)
 		}
-		if err := encoder.Encode(recordExecution(compileInProcess(path))); err != nil {
+		if encodeError := encoder.Encode(recordExecution(compileInProcess(path))); encodeError != nil {
 			os.Exit(1)
 		}
 	}
@@ -44,24 +41,24 @@ func compileInProcess(path string) (result execution) {
 			result = execution{Exit: -1, Stderr: "command output exceeded capture limit\n"}
 		}
 	}()
-	loaded, err := load.Load([]string{path})
-	if err != nil {
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
 		var checkError *load.CheckError
 		var diagnostic strings.Builder
-		if errors.As(err, &checkError) {
+		if errors.As(loadError, &checkError) {
 			for _, text := range checkError.Diagnostics {
 				fmt.Fprintln(&diagnostic, text)
 			}
 		} else {
-			fmt.Fprintf(&diagnostic, "adamic: %v\n", err)
+			fmt.Fprintf(&diagnostic, "adamic: %v\n", loadError)
 		}
 		return execution{Exit: 1, Stderr: diagnostic.String()}
 	}
-	lowered, err := lower.Lower(context.Background(), loaded)
-	if err != nil {
-		return execution{Exit: 1, Stderr: "adamic: " + err.Error() + "\n"}
+	lowered, lowerError := lower.Lower(context.Background(), loaded)
+	if lowerError != nil {
+		return execution{Exit: 1, Stderr: "adamic: " + lowerError.Error() + "\n"}
 	}
-	if native.UsesTSGo(lowered) {
+	if native.UsesTsGo(lowered) {
 		return execution{Exit: 1, Stderr: "adamic: tsgo requires a native build with --tsgo <archive>\n"}
 	}
 	code := native.C(lowered)
@@ -69,81 +66,4 @@ func compileInProcess(path string) (result execution) {
 		return execution{Exit: -1, Stderr: "command output exceeded capture limit\n"}
 	}
 	return execution{Stdout: code}
-}
-
-type compilerWorker struct {
-	command *exec.Cmd
-	input   io.WriteCloser
-	output  io.ReadCloser
-	encoder *json.Encoder
-	decoder *json.Decoder
-	timeout time.Duration
-}
-
-func (worker *compilerWorker) close() {
-	if worker.command == nil {
-		return
-	}
-	_ = worker.input.Close()
-	_ = worker.output.Close()
-	_ = worker.command.Process.Kill()
-	_ = worker.command.Wait()
-	worker.command = nil
-}
-
-func (worker *compilerWorker) compile(path string) execution {
-	if worker.command == nil {
-		executable, err := os.Executable()
-		if err != nil {
-			return execution{Exit: -1, Stderr: err.Error()}
-		}
-		command := exec.Command(executable, "--compiler-worker")
-		command.Env = childEnvironment()
-		input, err := command.StdinPipe()
-		if err != nil {
-			return execution{Exit: -1, Stderr: err.Error()}
-		}
-		output, err := command.StdoutPipe()
-		if err != nil {
-			input.Close()
-			return execution{Exit: -1, Stderr: err.Error()}
-		}
-		if err := command.Start(); err != nil {
-			input.Close()
-			output.Close()
-			return execution{Exit: -1, Stderr: err.Error()}
-		}
-		worker.command, worker.input, worker.output = command, input, output
-		worker.encoder, worker.decoder = json.NewEncoder(input), json.NewDecoder(output)
-	}
-	done := make(chan execution, 1)
-	go func() {
-		if err := worker.encoder.Encode(path); err != nil {
-			done <- execution{Exit: -1, Stderr: err.Error()}
-			return
-		}
-		var result recordedExecution
-		if err := worker.decoder.Decode(&result); err != nil {
-			done <- execution{Exit: -1, Stderr: err.Error()}
-			return
-		}
-		done <- result.execution()
-	}()
-	timeout := worker.timeout
-	if timeout == 0 {
-		timeout = 2 * time.Minute
-	}
-	timer := time.NewTimer(timeout)
-	defer timer.Stop()
-	select {
-	case result := <-done:
-		if result.Exit == -1 {
-			worker.close()
-		}
-		return result
-	case <-timer.C:
-		worker.close()
-		<-done
-		return execution{Exit: -1, TimedOut: true}
-	}
 }

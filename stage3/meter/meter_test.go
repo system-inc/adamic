@@ -12,49 +12,49 @@ import (
 
 // Keep these Python suites in the Go gate too. Their local fixtures include Go
 // compiler witnesses; each suite has its own bound and file-backed output.
-func TestReportPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "report_test")
+func TestReportPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "report_test")
 }
-func TestEntryPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "entry_test")
+func TestEntryPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "entry_test")
 }
-func TestCompilerPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "compiler_test")
+func TestCompilerPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "compiler_test")
 }
-func TestGeneratorPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "generator_test")
+func TestGeneratorPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "generator_test")
 }
-func TestNodeReadinessPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "node_readiness_test")
+func TestNodeReadinessPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "node_readiness_test")
 }
 
-func runPython(t *testing.T, module string) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
+func runPython(test *testing.T, module string) {
+	test.Helper()
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 180*time.Second)
 	defer cancel()
-	path := filepath.Join(t.TempDir(), "python.log")
-	log, err := os.Create(path)
-	if err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), "python.log")
+	log, createError := os.Create(path)
+	if createError != nil {
+		test.Fatal(createError)
 	}
-	command := toolchain.CommandContextIn(ctx, ".", "python3", "-E", "-S", "-B", "-m", "unittest", module)
+	command := toolchain.CommandContextIn(timeoutContext, ".", "python3", "-E", "-S", "-B", "-m", "unittest", module)
 	command.Env = append(command.Env, "PYTHONDONTWRITEBYTECODE=1")
 	command.Stdout, command.Stderr = log, log
-	runErr := command.Run()
-	if err := log.Close(); err != nil {
-		t.Fatal(err)
+	runError := command.Run()
+	if closeError := log.Close(); closeError != nil {
+		test.Fatal(closeError)
 	}
-	output, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	output, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	if runErr != nil {
-		t.Fatalf("%s: %v\n%s", module, runErr, output)
+	if runError != nil {
+		test.Fatalf("%s: %v\n%s", module, runError, output)
 	}
-	t.Logf("%s: %s", module, output)
+	test.Logf("%s: %s", module, output)
 }

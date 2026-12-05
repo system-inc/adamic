@@ -17,28 +17,37 @@ func init() {
 }
 
 // A selectable behavioral pin for the argument-before-guard production mutant.
-// The fixture families also hold all four witnesses to native, JavaScript and WASI.
-func TestOptionalReceiverArgumentEffects(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/library_optional_receiver_effects.a"))
-	if err != nil {
-		t.Fatal(err)
+// The fixture families also hold all four witnesses to native, JavaScript and `WASI`.
+func TestOptionalReceiverArgumentEffects(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/library_optional_receiver_effects.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	truth := onNode(t, path)
-	actual, leaked, comparable := nativelyCheckingLeaks(t, program, true)
+	truth := onNode(test, path)
+	actual, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 	if leaked != "" {
-		t.Errorf("leaks: %s", leaked)
+		test.Errorf("leaks: %s", leaked)
 	}
 	if !comparable {
-		t.Fatal("native observation unavailable")
+		test.Fatal("native observation unavailable")
 	}
-	for name, got := range map[string]run{"native": actual, "JavaScript": onJavaScriptBackend(t, program)} {
+	for name, got := range map[string]run{"native": actual, "JavaScript": onJavaScriptBackend(test, program)} {
 		if difference := disagreement(truth, got); difference != "" {
-			t.Errorf("%s: %s; Node stdout=%q; backend stdout=%q stderr=%q", name, difference, truth.stdout, got.stdout, got.stderr)
+			test.Errorf(
+				"%s: %s; Node stdout=%q; backend stdout=%q stderr=%q",
+				name,
+				difference,
+				truth.stdout,
+				got.stdout,
+				got.stderr,
+			)
 		}
 	}
 }

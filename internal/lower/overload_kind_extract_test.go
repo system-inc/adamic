@@ -9,7 +9,7 @@ import (
 // tsc's injectClassNamedEvaluationHelperBlockIfMissing (transformers/namedEvaluation.ts:173 at the stage 3
 // pin), its three callers tsc's own (esDecorators.ts:1062, :676 and namedEvaluation.ts:250): a generic overload
 // promising Extract<ClassLikeDeclaration, Pick<T, "kind">> over a non-generic implementation that returns its
-// parameter, tests a member and reassigns the parameter by its kind. UPDATE is that reassignment.
+// parameter, tests a member and reassigns the parameter by its kind. `UPDATE` is that reassignment.
 const overloadKindExtractShape = `enum SyntaxKind {
     Unknown = 0,
     ClassExpression = 231,
@@ -63,7 +63,8 @@ like = injectClassNamedEvaluationHelperBlockIfMissing(like, "default");
 const injected = injectClassNamedEvaluationHelperBlockIfMissing(expression, "E");
 console.log(` + "`${declared.kind} ${declared.name} ${declared.members}`" + `);
 console.log(` + "`${like.kind} ${like.members}`" + `);
-console.log(` + "`${injected.kind} ${injected.name === undefined ? \"anonymous\" : injected.name} ${injected.members}`" + `);
+console.log(` + "`${injected.kind} ${injected.name === undefined ? \"anonymous\" : " +
+	"injected.name} ${injected.members}`" + `);
 `
 
 const overloadKindExtractHonest = "node.kind === SyntaxKind.ClassDeclaration ? updateClassDeclaration(node, members) : updateClassExpression(node, members)"
@@ -71,42 +72,67 @@ const overloadKindExtractHonest = "node.kind === SyntaxKind.ClassDeclaration ? u
 // The honest body lowers, each of its three calls checked against its own instance of the Extract (a
 // ClassDeclaration, the whole ClassLikeDeclaration, a ClassExpression), and agrees with Node on the
 // JavaScript backend and natively (#0kkpw2e set 1).
-func TestOverloadKindExtractIsChecked(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, strings.Replace(overloadKindExtractShape, "UPDATE", overloadKindExtractHonest, 1), ".ts")
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "263 Declared 4\n231 4\n231 anonymous 4\n" {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want what Node prints", code, stdout, stderr)
+func TestOverloadKindExtractIsChecked(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(
+		test,
+		strings.Replace(overloadKindExtractShape, "UPDATE", overloadKindExtractHonest, 1),
+		".ts",
+	)
+	if code, stdout, stderr := brandedNative(
+		test,
+		program,
+	); code != 0 || stdout != "263 Declared 4\n231 4\n231 anonymous 4\n" {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want what Node prints", code, stdout, stderr)
 	}
 	if counts := program.OverloadResultChecks; counts.Checked != 3 || counts.Erased != 0 || counts.Proven != 0 {
-		t.Fatalf("want each of the three read results checked, got %+v", counts)
+		test.Fatalf("want each of the three read results checked, got %+v", counts)
 	}
 }
 
 // A body that hands back the other class kind: Node prints the ClassExpression the ClassDeclaration caller
 // was promised, and both backends stop at that call before the value lands in its slot.
-func TestOverloadKindExtractLieStopsAtTheCall(t *testing.T) {
-	t.Parallel()
-	source := strings.Replace(overloadKindExtractShape, "UPDATE", "node.kind === SyntaxKind.ClassDeclaration ? anonymous : updateClassExpression(node, members)", 1)
-	if node := runAgreementNode(t, writeAgreementSource(t, "main.ts", source)); node.code != 0 || string(node.stdout) != "231 undefined 9\n231 4\n231 anonymous 4\n" {
-		t.Fatalf("Node: exit %d, stdout %q; want the lie printed", node.code, node.stdout)
+func TestOverloadKindExtractLieStopsAtTheCall(test *testing.T) {
+	test.Parallel()
+	source := strings.Replace(
+		overloadKindExtractShape,
+		"UPDATE",
+		"node.kind === SyntaxKind.ClassDeclaration ? anonymous : updateClassExpression(node, members)",
+		1,
+	)
+	if node := runAgreementNode(
+		test,
+		writeAgreementSource(test, "main.ts", source),
+	); node.code != 0 || string(node.stdout) != "231 undefined 9\n231 4\n231 anonymous 4\n" {
+		test.Fatalf("Node: exit %d, stdout %q; want the lie printed", node.code, node.stdout)
 	}
-	overloadCheckStops(t, source, "", "overload 1 of injectClassNamedEvaluationHelperBlockIfMissing result at ", ": expected ClassDeclaration")
+	overloadCheckStops(
+		test,
+		source,
+		"",
+		"overload 1 of injectClassNamedEvaluationHelperBlockIfMissing result at ",
+		": expected ClassDeclaration",
+	)
 }
 
 // In .a the overload stays refused at its declaration: a .a file never holds a hidden check.
-func TestOverloadKindExtractStaysRefusedInA(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, strings.Replace(overloadKindExtractShape, "UPDATE", overloadKindExtractHonest, 1), ".a")
-	overloadKindExtractRefused(t, err, "injectClassNamedEvaluationHelperBlockIfMissing")
+func TestOverloadKindExtractStaysRefusedInA(test *testing.T) {
+	test.Parallel()
+	_, lowerSourceAsError := lowerSourceAs(
+		test,
+		strings.Replace(overloadKindExtractShape, "UPDATE", overloadKindExtractHonest, 1),
+		".a",
+	)
+	overloadKindExtractRefused(test, lowerSourceAsError, "injectClassNamedEvaluationHelperBlockIfMissing")
 }
 
-// Shapes whose kind can't say which member a value is stay refused at the declaration (census_small.go's
+// Shapes whose kind can't say which member a value is stay refused at the declaration (lowering_census_small.go's
 // last refusal), as on main: two members sharing a kind's value (one enum's aliases, which tsc gives one
 // literal type, with no kind test in the body so family 1's tag walk isn't what stops it; mutant: the
 // distinct-value test dropped, and this one lowers), a member whose kind is a union of two literals, and
 // classes whose kind is a getter.
-func TestOverloadKindExtractUnsoundTagsStayRefused(t *testing.T) {
-	t.Parallel()
+func TestOverloadKindExtractUnsoundTagsStayRefused(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, function, source string }{
 		{"shared value", "rebuild", `enum SyntaxKind {
     Unknown = 0,
@@ -217,20 +243,26 @@ console.log(renew(new AlphaNode("a")).alpha);
 console.log(String(reads));
 `},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
-			overloadKindExtractRefused(t, err, probe.function)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			overloadKindExtractRefused(test, lowerSourceAsError, probe.function)
 		})
 	}
 }
 
 // overloadKindExtractRefused fails unless err is overload 1 of function refused at its declaration for its
 // result.
-func overloadKindExtractRefused(t *testing.T, err error, function string) {
-	t.Helper()
+func overloadKindExtractRefused(test *testing.T, lowerSourceAsError error, function string) {
+	test.Helper()
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, "overload 1 of "+function+" result ") || !strings.Contains(refused.What, "cannot be served by implementation result") {
-		t.Fatalf("want overload 1 of %s refused at its declaration for its result, got %v", function, err)
+	if !errors.As(lowerSourceAsError, &refused) ||
+		!strings.Contains(refused.What, "overload 1 of "+function+" result ") ||
+		!strings.Contains(refused.What, "cannot be served by implementation result") {
+		test.Fatalf(
+			"want overload 1 of %s refused at its declaration for its result, got %v",
+			function,
+			lowerSourceAsError,
+		)
 	}
 }

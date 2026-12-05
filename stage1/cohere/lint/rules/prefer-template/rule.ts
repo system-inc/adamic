@@ -1,4 +1,4 @@
-import { SuggestionEdit } from '../../suggestions.a';
+import { SuggestionEdit } from '../../suggestion_edit.a';
 import { space } from '../../context.ts';
 import type { RuleContext } from '../../context.ts';
 import { messagePreferTemplateUnexpectedStringConcatenation } from './messages.ts';
@@ -139,9 +139,11 @@ function build(context: RuleContext, index: number, before: string, after: strin
     }
     return `\`\${${before}${tokenText(context, node)}${after}}\``;
 }
-export function preferTemplate(context: RuleContext, reported: Set<number>, index: number): void {
+// preferTemplate reports the concatenation index is a string of, once per chain, and is the chain's top
+// when this call claimed it, which the rule then counts as reported, or -1 when it claimed none.
+export function preferTemplate(context: RuleContext, reported: ReadonlySet<number>, index: number): number {
     if(!string(context, index) || !concatenation(context, context.parent(index))) {
-        return;
+        return -1;
     }
     let top = context.parent(index);
     while(context.parent(top) >= 0) {
@@ -158,11 +160,10 @@ export function preferTemplate(context: RuleContext, reported: Set<number>, inde
         top = parent;
     }
     if(reported.has(top)) {
-        return;
+        return -1;
     }
-    reported.add(top);
     if(!contains(context, top, false)) {
-        return;
+        return top;
     }
     if(legacy(context, top)) {
         context.reportNode(
@@ -171,7 +172,7 @@ export function preferTemplate(context: RuleContext, reported: Set<number>, inde
             'unexpectedStringConcatenation',
             messagePreferTemplateUnexpectedStringConcatenation,
         );
-        return;
+        return top;
     }
     let replacement = build(context, top, '', '');
     let parent = context.parent(top);
@@ -194,6 +195,7 @@ export function preferTemplate(context: RuleContext, reported: Set<number>, inde
         messagePreferTemplateUnexpectedStringConcatenation,
         [new SuggestionEdit(tokenStart(context, top), context.node(top).end, replacement)],
     );
+    return top;
 }
 
 export class Rule {
@@ -204,7 +206,10 @@ export class Rule {
         this.context = context;
     }
     visit(index: number): void {
-        preferTemplate(this.context, this.reported, index);
+        const claimed = preferTemplate(this.context, this.reported, index);
+        if(claimed >= 0) {
+            this.reported.add(claimed);
+        }
     }
 }
 

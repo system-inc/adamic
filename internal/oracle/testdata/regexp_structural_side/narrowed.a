@@ -1,3 +1,7 @@
-interface Maybe { test?: (text: string) => boolean }
-function run(v: Maybe | null): void { if (v !== null) console.log(String(v.test?.('a'))); }
+interface Maybe {
+    test?: (text: string) => boolean;
+}
+function run(v: Maybe | null): void {
+    if(v !== null) console.log(String(v.test?.('a')));
+}
 run(/a/);

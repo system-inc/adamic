@@ -51,7 +51,7 @@ so representing it as a plain array would lose observable state.
 A ruling or prerequisite is needed before the binder sites can advance on this
 base: supply the approved checked non-null implementation, or authorize the
 measurement fallback used by the table. Open dictionary acceptance requires the
-index-signature/Record ruling in docs/0.1.md to be superseded with its semantics.
+index-signature/Record ruling in documentation/0.1.md to be superseded with its semantics.
 Array metadata and construction need an agreed representation that preserves
 all own fields and the declared array behavior. No refusal was weakened.
 
@@ -115,11 +115,11 @@ produced no diagnostics. No whole-package test or full gate was run.
 All mutants used that same focused uncached oracle command, each restored before
 the next. Logs are /tmp/element-access-mutant-NAME.log:
 
-| Mutant | Result and catcher |
-| --- | --- |
-| lowering-optional-flag: emit Optional false | Exit 1; UBSan null array access, backend TypeError, and Node disagreement |
-| native-eager-key: emit key work before the present branch | Exit 1; native prints key:2 and 2 2 where Node prints no second key and 2 1 |
-| native-repeat-receiver-valid: repeat receiver inside a correctly scoped branch | Exit 1; native prints 3 1 where Node prints 2 1 |
+| Mutant                                                                         | Result and catcher                                                          |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| lowering-optional-flag: emit Optional false                                    | Exit 1; UBSan null array access, backend TypeError, and Node disagreement   |
+| native-eager-key: emit key work before the present branch                      | Exit 1; native prints key:2 and 2 2 where Node prints no second key and 2 1 |
+| native-repeat-receiver-valid: repeat receiver inside a correctly scoped branch | Exit 1; native prints 3 1 where Node prints 2 1                             |
 
 The first native-repeat-receiver attempt had undeclared C temporaries and was
 caught by compilation. It is explicitly not a valid semantic mutant and is not

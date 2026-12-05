@@ -9,72 +9,74 @@ import (
 	"testing"
 )
 
-func TestGeneratorsThroughSymlink(t *testing.T) {
-	t.Parallel()
+func TestGeneratorsThroughSymlink(test *testing.T) {
+	test.Parallel()
 	for _, script := range []string{"generate-crossing.mjs", "generate.mjs"} {
-		t.Run(script, func(t *testing.T) {
-			t.Parallel()
-			directory := t.TempDir()
-			template, err := filepath.Abs("wasm")
-			if err != nil {
-				t.Fatal(err)
+		test.Run(script, func(test *testing.T) {
+			test.Parallel()
+			directory := test.TempDir()
+			template, absolutePathError := filepath.Abs("wasm")
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			link := filepath.Join(directory, "linked")
-			if err := os.Symlink(template, link); err != nil {
-				t.Fatal(err)
+			if symlinkError := os.Symlink(template, link); symlinkError != nil {
+				test.Fatal(symlinkError)
 			}
 			output := filepath.Join(directory, "output")
 			arguments := []string{filepath.Join(link, script), output}
 			generated := filepath.Join(output, "worker.mjs")
 			if script == "generate-crossing.mjs" {
 				abi := filepath.Join(directory, "abi.json")
-				write(t, abi, `{"version":1,"exports":[]}`)
+				write(test, abi, `{"version":1,"exports":[]}`)
 				generated = filepath.Join(directory, "crossing.mjs")
 				arguments = []string{filepath.Join(link, script), abi, generated}
 			}
 			command := exec.Command("node", arguments...)
-			if output, err := command.CombinedOutput(); err != nil {
-				t.Fatalf("%s through symlink: %v\n%s", script, err, output)
+			if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+				test.Fatalf("%s through symlink: %v\n%s", script, combinedOutputError, output)
 			}
-			if _, err := os.Stat(generated); err != nil {
-				t.Fatalf("%s exited successfully without output through symlink: %v", script, err)
+			if _, statError := os.Stat(generated); statError != nil {
+				test.Fatalf("%s exited successfully without output through symlink: %v", script, statError)
 			}
 		})
 	}
 }
 
-func TestGenerateCrossingThroughSymlink(t *testing.T) {
-	t.Parallel()
-	directory := t.TempDir()
-	link := filepath.Join(t.TempDir(), "linked")
-	if err := os.Symlink(directory, link); err != nil {
-		t.Fatal(err)
+func TestGenerateCrossingThroughSymlink(test *testing.T) {
+	test.Parallel()
+	directory := test.TempDir()
+	link := filepath.Join(test.TempDir(), "linked")
+	if symlinkError := os.Symlink(directory, link); symlinkError != nil {
+		test.Fatal(symlinkError)
 	}
 	abi := filepath.Join(link, "abi.json")
-	write(t, abi, `{"version":1,"exports":[]}`)
+	write(test, abi, `{"version":1,"exports":[]}`)
 	output := filepath.Join(link, "crossing.mjs")
-	if err := generateCrossing(abi, output); err != nil {
-		t.Fatal(err)
+	if generateCrossingError := generateCrossing(abi, output); generateCrossingError != nil {
+		test.Fatal(generateCrossingError)
 	}
-	if _, err := os.Stat(output); err != nil {
-		t.Fatalf("embedded generator exited successfully without output through symlink: %v", err)
+	if _, statError := os.Stat(output); statError != nil {
+		test.Fatalf("embedded generator exited successfully without output through symlink: %v", statError)
 	}
 }
 
 // Not parallel: changes PATH for a generator process that writes no output.
-func TestGenerateCrossingMissingOutput(t *testing.T) {
+func TestGenerateCrossingMissingOutput(test *testing.T) {
 	// Not parallel: PATH selects a generator process that exits successfully without writing.
-	directory := t.TempDir()
+	directory := test.TempDir()
 	node := filepath.Join(directory, "node")
-	write(t, node, "#!/bin/sh\nexit 0\n")
-	if err := os.Chmod(node, 0755); err != nil {
-		t.Fatal(err)
+	write(test, node, "#!/bin/sh\nexit 0\n")
+	if changeModeError := os.Chmod(node, 0o755); changeModeError != nil {
+		test.Fatal(changeModeError)
 	}
-	t.Setenv("PATH", directory)
+	test.Setenv("PATH", directory)
 	abi := filepath.Join(directory, "abi.json")
-	write(t, abi, `{"version":1,"exports":[]}`)
-	err := generateCrossing(abi, filepath.Join(directory, "crossing.mjs"))
-	if err == nil || !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), "generate-crossing.mjs") {
-		t.Fatalf("missing output must name the generator and preserve the file error: %v", err)
+	write(test, abi, `{"version":1,"exports":[]}`)
+	generateCrossingError := generateCrossing(abi, filepath.Join(directory, "crossing.mjs"))
+	if generateCrossingError == nil ||
+		!errors.Is(generateCrossingError, os.ErrNotExist) ||
+		!strings.Contains(generateCrossingError.Error(), "generate-crossing.mjs") {
+		test.Fatalf("missing output must name the generator and preserve the file error: %v", generateCrossingError)
 	}
 }

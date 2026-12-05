@@ -23,14 +23,14 @@ bytes, proof obligations and the independent target-write requirement.
 [status.json](status.json) records current-main observations in the shared fixture
 schema with portable exact diagnostics.
 
-| Fixture | Proof and observable effects | Mutant caught by Node stdout bytes |
-| --- | --- | --- |
-| 01_scanner_keyword | Defined keyword membership flows into the result while token has the full enum type; tests two keywords and three misses. | Store/return Identifier in the keyword branch. |
-| 02_if_narrowing | `if ((x = f()) !== undefined)` narrows x; both present and absent branches execute; f runs once per call. | The absent input becomes `missing`, taking the present branch. |
-| 03_return_defined | `return (cache = compute())` returns a defined string through an optional cache; two calls prove single evaluation and stores. | Return compute directly, omitting the cache write. |
-| 04_chained | `a = b = value` carries definedness through both results and writes both targets once. | Omit b's assignment. |
-| 05_compound | `x += y` returns updated x: 12 then 14, with one RHS computation per call. | Replace += with =, returning/storing y. |
-| 06_wider_target | A Keyword member proof survives storage into full Kind; the member-typed return is preserved. | Return value directly, omitting the wider target write. |
+| Fixture            | Proof and observable effects                                                                                                   | Mutant caught by Node stdout bytes                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| 01_scanner_keyword | Defined keyword membership flows into the result while token has the full enum type; tests two keywords and three misses.      | Store/return Identifier in the keyword branch.                 |
+| 02_if_narrowing    | `if ((x = f()) !== undefined)` narrows x; both present and absent branches execute; f runs once per call.                      | The absent input becomes `missing`, taking the present branch. |
+| 03_return_defined  | `return (cache = compute())` returns a defined string through an optional cache; two calls prove single evaluation and stores. | Return compute directly, omitting the cache write.             |
+| 04_chained         | `a = b = value` carries definedness through both results and writes both targets once.                                         | Omit b's assignment.                                           |
+| 05_compound        | `x += y` returns updated x: 12 then 14, with one RHS computation per call.                                                     | Replace += with =, returning/storing y.                        |
+| 06_wider_target    | A Keyword member proof survives storage into full Kind; the member-typed return is preserved.                                  | Return value directly, omitting the wider target write.        |
 
 These mutants change actual source/input and remain valid strict TypeScript.
 They fail only at the source Node byte comparison, not a checker/build failure.

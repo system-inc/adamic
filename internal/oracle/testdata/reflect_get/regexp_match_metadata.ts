@@ -1,4 +1,6 @@
-interface MetadataElement { kind: number }
+interface MetadataElement {
+    kind: number;
+}
 interface MutableNodeArray<T extends MetadataElement> extends Array<T> {
     pos: number;
     end: number;
@@ -8,7 +10,7 @@ interface MutableNodeArray<T extends MetadataElement> extends Array<T> {
     indices?: string;
 }
 function read(value: unknown, key: string): unknown {
-    if (value === null || value === undefined) throw new TypeError("nullish");
+    if(value === null || value === undefined) throw new TypeError('nullish');
     return Reflect.get(Object(value), key, value);
 }
 const item: MetadataElement = { kind: 1 };
@@ -17,6 +19,6 @@ array.pos = 0;
 array.end = 1;
 array.hasTrailingComma = false;
 array.transformFlags = 0;
-array.input = "text";
-array.indices = "metadata";
-console.log(String(read(array, "indices")));
+array.input = 'text';
+array.indices = 'metadata';
+console.log(String(read(array, 'indices')));

@@ -15,7 +15,7 @@ func maybe(of ir.Type, value string) string {
 	return fmt.Sprintf("((%s){true, %s})", cType(of), value)
 }
 
-// maybeSlot is the Maybe pair for an element's slot that may be NULL (missing), holding a value of
+// maybeSlot is the Maybe pair for an element's slot that may be `NULL` (missing), holding a value of
 // the element's type: a number or a boolean, or number | undefined, packed.
 func maybeSlot(element ir.Type, slot string) string {
 	of := ir.Maybe(element)
@@ -26,16 +26,6 @@ func maybeSlot(element ir.Type, slot string) string {
 		held = maybe(of, held)
 	}
 	return fmt.Sprintf("%s == NULL ? %s : %s", slot, zero(of), held)
-}
-
-// maybeToString is String(value) for a Maybe pair: what it holds, written as String() writes it, or
-// "undefined". A number's text is made, and owned; the rest are constants.
-func (e *emitter) maybeToString(value ir.Expression) string {
-	pair := e.value(value)
-	if value.Type() == ir.MaybeBoolean {
-		return fmt.Sprintf("(!(%s).present ? &adamic_string_undefined : (%s).boolean ? &adamic_string_true : &adamic_string_false)", pair, pair)
-	}
-	return e.own(ir.String, fmt.Sprintf("adamic_string_from_maybe_number(%s)", pair))
 }
 
 // pairEquality is === or !== on two Maybe pairs of one type.

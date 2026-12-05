@@ -12,11 +12,11 @@ correctness corpus, including all 36 repository/submodule YAML files. Every time
 native, source Node and Go run exited zero, wrote no stderr and reproduced all
 992,282 saved Go answer bytes.
 
-| Driver | Median texts per second | Median elapsed seconds |
-| --- | ---: | ---: |
-| Adamic native, release | 2,768.29 | 3.621730 |
-| Same Adamic TypeScript source on Node | 7,300.26 | 1.373376 |
-| Go cohere public file formatter | 14,894.45 | 0.673137 |
+| Driver                                | Median texts per second | Median elapsed seconds |
+| ------------------------------------- | ----------------------: | ---------------------: |
+| Adamic native, release                |                2,768.29 |               3.621730 |
+| Same Adamic TypeScript source on Node |                7,300.26 |               1.373376 |
+| Go cohere public file formatter       |               14,894.45 |               0.673137 |
 
 At the original checkpoint, native took 5.38 times Go's elapsed time and 2.64 times Node's.
 This is an observed speed deficit; the port had not been profiled or optimized then.
@@ -70,15 +70,15 @@ flow trailing comma loss (783469), each on both native and source Node.
 
 Green implementation checkpoints, each pushed on `codex/stage1-yaml`:
 
-| Commit | Checkpoint |
-| --- | --- |
-| `67dc261` | Lexer |
-| `9d4a5d7` | CST parser |
-| `87e92ca` | Scalar resolution |
-| `8afa696` | Property resolution |
-| `a77218f` | Schema patterns |
-| `8f43a77` | Document composition |
-| `066e3f9` | Printer tree and comments |
+| Commit    | Checkpoint                      |
+| --------- | ------------------------------- |
+| `67dc261` | Lexer                           |
+| `9d4a5d7` | CST parser                      |
+| `87e92ca` | Scalar resolution               |
+| `8afa696` | Property resolution             |
+| `a77218f` | Schema patterns                 |
+| `8f43a77` | Document composition            |
+| `066e3f9` | Printer tree and comments       |
 | `3803cbd` | Printer, layout and file driver |
 
 All implementation is under `stage1/cohere/yaml/`; no compiler/runtime file changed.

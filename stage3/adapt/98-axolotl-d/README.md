@@ -35,14 +35,14 @@ A second run on the applied tree makes 0 edits, and all 711 source files keep th
 
 [sites.json](sites.json) records each one.
 
-| Row | Site | Edit | Why |
-| --- | --- | --- | --- |
-| 1 | moduleNameResolver 474, getPackageJsonTypesVersionsPaths, `paths: typesVersions[key]` | `typesVersions[key]!` | U-table. The read is under `for (const key in typesVersions)`, whose first statement is `if (!hasProperty(typesVersions, key)) continue;`, so key is an own key of the record, whose values are present. |
-| 2 | moduleNameResolver 286, the `resolvedModule` literal's `isExternalLibraryImport` | `isExternalLibraryImport: isExternalLibraryImport!` | U-parallel, below. |
-| 2 | types.ts `ResolvedModuleFull.originalPath`, `.packageId`; `ResolvedTypeReferenceDirective.originalPath`, `.packageId` | `?: T \| undefined`, readonly kept | Present and undefined, below. |
-| 2 | program.ts `ResolutionWithResolvedFileName.packageId` (@internal) | `?: PackageId \| undefined` | Present and undefined, below. |
-| 3 | resolutionCache.ts `ResolutionWithFailedLookupLocations.files` (@internal) | `?: Set<Path> \| undefined` | stopWatchFailedLookupLocationOfResolution stores `resolution.files = undefined;` (1386). |
-| 4 | sourcemap.ts 215 to 217, appendSourceMap | one read into `content` | JavaScript-changing, below. |
+| Row | Site                                                                                                                  | Edit                                                | Why                                                                                                                                                                                                      |
+| --- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | moduleNameResolver 474, getPackageJsonTypesVersionsPaths, `paths: typesVersions[key]`                                 | `typesVersions[key]!`                               | U-table. The read is under `for (const key in typesVersions)`, whose first statement is `if (!hasProperty(typesVersions, key)) continue;`, so key is an own key of the record, whose values are present. |
+| 2   | moduleNameResolver 286, the `resolvedModule` literal's `isExternalLibraryImport`                                      | `isExternalLibraryImport: isExternalLibraryImport!` | U-parallel, below.                                                                                                                                                                                       |
+| 2   | types.ts `ResolvedModuleFull.originalPath`, `.packageId`; `ResolvedTypeReferenceDirective.originalPath`, `.packageId` | `?: T \| undefined`, readonly kept                  | Present and undefined, below.                                                                                                                                                                            |
+| 2   | program.ts `ResolutionWithResolvedFileName.packageId` (@internal)                                                     | `?: PackageId \| undefined`                         | Present and undefined, below.                                                                                                                                                                            |
+| 3   | resolutionCache.ts `ResolutionWithFailedLookupLocations.files` (@internal)                                            | `?: Set<Path> \| undefined`                         | stopWatchFailedLookupLocationOfResolution stores `resolution.files = undefined;` (1386).                                                                                                                 |
+| 4   | sourcemap.ts 215 to 217, appendSourceMap                                                                              | one read into `content`                             | JavaScript-changing, below.                                                                                                                                                                              |
 
 The ruling's `(T) | undefined` is written `T | undefined`. 20 parenthesizes only function, constructor and
 conditional types, and none of these is one.
@@ -78,12 +78,12 @@ Keys, writes and runtime are untouched.
 inside `resolved && { ... }`, and the adapter checks the parameter is never reassigned. The producer has exactly
 four calls, all in moduleNameResolver.ts:
 
-| Caller | resolved | isExternalLibraryImport |
-| --- | --- | --- |
-| nodeModuleNameResolverWorker (1901) | `result?.value?.resolved` | `result?.value?.isExternalLibraryImport` |
-| classicNameResolver (3286) | `resolved && resolved.value` | `resolved?.value && pathContainsNodeModules(resolved.value.path)` |
-| loadModuleFromGlobalCache (3388) | `resolved` | `true` |
-| createResolvedModuleWithFailedLookupLocationsHandlingSymlink (247) | `resolved` | its own parameter, passed through |
+| Caller                                                             | resolved                     | isExternalLibraryImport                                           |
+| ------------------------------------------------------------------ | ---------------------------- | ----------------------------------------------------------------- |
+| nodeModuleNameResolverWorker (1901)                                | `result?.value?.resolved`    | `result?.value?.isExternalLibraryImport`                          |
+| classicNameResolver (3286)                                         | `resolved && resolved.value` | `resolved?.value && pathContainsNodeModules(resolved.value.path)` |
+| loadModuleFromGlobalCache (3388)                                   | `resolved`                   | `true`                                                            |
+| createResolvedModuleWithFailedLookupLocationsHandlingSymlink (247) | `resolved`                   | its own parameter, passed through                                 |
 
 Each caller pairs a defined `resolved` with a boolean:
 
@@ -104,7 +104,7 @@ the members structurally: both required, `resolved: Resolved` and `isExternalLib
 ### Row 4: one read of caller data instead of two
 
 ```ts
-if (map.sourcesContent && typeof map.sourcesContent[raw.sourceIndex] === "string") {
+if(map.sourcesContent && typeof map.sourcesContent[raw.sourceIndex] === 'string') {
     setSourceContent(newSourceIndex, map.sourcesContent[raw.sourceIndex]);
 }
 ```
@@ -112,9 +112,9 @@ if (map.sourcesContent && typeof map.sourcesContent[raw.sourceIndex] === "string
 becomes
 
 ```ts
-if (map.sourcesContent) {
+if(map.sourcesContent) {
     const content = map.sourcesContent[raw.sourceIndex];
-    if (typeof content === "string") {
+    if(typeof content === 'string') {
         setSourceContent(newSourceIndex, content);
     }
 }
@@ -136,10 +136,10 @@ witness reaches it.
 `sourcesContent: ['present']` and 33's getter (`['present']` for the first two property accesses, `[]` after),
 both with one mapping to source 0. Its output is [witness-output.json](witness-output.json):
 
-| Compiler | Plain array | Getter: reads | Getter: merged sourcesContent |
-| --- | --- | ---: | --- |
-| Without 98 | `["present"]` | 3 | `[null]` |
-| With 98 | `["present"]` | 2 | `["present"]` |
+| Compiler   | Plain array   | Getter: reads | Getter: merged sourcesContent |
+| ---------- | ------------- | ------------: | ----------------------------- |
+| Without 98 | `["present"]` |             3 | `[null]`                      |
+| With 98    | `["present"]` |             2 | `["present"]`                 |
 
 The plain array agrees. With the getter, the original's guard passes on the second read, and its payload, the
 third, is undefined, which serializes as `null`. The adapted function reads twice, the guard and the element,

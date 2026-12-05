@@ -1,1 +1,1 @@
-export { forwarded as assertNode } from "./barrel.ts";
+export { forwarded as assertNode } from './barrel.ts';

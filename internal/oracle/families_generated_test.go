@@ -7,47 +7,47 @@ import "testing"
 
 func TestJSONDecode_000(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeShard(t, 0)
+	runJsonDecodeShard(t, 0)
 }
 
 func TestJSONDecode_001(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeShard(t, 1)
+	runJsonDecodeShard(t, 1)
 }
 
 func TestJSONDecode_002(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeShard(t, 2)
+	runJsonDecodeShard(t, 2)
 }
 
 func TestJSONDecode_003(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeShard(t, 3)
+	runJsonDecodeShard(t, 3)
 }
 
 func TestJSONDecode_004(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeShard(t, 4)
+	runJsonDecodeShard(t, 4)
 }
 
 func TestJSONDecode_005(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeShard(t, 5)
+	runJsonDecodeShard(t, 5)
 }
 
 func TestJSONDecode_006(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeShard(t, 6)
+	runJsonDecodeShard(t, 6)
 }
 
 func TestJSONDecode_007(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeShard(t, 7)
+	runJsonDecodeShard(t, 7)
 }
 
 func TestJSONDecode_json_decode_coverage_shapes(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeShard(t, -1)
+	runJsonDecodeShard(t, -1)
 }
 
 func TestFamiliesCatchAPlantedCase_JSONDecode(t *testing.T) {
@@ -57,22 +57,22 @@ func TestFamiliesCatchAPlantedCase_JSONDecode(t *testing.T) {
 
 func TestJSONEncode_000(t *testing.T) {
 	t.Parallel()
-	runJSONEncodeShard(t, 0)
+	runJsonEncodeShard(t, 0)
 }
 
 func TestJSONEncode_001(t *testing.T) {
 	t.Parallel()
-	runJSONEncodeShard(t, 1)
+	runJsonEncodeShard(t, 1)
 }
 
 func TestJSONEncode_002(t *testing.T) {
 	t.Parallel()
-	runJSONEncodeShard(t, 2)
+	runJsonEncodeShard(t, 2)
 }
 
 func TestJSONEncode_003(t *testing.T) {
 	t.Parallel()
-	runJSONEncodeShard(t, 3)
+	runJsonEncodeShard(t, 3)
 }
 
 func TestFamiliesCatchAPlantedCase_JSONEncode(t *testing.T) {
@@ -82,42 +82,42 @@ func TestFamiliesCatchAPlantedCase_JSONEncode(t *testing.T) {
 
 func TestJSONDecodeValidationMutants_000(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeValidationMutantsShard(t, 0)
+	runJsonDecodeValidationMutantsShard(t, 0)
 }
 
 func TestJSONDecodeValidationMutants_001(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeValidationMutantsShard(t, 1)
+	runJsonDecodeValidationMutantsShard(t, 1)
 }
 
 func TestJSONDecodeValidationMutants_002(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeValidationMutantsShard(t, 2)
+	runJsonDecodeValidationMutantsShard(t, 2)
 }
 
 func TestJSONDecodeValidationMutants_003(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeValidationMutantsShard(t, 3)
+	runJsonDecodeValidationMutantsShard(t, 3)
 }
 
 func TestJSONDecodeValidationMutants_004(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeValidationMutantsShard(t, 4)
+	runJsonDecodeValidationMutantsShard(t, 4)
 }
 
 func TestJSONDecodeValidationMutants_005(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeValidationMutantsShard(t, 5)
+	runJsonDecodeValidationMutantsShard(t, 5)
 }
 
 func TestJSONDecodeValidationMutants_006(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeValidationMutantsShard(t, 6)
+	runJsonDecodeValidationMutantsShard(t, 6)
 }
 
 func TestJSONDecodeValidationMutants_007(t *testing.T) {
 	t.Parallel()
-	runJSONDecodeValidationMutantsShard(t, 7)
+	runJsonDecodeValidationMutantsShard(t, 7)
 }
 
 func TestFamiliesCatchAPlantedCase_JSONDecodeValidationMutants(t *testing.T) {
@@ -127,17 +127,17 @@ func TestFamiliesCatchAPlantedCase_JSONDecodeValidationMutants(t *testing.T) {
 
 func TestJSONEncodePinnedDifferences_000(t *testing.T) {
 	t.Parallel()
-	runJSONEncodePinnedDifferencesShard(t, 0)
+	runJsonEncodePinnedDifferencesShard(t, 0)
 }
 
 func TestJSONEncodePinnedDifferences_001(t *testing.T) {
 	t.Parallel()
-	runJSONEncodePinnedDifferencesShard(t, 1)
+	runJsonEncodePinnedDifferencesShard(t, 1)
 }
 
 func TestJSONEncodePinnedDifferences_002(t *testing.T) {
 	t.Parallel()
-	runJSONEncodePinnedDifferencesShard(t, 2)
+	runJsonEncodePinnedDifferencesShard(t, 2)
 }
 
 func TestFamiliesCatchAPlantedCase_JSONEncodePinnedDifferences(t *testing.T) {
@@ -147,17 +147,17 @@ func TestFamiliesCatchAPlantedCase_JSONEncodePinnedDifferences(t *testing.T) {
 
 func TestJSONEncodeNonfinitePinned_000(t *testing.T) {
 	t.Parallel()
-	runJSONEncodeNonfinitePinnedShard(t, 0)
+	runJsonEncodeNonfinitePinnedShard(t, 0)
 }
 
 func TestJSONEncodeNonfinitePinned_001(t *testing.T) {
 	t.Parallel()
-	runJSONEncodeNonfinitePinnedShard(t, 1)
+	runJsonEncodeNonfinitePinnedShard(t, 1)
 }
 
 func TestJSONEncodeNonfinitePinned_002(t *testing.T) {
 	t.Parallel()
-	runJSONEncodeNonfinitePinnedShard(t, 2)
+	runJsonEncodeNonfinitePinnedShard(t, 2)
 }
 
 func TestFamiliesCatchAPlantedCase_JSONEncodeNonfinitePinned(t *testing.T) {
@@ -1512,1332 +1512,1332 @@ func TestFamiliesCatchAPlantedCase_NativeAgreesWithNode(t *testing.T) {
 
 func TestWASIAgreesWithNode_000(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 0)
+	runWasiAgreesShard(t, 0)
 }
 
 func TestWASIAgreesWithNode_001(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 1)
+	runWasiAgreesShard(t, 1)
 }
 
 func TestWASIAgreesWithNode_002(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 2)
+	runWasiAgreesShard(t, 2)
 }
 
 func TestWASIAgreesWithNode_003(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 3)
+	runWasiAgreesShard(t, 3)
 }
 
 func TestWASIAgreesWithNode_004(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 4)
+	runWasiAgreesShard(t, 4)
 }
 
 func TestWASIAgreesWithNode_005(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 5)
+	runWasiAgreesShard(t, 5)
 }
 
 func TestWASIAgreesWithNode_006(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 6)
+	runWasiAgreesShard(t, 6)
 }
 
 func TestWASIAgreesWithNode_007(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 7)
+	runWasiAgreesShard(t, 7)
 }
 
 func TestWASIAgreesWithNode_008(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 8)
+	runWasiAgreesShard(t, 8)
 }
 
 func TestWASIAgreesWithNode_009(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 9)
+	runWasiAgreesShard(t, 9)
 }
 
 func TestWASIAgreesWithNode_010(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 10)
+	runWasiAgreesShard(t, 10)
 }
 
 func TestWASIAgreesWithNode_011(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 11)
+	runWasiAgreesShard(t, 11)
 }
 
 func TestWASIAgreesWithNode_012(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 12)
+	runWasiAgreesShard(t, 12)
 }
 
 func TestWASIAgreesWithNode_013(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 13)
+	runWasiAgreesShard(t, 13)
 }
 
 func TestWASIAgreesWithNode_014(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 14)
+	runWasiAgreesShard(t, 14)
 }
 
 func TestWASIAgreesWithNode_015(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 15)
+	runWasiAgreesShard(t, 15)
 }
 
 func TestWASIAgreesWithNode_016(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 16)
+	runWasiAgreesShard(t, 16)
 }
 
 func TestWASIAgreesWithNode_017(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 17)
+	runWasiAgreesShard(t, 17)
 }
 
 func TestWASIAgreesWithNode_018(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 18)
+	runWasiAgreesShard(t, 18)
 }
 
 func TestWASIAgreesWithNode_019(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 19)
+	runWasiAgreesShard(t, 19)
 }
 
 func TestWASIAgreesWithNode_020(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 20)
+	runWasiAgreesShard(t, 20)
 }
 
 func TestWASIAgreesWithNode_021(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 21)
+	runWasiAgreesShard(t, 21)
 }
 
 func TestWASIAgreesWithNode_022(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 22)
+	runWasiAgreesShard(t, 22)
 }
 
 func TestWASIAgreesWithNode_023(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 23)
+	runWasiAgreesShard(t, 23)
 }
 
 func TestWASIAgreesWithNode_024(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 24)
+	runWasiAgreesShard(t, 24)
 }
 
 func TestWASIAgreesWithNode_025(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 25)
+	runWasiAgreesShard(t, 25)
 }
 
 func TestWASIAgreesWithNode_026(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 26)
+	runWasiAgreesShard(t, 26)
 }
 
 func TestWASIAgreesWithNode_027(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 27)
+	runWasiAgreesShard(t, 27)
 }
 
 func TestWASIAgreesWithNode_028(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 28)
+	runWasiAgreesShard(t, 28)
 }
 
 func TestWASIAgreesWithNode_029(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 29)
+	runWasiAgreesShard(t, 29)
 }
 
 func TestWASIAgreesWithNode_030(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 30)
+	runWasiAgreesShard(t, 30)
 }
 
 func TestWASIAgreesWithNode_031(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 31)
+	runWasiAgreesShard(t, 31)
 }
 
 func TestWASIAgreesWithNode_032(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 32)
+	runWasiAgreesShard(t, 32)
 }
 
 func TestWASIAgreesWithNode_033(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 33)
+	runWasiAgreesShard(t, 33)
 }
 
 func TestWASIAgreesWithNode_034(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 34)
+	runWasiAgreesShard(t, 34)
 }
 
 func TestWASIAgreesWithNode_035(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 35)
+	runWasiAgreesShard(t, 35)
 }
 
 func TestWASIAgreesWithNode_036(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 36)
+	runWasiAgreesShard(t, 36)
 }
 
 func TestWASIAgreesWithNode_037(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 37)
+	runWasiAgreesShard(t, 37)
 }
 
 func TestWASIAgreesWithNode_038(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 38)
+	runWasiAgreesShard(t, 38)
 }
 
 func TestWASIAgreesWithNode_039(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 39)
+	runWasiAgreesShard(t, 39)
 }
 
 func TestWASIAgreesWithNode_040(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 40)
+	runWasiAgreesShard(t, 40)
 }
 
 func TestWASIAgreesWithNode_041(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 41)
+	runWasiAgreesShard(t, 41)
 }
 
 func TestWASIAgreesWithNode_042(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 42)
+	runWasiAgreesShard(t, 42)
 }
 
 func TestWASIAgreesWithNode_043(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 43)
+	runWasiAgreesShard(t, 43)
 }
 
 func TestWASIAgreesWithNode_044(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 44)
+	runWasiAgreesShard(t, 44)
 }
 
 func TestWASIAgreesWithNode_045(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 45)
+	runWasiAgreesShard(t, 45)
 }
 
 func TestWASIAgreesWithNode_046(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 46)
+	runWasiAgreesShard(t, 46)
 }
 
 func TestWASIAgreesWithNode_047(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 47)
+	runWasiAgreesShard(t, 47)
 }
 
 func TestWASIAgreesWithNode_048(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 48)
+	runWasiAgreesShard(t, 48)
 }
 
 func TestWASIAgreesWithNode_049(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 49)
+	runWasiAgreesShard(t, 49)
 }
 
 func TestWASIAgreesWithNode_050(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 50)
+	runWasiAgreesShard(t, 50)
 }
 
 func TestWASIAgreesWithNode_051(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 51)
+	runWasiAgreesShard(t, 51)
 }
 
 func TestWASIAgreesWithNode_052(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 52)
+	runWasiAgreesShard(t, 52)
 }
 
 func TestWASIAgreesWithNode_053(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 53)
+	runWasiAgreesShard(t, 53)
 }
 
 func TestWASIAgreesWithNode_054(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 54)
+	runWasiAgreesShard(t, 54)
 }
 
 func TestWASIAgreesWithNode_055(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 55)
+	runWasiAgreesShard(t, 55)
 }
 
 func TestWASIAgreesWithNode_056(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 56)
+	runWasiAgreesShard(t, 56)
 }
 
 func TestWASIAgreesWithNode_057(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 57)
+	runWasiAgreesShard(t, 57)
 }
 
 func TestWASIAgreesWithNode_058(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 58)
+	runWasiAgreesShard(t, 58)
 }
 
 func TestWASIAgreesWithNode_059(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 59)
+	runWasiAgreesShard(t, 59)
 }
 
 func TestWASIAgreesWithNode_060(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 60)
+	runWasiAgreesShard(t, 60)
 }
 
 func TestWASIAgreesWithNode_061(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 61)
+	runWasiAgreesShard(t, 61)
 }
 
 func TestWASIAgreesWithNode_062(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 62)
+	runWasiAgreesShard(t, 62)
 }
 
 func TestWASIAgreesWithNode_063(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 63)
+	runWasiAgreesShard(t, 63)
 }
 
 func TestWASIAgreesWithNode_064(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 64)
+	runWasiAgreesShard(t, 64)
 }
 
 func TestWASIAgreesWithNode_065(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 65)
+	runWasiAgreesShard(t, 65)
 }
 
 func TestWASIAgreesWithNode_066(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 66)
+	runWasiAgreesShard(t, 66)
 }
 
 func TestWASIAgreesWithNode_067(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 67)
+	runWasiAgreesShard(t, 67)
 }
 
 func TestWASIAgreesWithNode_068(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 68)
+	runWasiAgreesShard(t, 68)
 }
 
 func TestWASIAgreesWithNode_069(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 69)
+	runWasiAgreesShard(t, 69)
 }
 
 func TestWASIAgreesWithNode_070(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 70)
+	runWasiAgreesShard(t, 70)
 }
 
 func TestWASIAgreesWithNode_071(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 71)
+	runWasiAgreesShard(t, 71)
 }
 
 func TestWASIAgreesWithNode_072(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 72)
+	runWasiAgreesShard(t, 72)
 }
 
 func TestWASIAgreesWithNode_073(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 73)
+	runWasiAgreesShard(t, 73)
 }
 
 func TestWASIAgreesWithNode_074(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 74)
+	runWasiAgreesShard(t, 74)
 }
 
 func TestWASIAgreesWithNode_075(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 75)
+	runWasiAgreesShard(t, 75)
 }
 
 func TestWASIAgreesWithNode_076(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 76)
+	runWasiAgreesShard(t, 76)
 }
 
 func TestWASIAgreesWithNode_077(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 77)
+	runWasiAgreesShard(t, 77)
 }
 
 func TestWASIAgreesWithNode_078(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 78)
+	runWasiAgreesShard(t, 78)
 }
 
 func TestWASIAgreesWithNode_079(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 79)
+	runWasiAgreesShard(t, 79)
 }
 
 func TestWASIAgreesWithNode_080(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 80)
+	runWasiAgreesShard(t, 80)
 }
 
 func TestWASIAgreesWithNode_081(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 81)
+	runWasiAgreesShard(t, 81)
 }
 
 func TestWASIAgreesWithNode_082(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 82)
+	runWasiAgreesShard(t, 82)
 }
 
 func TestWASIAgreesWithNode_083(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 83)
+	runWasiAgreesShard(t, 83)
 }
 
 func TestWASIAgreesWithNode_084(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 84)
+	runWasiAgreesShard(t, 84)
 }
 
 func TestWASIAgreesWithNode_085(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 85)
+	runWasiAgreesShard(t, 85)
 }
 
 func TestWASIAgreesWithNode_086(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 86)
+	runWasiAgreesShard(t, 86)
 }
 
 func TestWASIAgreesWithNode_087(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 87)
+	runWasiAgreesShard(t, 87)
 }
 
 func TestWASIAgreesWithNode_088(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 88)
+	runWasiAgreesShard(t, 88)
 }
 
 func TestWASIAgreesWithNode_089(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 89)
+	runWasiAgreesShard(t, 89)
 }
 
 func TestWASIAgreesWithNode_090(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 90)
+	runWasiAgreesShard(t, 90)
 }
 
 func TestWASIAgreesWithNode_091(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 91)
+	runWasiAgreesShard(t, 91)
 }
 
 func TestWASIAgreesWithNode_092(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 92)
+	runWasiAgreesShard(t, 92)
 }
 
 func TestWASIAgreesWithNode_093(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 93)
+	runWasiAgreesShard(t, 93)
 }
 
 func TestWASIAgreesWithNode_094(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 94)
+	runWasiAgreesShard(t, 94)
 }
 
 func TestWASIAgreesWithNode_095(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 95)
+	runWasiAgreesShard(t, 95)
 }
 
 func TestWASIAgreesWithNode_096(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 96)
+	runWasiAgreesShard(t, 96)
 }
 
 func TestWASIAgreesWithNode_097(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 97)
+	runWasiAgreesShard(t, 97)
 }
 
 func TestWASIAgreesWithNode_098(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 98)
+	runWasiAgreesShard(t, 98)
 }
 
 func TestWASIAgreesWithNode_099(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 99)
+	runWasiAgreesShard(t, 99)
 }
 
 func TestWASIAgreesWithNode_100(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 100)
+	runWasiAgreesShard(t, 100)
 }
 
 func TestWASIAgreesWithNode_101(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 101)
+	runWasiAgreesShard(t, 101)
 }
 
 func TestWASIAgreesWithNode_102(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 102)
+	runWasiAgreesShard(t, 102)
 }
 
 func TestWASIAgreesWithNode_103(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 103)
+	runWasiAgreesShard(t, 103)
 }
 
 func TestWASIAgreesWithNode_104(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 104)
+	runWasiAgreesShard(t, 104)
 }
 
 func TestWASIAgreesWithNode_105(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 105)
+	runWasiAgreesShard(t, 105)
 }
 
 func TestWASIAgreesWithNode_106(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 106)
+	runWasiAgreesShard(t, 106)
 }
 
 func TestWASIAgreesWithNode_107(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 107)
+	runWasiAgreesShard(t, 107)
 }
 
 func TestWASIAgreesWithNode_108(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 108)
+	runWasiAgreesShard(t, 108)
 }
 
 func TestWASIAgreesWithNode_109(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 109)
+	runWasiAgreesShard(t, 109)
 }
 
 func TestWASIAgreesWithNode_110(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 110)
+	runWasiAgreesShard(t, 110)
 }
 
 func TestWASIAgreesWithNode_111(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 111)
+	runWasiAgreesShard(t, 111)
 }
 
 func TestWASIAgreesWithNode_112(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 112)
+	runWasiAgreesShard(t, 112)
 }
 
 func TestWASIAgreesWithNode_113(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 113)
+	runWasiAgreesShard(t, 113)
 }
 
 func TestWASIAgreesWithNode_114(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 114)
+	runWasiAgreesShard(t, 114)
 }
 
 func TestWASIAgreesWithNode_115(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 115)
+	runWasiAgreesShard(t, 115)
 }
 
 func TestWASIAgreesWithNode_116(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 116)
+	runWasiAgreesShard(t, 116)
 }
 
 func TestWASIAgreesWithNode_117(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 117)
+	runWasiAgreesShard(t, 117)
 }
 
 func TestWASIAgreesWithNode_118(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 118)
+	runWasiAgreesShard(t, 118)
 }
 
 func TestWASIAgreesWithNode_119(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 119)
+	runWasiAgreesShard(t, 119)
 }
 
 func TestWASIAgreesWithNode_120(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 120)
+	runWasiAgreesShard(t, 120)
 }
 
 func TestWASIAgreesWithNode_121(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 121)
+	runWasiAgreesShard(t, 121)
 }
 
 func TestWASIAgreesWithNode_122(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 122)
+	runWasiAgreesShard(t, 122)
 }
 
 func TestWASIAgreesWithNode_123(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 123)
+	runWasiAgreesShard(t, 123)
 }
 
 func TestWASIAgreesWithNode_124(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 124)
+	runWasiAgreesShard(t, 124)
 }
 
 func TestWASIAgreesWithNode_125(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 125)
+	runWasiAgreesShard(t, 125)
 }
 
 func TestWASIAgreesWithNode_126(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 126)
+	runWasiAgreesShard(t, 126)
 }
 
 func TestWASIAgreesWithNode_127(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, 127)
+	runWasiAgreesShard(t, 127)
 }
 
 func TestWASIAgreesWithNode_little_streams(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -1)
+	runWasiAgreesShard(t, -1)
 }
 
 func TestWASIAgreesWithNode_lots_streams(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -2)
+	runWasiAgreesShard(t, -2)
 }
 
 func TestWASIAgreesWithNode_stderr_only(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -3)
+	runWasiAgreesShard(t, -3)
 }
 
 func TestWASIAgreesWithNode_panic_edges(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -4)
+	runWasiAgreesShard(t, -4)
 }
 
 func TestWASIAgreesWithNode_read_after_print(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -5)
+	runWasiAgreesShard(t, -5)
 }
 
 func TestWASIAgreesWithNode_async_counts_payload(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -6)
+	runWasiAgreesShard(t, -6)
 }
 
 func TestWASIAgreesWithNode_async_counts_stable(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -7)
+	runWasiAgreesShard(t, -7)
 }
 
 func TestWASIAgreesWithNode_async_counts_reassigned(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -8)
+	runWasiAgreesShard(t, -8)
 }
 
 func TestWASIAgreesWithNode_async_counts_captured(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -9)
+	runWasiAgreesShard(t, -9)
 }
 
 func TestWASIAgreesWithNode_async_counts_expression_write(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -10)
+	runWasiAgreesShard(t, -10)
 }
 
 func TestWASIAgreesWithNode_async_counts_parameter(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -11)
+	runWasiAgreesShard(t, -11)
 }
 
 func TestWASIAgreesWithNode_async_counts_thrown(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -12)
+	runWasiAgreesShard(t, -12)
 }
 
 func TestWASIAgreesWithNode_async_counts_root_error(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -13)
+	runWasiAgreesShard(t, -13)
 }
 
 func TestWASIAgreesWithNode_async_catch_return(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -14)
+	runWasiAgreesShard(t, -14)
 }
 
 func TestWASIAgreesWithNode_async_catches(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -15)
+	runWasiAgreesShard(t, -15)
 }
 
 func TestWASIAgreesWithNode_async_closures(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -16)
+	runWasiAgreesShard(t, -16)
 }
 
 func TestWASIAgreesWithNode_async_conditions(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -17)
+	runWasiAgreesShard(t, -17)
 }
 
 func TestWASIAgreesWithNode_async_control(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -18)
+	runWasiAgreesShard(t, -18)
 }
 
 func TestWASIAgreesWithNode_async_escaped_capture(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -19)
+	runWasiAgreesShard(t, -19)
 }
 
 func TestWASIAgreesWithNode_async_frame_capture_safe(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -20)
+	runWasiAgreesShard(t, -20)
 }
 
 func TestWASIAgreesWithNode_async_fresh_holder(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -21)
+	runWasiAgreesShard(t, -21)
 }
 
 func TestWASIAgreesWithNode_async_live_values(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -22)
+	runWasiAgreesShard(t, -22)
 }
 
 func TestWASIAgreesWithNode_async_methods(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -23)
+	runWasiAgreesShard(t, -23)
 }
 
 func TestWASIAgreesWithNode_async_mutation(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -24)
+	runWasiAgreesShard(t, -24)
 }
 
 func TestWASIAgreesWithNode_async_operand_order(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -25)
+	runWasiAgreesShard(t, -25)
 }
 
 func TestWASIAgreesWithNode_async_promise_expression(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -26)
+	runWasiAgreesShard(t, -26)
 }
 
 func TestWASIAgreesWithNode_async_receiver(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -27)
+	runWasiAgreesShard(t, -27)
 }
 
 func TestWASIAgreesWithNode_async_snapshots(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -28)
+	runWasiAgreesShard(t, -28)
 }
 
 func TestWASIAgreesWithNode_async_void_value(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -29)
+	runWasiAgreesShard(t, -29)
 }
 
 func TestWASIAgreesWithNode_async_refuse_arrow_thenable(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -30)
+	runWasiAgreesShard(t, -30)
 }
 
 func TestWASIAgreesWithNode_async_refuse_frame_capture_cycle(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -31)
+	runWasiAgreesShard(t, -31)
 }
 
 func TestWASIAgreesWithNode_async_loop_body_capture(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -32)
+	runWasiAgreesShard(t, -32)
 }
 
 func TestWASIAgreesWithNode_async_finally_completion(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -33)
+	runWasiAgreesShard(t, -33)
 }
 
 func TestWASIAgreesWithNode_async_labels(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -34)
+	runWasiAgreesShard(t, -34)
 }
 
 func TestWASIAgreesWithNode_async_labels_finally(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -35)
+	runWasiAgreesShard(t, -35)
 }
 
 func TestWASIAgreesWithNode_async_labels_block_finally(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -36)
+	runWasiAgreesShard(t, -36)
 }
 
 func TestWASIAgreesWithNode_label_block_edges(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -37)
+	runWasiAgreesShard(t, -37)
 }
 
 func TestWASIAgreesWithNode_async_iterables_cells_labels(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -38)
+	runWasiAgreesShard(t, -38)
 }
 
 func TestWASIAgreesWithNode_label_block_break_sync(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -39)
+	runWasiAgreesShard(t, -39)
 }
 
 func TestWASIAgreesWithNode_label_block_continue_sync(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -40)
+	runWasiAgreesShard(t, -40)
 }
 
 func TestWASIAgreesWithNode_label_block_switch_break_sync(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -41)
+	runWasiAgreesShard(t, -41)
 }
 
 func TestWASIAgreesWithNode_label_block_outer_continue_sync(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -42)
+	runWasiAgreesShard(t, -42)
 }
 
 func TestWASIAgreesWithNode_label_block_break_async(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -43)
+	runWasiAgreesShard(t, -43)
 }
 
 func TestWASIAgreesWithNode_label_block_continue_async(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -44)
+	runWasiAgreesShard(t, -44)
 }
 
 func TestWASIAgreesWithNode_label_block_switch_break_async(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -45)
+	runWasiAgreesShard(t, -45)
 }
 
 func TestWASIAgreesWithNode_label_block_outer_continue_async(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -46)
+	runWasiAgreesShard(t, -46)
 }
 
 func TestWASIAgreesWithNode_async_finally_return(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -47)
+	runWasiAgreesShard(t, -47)
 }
 
 func TestWASIAgreesWithNode_async_finally_throw(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -48)
+	runWasiAgreesShard(t, -48)
 }
 
 func TestWASIAgreesWithNode_async_finally_break(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -49)
+	runWasiAgreesShard(t, -49)
 }
 
 func TestWASIAgreesWithNode_async_finally_continue(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -50)
+	runWasiAgreesShard(t, -50)
 }
 
 func TestWASIAgreesWithNode_async_finally_void_return(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -51)
+	runWasiAgreesShard(t, -51)
 }
 
 func TestWASIAgreesWithNode_async_finally_snapshot(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -52)
+	runWasiAgreesShard(t, -52)
 }
 
 func TestWASIAgreesWithNode_async_gap_label_admission(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -53)
+	runWasiAgreesShard(t, -53)
 }
 
 func TestWASIAgreesWithNode_async_gap_catch_admission(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -54)
+	runWasiAgreesShard(t, -54)
 }
 
 func TestWASIAgreesWithNode_async_gap_finally_admission(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -55)
+	runWasiAgreesShard(t, -55)
 }
 
 func TestWASIAgreesWithNode_async_gap_finally_return_admission(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -56)
+	runWasiAgreesShard(t, -56)
 }
 
 func TestWASIAgreesWithNode_async_iterable_string_ascii_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -57)
+	runWasiAgreesShard(t, -57)
 }
 
 func TestWASIAgreesWithNode_async_for_of_string(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -58)
+	runWasiAgreesShard(t, -58)
 }
 
 func TestWASIAgreesWithNode_async_for_of_map(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -59)
+	runWasiAgreesShard(t, -59)
 }
 
 func TestWASIAgreesWithNode_async_for_of_collections_mutation(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -60)
+	runWasiAgreesShard(t, -60)
 }
 
 func TestWASIAgreesWithNode_async_iterable_string_ascii_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -61)
+	runWasiAgreesShard(t, -61)
 }
 
 func TestWASIAgreesWithNode_async_iterable_string_emoji_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -62)
+	runWasiAgreesShard(t, -62)
 }
 
 func TestWASIAgreesWithNode_async_iterable_string_emoji_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -63)
+	runWasiAgreesShard(t, -63)
 }
 
 func TestWASIAgreesWithNode_async_iterable_string_surrogates_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -64)
+	runWasiAgreesShard(t, -64)
 }
 
 func TestWASIAgreesWithNode_async_iterable_string_surrogates_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -65)
+	runWasiAgreesShard(t, -65)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_entries_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -66)
+	runWasiAgreesShard(t, -66)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_entries_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -67)
+	runWasiAgreesShard(t, -67)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_keys_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -68)
+	runWasiAgreesShard(t, -68)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_keys_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -69)
+	runWasiAgreesShard(t, -69)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_values_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -70)
+	runWasiAgreesShard(t, -70)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_values_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -71)
+	runWasiAgreesShard(t, -71)
 }
 
 func TestWASIAgreesWithNode_async_iterable_set_values_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -72)
+	runWasiAgreesShard(t, -72)
 }
 
 func TestWASIAgreesWithNode_async_iterable_set_values_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -73)
+	runWasiAgreesShard(t, -73)
 }
 
 func TestWASIAgreesWithNode_async_iterable_set_entries_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -74)
+	runWasiAgreesShard(t, -74)
 }
 
 func TestWASIAgreesWithNode_async_iterable_set_entries_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -75)
+	runWasiAgreesShard(t, -75)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_clear_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -76)
+	runWasiAgreesShard(t, -76)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_clear_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -77)
+	runWasiAgreesShard(t, -77)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_readd_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -78)
+	runWasiAgreesShard(t, -78)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_readd_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -79)
+	runWasiAgreesShard(t, -79)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_rehash_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -80)
+	runWasiAgreesShard(t, -80)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_rehash_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -81)
+	runWasiAgreesShard(t, -81)
 }
 
 func TestWASIAgreesWithNode_async_iterable_nested_maps_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -82)
+	runWasiAgreesShard(t, -82)
 }
 
 func TestWASIAgreesWithNode_async_iterable_nested_maps_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -83)
+	runWasiAgreesShard(t, -83)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_break_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -84)
+	runWasiAgreesShard(t, -84)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_break_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -85)
+	runWasiAgreesShard(t, -85)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_return_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -86)
+	runWasiAgreesShard(t, -86)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_return_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -87)
+	runWasiAgreesShard(t, -87)
 }
 
 func TestWASIAgreesWithNode_async_iterable_string_break_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -88)
+	runWasiAgreesShard(t, -88)
 }
 
 func TestWASIAgreesWithNode_async_iterable_string_break_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -89)
+	runWasiAgreesShard(t, -89)
 }
 
 func TestWASIAgreesWithNode_async_iterable_set_return_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -90)
+	runWasiAgreesShard(t, -90)
 }
 
 func TestWASIAgreesWithNode_async_iterable_set_return_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -91)
+	runWasiAgreesShard(t, -91)
 }
 
 func TestWASIAgreesWithNode_async_for_of_string_admission(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -92)
+	runWasiAgreesShard(t, -92)
 }
 
 func TestWASIAgreesWithNode_async_refuse_return_thenable(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -93)
+	runWasiAgreesShard(t, -93)
 }
 
 func TestWASIAgreesWithNode_bitwise_sweep(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -94)
+	runWasiAgreesShard(t, -94)
 }
 
 func TestWASIAgreesWithNode_normalize_coverage_limit(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -95)
+	runWasiAgreesShard(t, -95)
 }
 
 func TestWASIAgreesWithNode_typed_arrays_integer(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -96)
+	runWasiAgreesShard(t, -96)
 }
 
 func TestWASIAgreesWithNode_typed_arrays_integer_stop(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -97)
+	runWasiAgreesShard(t, -97)
 }
 
 func TestWASIAgreesWithNode_typed_arrays_sort_uint8array(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -98)
+	runWasiAgreesShard(t, -98)
 }
 
 func TestWASIAgreesWithNode_typed_arrays_sort_uint16array(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -99)
+	runWasiAgreesShard(t, -99)
 }
 
 func TestWASIAgreesWithNode_typed_arrays_sort_int32array(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -100)
+	runWasiAgreesShard(t, -100)
 }
 
 func TestWASIAgreesWithNode_typed_arrays_sort_float64array(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -101)
+	runWasiAgreesShard(t, -101)
 }
 
 func TestWASIAgreesWithNode_counters_shapes(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -102)
+	runWasiAgreesShard(t, -102)
 }
 
 func TestWASIAgreesWithNode_counters_square_jump(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -103)
+	runWasiAgreesShard(t, -103)
 }
 
 func TestWASIAgreesWithNode_release_fast_graph(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -104)
+	runWasiAgreesShard(t, -104)
 }
 
 func TestWASIAgreesWithNode_release_fast_shared(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -105)
+	runWasiAgreesShard(t, -105)
 }
 
 func TestWASIAgreesWithNode_flat(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -106)
+	runWasiAgreesShard(t, -106)
 }
 
 func TestWASIAgreesWithNode_array(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -107)
+	runWasiAgreesShard(t, -107)
 }
 
 func TestWASIAgreesWithNode_async_top_catch_binding(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -108)
+	runWasiAgreesShard(t, -108)
 }
 
 func TestWASIAgreesWithNode_async_top_catch_after_await(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -109)
+	runWasiAgreesShard(t, -109)
 }
 
 func TestWASIAgreesWithNode_async_top_loop(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -110)
+	runWasiAgreesShard(t, -110)
 }
 
 func TestWASIAgreesWithNode_async_for_of_body(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -111)
+	runWasiAgreesShard(t, -111)
 }
 
 func TestWASIAgreesWithNode_async_for_of_mutation(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -112)
+	runWasiAgreesShard(t, -112)
 }
 
 func TestWASIAgreesWithNode_async_for_of_return(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -113)
+	runWasiAgreesShard(t, -113)
 }
 
 func TestWASIAgreesWithNode_async_switch_body(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -114)
+	runWasiAgreesShard(t, -114)
 }
 
 func TestWASIAgreesWithNode_async_loop_cells(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -115)
+	runWasiAgreesShard(t, -115)
 }
 
 func TestWASIAgreesWithNode_async_for_of_capture(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -116)
+	runWasiAgreesShard(t, -116)
 }
 
 func TestWASIAgreesWithNode_async_for_of_cells(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -117)
+	runWasiAgreesShard(t, -117)
 }
 
 func TestWASIAgreesWithNode_async_for_of_body_cells(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -118)
+	runWasiAgreesShard(t, -118)
 }
 
 func TestWASIAgreesWithNode_async_for_of_break_cells(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -119)
+	runWasiAgreesShard(t, -119)
 }
 
 func TestWASIAgreesWithNode_async_coverage_discard(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -120)
+	runWasiAgreesShard(t, -120)
 }
 
 func TestWASIAgreesWithNode_async_coverage_parameters(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -121)
+	runWasiAgreesShard(t, -121)
 }
 
 func TestWASIAgreesWithNode_async_coverage_reject_eager(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -122)
+	runWasiAgreesShard(t, -122)
 }
 
 func TestWASIAgreesWithNode_async_coverage_reject_empty(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -123)
+	runWasiAgreesShard(t, -123)
 }
 
 func TestWASIAgreesWithNode_async_coverage_reject_nested(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -124)
+	runWasiAgreesShard(t, -124)
 }
 
 func TestWASIAgreesWithNode_async_coverage_typeof(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -125)
+	runWasiAgreesShard(t, -125)
 }
 
 func TestWASIAgreesWithNode_async_coverage_unions(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -126)
+	runWasiAgreesShard(t, -126)
 }
 
 func TestWASIAgreesWithNode_async_coverage_values(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -127)
+	runWasiAgreesShard(t, -127)
 }
 
 func TestWASIAgreesWithNode_async_nested(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -128)
+	runWasiAgreesShard(t, -128)
 }
 
 func TestWASIAgreesWithNode_async_plain(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -129)
+	runWasiAgreesShard(t, -129)
 }
 
 func TestWASIAgreesWithNode_async_three(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -130)
+	runWasiAgreesShard(t, -130)
 }
 
 func TestWASIAgreesWithNode_async_throw(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -131)
+	runWasiAgreesShard(t, -131)
 }
 
 func TestWASIAgreesWithNode_async_typeof(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -132)
+	runWasiAgreesShard(t, -132)
 }
 
 func TestWASIAgreesWithNode_async_refuse_user_iterator_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -133)
+	runWasiAgreesShard(t, -133)
 }
 
 func TestWASIAgreesWithNode_async_refuse_user_iterator_module(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -134)
+	runWasiAgreesShard(t, -134)
 }
 
 func TestWASIAgreesWithNode_slab_sizes(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -135)
+	runWasiAgreesShard(t, -135)
 }
 
 func TestWASIAgreesWithNode_reuse_handover_fresh(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -136)
+	runWasiAgreesShard(t, -136)
 }
 
 func TestWASIAgreesWithNode_async_iterable_map_boolean_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -137)
+	runWasiAgreesShard(t, -137)
 }
 
 func TestWASIAgreesWithNode_async_iterable_set_boolean_function(t *testing.T) {
 	t.Parallel()
-	runWASIAgreesShard(t, -138)
+	runWasiAgreesShard(t, -138)
 }
 
 func TestFamiliesCatchAPlantedCase_WASIAgreesWithNode(t *testing.T) {
@@ -2847,652 +2847,652 @@ func TestFamiliesCatchAPlantedCase_WASIAgreesWithNode(t *testing.T) {
 
 func TestWASIShimAgreesWithNode_000(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 0)
+	runWasiShimShard(t, 0)
 }
 
 func TestWASIShimAgreesWithNode_001(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 1)
+	runWasiShimShard(t, 1)
 }
 
 func TestWASIShimAgreesWithNode_002(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 2)
+	runWasiShimShard(t, 2)
 }
 
 func TestWASIShimAgreesWithNode_003(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 3)
+	runWasiShimShard(t, 3)
 }
 
 func TestWASIShimAgreesWithNode_004(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 4)
+	runWasiShimShard(t, 4)
 }
 
 func TestWASIShimAgreesWithNode_005(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 5)
+	runWasiShimShard(t, 5)
 }
 
 func TestWASIShimAgreesWithNode_006(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 6)
+	runWasiShimShard(t, 6)
 }
 
 func TestWASIShimAgreesWithNode_007(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 7)
+	runWasiShimShard(t, 7)
 }
 
 func TestWASIShimAgreesWithNode_008(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 8)
+	runWasiShimShard(t, 8)
 }
 
 func TestWASIShimAgreesWithNode_009(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 9)
+	runWasiShimShard(t, 9)
 }
 
 func TestWASIShimAgreesWithNode_010(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 10)
+	runWasiShimShard(t, 10)
 }
 
 func TestWASIShimAgreesWithNode_011(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 11)
+	runWasiShimShard(t, 11)
 }
 
 func TestWASIShimAgreesWithNode_012(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 12)
+	runWasiShimShard(t, 12)
 }
 
 func TestWASIShimAgreesWithNode_013(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 13)
+	runWasiShimShard(t, 13)
 }
 
 func TestWASIShimAgreesWithNode_014(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 14)
+	runWasiShimShard(t, 14)
 }
 
 func TestWASIShimAgreesWithNode_015(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 15)
+	runWasiShimShard(t, 15)
 }
 
 func TestWASIShimAgreesWithNode_016(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 16)
+	runWasiShimShard(t, 16)
 }
 
 func TestWASIShimAgreesWithNode_017(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 17)
+	runWasiShimShard(t, 17)
 }
 
 func TestWASIShimAgreesWithNode_018(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 18)
+	runWasiShimShard(t, 18)
 }
 
 func TestWASIShimAgreesWithNode_019(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 19)
+	runWasiShimShard(t, 19)
 }
 
 func TestWASIShimAgreesWithNode_020(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 20)
+	runWasiShimShard(t, 20)
 }
 
 func TestWASIShimAgreesWithNode_021(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 21)
+	runWasiShimShard(t, 21)
 }
 
 func TestWASIShimAgreesWithNode_022(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 22)
+	runWasiShimShard(t, 22)
 }
 
 func TestWASIShimAgreesWithNode_023(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 23)
+	runWasiShimShard(t, 23)
 }
 
 func TestWASIShimAgreesWithNode_024(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 24)
+	runWasiShimShard(t, 24)
 }
 
 func TestWASIShimAgreesWithNode_025(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 25)
+	runWasiShimShard(t, 25)
 }
 
 func TestWASIShimAgreesWithNode_026(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 26)
+	runWasiShimShard(t, 26)
 }
 
 func TestWASIShimAgreesWithNode_027(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 27)
+	runWasiShimShard(t, 27)
 }
 
 func TestWASIShimAgreesWithNode_028(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 28)
+	runWasiShimShard(t, 28)
 }
 
 func TestWASIShimAgreesWithNode_029(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 29)
+	runWasiShimShard(t, 29)
 }
 
 func TestWASIShimAgreesWithNode_030(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 30)
+	runWasiShimShard(t, 30)
 }
 
 func TestWASIShimAgreesWithNode_031(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 31)
+	runWasiShimShard(t, 31)
 }
 
 func TestWASIShimAgreesWithNode_032(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 32)
+	runWasiShimShard(t, 32)
 }
 
 func TestWASIShimAgreesWithNode_033(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 33)
+	runWasiShimShard(t, 33)
 }
 
 func TestWASIShimAgreesWithNode_034(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 34)
+	runWasiShimShard(t, 34)
 }
 
 func TestWASIShimAgreesWithNode_035(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 35)
+	runWasiShimShard(t, 35)
 }
 
 func TestWASIShimAgreesWithNode_036(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 36)
+	runWasiShimShard(t, 36)
 }
 
 func TestWASIShimAgreesWithNode_037(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 37)
+	runWasiShimShard(t, 37)
 }
 
 func TestWASIShimAgreesWithNode_038(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 38)
+	runWasiShimShard(t, 38)
 }
 
 func TestWASIShimAgreesWithNode_039(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 39)
+	runWasiShimShard(t, 39)
 }
 
 func TestWASIShimAgreesWithNode_040(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 40)
+	runWasiShimShard(t, 40)
 }
 
 func TestWASIShimAgreesWithNode_041(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 41)
+	runWasiShimShard(t, 41)
 }
 
 func TestWASIShimAgreesWithNode_042(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 42)
+	runWasiShimShard(t, 42)
 }
 
 func TestWASIShimAgreesWithNode_043(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 43)
+	runWasiShimShard(t, 43)
 }
 
 func TestWASIShimAgreesWithNode_044(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 44)
+	runWasiShimShard(t, 44)
 }
 
 func TestWASIShimAgreesWithNode_045(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 45)
+	runWasiShimShard(t, 45)
 }
 
 func TestWASIShimAgreesWithNode_046(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 46)
+	runWasiShimShard(t, 46)
 }
 
 func TestWASIShimAgreesWithNode_047(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 47)
+	runWasiShimShard(t, 47)
 }
 
 func TestWASIShimAgreesWithNode_048(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 48)
+	runWasiShimShard(t, 48)
 }
 
 func TestWASIShimAgreesWithNode_049(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 49)
+	runWasiShimShard(t, 49)
 }
 
 func TestWASIShimAgreesWithNode_050(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 50)
+	runWasiShimShard(t, 50)
 }
 
 func TestWASIShimAgreesWithNode_051(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 51)
+	runWasiShimShard(t, 51)
 }
 
 func TestWASIShimAgreesWithNode_052(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 52)
+	runWasiShimShard(t, 52)
 }
 
 func TestWASIShimAgreesWithNode_053(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 53)
+	runWasiShimShard(t, 53)
 }
 
 func TestWASIShimAgreesWithNode_054(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 54)
+	runWasiShimShard(t, 54)
 }
 
 func TestWASIShimAgreesWithNode_055(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 55)
+	runWasiShimShard(t, 55)
 }
 
 func TestWASIShimAgreesWithNode_056(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 56)
+	runWasiShimShard(t, 56)
 }
 
 func TestWASIShimAgreesWithNode_057(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 57)
+	runWasiShimShard(t, 57)
 }
 
 func TestWASIShimAgreesWithNode_058(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 58)
+	runWasiShimShard(t, 58)
 }
 
 func TestWASIShimAgreesWithNode_059(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 59)
+	runWasiShimShard(t, 59)
 }
 
 func TestWASIShimAgreesWithNode_060(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 60)
+	runWasiShimShard(t, 60)
 }
 
 func TestWASIShimAgreesWithNode_061(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 61)
+	runWasiShimShard(t, 61)
 }
 
 func TestWASIShimAgreesWithNode_062(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 62)
+	runWasiShimShard(t, 62)
 }
 
 func TestWASIShimAgreesWithNode_063(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 63)
+	runWasiShimShard(t, 63)
 }
 
 func TestWASIShimAgreesWithNode_064(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 64)
+	runWasiShimShard(t, 64)
 }
 
 func TestWASIShimAgreesWithNode_065(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 65)
+	runWasiShimShard(t, 65)
 }
 
 func TestWASIShimAgreesWithNode_066(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 66)
+	runWasiShimShard(t, 66)
 }
 
 func TestWASIShimAgreesWithNode_067(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 67)
+	runWasiShimShard(t, 67)
 }
 
 func TestWASIShimAgreesWithNode_068(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 68)
+	runWasiShimShard(t, 68)
 }
 
 func TestWASIShimAgreesWithNode_069(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 69)
+	runWasiShimShard(t, 69)
 }
 
 func TestWASIShimAgreesWithNode_070(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 70)
+	runWasiShimShard(t, 70)
 }
 
 func TestWASIShimAgreesWithNode_071(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 71)
+	runWasiShimShard(t, 71)
 }
 
 func TestWASIShimAgreesWithNode_072(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 72)
+	runWasiShimShard(t, 72)
 }
 
 func TestWASIShimAgreesWithNode_073(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 73)
+	runWasiShimShard(t, 73)
 }
 
 func TestWASIShimAgreesWithNode_074(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 74)
+	runWasiShimShard(t, 74)
 }
 
 func TestWASIShimAgreesWithNode_075(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 75)
+	runWasiShimShard(t, 75)
 }
 
 func TestWASIShimAgreesWithNode_076(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 76)
+	runWasiShimShard(t, 76)
 }
 
 func TestWASIShimAgreesWithNode_077(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 77)
+	runWasiShimShard(t, 77)
 }
 
 func TestWASIShimAgreesWithNode_078(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 78)
+	runWasiShimShard(t, 78)
 }
 
 func TestWASIShimAgreesWithNode_079(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 79)
+	runWasiShimShard(t, 79)
 }
 
 func TestWASIShimAgreesWithNode_080(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 80)
+	runWasiShimShard(t, 80)
 }
 
 func TestWASIShimAgreesWithNode_081(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 81)
+	runWasiShimShard(t, 81)
 }
 
 func TestWASIShimAgreesWithNode_082(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 82)
+	runWasiShimShard(t, 82)
 }
 
 func TestWASIShimAgreesWithNode_083(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 83)
+	runWasiShimShard(t, 83)
 }
 
 func TestWASIShimAgreesWithNode_084(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 84)
+	runWasiShimShard(t, 84)
 }
 
 func TestWASIShimAgreesWithNode_085(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 85)
+	runWasiShimShard(t, 85)
 }
 
 func TestWASIShimAgreesWithNode_086(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 86)
+	runWasiShimShard(t, 86)
 }
 
 func TestWASIShimAgreesWithNode_087(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 87)
+	runWasiShimShard(t, 87)
 }
 
 func TestWASIShimAgreesWithNode_088(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 88)
+	runWasiShimShard(t, 88)
 }
 
 func TestWASIShimAgreesWithNode_089(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 89)
+	runWasiShimShard(t, 89)
 }
 
 func TestWASIShimAgreesWithNode_090(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 90)
+	runWasiShimShard(t, 90)
 }
 
 func TestWASIShimAgreesWithNode_091(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 91)
+	runWasiShimShard(t, 91)
 }
 
 func TestWASIShimAgreesWithNode_092(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 92)
+	runWasiShimShard(t, 92)
 }
 
 func TestWASIShimAgreesWithNode_093(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 93)
+	runWasiShimShard(t, 93)
 }
 
 func TestWASIShimAgreesWithNode_094(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 94)
+	runWasiShimShard(t, 94)
 }
 
 func TestWASIShimAgreesWithNode_095(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 95)
+	runWasiShimShard(t, 95)
 }
 
 func TestWASIShimAgreesWithNode_096(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 96)
+	runWasiShimShard(t, 96)
 }
 
 func TestWASIShimAgreesWithNode_097(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 97)
+	runWasiShimShard(t, 97)
 }
 
 func TestWASIShimAgreesWithNode_098(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 98)
+	runWasiShimShard(t, 98)
 }
 
 func TestWASIShimAgreesWithNode_099(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 99)
+	runWasiShimShard(t, 99)
 }
 
 func TestWASIShimAgreesWithNode_100(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 100)
+	runWasiShimShard(t, 100)
 }
 
 func TestWASIShimAgreesWithNode_101(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 101)
+	runWasiShimShard(t, 101)
 }
 
 func TestWASIShimAgreesWithNode_102(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 102)
+	runWasiShimShard(t, 102)
 }
 
 func TestWASIShimAgreesWithNode_103(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 103)
+	runWasiShimShard(t, 103)
 }
 
 func TestWASIShimAgreesWithNode_104(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 104)
+	runWasiShimShard(t, 104)
 }
 
 func TestWASIShimAgreesWithNode_105(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 105)
+	runWasiShimShard(t, 105)
 }
 
 func TestWASIShimAgreesWithNode_106(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 106)
+	runWasiShimShard(t, 106)
 }
 
 func TestWASIShimAgreesWithNode_107(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 107)
+	runWasiShimShard(t, 107)
 }
 
 func TestWASIShimAgreesWithNode_108(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 108)
+	runWasiShimShard(t, 108)
 }
 
 func TestWASIShimAgreesWithNode_109(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 109)
+	runWasiShimShard(t, 109)
 }
 
 func TestWASIShimAgreesWithNode_110(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 110)
+	runWasiShimShard(t, 110)
 }
 
 func TestWASIShimAgreesWithNode_111(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 111)
+	runWasiShimShard(t, 111)
 }
 
 func TestWASIShimAgreesWithNode_112(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 112)
+	runWasiShimShard(t, 112)
 }
 
 func TestWASIShimAgreesWithNode_113(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 113)
+	runWasiShimShard(t, 113)
 }
 
 func TestWASIShimAgreesWithNode_114(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 114)
+	runWasiShimShard(t, 114)
 }
 
 func TestWASIShimAgreesWithNode_115(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 115)
+	runWasiShimShard(t, 115)
 }
 
 func TestWASIShimAgreesWithNode_116(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 116)
+	runWasiShimShard(t, 116)
 }
 
 func TestWASIShimAgreesWithNode_117(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 117)
+	runWasiShimShard(t, 117)
 }
 
 func TestWASIShimAgreesWithNode_118(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 118)
+	runWasiShimShard(t, 118)
 }
 
 func TestWASIShimAgreesWithNode_119(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 119)
+	runWasiShimShard(t, 119)
 }
 
 func TestWASIShimAgreesWithNode_120(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 120)
+	runWasiShimShard(t, 120)
 }
 
 func TestWASIShimAgreesWithNode_121(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 121)
+	runWasiShimShard(t, 121)
 }
 
 func TestWASIShimAgreesWithNode_122(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 122)
+	runWasiShimShard(t, 122)
 }
 
 func TestWASIShimAgreesWithNode_123(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 123)
+	runWasiShimShard(t, 123)
 }
 
 func TestWASIShimAgreesWithNode_124(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 124)
+	runWasiShimShard(t, 124)
 }
 
 func TestWASIShimAgreesWithNode_125(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 125)
+	runWasiShimShard(t, 125)
 }
 
 func TestWASIShimAgreesWithNode_126(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 126)
+	runWasiShimShard(t, 126)
 }
 
 func TestWASIShimAgreesWithNode_127(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, 127)
+	runWasiShimShard(t, 127)
 }
 
 func TestWASIShimAgreesWithNode_bitwise_sweep(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, -1)
+	runWasiShimShard(t, -1)
 }
 
 func TestWASIShimAgreesWithNode_normalize_coverage_limit(t *testing.T) {
 	t.Parallel()
-	runWASIShimShard(t, -2)
+	runWasiShimShard(t, -2)
 }
 
 func TestFamiliesCatchAPlantedCase_WASIShimAgreesWithNode(t *testing.T) {
@@ -3502,42 +3502,42 @@ func TestFamiliesCatchAPlantedCase_WASIShimAgreesWithNode(t *testing.T) {
 
 func TestWASIInputAgreesWithNode_000(t *testing.T) {
 	t.Parallel()
-	runWASIInputShard(t, 0)
+	runWasiInputShard(t, 0)
 }
 
 func TestWASIInputAgreesWithNode_001(t *testing.T) {
 	t.Parallel()
-	runWASIInputShard(t, 1)
+	runWasiInputShard(t, 1)
 }
 
 func TestWASIInputAgreesWithNode_002(t *testing.T) {
 	t.Parallel()
-	runWASIInputShard(t, 2)
+	runWasiInputShard(t, 2)
 }
 
 func TestWASIInputAgreesWithNode_003(t *testing.T) {
 	t.Parallel()
-	runWASIInputShard(t, 3)
+	runWasiInputShard(t, 3)
 }
 
 func TestWASIInputAgreesWithNode_004(t *testing.T) {
 	t.Parallel()
-	runWASIInputShard(t, 4)
+	runWasiInputShard(t, 4)
 }
 
 func TestWASIInputAgreesWithNode_005(t *testing.T) {
 	t.Parallel()
-	runWASIInputShard(t, 5)
+	runWasiInputShard(t, 5)
 }
 
 func TestWASIInputAgreesWithNode_006(t *testing.T) {
 	t.Parallel()
-	runWASIInputShard(t, 6)
+	runWasiInputShard(t, 6)
 }
 
 func TestWASIInputAgreesWithNode_007(t *testing.T) {
 	t.Parallel()
-	runWASIInputShard(t, 7)
+	runWasiInputShard(t, 7)
 }
 
 func TestFamiliesCatchAPlantedCase_WASIInputAgreesWithNode(t *testing.T) {
@@ -6087,162 +6087,162 @@ func TestFamiliesCatchAPlantedCase_GobRoundTripEmitsTheSameThreadSanitized(t *te
 
 func TestGobRoundTripEmitsTheSameWASI_000(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 0)
+	runGobRoundTripWasiShard(t, 0)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_001(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 1)
+	runGobRoundTripWasiShard(t, 1)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_002(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 2)
+	runGobRoundTripWasiShard(t, 2)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_003(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 3)
+	runGobRoundTripWasiShard(t, 3)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_004(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 4)
+	runGobRoundTripWasiShard(t, 4)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_005(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 5)
+	runGobRoundTripWasiShard(t, 5)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_006(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 6)
+	runGobRoundTripWasiShard(t, 6)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_007(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 7)
+	runGobRoundTripWasiShard(t, 7)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_008(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 8)
+	runGobRoundTripWasiShard(t, 8)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_009(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 9)
+	runGobRoundTripWasiShard(t, 9)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_010(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 10)
+	runGobRoundTripWasiShard(t, 10)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_011(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 11)
+	runGobRoundTripWasiShard(t, 11)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_012(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 12)
+	runGobRoundTripWasiShard(t, 12)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_013(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 13)
+	runGobRoundTripWasiShard(t, 13)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_014(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 14)
+	runGobRoundTripWasiShard(t, 14)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_015(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 15)
+	runGobRoundTripWasiShard(t, 15)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_016(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 16)
+	runGobRoundTripWasiShard(t, 16)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_017(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 17)
+	runGobRoundTripWasiShard(t, 17)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_018(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 18)
+	runGobRoundTripWasiShard(t, 18)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_019(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 19)
+	runGobRoundTripWasiShard(t, 19)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_020(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 20)
+	runGobRoundTripWasiShard(t, 20)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_021(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 21)
+	runGobRoundTripWasiShard(t, 21)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_022(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 22)
+	runGobRoundTripWasiShard(t, 22)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_023(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 23)
+	runGobRoundTripWasiShard(t, 23)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_024(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 24)
+	runGobRoundTripWasiShard(t, 24)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_025(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 25)
+	runGobRoundTripWasiShard(t, 25)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_026(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 26)
+	runGobRoundTripWasiShard(t, 26)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_027(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 27)
+	runGobRoundTripWasiShard(t, 27)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_028(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 28)
+	runGobRoundTripWasiShard(t, 28)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_029(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 29)
+	runGobRoundTripWasiShard(t, 29)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_030(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 30)
+	runGobRoundTripWasiShard(t, 30)
 }
 
 func TestGobRoundTripEmitsTheSameWASI_031(t *testing.T) {
 	t.Parallel()
-	runGobRoundTripWASIShard(t, 31)
+	runGobRoundTripWasiShard(t, 31)
 }
 
 func TestFamiliesCatchAPlantedCase_GobRoundTripEmitsTheSameWASI(t *testing.T) {

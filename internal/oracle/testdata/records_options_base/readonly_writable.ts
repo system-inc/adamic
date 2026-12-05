@@ -17,5 +17,5 @@ function writable(options: Readonly<OptionsBase>): OptionsBase {
 }
 const watch: WatchOptions = { watchFile: 4 };
 const alias = writable(watch);
-alias["k"] = { fileName: "x" };
-console.log(typeof watch["k"]);
+alias['k'] = { fileName: 'x' };
+console.log(typeof watch['k']);

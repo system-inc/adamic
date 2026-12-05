@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/tsc/evidence/.
+
 Built: a deterministic 300-case real-program corpus, exact CLI harness, native slot, and three-file day-4 project.
 Base: ef3d907; TypeScript: 050880ce59e30b356b686bd3144efe24f875ebc8; prerequisite SHAs are in evidence/build-provenance.json.
 Observed: Node expectations 301/301 and ordinary golden comparison 301/301; 60 clean corpus cases, 285 codes.
@@ -113,19 +115,19 @@ Each mutant changes one copied artifact; reviewed goldens stay intact. The three
 CLI probes rerun the real tsc against the tiny project, using the same comparison
 function as all corpus cases. A mutant killed by an unrelated error does not count.
 
-| Mutant | Dedicated catch | Result |
-|---|---|---|
-| Golden stdout first column: `(2,6)` becomes `(2,7)` | stdout bytes | `FAIL tiny: stdout`, harness exit 1 |
-| Golden stderr gains `changed stderr` | stderr bytes | `FAIL tiny: stderr`, harness exit 1 |
-| Golden CLI exit becomes 0 instead of 2 | exit bytes | `FAIL tiny: exit`, harness exit 1 |
-| Input source gains a newline | source SHA256 | caught |
-| Upstream baseline gains a newline | baseline SHA256 | caught |
-| Derived expectation changes `error TS` to `error XX` | baseline summary derivation | caught |
-| Expected empty stderr gains a line | expected stderr | caught |
-| Clean expected exit becomes 2 | expected exit | caught |
-| Selection loses one entry | case population | caught |
-| Manifest option differs from the source header | header options | caught |
-| Manifest adds TS99999 | baseline codes | caught |
+| Mutant                                               | Dedicated catch             | Result                              |
+| ---------------------------------------------------- | --------------------------- | ----------------------------------- |
+| Golden stdout first column: `(2,6)` becomes `(2,7)`  | stdout bytes                | `FAIL tiny: stdout`, harness exit 1 |
+| Golden stderr gains `changed stderr`                 | stderr bytes                | `FAIL tiny: stderr`, harness exit 1 |
+| Golden CLI exit becomes 0 instead of 2               | exit bytes                  | `FAIL tiny: exit`, harness exit 1   |
+| Input source gains a newline                         | source SHA256               | caught                              |
+| Upstream baseline gains a newline                    | baseline SHA256             | caught                              |
+| Derived expectation changes `error TS` to `error XX` | baseline summary derivation | caught                              |
+| Expected empty stderr gains a line                   | expected stderr             | caught                              |
+| Clean expected exit becomes 2                        | expected exit               | caught                              |
+| Selection loses one entry                            | case population             | caught                              |
+| Manifest option differs from the source header       | header options              | caught                              |
+| Manifest adds TS99999                                | baseline codes              | caught                              |
 
 `evidence/mutants.log` and the three dedicated diff logs retain these catches.
 The `NATIVE_TSC` slot also passed a smoke run using a transparent executable

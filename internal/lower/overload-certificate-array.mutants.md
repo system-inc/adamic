@@ -15,13 +15,13 @@ File: internal/lower/overload_certificate_array.go
 Old:
 
 ```go
-func (l *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
+func (lowering *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
 ```
 
 New:
 
 ```go
-func (l *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
+func (lowering *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
 	if node != nil && (node.Kind == ast.KindCallExpression || node.Kind == ast.KindNewExpression || node.Kind == ast.KindTaggedTemplateExpression) {
 		return true
 	}
@@ -43,7 +43,9 @@ Old:
 		if overloadArrayWritten(found.node) {
 			return false // An index, length or whole write puts a value no push proved (array-index-write).
 		}
-		return false // Any other read is an alias or a mutator no certificate judged, writing what nothing proved (array-alias, map-alias, map-wrong-set).
+		// Any other read is an alias or a mutator no certificate judged, writing what nothing proved (array-alias,
+		// map-alias, map-wrong-set).
+		return false
 	}
 ```
 
@@ -70,19 +72,19 @@ default rows (a write, a closure, a loop body that isn't pushes, a default), the
 
 ## 3. valueSymbol's shorthand arm dropped: a shorthand property's name read as the property
 
-File: internal/lower/locals.go
+File: internal/lower/lowering_locals.go
 
 Old:
 
 ```go
-func (l *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
+func (lowering *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
 ```
 
 New:
 
 ```go
-func (l *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
-	return l.symbol(node)
+func (lowering *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
+	return lowering.symbol(node)
 ```
 
 The same edit as shorthand-value-symbol.mutants.md's: overloadLocalConfined reads every name through

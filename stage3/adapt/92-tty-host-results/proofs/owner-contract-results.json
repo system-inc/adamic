@@ -1,41 +1,41 @@
 {
-  "adaptation": "92-tty-host-results",
-  "results": [
-    {
-      "state": "before",
-      "foreign": [
+    "adaptation": "92-tty-host-results",
+    "results": [
         {
-          "file": "src/compiler/sys.ts",
-          "function": "sysLog"
-        }
-      ],
-      "accepted": true,
-      "expectedBytes": true,
-      "noOpPreservesBytesAndMtime": true
-    },
-    {
-      "state": "before",
-      "file": "src/compiler/sys.ts",
-      "changedOwnerRefused": true,
-      "noWrite": true
-    },
-    {
-      "state": "after",
-      "foreign": [
+            "state": "before",
+            "foreign": [
+                {
+                    "file": "src/compiler/sys.ts",
+                    "function": "sysLog"
+                }
+            ],
+            "accepted": true,
+            "expectedBytes": true,
+            "noOpPreservesBytesAndMtime": true
+        },
         {
-          "file": "src/compiler/sys.ts",
-          "function": "sysLog"
+            "state": "before",
+            "file": "src/compiler/sys.ts",
+            "changedOwnerRefused": true,
+            "noWrite": true
+        },
+        {
+            "state": "after",
+            "foreign": [
+                {
+                    "file": "src/compiler/sys.ts",
+                    "function": "sysLog"
+                }
+            ],
+            "accepted": true,
+            "expectedBytes": true,
+            "noOpPreservesBytesAndMtime": true
+        },
+        {
+            "state": "after",
+            "file": "src/compiler/sys.ts",
+            "changedOwnerRefused": true,
+            "noWrite": true
         }
-      ],
-      "accepted": true,
-      "expectedBytes": true,
-      "noOpPreservesBytesAndMtime": true
-    },
-    {
-      "state": "after",
-      "file": "src/compiler/sys.ts",
-      "changedOwnerRefused": true,
-      "noWrite": true
-    }
-  ]
+    ]
 }

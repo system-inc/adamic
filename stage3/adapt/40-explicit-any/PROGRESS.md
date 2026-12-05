@@ -1,5 +1,7 @@
 # Type-only class applications
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/.
+
 The original brand proof below is historical. October 29 revises its 36 replacements to undefined under #p7t8tmh; see [BRANDS-UNDEFINED.md](BRANDS-UNDEFINED.md) for current composition, searches, build mutant and lane evidence.
 
 Historical brands: 36 owner types changed from any to undefined, preserving marker keys

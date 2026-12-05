@@ -10,11 +10,15 @@ import (
 )
 
 // readBinaryFile lowers to its own node, not readTextFile's, and the node's path is the string the program wrote.
-func TestReadBinaryFileLowersToItsOwnNode(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSource(t, "import { readBinaryFile } from 'adamic';\nconst result = readBinaryFile('data.bin');\nif (result.kind === 'Ok') {\n\tconsole.log(`${result.bytes.length}`);\n}\n")
-	if err != nil {
-		t.Fatal(err)
+func TestReadBinaryFileLowersToItsOwnNode(test *testing.T) {
+	test.Parallel()
+	program, lowerSourceError := lowerSource(
+		test,
+		"import { readBinaryFile } from 'adamic';\nconst result = readBinaryFile('data.bin');\n"+
+			"if (result.kind === 'Ok') {\n\tconsole.log(`${result.bytes.length}`);\n}\n",
+	)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	binary, text := 0, 0
 	visit := func(node any) bool {
@@ -22,7 +26,7 @@ func TestReadBinaryFileLowersToItsOwnNode(t *testing.T) {
 		case ir.ReadBinaryFile:
 			binary++
 			if read.Path.Type() != ir.String {
-				t.Errorf("the path lowered as %v, want a string", read.Path.Type())
+				test.Errorf("the path lowered as %v, want a string", read.Path.Type())
 			}
 		case ir.ReadTextFile:
 			text++
@@ -34,20 +38,23 @@ func TestReadBinaryFileLowersToItsOwnNode(t *testing.T) {
 		walk(function.Body, visit)
 	}
 	if binary != 1 || text != 0 {
-		t.Fatalf("got %d ReadBinaryFile and %d ReadTextFile, want 1 and 0", binary, text)
+		test.Fatalf("got %d ReadBinaryFile and %d ReadTextFile, want 1 and 0", binary, text)
 	}
 }
 
 // A path that isn't a string never reaches lowering: the checker refuses it, as it does readTextFile's.
-func TestReadBinaryFileRefusesAPathThatIsNotAString(t *testing.T) {
-	t.Parallel()
+func TestReadBinaryFileRefusesAPathThatIsNotAString(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"readTextFile", "readBinaryFile"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			_, err := load.Load([]string{writeAgreementSource(t, "main.a", "import { "+name+" } from 'adamic';\n"+name+"(1);\n")})
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			_, loadError := load.Load(
+				[]string{writeAgreementSource(test, "main.a", "import { "+name+" } from 'adamic';\n"+name+"(1);\n")},
+			)
 			var check *load.CheckError
-			if !errors.As(err, &check) || !strings.Contains(err.Error(), "'number' is not assignable to parameter of type 'string'") {
-				t.Fatalf("got %v, want the checker's refusal of a number for a string", err)
+			if !errors.As(loadError, &check) ||
+				!strings.Contains(loadError.Error(), "'number' is not assignable to parameter of type 'string'") {
+				test.Fatalf("got %v, want the checker's refusal of a number for a string", loadError)
 			}
 		})
 	}

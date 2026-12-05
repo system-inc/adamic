@@ -4,7 +4,7 @@ package oracles
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,31 +12,59 @@ import (
 
 var producer bool
 
-func Comments(t *testing.T) string {
-	t.Helper()
-	root, _ := filepath.Abs("../../../../../cohere")
-	main, _ := filepath.Abs("testdata/oracle.go")
-	exports, _ := filepath.Abs("testdata/exports.go")
+func Comments(test *testing.T) string {
+	test.Helper()
+	root, rootPathError := filepath.Abs("../../../../../cohere")
+	if rootPathError != nil {
+		test.Fatal(rootPathError)
+	}
+	main, mainPathError := filepath.Abs("testdata/oracle.go")
+	if mainPathError != nil {
+		test.Fatal(mainPathError)
+	}
+	exports, exportsPathError := filepath.Abs("testdata/exports.go")
+	if exportsPathError != nil {
+		test.Fatal(exportsPathError)
+	}
 	virtual := filepath.Join(root, "adamic_comments_oracle.go")
-	overlay, _ := json.Marshal(map[string]any{"Replace": map[string]string{virtual: main, filepath.Join(root, "internal/lint/ecmascript/comments/adamic_exports.go"): exports}})
-	path := filepath.Join(t.TempDir(), "overlay.json")
-	if err := os.WriteFile(path, overlay, 0644); err != nil {
-		t.Fatal(err)
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{
+		virtual: main,
+		filepath.Join(root, "internal/typescript_language/ecmascript/comments/adamic_exports.go"): exports,
+	}})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
+	path := filepath.Join(test.TempDir(), "overlay.json")
+	if writeError := os.WriteFile(path, overlay, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	// Cohere with the oracle laid over it is a product built ahead, keyed through the overlay (#5qykzj5).
-	return stock(t, "go-oracle-owner-v1", virtual, []string{"-overlay=" + path})
+	return stock(test, "go-oracle-owner-v1", virtual, []string{"-overlay=" + path})
 }
 
 // stock is the identical stock request in owners and finders; only the owner builds.
-func stock(t testing.TB, output, pkg string, arguments []string, environment ...string) string {
-	t.Helper()
+func stock(test testing.TB, output, packagePath string, arguments []string, environment ...string) string {
+	test.Helper()
 	if producer {
-		return buildcache.GoBuildIn(t, "cohere", output, pkg, arguments, environment...)
+		return build_cache.GoBuildIn(test, "cohere", output, packagePath, arguments, environment...)
 	}
-	inputs, err := buildcache.GoBuildInInputs("cohere", output, pkg, arguments, nil, environment...)
-	if err != nil {
-		t.Fatal(err)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs(
+		"cohere",
+		output,
+		packagePath,
+		arguments,
+		nil,
+		environment...,
+	)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(t, "Go oracle", inputs, "stage1/cohere/lint/helpers/comments/oracles owners", func(string) error { return fmt.Errorf("settle the oracle owner first") })
+	directory := build_cache.BuiltElsewhere(
+		test,
+		"Go oracle",
+		inputs,
+		"stage1/cohere/lint/helpers/comments/oracles owners",
+		func(string) error { return fmt.Errorf("settle the oracle owner first") },
+	)
 	return filepath.Join(directory, output)
 }

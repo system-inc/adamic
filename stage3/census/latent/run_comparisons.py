@@ -34,7 +34,7 @@ def measure(spec):
     module = json.loads(subprocess.check_output(['go','mod','edit','-json'],cwd=tree,text=True))
     work = scratch/(name+'.go.work')
     replacements = [r for r in module['Replace'] if r['New']['Path'].startswith('./cohere/')]
-    work.write_text('go 1.27\nuse (\n'+str(tree)+'\n'+str(repository/'cohere/TypeScript/tsc')+'\n)\nreplace (\n'+''.join(r['Old']['Path']+' => '+str(repository/r['New']['Path'])+'\n' for r in replacements)+')\n')
+    work.write_text('go 1.27\nuse (\n'+str(tree)+'\n'+str(repository/'cohere/libraries/typescript_go/tsc')+'\n)\nreplace (\n'+''.join(r['Old']['Path']+' => '+str(repository/r['New']['Path'])+'\n' for r in replacements)+')\n')
     environment = dict(os.environ,GOWORK=str(work),LATENT_ASSERT_NO_OUTPUT='1')
     phases = [('overlay' , ['python3', str(territory/'make_overlay.py'), str(tree), str(scratch/(name+'-overlay'))]),
               ('build', ['go', 'build', '-buildvcs=false', '-overlay='+str(scratch/(name+'-overlay/overlay.json')), '-o', str(scratch/(name+'-census')), './stage3/census/latent/tool']),

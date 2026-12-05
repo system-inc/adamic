@@ -22,8 +22,9 @@ func inventoryRecord(name string) {
 		if !ok {
 			break
 		}
-		if strings.Contains(filepath.ToSlash(file), "/internal/lint/rules/") && strings.HasSuffix(file, "_test.go") {
-			index := strings.Index(filepath.ToSlash(file), "/internal/lint/rules/")
+		if strings.Contains(filepath.ToSlash(file), "/internal/typescript_language/rules/") &&
+			strings.HasSuffix(file, "_test.go") {
+			index := strings.Index(filepath.ToSlash(file), "/internal/typescript_language/rules/")
 			location = "cohere" + filepath.ToSlash(file)[index:] + ":" + itoaInventory(line)
 			break
 		}

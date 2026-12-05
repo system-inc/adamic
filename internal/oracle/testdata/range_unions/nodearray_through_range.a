@@ -1,8 +1,13 @@
 // #hae423v wave 2: a NodeArray goes where a TextRange is held, as tsc hands one to setTextRange's location, and
 // pos and end are read and written through the TextRange, each by kind: the array's side record here, and a
 // plain object's own fields through the same functions.
-interface TextRange { pos: number; end: number; }
-interface Node { kind: number; }
+interface TextRange {
+    pos: number;
+    end: number;
+}
+interface Node {
+    kind: number;
+}
 interface NodeArray<T extends Node> extends Array<T>, TextRange {
     hasTrailingComma: boolean;
     transformFlags: number;

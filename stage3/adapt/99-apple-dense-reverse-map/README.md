@@ -16,11 +16,11 @@ owner first sizes the array to the largest value plus one, filled with `undefine
 ```ts
 function makeReverseMap<T>(source: Map<T, number>): (T | undefined)[] {
     let length = 0;
-    source.forEach(value => {
-        if (value >= length) length = value + 1;
+    source.forEach((value) => {
+        if(value >= length) length = value + 1;
     });
     const result: (T | undefined)[] = [];
-    while (result.length < length) result.push(undefined);
+    while(result.length < length) result.push(undefined);
     source.forEach((value, name) => {
         result[value] = name;
     });

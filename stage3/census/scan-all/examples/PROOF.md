@@ -55,5 +55,4 @@ See [sys.ts](sys.md) and [corePublic.ts](corePublic.md). The summary tables sepa
 
 Both receipts use Linux `wait4` usage for the exact child, reporting kernel peak RSS in KiB. Temporary streams stay in scratch and are deleted; only these summaries are committed. The source adaptation was unchanged by the main-tip carry-forward and was reused.
 
-
 The sys.ts and corePublic.ts example receipts are retained from `8076318c`: newest main changed only the sealed-job script and fixture tests, not the production compiler or source adaptation. After this anchor-check refactor, both rewritten compiler source copies and the rebuilt scan-all binary were byte-identical to that measured version. Census behavior and its recorded counts therefore have not changed; no example tables were recut. There are no whole-file source hashes in the gate check.

@@ -7,7 +7,7 @@ interface Item {
 function attach(source: { readonly label: string }, peer: Item): Item {
     return { ...source, peer };
 }
-const first: Item = { label: "a", peer: undefined };
-const second = attach({ label: "b" }, first);
+const first: Item = { label: 'a', peer: undefined };
+const second = attach({ label: 'b' }, first);
 first.peer = second;
 console.log(`${second.label} ${second.peer?.label} ${first.peer?.label} ${first.peer?.peer?.label}`);

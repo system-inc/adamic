@@ -64,8 +64,7 @@ until its own slice.
 `member:["ts","DiagnosticRelatedInformation","file"|"start"|"length"]#0`, each
 the original property signature with `ReadonlyKeyword` added and nothing else.
 `shard-plan.json`'s runtime hash moves with the sanction, and
-`stage3/lane/test_check.py` counts 276 sanctioned API changes, three more than
-273.
+`stage3/lane/test_check.py` counts 276 sanctioned API changes, three more than 273.
 
 ## Measured, from J-4m3dv80
 
@@ -74,12 +73,12 @@ where the same edit ran as `71-scratch-diagnostic-slots`, after
 70-readonly-views and before 71-writable-views. 71-writable-views edits none of
 the three members.
 
-| Measurement | Before | After |
-|---|---:|---:|
-| TS2540 new in after, over all 747 upstream src files | | 0 |
-| The meter's latent total | 4,138 | 3,940 |
-| Refusal family 4 | 192 | 0 |
-| Lane units failing, whole lane on the after tree | | 1 |
+| Measurement                                          | Before | After |
+| ---------------------------------------------------- | -----: | ----: |
+| TS2540 new in after, over all 747 upstream src files |        |     0 |
+| The meter's latent total                             |  4,138 | 3,940 |
+| Refusal family 4                                     |    192 |     0 |
+| Lane units failing, whole lane on the after tree     |        |     1 |
 
 The one failing lane unit was `stage3-lane-byte-comparisons`, with
 "unsanctioned API declaration" for the three members, since the scratch carried
@@ -145,7 +144,7 @@ them, not by this adaptation:
   readonly on the target's properties; that is filed as #w9ysnpk.
 - A generic key write `t[k] = v` with `K extends keyof T`. It is NotYet today.
   Whoever lifts it judges readonly per property of K's constraint, under the
-  ruling on writes through a key that isn't a literal (docs/rulings.md:290 on
+  ruling on writes through a key that isn't a literal (documentation/rulings.md:290 on
   this tree; Adamic cited it as rulings.md:284).
 
 If either stop is lifted without that judgment, this certificate no longer

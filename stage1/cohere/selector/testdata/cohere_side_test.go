@@ -20,6 +20,35 @@ import (
 	"unicode/utf8"
 )
 
+// adamicFixtures reads the fixtures file the request names: the text of every inline fixture cohere's
+// oracle test held at 5360753e, in its order, which cohere has since cut to the rows its mutants need
+// (testdata/README.md says where each came from).
+func adamicFixtures(t *testing.T, path string) []string {
+	t.Helper()
+	if path == "" {
+		t.Fatal("the request names no fixtures file")
+	}
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Each row's name is there for a reader, as cohere named it; the selector is its text.
+	var fixtures []struct {
+		Text string `json:"text"`
+	}
+	if err := json.Unmarshal(contents, &fixtures); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+	if len(fixtures) == 0 {
+		t.Fatalf("%s holds no fixtures", path)
+	}
+	texts := make([]string, 0, len(fixtures))
+	for _, fixture := range fixtures {
+		texts = append(texts, fixture.Text)
+	}
+	return texts
+}
+
 func adamicCohereTexts(t *testing.T) []string {
 	t.Helper()
 	var paths []string
@@ -101,9 +130,9 @@ func TestAdamicPortCases(t *testing.T) {
 		t.Fatal(err)
 	}
 	var request struct {
-		Seed                              int64
-		Generated                         int
-		Cases, Answers, Corpus, TestTexts string
+		Seed                                        int64
+		Generated                                   int
+		Fixtures, Cases, Answers, Corpus, TestTexts string
 	}
 	if err := json.Unmarshal(data, &request); err != nil {
 		t.Fatal(err)
@@ -118,10 +147,7 @@ func TestAdamicPortCases(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	texts := constants
-	for _, fixture := range selectorFixtures {
-		texts = append(texts, fixture.text)
-	}
+	texts := append(constants, adamicFixtures(t, request.Fixtures)...)
 	for _, operator := range []string{"=", "~=", "|=", "^=", "$=", "*="} {
 		for _, flag := range []string{"", " i", " I", " s", " S", "\ti ", "\u00a0i", "\u2029i", "\ufeffi"} {
 			for _, value := range []string{"b", "'b'", "\"b\"", "", "'a\\'b'", "😀"} {

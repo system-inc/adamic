@@ -7,10 +7,10 @@ lower and agree.
 
 ## The view check off
 
-internal/lower/stdout_handle_view.go, `stdoutHandleView`. Old:
+internal/lower/lowering_stdout_handle_view.go, `stdoutHandleView`. Old:
 
 ```go
-	seen := []*checker.Type{l.checker.GetTypeAtLocation(node)}
+	seen := []*checker.Type{lowering.checker.GetTypeAtLocation(node)}
 ```
 
 New:
@@ -19,7 +19,7 @@ New:
 	if node != nil {
 		return ""
 	}
-	seen := []*checker.Type{l.checker.GetTypeAtLocation(node)}
+	seen := []*checker.Type{lowering.checker.GetTypeAtLocation(node)}
 ```
 
 Red, measured (Codex 01a1bf0b): `TestStdoutHandleViews/n1_fd.a`, `/n1_fd.ts`, `/n2_cast_chain.a` and

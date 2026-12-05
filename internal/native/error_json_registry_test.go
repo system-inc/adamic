@@ -8,8 +8,8 @@ import (
 )
 
 // Empty own-key tables belong to both standard error allocations (#z4a9p9e).
-func TestErrorJSONEmptyTables(t *testing.T) {
-	t.Parallel()
+func TestErrorJsonEmptyTables(test *testing.T) {
+	test.Parallel()
 	const code = `#include "adamic.h"
 #include "json_stringify.h"
 #include <stdio.h>
@@ -27,11 +27,11 @@ int main(void) {
  return 0;
 }
 `
-	binary := filepath.Join(t.TempDir(), "error-json")
-	if err := Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "error-json")
+	if buildError := Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	if got := runWithInput(t, "", binary); got != "{}\n{}\n{}\n" {
-		t.Fatalf("got %q", got)
+	if got := runWithInput(test, "", binary); got != "{}\n{}\n{}\n" {
+		test.Fatalf("got %q", got)
 	}
 }

@@ -1,36 +1,38 @@
 # Completed L2 proof
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-levenshtein/provenance.json.
+
 The user authorized both the two filled number-array initializers and the six
 checked indexed reads. The real-call count completed before implementation.
 No Adamic compiler source, lane runner, upstream lib or existing adapter changes.
 Both original 30 string-read assertions are unchanged.
 
-| Proof item | Result |
-| --- | --- |
-| Main base | f0271c6a7b2e92900eb7046d8246cfb89f52cfb6 |
-| TypeScript pin | 050880ce59e30b356b686bd3144efe24f875ebc8, 6.0.3 |
-| Setup and pinned API install | Exit 0 |
-| Full main apply, --build-product | Exit 0 |
-| Full main plus this adapter apply, --build-product | Exit 0 |
-| Real-call differential count | 798965 calls, 0 differences, 398 accepted shards |
-| Unchanged full lane control | Pass; accepted shard identities, counts and baseline diff match exactly |
-| Node witnesses | 14 of 14 return values equal; requested and observed classes covered |
-| Owner contract | Pass; exact before/after pins, every partial checked-read refusal, LF/CRLF, foreign text and no-write replay |
-| Full paired adapter replay | 84 adapters; only this adapter's outcome differs |
-| Adapter 30 full-tree replay | Identical preexisting addRange decline refusal on both sides; zero candidate-caused refusal |
-| Adapter 30 checkpoint replay with all eight edits | Both exit 0, identical outcomes, zero source changes |
-| Final replay sources | All 746 files byte-identical after both replays converge |
-| Ordinary adamic types, all 79 roots together | Both exit 0, zero diagnostics |
-| Ordinary compiler builds | Both exit 0 |
-| Complete core JavaScript, comments kept and removed | Only the two initializers differ; six ! assertions erase |
-| All nine emitted JavaScript files | Only _tsc.js, typescript.js differ, at those same initializers |
-| typescript.d.ts | Byte-identical |
-| tsserverlibrary.d.ts | Byte-identical |
-| Source scope | All 746 sources compared; only the complete pinned core.ts owner differs |
-| Complete core.ts site census | 59 before, 44 after; F22..F36 removed; zero new sites anywhere |
-| Initializer-only mutant | Original allocation stops return; all six ! assertions and every other source byte retained |
-| Archive manifests | Every member SHA-256 plus outer archive SHA-256 |
-| Worker cleanup | No live task workers at closeout |
+| Proof item                                          | Result                                                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Main base                                           | f0271c6a7b2e92900eb7046d8246cfb89f52cfb6                                                                     |
+| TypeScript pin                                      | 050880ce59e30b356b686bd3144efe24f875ebc8, 6.0.3                                                              |
+| Setup and pinned API install                        | Exit 0                                                                                                       |
+| Full main apply, --build-product                    | Exit 0                                                                                                       |
+| Full main plus this adapter apply, --build-product  | Exit 0                                                                                                       |
+| Real-call differential count                        | 798965 calls, 0 differences, 398 accepted shards                                                             |
+| Unchanged full lane control                         | Pass; accepted shard identities, counts and baseline diff match exactly                                      |
+| Node witnesses                                      | 14 of 14 return values equal; requested and observed classes covered                                         |
+| Owner contract                                      | Pass; exact before/after pins, every partial checked-read refusal, LF/CRLF, foreign text and no-write replay |
+| Full paired adapter replay                          | 84 adapters; only this adapter's outcome differs                                                             |
+| Adapter 30 full-tree replay                         | Identical preexisting addRange decline refusal on both sides; zero candidate-caused refusal                  |
+| Adapter 30 checkpoint replay with all eight edits   | Both exit 0, identical outcomes, zero source changes                                                         |
+| Final replay sources                                | All 746 files byte-identical after both replays converge                                                     |
+| Ordinary adamic types, all 79 roots together        | Both exit 0, zero diagnostics                                                                                |
+| Ordinary compiler builds                            | Both exit 0                                                                                                  |
+| Complete core JavaScript, comments kept and removed | Only the two initializers differ; six ! assertions erase                                                     |
+| All nine emitted JavaScript files                   | Only _tsc.js, typescript.js differ, at those same initializers                                               |
+| typescript.d.ts                                     | Byte-identical                                                                                               |
+| tsserverlibrary.d.ts                                | Byte-identical                                                                                               |
+| Source scope                                        | All 746 sources compared; only the complete pinned core.ts owner differs                                     |
+| Complete core.ts site census                        | 59 before, 44 after; F22..F36 removed; zero new sites anywhere                                               |
+| Initializer-only mutant                             | Original allocation stops return; all six ! assertions and every other source byte retained                  |
+| Archive manifests                                   | Every member SHA-256 plus outer archive SHA-256                                                              |
+| Worker cleanup                                      | No live task workers at closeout                                                                             |
 
 F IDs retain the historical baseline ordering from getOwnValues onward; they
 are not renumbered after removal. census-comparison.json retains every removed

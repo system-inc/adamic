@@ -16,8 +16,8 @@ import (
 // absent where Node reads the method. The checker says which names Function's are (viewStaticsAdmitted).
 // Mutants (scratch-k24r/proof.sh): viewStaticsAdmitted's optional test dropped, so every Function name is
 // admitted, turns MaybeCalled true; its static method rule dropped turns Maybe true beside Tool. Each goes red.
-func TestViewStaticsAdmittedAsksFunctionAndObject(t *testing.T) {
-	t.Parallel()
+func TestViewStaticsAdmittedAsksFunctionAndObject(test *testing.T) {
+	test.Parallel()
 	const source = `interface Root { readonly kind: 'Holder'; }
 interface Inner { readonly tag: 'I'; readonly count: number; }
 interface Named { readonly tag: 'N'; readonly name: string; }
@@ -30,8 +30,13 @@ const base: Root = raw;
 const viewed = base as View;
 console.log(typeof viewed.value + typeof viewed.named + typeof viewed.called + typeof viewed.maybeCalled + typeof viewed.maybe);
 `
-	expectStaticsAdmitted(t, "no static method", source, map[string]bool{"Inner": true, "Named": true, "Called": true, "MaybeCalled": false, "Maybe": true})
-	expectStaticsAdmitted(t, "Tool's static extra", source+`class Tool {
+	expectStaticsAdmitted(
+		test,
+		"no static method",
+		source,
+		map[string]bool{"Inner": true, "Named": true, "Called": true, "MaybeCalled": false, "Maybe": true},
+	)
+	expectStaticsAdmitted(test, "Tool's static extra", source+`class Tool {
 	static extra(): number {
 		return 9;
 	}
@@ -41,11 +46,11 @@ console.log(String(Tool.extra()));
 }
 
 // expectStaticsAdmitted lowers source and holds each object contract want names to its StaticsAdmitted.
-func expectStaticsAdmitted(t *testing.T, label, source string, want map[string]bool) {
-	t.Helper()
-	program, err := lowerSourceAs(t, source, ".ts")
-	if err != nil {
-		t.Fatalf("%s: %v", label, err)
+func expectStaticsAdmitted(test *testing.T, label, source string, want map[string]bool) {
+	test.Helper()
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("%s: %v", label, lowerSourceAsError)
 	}
 	found := map[string]bool{}
 	for _, contract := range program.ViewContracts {
@@ -55,12 +60,19 @@ func expectStaticsAdmitted(t *testing.T, label, source string, want map[string]b
 		}
 		found[contract.Name] = true
 		if contract.StaticsAdmitted != admitted {
-			t.Errorf("%s: %s: StaticsAdmitted %t, want %t (fields %#v)", label, contract.Name, contract.StaticsAdmitted, admitted, contract.Fields)
+			test.Errorf(
+				"%s: %s: StaticsAdmitted %t, want %t (fields %#v)",
+				label,
+				contract.Name,
+				contract.StaticsAdmitted,
+				admitted,
+				contract.Fields,
+			)
 		}
 	}
 	for name := range want {
 		if !found[name] {
-			t.Errorf("%s: no object contract named %s", label, name)
+			test.Errorf("%s: no object contract named %s", label, name)
 		}
 	}
 }

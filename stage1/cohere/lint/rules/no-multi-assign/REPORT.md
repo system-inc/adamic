@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/lint/rules/no-multi-assign/evidence/.
+
 Built: no-multi-assign moved from batch2 onto the unified kind-indexed harness; all earlier owned checker-dependent work is parked, so no old landing branch was created.
 Commits: implementation 67e55366f748074944ea305cb34af21cd236575a on codex/lint-port-no-multi-assign, based on area d3a37422c6c2c3dd4a90b8721a2067a4ba0d8898; evidence follows in its own commit.
 Checks: lint-registry, gofmt and scoped vet pass; TestRulesAgree, full TestMutants and TestOwnedWitnesses pass with zero skips; final semantic mutant also passes its focused certification gate.

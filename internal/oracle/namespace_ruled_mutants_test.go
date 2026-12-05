@@ -6,11 +6,11 @@ import (
 	"testing"
 )
 
-func TestNamespaceRuledMutants(t *testing.T) {
-	t.Parallel()
+func TestNamespaceRuledMutants(test *testing.T) {
+	test.Parallel()
 	for _, family := range []string{"live-write", "repeat-initializer", "primitive-tag"} {
-		t.Run(family, func(t *testing.T) {
-			t.Parallel()
+		test.Run(family, func(test *testing.T) {
+			test.Parallel()
 			fixture := "stage3/namespace-live-export/live.a"
 			if family == "repeat-initializer" {
 				fixture = "internal/oracle/testdata/namespaces_repeated_var.a"
@@ -18,24 +18,24 @@ func TestNamespaceRuledMutants(t *testing.T) {
 			if family == "primitive-tag" {
 				fixture = "internal/oracle/testdata/namespaces_observed_narrowing.a"
 			}
-			path, err := filepath.Abs(filepath.Join(repository, fixture))
-			if err != nil {
-				t.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, fixture))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			changed := false
 			if family == "primitive-tag" {
-				for i := range program.Functions {
-					if !program.Functions[i].CheckedUnionNarrow {
+				for functionIndex := range program.Functions {
+					if !program.Functions[functionIndex].CheckedUnionNarrow {
 						continue
 					}
-					for j, statement := range program.Functions[i].Body {
+					for statementIndex, statement := range program.Functions[functionIndex].Body {
 						if guard, ok := statement.(ir.If); ok {
 							guard.Condition = ir.BooleanConstant{Value: true}
-							program.Functions[i].Body[j] = guard
+							program.Functions[functionIndex].Body[statementIndex] = guard
 							changed = true
 						}
 					}
@@ -45,27 +45,27 @@ func TestNamespaceRuledMutants(t *testing.T) {
 				if family == "repeat-initializer" {
 					name = "value"
 				}
-				for i, statement := range program.Main {
+				for index, statement := range program.Main {
 					if assign, ok := statement.(ir.Assign); ok && program.Locals[assign.Local].Name == name {
 
-						program.Main[i] = ir.Evaluate{Value: assign.Value}
+						program.Main[index] = ir.Evaluate{Value: assign.Value}
 						changed = true
 						break
 					}
 				}
 			}
 			if !changed {
-				t.Fatal("mutant changed nothing")
+				test.Fatal("mutant changed nothing")
 			}
-			truth := onNode(t, path)
-			if disagreement(truth, onJavaScriptBackend(t, program)) == "" {
-				t.Fatal("mutant survived JavaScript differential")
+			truth := onNode(test, path)
+			if disagreement(truth, onJavaScriptBackend(test, program)) == "" {
+				test.Fatal("mutant survived JavaScript differential")
 			}
-			observed, _ := nativelyUncached(t, program)
+			observed, _ := nativelyUncached(test, program)
 			if disagreement(truth, observed) == "" {
-				t.Fatal("mutant survived sanitized native differential")
+				test.Fatal("mutant survived sanitized native differential")
 			}
-			t.Log("caught by Node in JavaScript and sanitized native backends")
+			test.Log("caught by Node in JavaScript and sanitized native backends")
 		})
 	}
 }

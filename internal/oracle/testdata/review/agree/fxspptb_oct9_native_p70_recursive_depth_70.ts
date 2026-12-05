@@ -1,11 +1,21 @@
-interface Root { readonly kind: 'Receiver'; }
-interface Link { readonly label: string; readonly next?: Target; }
-interface Count { readonly count: number; readonly next?: Target; }
+interface Root {
+    readonly kind: 'Receiver';
+}
+interface Link {
+    readonly label: string;
+    readonly next?: Target;
+}
+interface Count {
+    readonly count: number;
+    readonly next?: Target;
+}
 type Target = Link | Count;
-interface Receiver extends Root { readonly value: Target; }
+interface Receiver extends Root {
+    readonly value: Target;
+}
 let chain: Target = { label: 'leaf' };
-for (let index = 0; index < 70; index++) {
-	chain = index % 2 === 0 ? { count: index, next: chain } : { label: `n${index}`, next: chain };
+for(let index = 0; index < 70; index++) {
+    chain = index % 2 === 0 ? { count: index, next: chain } : { label: `n${index}`, next: chain };
 }
 const raw = { kind: 'Receiver' as const, value: chain };
 const base: Root = raw;

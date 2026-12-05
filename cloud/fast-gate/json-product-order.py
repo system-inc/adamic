@@ -13,7 +13,7 @@ path = root / 'cloud/fast-gate/product-order.json'
 order = json.loads(path.read_text())
 if order.get('version') != 1:
     raise SystemExit('unsupported product order version')
-order['waits']['internal/oracle TestProduct_JSONOracleRuntimes'] = [
+order['waits']['internal/oracle TestProduct_JsonOracleRuntimes'] = [
     'internal/oracle TestProduct_NativeRuntimes' + owner + '0' for _, owner in variants
 ]
 path.write_text(json.dumps(order, indent=2) + '\n')

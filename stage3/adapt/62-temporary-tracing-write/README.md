@@ -4,7 +4,7 @@ The temporary widened fs view is retired by this amendment. The call is now
 `fs.writeSync(typesFd, JSON.stringify(descriptor)!)`.
 
 Adamic's #baobab ruling (Nov 11 2026, 23:29Z), applying
-[the established non-null ruling](../../../docs/rulings.md#nullability-and-definite-assignment),
+[the established non-null ruling](../../../documentation/rulings.md#nullability-and-definite-assignment),
 admits postfix `!` in .ts as an inserted check: evaluate once, reject only null
 and undefined, fail loudly with exit 70, and count the check. Stock TypeScript
 erases both the retired view and the replacement `!`.

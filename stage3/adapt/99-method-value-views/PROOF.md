@@ -43,19 +43,19 @@ later adaptation existed).
 CommonJSBundle, LATENT_FULL=1, LATENT_ASSERT_NO_OUTPUT=1, LATENT_ONLY_FILE, all 79 roots loaded, paired as a multiset
 by (kind, phase, reason, text) with positions and the tree's path stripped.
 
-| File | Paired | Removed | Added | Job |
-|---|---:|---:|---:|---|
-| checker.ts | 8,536 | 0 | 0 | J-fwbz4h7, J-b9w7r5e (split) |
-| parser.ts | 3,148 | 14 | 0 | J-pjmh9ve |
-| nodeFactory.ts | 3,606 | 0 | 0 | J-em2bd4g |
-| program.ts | 1,496 | 4 | 12 | J-6zt3yfz |
-| emitter.ts | 1,110 | 2 | 0 | J-em2bd4g |
-| classFields.ts | 633 | 0 | 0 | J-em2bd4g |
-| executeCommandLine.ts | 388 | 2 | 0 | J-6zt3yfz |
-| transformers/utilities.ts | 146 | 0 | 0 | J-sx6cxf7 |
-| watch.ts | 79 | 0 | 0 | J-6zt3yfz |
-| tsbuildPublic.ts | 56 | 0 | 0 | J-6zt3yfz |
-| watchPublic.ts | 34 | 0 | 0 | J-6zt3yfz |
+| File                      | Paired | Removed | Added | Job                          |
+| ------------------------- | -----: | ------: | ----: | ---------------------------- |
+| checker.ts                |  8,536 |       0 |     0 | J-fwbz4h7, J-b9w7r5e (split) |
+| parser.ts                 |  3,148 |      14 |     0 | J-pjmh9ve                    |
+| nodeFactory.ts            |  3,606 |       0 |     0 | J-em2bd4g                    |
+| program.ts                |  1,496 |       4 |    12 | J-6zt3yfz                    |
+| emitter.ts                |  1,110 |       2 |     0 | J-em2bd4g                    |
+| classFields.ts            |    633 |       0 |     0 | J-em2bd4g                    |
+| executeCommandLine.ts     |    388 |       2 |     0 | J-6zt3yfz                    |
+| transformers/utilities.ts |    146 |       0 |     0 | J-sx6cxf7                    |
+| watch.ts                  |     79 |       0 |     0 | J-6zt3yfz                    |
+| tsbuildPublic.ts          |     56 |       0 |     0 | J-6zt3yfz                    |
+| watchPublic.ts            |     34 |       0 |     0 | J-6zt3yfz                    |
 
 `adamic types` over the 79 roots: 0 diagnostics before and after (J-6zt3yfz).
 
@@ -98,17 +98,17 @@ An arrow reads its member when it's called, where tsc read it when the value was
 over all of upstream's src (601 files), by `arrow-counts.cjs` on the evidence branch:
 
 1. **Writes to a wrapped member after the arrow is made: 0.**
-   - Nothing in src writes `directoryExists` or `createDirectory` on a value typed System. The writes to those names
-     land on CompilerHostLikeForCache (program.ts:605, :615, changeCompilerHostLikeToUseCache's overrides), on a
-     compiler host (program.ts:4907, :4956; watchPublic.ts:661, :662) and on a SolutionBuilderHost (tsbuildPublic.ts
-     :785, :786). changeCompilerHostLikeToUseCache never receives `system`: its five callers hand it a CompilerHost
-     (watchPublic.ts:128, executeCommandLine.ts:919, services.ts:1781), a `CompilerHost & ResolutionCacheHost`
-     (watchPublic.ts:637) and a SolutionBuilderHost (tsbuildPublic.ts:759). The System arrows also read at the same
-     moment tsc reads: `(compilerHost.x || system.x)(path)` takes and calls the member in one expression.
-   - tsbuildPublic's `compilerHost` is the object literal createCompilerHostFromProgramHost makes (tsbuildPublic.ts:435;
-     its `getCanonicalFileName` is `createGetCanonicalFileName(...)`, watch.ts), and nothing writes it: the writes to
-     `getCanonicalFileName` in src land on a server Project (server/project.ts:586) and on the test TestServerHost
-     (virtualFileSystemWithWatch.ts:451, watchEnvironment.ts:586).
+    - Nothing in src writes `directoryExists` or `createDirectory` on a value typed System. The writes to those names
+      land on CompilerHostLikeForCache (program.ts:605, :615, changeCompilerHostLikeToUseCache's overrides), on a
+      compiler host (program.ts:4907, :4956; watchPublic.ts:661, :662) and on a SolutionBuilderHost (tsbuildPublic.ts
+      :785, :786). changeCompilerHostLikeToUseCache never receives `system`: its five callers hand it a CompilerHost
+      (watchPublic.ts:128, executeCommandLine.ts:919, services.ts:1781), a `CompilerHost & ResolutionCacheHost`
+      (watchPublic.ts:637) and a SolutionBuilderHost (tsbuildPublic.ts:759). The System arrows also read at the same
+      moment tsc reads: `(compilerHost.x || system.x)(path)` takes and calls the member in one expression.
+    - tsbuildPublic's `compilerHost` is the object literal createCompilerHostFromProgramHost makes (tsbuildPublic.ts:435;
+      its `getCanonicalFileName` is `createGetCanonicalFileName(...)`, watch.ts), and nothing writes it: the writes to
+      `getCanonicalFileName` in src land on a server Project (server/project.ts:586) and on the test TestServerHost
+      (virtualFileSystemWithWatch.ts:451, watchEnvironment.ts:586).
 2. **Identity, `length` or `name` reads where tsc's function value flowed: 0.** The value passed to
    createModuleResolutionCache and createTypeReferenceDirectiveResolutionCache, followed through every callee it's
    handed to (createModuleOrTypeReferenceResolutionCache, createPerDirectoryResolutionCache,

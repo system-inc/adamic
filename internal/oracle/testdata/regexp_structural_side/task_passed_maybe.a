@@ -1,4 +1,6 @@
 import { parallelMap } from 'adamic';
-interface Maybe { test?: (text: string) => boolean }
+interface Maybe {
+    test?: (text: string) => boolean;
+}
 const values: readonly Maybe[] = [/a/, /a/];
-console.log(parallelMap(values, v => String(v.test?.('xa'))).join(','));
+console.log(parallelMap(values, (v) => String(v.test?.('xa'))).join(','));

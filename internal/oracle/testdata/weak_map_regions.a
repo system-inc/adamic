@@ -6,26 +6,28 @@
 const seen = new WeakMap<{ round: number }, number>();
 const named = new WeakMap<{ round: number }, string>();
 function build(round: number): { round: number } {
-	return { round };
+    return { round };
 }
 function keep(key: { round: number }): number {
-	seen.set(key, key.round * 2);
-	named.set(key, `round ${key.round}`);
-	return seen.get(key) ?? -1;
+    seen.set(key, key.round * 2);
+    named.set(key, `round ${key.round}`);
+    return seen.get(key) ?? -1;
 }
 function look(key: { round: number }): number {
-	return seen.get(key) ?? key.round;
+    return seen.get(key) ?? key.round;
 }
 function name(key: { round: number }): string {
-	return named.get(key) ?? `none ${key.round}`;
+    return named.get(key) ?? `none ${key.round}`;
 }
 let kept = 0;
 let looked = 0;
 const names: string[] = [];
-for (let round = 1; round <= 3; round++) {
-	kept += keep(build(round));
-	looked += look(build(round));
-	names.push(name(build(round)));
+for(let round = 1; round <= 3; round++) {
+    kept += keep(build(round));
+    looked += look(build(round));
+    names.push(name(build(round)));
 }
 const lasting = build(7);
-console.log(`kept ${kept} looked ${looked} ${names.join(', ')} ${keep(lasting)} ${seen.get(lasting)} ${look(lasting)} ${name(lasting)}`);
+console.log(
+    `kept ${kept} looked ${looked} ${names.join(', ')} ${keep(lasting)} ${seen.get(lasting)} ${look(lasting)} ${name(lasting)}`,
+);

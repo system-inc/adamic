@@ -11,7 +11,7 @@
 // They are re-established by calling Finalize, which any pass that restructures the graph must do.
 package flow
 
-import ssa "github.com/system-inc/cohere/static_single_assignment"
+import ssa "github.com/system-inc/cohere/modules/static_single_assignment"
 
 // Finalize brings a freshly lowered function into the state every pass assumes.
 //

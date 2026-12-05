@@ -1,24 +1,24 @@
 // Same names as the prelude are ordinary functions when declared locally.
 function readTextFile(values: string): string {
-	return 'readTextFile:' + values;
+    return 'readTextFile:' + values;
 }
 function writeTextFile(values: string): string {
-	return 'writeTextFile:' + values;
+    return 'writeTextFile:' + values;
 }
 function utf8Length(values: string): string {
-	return 'utf8Length:' + values;
+    return 'utf8Length:' + values;
 }
 function utf8At(values: string): string {
-	return 'utf8At:' + values;
+    return 'utf8At:' + values;
 }
 function readDirectory(values: string): string {
-	return 'readDirectory:' + values;
+    return 'readDirectory:' + values;
 }
 function fileStatus(values: string): string {
-	return 'fileStatus:' + values;
+    return 'fileStatus:' + values;
 }
 function programArguments(values: string): string {
-	return 'programArguments:' + values;
+    return 'programArguments:' + values;
 }
 const tuple: [string, string] = ['é', 'tail'];
 const array: string[] = ['array', 'value'];

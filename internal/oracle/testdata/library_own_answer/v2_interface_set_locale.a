@@ -1,5 +1,5 @@
 interface Stepper {
-	next(): unknown;
+    next(): unknown;
 }
 const set = new Set<number>([1]);
 const view: Stepper = set.values();

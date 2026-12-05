@@ -19,7 +19,7 @@ function get(): Test {
     return isS;
 }
 function f(n: Node): number {
-    if (!get()(n)) {
+    if(!get()(n)) {
         return n.e;
     }
     return 0;

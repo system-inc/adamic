@@ -18,7 +18,7 @@ const statement: Node = { kind: 'S', s: 'x' };
 const tests = [isS];
 function f(n: Node): number {
     const t = tests[0];
-    if (t !== undefined && !t(n)) {
+    if(t !== undefined && !t(n)) {
         return n.e;
     }
     return 0;

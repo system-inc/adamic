@@ -15,7 +15,7 @@ source types are `CachedDirectoryStructureHost | WatchCompilerHostOfFilesAndComp
 and `CachedDirectoryStructureHost | undefined`.
 
 The owner carries `@internal`. This applies the writable-location invariance
-and readonly covariance ruling in `docs/rulings.md:95`, the public declaration
+and readonly covariance ruling in `documentation/rulings.md:95`, the public declaration
 scope in row 397 and the internal adaptation shape in row 398. The adapter
 requires the internal interface and the exact text of both properties
 before inserting either modifier.
@@ -32,18 +32,16 @@ initializer as a write reference.
 
 The three same-name assignments resolve to these other property declarations.
 
-| Assignment site | Receiver type | Property declaration |
-| --- | --- | --- |
-| `src/compiler/program.ts:4951:27` | `CompilerHost` | `ModuleResolutionHost.getDirectories` at `src/compiler/types.ts:8031:5` |
-| `src/compiler/program.ts:4969:27` | `CompilerHost` | `ModuleResolutionHost.getDirectories` at `src/compiler/types.ts:8031:5` |
-| `src/compiler/sys.ts:1627:73` | `NodeModuleResolutionHost` | `NodeModuleResolutionHost.getDirectories` at `src/compiler/sys.ts:1521:13` |
+| Assignment site                   | Receiver type              | Property declaration                                                       |
+| --------------------------------- | -------------------------- | -------------------------------------------------------------------------- |
+| `src/compiler/program.ts:4951:27` | `CompilerHost`             | `ModuleResolutionHost.getDirectories` at `src/compiler/types.ts:8031:5`    |
+| `src/compiler/program.ts:4969:27` | `CompilerHost`             | `ModuleResolutionHost.getDirectories` at `src/compiler/types.ts:8031:5`    |
+| `src/compiler/sys.ts:1627:73`     | `NodeModuleResolutionHost` | `NodeModuleResolutionHost.getDirectories` at `src/compiler/sys.ts:1521:13` |
 
 ```ts
-host.compilerHost.getDirectories = path =>
-host.compilerHost.getDirectories = originalGetDirectories;
-if (nodeSystem.getDirectories) moduleResolutionHost.getDirectories = (path: string) => nodeSystem.getDirectories(path);
+host.compilerHost.getDirectories = (path) => (host.compilerHost.getDirectories = originalGetDirectories);
+if(nodeSystem.getDirectories) moduleResolutionHost.getDirectories = (path: string) => nodeSystem.getDirectories(path);
 ```
-
 
 In `src/testRunner/unittests/tsserver/cachingFileSystemInformation.ts`,
 `createLoggerTrackingHostCalls(host: TestServerHost)` at line 24 dispatches
@@ -62,8 +60,7 @@ forEachHostProperty(prop => host[prop] = storage[prop]);
 
 Line 55 writes through `as any`. Its key type is `CalledMapsWithSingleArg`,
 which contains `"getDirectories"` at line 20. Line 54 binds the original, and
-the wrapper records each path and calls that bound original at lines 56 and
-57. Lines 41 and 47 write through the `TestServerHost` view, whose
+the wrapper records each path and calls that bound original at lines 56 and 57. Lines 41 and 47 write through the `TestServerHost` view, whose
 `getDirectories` callable is declared at
 `src/testRunner/unittests/helpers/virtualFileSystemWithWatch.ts:1062:5`.
 Their key type is `CalledMaps`, and `forEachHostProperty` enumerates
@@ -77,7 +74,6 @@ Adamic's Nov 23 07:21Z answer on #bbssdcy applies the same exception as
 for `readDirectory` because the modifier is type-only, the JavaScript is
 byte-identical, and the swaps run as before in test-runner code Adamic
 does not compile.
-
 
 ## readDirectory checker reference trace
 

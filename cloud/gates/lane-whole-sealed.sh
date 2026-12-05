@@ -2,8 +2,8 @@ source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sour
 # ask: --size F64 --ceiling 120m
 # lane-whole-sealed: stage3/lane whole, sealed (cloud/gates/diff-to-gates.json). Seats' proven form for family 7's head
 # (J-nkj6ja4), at the head's own sha with no patch laid: stage3/lane's products settled, go test over stage3/lane and
-# stage3/lane/adaptedtree with every TestShard_ of shards.json passing, the shard plan's runtime digest this tree's, and
-# the lane's Python suite whole with no parser override.
+# stage3/lane/adapted_tree with every TestShard_ of shards.json passing, the shard plan's runtime digest this tree's,
+# and the lane's Python suite whole with no parser override.
 # This file is the whole command of a Loom sealed job at the head's own sha, from its first line, which opens sealed so a
 # rented machine takes it. cloud/submit-gates.py matches it by sha256 against the job's commandSha256, so any change here
 # is a new recipe, and jobs of the old one stop counting.

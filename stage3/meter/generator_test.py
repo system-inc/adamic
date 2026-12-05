@@ -22,7 +22,7 @@ class HookTests(unittest.TestCase):
             folder.mkdir(parents=True)
             source = folder / 'lower.go'
             output = root / 'copy.go'
-            generator = Path(os.environ.get('STATECOPY_UNDER_TEST', ROOT / 'stage3/census/latent/statecopy'))
+            generator = Path(os.environ.get('STATECOPY_UNDER_TEST', ROOT / 'stage3/census/latent/state_copy'))
             field = 'impliedTargetQuery func(*ast.Node) *checker.Type'
             for declaration in (field, 'unknown func()', 'impliedTargetQuery func()'):
                 source.write_text('package lower\ntype lowering struct { ' + declaration + ' }\n')

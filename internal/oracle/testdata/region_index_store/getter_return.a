@@ -4,30 +4,30 @@
 // and make(7) stays on the heap. Regioned, kept would point into the region after it ends, and the label
 // read through it would be a use after free.
 class Box {
-	readonly label: string;
-	constructor(n: number) {
-		this.label = `b${n}`;
-	}
-	get x(): number {
-		kept = this;
-		return 1;
-	}
+    readonly label: string;
+    constructor(n: number) {
+        this.label = `b${n}`;
+    }
+    get x(): number {
+        kept = this;
+        return 1;
+    }
 }
 
 let kept: Box | undefined = undefined;
 
 function make(n: number): Box {
-	return new Box(n);
+    return new Box(n);
 }
 
 function look(p: Box): number {
-	return p.x;
+    return p.x;
 }
 
 // Read through a function: at the top level the checker narrows kept to its initializer, never seeing
 // the getter assign it.
 function keptLabel(): string {
-	return kept === undefined ? "" : kept.label;
+    return kept === undefined ? '' : kept.label;
 }
 
 let total = 0;

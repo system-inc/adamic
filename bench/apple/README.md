@@ -11,13 +11,13 @@
 Not a quiet machine: load averages were 37 to 71 (other work was running), and the Objective-C scalar loop moved from 1.3 to 4.0 ns between the two runs. Read these as orders of magnitude; a quiet-machine run is owed before anything is optimized against them.
 
 | ns per iteration | Adamic | Swift | Objective-C |
-| --- | --- | --- | --- |
-| scalar, run 1 | 4.8 | 3.0 | 1.3 |
-| scalar, run 2 | 4.6 | 2.2 | 4.0 |
-| object, run 1 | 15.8 | 7.3 | 9.5 |
-| object, run 2 | 13.3 | 3.4 | 7.8 |
-| string, run 1 | 201 | 131 | 142 |
-| string, run 2 | 194 | 116 | 128 |
+| ---------------- | ------ | ----- | ----------- |
+| scalar, run 1    | 4.8    | 3.0   | 1.3         |
+| scalar, run 2    | 4.6    | 2.2   | 4.0         |
+| object, run 1    | 15.8   | 7.3   | 9.5         |
+| object, run 2    | 13.3   | 3.4   | 7.8         |
+| string, run 1    | 201    | 131   | 142         |
+| string, run 2    | 194    | 116   | 128         |
 
 What Adamic pays that Swift doesn't, from reading the generated C, not yet measured one by one:
 
@@ -29,18 +29,18 @@ What Adamic pays that Swift doesn't, from reading the generated C, not yet measu
 
 Load averages 89 to 138, worse than the first run: wall times this noisy come out negative where a loop is fast, so only the frame row means anything, and only roughly (best of three).
 
-| per iteration | Adamic | Swift |
-| --- | --- | --- |
-| frame, microseconds | 1646 | 986 |
+| per iteration       | Adamic | Swift |
+| ------------------- | ------ | ----- |
+| frame, microseconds | 1646   | 986   |
 
 Adamic's counts per iteration, from the counted build, are exact. Swift's traffic can't be read from inside its process the same way (it would take Instruments), so there's no column for it.
 
-| per iteration | allocations | retains | releases |
-| --- | ---: | ---: | ---: |
-| scalar (`isHidden`) | 0 | 1 | 1 |
-| object (`contentView`) | 1 | 1 | 2 |
-| string (`setTitle:`, `title`) | 1 | 2 | 3 |
-| frame (the supplements list) | 81 | 179 | 190 |
+| per iteration                 | allocations | retains | releases |
+| ----------------------------- | ----------: | ------: | -------: |
+| scalar (`isHidden`)           |           0 |       1 |        1 |
+| object (`contentView`)        |           1 |       1 |        2 |
+| string (`setTitle:`, `title`) |           1 |       2 |        3 |
+| frame (the supplements list)  |          81 |     179 |      190 |
 
 The object loop's allocation is the box made for every object result; one box per object would remove it, and make `===` true for the same object. A frame's 81 allocations are the views made fresh each render (a `Shown` per view, the row objects, the arrays of children) and the strings crossing. Most would go with views built once and changed, which is what SwiftUI's own diffing assumes. A quiet-machine run is still owed for the wall times.
 
@@ -48,7 +48,7 @@ The object loop's allocation is the box made for every object result; one box pe
 
 An Objective-C object now has one box while Adamic holds it, so `===` holds for the same object. It doesn't remove the object loop's allocation: nothing holds the content view between iterations, so its box goes with each one and the next crossing makes another (1 allocation, 1 retain, 2 releases, unchanged). What it costs is the table: a CFDictionary, the first cut, took the object loop from about 15 ns to 51; the open-addressed table that replaced it puts it back at 16.8 (best of five, load 26 to 71, so roughly). Removing that allocation needs a box that outlives Adamic's last reference to it, which this doesn't try.
 
-| ns per iteration | Adamic | Swift | Objective-C |
-| --- | --- | --- | --- |
-| object, CFDictionary | 50.7 | 1.7 | 8.9 |
-| object, open-addressed table | 16.8 | 8.1 | 5.9 |
+| ns per iteration             | Adamic | Swift | Objective-C |
+| ---------------------------- | ------ | ----- | ----------- |
+| object, CFDictionary         | 50.7   | 1.7   | 8.9         |
+| object, open-addressed table | 16.8   | 8.1   | 5.9         |

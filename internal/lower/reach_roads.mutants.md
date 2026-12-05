@@ -12,7 +12,7 @@ File: internal/lower/view_flow.go, newAllocationFlowGraph's pass.
 Old:
 
 ```go
-			case function.OptionalParameters[param] && !slices.Contains(spread, true):
+			case function.OptionalParameters[parameter] && !slices.Contains(spread, true):
 ```
 
 New:
@@ -34,13 +34,13 @@ File: internal/lower/view_flow.go, follow's Coalesce arm.
 Old:
 
 ```go
-			follow(value.Fallback)
+			follow(followed.Fallback)
 ```
 
 New:
 
 ```go
-			_ = value.Fallback
+			_ = followed.Fallback
 ```
 
 Expected: TestReachOmittedArgumentTakesTheDefault reaches only the passed literal, a known answer missing the default
@@ -53,13 +53,13 @@ File: internal/lower/view_flow.go, newAllocationFlowGraph's pass.
 Old:
 
 ```go
-			case function.OptionalParameters[param] && !slices.Contains(spread, true):
+			case function.OptionalParameters[parameter] && !slices.Contains(spread, true):
 ```
 
 New:
 
 ```go
-			case function.OptionalParameters[param] && !slices.Contains(spread[:0], true):
+			case function.OptionalParameters[parameter] && !slices.Contains(spread[:0], true):
 ```
 
 `spread[:0]` is empty, so the test is never true, which drops the spread guard.
@@ -74,7 +74,7 @@ File: internal/lower/view_flow.go, newAllocationFlowGraph's pass.
 Old:
 
 ```go
-			case function.OptionalParameters[param] && !slices.Contains(spread, true):
+			case function.OptionalParameters[parameter] && !slices.Contains(spread, true):
 ```
 
 New:
@@ -107,7 +107,7 @@ Road 1's TS pins go red too, since an omitted argument arrives as undefined.
 
 ## 2n. A value that reaches no allocation taken as known
 
-File: internal/lower/shape_flow.go, reachingAllocations.
+File: internal/lower/allocation_flow_graph_shape.go, reachingAllocations.
 
 Old:
 
@@ -132,13 +132,13 @@ File: internal/lower/view_flow.go, collectAllocationFlowGraph.
 Old:
 
 ```go
-		if !graph.running[i] {
+		if !graph.running[index] {
 ```
 
 New:
 
 ```go
-		if false && !graph.running[i] {
+		if false && !graph.running[index] {
 ```
 
 The set is the graph's field, which checkFlowLiveness reads at the end of lowering, so the plain `if false {` compiles
@@ -198,7 +198,7 @@ File: internal/lower/view_flow.go, follow's Coalesce arm.
 Old:
 
 ```go
-		if value.Panic == nil {
+		if followed.Panic == nil {
 ```
 
 New:
@@ -217,13 +217,13 @@ File: internal/lower/view_flow.go, follow's Logical arm.
 Old:
 
 ```go
-		follow(value.Right)
+		follow(followed.Right)
 ```
 
 New:
 
 ```go
-		_ = value.Right
+		_ = followed.Right
 ```
 
 Expected: TestReachLogicalOrIsEitherOperand reaches only the first literal, a known answer missing the fallback the
@@ -321,13 +321,13 @@ File: internal/lower/host_member_write.go, in checkHostMemberWrites.
 Old:
 
 ```go
-	graph := l.flowGraph(l.result)
+	graph := lowering.flowGraph(lowering.result)
 ```
 
 New:
 
 ```go
-	graph := newAllocationFlowGraph(l.result)
+	graph := newAllocationFlowGraph(lowering.result)
 ```
 
 Expected: TestEveryLoweringGraphNotesItsDead names host_member_write.go's call. The graph's dead functions go
@@ -343,7 +343,7 @@ Old:
 	case ir.Defined:
 		// Road 6: a read the checker narrowed undefined (or null) out of is checked, and hands on Value
 		// or stops, as graph_flow_classes.go's wrapper reads it.
-		follow(value.Value)
+		follow(followed.Value)
 ```
 
 New:
@@ -364,13 +364,13 @@ File: internal/lower/view_flow.go, collectAllocationFlowGraph's Declare arm.
 Old:
 
 ```go
-				if value.Uninitialized && value.Value == nil {
+				if walked.Uninitialized && walked.Value == nil {
 ```
 
 New:
 
 ```go
-				if false && value.Uninitialized && value.Value == nil {
+				if false && walked.Uninitialized && walked.Value == nil {
 ```
 
 Expected: TestReachEarlyCellIsWhatItsDeclarationAssigns/uncaptured and /captured go Unknown, "missing expression",
@@ -382,18 +382,23 @@ as 368e1506 did before this road.
 Road 7 takes an early, valueless cell for no source, which is true only while a read before its assignment stops.
 This takes that stop away from a captured preallocated cell.
 
-File: internal/lower/locals.go, checked.
+File: internal/lower/lowering_locals.go, checked.
 
 Old:
 
 ```go
-	return l.result.Locals[local].NamespaceState || l.result.Locals[local].Ready != 0 || (l.result.Locals[local].Global && (l.function != nil || l.cyclicModules)) || (l.function != nil && l.result.Locals[local].Preallocated && l.result.Locals[local].Captured)
+	return lowering.result.Locals[local].NamespaceState ||
+		lowering.result.Locals[local].Ready != 0 ||
+		(lowering.result.Locals[local].Global && (lowering.function != nil || lowering.cyclicModules)) ||
+		(lowering.function != nil &&
+			lowering.result.Locals[local].Preallocated &&
+			lowering.result.Locals[local].Captured)
 ```
 
 New:
 
 ```go
-	return l.result.Locals[local].NamespaceState || l.result.Locals[local].Ready != 0 || (l.result.Locals[local].Global && (l.function != nil || l.cyclicModules)) || (false && l.function != nil && l.result.Locals[local].Preallocated && l.result.Locals[local].Captured)
+	return lowering.result.Locals[local].NamespaceState || lowering.result.Locals[local].Ready != 0 || (lowering.result.Locals[local].Global && (lowering.function != nil || lowering.cyclicModules)) || (false && lowering.function != nil && lowering.result.Locals[local].Preallocated && lowering.result.Locals[local].Captured)
 ```
 
 Run: `go test ./internal/oracle -run '^TestTsSysEarlyReadStopsAsNodeDoes$' -count=1 -v`.

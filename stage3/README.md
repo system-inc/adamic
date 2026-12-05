@@ -37,7 +37,7 @@ with `stage3/apply.sh --packages-digest > stage3/api/node_modules.sha256`);
 adapters can require("typescript").
 An adaptation that edits core.ts's filter, find or every, or utilitiesPublic.ts's
 findAncestor, puts their inline predicate arrows back behind lowering's stop until the
-body digests in `inferredArrowTscConsumers` (internal/lower/predicates_inferred_arrow_slot.go)
+body digests in `inferredArrowTscConsumers` (internal/lower/lowering_predicates_inferred_arrow_slot.go)
 are reviewed again against the edited bodies (#etgb12g cause 113).
 Record upstream findings in the adaptation's own `LEDGER.md`. See the
 [upstream ledger instructions](upstream/README.md) for the required file and

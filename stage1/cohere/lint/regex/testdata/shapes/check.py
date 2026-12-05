@@ -20,12 +20,14 @@ code, baseline = run('gate', extra)
 if code != 0:
     raise SystemExit('fixture gate failed; see evidence/gate.log')
 code, mutant = run('mutant', ['-mutant'])
-# Census 89 to 74 at cohere 5360753e: 20 removed, 5 added; pagination moved from line 27 to 30.
+# Census 74 to 81 at cohere aba50ec7a: 4 removed, 11 added, four of the added the removed sites at
+# moved lines; pagination stays at line 30.
 if code == 0 or 'base/consistency_require_pagination_argument_name.go:30: source Node fixture mismatch' not in mutant:
     raise SystemExit('translation mutant was not killed by its match comparison')
 code, forced = run('forced-native', ['-force-native'])
-# Census 89 to 74 at cohere 5360753e: 20 removed, 5 added. Keep this guard handwritten.
-if 'awaits codex/regex-runtime-compiler=74' in baseline:
+# Census 74 to 81 at cohere aba50ec7a: 4 removed, 11 added, four of the added the removed sites at
+# moved lines. Keep this guard handwritten.
+if 'awaits codex/regex-runtime-compiler=81' in baseline:
     if code == 0 or 'forced native requirement caught refusal' not in forced:
         raise SystemExit('forced native check did not expose the named pending refusal')
 elif code != 0:

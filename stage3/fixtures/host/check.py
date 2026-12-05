@@ -11,7 +11,7 @@ import tempfile
 bucket = Path(__file__).resolve().parent
 repo = bucket.parents[2]
 import sys
-sys.path.insert(0, str(repo / 'internal/hostconfiguration'))
+sys.path.insert(0, str(repo / 'internal/host_configuration'))
 sys.dont_write_bytecode = True
 from configuration import node_for
 

@@ -1,0 +1,6 @@
+import { inputs } from './corpus.a';
+
+// The runner's inputs as JSON, which TestCorpusPartsJoinInOrder compares with corpus.json. JSON.stringify answers
+// undefined only for a value JSON can't hold, which a string array isn't, and the empty line printed then fails the
+// test's decode.
+console.log(JSON.stringify(inputs()) ?? '');

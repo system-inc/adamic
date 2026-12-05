@@ -6,9 +6,9 @@ interface Item {
     peer: Item | undefined;
 }
 function relabel(holder: { readonly peer: Item | undefined }, times: number): Item {
-    return { ...holder, label: "x".repeat(times) };
+    return { ...holder, label: 'x'.repeat(times) };
 }
-const first: Item = { label: "a", peer: undefined };
+const first: Item = { label: 'a', peer: undefined };
 const second = relabel({ peer: first }, 2);
 first.peer = second;
 console.log(`${second.label} ${second.peer?.label} ${first.peer?.label}`);

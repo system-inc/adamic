@@ -117,7 +117,7 @@ list cannot be empty." `gaps/jsxEntities.tsx` proves postprocessed ampersand
 spelling differences: the Go Literal value is `&😀`, the Prettier value is
 `&amp;😀`; Go JSXText decodes `&amp;`, while the Prettier wrapper preserves its
 spelling. Raw conversion agrees for these entities. CRLF retains the existing
-normalization difference. TestJSXOriginalLibraries asserts each exact delta and
+normalization difference. TestJsxOriginalLibraries asserts each exact delta and
 compares the rest of the trees; it does not blanket-allow different JSX trees.
 
 ## Follow-up cooked surrogate representation

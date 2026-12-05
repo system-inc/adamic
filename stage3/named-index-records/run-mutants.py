@@ -5,7 +5,7 @@ import os
 import subprocess
 
 root = Path(__file__).resolve().parents[2]
-source = root / "internal/lower/records_named.go"
+source = root / "internal/lower/lowering_records_named.go"
 logs = Path(os.environ.get("NAMED_INDEX_MUTANT_LOGS", "/tmp/named-index-mutants"))
 logs.mkdir(parents=True, exist_ok=True)
 original = source.read_text()
@@ -15,8 +15,8 @@ mutants = [
     ("erase-named-contract", "sameRecordNamedContracts", "return true", "TestNamedRecordRefusals", "want NotYet seen as"),
 ]
 for name, function, replacement, test, witness in mutants:
-    at = original.index("func (l *lowering) " + function + "(")
-    insert = original.index("\n", at) + 1
+    at = original.index("func (lowering *lowering) " + function + "(")
+    insert = original.index(" {\n", at) + 3
     try:
         source.write_text(original[:insert] + "\t" + replacement + " // deliberate mutant\n" + original[insert:])
         log = logs / (name + ".log")

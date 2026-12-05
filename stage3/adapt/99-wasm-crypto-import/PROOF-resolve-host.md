@@ -1,10 +1,10 @@
 # Fresh resolution host (#b8ffarm)
 
-| Path exception | Counter | Reason and direct check |
-| --- | --- | --- |
-| getDirectories | 0 | Its resolver presence test/call are moduleNameResolver.ts:820,825, in getAutomaticTypeDirectiveNames, which resolveJSModule does not call. Direct check forwards the exact path with nodeSystem as receiver. |
-| trace | 0 | tryResolveJSModuleWorker fixes options without traceResolution at moduleNameResolver.ts:1755; isTraceEnabled short-circuits at :124. Direct check forwards the exact string with nodeSystem as receiver. |
-| getCurrentDirectory | 0 | Successful resolutions use Node10, features None and JavaScript-only extensions (:1750–1764); they have no paths/rootDirs/typeRoots or imports/self-name/export-map route. A failed retry passes extension mask 0 (:1897); both lookup passes are skipped (:3017,:3023). Direct check forwards zero arguments with nodeSystem as receiver. |
+| Path exception      | Counter | Reason and direct check                                                                                                                                                                                                                                                                                                                    |
+| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| getDirectories      | 0       | Its resolver presence test/call are moduleNameResolver.ts:820,825, in getAutomaticTypeDirectiveNames, which resolveJSModule does not call. Direct check forwards the exact path with nodeSystem as receiver.                                                                                                                               |
+| trace               | 0       | tryResolveJSModuleWorker fixes options without traceResolution at moduleNameResolver.ts:1755; isTraceEnabled short-circuits at :124. Direct check forwards the exact string with nodeSystem as receiver.                                                                                                                                   |
+| getCurrentDirectory | 0       | Successful resolutions use Node10, features None and JavaScript-only extensions (:1750–1764); they have no paths/rootDirs/typeRoots or imports/self-name/export-map route. A failed retry passes extension mask 0 (:1897); both lookup passes are skipped (:3017,:3023). Direct check forwards zero arguments with nodeSystem as receiver. |
 
 These three exceptions are expressly authorized by the task's rulings. They are
 forwarder checks, not require-path proofs. A successful nodeSystem.require does

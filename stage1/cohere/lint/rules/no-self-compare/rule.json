@@ -1,13 +1,11 @@
 {
-  "name": "no-self-compare",
-  "kinds": [
-    "BinaryExpression"
-  ],
-  "node": true,
-  "visit": "visit",
-  "factory": "create",
-  "class": "Rule",
-  "oracle": "oracleNoSelfCompare",
-  "upstreamPackage": "core",
-  "upstreamTest": "TestNoSelfCompare"
+    "name": "no-self-compare",
+    "kinds": ["BinaryExpression"],
+    "node": true,
+    "visit": "visit",
+    "factory": "create",
+    "class": "Rule",
+    "oracle": "oracleNoSelfCompare",
+    "upstreamPackage": "core",
+    "upstreamTest": "TestNoSelfCompare"
 }

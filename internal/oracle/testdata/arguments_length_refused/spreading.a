@@ -1,3 +1,8 @@
-function take(value: IArguments): void { console.log(`${value.length}`); }
-function rejected() { const copy = [...arguments]; console.log(`${copy.length}`); }
+function take(value: IArguments): void {
+    console.log(`${value.length}`);
+}
+function rejected() {
+    const copy = [...arguments];
+    console.log(`${copy.length}`);
+}
 rejected();

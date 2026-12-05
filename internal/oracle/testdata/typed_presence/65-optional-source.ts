@@ -5,7 +5,7 @@ function absentCopy(source: { readonly code: number } | undefined) {
     return { ...source };
 }
 function has(value: { readonly code?: number }): boolean {
-    return "code" in value;
+    return 'code' in value;
 }
 console.log(String(has(copy({}))));
 console.log(String(has(copy({ code: 1 }))));

@@ -17,8 +17,8 @@ import (
 // adamic_heap_graph_storage, which both adoptions move through, refuses it itself, so a later caller
 // can't free static storage. Mutant: the storage guard removed sends "storage" to AddressSanitizer's
 // bad free instead of the named stop.
-func TestGraphAdoptionRefusesStaticSource(t *testing.T) {
-	t.Parallel()
+func TestGraphAdoptionRefusesStaticSource(test *testing.T) {
+	test.Parallel()
 	const main = `#include "node_process.h"
 int main(int count, char **arguments) {
  (void)count;
@@ -33,9 +33,9 @@ int main(int count, char **arguments) {
 }
 `
 	source := graphHarness[:strings.Index(graphHarness, "__attribute__")] + main
-	binary := filepath.Join(t.TempDir(), "static-source")
-	if err := native.Build(source, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "static-source")
+	if buildError := native.Build(source, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	for mode, want := range map[string]string{
 		"graph":   "compiler bug: graph adoption needs a new allocation",
@@ -43,12 +43,12 @@ int main(int count, char **arguments) {
 	} {
 		command := exec.Command(binary, mode)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
-		output, err := command.CombinedOutput()
-		if err == nil || !strings.Contains(string(output), want) {
-			t.Fatalf("%s: want %q: %v\n%s", mode, want, err, output)
+		output, combinedOutputError := command.CombinedOutput()
+		if combinedOutputError == nil || !strings.Contains(string(output), want) {
+			test.Fatalf("%s: want %q: %v\n%s", mode, want, combinedOutputError, output)
 		}
 		if strings.Contains(string(output), "Sanitizer") {
-			t.Fatalf("%s stopped by a sanitizer, not by name:\n%s", mode, output)
+			test.Fatalf("%s stopped by a sanitizer, not by name:\n%s", mode, output)
 		}
 	}
 }

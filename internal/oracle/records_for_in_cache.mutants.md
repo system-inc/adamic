@@ -66,7 +66,7 @@ New:
 	if (adamic_graph_is(record) || adamic_graph_is(map)) {
 ```
 
-Automated: `go test ./internal/native -run '^TestParallelMutant_for_in_keys_shared$' -count=1 -v`
+Automated: `go test ./internal/native -run '^TestParallelMutantForInKeysShared$' -count=1 -v`
 (parallelCheckMutant's for_in_keys_shared row). adamic_share let the list go as it marked the table, so both
 workers find key_list NULL, write it, and retain an array one of them made with plain counts: TSan reports
 `WARNING: ThreadSanitizer: data race`. Where TSan isn't available the row skips; there the harness's check

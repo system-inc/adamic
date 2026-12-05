@@ -1,13 +1,12 @@
-diff --git a/internal/lower/collection_views.go b/internal/lower/collection_views.go
-index 325b9883f7..529b4fbea1 100644
---- a/internal/lower/collection_views.go
-+++ b/internal/lower/collection_views.go
-@@ -476,7 +476,7 @@ func (l *lowering) rewriteCollectionView(view *collectionView) error {
- 			stop("whose forEach is handed other than one function")
- 			return node
+diff --git a/internal/lower/lowering_collection_views.go b/internal/lower/lowering_collection_views.go
+--- a/internal/lower/lowering_collection_views.go
++++ b/internal/lower/lowering_collection_views.go
+@@ -579,7 +579,7 @@
+ 			Callback:     call.Arguments[0],
+ 			Key:          view.key,
+ 			Value:        view.value,
+-			Set:          view.set,
++			Set:          false,
+ 			Returns:      site.returns,
+ 			CallbackType: site.callbackType,
  		}
--		return ir.MapForEach{Map: collection, Callback: call.Arguments[0], Key: view.key, Value: view.value, Set: view.set, Returns: site.returns, CallbackType: site.callbackType}
-+		return ir.MapForEach{Map: collection, Callback: call.Arguments[0], Key: view.key, Value: view.value, Set: false, Returns: site.returns, CallbackType: site.callbackType}
- 	}
- 	body := rewriteShapeStatements(callee.Body, rewrite)
- 	if failed != nil {

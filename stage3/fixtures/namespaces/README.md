@@ -10,24 +10,24 @@ not claims that complete upstream functions or compiler files compile.
 
 Read references: `stage3/census/REPORT.md` and `data/sites.json` from
 `origin/codex/tsc-census` (`429c1177`), `stage3/README.md` from
-`origin/codex/stage3-base` (`87284051`), and `docs/namespaces.md` on both
+`origin/codex/stage3-base` (`87284051`), and `documentation/namespaces.md` on both
 namespace branches. The latter distinguishes qualified singleton storage from
 callable merges and escaped runtime containers.
 
-| Fixture | Original declaration and exercised form |
-| --- | --- |
-| 01_builder_state | `BuilderState`, builderState.ts:100; interface merge, original optional-state reuse decision with both absent/present maps |
-| 02_jsx_names | `JsxNames`, checker.ts:54223; all ten exported branded string constants |
-| 03_react_names | `ReactNames`, checker.ts:54236; single exported branded string constant |
-| 04_debug_state | `Debug`, debug.ts:113; mutable exported enum/logging state, qualified writes, original `shouldLog` |
-| 05_debug_log_merge | `Debug.log`, debug.ts:137; hardest retained case: callable function/namespace merge, nested functions calling parent `logMessage` and `shouldLog`, live host replacement, function identity |
-| 06_binary_expression_state | `BinaryExpressionState`, factory/utilities.ts:1273; generic callable type alias and namespace coexistence, original `done`, self-reference and detached function identity |
-| 07_parser_singleton | `Parser`, parser.ts:1437; uninitialized private var, original `countNode`, singleton reset across two calls |
-| 08_parser_jsdoc_nested | `Parser.JSDocParser`, parser.ts:8790; two nested const enums, parent singleton token access through original `token` and `nextTokenJSDoc`, original `parseOptionalJsdoc` body |
-| 09_incremental_parser | `IncrementalParser`, parser.ts:9946; private original `shouldCheckNode` switch and const enum `InvalidPosition` |
-| 10_tracing_escape | `tracingEnabled`, tracing.ts:37; private mode/catalog, original `recordType`, const string enum, `tracing = tracingEnabled` escape and calls through its alias |
-| 11_status_type_only | `Status`, tsbuild.ts:58; all fourteen original interfaces and their enum discriminants; no runtime namespace |
-| 12_builder_release_cache | `BuilderState`, builderState.ts:100; second interface-merge case, original `releaseCache` writes, isolated namespace admission control |
+| Fixture                    | Original declaration and exercised form                                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01_builder_state           | `BuilderState`, builderState.ts:100; interface merge, original optional-state reuse decision with both absent/present maps                                                                  |
+| 02_jsx_names               | `JsxNames`, checker.ts:54223; all ten exported branded string constants                                                                                                                     |
+| 03_react_names             | `ReactNames`, checker.ts:54236; single exported branded string constant                                                                                                                     |
+| 04_debug_state             | `Debug`, debug.ts:113; mutable exported enum/logging state, qualified writes, original `shouldLog`                                                                                          |
+| 05_debug_log_merge         | `Debug.log`, debug.ts:137; hardest retained case: callable function/namespace merge, nested functions calling parent `logMessage` and `shouldLog`, live host replacement, function identity |
+| 06_binary_expression_state | `BinaryExpressionState`, factory/utilities.ts:1273; generic callable type alias and namespace coexistence, original `done`, self-reference and detached function identity                   |
+| 07_parser_singleton        | `Parser`, parser.ts:1437; uninitialized private var, original `countNode`, singleton reset across two calls                                                                                 |
+| 08_parser_jsdoc_nested     | `Parser.JSDocParser`, parser.ts:8790; two nested const enums, parent singleton token access through original `token` and `nextTokenJSDoc`, original `parseOptionalJsdoc` body               |
+| 09_incremental_parser      | `IncrementalParser`, parser.ts:9946; private original `shouldCheckNode` switch and const enum `InvalidPosition`                                                                             |
+| 10_tracing_escape          | `tracingEnabled`, tracing.ts:37; private mode/catalog, original `recordType`, const string enum, `tracing = tracingEnabled` escape and calls through its alias                              |
+| 11_status_type_only        | `Status`, tsbuild.ts:58; all fourteen original interfaces and their enum discriminants; no runtime namespace                                                                                |
+| 12_builder_release_cache   | `BuilderState`, builderState.ts:100; second interface-merge case, original `releaseCache` writes, isolated namespace admission control                                                      |
 
 ## Every reopening and merge
 
@@ -35,10 +35,10 @@ callable merges and escaped runtime containers.
 compiler sources, checked against all eleven census locations.
 **No namespace is reopened** in the pinned `src/compiler` tree.
 
-| Namespace declaration | Other declaration on the same symbol |
-| --- | --- |
-| BuilderState, builderState.ts:100 | InterfaceDeclaration, builderState.ts:62 |
-| Debug.log, debug.ts:137 | FunctionDeclaration, debug.ts:133 |
+| Namespace declaration                            | Other declaration on the same symbol            |
+| ------------------------------------------------ | ----------------------------------------------- |
+| BuilderState, builderState.ts:100                | InterfaceDeclaration, builderState.ts:62        |
+| Debug.log, debug.ts:137                          | FunctionDeclaration, debug.ts:133               |
 | BinaryExpressionState, factory/utilities.ts:1273 | TypeAliasDeclaration, factory/utilities.ts:1271 |
 
 There are no other namespace merges. Interface/type-alias coexistence is admitted
@@ -117,14 +117,13 @@ to Compiles. Node and the mutant native binary both print `true true\n`, exit 0,
 with empty stderr. Thus the namespace admission/status check can fail; this
 mutant does not claim to demonstrate a runtime namespace ownership fault.
 
-
 ## Final outcomes
 
-| Compiler | Checker | NotYet | Refused | Compiles |
-| --- | ---: | ---: | ---: | ---: |
-| main | 12 | 0 | 0 | 0 |
-| codex/namespaces-tsc | 0 | 6 | 2 | 4 |
-| codex/parameter-properties-namespaces | 0 | 5 | 6 | 1 |
+| Compiler                              | Checker | NotYet | Refused | Compiles |
+| ------------------------------------- | ------: | -----: | ------: | -------: |
+| main                                  |      12 |      0 |       0 |        0 |
+| codex/namespaces-tsc                  |       0 |      6 |       2 |        4 |
+| codex/parameter-properties-namespaces |       0 |      5 |       6 |        1 |
 
 All 12 Node executions exit 0 with empty stderr. **No silent miscompile was
 observed**: all five successful feature-branch builds match stdout, stderr and

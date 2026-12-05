@@ -86,6 +86,32 @@ func adamicCohereTexts(t *testing.T) []string {
 	return texts
 }
 
+// adamicParseFixture is one of cohere's inline parse fixtures, as stage 1 keeps them (testdata/parse_fixtures).
+type adamicParseFixture struct{ Name, Text string }
+
+// adamicParseFixtures reads one of stage 1's parse fixture files, cohere 5360753e's inline PostCSS inputs, which left
+// cohere with its Prettier fork (c075b4a19bd): file is postcss.json or postcss_scss.json, under repository.
+func adamicParseFixtures(t *testing.T, repository, file string) []adamicParseFixture {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(repository, "stage1", "cohere", "css", "testdata", "parse_fixtures", file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixtures struct {
+		About  string
+		Inputs []adamicParseFixture
+	}
+	decoder := json.NewDecoder(strings.NewReader(string(data)))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&fixtures); err != nil {
+		t.Fatalf("%s: %v", file, err)
+	}
+	if len(fixtures.Inputs) == 0 {
+		t.Fatalf("%s holds no inputs", file)
+	}
+	return fixtures.Inputs
+}
+
 func TestAdamicPortCases(t *testing.T) {
 	var request struct {
 		Cases, Answers, Repository, Fixtures string
@@ -103,11 +129,12 @@ func TestAdamicPortCases(t *testing.T) {
 		t.Fatal(err)
 	}
 	texts := adamicCohereTexts(t)
+	parseFixtures := adamicParseFixtures(t, request.Repository, "postcss.json")
 	for _, fixture := range parseFixtures {
-		texts = append(texts, fixture.text)
+		texts = append(texts, fixture.Text)
 	}
-	for _, fixture := range scssParseFixtures {
-		texts = append(texts, fixture.text)
+	for _, fixture := range adamicParseFixtures(t, request.Repository, "postcss_scss.json") {
+		texts = append(texts, fixture.Text)
 	}
 	files := map[string]int{}
 	// The repository's corpus is its corpus roots (css's cssCorpusRoots), never the whole repository (#t128y5x).
@@ -170,8 +197,8 @@ func TestAdamicPortCases(t *testing.T) {
 	}
 	// Every truncation of the fixture strings, at valid Unicode boundaries.
 	for _, fixture := range parseFixtures {
-		for index := range fixture.text {
-			texts = append(texts, fixture.text[:index])
+		for index := range fixture.Text {
+			texts = append(texts, fixture.Text[:index])
 		}
 	}
 	escape := strings.NewReplacer(`\`, `\\`, "\t", `\t`, "\n", `\n`, "\r", `\r`)

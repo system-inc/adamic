@@ -7,12 +7,12 @@
  * since under exactOptionalPropertyTypes no other optional field takes undefined.
  */
 interface Probed {
-	readonly n: number;
-	m?: (() => number) | undefined;
+    readonly n: number;
+    m?: (() => number) | undefined;
 }
 
 function probe(h: Probed): string {
-	return `${typeof h.m} ${h.m ? 'has' : 'none'}`;
+    return `${typeof h.m} ${h.m ? 'has' : 'none'}`;
 }
 
 const h: Probed = { n: 1, m: undefined };

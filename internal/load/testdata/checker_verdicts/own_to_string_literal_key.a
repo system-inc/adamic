@@ -1,0 +1,5 @@
+// Pins typescript-go's TS2322 for an own toString written through a literal key: the checker reads
+// named['toString'] as Object's toString, a function, though the index signature admits a number.
+interface Values { [key: string]: number }
+const named: Values = {};
+named['toString'] = 3;

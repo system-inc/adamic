@@ -7,8 +7,8 @@ expansive-generic pre-pass, so each bound keeps a red witness.
 
 In `collectViewedElements` (view_arrays.go), keep the call and its deferred leave:
 
-| Old text | New text |
-|---|---|
+| Old text                                                | New text              |
+| ------------------------------------------------------- | --------------------- |
 | `		if !ok {` (after `ok, leave := nesting.enter(target)`) | `		if ok = true; !ok {` |
 
 Run `go test ./internal/lower -run '^TestCollectViewedElementsBoundsAGrowingGenericDirectly$' -count=1 -timeout 20s`
@@ -20,9 +20,9 @@ under `GOMEMLIMIT=2GiB`. The red is Go's own stack overflow, `fatal error: stack
 
 In `use` (cycles.go):
 
-| Old text | New text |
-|---|---|
-| `	if !ok {` (after `ok, leave := f.nesting.enter(proven)`) | `	if ok = true; !ok {` |
+| Old text                                                       | New text              |
+| -------------------------------------------------------------- | --------------------- |
+| `	if !ok {` (after `ok, leave := finder.nesting.enter(proven)`) | `	if ok = true; !ok {` |
 
 Run `go test ./internal/lower -run '^TestCycleFinderUseBoundsAGrowingGenericDirectly$' -count=1 -timeout 20s`
 under `GOMEMLIMIT=2GiB`. The red is the walk still running at Go's 20 s timeout (J-4hpk2vx).

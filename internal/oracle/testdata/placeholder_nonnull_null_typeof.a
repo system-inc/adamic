@@ -4,7 +4,7 @@ function run(): void {
     console.log(observe());
     value = undefined!;
     console.log(observe());
-    value = "written" + " value";
+    value = 'written' + ' value';
     console.log(observe());
 }
 run();

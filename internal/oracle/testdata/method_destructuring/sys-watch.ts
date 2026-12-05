@@ -3,12 +3,12 @@ interface WatchHost {
     realpath(path: string): string;
 }
 function watch({ getAccessibleSortedChildDirectories, realpath }: WatchHost): string {
-    return realpath(getAccessibleSortedChildDirectories("root")[0]!);
+    return realpath(getAccessibleSortedChildDirectories('root')[0]!);
 }
 function nodeSystem(): string {
     function realpath(path: string): string {
-        return "/" + path;
+        return '/' + path;
     }
-    return watch({ getAccessibleSortedChildDirectories: path => [path], realpath });
+    return watch({ getAccessibleSortedChildDirectories: (path) => [path], realpath });
 }
 console.log(nodeSystem());

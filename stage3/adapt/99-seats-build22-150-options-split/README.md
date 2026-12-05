@@ -36,7 +36,11 @@ const watchOptionsDidYouMeanDiagnostics: ParseCommandLineWorkerDiagnostics = {
 ```
 
 ```ts
-                    const watchOpt = getOptionDeclarationFromName(watchOptionsDidYouMeanDiagnostics.getOptionsNameMap, inputOptionName, /*allowShort*/ true);
+const watchOpt = getOptionDeclarationFromName(
+    watchOptionsDidYouMeanDiagnostics.getOptionsNameMap,
+    inputOptionName,
+    /*allowShort*/ true,
+);
 ```
 
 The initializer of `watchOpt` has already run. Reading the callee or any of
@@ -44,7 +48,7 @@ these arguments invokes neither a getter nor a call. The guard and store can
 precede those reads. The read of `errors` still follows initialization.
 
 ```ts
-    let watchOptions: WatchOptions | undefined;
+let watchOptions: WatchOptions | undefined;
 ```
 
 This local holds only an object or `undefined`. Every object is truthy, so
@@ -52,7 +56,7 @@ This local holds only an object or `undefined`. Every object is truthy, so
 The missing case makes one fresh record. Both cases pass the same mutable
 record held by the local.
 
-[Rows 72, 95, 138 and 162 of the rulings](../../../docs/rulings.md) govern the
+[Rows 72, 95, 138 and 162 of the rulings](../../../documentation/rulings.md) govern the
 write and the argument. Row 162 accounts for the original expression's value.
 Under row 72's Nov 13 amendment, the handle is judged through its declared
 type. With the split the write is checked on its own and the argument must

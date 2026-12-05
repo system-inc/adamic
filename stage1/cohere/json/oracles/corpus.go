@@ -16,23 +16,39 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/tracked"
 )
 
+var jsonTrackedSources struct {
+	once      sync.Once
+	files     []string
+	listError error
+}
+
+var pinnedCorpusRead struct {
+	once                 sync.Once
+	tracked, provisioned []ComparisonCase
+	readError            error
+}
+
+const RepositoryCorpusCommit = "2b4dbde172c1c2f23c065ecae8b906f8fcb72a20"
+
+const ProvisionedCorpusPrefix = "stage3/api/node_modules/"
+
 type CaseIdentity struct {
 	Path   string `json:"path"`
-	SHA256 string `json:"sha256"`
+	Sha256 string `json:"sha256"`
 }
 
 type GroupPin struct {
 	Count  int    `json:"count"`
-	SHA256 string `json:"sha256"`
+	Sha256 string `json:"sha256"`
 }
 
 type CorpusPin struct {
 	Count  int                 `json:"count"`
-	SHA256 string              `json:"sha256"`
+	Sha256 string              `json:"sha256"`
 	Groups map[string]GroupPin `json:"groups"`
 	Cases  []CaseIdentity      `json:"cases"`
 }
@@ -42,7 +58,7 @@ func CaseGroup(path string) string {
 	if strings.HasPrefix(path, "generated/") {
 		return "generated"
 	}
-	if strings.HasPrefix(path, "cohere/TypeScript/") {
+	if strings.HasPrefix(path, "cohere/libraries/typescript_go/") {
 		return "TypeScript"
 	}
 	if strings.HasPrefix(path, "cohere/") {
@@ -57,16 +73,16 @@ func PinForCases(cases []ComparisonCase) CorpusPin {
 	for _, item := range cases {
 		pin.Cases = append(pin.Cases, CaseIdentity{item.Name, fmt.Sprintf("%x", sha256.Sum256([]byte(item.Text)))})
 	}
-	sort.Slice(pin.Cases, func(i, j int) bool {
-		if pin.Cases[i].Path == pin.Cases[j].Path {
-			return pin.Cases[i].SHA256 < pin.Cases[j].SHA256
+	sort.Slice(pin.Cases, func(left, right int) bool {
+		if pin.Cases[left].Path == pin.Cases[right].Path {
+			return pin.Cases[left].Sha256 < pin.Cases[right].Sha256
 		}
-		return pin.Cases[i].Path < pin.Cases[j].Path
+		return pin.Cases[left].Path < pin.Cases[right].Path
 	})
 	var all strings.Builder
 	groups := map[string]*strings.Builder{}
 	for _, item := range pin.Cases {
-		line := item.Path + "\t" + item.SHA256 + "\n"
+		line := item.Path + "\t" + item.Sha256 + "\n"
 		all.WriteString(line)
 		group := CaseGroup(item.Path)
 		if groups[group] == nil {
@@ -77,10 +93,10 @@ func PinForCases(cases []ComparisonCase) CorpusPin {
 		record.Count++
 		pin.Groups[group] = record
 	}
-	pin.SHA256 = fmt.Sprintf("%x", sha256.Sum256([]byte(all.String())))
+	pin.Sha256 = fmt.Sprintf("%x", sha256.Sum256([]byte(all.String())))
 	for group, lines := range groups {
 		record := pin.Groups[group]
-		record.SHA256 = fmt.Sprintf("%x", sha256.Sum256([]byte(lines.String())))
+		record.Sha256 = fmt.Sprintf("%x", sha256.Sum256([]byte(lines.String())))
 		pin.Groups[group] = record
 	}
 	return pin
@@ -92,36 +108,43 @@ func CorpusPinError(want, got CorpusPin) error {
 	summarize := func(pin CorpusPin) CorpusPin {
 		var lines strings.Builder
 		for _, item := range pin.Cases {
-			lines.WriteString(item.Path + "\t" + item.SHA256 + "\n")
+			lines.WriteString(item.Path + "\t" + item.Sha256 + "\n")
 		}
-		pin.SHA256 = fmt.Sprintf("%x", sha256.Sum256([]byte(lines.String())))
+		pin.Sha256 = fmt.Sprintf("%x", sha256.Sum256([]byte(lines.String())))
 		return pin
 	}
-	if summarize(want).SHA256 != want.SHA256 || want.Count != len(want.Cases) {
+	if summarize(want).Sha256 != want.Sha256 || want.Count != len(want.Cases) {
 		return fmt.Errorf("corpus pin manifest/count/digest is inconsistent")
 	}
 	var differences []string
 	for _, group := range []string{"provisioned", "TypeScript", "cohere", "generated"} {
-		a, b := want.Groups[group], got.Groups[group]
-		if a != b {
-			differences = append(differences, fmt.Sprintf("%s: got %d, pinned %d (identity SHA256 got %s, pinned %s)", group, b.Count, a.Count, b.SHA256, a.SHA256))
+		wantGroup, gotGroup := want.Groups[group], got.Groups[group]
+		if wantGroup != gotGroup {
+			differences = append(differences, fmt.Sprintf(
+				"%s: got %d, pinned %d (identity SHA256 got %s, pinned %s)",
+				group,
+				gotGroup.Count,
+				wantGroup.Count,
+				gotGroup.Sha256,
+				wantGroup.Sha256,
+			))
 		}
 	}
-	if want.Count == got.Count && want.SHA256 == got.SHA256 && len(differences) == 0 {
+	if want.Count == got.Count && want.Sha256 == got.Sha256 && len(differences) == 0 {
 		return nil
 	}
 	expected, observed := map[string]string{}, map[string]string{}
 	for _, item := range want.Cases {
-		expected[item.Path] = item.SHA256
+		expected[item.Path] = item.Sha256
 	}
 	for _, item := range got.Cases {
-		observed[item.Path] = item.SHA256
+		observed[item.Path] = item.Sha256
 	}
 	for _, item := range want.Cases {
 		hash, exists := observed[item.Path]
 		if !exists {
 			differences = append(differences, "missing "+item.Path)
-		} else if hash != item.SHA256 {
+		} else if hash != item.Sha256 {
 			differences = append(differences, "changed text "+item.Path)
 		}
 	}
@@ -133,42 +156,46 @@ func CorpusPinError(want, got CorpusPin) error {
 	return fmt.Errorf("corpus pin: got %d, pinned %d; %s", got.Count, want.Count, strings.Join(differences, "; "))
 }
 
-func verifyCorpusPin(t *testing.T, cases []ComparisonCase) {
-	t.Helper()
-	encoded, err := os.ReadFile("testdata/corpus.pin")
-	if err != nil {
-		t.Fatalf("%s corpus pin: %v", t.Name(), err)
+func verifyCorpusPin(test *testing.T, cases []ComparisonCase) {
+	test.Helper()
+	encoded, readError := os.ReadFile("testdata/corpus.pin")
+	if readError != nil {
+		test.Fatalf("%s corpus pin: %v", test.Name(), readError)
 	}
 	var expected CorpusPin
-	if err := json.Unmarshal(encoded, &expected); err != nil {
-		t.Fatalf("%s corpus pin: %v", t.Name(), err)
+	if decodeError := json.Unmarshal(encoded, &expected); decodeError != nil {
+		test.Fatalf("%s corpus pin: %v", test.Name(), decodeError)
 	}
-	actual, count, err := ValidatePinnedCorpus(t, cases, expected)
-	t.Logf("corpus repository: %d tracked JSON files; read from the corpus product at Git pin %s", count, RepositoryCorpusCommit)
-	if err != nil {
-		t.Fatalf("%s: %v", t.Name(), err)
+	actual, count, validatePinnedCorpusError := ValidatePinnedCorpus(test, cases, expected)
+	test.Logf(
+		"corpus repository: %d tracked JSON files; read from the corpus product at Git pin %s",
+		count,
+		RepositoryCorpusCommit,
+	)
+	if validatePinnedCorpusError != nil {
+		test.Fatalf("%s: %v", test.Name(), validatePinnedCorpusError)
 	}
 	for _, group := range []string{"provisioned", "TypeScript", "cohere", "generated"} {
-		t.Logf("corpus pin group %s: %d, SHA256 %s", group, actual.Groups[group].Count, actual.Groups[group].SHA256)
+		test.Logf("corpus pin group %s: %d, SHA256 %s", group, actual.Groups[group].Count, actual.Groups[group].Sha256)
 	}
 }
 
 // PinnedCorpusInputs is shared with the parent json tests.
-func PinnedCorpusInputs() (buildcache.Inputs, error) {
+func PinnedCorpusInputs() (build_cache.Inputs, error) {
 	return PinnedCorpusInputsAt(RepositoryCorpusCommit)
 }
 
 // PinnedCorpusInputsAt is shared with the parent json tests.
-func PinnedCorpusInputsAt(pin string) (buildcache.Inputs, error) {
+func PinnedCorpusInputsAt(pin string) (build_cache.Inputs, error) {
 	jsonTrackedSources.once.Do(func() {
-		root, err := filepath.Abs(repository)
-		if err != nil {
-			jsonTrackedSources.err = err
+		root, absolutePathError := filepath.Abs(repository)
+		if absolutePathError != nil {
+			jsonTrackedSources.listError = absolutePathError
 			return
 		}
-		entries, err := tracked.Files(root)
-		if err != nil {
-			jsonTrackedSources.err = err
+		entries, filesError := tracked.Files(root)
+		if filesError != nil {
+			jsonTrackedSources.listError = filesError
 			return
 		}
 		for _, entry := range entries {
@@ -177,62 +204,79 @@ func PinnedCorpusInputsAt(pin string) (buildcache.Inputs, error) {
 			}
 		}
 	})
-	if jsonTrackedSources.err != nil {
-		return buildcache.Inputs{}, jsonTrackedSources.err
+	if jsonTrackedSources.listError != nil {
+		return build_cache.Inputs{}, jsonTrackedSources.listError
 	}
-	return buildcache.Inputs{
-		Name:  "json pinned corpus",
-		Files: append([]string{"stage1/cohere/json/pinned_repository_corpus_test.go", "stage1/cohere/json/oracles/corpus.go", "stage1/cohere/json/testdata/corpus.pin", "stage3/api/package-lock.json"}, jsonTrackedSources.files...),
-		Flags: []string{"repository JSON at " + pin, "provisioned " + ProvisionedCorpusPrefix + " inputs named by corpus.pin"},
+	return build_cache.Inputs{
+		Name: "json pinned corpus",
+		Files: append([]string{
+			"stage1/cohere/json/pinned_repository_corpus_test.go",
+			"stage1/cohere/json/oracles/corpus.go",
+			"stage1/cohere/json/testdata/corpus.pin",
+			"stage3/api/package-lock.json",
+		}, jsonTrackedSources.files...),
+		Flags: []string{
+			"repository JSON at " + pin,
+			"provisioned " + ProvisionedCorpusPrefix + " inputs named by corpus.pin",
+		},
 	}, nil
 }
 
 // BuildPinnedCorpus is shared with the parent json tests.
-func BuildPinnedCorpus(inputs buildcache.Inputs) func(directory string) error {
+func BuildPinnedCorpus(inputs build_cache.Inputs) func(directory string) error {
 	return func(directory string) error {
-		root, err := filepath.Abs(repository)
-		if err != nil {
-			return err
+		root, absolutePathError := filepath.Abs(repository)
+		if absolutePathError != nil {
+			return absolutePathError
 		}
-		tracked, err := RepositoryCasesAtPin(root, inputs, RepositoryCorpusCommit)
-		if err != nil {
-			return err
+		tracked, repositoryCasesAtPinError := RepositoryCasesAtPin(root, inputs, RepositoryCorpusCommit)
+		if repositoryCasesAtPinError != nil {
+			return repositoryCasesAtPinError
 		}
-		provisioned, err := provisionedCorpusFiles(root)
-		if err != nil {
-			return err
+		provisioned, provisionedCorpusFilesError := provisionedCorpusFiles(root)
+		if provisionedCorpusFilesError != nil {
+			return provisionedCorpusFilesError
 		}
-		if err := WriteCorpusRecords(filepath.Join(directory, "repository"), tracked); err != nil {
-			return err
+		if writeCorpusRecordsError := WriteCorpusRecords(
+			filepath.Join(directory, "repository"),
+			tracked,
+		); writeCorpusRecordsError != nil {
+			return writeCorpusRecordsError
 		}
 		return WriteCorpusRecords(filepath.Join(directory, "provisioned"), provisioned)
 	}
 }
 
 // PinnedCorpusProduct is shared with the parent json tests.
-func PinnedCorpusProduct(t testing.TB) (tracked, provisioned []ComparisonCase) {
-	t.Helper()
+func PinnedCorpusProduct(test testing.TB) (tracked, provisioned []ComparisonCase) {
+	test.Helper()
 	pinnedCorpusRead.once.Do(func() {
-		inputs, err := PinnedCorpusInputs()
-		if err != nil {
-			pinnedCorpusRead.err = fmt.Errorf("json pinned corpus inputs: %w", err)
+		inputs, inputsError := PinnedCorpusInputs()
+		if inputsError != nil {
+			pinnedCorpusRead.readError = fmt.Errorf("json pinned corpus inputs: %w", inputsError)
 			return
 		}
-		directory, err := buildcache.Get(inputs, func(string) error { return fmt.Errorf("settle stage1/cohere/json TestProduct_JSONPinnedCorpus first") })
-		if err == nil {
-			pinnedCorpusRead.tracked, err = ReadCorpusRecords(filepath.Join(directory, "repository"))
+		directory, productError := build_cache.Get(
+			inputs,
+			func(string) error { return fmt.Errorf("settle stage1/cohere/json TestProduct_JsonPinnedCorpus first") },
+		)
+		if productError == nil {
+			pinnedCorpusRead.tracked, productError = ReadCorpusRecords(filepath.Join(directory, "repository"))
 		}
-		if err == nil {
-			pinnedCorpusRead.provisioned, err = ReadCorpusRecords(filepath.Join(directory, "provisioned"))
+		if productError == nil {
+			pinnedCorpusRead.provisioned, productError = ReadCorpusRecords(filepath.Join(directory, "provisioned"))
 		}
-		if err != nil {
-			pinnedCorpusRead.err = fmt.Errorf("json pinned corpus product: %w", err)
+		if productError != nil {
+			pinnedCorpusRead.readError = fmt.Errorf("json pinned corpus product: %w", productError)
 		}
 	})
-	if pinnedCorpusRead.err != nil {
-		t.Fatal(pinnedCorpusRead.err)
+	if pinnedCorpusRead.readError != nil {
+		test.Fatal(pinnedCorpusRead.readError)
 	}
-	return append([]ComparisonCase(nil), pinnedCorpusRead.tracked...), append([]ComparisonCase(nil), pinnedCorpusRead.provisioned...)
+	return append(
+		[]ComparisonCase(nil),
+		pinnedCorpusRead.tracked...,
+	), append([]ComparisonCase(nil), pinnedCorpusRead.provisioned...)
 }
 
 // WriteCorpusRecords is shared with the parent json tests.
@@ -251,16 +295,22 @@ func WriteCorpusRecords(path string, cases []ComparisonCase) error {
 
 // ReadCorpusRecords is shared with the parent json tests.
 func ReadCorpusRecords(path string) ([]ComparisonCase, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		return nil, readError
 	}
 	var cases []ComparisonCase
 	for len(data) > 0 {
 		header, rest, terminated := bytes.Cut(data, []byte("\n"))
 		sizeText, name, named := strings.Cut(string(header), " ")
-		size, err := strconv.Atoi(sizeText)
-		if !terminated || !named || name == "" || err != nil || size < 0 || len(rest) <= size || rest[size] != '\n' {
+		size, parseError := strconv.Atoi(sizeText)
+		if !terminated ||
+			!named ||
+			name == "" ||
+			parseError != nil ||
+			size < 0 ||
+			len(rest) <= size ||
+			rest[size] != '\n' {
 			if len(header) > 120 {
 				header = header[:120]
 			}
@@ -274,17 +324,17 @@ func ReadCorpusRecords(path string) ([]ComparisonCase, error) {
 
 func corpusPinManifest(root string) (CorpusPin, error) {
 	var manifest CorpusPin
-	encoded, err := os.ReadFile(filepath.Join(root, "stage1/cohere/json/testdata/corpus.pin"))
-	if err != nil {
-		return manifest, err
+	encoded, readError := os.ReadFile(filepath.Join(root, "stage1/cohere/json/testdata/corpus.pin"))
+	if readError != nil {
+		return manifest, readError
 	}
 	return manifest, json.Unmarshal(encoded, &manifest)
 }
 
 func provisionedCorpusFiles(root string) ([]ComparisonCase, error) {
-	manifest, err := corpusPinManifest(root)
-	if err != nil {
-		return nil, err
+	manifest, manifestError := corpusPinManifest(root)
+	if manifestError != nil {
+		return nil, manifestError
 	}
 	var cases []ComparisonCase
 	for _, item := range manifest.Cases {
@@ -292,12 +342,22 @@ func provisionedCorpusFiles(root string) ([]ComparisonCase, error) {
 			continue
 		}
 		var data []byte
-		buildcache.Keying(func() { data, err = os.ReadFile(filepath.Join(root, filepath.FromSlash(item.Path))) })
-		if err != nil {
-			return nil, fmt.Errorf("pinned corpus input %s (npm ci --prefix stage3/api provisions it on the corpus product's builder): %w", item.Path, err)
+		var readError error
+		build_cache.Keying(func() { data, readError = os.ReadFile(filepath.Join(root, filepath.FromSlash(item.Path))) })
+		if readError != nil {
+			return nil, fmt.Errorf(
+				"pinned corpus input %s (npm ci --prefix stage3/api provisions it on the corpus product's builder): %w",
+				item.Path,
+				readError,
+			)
 		}
-		if digest := fmt.Sprintf("%x", sha256.Sum256(data)); digest != item.SHA256 {
-			return nil, fmt.Errorf("pinned corpus input %s: SHA256 %s, corpus.pin names %s", item.Path, digest, item.SHA256)
+		if digest := fmt.Sprintf("%x", sha256.Sum256(data)); digest != item.Sha256 {
+			return nil, fmt.Errorf(
+				"pinned corpus input %s: SHA256 %s, corpus.pin names %s",
+				item.Path,
+				digest,
+				item.Sha256,
+			)
 		}
 		if !utf8.Valid(data) {
 			return nil, fmt.Errorf("non-UTF-8 pinned corpus file %s", item.Path)
@@ -308,10 +368,16 @@ func provisionedCorpusFiles(root string) ([]ComparisonCase, error) {
 }
 
 // RepositoryCasesAtPin is shared with the parent json tests.
-func RepositoryCasesAtPin(root string, inputs buildcache.Inputs, pin string) ([]ComparisonCase, error) {
-	files, err := buildcache.PinnedFiles(root, inputs, pin, "JSON", func(name string) bool { return strings.HasSuffix(name, ".json") })
-	if err != nil {
-		return nil, err
+func RepositoryCasesAtPin(root string, inputs build_cache.Inputs, pin string) ([]ComparisonCase, error) {
+	files, pinnedFilesError := build_cache.PinnedFiles(
+		root,
+		inputs,
+		pin,
+		"JSON",
+		func(name string) bool { return strings.HasSuffix(name, ".json") },
+	)
+	if pinnedFilesError != nil {
+		return nil, pinnedFilesError
 	}
 	cases := make([]ComparisonCase, 0, len(files))
 	for _, file := range files {
@@ -323,12 +389,12 @@ func RepositoryCasesAtPin(root string, inputs buildcache.Inputs, pin string) ([]
 	return cases, nil
 }
 
-func pinnedCorpusFiles(t testing.TB, root string) ([]ComparisonCase, error) {
-	tracked, provisioned := PinnedCorpusProduct(t)
+func pinnedCorpusFiles(test testing.TB, root string) ([]ComparisonCase, error) {
+	tracked, provisioned := PinnedCorpusProduct(test)
 	cases := append(tracked, provisioned...)
-	manifest, err := corpusPinManifest(root)
-	if err != nil {
-		return nil, err
+	manifest, corpusPinManifestError := corpusPinManifest(root)
+	if corpusPinManifestError != nil {
+		return nil, corpusPinManifestError
 	}
 	// Only pinned submodule paths are read from disk. Arbitrary repository JSON,
 	// additions, deletions and dirty index entries cannot enter.
@@ -339,23 +405,23 @@ func pinnedCorpusFiles(t testing.TB, root string) ([]ComparisonCase, error) {
 		if !strings.HasPrefix(item.Path, "cohere/") {
 			return nil, fmt.Errorf("unexpected disk input in corpus pin: %s", item.Path)
 		}
-		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(item.Path)))
-		if err != nil {
-			return nil, fmt.Errorf("pinned corpus input %s: %w", item.Path, err)
+		data, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(item.Path)))
+		if readError != nil {
+			return nil, fmt.Errorf("pinned corpus input %s: %w", item.Path, readError)
 		}
 		if !utf8.Valid(data) {
 			return nil, fmt.Errorf("non-UTF-8 pinned corpus file %s", item.Path)
 		}
 		cases = append(cases, ComparisonCase{Name: item.Path, Text: string(data)})
 	}
-	sort.Slice(cases, func(i, j int) bool {
-		a, b := strings.Split(cases[i].Name, "/"), strings.Split(cases[j].Name, "/")
-		for k := 0; k < len(a) && k < len(b); k++ {
-			if a[k] != b[k] {
-				return a[k] < b[k]
+	sort.Slice(cases, func(left, right int) bool {
+		leftParts, rightParts := strings.Split(cases[left].Name, "/"), strings.Split(cases[right].Name, "/")
+		for index := 0; index < len(leftParts) && index < len(rightParts); index++ {
+			if leftParts[index] != rightParts[index] {
+				return leftParts[index] < rightParts[index]
 			}
 		}
-		return len(a) < len(b)
+		return len(leftParts) < len(rightParts)
 	})
 	return cases, nil
 }
@@ -363,46 +429,42 @@ func pinnedCorpusFiles(t testing.TB, root string) ([]ComparisonCase, error) {
 // RepositoryCorpusIdentityError is shared with the parent json tests.
 func RepositoryCorpusIdentityError(pin string, cases []ComparisonCase, count int, identity string) error {
 	got := PinForCases(cases)
-	if got.Count != count || got.SHA256 != identity {
-		return fmt.Errorf("repository JSON pin %s: corpus identity changed: %d cases SHA256 %s; want %d SHA256 %s (bump pin and identity together)", pin, got.Count, got.SHA256, count, identity)
+	if got.Count != count || got.Sha256 != identity {
+		return fmt.Errorf(
+			"repository JSON pin %s: corpus identity changed: %d cases SHA256 %s; want %d SHA256 %s (bump pin and identity together)",
+			pin,
+			got.Count,
+			got.Sha256,
+			count,
+			identity,
+		)
 	}
 	return nil
 }
 
 // ValidatePinnedCorpus is shared with the parent json tests.
-func ValidatePinnedCorpus(t testing.TB, cases []ComparisonCase, expected CorpusPin) (CorpusPin, int, error) {
-	tracked, _ := PinnedCorpusProduct(t)
-	state := repositoryJSON{paths: map[string]bool{}}
+func ValidatePinnedCorpus(test testing.TB, cases []ComparisonCase, expected CorpusPin) (CorpusPin, int, error) {
+	tracked, _ := PinnedCorpusProduct(test)
+	state := repositoryJson{paths: map[string]bool{}}
 	for _, item := range tracked {
 		state.paths[item.Name] = true
 	}
 	return ValidateCorpusState(state.paths, state.dirty, cases, expected)
 }
 
-var jsonTrackedSources struct {
-	once  sync.Once
-	files []string
-	err   error
-}
-
-var pinnedCorpusRead struct {
-	once                 sync.Once
-	tracked, provisioned []ComparisonCase
-	err                  error
-}
-
-const RepositoryCorpusCommit = "2b4dbde172c1c2f23c065ecae8b906f8fcb72a20"
-
-const ProvisionedCorpusPrefix = "stage3/api/node_modules/"
-
-type repositoryJSON struct {
+type repositoryJson struct {
 	paths map[string]bool
 	dirty []string
 }
 
 // ValidateCorpusState is shared with the parent json tests.
-func ValidateCorpusState(paths map[string]bool, dirty []string, cases []ComparisonCase, expected CorpusPin) (CorpusPin, int, error) {
-	state := repositoryJSON{paths: paths, dirty: dirty}
+func ValidateCorpusState(
+	paths map[string]bool,
+	dirty []string,
+	cases []ComparisonCase,
+	expected CorpusPin,
+) (CorpusPin, int, error) {
+	state := repositoryJson{paths: paths, dirty: dirty}
 	if len(state.dirty) > 0 {
 		return CorpusPin{}, 0, fmt.Errorf("repository dirty JSON: %s", strings.Join(state.dirty, ", "))
 	}
@@ -436,22 +498,24 @@ func ValidateCorpusState(paths map[string]bool, dirty []string, cases []Comparis
 	}
 	if len(missing) > 0 {
 		sort.Strings(missing)
-		return CorpusPin{}, len(tracked), fmt.Errorf("repository missing tracked JSON from walk: %s", strings.Join(missing, ", "))
+		return CorpusPin{}, len(
+			tracked,
+		), fmt.Errorf("repository missing tracked JSON from walk: %s", strings.Join(missing, ", "))
 	}
 	pin := PinForCases(pinned)
 	return pin, len(tracked), CorpusPinError(expected, pin)
 }
 
 // CorpusCases is shared with the parent json tests.
-func CorpusCases(t *testing.T) []ComparisonCase {
-	t.Helper()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+func CorpusCases(test *testing.T) []ComparisonCase {
+	test.Helper()
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	cases, err := pinnedCorpusFiles(t, root)
-	if err != nil {
-		t.Fatal(err)
+	cases, pinnedCorpusFilesError := pinnedCorpusFiles(test, root)
+	if pinnedCorpusFilesError != nil {
+		test.Fatal(pinnedCorpusFilesError)
 	}
 	// Generated boundary cases exercise both filename-selected printers, including the extension's
 	// JavaScript literal forms that a JSON.parse/JSON.stringify substitute would lose.
@@ -470,7 +534,7 @@ func CorpusCases(t *testing.T) []ComparisonCase {
 			cases = append(cases, ComparisonCase{fmt.Sprintf("generated/%d/%s", index, name), text})
 		}
 	}
-	t.Logf("full corpus: %d cases before gate sampling", len(cases))
-	verifyCorpusPin(t, cases)
+	test.Logf("full corpus: %d cases before gate sampling", len(cases))
+	verifyCorpusPin(test, cases)
 	return cases
 }

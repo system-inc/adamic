@@ -1,7 +1,9 @@
 abstract class Root {
     readonly rootTag = `root${1}`;
     abstract kind(): string;
-    describe(): string { return `${this.rootTag}/${this.kind()}`; }
+    describe(): string {
+        return `${this.rootTag}/${this.kind()}`;
+    }
 }
 class Middle extends Root {
     readonly seen: string;
@@ -9,12 +11,16 @@ class Middle extends Root {
         super();
         this.seen = super.describe();
     }
-    override kind(): string { return 'middle'; }
+    override kind(): string {
+        return 'middle';
+    }
 }
 class Leaf extends Middle {
     readonly leafTag = `leaf${2}`;
     readonly count = 5;
-    override kind(): string { return `kind:${this.leafTag}:${this.count + 1}`; }
+    override kind(): string {
+        return `kind:${this.leafTag}:${this.count + 1}`;
+    }
 }
 console.log(new Middle().seen);
 console.log(new Leaf().seen);

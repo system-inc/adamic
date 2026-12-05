@@ -12,8 +12,8 @@ import (
 )
 
 // Runtime controls bypass the language's prohibition on owning reference cycles.
-func TestFX7ViewCycleAndStackGuard(t *testing.T) {
-	t.Parallel()
+func TestFx7ViewCycleAndStackGuard(test *testing.T) {
+	test.Parallel()
 	source := `
 #include "view_unions_untagged.h"
 #include <stdint.h>
@@ -59,51 +59,61 @@ int main(int argc, char **argv) {
 }
 `
 	for _, sanitized := range []bool{false, true} {
-		binary := filepath.Join(t.TempDir(), "view-runtime")
-		if err := Build(source, binary, native_runtime.Options{Sanitize: sanitized}); err != nil {
-			t.Fatal(err)
+		binary := filepath.Join(test.TempDir(), "view-runtime")
+		if buildError := Build(source, binary, native_runtime.Options{Sanitize: sanitized}); buildError != nil {
+			test.Fatal(buildError)
 		}
 		for _, mode := range []string{"cycle", "guard", "deep"} {
 			guard := mode == "guard"
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			args := []string{}
+			timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			arguments := []string{}
 			if guard {
-				args = append(args, "guard")
+				arguments = append(arguments, "guard")
 			}
-			command := exec.CommandContext(ctx, binary, args...)
+			command := exec.CommandContext(timeoutContext, binary, arguments...)
 			if mode == "deep" {
-				command = exec.CommandContext(ctx, "sh", "-c", "ulimit -s 512; exec \"$1\" deep walk", "fx7", binary)
+				command = exec.CommandContext(
+					timeoutContext,
+					"sh",
+					"-c",
+					"ulimit -s 512; exec \"$1\" deep walk",
+					"fx7",
+					binary,
+				)
 			}
-			var out, errout bytes.Buffer
+			var out bytes.Buffer
+			var errout bytes.Buffer
 			command.Stdout = &out
 			command.Stderr = &errout
-			err := command.Run()
+			runError := command.Run()
 			cancel()
 			if guard {
-				failure, ok := err.(*exec.ExitError)
-				if !ok || failure.ExitCode() != 70 || errout.String() != "adamic: panic: RangeError: Maximum call stack size exceeded\n" {
-					t.Fatalf("guard: %v %q", err, errout.String())
+				failure, ok := runError.(*exec.ExitError)
+				if !ok ||
+					failure.ExitCode() != 70 ||
+					errout.String() != "adamic: panic: RangeError: Maximum call stack size exceeded\n" {
+					test.Fatalf("guard: %v %q", runError, errout.String())
 				}
-			} else if err != nil || errout.Len() != 0 {
-				t.Fatalf("%s: %v %q", mode, err, errout.String())
+			} else if runError != nil || errout.Len() != 0 {
+				test.Fatalf("%s: %v %q", mode, runError, errout.String())
 			}
 		}
 	}
 }
 
 // A tuple must keep its object kind until all contract matching has finished.
-func TestFX7TupleSelectionBeforeDiagnosticKindRelease(t *testing.T) {
-	t.Parallel()
-	fx7TupleSelectionBeforeDiagnosticKind(t, false)
+func TestFx7TupleSelectionBeforeDiagnosticKindRelease(test *testing.T) {
+	test.Parallel()
+	fx7TupleSelectionBeforeDiagnosticKind(test, false)
 }
 
-func TestFX7TupleSelectionBeforeDiagnosticKindSanitized(t *testing.T) {
-	t.Parallel()
-	fx7TupleSelectionBeforeDiagnosticKind(t, true)
+func TestFx7TupleSelectionBeforeDiagnosticKindSanitized(test *testing.T) {
+	test.Parallel()
+	fx7TupleSelectionBeforeDiagnosticKind(test, true)
 }
 
-func fx7TupleSelectionBeforeDiagnosticKind(t *testing.T, sanitized bool) {
-	t.Helper()
+func fx7TupleSelectionBeforeDiagnosticKind(test *testing.T, sanitized bool) {
+	test.Helper()
 	source := `
 #include "view_unions_untagged.h"
 int main(void) {
@@ -117,12 +127,12 @@ int main(void) {
  return selected==1 ? 0 : 1;
 }
 `
-	binary := filepath.Join(t.TempDir(), "tuple-selection")
-	if err := Build(source, binary, native_runtime.Options{Sanitize: sanitized}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "tuple-selection")
+	if buildError := Build(source, binary, native_runtime.Options{Sanitize: sanitized}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	output, err := exec.Command(binary).CombinedOutput()
-	if err != nil || len(output) != 0 {
-		t.Fatalf("sanitized=%v: %v %s", sanitized, err, output)
+	output, combinedOutputError := exec.Command(binary).CombinedOutput()
+	if combinedOutputError != nil || len(output) != 0 {
+		test.Fatalf("sanitized=%v: %v %s", sanitized, combinedOutputError, output)
 	}
 }

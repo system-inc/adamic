@@ -10,12 +10,22 @@ function assignment(context: RuleContext, node: ParseNode): boolean {
         return false;
     }
     return [
-        'EqualsToken', 'PlusEqualsToken', 'MinusEqualsToken', 'AsteriskEqualsToken',
-        'SlashEqualsToken', 'PercentEqualsToken', 'AsteriskAsteriskEqualsToken',
-        'LessThanLessThanEqualsToken', 'GreaterThanGreaterThanEqualsToken',
-        'GreaterThanGreaterThanGreaterThanEqualsToken', 'AmpersandEqualsToken',
-        'BarEqualsToken', 'CaretEqualsToken', 'AmpersandAmpersandEqualsToken',
-        'BarBarEqualsToken', 'QuestionQuestionEqualsToken',
+        'EqualsToken',
+        'PlusEqualsToken',
+        'MinusEqualsToken',
+        'AsteriskEqualsToken',
+        'SlashEqualsToken',
+        'PercentEqualsToken',
+        'AsteriskAsteriskEqualsToken',
+        'LessThanLessThanEqualsToken',
+        'GreaterThanGreaterThanEqualsToken',
+        'GreaterThanGreaterThanGreaterThanEqualsToken',
+        'AmpersandEqualsToken',
+        'BarEqualsToken',
+        'CaretEqualsToken',
+        'AmpersandAmpersandEqualsToken',
+        'BarBarEqualsToken',
+        'QuestionQuestionEqualsToken',
     ].includes(context.node(operator).kind);
 }
 

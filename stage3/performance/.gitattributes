@@ -1,4 +1,3 @@
-# Preserve upstream CRLF configurations and raw tool log whitespace.
-evidence/results/configs/** whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Preserve raw tool log whitespace.
 evidence/**/*.log -whitespace
 evidence/*.log -whitespace

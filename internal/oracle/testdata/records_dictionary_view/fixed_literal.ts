@@ -4,9 +4,9 @@ interface MapLike<T> {
     [index: string]: T;
 }
 function packageName(exports: object): unknown {
-    return (exports as MapLike<unknown>)["name"];
+    return (exports as MapLike<unknown>)['name'];
 }
 
-console.log("before");
-console.log(typeof packageName({ name: "literal" }));
-console.log("after");
+console.log('before');
+console.log(typeof packageName({ name: 'literal' }));
+console.log('after');

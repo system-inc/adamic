@@ -32,73 +32,73 @@ Categories: **a** missing implementation; **b** deliberate soundness/subset rest
 
 ### Top 30 by files containing the reason
 
-| Rank | Reason / layer | Files | Lines | Sites | Affected LOC | Category | Minimal program |
-| ---: | --- | ---: | ---: | ---: | ---: | :---: | --- |
-| 1 | `TS1484` (gate) | 71 | 3718 | 3718 | 191945 | b | [repro/r03/main.a](repro/r03/main.a) |
-| 2 | `non-boolean control condition` (source) | 62 | 6635 | 6697 | 179646 | b | [repro/r04/main.a](repro/r04/main.a) |
-| 3 | `a function inside a function (a closure)` (source) | 57 | 5574 | 5574 | 174402 | a | [repro/r01/main.a](repro/r01/main.a) |
-| 4 | `the non-null assertion !` (source) | 49 | 1034 | 1123 | 173560 | b | [repro/r05/main.a](repro/r05/main.a) |
-| 5 | `TS2345` (gate) | 44 | 693 | 735 | 159656 | c | [repro/r06/main.a](repro/r06/main.a) |
-| 6 | `TS1294` (gate) | 34 | 180 | 180 | 157235 | c | [repro/r07/main.a](repro/r07/main.a) |
-| 7 | `enum` (source) | 33 | 164 | 164 | 155477 | c | [repro/r08/main.a](repro/r08/main.a) |
-| 8 | `TS7030` (gate) | 32 | 251 | 251 | 149757 | b | [repro/r09/main.a](repro/r09/main.a) |
-| 9 | `TS2322` (gate) | 32 | 118 | 120 | 140984 | c | [repro/r10/main.a](repro/r10/main.a) |
-| 10 | `a type predicate` (source) | 31 | 636 | 651 | 139059 | c | [repro/r11/main.a](repro/r11/main.a) |
-| 11 | `explicit any` (source) | 28 | 198 | 210 | 142330 | b | [repro/r12/main.a](repro/r12/main.a) |
-| 12 | `TS2532` (gate) | 28 | 192 | 224 | 140092 | c | [repro/r13/main.a](repro/r13/main.a) |
-| 13 | `TS18048` (gate) | 25 | 323 | 380 | 131059 | c | [repro/r14/main.a](repro/r14/main.a) |
-| 14 | `TS2412` (gate) | 23 | 615 | 617 | 125600 | b | [repro/r15/main.a](repro/r15/main.a) |
-| 15 | `\|\|=` (source) | 22 | 109 | 110 | 115433 | b | [repro/r16/main.a](repro/r16/main.a) |
-| 16 | `TS2375` (gate) | 20 | 76 | 76 | 107503 | b | [repro/r17/main.a](repro/r17/main.a) |
-| 17 | `TS2724` (gate) | 17 | 17 | 17 | 112333 | a* | [repro/r18/main.a](repro/r18/main.a) |
-| 18 | `TS7029` (gate) | 15 | 83 | 83 | 114694 | b | [repro/r19/main.a](repro/r19/main.a) |
-| 19 | `TS2379` (gate) | 13 | 31 | 31 | 89887 | b | [repro/r20/main.a](repro/r20/main.a) |
-| 20 | `the comma operator` (source) | 7 | 46 | 47 | 85946 | b | [repro/r21/main.a](repro/r21/main.a) |
-| 21 | `TS2488` (gate) | 7 | 11 | 11 | 78285 | c | [repro/r22/main.a](repro/r22/main.a) |
-| 22 | `a namespace` (source) | 7 | 11 | 11 | 69459 | c | [repro/r23/main.a](repro/r23/main.a) |
-| 23 | `an index signature` (source) | 7 | 11 | 11 | 30024 | c | [repro/r24/main.a](repro/r24/main.a) |
-| 24 | `TS2339` (gate) | 6 | 19 | 28 | 69945 | c | [repro/r25/main.a](repro/r25/main.a) |
-| 25 | `TS2538` (gate) | 6 | 7 | 7 | 20745 | c | [repro/r26/main.a](repro/r26/main.a) |
-| 26 | `a spread after the first field` (source) | 5 | 14 | 17 | 20912 | b | [repro/r27/main.a](repro/r27/main.a) |
-| 27 | `TS2769` (gate) | 5 | 10 | 10 | 72240 | c | [repro/r28/main.a](repro/r28/main.a) |
-| 28 | `a label` (source) | 5 | 10 | 10 | 84405 | b | [repro/r29/main.a](repro/r29/main.a) |
-| 29 | `TS18046` (gate) | 5 | 7 | 8 | 12799 | c | [repro/r30/main.a](repro/r30/main.a) |
-| 30 | `TS2591` (gate) | 4 | 45 | 54 | 5057 | a* | [repro/r31/main.a](repro/r31/main.a) |
+| Rank | Reason / layer                                      | Files | Lines | Sites | Affected LOC | Category | Minimal program                      |
+| ---: | --------------------------------------------------- | ----: | ----: | ----: | -----------: | :------: | ------------------------------------ |
+|    1 | `TS1484` (gate)                                     |    71 |  3718 |  3718 |       191945 |    b     | [repro/r03/main.a](repro/r03/main.a) |
+|    2 | `non-boolean control condition` (source)            |    62 |  6635 |  6697 |       179646 |    b     | [repro/r04/main.a](repro/r04/main.a) |
+|    3 | `a function inside a function (a closure)` (source) |    57 |  5574 |  5574 |       174402 |    a     | [repro/r01/main.a](repro/r01/main.a) |
+|    4 | `the non-null assertion !` (source)                 |    49 |  1034 |  1123 |       173560 |    b     | [repro/r05/main.a](repro/r05/main.a) |
+|    5 | `TS2345` (gate)                                     |    44 |   693 |   735 |       159656 |    c     | [repro/r06/main.a](repro/r06/main.a) |
+|    6 | `TS1294` (gate)                                     |    34 |   180 |   180 |       157235 |    c     | [repro/r07/main.a](repro/r07/main.a) |
+|    7 | `enum` (source)                                     |    33 |   164 |   164 |       155477 |    c     | [repro/r08/main.a](repro/r08/main.a) |
+|    8 | `TS7030` (gate)                                     |    32 |   251 |   251 |       149757 |    b     | [repro/r09/main.a](repro/r09/main.a) |
+|    9 | `TS2322` (gate)                                     |    32 |   118 |   120 |       140984 |    c     | [repro/r10/main.a](repro/r10/main.a) |
+|   10 | `a type predicate` (source)                         |    31 |   636 |   651 |       139059 |    c     | [repro/r11/main.a](repro/r11/main.a) |
+|   11 | `explicit any` (source)                             |    28 |   198 |   210 |       142330 |    b     | [repro/r12/main.a](repro/r12/main.a) |
+|   12 | `TS2532` (gate)                                     |    28 |   192 |   224 |       140092 |    c     | [repro/r13/main.a](repro/r13/main.a) |
+|   13 | `TS18048` (gate)                                    |    25 |   323 |   380 |       131059 |    c     | [repro/r14/main.a](repro/r14/main.a) |
+|   14 | `TS2412` (gate)                                     |    23 |   615 |   617 |       125600 |    b     | [repro/r15/main.a](repro/r15/main.a) |
+|   15 | `\|\|=` (source)                                    |    22 |   109 |   110 |       115433 |    b     | [repro/r16/main.a](repro/r16/main.a) |
+|   16 | `TS2375` (gate)                                     |    20 |    76 |    76 |       107503 |    b     | [repro/r17/main.a](repro/r17/main.a) |
+|   17 | `TS2724` (gate)                                     |    17 |    17 |    17 |       112333 |    a*    | [repro/r18/main.a](repro/r18/main.a) |
+|   18 | `TS7029` (gate)                                     |    15 |    83 |    83 |       114694 |    b     | [repro/r19/main.a](repro/r19/main.a) |
+|   19 | `TS2379` (gate)                                     |    13 |    31 |    31 |        89887 |    b     | [repro/r20/main.a](repro/r20/main.a) |
+|   20 | `the comma operator` (source)                       |     7 |    46 |    47 |        85946 |    b     | [repro/r21/main.a](repro/r21/main.a) |
+|   21 | `TS2488` (gate)                                     |     7 |    11 |    11 |        78285 |    c     | [repro/r22/main.a](repro/r22/main.a) |
+|   22 | `a namespace` (source)                              |     7 |    11 |    11 |        69459 |    c     | [repro/r23/main.a](repro/r23/main.a) |
+|   23 | `an index signature` (source)                       |     7 |    11 |    11 |        30024 |    c     | [repro/r24/main.a](repro/r24/main.a) |
+|   24 | `TS2339` (gate)                                     |     6 |    19 |    28 |        69945 |    c     | [repro/r25/main.a](repro/r25/main.a) |
+|   25 | `TS2538` (gate)                                     |     6 |     7 |     7 |        20745 |    c     | [repro/r26/main.a](repro/r26/main.a) |
+|   26 | `a spread after the first field` (source)           |     5 |    14 |    17 |        20912 |    b     | [repro/r27/main.a](repro/r27/main.a) |
+|   27 | `TS2769` (gate)                                     |     5 |    10 |    10 |        72240 |    c     | [repro/r28/main.a](repro/r28/main.a) |
+|   28 | `a label` (source)                                  |     5 |    10 |    10 |        84405 |    b     | [repro/r29/main.a](repro/r29/main.a) |
+|   29 | `TS18046` (gate)                                    |     5 |     7 |     8 |        12799 |    c     | [repro/r30/main.a](repro/r30/main.a) |
+|   30 | `TS2591` (gate)                                     |     4 |    45 |    54 |         5057 |    a*    | [repro/r31/main.a](repro/r31/main.a) |
 
 ### Ranking by blocked start lines
 
-| Rank | Reason | Lines | Files |
-| ---: | --- | ---: | ---: |
-| 1 | `non-boolean control condition` | 6635 | 62 |
-| 2 | `a function inside a function (a closure)` | 5574 | 57 |
-| 3 | `TS1484` | 3718 | 71 |
-| 4 | `the non-null assertion !` | 1034 | 49 |
-| 5 | `TS2345` | 693 | 44 |
-| 6 | `a type predicate` | 636 | 31 |
-| 7 | `TS2412` | 615 | 23 |
-| 8 | `TS18048` | 323 | 25 |
-| 9 | `TS7030` | 251 | 32 |
-| 10 | `explicit any` | 198 | 28 |
-| 11 | `TS2532` | 192 | 28 |
-| 12 | `TS1294` | 180 | 34 |
-| 13 | `enum` | 164 | 33 |
-| 14 | `TS2322` | 118 | 32 |
-| 15 | `\|\|=` | 109 | 22 |
-| 16 | `TS7029` | 83 | 15 |
-| 17 | `an ExportDeclaration` | 77 | 3 |
-| 18 | `TS2375` | 76 | 20 |
-| 19 | `the comma operator` | 46 | 7 |
-| 20 | `TS2591` | 45 | 4 |
-| 21 | `TS2379` | 31 | 13 |
-| 22 | `TS2339` | 19 | 6 |
-| 23 | `TS2724` | 17 | 17 |
-| 24 | `the void operator` | 15 | 4 |
-| 25 | `a spread after the first field` | 14 | 5 |
-| 26 | `a definite assignment assertion !` | 12 | 4 |
-| 27 | `TS2488` | 11 | 7 |
-| 28 | `a namespace` | 11 | 7 |
-| 29 | `an index signature` | 11 | 7 |
-| 30 | `TS2769` | 10 | 5 |
+| Rank | Reason                                     | Lines | Files |
+| ---: | ------------------------------------------ | ----: | ----: |
+|    1 | `non-boolean control condition`            |  6635 |    62 |
+|    2 | `a function inside a function (a closure)` |  5574 |    57 |
+|    3 | `TS1484`                                   |  3718 |    71 |
+|    4 | `the non-null assertion !`                 |  1034 |    49 |
+|    5 | `TS2345`                                   |   693 |    44 |
+|    6 | `a type predicate`                         |   636 |    31 |
+|    7 | `TS2412`                                   |   615 |    23 |
+|    8 | `TS18048`                                  |   323 |    25 |
+|    9 | `TS7030`                                   |   251 |    32 |
+|   10 | `explicit any`                             |   198 |    28 |
+|   11 | `TS2532`                                   |   192 |    28 |
+|   12 | `TS1294`                                   |   180 |    34 |
+|   13 | `enum`                                     |   164 |    33 |
+|   14 | `TS2322`                                   |   118 |    32 |
+|   15 | `\|\|=`                                    |   109 |    22 |
+|   16 | `TS7029`                                   |    83 |    15 |
+|   17 | `an ExportDeclaration`                     |    77 |     3 |
+|   18 | `TS2375`                                   |    76 |    20 |
+|   19 | `the comma operator`                       |    46 |     7 |
+|   20 | `TS2591`                                   |    45 |     4 |
+|   21 | `TS2379`                                   |    31 |    13 |
+|   22 | `TS2339`                                   |    19 |     6 |
+|   23 | `TS2724`                                   |    17 |    17 |
+|   24 | `the void operator`                        |    15 |     4 |
+|   25 | `a spread after the first field`           |    14 |     5 |
+|   26 | `a definite assignment assertion !`        |    12 |     4 |
+|   27 | `TS2488`                                   |    11 |     7 |
+|   28 | `a namespace`                              |    11 |     7 |
+|   29 | `an index signature`                       |    11 |     7 |
+|   30 | `TS2769`                                   |    10 |     5 |
 
 ### The 30 minimal programs and decisions
 
@@ -110,7 +110,9 @@ Use explicit type imports; runtime import effects must remain.
 
 ```typescript
 // a-check: type error TS1484
-import { Item } from "../support.a"; const value: Item = {count: 1}; console.log(String(value.count));
+import { Item } from '../support.a';
+const value: Item = { count: 1 };
+console.log(String(value.count));
 ```
 
 Observed: `checker: TS1484`. Example original location: `src/compiler/binder.ts:115:5`.
@@ -121,7 +123,10 @@ Make the original truthiness test explicit; preserve JS coercion.
 
 ```typescript
 // census repro (Oct 7): refused a number as a condition then; the language accepts it now
-const value = 1; if (value) { console.log(String(value)); }
+const value = 1;
+if(value) {
+    console.log(String(value));
+}
 ```
 
 Observed: `Refused: a number as a condition`. Example original location: `src/compiler/binder.ts:331:9`.
@@ -131,7 +136,13 @@ Observed: `Refused: a number as a condition`. Example original location: `src/co
 Implement named nested functions with recursive binding, captures and lifetime proofs.
 
 ```typescript
-function outer(): number { function inner(): number { return 1; } return inner(); } console.log(String(outer()));
+function outer(): number {
+    function inner(): number {
+        return 1;
+    }
+    return inner();
+}
+console.log(String(outer()));
 ```
 
 Observed: `NotYet: a function inside a function (a closure)`. Example original location: `src/compiler/binder.ts:567:5`.
@@ -142,7 +153,10 @@ Replace each assertion with proven narrowing or a loud checked unwrap.
 
 ```typescript
 // a-check: refused the non-null assertion !
-function read(value: number | undefined): number { return value!; } console.log(String(read(1)));
+function read(value: number | undefined): number {
+    return value!;
+}
+console.log(String(read(1)));
 ```
 
 Observed: `Refused: the non-null assertion !`. Example original location: `src/compiler/binder.ts:594:16`.
@@ -153,7 +167,11 @@ Required argument, optional value, array density, and generic contracts need sit
 
 ```typescript
 // a-check: type error TS2345
-function take(value: number): number { return value; } const values: number[] = []; console.log(String(take(values[0])));
+function take(value: number): number {
+    return value;
+}
+const values: number[] = [];
+console.log(String(take(values[0])));
 ```
 
 Observed: `checker: TS2345`. Example original location: `src/compiler/binder.ts:3636:63`.
@@ -163,7 +181,11 @@ Observed: `checker: TS2345`. Example original location: `src/compiler/binder.ts:
 Enum/namespace/parameter-property policy; see the prior complete syntax census.
 
 ```typescript
-enum Kind { First, Second } console.log(String(Kind.First));
+enum Kind {
+    First,
+    Second,
+}
+console.log(String(Kind.First));
 ```
 
 Observed: `checker: TS1294`. Example original location: `src/compiler/binder.ts:315:19`.
@@ -173,7 +195,11 @@ Observed: `checker: TS1294`. Example original location: `src/compiler/binder.ts:
 Constant flags and ordinary enum runtime objects require an explicit language decision.
 
 ```typescript
-enum Kind { First, Second } console.log(String(Kind.First));
+enum Kind {
+    First,
+    Second,
+}
+console.log(String(Kind.First));
 ```
 
 Observed: `checker: TS1294; policy probe Refused: enum`. Example original location: `src/compiler/binder.ts:315:1`.
@@ -183,7 +209,12 @@ Observed: `checker: TS1294; policy probe Refused: enum`. Example original locati
 Explicit undefined return only for a declared optional-return contract; inferred contracts need review.
 
 ```typescript
-function read(flag: boolean): number | undefined { if (flag) { return 1; } } console.log(String(read(false)));
+function read(flag: boolean): number | undefined {
+    if(flag) {
+        return 1;
+    }
+}
+console.log(String(read(false)));
 ```
 
 Observed: `checker: TS7030`. Example original location: `src/compiler/binder.ts:1966:18`.
@@ -194,7 +225,9 @@ Assignment buckets include optional reads, generics and narrowing; no blanket re
 
 ```typescript
 // a-check: type error TS2322
-const values: number[] = []; const value: number = values[0]; console.log(String(value));
+const values: number[] = [];
+const value: number = values[0];
+console.log(String(value));
 ```
 
 Observed: `checker: TS2322`. Example original location: `src/compiler/binder.ts:1428:13`.
@@ -204,7 +237,10 @@ Observed: `checker: TS2322`. Example original location: `src/compiler/binder.ts:
 Verify guards and assert functions, or narrow at use; cannot trust arbitrary predicates.
 
 ```typescript
-function isNumber(value: unknown): value is number { return typeof value === "number"; } console.log(String(isNumber(1)));
+function isNumber(value: unknown): value is number {
+    return typeof value === 'number';
+}
+console.log(String(isNumber(1)));
 ```
 
 Observed: `Refused: a type predicate`. Example original location: `src/compiler/builder.ts:268:87`.
@@ -215,7 +251,8 @@ Adamic refuses unproven any; type it unknown and narrow it, or give it its real 
 
 ```typescript
 // a-check: refused a value of type any: any has no proven type
-let value: any = 1; console.log(String(value));
+let value: any = 1;
+console.log(String(value));
 ```
 
 Recorded at the census base: `NotYet: a value of type any`. Example original location: `src/compiler/builder.ts:1074:88`.
@@ -226,7 +263,8 @@ Required indexed read needs a density/bounds contract or explicit missing handli
 
 ```typescript
 // a-check: type error TS2532
-const values: number[] = []; console.log(String(values[0].toString()));
+const values: number[] = [];
+console.log(String(values[0].toString()));
 ```
 
 Observed: `checker: TS2532`. Example original location: `src/compiler/binder.ts:1746:21`.
@@ -237,7 +275,9 @@ Required value must be proven present; preserve legitimate absence.
 
 ```typescript
 // a-check: type error TS18048
-const values: number[] = []; const value = values[0]; console.log(String(value.toString()));
+const values: number[] = [];
+const value = values[0];
+console.log(String(value.toString()));
 ```
 
 Observed: `checker: TS18048`. Example original location: `src/compiler/binder.ts:1761:17`.
@@ -248,7 +288,11 @@ Truthful optional declaration may permit present undefined, preserving the write
 
 ```typescript
 // a-check: type error TS2412
-interface Slot { value?: number; } const slot: Slot = {}; slot.value = undefined;
+interface Slot {
+    value?: number;
+}
+const slot: Slot = {};
+slot.value = undefined;
 ```
 
 Observed: `checker: TS2412`. Example original location: `src/compiler/binder.ts:1109:17`.
@@ -259,7 +303,9 @@ Use an explicit if with identical single evaluation and truthiness semantics.
 
 ```typescript
 // census repro (Oct 7): refused ||= then; the language accepts it now
-let value = false; value ||= true; console.log(String(value));
+let value = false;
+value ||= true;
+console.log(String(value));
 ```
 
 Observed: `Refused: ||=`. Example original location: `src/compiler/binder.ts:1956:36`.
@@ -270,7 +316,11 @@ Represent intentionally materialized undefined in the owned optional declaration
 
 ```typescript
 // a-check: type error TS2375
-interface Slot { value?: number; } const slot: Slot = {value: undefined}; console.log(String(slot.value));
+interface Slot {
+    value?: number;
+}
+const slot: Slot = { value: undefined };
+console.log(String(slot.value));
 ```
 
 Observed: `checker: TS2375`. Example original location: `src/compiler/builder.ts:1535:13`.
@@ -281,7 +331,8 @@ Fetch/generate upstream inputs first; this corpus has missing Diagnostics export
 
 ```typescript
 // a-check: type error TS2724
-import { Diagnostics } from "../support.a"; console.log(String(Diagnostics));
+import { Diagnostics } from '../support.a';
+console.log(String(Diagnostics));
 ```
 
 Observed: `checker: TS2724`. Example original location: `src/compiler/binder.ts:51:5`.
@@ -291,7 +342,18 @@ Observed: `checker: TS2724`. Example original location: `src/compiler/binder.ts:
 Make intentional switch fallthrough explicit without changing control effects.
 
 ```typescript
-function read(value: number): void { switch (value) { case 1: console.log(String(1)); case 2: console.log(String(2)); break; default: break; } } read(1);
+function read(value: number): void {
+    switch(value) {
+        case 1:
+            console.log(String(1));
+        case 2:
+            console.log(String(2));
+            break;
+        default:
+            break;
+    }
+}
+read(1);
 ```
 
 Observed: `checker: TS7029`. Example original location: `src/compiler/binder.ts:1229:13`.
@@ -302,7 +364,10 @@ Align optional representation across owned parameter views; generic mismatch cas
 
 ```typescript
 // a-check: type error TS2379
-function take(value: {count?: number}): void { console.log(String(value.count)); } take({count: undefined});
+function take(value: { count?: number }): void {
+    console.log(String(value.count));
+}
+take({ count: undefined });
 ```
 
 Observed: `checker: TS2379`. Example original location: `src/compiler/builder.ts:1597:36`.
@@ -313,7 +378,12 @@ Sequence statements while retaining value and evaluation order.
 
 ```typescript
 // census repro (Oct 7): refused the comma operator then; the language accepts it now
-function one(): number { console.log(String("one")); return 1; } const value = (one(), 2); console.log(String(value));
+function one(): number {
+    console.log(String('one'));
+    return 1;
+}
+const value = (one(), 2);
+console.log(String(value));
 ```
 
 Observed: `Refused: the comma operator`. Example original location: `src/compiler/checker.ts:15956:150`.
@@ -324,7 +394,8 @@ Iterable presence, element contracts, and custom iterator representation need re
 
 ```typescript
 // a-check: type error TS2488
-const entries = new Map<string, number>(); const [key, value] = entries.entries().next().value;
+const entries = new Map<string, number>();
+const [key, value] = entries.entries().next().value;
 ```
 
 Observed: `checker: TS2488`. Example original location: `src/compiler/builder.ts:1258:65`.
@@ -335,7 +406,10 @@ Live namespace objects, merging, exports and initialization need a language deci
 
 ```typescript
 // census repro (Oct 7): refused a namespace then; the language accepts it now
-namespace Values { export const count = 1; } console.log(String(Values.count));
+namespace Values {
+    export const count = 1;
+}
+console.log(String(Values.count));
 ```
 
 Observed: `checker: TS1294; policy probe Refused: a namespace`. Example original location: `src/compiler/builderState.ts:100:1`.
@@ -346,7 +420,11 @@ Choose exact object-key semantics or a reviewed Map source migration.
 
 ```typescript
 // census repro (Oct 7): refused an index signature then; the language accepts it now
-interface Values { [key: string]: number; } const values: Values = {}; console.log(String(values));
+interface Values {
+    [key: string]: number;
+}
+const values: Values = {};
+console.log(String(values));
 ```
 
 Observed: `Refused: an index signature`. Example original location: `src/compiler/commandLineParser.ts:1911:5`.
@@ -357,7 +435,9 @@ Union/property access needs a real discriminant or generic contract proof.
 
 ```typescript
 // a-check: type error TS2339
-function read(value: {kind: "a"; count: number} | {kind: "b"}): number { return value.count; }
+function read(value: { kind: 'a'; count: number } | { kind: 'b' }): number {
+    return value.count;
+}
 ```
 
 Observed: `checker: TS2339`. Example original location: `src/compiler/checker.ts:29927:52`.
@@ -368,7 +448,9 @@ An optional lookup key must be proved present at its original read.
 
 ```typescript
 // a-check: type error TS2538
-const values: {[key: string]: number} = {}; const keys: string[] = []; console.log(String(values[keys[0]]));
+const values: { [key: string]: number } = {};
+const keys: string[] = [];
+console.log(String(values[keys[0]]));
 ```
 
 Observed: `checker: TS2538`. Example original location: `src/compiler/commandLineParser.ts:2901:50`.
@@ -379,7 +461,9 @@ Only a single leading spread is sound; review hidden keys before rewriting.
 
 ```typescript
 // a-check: refused a spread after the first field
-const source = {count: 1}; const value = {label: "x", ...source}; console.log(String(value.count));
+const source = { count: 1 };
+const value = { label: 'x', ...source };
+console.log(String(value.count));
 ```
 
 Observed: `Refused: a spread after the first field`. Example original location: `src/compiler/commandLineParser.ts:2679:9`.
@@ -390,7 +474,8 @@ Overload selection is a bucket; iterator, element and callable contracts differ 
 
 ```typescript
 // a-check: type error TS2769
-const values = new Map<string, number>([[1, 2]]); console.log(String(values.size));
+const values = new Map<string, number>([[1, 2]]);
+console.log(String(values.size));
 ```
 
 Observed: `checker: TS2769`. Example original location: `src/compiler/builder.ts:2377:13`.
@@ -400,7 +485,9 @@ Observed: `checker: TS2769`. Example original location: `src/compiler/builder.ts
 Replace labeled control flow with a function preserving exits and finally effects.
 
 ```typescript
-outer: for (let index = 0; index < 1; index++) { break outer; }
+outer: for(let index = 0; index < 1; index++) {
+    break outer;
+}
 ```
 
 Observed: `Refused: a label`. Example original location: `src/compiler/checker.ts:24235:17`.
@@ -411,7 +498,12 @@ Narrow the actual thrown value; upstream catch-any behavior is not a proof.
 
 ```typescript
 // a-check: type error TS18046
-try { throw new Error("x"); } catch (error) { console.log(String(error.message)); }
+try {
+    throw new Error('x');
+}
+catch(error) {
+    console.log(String(error.message));
+}
 ```
 
 Observed: `checker: TS18046`. Example original location: `src/compiler/commandLineParser.ts:2301:91`.
@@ -432,7 +524,9 @@ Observed: `checker: TS2591`. Example original location: `src/compiler/core.ts:25
 **an ExportDeclaration (b)**, [repro/r36/main.a](repro/r36/main.a). Prefer declaration-site named exports; barrels also participate in module cycles.
 
 ```typescript
-const value = 1; export {value}; console.log(String(value));
+const value = 1;
+export { value };
+console.log(String(value));
 ```
 
 Observed: `Refused: an ExportDeclaration`.
@@ -450,7 +544,10 @@ Observed: `Refused: the void operator`.
 
 ```typescript
 // census repro (Oct 7): refused a definite assignment assertion ! then; the language accepts it now
-class Value { count!: number; } console.log(String(new Value().count));
+class Value {
+    count!: number;
+}
+console.log(String(new Value().count));
 ```
 
 Observed: `Refused: a definite assignment assertion !`.
@@ -475,59 +572,59 @@ The independent two-file cycle probe does typecheck and is actually `Refused: an
 
 `System` declares **44 members**, all retained with optionality and source locations in `data/system_contract.json`. There are **196 accesses through symbols declared on System**, comprising **33 distinct members**. These include aliases such as `system` and `host`, not only a textual `ts.sys` search. Static calls, property reads, callback forwarding and feature tests are different units. Optional capability declarations with no direct call site still belong to the contract.
 
-| System member | Access sites | Direct call sites | Files |
-| --- | ---: | ---: | ---: |
-| `clearScreen` | 2 | 1 | 1 |
-| `clearTimeout` | 1 | 0 | 1 |
-| `cpuProfilingEnabled` | 1 | 1 | 1 |
-| `createDirectory` | 4 | 3 | 3 |
-| `createHash` | 3 | 0 | 3 |
-| `debugMode` | 2 | 0 | 2 |
-| `deleteFile` | 3 | 1 | 2 |
-| `directoryExists` | 6 | 5 | 4 |
-| `enableCPUProfiler` | 4 | 2 | 1 |
-| `exit` | 22 | 22 | 2 |
-| `fileExists` | 6 | 6 | 3 |
-| `getCurrentDirectory` | 8 | 8 | 3 |
-| `getDirectories` | 2 | 2 | 2 |
-| `getEnvironmentVariable` | 16 | 12 | 4 |
-| `getExecutingFilePath` | 2 | 2 | 2 |
-| `getMemoryUsage` | 2 | 1 | 1 |
-| `getModifiedTime` | 3 | 1 | 2 |
-| `getWidthOfTerminal` | 2 | 2 | 1 |
-| `newLine` | 50 | 0 | 3 |
-| `now` | 4 | 1 | 2 |
-| `preferNonRecursiveWatch` | 1 | 0 | 1 |
-| `readDirectory` | 2 | 2 | 2 |
-| `readFile` | 4 | 4 | 4 |
-| `realpath` | 3 | 1 | 2 |
-| `setModifiedTime` | 3 | 1 | 2 |
-| `setTimeout` | 1 | 0 | 1 |
-| `storeSignatureInfo` | 2 | 0 | 2 |
-| `useCaseSensitiveFileNames` | 5 | 0 | 2 |
-| `watchDirectory` | 2 | 0 | 2 |
-| `watchFile` | 2 | 0 | 2 |
-| `write` | 21 | 21 | 4 |
-| `writeFile` | 5 | 3 | 4 |
-| `writeOutputIsTTY` | 2 | 1 | 1 |
+| System member               | Access sites | Direct call sites | Files |
+| --------------------------- | -----------: | ----------------: | ----: |
+| `clearScreen`               |            2 |                 1 |     1 |
+| `clearTimeout`              |            1 |                 0 |     1 |
+| `cpuProfilingEnabled`       |            1 |                 1 |     1 |
+| `createDirectory`           |            4 |                 3 |     3 |
+| `createHash`                |            3 |                 0 |     3 |
+| `debugMode`                 |            2 |                 0 |     2 |
+| `deleteFile`                |            3 |                 1 |     2 |
+| `directoryExists`           |            6 |                 5 |     4 |
+| `enableCPUProfiler`         |            4 |                 2 |     1 |
+| `exit`                      |           22 |                22 |     2 |
+| `fileExists`                |            6 |                 6 |     3 |
+| `getCurrentDirectory`       |            8 |                 8 |     3 |
+| `getDirectories`            |            2 |                 2 |     2 |
+| `getEnvironmentVariable`    |           16 |                12 |     4 |
+| `getExecutingFilePath`      |            2 |                 2 |     2 |
+| `getMemoryUsage`            |            2 |                 1 |     1 |
+| `getModifiedTime`           |            3 |                 1 |     2 |
+| `getWidthOfTerminal`        |            2 |                 2 |     1 |
+| `newLine`                   |           50 |                 0 |     3 |
+| `now`                       |            4 |                 1 |     2 |
+| `preferNonRecursiveWatch`   |            1 |                 0 |     1 |
+| `readDirectory`             |            2 |                 2 |     2 |
+| `readFile`                  |            4 |                 4 |     4 |
+| `realpath`                  |            3 |                 1 |     2 |
+| `setModifiedTime`           |            3 |                 1 |     2 |
+| `setTimeout`                |            1 |                 0 |     1 |
+| `storeSignatureInfo`        |            2 |                 0 |     2 |
+| `useCaseSensitiveFileNames` |            5 |                 0 |     2 |
+| `watchDirectory`            |            2 |                 0 |     2 |
+| `watchFile`                 |            2 |                 0 |     2 |
+| `write`                     |           21 |                21 |     4 |
+| `writeFile`                 |            5 |                 3 |     4 |
+| `writeOutputIsTTY`          |            2 |                 1 |     1 |
 
 **Node module/global chains:** the lexical host ledger contains 19 `_fs` chains, 6 `_path`, 30 process, 12 native Performance-interface accesses, 9 require calls, 2 Buffer constructor chains, 2 `_os`, 2 global, 1 crypto constructor, 1 aliased realpath call, 1 each timer/clear timer, and 1 filename reference. Maximal chains are counted once. This ledger is supplemented by **126 Node-declaration-resolved accesses** in `data/node_derived_sites.json`; it catches tracing's `fs` alias and methods of Buffer, Stats, Dirent, Hash and inspector Session. The two ledgers overlap and must not be added.
 
-| Node declaration module | Access sites | Direct call sites |
-| --- | ---: | ---: |
-| `@types/node/buffer.buffer.d.ts` | 2 | 2 |
-| `@types/node/buffer.d.ts` | 6 | 6 |
-| `@types/node/console.d.ts` | 1 | 1 |
-| `@types/node/crypto.d.ts` | 3 | 3 |
-| `@types/node/fs.d.ts` | 52 | 38 |
-| `@types/node/globals.d.ts` | 2 | 1 |
-| `@types/node/inspector.d.ts` | 4 | 2 |
-| `@types/node/inspector.generated.d.ts` | 12 | 3 |
-| `@types/node/net.d.ts` | 2 | 2 |
-| `@types/node/path.d.ts` | 6 | 6 |
-| `@types/node/perf_hooks.d.ts` | 6 | 0 |
-| `@types/node/process.d.ts` | 28 | 4 |
-| `@types/node/tty.d.ts` | 2 | 0 |
+| Node declaration module                | Access sites | Direct call sites |
+| -------------------------------------- | -----------: | ----------------: |
+| `@types/node/buffer.buffer.d.ts`       |            2 |                 2 |
+| `@types/node/buffer.d.ts`              |            6 |                 6 |
+| `@types/node/console.d.ts`             |            1 |                 1 |
+| `@types/node/crypto.d.ts`              |            3 |                 3 |
+| `@types/node/fs.d.ts`                  |           52 |                38 |
+| `@types/node/globals.d.ts`             |            2 |                 1 |
+| `@types/node/inspector.d.ts`           |            4 |                 2 |
+| `@types/node/inspector.generated.d.ts` |           12 |                 3 |
+| `@types/node/net.d.ts`                 |            2 |                 2 |
+| `@types/node/path.d.ts`                |            6 |                 6 |
+| `@types/node/perf_hooks.d.ts`          |            6 |                 0 |
+| `@types/node/process.d.ts`             |           28 |                 4 |
+| `@types/node/tty.d.ts`                 |            2 |                 0 |
 
 Filesystem semantics needed include synchronous open/read/write/close, stat with missing entries, directory entries and symlink traversal, realpath/native realpath fallback, mkdir races, mtime updates, unlink failures, and watch/unwatch. Path uses resolve, dirname and join. Process includes cwd, argv/execArgv, env, platform, pid, stdout columns/TTY/write/private blocking handle, exit, memory usage and nextTick. Performance includes timeOrigin/now and mark/measure/clear operations. Additional surfaces include crypto SHA256 Hash update/digest, Buffer encodings and BOM handling, timers, inspector profiling, and optional source-map-support. Static accesses include optional profiling/watch paths; none is a frequency estimate for one-shot type checking.
 
@@ -537,38 +634,38 @@ Filesystem semantics needed include synchronous open/read/write/close, stat with
 
 This is an ordered, reviewable queue, not a claim that the port has only 30 remaining features. First establish the upstream gate and module/entry policy. Keep source adaptations separate from compiler implementation and semantic design. Do not weaken checker options to make the tables green. Each implementation worker must add Node/spec-backed cases and a dedicated caught mutant. Partition source work by the location ledgers; two workers must not widen the same owned declaration independently.
 
-| Worker | Deliverable / ledger | Dependency |
-| ---: | --- | --- |
-| 1 | Upstream project input: generated diagnostics, pinned declarations, tsconfig/entry integration; 29 regex diagnostics | none |
-| 2 | Module graph and initialization policy; 76-file SCC, 77 re-export declarations | 1; design approval for cycle semantics |
-| 3 | Named nested function lowering; 5,574 sites, capture/recursion lifetime proof | 2 |
-| 4 | Enum values and runtime objects; 164 declarations, prior syntax-census ledger | 1; enum policy |
-| 5 | Namespace merging/initialization and six parameter properties from prior syntax census | 2,4; policy |
-| 6 | Type-predicate/assert-function verification; 651 nodes | 1; predicate proof design |
-| 7 | Non-null/definite assignment review; 1,123 assertions and 12 definite markers | 1; site invariants |
-| 8 | Dictionary representation decision; 11 signatures, 5 Records, 68 string lookups | 1; key/order/presence design |
-| 9 | Dictionary migrations or implementation following worker 8's decision | 8 |
-| 10 | Explicit-any owner corrections; 210 tokens and actual NotYet spelling | 1; consumer recheck |
-| 11 | Truthiness source work: binder/checker files from source ledger | 1; preserve coercion/evaluation |
-| 12 | Truthiness source work: parser/scanner/factory files | 11 format/proof agreement |
-| 13 | Truthiness source work: transformers and remaining compiler files | 11 format/proof agreement |
-| 14 | Optional declarations: TS2412 617, TS2375 76, TS2379 31, shared owner map | 1; prior adapter rules |
-| 15 | Required indexed reads in core/utilities; preserve sparse/callback behavior | 1; checked-density contract |
-| 16 | Required indexed reads in checker/binder; TS2345/18048/2532 ledger | 15 contract |
-| 17 | Required indexed reads in parser/scanner/factory; capture-group proof where relevant | 15 contract |
-| 18 | Required indexed reads in transformers/emitter | 15 contract |
-| 19 | Remaining required indexed reads in builder/watch/resolution/module code | 15 contract |
-| 20 | Return contracts and switch fallthrough; TS7030 251, TS7029 83 | 1; preserve finally/completion |
-| 21 | Logical assignment/comma/labels/spread source adaptation; 110/47/10/17 sites | 1; evaluate each receiver once |
-| 22 | TS2322/2339/2538 structural and narrowing contract triage | 1,14; full chains |
-| 23 | TS2488/2769/18046 iterable/callable/exception contract triage | 1; corpus-specific probes |
-| 24 | Host filesystem read/stat/directory/realpath and BOM/Buffer support | 1; Node host ledger |
-| 25 | Host write/create/unlink/mtime and atomic failure semantics | 24 |
-| 26 | Host path/process/argv/env/stdout/exit and diagnostics output | 24; platform scope |
-| 27 | Host watch/timers and incremental-host semantics | 24,25; one-shot gate first |
-| 28 | Host performance, SHA256, optional profiler/source-map capabilities | 26; optional-capability policy |
-| 29 | Original-source diagnostic oracle: golden fixtures with exact codes, messages, positions, output and exit | 1; stock tsc is outside oracle |
-| 30 | Integration/ownership audit and re-census after each merged layer; latent cycles and NotYet remain unknown | 2-29; no collector fallback |
+| Worker | Deliverable / ledger                                                                                                 | Dependency                             |
+| -----: | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+|      1 | Upstream project input: generated diagnostics, pinned declarations, tsconfig/entry integration; 29 regex diagnostics | none                                   |
+|      2 | Module graph and initialization policy; 76-file SCC, 77 re-export declarations                                       | 1; design approval for cycle semantics |
+|      3 | Named nested function lowering; 5,574 sites, capture/recursion lifetime proof                                        | 2                                      |
+|      4 | Enum values and runtime objects; 164 declarations, prior syntax-census ledger                                        | 1; enum policy                         |
+|      5 | Namespace merging/initialization and six parameter properties from prior syntax census                               | 2,4; policy                            |
+|      6 | Type-predicate/assert-function verification; 651 nodes                                                               | 1; predicate proof design              |
+|      7 | Non-null/definite assignment review; 1,123 assertions and 12 definite markers                                        | 1; site invariants                     |
+|      8 | Dictionary representation decision; 11 signatures, 5 Records, 68 string lookups                                      | 1; key/order/presence design           |
+|      9 | Dictionary migrations or implementation following worker 8's decision                                                | 8                                      |
+|     10 | Explicit-any owner corrections; 210 tokens and actual NotYet spelling                                                | 1; consumer recheck                    |
+|     11 | Truthiness source work: binder/checker files from source ledger                                                      | 1; preserve coercion/evaluation        |
+|     12 | Truthiness source work: parser/scanner/factory files                                                                 | 11 format/proof agreement              |
+|     13 | Truthiness source work: transformers and remaining compiler files                                                    | 11 format/proof agreement              |
+|     14 | Optional declarations: TS2412 617, TS2375 76, TS2379 31, shared owner map                                            | 1; prior adapter rules                 |
+|     15 | Required indexed reads in core/utilities; preserve sparse/callback behavior                                          | 1; checked-density contract            |
+|     16 | Required indexed reads in checker/binder; TS2345/18048/2532 ledger                                                   | 15 contract                            |
+|     17 | Required indexed reads in parser/scanner/factory; capture-group proof where relevant                                 | 15 contract                            |
+|     18 | Required indexed reads in transformers/emitter                                                                       | 15 contract                            |
+|     19 | Remaining required indexed reads in builder/watch/resolution/module code                                             | 15 contract                            |
+|     20 | Return contracts and switch fallthrough; TS7030 251, TS7029 83                                                       | 1; preserve finally/completion         |
+|     21 | Logical assignment/comma/labels/spread source adaptation; 110/47/10/17 sites                                         | 1; evaluate each receiver once         |
+|     22 | TS2322/2339/2538 structural and narrowing contract triage                                                            | 1,14; full chains                      |
+|     23 | TS2488/2769/18046 iterable/callable/exception contract triage                                                        | 1; corpus-specific probes              |
+|     24 | Host filesystem read/stat/directory/realpath and BOM/Buffer support                                                  | 1; Node host ledger                    |
+|     25 | Host write/create/unlink/mtime and atomic failure semantics                                                          | 24                                     |
+|     26 | Host path/process/argv/env/stdout/exit and diagnostics output                                                        | 24; platform scope                     |
+|     27 | Host watch/timers and incremental-host semantics                                                                     | 24,25; one-shot gate first             |
+|     28 | Host performance, SHA256, optional profiler/source-map capabilities                                                  | 26; optional-capability policy         |
+|     29 | Original-source diagnostic oracle: golden fixtures with exact codes, messages, positions, output and exit            | 1; stock tsc is outside oracle         |
+|     30 | Integration/ownership audit and re-census after each merged layer; latent cycles and NotYet remain unknown           | 2-29; no collector fallback            |
 
 ## Reproduction and evidence
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import json,pathlib,subprocess,tempfile
 root=pathlib.Path(__file__).resolve().parents[3]
-p=root/'internal/lower/node_array_layout.go';source=p.read_text();needle='return slot, nil'
+p=root/'internal/lower/array_layout.go';source=p.read_text();needle='return slot, nil'
 assert source.count(needle)==1
 rows=[]
 with tempfile.TemporaryDirectory(prefix='step24-array-mutant-') as scratch:

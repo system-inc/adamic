@@ -62,12 +62,12 @@ Sites are the meter's positions in the adapted tree, relative to
 `src/compiler/`. The cause's sites are listed once, on its first slot; the
 four slots clear them together.
 
-| Cause | Slot | Type, kept | Sites cleared |
-|---:|---|---|---|
-| 4 | `ReusableBuilderProgramState.semanticDiagnosticsPerFile` | `ReadonlyMap<Path, readonly ReusableDiagnostic[] \| readonly Diagnostic[]>`, from 99-readonly-family3-views | 9: builder.ts:1709:90, 1717:28, 1747:62, 1771:62, 1936:62, 2035:62, 2113:62, 2153:62, 2214:62 |
-| 4 | `ReusableBuilderProgramState.emitDiagnosticsPerFile`, optional | `ReadonlyMap<...> \| undefined`, from 99-readonly-family3-views | with the row above |
-| 4 | `ReusableBuilderProgramState.changedFilesSet`, optional | `Set<Path>`, upstream's | with the row above |
-| 4 | `ReusableBuilderProgramState.affectedFilesPendingEmit`, optional | `ReadonlyMap<Path, BuilderFileEmit> \| undefined`, from 20-optional-declarations | with the row above |
+| Cause | Slot                                                             | Type, kept                                                                                                  | Sites cleared                                                                                 |
+| ----: | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+|     4 | `ReusableBuilderProgramState.semanticDiagnosticsPerFile`         | `ReadonlyMap<Path, readonly ReusableDiagnostic[] \| readonly Diagnostic[]>`, from 99-readonly-family3-views | 9: builder.ts:1709:90, 1717:28, 1747:62, 1771:62, 1936:62, 2035:62, 2113:62, 2153:62, 2214:62 |
+|     4 | `ReusableBuilderProgramState.emitDiagnosticsPerFile`, optional   | `ReadonlyMap<...> \| undefined`, from 99-readonly-family3-views                                             | with the row above                                                                            |
+|     4 | `ReusableBuilderProgramState.changedFilesSet`, optional          | `Set<Path>`, upstream's                                                                                     | with the row above                                                                            |
+|     4 | `ReusableBuilderProgramState.affectedFilesPendingEmit`, optional | `ReadonlyMap<Path, BuilderFileEmit> \| undefined`, from 20-optional-declarations                            | with the row above                                                                            |
 
 Each row is one slot, and `adapt.cjs` lists the same 4. Where a cell says
 `...`, the elided text is the row above's, unchanged. Upstream 6.0.3 declares
@@ -189,13 +189,13 @@ whose check holds typescript.d.ts to sanctioned-api.json, passes.
 The census (J-cjas7r9 without, J-b4cnshv with): scan-all's instrumented probe
 over builder.ts's closure.
 
-| Measurement | Without | With |
-|---|---:|---:|
-| Stock tsc diagnostics | 0 | 0 |
-| Distinct stops over the closure | 1,964 | 1,955 |
-| Sites that stop no more | | 9 |
-| Sites that stop for a different reason | | 0 |
-| Sites that stop and didn't before | | 0 |
+| Measurement                            | Without |  With |
+| -------------------------------------- | ------: | ----: |
+| Stock tsc diagnostics                  |       0 |     0 |
+| Distinct stops over the closure        |   1,964 | 1,955 |
+| Sites that stop no more                |         |     9 |
+| Sites that stop for a different reason |         |     0 |
+| Sites that stop and didn't before      |         |     0 |
 
 The 9 are builder.ts:1709:90, 1717:28, 1747:62, 1771:62, 1936:62, 2035:62,
 2113:62, 2153:62 and 2214:62.
@@ -205,11 +205,11 @@ The 9 are builder.ts:1709:90, 1717:28, 1747:62, 1771:62, 1936:62, 2035:62,
 Sealed, each taking slots back out of `adapt.cjs` and scanning builder.ts's
 closure against the adaptation as it is.
 
-| Mutant | Brings back |
-|---|---:|
-| `readonly` on the two diagnostics fields alone, the head before it was whole (J-ty62v8r against J-xnwcxbb) | 0 cleared: all 9 move to changedFilesSet |
-| `readonly` taken off `changedFilesSet` alone (J-7c67msg) | the 9, on changedFilesSet, and nothing else |
-| `readonly` taken off `affectedFilesPendingEmit` alone (J-4fv94c8) | the 9, on affectedFilesPendingEmit, and nothing else |
+| Mutant                                                                                                     |                                          Brings back |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------: |
+| `readonly` on the two diagnostics fields alone, the head before it was whole (J-ty62v8r against J-xnwcxbb) |             0 cleared: all 9 move to changedFilesSet |
+| `readonly` taken off `changedFilesSet` alone (J-7c67msg)                                                   |          the 9, on changedFilesSet, and nothing else |
+| `readonly` taken off `affectedFilesPendingEmit` alone (J-4fv94c8)                                          | the 9, on affectedFilesPendingEmit, and nothing else |
 
 ## Re-running
 

@@ -17,16 +17,16 @@ import (
 // default was wrong for a step, and it is wrong for IteratorNext for the same reason. Mutant: the
 // IteratorNext case dropped from any one of them, such as internal/lower/readiness.go's call list, and
 // this names its file and line.
-func TestEverySwitchOverGeneratorNextNamesIteratorNext(t *testing.T) {
-	t.Parallel()
+func TestEverySwitchOverGeneratorNextNamesIteratorNext(test *testing.T) {
+	test.Parallel()
 	// Test files and testdata aside, every Go file of the compiler.
 	// Reads: internal/**/*.go
 	root := ".."
 	files := token.NewFileSet()
 	switches := 0
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() {
 			if entry.Name() == "testdata" {
@@ -37,9 +37,9 @@ func TestEverySwitchOverGeneratorNextNamesIteratorNext(t *testing.T) {
 		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		file, err := parser.ParseFile(files, path, nil, 0)
-		if err != nil {
-			return err
+		file, parseFileError := parser.ParseFile(files, path, nil, 0)
+		if parseFileError != nil {
+			return parseFileError
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			var body *ast.BlockStmt
@@ -52,8 +52,13 @@ func TestEverySwitchOverGeneratorNextNamesIteratorNext(t *testing.T) {
 				return true
 			}
 			generator, iterator := false, false
-			for _, clause := range body.List {
-				for _, expression := range clause.(*ast.CaseClause).List {
+			for _, statement := range body.List {
+				clause, isClause := statement.(*ast.CaseClause)
+				if !isClause {
+					// Invariant: go/parser puts only case clauses in a switch's body.
+					test.Fatalf("a switch's body holds a %T, not a case clause", statement)
+				}
+				for _, expression := range clause.List {
 					switch stepNamed(expression) {
 					case "GeneratorNext":
 						generator = true
@@ -65,20 +70,26 @@ func TestEverySwitchOverGeneratorNextNamesIteratorNext(t *testing.T) {
 			if generator {
 				switches++
 				if !iterator {
-					t.Errorf("%s: a switch with a case for GeneratorNext has none for IteratorNext", files.Position(node.Pos()))
+					test.Errorf(
+						"%s: a switch with a case for GeneratorNext has none for IteratorNext",
+						files.Position(node.Pos()),
+					)
 				}
 			}
 			return true
 		})
 		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	// The emitters, fresh, split, flow's throws, lowering's proofs and the closed defaults'
 	// own cases: fewer means the walk no longer finds the compiler.
 	if switches < 12 {
-		t.Fatalf("found %d switches with a case for GeneratorNext: the walk no longer finds the compiler's", switches)
+		test.Fatalf(
+			"found %d switches with a case for GeneratorNext: the walk no longer finds the compiler's",
+			switches,
+		)
 	}
 }
 

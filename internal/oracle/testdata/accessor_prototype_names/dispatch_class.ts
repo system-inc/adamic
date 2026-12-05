@@ -3,15 +3,15 @@
 // the field has no accessor of that name, so its read takes the field on both backends, as Node does
 // (#76y1mth). Node prints before, getter, field.
 class Reading {
-	get valueOf(): string {
-		return 'getter';
-	}
+    get valueOf(): string {
+        return 'getter';
+    }
 }
 class Stored {
-	readonly valueOf: string = 'field';
+    readonly valueOf: string = 'field';
 }
 function show(value: Reading | Stored): string {
-	return value.valueOf;
+    return value.valueOf;
 }
 console.log('before');
 console.log(show(new Reading()));

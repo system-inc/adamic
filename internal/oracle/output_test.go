@@ -3,6 +3,7 @@ package oracle
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -28,50 +29,59 @@ import (
 
 // sanitized builds a fixture natively under the sanitizers, and its JavaScript beside it, returning
 // the source's path, the binary and the JavaScript.
-func sanitized(t *testing.T, fixture string) (string, string, string) {
-	t.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, fixture))
-	if err != nil {
-		t.Fatal(err)
+func sanitized(test *testing.T, fixture string) (string, string, string) {
+	test.Helper()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, fixture))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatalf("Lower: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("Lower: %v", loweredError)
 	}
-	directory := t.TempDir()
+	directory := test.TempDir()
 	binary := filepath.Join(directory, "program")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	if buildError := native.Build(
+		native.C(program),
+		binary,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	script := filepath.Join(directory, "program.mjs")
-	if err := os.WriteFile(script, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(script, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path, binary, script
 }
 
 // withStreams runs a command with stdout and stderr given as files, and returns its exit code and
 // what it wrote to stderr when stderr isn't one of them.
-func withStreams(t *testing.T, stdout *os.File, stderr *os.File, name string, arguments ...string) int {
-	t.Helper()
-	_, command := bounded(t, name, arguments...)
+func withStreams(test *testing.T, stdout *os.File, stderr *os.File, name string, arguments ...string) int {
+	test.Helper()
+	_, command := bounded(test, name, arguments...)
 	command.Stdout = stdout
 	command.Stderr = stderr
 	if runtime.GOOS == "linux" {
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
 	}
-	if err := command.Start(); err != nil {
-		t.Fatal(err)
+	if startError := command.Start(); startError != nil {
+		test.Fatal(startError)
 	}
-	command.Wait()
+	if waitError := command.Wait(); waitError != nil {
+		var exited *exec.ExitError
+		if !errors.As(waitError, &exited) {
+			test.Fatal(waitError)
+		}
+	}
 	return command.ProcessState.ExitCode()
 }
 
 // Node writes each line at once, so with stdout and stderr on one file the lines land in the order
 // the program wrote them. Native must flush stdout before every write to stderr to land the same, and
 // before a status is taken or a directory listed, since the file looked at may be stdout itself.
-func TestOneFileHoldsNodesOrder(t *testing.T) {
-	t.Parallel()
+func TestOneFileHoldsNodesOrder(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []struct {
 		path string
 
@@ -81,37 +91,52 @@ func TestOneFileHoldsNodesOrder(t *testing.T) {
 		{"internal/oracle/testdata/interleaved.a", "out 0\nerr 0\nout 1\n"},
 		{"internal/oracle/testdata/status_of_stdout.a", "written before the status\nfile 26\n"},
 	} {
-		t.Run(fixture.path, func(t *testing.T) {
-			t.Parallel()
-			cacheProbe(t, fixture.path, nil, "", func() {
+		test.Run(fixture.path, func(test *testing.T) {
+			test.Parallel()
+			cacheProbe(test, fixture.path, nil, "", func() {
 
-				path, binary, script := sanitized(t, fixture.path)
+				path, binary, script := sanitized(test, fixture.path)
 				runner := filepath.Join(repository, "oracle", "node.mjs")
 				landed := func(name string, arguments ...string) (int, []byte) {
-					file, err := os.Create(filepath.Join(t.TempDir(), "both"))
-					if err != nil {
-						t.Fatal(err)
+					file, createError := os.Create(filepath.Join(test.TempDir(), "both"))
+					if createError != nil {
+						test.Fatal(createError)
 					}
+					// Ignored: the command writes the file through its own descriptor, and it is read back by name
+					// before this returns, so a close that fails loses nothing compared.
 					defer file.Close()
-					exitCode := withStreams(t, file, file, name, arguments...)
-					contents, err := os.ReadFile(file.Name())
-					if err != nil {
-						t.Fatal(err)
+					exitCode := withStreams(test, file, file, name, arguments...)
+					contents, readError := os.ReadFile(file.Name())
+					if readError != nil {
+						test.Fatal(readError)
 					}
-					rememberRun(t, run{stdout: contents, exitCode: exitCode})
+					rememberRun(test, run{stdout: contents, exitCode: exitCode})
 					return exitCode, contents
 				}
 				nodeExit, node := landed("node", "--disable-warning=ExperimentalWarning", runner, path)
 				nativeExit, natively := landed(binary)
 				backendExit, backend := landed("node", "--disable-warning=ExperimentalWarning", runner, script)
 				if !bytes.Contains(node, []byte(fixture.written)) {
-					t.Fatalf("want Node's file to hold %q, got %.200q", fixture.written, node)
+					test.Fatalf("want Node's file to hold %q, got %.200q", fixture.written, node)
 				}
 				if nativeExit != nodeExit || !bytes.Equal(natively, node) {
-					t.Errorf("native: exit %d, %q; Node: exit %d, %q; first difference at %d", nativeExit, natively, nodeExit, node, firstDifference(natively, node))
+					test.Errorf(
+						"native: exit %d, %q; Node: exit %d, %q; first difference at %d",
+						nativeExit,
+						natively,
+						nodeExit,
+						node,
+						firstDifference(natively, node),
+					)
 				}
 				if backendExit != nodeExit || !bytes.Equal(backend, node) {
-					t.Errorf("JavaScript backend: exit %d, %d bytes; Node: exit %d, %d bytes", backendExit, len(backend), nodeExit, len(node))
+					test.Errorf(
+						"JavaScript backend: exit %d, %d bytes; Node: exit %d, %d bytes",
+						backendExit,
+						len(backend),
+						nodeExit,
+						len(node),
+					)
 				}
 
 			})
@@ -121,48 +146,64 @@ func TestOneFileHoldsNodesOrder(t *testing.T) {
 
 // A pipe whose reader is gone: Node's write fails, the program runs on with what it writes to stdout
 // dropped and stderr still written, and the oracle's runtime ends it with exit 70. Native must too,
-// rather than die of SIGPIPE.
-func TestClosedStdoutEndsAsOnNode(t *testing.T) {
-	t.Parallel()
+// rather than die of `SIGPIPE`.
+func TestClosedStdoutEndsAsOnNode(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []string{
 		"internal/oracle/testdata/host_stdout/closed.a",
 		"internal/oracle/testdata/large_output.a",
 		"internal/oracle/testdata/output_then_panic.a",
 		"internal/oracle/testdata/interleaved.a",
 	} {
-		t.Run(fixture, func(t *testing.T) {
-			t.Parallel()
-			cacheProbe(t, fixture, nil, "", func() {
+		test.Run(fixture, func(test *testing.T) {
+			test.Parallel()
+			cacheProbe(test, fixture, nil, "", func() {
 
-				path, binary, _ := sanitized(t, fixture)
+				path, binary, _ := sanitized(test, fixture)
 				runner := filepath.Join(repository, "oracle", "node.mjs")
 				ended := func(name string, arguments ...string) (int, []byte) {
-					reader, writer, err := os.Pipe()
-					if err != nil {
-						t.Fatal(err)
+					reader, writer, pipeError := os.Pipe()
+					if pipeError != nil {
+						test.Fatal(pipeError)
 					}
-					reader.Close()
+					// The reader goes before the command starts, so every write to stdout finds no reader.
+					if closeError := reader.Close(); closeError != nil {
+						test.Fatal(closeError)
+					}
+					// Ignored: nothing reads through this write end, which is closed only to free its descriptor.
 					defer writer.Close()
-					stderr, err := os.Create(filepath.Join(t.TempDir(), "stderr"))
-					if err != nil {
-						t.Fatal(err)
+					stderr, createError := os.Create(filepath.Join(test.TempDir(), "stderr"))
+					if createError != nil {
+						test.Fatal(createError)
 					}
+					// Ignored: the command writes stderr through its own descriptor, and it is read back by name before
+					// this returns, so a close that fails loses nothing compared.
 					defer stderr.Close()
-					exitCode := withStreams(t, writer, stderr, name, arguments...)
-					said, err := os.ReadFile(stderr.Name())
-					if err != nil {
-						t.Fatal(err)
+					exitCode := withStreams(test, writer, stderr, name, arguments...)
+					said, readError := os.ReadFile(stderr.Name())
+					if readError != nil {
+						test.Fatal(readError)
 					}
-					rememberRun(t, run{stderr: said, exitCode: exitCode})
+					rememberRun(test, run{stderr: said, exitCode: exitCode})
 					return exitCode, said
 				}
 				nodeExit, nodeSaid := ended("node", "--disable-warning=ExperimentalWarning", runner, path)
 				nativeExit, nativeSaid := ended(binary)
 				if nodeExit != 70 {
-					t.Fatalf("want Node to end with exit 70 when stdout's reader is gone, got %d, stderr %q", nodeExit, nodeSaid)
+					test.Fatalf(
+						"want Node to end with exit 70 when stdout's reader is gone, got %d, stderr %q",
+						nodeExit,
+						nodeSaid,
+					)
 				}
 				if nativeExit != nodeExit || !bytes.Equal(nativeSaid, nodeSaid) {
-					t.Errorf("native: exit %d, stderr %.300q; Node: exit %d, stderr %.300q", nativeExit, nativeSaid, nodeExit, nodeSaid)
+					test.Errorf(
+						"native: exit %d, stderr %.300q; Node: exit %d, stderr %.300q",
+						nativeExit,
+						nativeSaid,
+						nodeExit,
+						nodeSaid,
+					)
 				}
 
 			})
@@ -182,50 +223,60 @@ func firstDifference(left []byte, right []byte) int {
 
 // onePipe runs a command with stdout and stderr on one pipe, and returns its exit code and what came
 // through it, in the order it came.
-func onePipe(t *testing.T, name string, arguments ...string) (int, []byte) {
-	t.Helper()
-	_, command := bounded(t, name, arguments...)
+func onePipe(test *testing.T, name string, arguments ...string) (int, []byte) {
+	test.Helper()
+	_, command := bounded(test, name, arguments...)
 	var both bytes.Buffer
 	// The same writer for both: os/exec gives them one pipe.
 	command.Stdout = &both
 	command.Stderr = &both
 	// WaitDelay: the order the two streams interleave in is what this compares, and
-	// childguard.Capture reads each stream from a pipe of its own, so only exec's one shared pipe
-	// keeps it; the delay bounds a pipe still held after the exit until childguard can capture both
+	// child_guard.Capture reads each stream from a pipe of its own, so only exec's one shared pipe
+	// keeps it; the delay bounds a pipe still held after the exit until child_guard can capture both
 	// streams on one pipe.
 	command.WaitDelay = 5 * time.Second
 	if runtime.GOOS == "linux" {
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
 	}
-	if err := command.Run(); err != nil && command.ProcessState == nil {
-		t.Fatal(err)
+	if runError := command.Run(); runError != nil && command.ProcessState == nil {
+		test.Fatal(runError)
 	}
-	rememberRun(t, run{stdout: both.Bytes(), exitCode: command.ProcessState.ExitCode()})
+	rememberRun(test, run{stdout: both.Bytes(), exitCode: command.ProcessState.ExitCode()})
 	return command.ProcessState.ExitCode(), both.Bytes()
 }
 
 // A file written may be stdout or stderr themselves, so what was printed before it has to be out
 // first, as Node's is, or the file's text overtakes it.
-func TestFileWritesLandInNodesOrder(t *testing.T) {
-	t.Parallel()
+func TestFileWritesLandInNodesOrder(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []string{
 		"internal/oracle/testdata/write_stdout_order.a",
 		"internal/oracle/testdata/write_stderr_order.a",
 	} {
-		t.Run(fixture, func(t *testing.T) {
-			t.Parallel()
-			cacheProbe(t, fixture, nil, "", func() {
+		test.Run(fixture, func(test *testing.T) {
+			test.Parallel()
+			cacheProbe(test, fixture, nil, "", func() {
 
-				path, binary, script := sanitized(t, fixture)
+				path, binary, script := sanitized(test, fixture)
 				runner := filepath.Join(repository, "oracle", "node.mjs")
-				nodeExit, node := onePipe(t, "node", "--disable-warning=ExperimentalWarning", runner, path)
+				nodeExit, node := onePipe(test, "node", "--disable-warning=ExperimentalWarning", runner, path)
 				if nodeExit != 0 || !bytes.Equal(node, []byte("first\nsecond\nthird\n")) {
-					t.Fatalf("want Node's lines in the order written, got exit %d, %q", nodeExit, node)
+					test.Fatalf("want Node's lines in the order written, got exit %d, %q", nodeExit, node)
 				}
-				for _, other := range [][]string{{binary}, {"node", "--disable-warning=ExperimentalWarning", runner, script}} {
-					exitCode, landed := onePipe(t, other[0], other[1:]...)
+				for _, other := range [][]string{
+					{binary},
+					{"node", "--disable-warning=ExperimentalWarning", runner, script},
+				} {
+					exitCode, landed := onePipe(test, other[0], other[1:]...)
 					if exitCode != nodeExit || !bytes.Equal(landed, node) {
-						t.Errorf("%s: exit %d, %q; Node: exit %d, %q", filepath.Base(other[len(other)-1]), exitCode, landed, nodeExit, node)
+						test.Errorf(
+							"%s: exit %d, %q; Node: exit %d, %q",
+							filepath.Base(other[len(other)-1]),
+							exitCode,
+							landed,
+							nodeExit,
+							node,
+						)
 					}
 				}
 
@@ -239,31 +290,33 @@ func TestFileWritesLandInNodesOrder(t *testing.T) {
 // has printed nothing and sat blocked for a second, asleep with its CPU time unchanged, which is the
 // failure: it's waiting for the read. A process starved by load is runnable, not asleep, so load
 // can't fake it, and a real hang still ends at bounded's deadline with no prompt.
-func TestAPromptComesBeforeTheRead(t *testing.T) {
-	t.Parallel()
-	cacheProbe(t, "internal/oracle/testdata/prompt_then_read.a", nil, "", func() {
+func TestAPromptComesBeforeTheRead(test *testing.T) {
+	test.Parallel()
+	cacheProbe(test, "internal/oracle/testdata/prompt_then_read.a", nil, "", func() {
 
-		path, binary, script := sanitized(t, "internal/oracle/testdata/prompt_then_read.a")
+		path, binary, script := sanitized(test, "internal/oracle/testdata/prompt_then_read.a")
 		runner := filepath.Join(repository, "oracle", "node.mjs")
 		converse := func(name string, arguments ...string) (bool, string) {
-			_, command := bounded(t, name, arguments...)
+			_, command := bounded(test, name, arguments...)
 			if runtime.GOOS == "linux" {
 				command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
 			}
-			stdin, err := command.StdinPipe()
-			if err != nil {
-				t.Fatal(err)
+			stdin, stdinPipeError := command.StdinPipe()
+			if stdinPipeError != nil {
+				test.Fatal(stdinPipeError)
 			}
-			stdout, err := command.StdoutPipe()
-			if err != nil {
-				t.Fatal(err)
+			stdout, stdoutPipeError := command.StdoutPipe()
+			if stdoutPipeError != nil {
+				test.Fatal(stdoutPipeError)
 			}
-			if err := command.Start(); err != nil {
-				t.Fatal(err)
+			if startError := command.Start(); startError != nil {
+				test.Fatal(startError)
 			}
 			reader := bufio.NewReader(stdout)
 			first := make(chan string, 1)
 			go func() {
+				// Ignored: a read that ends early, at the end of output or on an error, returns a line without its
+				// newline, which the loop below reads as no prompt.
 				line, _ := reader.ReadString('\n')
 				first <- line
 			}()
@@ -275,8 +328,8 @@ func TestAPromptComesBeforeTheRead(t *testing.T) {
 					// A whole line; at an exit without one there's no prompt.
 					prompted, received = strings.HasSuffix(prompt, "\n"), true
 				case <-time.After(50 * time.Millisecond):
-					now := cpuSeconds(t, command.Process.Pid)
-					if now == spent && asleep(t, command.Process.Pid) {
+					now := cpuSeconds(test, command.Process.Pid)
+					if now == spent && asleep(test, command.Process.Pid) {
 						idle++
 					} else {
 						idle = 0
@@ -284,24 +337,41 @@ func TestAPromptComesBeforeTheRead(t *testing.T) {
 					spent = now
 				}
 			}
+			// Ignored: a program that ended without reading has closed its stdin, and what it said, compared below,
+			// is what judges that run.
 			stdin.Write([]byte("yes\n"))
+			// Ignored: the close only ends the program's input, and a program that ended already has none to end.
 			stdin.Close()
 			if !received {
 				prompt = <-first
 			}
-			rest, _ := io.ReadAll(reader)
-			command.Wait()
-			rememberRun(t, run{stdout: []byte(prompt + string(rest)), exitCode: command.ProcessState.ExitCode()})
+			rest, readError := io.ReadAll(reader)
+			if readError != nil {
+				test.Fatal(readError)
+			}
+			if waitError := command.Wait(); waitError != nil {
+				var exited *exec.ExitError
+				if !errors.As(waitError, &exited) {
+					test.Fatal(waitError)
+				}
+			}
+			rememberRun(test, run{stdout: []byte(prompt + string(rest)), exitCode: command.ProcessState.ExitCode()})
 			return prompted, prompt + string(rest)
 		}
 		nodePrompted, node := converse("node", "--disable-warning=ExperimentalWarning", runner, path)
 		if !nodePrompted || node != "ready\ngot yes\n" {
-			t.Fatalf("want Node to prompt before reading, then answer: prompted %t, %q", nodePrompted, node)
+			test.Fatalf("want Node to prompt before reading, then answer: prompted %t, %q", nodePrompted, node)
 		}
 		for _, other := range [][]string{{binary}, {"node", "--disable-warning=ExperimentalWarning", runner, script}} {
 			prompted, said := converse(other[0], other[1:]...)
 			if !prompted || said != node {
-				t.Errorf("%s: prompted before the read %t, said %q; Node said %q", filepath.Base(other[len(other)-1]), prompted, said, node)
+				test.Errorf(
+					"%s: prompted before the read %t, said %q; Node said %q",
+					filepath.Base(other[len(other)-1]),
+					prompted,
+					said,
+					node,
+				)
 			}
 		}
 
@@ -316,34 +386,34 @@ type lockedBuffer struct {
 	buffer bytes.Buffer
 }
 
-func (b *lockedBuffer) Write(data []byte) (int, error) {
-	b.lock.Lock()
-	defer b.lock.Unlock()
-	return b.buffer.Write(data)
+func (buffer *lockedBuffer) Write(data []byte) (int, error) {
+	buffer.lock.Lock()
+	defer buffer.lock.Unlock()
+	return buffer.buffer.Write(data)
 }
 
-func (b *lockedBuffer) Bytes() []byte {
-	b.lock.Lock()
-	defer b.lock.Unlock()
-	return bytes.Clone(b.buffer.Bytes())
+func (buffer *lockedBuffer) Bytes() []byte {
+	buffer.lock.Lock()
+	defer buffer.lock.Unlock()
+	return bytes.Clone(buffer.buffer.Bytes())
 }
 
-func (b *lockedBuffer) String() string { return string(b.Bytes()) }
+func (buffer *lockedBuffer) String() string { return string(buffer.Bytes()) }
 
 // asleep reports whether a running process is blocked, every thread waiting (state S on Linux; S or
 // I, idle, from ps on macOS), rather than running or waiting to run.
-func asleep(t *testing.T, pid int) bool {
-	t.Helper()
+func asleep(test *testing.T, pid int) bool {
+	test.Helper()
 	if runtime.GOOS == "linux" {
-		data, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
-		if err != nil {
+		data, readError := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
+		if readError != nil {
 			return false
 		}
 		fields := strings.Fields(string(data[bytes.LastIndexByte(data, ')')+1:]))
 		return len(fields) != 0 && fields[0] == "S"
 	}
-	output, err := exec.Command("ps", "-o", "state=", "-p", strconv.Itoa(pid)).Output()
-	if err != nil {
+	output, outputError := exec.Command("ps", "-o", "state=", "-p", strconv.Itoa(pid)).Output()
+	if outputError != nil {
 		return false
 	}
 	state := strings.TrimSpace(string(output))
@@ -352,27 +422,39 @@ func asleep(t *testing.T, pid int) bool {
 
 // cpuSeconds is the user and system CPU time a running process has spent, from /proc on Linux
 // (in clock ticks of 1/100 s) and ps elsewhere. A process that has ended reads as 0.
-func cpuSeconds(t *testing.T, pid int) float64 {
-	t.Helper()
+func cpuSeconds(test *testing.T, pid int) float64 {
+	test.Helper()
 	if runtime.GOOS == "linux" {
-		data, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
-		if err != nil {
+		data, readError := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
+		if readError != nil {
 			return 0
 		}
 		// Fields after the command name, which is in parentheses and may hold spaces: utime and
 		// stime are the 14th and 15th fields of the line, the 12th and 13th after the name.
 		fields := strings.Fields(string(data[bytes.LastIndexByte(data, ')')+1:]))
-		user, _ := strconv.ParseFloat(fields[11], 64)
-		system, _ := strconv.ParseFloat(fields[12], 64)
+		user, userError := strconv.ParseFloat(fields[11], 64)
+		if userError != nil {
+			test.Fatalf("process %d's user time in /proc: %v", pid, userError)
+		}
+		system, systemError := strconv.ParseFloat(fields[12], 64)
+		if systemError != nil {
+			test.Fatalf("process %d's system time in /proc: %v", pid, systemError)
+		}
 		return (user + system) / 100
 	}
-	output, err := exec.Command("ps", "-o", "time=", "-p", strconv.Itoa(pid)).Output()
-	if err != nil {
+	output, outputError := exec.Command("ps", "-o", "time=", "-p", strconv.Itoa(pid)).Output()
+	if outputError != nil {
 		return 0
 	}
 	// macOS prints minutes:seconds.hundredths, as 0:00.52.
 	minutes, seconds, _ := strings.Cut(strings.TrimSpace(string(output)), ":")
-	whole, _ := strconv.ParseFloat(minutes, 64)
-	part, _ := strconv.ParseFloat(seconds, 64)
+	whole, minutesError := strconv.ParseFloat(minutes, 64)
+	if minutesError != nil {
+		test.Fatalf("process %d's minutes from ps: %v", pid, minutesError)
+	}
+	part, secondsError := strconv.ParseFloat(seconds, 64)
+	if secondsError != nil {
+		test.Fatalf("process %d's seconds from ps: %v", pid, secondsError)
+	}
 	return whole*60 + part
 }

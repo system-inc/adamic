@@ -4,33 +4,33 @@
 
 Census before this wave is the tree with 10 and 30; previous waves do not edit these files. Options remain Adamic strictness. All 78 compiler roots are loaded.
 
-| File | TS2345 | TS18048 | TS2532 | TS2322 | TS2538 |
-| --- | --- | --- | --- | --- | --- |
-| transformer.ts | 0 → 0 | 0 → 0 | 4 → 2 | 5 → 4 | 0 → 0 |
-| visitorPublic.ts | 1 → 1 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/classFields.ts | 4 → 4 | 2 → 2 | 1 → 1 | 0 → 0 | 1 → 1 |
-| transformers/classThis.ts | 1 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/declarations/diagnostics.ts | 0 → 0 | 0 → 0 | 0 → 0 | 1 → 1 | 0 → 0 |
-| transformers/destructuring.ts | 11 → 0 | 2 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/es2016.ts | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/es2017.ts | 0 → 0 | 6 → 6 | 1 → 1 | 1 → 1 | 0 → 0 |
-| transformers/es2018.ts | 1 → 1 | 0 → 0 | 1 → 1 | 2 → 2 | 0 → 0 |
-| transformers/es2019.ts | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/es2020.ts | 1 → 0 | 6 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/es2021.ts | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/esDecorators.ts | 0 → 0 | 2 → 2 | 0 → 0 | 2 → 2 | 1 → 1 |
-| transformers/esnext.ts | 6 → 6 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/generators.ts | 11 → 11 | 7 → 7 | 5 → 5 | 1 → 1 | 0 → 0 |
-| transformers/jsx.ts | 2 → 2 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/legacyDecorators.ts | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/module/esnextAnd2015.ts | 4 → 4 | 0 → 0 | 1 → 1 | 0 → 0 | 0 → 0 |
-| transformers/module/impliedNodeFormatDependent.ts | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/module/module.ts | 1 → 1 | 0 → 0 | 1 → 1 | 2 → 2 | 0 → 0 |
-| transformers/module/system.ts | 0 → 0 | 0 → 0 | 1 → 1 | 3 → 3 | 0 → 0 |
-| transformers/namedEvaluation.ts | 1 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/taggedTemplate.ts | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/typeSerializer.ts | 1 → 0 | 4 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| transformers/utilities.ts | 5 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| File                                              | TS2345  | TS18048 | TS2532 | TS2322 | TS2538 |
+| ------------------------------------------------- | ------- | ------- | ------ | ------ | ------ |
+| transformer.ts                                    | 0 → 0   | 0 → 0   | 4 → 2  | 5 → 4  | 0 → 0  |
+| visitorPublic.ts                                  | 1 → 1   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/classFields.ts                       | 4 → 4   | 2 → 2   | 1 → 1  | 0 → 0  | 1 → 1  |
+| transformers/classThis.ts                         | 1 → 0   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/declarations/diagnostics.ts          | 0 → 0   | 0 → 0   | 0 → 0  | 1 → 1  | 0 → 0  |
+| transformers/destructuring.ts                     | 11 → 0  | 2 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/es2016.ts                            | 0 → 0   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/es2017.ts                            | 0 → 0   | 6 → 6   | 1 → 1  | 1 → 1  | 0 → 0  |
+| transformers/es2018.ts                            | 1 → 1   | 0 → 0   | 1 → 1  | 2 → 2  | 0 → 0  |
+| transformers/es2019.ts                            | 0 → 0   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/es2020.ts                            | 1 → 0   | 6 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/es2021.ts                            | 0 → 0   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/esDecorators.ts                      | 0 → 0   | 2 → 2   | 0 → 0  | 2 → 2  | 1 → 1  |
+| transformers/esnext.ts                            | 6 → 6   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/generators.ts                        | 11 → 11 | 7 → 7   | 5 → 5  | 1 → 1  | 0 → 0  |
+| transformers/jsx.ts                               | 2 → 2   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/legacyDecorators.ts                  | 0 → 0   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/module/esnextAnd2015.ts              | 4 → 4   | 0 → 0   | 1 → 1  | 0 → 0  | 0 → 0  |
+| transformers/module/impliedNodeFormatDependent.ts | 0 → 0   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/module/module.ts                     | 1 → 1   | 0 → 0   | 1 → 1  | 2 → 2  | 0 → 0  |
+| transformers/module/system.ts                     | 0 → 0   | 0 → 0   | 1 → 1  | 3 → 3  | 0 → 0  |
+| transformers/namedEvaluation.ts                   | 1 → 0   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/taggedTemplate.ts                    | 0 → 0   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/typeSerializer.ts                    | 1 → 0   | 4 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
+| transformers/utilities.ts                         | 5 → 0   | 0 → 0   | 0 → 0  | 0 → 0  | 0 → 0  |
 
 Total: 113 → 78. Every remaining finding follows.
 

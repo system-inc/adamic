@@ -24,11 +24,11 @@ key calculation (input_key deliberately rejects TSC_ADAPT_TYPESCRIPT).
 `python3 -B stage3/lane/prove_hash_mutants.py` runs each retained patch in memory
 and requires exactly one assertion failure from its named test, with no errors:
 
-| Mutant file | Test in test_shards.ShardTests |
-|---|---|
+| Mutant file                    | Test in test_shards.ShardTests                      |
+| ------------------------------ | --------------------------------------------------- |
 | stale-runner-hash-mutant.patch | test_tree_hash_reports_change_after_adaptation_edit |
-| accept-other-tree-mutant.patch | test_merge_rejects_report_key_from_another_tree |
-| artifact-in-plan-mutant.patch | test_plan_bytes_ignore_adaptation_edit |
+| accept-other-tree-mutant.patch | test_merge_rejects_report_key_from_another_tree     |
+| artifact-in-plan-mutant.patch  | test_plan_bytes_ignore_adaptation_edit              |
 
 The runner test edits an adaptation README in a scratch tree and checks both
 reported identities against the tree and against their previous values. The
@@ -43,10 +43,10 @@ An isolated scratch copy edited stage3/adapt/99-hash-proof/README.md and execute
 both shard_plan.py and generate_shards.py before and after. All three files match
 each other and the delivered files byte for byte:
 
-| File | SHA-256 before and after |
-|---|---|
-| shard-plan.json | 5be9071c7d78d0241f4d86a171c4b71589e73d809d8d74c2bf7310687ec1eec0 |
-| shards.json | c6aac4b07abc5164021e2382fccef265b7a0047de40bd33b2151b6ce5185a647 |
+| File                     | SHA-256 before and after                                         |
+| ------------------------ | ---------------------------------------------------------------- |
+| shard-plan.json          | 5be9071c7d78d0241f4d86a171c4b71589e73d809d8d74c2bf7310687ec1eec0 |
+| shards.json              | c6aac4b07abc5164021e2382fccef265b7a0047de40bd33b2151b6ce5185a647 |
 | shards_generated_test.go | f9e1eb2afbdd50f7c6afe90ea155d9216079da5f494ce5d32d0988805a1b9a1b |
 
 Evidence is in evidence/hash-from-tree/.

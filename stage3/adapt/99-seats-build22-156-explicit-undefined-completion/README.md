@@ -4,7 +4,7 @@ Family 156 on the Nov 22 meter, #bbssdcy. At `src/compiler/sourcemap.ts:562:18`,
 
 The completion result declares `value: undefined`, and the literal writes `value: undefined`. The declaration describes the value Node already places in the own enumerable `value` property. The `done: true` arm and property order are preserved. The adapter locates the nested helper through the TypeScript 6.0.3 syntax tree and checks its exact snapshot.
 
-Adamic's Nov 22 21:49Z ruling applies `docs/rulings.md` lines 54, 55, 76, 291 and 292. Line 292 assigns gaps in Adamic's iterator prelude to the compiler.
+Adamic's Nov 22 21:49Z ruling applies `documentation/rulings.md` lines 54, 55, 76, 291 and 292. Line 292 assigns gaps in Adamic's iterator prelude to the compiler.
 
 At ac44317c, Adamic's ruling counts the iterator and prelude rows as 205, 206, 288, 289 and 290.
 

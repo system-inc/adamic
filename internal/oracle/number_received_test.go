@@ -11,33 +11,50 @@ import (
 
 // fxspptb_oct8_nodehost_fs_numeric_error.a holds number.c's adamic_number_received, an ERR_OUT_OF_RANGE's Received as
 // Node writes it, through readSync and closeSync (node_fs_file.c) and Buffer.allocUnsafe (node_buffer.c), #n6hgpm0.
-// TestReviewProgramsAgreeWithNode runs it natively, on the JavaScript backend and in release; this runs it as a WASI
+// TestReviewProgramsAgreeWithNode runs it natively, on the JavaScript backend and in release; this runs it as a `WASI`
 // command under node:wasi and logs each row it writes.
-func TestNumberReceivedOnWASI(t *testing.T) {
-	t.Parallel()
+func TestNumberReceivedOnWasi(test *testing.T) {
+	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
-		t.Skip("set ADAMIC_ORACLE_WASI=1")
+		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
 	// Absolute, as reviewEach and runWASIFixtures hand their programs over: the cache keys a source by its path
 	// relative to its own directory, which a relative path under ../.. can't give.
-	path, err := filepath.Abs(filepath.Join(reviewRoot, "agree", "fxspptb_oct8_nodehost_fs_numeric_error.a"))
-	if err != nil {
-		t.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(reviewRoot, "agree", "fxspptb_oct8_nodehost_fs_numeric_error.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	binary := filepath.Join(t.TempDir(), "program.wasm")
-	if reason := buildWASI(t, native.C(program), binary); reason != "" {
-		t.Fatalf("refused on wasm32-wasi: %s", reason)
+	binary := filepath.Join(test.TempDir(), "program.wasm")
+	if reason := buildWasi(test, native.C(program), binary); reason != "" {
+		test.Fatalf("refused on wasm32-wasi: %s", reason)
 	}
-	expected := onNode(t, path)
-	actual := execute(t, "node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/wasi.mjs"), binary)
+	expected := onNode(test, path)
+	actual := execute(
+		test,
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		filepath.Join(repository, "oracle/wasi.mjs"),
+		binary,
+	)
 	if difference := disagreement(expected, actual); difference != "" {
-		t.Fatalf("%s\nnode: exit %d, stdout %q, stderr %q\nwasi: exit %d, stdout %q, stderr %q", difference, expected.exitCode, expected.stdout, expected.stderr, actual.exitCode, actual.stdout, actual.stderr)
+		test.Fatalf(
+			"%s\nnode: exit %d, stdout %q, stderr %q\nwasi: exit %d, stdout %q, stderr %q",
+			difference,
+			expected.exitCode,
+			expected.stdout,
+			expected.stderr,
+			actual.exitCode,
+			actual.stdout,
+			actual.stderr,
+		)
 	}
 	for _, row := range strings.Split(strings.TrimSuffix(string(actual.stdout), "\n"), "\n") {
-		t.Log(row)
+		test.Log(row)
 	}
 }

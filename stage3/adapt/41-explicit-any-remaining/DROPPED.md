@@ -16,8 +16,7 @@ function size(values: any[]): number { return values.length; }
 console.log(String(size([1])));
 ```
 
-This kind's storage/length operation is already implemented and is dropped from
-41. These controls do not certify arbitrary element reads as typed or prove all
+This kind's storage/length operation is already implemented and is dropped from 41. These controls do not certify arbitrary element reads as typed or prove all
 historical array sites now compile. Explicit any tokens within other contracts
 remain in REMAINING.md. No array-storage adaptation mutant is added because
 there is no new array-storage adaptation.

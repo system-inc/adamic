@@ -127,7 +127,7 @@ done
 step "clang ready ($clang)"
 }
 
-# Node 24.19.0, outside /root. Pinned, never the newest v24: internal/hostconfiguration's tests take stock Node to print
+# Node 24.19.0, outside /root. Pinned, never the newest v24: internal/host_configuration's tests take stock Node to print
 # v24.19.0, and a fresh box that took the newest (a rented machine laid v24.22.3 on Nov 12, #ab5t7y9) reds them where
 # the house's boxes, laid when 24.19.0 was newest, stay green. The tarball is checked against its pinned digest, from
 # nodejs.org's SHASUMS256.txt for the release, before anything unpacks.

@@ -5,10 +5,10 @@
 // (#mft3zc6). Node prints: false, undefined, true.
 type Entry = { valid?: boolean } & { valid?: boolean };
 function probe(value: Entry): void {
-	console.log(String(value.valid));
+    console.log(String(value.valid));
 }
-const set: Partial<Record<"valid", boolean>> = { valid: false };
-const unset: Partial<Record<"valid", boolean>> = {};
+const set: Partial<Record<'valid', boolean>> = { valid: false };
+const unset: Partial<Record<'valid', boolean>> = {};
 probe(set);
 probe(unset);
 const direct: Entry = { valid: true };

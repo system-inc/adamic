@@ -5,13 +5,13 @@ import (
 	"testing"
 )
 
-func TestMain(m *testing.M) {
-	if err := os.Chdir(".."); err != nil {
-		panic(err)
+func TestMain(suite *testing.M) {
+	if chdirError := os.Chdir(".."); chdirError != nil {
+		panic(chdirError)
 	}
 	EnableProduction()
-	os.Exit(m.Run())
+	os.Exit(suite.Run())
 }
-func TestProduct_SelectorGoOracle(t *testing.T) { t.Parallel(); Parser(t) }
+func TestProduct_SelectorGoOracle(test *testing.T) { test.Parallel(); Parser(test) }
 
-func TestProduct_SelectorGoAnswers(t *testing.T) { t.Parallel(); Cases(t) }
+func TestProduct_SelectorGoAnswers(test *testing.T) { test.Parallel(); Cases(test) }

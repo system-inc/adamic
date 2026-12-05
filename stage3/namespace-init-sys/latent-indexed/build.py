@@ -14,14 +14,14 @@ base=base.replace("needle = '"+old+"'","needle = '"+new+"'")
 base=base.replace("original.index('\\tfiles := program.Files()')", "original.index('\\tfiles := []*ast.SourceFile{}')")
 # The refusal AST collector predates the record-operation and discriminant passes.
 import shutil
-rewrite=scratch/'refusalrewrite'
-shutil.copytree(territory/'refusalrewrite',rewrite,dirs_exist_ok=True)
+rewrite=scratch/'refusal_rewrite'
+shutil.copytree(territory/'refusal_rewrite',rewrite,dirs_exist_ok=True)
 rp=rewrite/'rewrite.go';rs=rp.read_text()
 rs=rs.replace('ident(value, "found") || ident(value, "contractError")', 'ident(value, "found") || ident(value, "contractError") || ident(value, "err") || ident(value, "recordDeclaration") || ident(value, "recordOperation")')
 rp.write_text(rs)
-(rewrite/'go.mod').write_text('module github.com/system-inc/adamic/stage3/census/latent/refusalrewrite\ngo 1.24\n')
-base=base.replace("check=True, cwd=territory)", "check=True, cwd=scratch / 'refusalrewrite', env={**__import__('os').environ, 'GOWORK': 'off'})")
-base=base.replace("str(territory / 'refusalrewrite/cmd')", "str(scratch / 'refusalrewrite/cmd')")
+(rewrite/'go.mod').write_text('module github.com/system-inc/adamic/stage3/census/latent/refusal_rewrite\ngo 1.24\n')
+base=base.replace("check=True, cwd=territory)", "check=True, cwd=scratch / 'refusal_rewrite', env={**__import__('os').environ, 'GOWORK': 'off'})")
+base=base.replace("str(territory / 'refusal_rewrite/cmd')", "str(scratch / 'refusal_rewrite/cmd')")
 script=scratch/'make_overlay.py';script.write_text(base)
 subprocess.run(['python3',str(script),str(repo),str(scratch)],check=True)
 def edit(name,needle,replacement):
