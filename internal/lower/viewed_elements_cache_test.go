@@ -27,23 +27,30 @@ if (isId(n)) { console.log(n.text); }
 
 // viewedElementsLowering is a lowering as the latent census's fresh makes one, sharing cache.
 func viewedElementsLowering(program *load.Program, check *checker.Checker, cache *viewedElementsCache) *lowering {
-	return &lowering{program: program, checker: check, result: &ir.Program{}, this: -1, functionIndex: -1, viewedElements: cache}
+	return &lowering{
+		program:        program,
+		checker:        check,
+		result:         &ir.Program{},
+		this:           -1,
+		functionIndex:  -1,
+		viewedElements: cache,
+	}
 }
 
 // viewedElementsProgram loads the program at path with its entry's checker, and orders its modules on a
 // disposable lowering, as the census's latentPrepassModules does, so no lowering the test walks on holds an order.
-func viewedElementsProgram(t *testing.T, path string) (*load.Program, *checker.Checker, []*ast.SourceFile) {
-	t.Helper()
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func viewedElementsProgram(test *testing.T, path string) (*load.Program, *checker.Checker, []*ast.SourceFile) {
+	test.Helper()
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
-	t.Cleanup(release)
-	modules, err := viewedElementsLowering(loaded, check, nil).moduleOrder(entry)
-	if err != nil {
-		t.Fatalf("moduleOrder: %v", err)
+	test.Cleanup(release)
+	modules, moduleOrderError := viewedElementsLowering(loaded, check, nil).moduleOrder(entry)
+	if moduleOrderError != nil {
+		test.Fatalf("moduleOrder: %v", moduleOrderError)
 	}
 	return loaded, check, modules
 }
@@ -52,18 +59,18 @@ func viewedElementsProgram(t *testing.T, path string) (*load.Program, *checker.C
 // and one whose walk stops.
 var viewedElementsPrograms = []struct {
 	name  string
-	path  func(t *testing.T) string
+	path  func(test *testing.T) string
 	stops bool
 }{
-	{"a cyclic program", func(t *testing.T) string {
-		absolute, err := filepath.Abs("../oracle/testdata/import_cycles/order/main.a")
-		if err != nil {
-			t.Fatal(err)
+	{"a cyclic program", func(test *testing.T) string {
+		absolute, absolutePathError := filepath.Abs("../oracle/testdata/import_cycles/order/main.a")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		return absolute
 	}, false},
-	{"a program whose walk stops", func(t *testing.T) string {
-		return writeAgreementSource(t, "main.ts", viewedElementsGrowingSource)
+	{"a program whose walk stops", func(test *testing.T) string {
+		return writeAgreementSource(test, "main.ts", viewedElementsGrowingSource)
 	}, true},
 }
 
@@ -76,28 +83,37 @@ var viewedElementsPrograms = []struct {
 //
 // Not parallel: viewedElementsWalks counts every walk in the package while it's set, and no parallel test runs
 // beside a sequential one.
-func TestViewedElementsAreWalkedOncePerCheckerAndProgram(t *testing.T) {
+func TestViewedElementsAreWalkedOncePerCheckerAndProgram(test *testing.T) {
 	var walks atomic.Int64
 	viewedElementsWalks.Store(&walks)
 	defer viewedElementsWalks.Store(nil)
 	for _, row := range viewedElementsPrograms {
-		program, check, modules := viewedElementsProgram(t, row.path(t))
+		program, check, modules := viewedElementsProgram(test, row.path(test))
 		walked := viewedElementsLowering(program, check, nil)
 		walkedStop := walked.collectViewedElements(modules)
 		if (walkedStop != nil) != row.stops {
-			t.Fatalf("%s: its walk stopped at %v", row.name, walkedStop)
+			test.Fatalf("%s: its walk stopped at %v", row.name, walkedStop)
 		}
 		walks.Store(0)
 		cache := &viewedElementsCache{}
 		for unit := range 2 {
 			shared := viewedElementsLowering(program, check, cache)
 			stop := shared.collectViewedElements(modules)
-			if differences := viewedElementsDifferences(shared.viewedElementsTaken(modules, stop), walked, walkedStop); len(differences) != 0 {
-				t.Errorf("%s: lowering %d through the cache isn't its own walk's: %s", row.name, unit+1, strings.Join(differences, "; "))
+			if differences := viewedElementsDifferences(
+				shared.viewedElementsTaken(modules, stop),
+				walked,
+				walkedStop,
+			); len(differences) != 0 {
+				test.Errorf(
+					"%s: lowering %d through the cache isn't its own walk's: %s",
+					row.name,
+					unit+1,
+					strings.Join(differences, "; "),
+				)
 			}
 		}
 		if count := walks.Load(); count != 1 {
-			t.Errorf("%s: two lowerings sharing a cache walked %d times, not once", row.name, count)
+			test.Errorf("%s: two lowerings sharing a cache walked %d times, not once", row.name, count)
 		}
 	}
 }
@@ -109,11 +125,14 @@ func TestViewedElementsAreWalkedOncePerCheckerAndProgram(t *testing.T) {
 //
 // Not parallel: viewedElementsWalks counts every walk in the package while it's set, and no parallel test runs
 // beside a sequential one.
-func TestViewedElementsOfAnUnfreshLoweringLeaveTheCacheAlone(t *testing.T) {
+func TestViewedElementsOfAnUnfreshLoweringLeaveTheCacheAlone(test *testing.T) {
 	var walks atomic.Int64
 	viewedElementsWalks.Store(&walks)
 	defer viewedElementsWalks.Store(nil)
-	program, check, modules := viewedElementsProgram(t, writeAgreementSource(t, "main.ts", viewedElementsGrowingSource))
+	program, check, modules := viewedElementsProgram(
+		test,
+		writeAgreementSource(test, "main.ts", viewedElementsGrowingSource),
+	)
 	key := viewedElementsKey{checker: check, program: program}
 	held := check.GetNumberType()
 	// What each one holds is no matter here, only that it isn't a fresh lowering's zero.
@@ -124,35 +143,41 @@ func TestViewedElementsOfAnUnfreshLoweringLeaveTheCacheAlone(t *testing.T) {
 		{"a type mapper", func(lowering *lowering) {
 			lowering.typeMapper = newTypeMapper([]*checker.Type{held}, []*checker.Type{held})
 		}},
-		{"a substitution", func(lowering *lowering) { lowering.substitution = map[*checker.Type]ir.Type{held: ir.Number} }},
+		{
+			"a substitution",
+			func(lowering *lowering) { lowering.substitution = map[*checker.Type]ir.Type{held: ir.Number} },
+		},
 		{"a kept slot", func(lowering *lowering) { lowering.keepSlot(modules[0].Statements.Nodes[0], held) }},
 		{"an intersection being described", func(lowering *lowering) { lowering.intersectionViewDepth = 1 }},
 		{"an element key", func(lowering *lowering) { lowering.elementKey = &viewElementKey{} }},
 		{"a held module order", func(lowering *lowering) {
-			if _, err := lowering.moduleOrder(program.Files()[0]); err != nil {
-				t.Fatal(err)
+			if _, moduleOrderError := lowering.moduleOrder(program.Files()[0]); moduleOrderError != nil {
+				test.Fatal(moduleOrderError)
 			}
 		}},
 		{"an entries records memo", func(lowering *lowering) { lowering.entriesRecords = map[*ast.Node]bool{} }},
 	}
 	for _, guard := range guards {
-		planted := &viewedElementsCache{answers: map[viewedElementsKey]viewedElementsAnswer{key: {modules: modules, stop: &NotYet{Where: "planted", What: "planted"}}}}
+		planted := &viewedElementsCache{answers: map[viewedElementsKey]viewedElementsAnswer{
+			key: {modules: modules, stop: &NotYet{Where: "planted", What: "planted"}},
+		}}
 		walks.Store(0)
 		reading := viewedElementsLowering(program, check, planted)
 		guard.set(reading)
 		stop := reading.collectViewedElements(modules)
 		if count := walks.Load(); count != 1 {
-			t.Errorf("a lowering with %s walked %d times, not once", guard.name, count)
+			test.Errorf("a lowering with %s walked %d times, not once", guard.name, count)
 		}
 		if stop != nil && strings.Contains(stop.Error(), "planted") {
-			t.Errorf("a lowering with %s took the cache's answer", guard.name)
+			test.Errorf("a lowering with %s took the cache's answer", guard.name)
 		}
 		empty := &viewedElementsCache{}
 		filling := viewedElementsLowering(program, check, empty)
 		guard.set(filling)
-		_ = filling.collectViewedElements(modules)
+		// Ignored: what the walk answers is beside the point; this pins only that the cache stays empty.
+		filling.collectViewedElements(modules)
 		if len(empty.answers) != 0 {
-			t.Errorf("a lowering with %s filled the cache", guard.name)
+			test.Errorf("a lowering with %s filled the cache", guard.name)
 		}
 	}
 }
@@ -164,14 +189,19 @@ func TestViewedElementsOfAnUnfreshLoweringLeaveTheCacheAlone(t *testing.T) {
 //
 // Not parallel: viewedElementsCompare changes every lowering with a cache in the package while it's set, and no
 // parallel test runs beside a sequential one.
-func TestViewedElementsCompareCatchesAWrongAnswer(t *testing.T) {
+func TestViewedElementsCompareCatchesAWrongAnswer(test *testing.T) {
 	viewedElementsCompare.Store(true)
 	defer viewedElementsCompare.Store(false)
-	program, check, modules := viewedElementsProgram(t, writeAgreementSource(t, "main.ts", viewedElementsGrowingSource))
+	program, check, modules := viewedElementsProgram(
+		test,
+		writeAgreementSource(test, "main.ts", viewedElementsGrowingSource),
+	)
 	cache := &viewedElementsCache{}
-	_ = viewedElementsLowering(program, check, cache).collectViewedElements(modules)
+	// Ignored: this first walk only fills the cache; whatever it answers is stored for the next to take.
+	viewedElementsLowering(program, check, cache).collectViewedElements(modules)
 	// The stored answer is a fresh walk's, so taking it under the comparison doesn't panic.
-	_ = viewedElementsLowering(program, check, cache).collectViewedElements(modules)
+	// Ignored: what this pins is that taking the stored answer doesn't panic, not what the answer is.
+	viewedElementsLowering(program, check, cache).collectViewedElements(modules)
 	key := viewedElementsKey{checker: check, program: program}
 	answer := cache.answers[key]
 	answer.stop = &NotYet{Where: "planted", What: "planted"}
@@ -179,8 +209,10 @@ func TestViewedElementsCompareCatchesAWrongAnswer(t *testing.T) {
 	defer func() {
 		failure := recover()
 		if failure == nil || !strings.Contains(fmt.Sprint(failure), "#hjspb3b") {
-			t.Fatalf("a planted stop taken under the comparison gave %v, not its panic", failure)
+			test.Fatalf("a planted stop taken under the comparison gave %v, not its panic", failure)
 		}
 	}()
-	_ = viewedElementsLowering(program, check, cache).collectViewedElements(modules)
+	// Ignored: the call panics with the comparison's failure, which the deferred recover above judges, so it
+	// returns nothing to look at.
+	viewedElementsLowering(program, check, cache).collectViewedElements(modules)
 }

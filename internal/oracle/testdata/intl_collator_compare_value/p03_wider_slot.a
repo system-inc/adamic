@@ -2,5 +2,9 @@
 // (#9tw2b9z): the closure answers an unboxed number, which a slot answering unknown would read boxed. tsc
 // rejects (x: unknown, y: unknown) => unknown for it, so the wider slot is the one tsc accepts. Node
 // prints function.
-const wide: (x: string, y: string) => unknown = new Intl.Collator(undefined, { usage: 'sort', sensitivity: 'variant', numeric: true }).compare;
+const wide: (x: string, y: string) => unknown = new Intl.Collator(undefined, {
+    usage: 'sort',
+    sensitivity: 'variant',
+    numeric: true,
+}).compare;
 console.log(typeof wide);

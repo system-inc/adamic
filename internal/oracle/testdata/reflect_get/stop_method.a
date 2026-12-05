@@ -3,10 +3,10 @@
 import { propertyOf } from './hostErrors.ts';
 
 class Thing {
-	label = 'thing';
-	describe(): string {
-		return this.label;
-	}
+    label = 'thing';
+    describe(): string {
+        return this.label;
+    }
 }
 const thing = new Thing();
 console.log(thing.describe());

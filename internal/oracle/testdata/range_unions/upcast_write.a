@@ -1,8 +1,13 @@
 // #hae423v wave 2: tsc's setTextRangeEnd writes (range as TextRange).end with range a T extends TextRange. An
 // upcast hands back its operand unchanged, so where T is a NodeArray the write is the array's side record's, and
 // where T is a plain range it's the range type's write by kind.
-interface TextRange { pos: number; end: number; }
-interface Node { kind: number; }
+interface TextRange {
+    pos: number;
+    end: number;
+}
+interface Node {
+    kind: number;
+}
 interface NodeArray<T extends Node> extends Array<T>, TextRange {
     hasTrailingComma: boolean;
     transformFlags: number;

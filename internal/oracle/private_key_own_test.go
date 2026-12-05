@@ -19,45 +19,55 @@ import (
 // private slot. Object.hasOwn already refuses any # key. Each pin names the program, the text its stop sits
 // at, and the words it must say; the fixtures sit in private_key_own, since the flow and fresh corpora lower
 // every program at the top of testdata.
-func TestPrivateKeyOwnStops(t *testing.T) {
-	t.Parallel()
+func TestPrivateKeyOwnStops(test *testing.T) {
+	test.Parallel()
 	for _, pin := range []struct{ file, at, words string }{
 		{"literal.a", "'#secret@1'", "an own-property test when the key #secret@1 spells a private slot's native name"},
-		{"computed.a", "'#secret@' + suffix", "an own-property test when a key that isn't a string literal may spell a private slot's native name"},
-		{"detached.a", "'#secret@' + suffix", "an own-property test when a key that isn't a string literal may spell a private slot's native name"},
+		{
+			"computed.a",
+			"'#secret@' + suffix",
+			"an own-property test when a key that isn't a string literal may spell a private slot's native name",
+		},
+		{
+			"detached.a",
+			"'#secret@' + suffix",
+			"an own-property test when a key that isn't a string literal may spell a private slot's native name",
+		},
 		{"in_literal.a", "'#secret@1'", "in when the key #secret@1 spells a private slot's native name"},
 		{"hasown.a", "Object.hasOwn(", "hasOwn requires a string literal naming a declared public field or method"},
 	} {
-		t.Run(pin.file, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/private_key_own", pin.file))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(pin.file, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/private_key_own", pin.file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte("false\n")}, truth) != "" {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			want, err := privateKeyLocation(path, pin.at)
-			if err != nil {
-				t.Fatal(err)
+			want, privateKeyLocationError := privateKeyLocation(path, pin.at)
+			if privateKeyLocationError != nil {
+				test.Fatal(privateKeyLocationError)
 			}
-			_, err = lowered(t, path)
+			_, loweredError := lowered(test, path)
 			var refused *lower.Refused
 			var notYet *lower.NotYet
 			where := ""
 			switch {
-			case err == nil:
-				t.Fatalf("lowered; want a stop at %s saying %q", want, pin.words)
-			case errors.As(err, &notYet):
+			case loweredError == nil:
+				test.Fatalf("lowered; want a stop at %s saying %q", want, pin.words)
+			case errors.As(loweredError, &notYet):
 				where = notYet.Where
-			case errors.As(err, &refused):
+			case errors.As(loweredError, &refused):
 				where = refused.Where
 			default:
-				t.Fatalf("want a compile-time stop, got %v", err)
+				test.Fatalf("want a compile-time stop, got %v", loweredError)
 			}
-			if where != want || !strings.Contains(err.Error(), pin.words) {
-				t.Fatalf("got %q at %s; want %q at %s", err.Error(), where, pin.words, want)
+			if where != want || !strings.Contains(loweredError.Error(), pin.words) {
+				test.Fatalf("got %q at %s; want %q at %s", loweredError.Error(), where, pin.words, want)
 			}
 		})
 	}
@@ -66,33 +76,39 @@ func TestPrivateKeyOwnStops(t *testing.T) {
 // The neighbors still lower and agree: a # key that can't spell a private slot's name ('#secret', in and
 // hasOwnProperty), a declared field, and a key the lowering can't read on a plain object no class with a
 // private field can be seen as.
-func TestPrivateKeyOwnNeighborsAgree(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/private_key_own", "control.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestPrivateKeyOwnNeighborsAgree(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/private_key_own", "control.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	truth := onNode(t, path)
+	truth := onNode(test, path)
 	if disagreement(run{stdout: []byte("1 false true true false true\n")}, truth) != "" {
-		t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatalf("Lower: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("Lower: %v", loweredError)
 	}
-	native, _ := natively(t, program)
-	for name, got := range map[string]run{"native": native, "release": released(t, program), "javascript": onJavaScriptBackend(t, program)} {
+	native, _ := natively(test, program)
+	for name, got := range map[string]run{
+		"native":     native,
+		"release":    released(test, program),
+		"javascript": onJavaScriptBackend(test, program),
+	} {
 		if problem := disagreement(truth, got); problem != "" {
-			t.Errorf("%s: %s: exit %d, stdout %q, stderr %q", name, problem, got.exitCode, got.stdout, got.stderr)
+			test.Errorf("%s: %s: exit %d, stdout %q, stderr %q", name, problem, got.exitCode, got.stdout, got.stderr)
 		}
 	}
 }
 
 // privateKeyLocation is the path:line:column where text first occurs in the file, as Program.Where prints it.
 func privateKeyLocation(path, text string) (string, error) {
-	source, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
+	source, readError := os.ReadFile(path)
+	if readError != nil {
+		return "", readError
 	}
 	for number, line := range strings.Split(string(source), "\n") {
 		if column := strings.Index(line, text); column >= 0 {

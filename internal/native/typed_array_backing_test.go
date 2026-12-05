@@ -50,21 +50,35 @@ int main(void) {
 }
 `
 
-func TestTypedArrayBackingBalances(t *testing.T) {
-	t.Parallel()
-	binary := filepath.Join(t.TempDir(), "typed-array-backing")
-	if err := Build(typedArrayBackingHarness, binary, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		t.Fatal(err)
+func TestTypedArrayBackingBalances(test *testing.T) {
+	test.Parallel()
+	binary := filepath.Join(test.TempDir(), "typed-array-backing")
+	if buildError := Build(
+		typedArrayBackingHarness,
+		binary,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, binary)
+	command := exec.CommandContext(timeoutContext, binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout, stderr strings.Builder
+	var stdout strings.Builder
+	var stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
-	err := command.Run()
+	runError := command.Run()
 	want := "uint8 held 1000 after 0\nuint16 held 2000 after 0\nint32 held 4000 after 0\nfloat64 held 8000 after 0\nlive 0\n"
-	if err != nil || stdout.String() != want || strings.Contains(stderr.String(), "Sanitizer") || strings.Contains(stderr.String(), "runtime error") {
-		t.Fatalf("typed array backing count: %v\nstdout %q, want %q\n%s", err, stdout.String(), want, stderr.String())
+	if runError != nil ||
+		stdout.String() != want ||
+		strings.Contains(stderr.String(), "Sanitizer") ||
+		strings.Contains(stderr.String(), "runtime error") {
+		test.Fatalf(
+			"typed array backing count: %v\nstdout %q, want %q\n%s",
+			runError,
+			stdout.String(),
+			want,
+			stderr.String(),
+		)
 	}
 }

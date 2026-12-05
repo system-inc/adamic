@@ -4,9 +4,9 @@
 // valid true and one without, and each is read. Node prints: true, then undefined.
 type Entry = { valid?: boolean } & { valid?: true } & { name: string };
 function probe(value: Entry): void {
-	console.log(String(value.valid));
+    console.log(String(value.valid));
 }
-const present: Entry = { name: "present", valid: true };
-const absent: Entry = { name: "absent" };
+const present: Entry = { name: 'present', valid: true };
+const absent: Entry = { name: 'absent' };
 probe(present);
 probe(absent);

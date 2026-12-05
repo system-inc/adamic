@@ -5,25 +5,25 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
+	"github.com/system-inc/adamic/internal/build_cache"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 )
 
 // Each package declares the same input-keyed tool product; no TestMain build.
-func jsonTypes(t testing.TB) string {
-	t.Helper()
-	return buildcache.GoBuild(t, "json-types", "./oracle/json_types.go", nil)
+func jsonTypes(test testing.TB) string {
+	test.Helper()
+	return build_cache.GoBuild(test, "json-types", "./oracle/json_types.go", nil)
 }
-func TestProduct_JSONTypes(t *testing.T) { t.Parallel(); jsonTypes(t) }
+func TestProduct_JsonTypes(test *testing.T) { test.Parallel(); jsonTypes(test) }
 
-func jsonTypesEnvironment(t testing.TB, path string) []string {
-	t.Helper()
-	source, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+func jsonTypesEnvironment(test testing.TB, path string) []string {
+	test.Helper()
+	source, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if !strings.Contains(string(source), "decodeJson") && !strings.Contains(string(source), "encodeJson") {
 		return nil
 	}
-	return []string{"ADAMIC_JSON_TYPES=" + jsonTypes(t)}
+	return []string{"ADAMIC_JSON_TYPES=" + jsonTypes(test)}
 }

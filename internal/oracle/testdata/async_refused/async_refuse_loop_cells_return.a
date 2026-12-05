@@ -1,6 +1,6 @@
 async function escapedReader(): Promise<() => number> {
     let read = () => -1;
-    for (let i = 0; i < 3; i++) {
+    for(let i = 0; i < 3; i++) {
         read = () => i;
         await Promise.resolve();
     }

@@ -1,3 +1,5 @@
-interface Maybe { test?: (text: string) => boolean }
+interface Maybe {
+    test?: (text: string) => boolean;
+}
 const t: Maybe = /a/;
 console.log(String(Object.values(t).length));

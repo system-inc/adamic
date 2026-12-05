@@ -45,9 +45,9 @@ npm install --no-audit --no-fund typescript@6.0.3
 Save this as repro.cjs and run `node repro.cjs`:
 
 ```js
-const ts = require("typescript");
-const source = ts.createSourceFile("empty.ts", "/// <reference path='' />", ts.ScriptTarget.Latest);
-console.log(JSON.stringify(source.referencedFiles.map(file => file.fileName)));
+const ts = require('typescript');
+const source = ts.createSourceFile('empty.ts', "/// <reference path='' />", ts.ScriptTarget.Latest);
+console.log(JSON.stringify(source.referencedFiles.map((file) => file.fileName)));
 console.log(source.referencedFiles[0].end - source.referencedFiles[0].pos);
 ```
 

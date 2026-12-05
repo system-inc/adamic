@@ -57,14 +57,14 @@ On Adamic c02b30231, the checker refusal scan goes from 675 to 668
 distinct sites. These seven adapted-tree positions clear:
 
 | Position in checker.ts |
-|---|
-| 19252:61 |
-| 31072:43 |
-| 33878:73 |
-| 35005:48 |
-| 42810:25 |
-| 48572:51 |
-| 48592:59 |
+| ---------------------- |
+| 19252:61               |
+| 31072:43               |
+| 33878:73               |
+| 35005:48               |
+| 42810:25               |
+| 48572:51               |
+| 48592:59               |
 
 Each of the seven stops said “a value of type Declaration[] seen as
 Node[], which can write Node where Declaration is read.”

@@ -7,12 +7,12 @@ view and the read is checked: a lie stops at exit 70 with "field read failed", o
 JavaScript backend alike. A method read and a getter-named read stay NotYet. Before this, #80cs7rz made every such read
 NotYet, and four recorded outcomes paid for it. They come back:
 
-| Program | Under #80cs7rz | Now |
-|---|---|---|
-| stage3/interface-downcasts/lane1/objects-good.ts | NotYet at 4:92, its count row dropped | lowered, its count row back at 5\|5\|5\|11\|4\|0 |
-| stage3/fixtures/predicates/03_void_zero.a | status.json `NotYet` at 23:12 | status.json `Compiles` |
-| internal/oracle/testdata/review/agree/9xam9ds_predicate_closed_enum_tag.a | review/refused, NotYet at 14:43 | review/agree |
-| internal/oracle/testdata/predicate_direction_uses/inferred_call.ts | NotYet at 46:66 | lowers, in TestPredicateDirectionUsesLower |
+| Program                                                                   | Under #80cs7rz                        | Now                                              |
+| ------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------ |
+| stage3/interface-downcasts/lane1/objects-good.ts                          | NotYet at 4:92, its count row dropped | lowered, its count row back at 5\|5\|5\|11\|4\|0 |
+| stage3/fixtures/predicates/03_void_zero.a                                 | status.json `NotYet` at 23:12         | status.json `Compiles`                           |
+| internal/oracle/testdata/review/agree/9xam9ds_predicate_closed_enum_tag.a | review/refused, NotYet at 14:43       | review/agree                                     |
+| internal/oracle/testdata/predicate_direction_uses/inferred_call.ts        | NotYet at 46:66                       | lowers, in TestPredicateDirectionUsesLower       |
 
 Each mutant was applied alone in the change's tree at 8baa3907 (main cee37397) on a sealed Loom job, its tests run
 with ADAMIC_GATE_UNCACHED=1, every failing row listed, then restored and checked with `cmp`. The control, the head as
@@ -28,15 +28,15 @@ and `go test ./stage3/fixtures -run TestFixturesPredicates`.
 The three lines at the top of Program.CheckedRead (internal/ir/views.go) are removed, so readiness strips each marked
 read's view and the read is plain. Red:
 
-| Test | Failing |
-|---|---|
-| TestViewWidenedReadIsChecked | 24 roads, every row but the generic reader and the method read |
-| TestBrandedSupertypeWidenedReadIsChecked | 18 roads |
-| TestIntersectionViewWidenedReadIsChecked | all 14 roads |
-| TestOverloadResultViewWidenedReadIsChecked | 4 |
-| TestBrandedSupertypeKindReadIsChecked | 3 |
-| TestSourceSlotCertificate | road_destructure_assignment.ts |
-| TestKindUnionCastRecursiveReadIsChecked, TestClosedRemainderWithNodeFieldsIsChecked, TestViewWidenedReadKeyCollision | each |
+| Test                                                                                                                 | Failing                                                        |
+| -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| TestViewWidenedReadIsChecked                                                                                         | 24 roads, every row but the generic reader and the method read |
+| TestBrandedSupertypeWidenedReadIsChecked                                                                             | 18 roads                                                       |
+| TestIntersectionViewWidenedReadIsChecked                                                                             | all 14 roads                                                   |
+| TestOverloadResultViewWidenedReadIsChecked                                                                           | 4                                                              |
+| TestBrandedSupertypeKindReadIsChecked                                                                                | 3                                                              |
+| TestSourceSlotCertificate                                                                                            | road_destructure_assignment.ts                                 |
+| TestKindUnionCastRecursiveReadIsChecked, TestClosedRemainderWithNodeFieldsIsChecked, TestViewWidenedReadKeyCollision | each                                                           |
 
 ## M2: checkViewWidenedReads returns nil at once
 

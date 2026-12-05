@@ -6,8 +6,8 @@ One edit, run on a house box or a sealed one, then put back.
 
 In `use` (cycles.go), keep the call and its deferred leave, and force the answer:
 
-| Old text | New text |
-|---|---|
+| Old text                            | New text              |
+| ----------------------------------- | --------------------- |
 | `	if !ok {` (the first one in `use`) | `	if ok = true; !ok {` |
 
 Through lowering this mutant survives: since #ykd89v9 the expansive-generic pre-pass stops every

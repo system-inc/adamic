@@ -1,5 +1,5 @@
-// normalize_tables.h: Unicode 17.0.0's normalization data, written by normalize_generate.go. Don't
-// edit it; run go generate in internal/native. Only normalize.c includes it.
+// normalize_tables.h: Unicode 17.0.0's normalization data, written by generate_normalize_tables in
+// internal/native. Don't edit it; run go generate there. Only normalize.c includes it.
 //
 // UnicodeData.txt SHA-256 2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c
 // DerivedNormalizationProps.txt SHA-256 18f6857f9542dd942bc5b62e1547d156912e3fe9e9342d6bd2b544d5ece13c42

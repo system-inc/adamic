@@ -16,9 +16,9 @@ func regexpCompilerSource(source string) bool {
 
 func regexpCompilerLibrary(source string, options native_runtime.Options) (string, error) {
 	flags := append(native_runtime.FeatureFlags(source), "-DADAMIC_REGEXP_RUNTIME_COMPILER=1")
-	files, flags, compiler, version, err := native_runtime.RuntimeInputs("", options, flags)
-	if err != nil {
-		return "", err
+	files, flags, compiler, version, runtimeInputsError := native_runtime.RuntimeInputs("", options, flags)
+	if runtimeInputsError != nil {
+		return "", runtimeInputsError
 	}
 	// The component reads runtime headers but compiles only its own units.
 	kept := files[:0]
@@ -27,7 +27,15 @@ func regexpCompilerLibrary(source string, options native_runtime.Options) (strin
 			kept = append(kept, file)
 		}
 	}
-	return native_runtime.RuntimeLibraryFromInputs(kept, flags, compiler, version, options, true, "native-regexp-compiler")
+	return native_runtime.RuntimeLibraryFromInputs(
+		kept,
+		flags,
+		compiler,
+		version,
+		options,
+		true,
+		"native-regexp-compiler",
+	)
 }
 
 // The archive is named relative to the build directory so debug maps and
@@ -36,13 +44,13 @@ func regexpCompilerLinkFlags(source string, options native_runtime.Options, dire
 	if !regexpCompilerSource(source) {
 		return nil, nil
 	}
-	library, err := regexpCompilerLibrary(source, options)
-	if err != nil {
-		return nil, err
+	library, regexpCompilerLibraryError := regexpCompilerLibrary(source, options)
+	if regexpCompilerLibraryError != nil {
+		return nil, regexpCompilerLibraryError
 	}
 	const name = "regexp-compiler"
-	if err := os.Symlink(filepath.Dir(library), filepath.Join(directory, name)); err != nil {
-		return nil, err
+	if symlinkError := os.Symlink(filepath.Dir(library), filepath.Join(directory, name)); symlinkError != nil {
+		return nil, symlinkError
 	}
 	archive := filepath.Join(name, filepath.Base(library))
 	if options.Target == "wasm32-wasi" {

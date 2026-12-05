@@ -14,12 +14,12 @@ import (
 // only, and a control whose parameters hold no null each agree with Node natively, sanitized and on
 // JavaScript. The mutant in internal/lower/parameter-default-null.mutants.md, ?? restored, turns the
 // first three red.
-func TestParameterDefaultNullAgrees(t *testing.T) {
-	t.Parallel()
+func TestParameterDefaultNullAgrees(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/parameter_default_null"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -27,12 +27,16 @@ func TestParameterDefaultNullAgrees(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
-			loomViewsDAgrees(t, directory+"/"+entry.Name())
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
+			loomViewsDAgrees(test, directory+"/"+entry.Name())
 		})
 	}
 	if programs != 5 {
-		t.Fatalf("%d programs in %s, want 5: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 5: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }

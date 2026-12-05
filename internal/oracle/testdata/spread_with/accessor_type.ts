@@ -10,4 +10,4 @@ function copy(source: Sized): void {
     const made = { ...source, k: 1 };
     console.log(`${made.label} ${made.k}`);
 }
-copy(new Sized("t"));
+copy(new Sized('t'));

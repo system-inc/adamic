@@ -15,8 +15,8 @@ The tests: `TestFiniteKeyedWritesAgreeWithNode` and `TestFiniteKeyedWriteStops`
 internal/lower/object.go, setIndex. Old:
 
 ```go
-	if array.Type() == ir.Object && !checker.IsTupleType(l.checker.GetTypeAtLocation(access.Expression)) {
-		return l.finiteElementWrite(target, array, valueNode)
+	if array.Type() == ir.Object && !checker.IsTupleType(lowering.checker.GetTypeAtLocation(access.Expression)) {
+		return lowering.finiteElementWrite(target, array, valueNode)
 	}
 ```
 
@@ -33,16 +33,16 @@ checked_view_keyed.a stays green: its stop is the view's, made when the cast low
 
 ## (b) the index-signature loop never fires
 
-internal/lower/element_access_fields.go, finiteElementWrite. Old:
+internal/lower/lowering_element_access_fields.go, finiteElementWrite. Old:
 
 ```go
-		if len(l.checker.GetIndexInfosOfType(alternative)) != 0 {
+		if len(lowering.checker.GetIndexInfosOfType(alternative)) != 0 {
 ```
 
 New:
 
 ```go
-		if len(l.checker.GetIndexInfosOfType(alternative)) != 0 && false {
+		if len(lowering.checker.GetIndexInfosOfType(alternative)) != 0 && false {
 ```
 
 The loop stays, so the mutant compiles; dropping it whole leaves `alternative` unused, which the compiler
@@ -56,11 +56,11 @@ signature (so the union has none) reaches finiteElementWrite with one.
 
 ## (c) the readonly check dropped
 
-internal/lower/element_access_fields.go, finiteElementWrite. Old:
+internal/lower/lowering_element_access_fields.go, finiteElementWrite. Old:
 
 ```go
-		if l.checker.IsReadonlySymbol(field) {
-			return nil, l.notYet(target, "a computed write to readonly field "+names[index])
+		if lowering.checker.IsReadonlySymbol(field) {
+			return nil, lowering.notYet(target, "a computed write to readonly field "+names[index])
 		}
 ```
 
@@ -70,10 +70,14 @@ Red: `TestFiniteKeyedWriteStops/readonly_constructor.a` lowers.
 
 ## (d) the panic past the last key test dropped
 
-internal/lower/element_access_fields.go, finiteElementWrite. Old:
+internal/lower/lowering_element_access_fields.go, finiteElementWrite. Old:
 
 ```go
-	chain := []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant("computed object key outside its proven finite union")}}}
+	chain := []ir.Statement{
+		ir.Panic{
+			Message: ir.StringConstant{Index: lowering.constant("computed object key outside its proven finite union")},
+		},
+	}
 ```
 
 New:
@@ -108,16 +112,16 @@ is its own, no longer a twin.
 
 ## (i) the indexed walk's keyed branch dropped
 
-internal/lower/view_sites.go, viewWalkIndexed. Old:
+internal/lower/lowering_view_sites.go, viewWalkIndexed. Old:
 
 ```go
-			if refused := l.judgeViewKeyedWrite(part); refused != nil {
+			if refused := lowering.judgeViewKeyedWrite(part); refused != nil {
 ```
 
 New:
 
 ```go
-			if refused := l.judgeViewKeyedWrite(part); refused != nil && false {
+			if refused := lowering.judgeViewKeyedWrite(part); refused != nil && false {
 ```
 
 Red: `TestFiniteKeyedWriteStops/checked_view_keyed.a`: production's walk is the indexed one, so without this branch
@@ -125,11 +129,17 @@ it never judges a keyed write (J-n775cs5, at 0024d8e3 on Home).
 
 ## (f) the absent-optional judgment dropped
 
-internal/lower/element_access_fields.go, finiteElementWrite. Old:
+internal/lower/lowering_element_access_fields.go, finiteElementWrite. Old:
 
 ```go
-		if err := l.absentOptionalFieldWrite(target, access.Expression, field, names[index], false); err != nil {
-			return nil, err
+		if absentOptionalFieldWriteError := lowering.absentOptionalFieldWrite(
+			target,
+			access.Expression,
+			field,
+			names[index],
+			false,
+		); absentOptionalFieldWriteError != nil {
+			return nil, absentOptionalFieldWriteError
 		}
 ```
 
@@ -140,16 +150,20 @@ absent_optional_named.a, stops: the other half of Adamic's condition.
 
 ## (g) the keyed placeholder's stop dropped
 
-internal/lower/assignments.go, the assignment statement. Old:
+internal/lower/lowering_assignments.go, the assignment statement. Old:
 
 ```go
-	if l.uninitializedInitializer(binary.Right) && !ast.IsIdentifier(target) && target.Kind != ast.KindPropertyAccessExpression {
+	if lowering.uninitializedInitializer(binary.Right) &&
+		!ast.IsIdentifier(target) &&
+		target.Kind != ast.KindPropertyAccessExpression {
 ```
 
 New:
 
 ```go
-	if l.uninitializedInitializer(binary.Right) && !ast.IsIdentifier(target) && target.Kind != ast.KindPropertyAccessExpression && target.Kind != ast.KindElementAccessExpression {
+	if lowering.uninitializedInitializer(binary.Right) &&
+		!ast.IsIdentifier(target) &&
+		target.Kind != ast.KindPropertyAccessExpression && target.Kind != ast.KindElementAccessExpression {
 ```
 
 Red: `TestFiniteKeyedWriteStops/placeholder_keyed.a`. This stop on main, before setIndex, is what keeps
@@ -158,16 +172,16 @@ where its named twin, `slots.left = undefined!`, is a placeholder reset with set
 
 ## (h) each named field's slot judgment dropped
 
-internal/lower/element_access_fields.go, finiteElementWrite. Old:
+internal/lower/lowering_element_access_fields.go, finiteElementWrite. Old:
 
 ```go
-		if err := l.refuseInSlot(valueNode, slot); err != nil {
+		if refuseInSlotError := lowering.refuseInSlot(valueNode, slot); refuseInSlotError != nil {
 ```
 
 New:
 
 ```go
-		if err := l.refuseInSlot(valueNode, slot); err != nil && false {
+		if refuseInSlotError := lowering.refuseInSlot(valueNode, slot); refuseInSlotError != nil && false {
 ```
 
 Red: `TestFiniteKeyedWriteStops/nominal_keyed.a`, whose keyed write then lowers: the union key's write

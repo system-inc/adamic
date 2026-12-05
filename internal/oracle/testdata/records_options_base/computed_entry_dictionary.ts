@@ -9,19 +9,20 @@ interface TsConfigSourceFile {
 interface MapLike<T> {
     [index: string]: T;
 }
-type CompilerOptionsValue = string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
+type CompilerOptionsValue =
+    string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
 interface CompilerOptions {
     readonly configFile?: TsConfigSourceFile;
     outDir?: string;
     [option: string]: CompilerOptionsValue | TsConfigSourceFile | undefined;
 }
 function configKey(): string {
-    return "configFile";
+    return 'configFile';
 }
-const paths: MapLike<string[]> = { k: ["a"] };
-const options: CompilerOptions = { outDir: "out", [configKey()]: paths };
-console.log("before");
+const paths: MapLike<string[]> = { k: ['a'] };
+const options: CompilerOptions = { outDir: 'out', [configKey()]: paths };
+console.log('before');
 const config = options.configFile;
-if (config) {
+if(config) {
     console.log(String(config.fileName));
 }

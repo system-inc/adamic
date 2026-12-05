@@ -22,7 +22,7 @@ function both(n: Node | number): boolean {
     return typeof n === 'number' && calls > 1000;
 }
 function f(n: Node, test: typeof both): number {
-    if (!test(n)) {
+    if(!test(n)) {
         return n.e;
     }
     return 0;

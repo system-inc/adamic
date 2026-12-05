@@ -1,11 +1,12 @@
---- a/internal/lower/graph_types.go
-+++ b/internal/lower/graph_types.go
-@@ -122,7 +122,7 @@
+diff --git a/internal/lower/cycle_finder_graph_types.go b/internal/lower/cycle_finder_graph_types.go
+--- a/internal/lower/cycle_finder_graph_types.go
++++ b/internal/lower/cycle_finder_graph_types.go
+@@ -46,7 +46,7 @@
  				// A first-link lowering passes over a variable a trapped unit declares: the unit's stub never makes
  				// its frame, so no cell of it is held. A live one still stops here, which traps it, and the run
  				// again passes over it, where it met the variable again, a Gap (#wavembw, wall 9).
--				if f.l.firstLinkSkips(f.l.localNodes[local]) {
-+				if false && f.l.firstLinkSkips(f.l.localNodes[local]) {
+-				if finder.lowering.firstLinkSkips(finder.lowering.localNodes[local]) {
++				if false && finder.lowering.firstLinkSkips(finder.lowering.localNodes[local]) {
  					continue
  				}
  				refusal := &Refused{

@@ -8,13 +8,13 @@
 function host(seed: string): string {
     const stem = `${seed}-${String(seed.length)}`;
     function* parts(count: number): Generator<string, void, undefined> {
-        for (let index = 0; index < count; index++) {
+        for(let index = 0; index < count; index++) {
             yield `${stem}/${String(index)}`;
         }
     }
     function walk(): string {
         let joined = '';
-        for (const part of parts(2)) {
+        for(const part of parts(2)) {
             joined += `<${part}>`;
         }
         parts(1);
@@ -22,7 +22,7 @@ function host(seed: string): string {
     }
     const viaArrow = (): string => {
         let joined = '';
-        for (const part of parts(3)) {
+        for(const part of parts(3)) {
             joined += `(${part})`;
         }
         parts(1);

@@ -1,54 +1,74 @@
 package oracle
 
 import (
+	"fmt"
 	"github.com/system-inc/adamic/internal/ir"
 	"reflect"
 	"testing"
 )
 
-func TestCheckedViewObjects(t *testing.T) {
-	t.Parallel()
+func TestCheckedViewObjects(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, stdout, diagnostic string }{
 		{"objects-good", "true:okok\ntrue\n", ""},
 		{"objects-untagged-good", "true:okok\ntrue:1\n", ""},
-		{"objects-untagged-wrong", "", "field read failed: view.child.ready is not a boolean; expected boolean, found number"},
-		{"objects-wrong-nested", "", "field read failed: view.child.ready is not a boolean; expected boolean, found number"},
-		{"objects-missing-nested", "", "field read failed: view.child.ready is not initialized; expected boolean, found missing"},
-		{"objects-uninitialized-nested", "", "field read failed: view.child.ready is not initialized; expected boolean, found uninitialized"},
+		{
+			"objects-untagged-wrong",
+			"",
+			"field read failed: view.child.ready is not a boolean; expected boolean, found number",
+		},
+		{
+			"objects-wrong-nested",
+			"",
+			"field read failed: view.child.ready is not a boolean; expected boolean, found number",
+		},
+		{
+			"objects-missing-nested",
+			"",
+			"field read failed: view.child.ready is not initialized; expected boolean, found missing",
+		},
+		{
+			"objects-uninitialized-nested",
+			"",
+			"field read failed: view.child.ready is not initialized; expected boolean, found uninitialized",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program, path := interfaceFixture(t, "lane1/"+probe.name)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program, path := interfaceFixture(test, "lane1/"+probe.name)
 			want := run{stdout: []byte(probe.stdout)}
 			if probe.diagnostic == "" {
-				if difference := disagreement(want, onNode(t, path)); difference != "" {
-					t.Fatal("Node: " + difference)
+				if difference := disagreement(want, onNode(test, path)); difference != "" {
+					test.Fatal("Node: " + difference)
 				}
 			} else {
 				want.exitCode = 70
 				want.stderr = []byte("adamic: panic: " + probe.diagnostic + "\n")
 			}
-			actual, _ := nativelyUncached(t, program)
-			for _, got := range []run{actual, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+			actual, _ := nativelyUncached(test, program)
+			for _, got := range []run{actual, releasedUncached(test, program), onJavaScriptBackend(test, program)} {
 				if difference := disagreement(want, got); difference != "" {
-					t.Fatalf("%s; got %#v", difference, got)
+					test.Fatalf("%s; got %#v", difference, got)
 				}
 			}
 			if probe.name == "objects-wrong-nested" {
 				// The root object check stays. Only the nested read loses its view marker.
 				// Numeric zero read as false is valid release C, so a sanitizer is not the catch.
 				dropNestedView(program)
-				for _, got := range []run{releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+				for _, got := range []run{releasedUncached(test, program), onJavaScriptBackend(test, program)} {
 					if disagreement(want, got) == "" {
-						t.Fatal("skip-transitive-view mutant escaped independent assertion")
+						test.Fatal("skip-transitive-view mutant escaped independent assertion")
 					}
 				}
-				t.Log("skip transitive view caught by pinned exit/message with valid C")
+				test.Log("skip transitive view caught by pinned exit/message with valid C")
 			}
 		})
 	}
 }
 
+// dropNestedView plants the skip-transitive-view mutant: the nested ready read loses its view marker.
+//
+// Mutates: program the caller's lowered program, which the caller runs again with the mutant planted in it.
 func dropNestedView(program *ir.Program) {
 	var rewrite func(reflect.Value) reflect.Value
 	rewrite = func(value reflect.Value) reflect.Value {
@@ -62,8 +82,8 @@ func dropNestedView(program *ir.Program) {
 			return result
 		case reflect.Struct:
 			result := reflect.New(value.Type()).Elem()
-			for i := 0; i < value.NumField(); i++ {
-				result.Field(i).Set(rewrite(value.Field(i)))
+			for index := 0; index < value.NumField(); index++ {
+				result.Field(index).Set(rewrite(value.Field(index)))
 			}
 			if property, ok := result.Interface().(ir.Property); ok && property.Name == "ready" {
 				property.View = ""
@@ -75,16 +95,28 @@ func dropNestedView(program *ir.Program) {
 				return value
 			}
 			result := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
-			for i := 0; i < value.Len(); i++ {
-				result.Index(i).Set(rewrite(value.Index(i)))
+			for index := 0; index < value.Len(); index++ {
+				result.Index(index).Set(rewrite(value.Index(index)))
 			}
 			return result
 		default:
 			return value
 		}
 	}
-	program.Main = rewrite(reflect.ValueOf(program.Main)).Interface().([]ir.Statement)
-	for i := range program.Functions {
-		program.Functions[i].Body = rewrite(reflect.ValueOf(program.Functions[i].Body)).Interface().([]ir.Statement)
+	rewrittenMain := rewrite(reflect.ValueOf(program.Main)).Interface()
+	mainStatements, isStatements := rewrittenMain.([]ir.Statement)
+	if !isStatements {
+		// Invariant: rewrite builds each value as the type it was given, and Main is a []ir.Statement.
+		panic(fmt.Sprintf("the rewritten main is a %T", rewrittenMain))
+	}
+	program.Main = mainStatements
+	for index := range program.Functions {
+		rewrittenBody := rewrite(reflect.ValueOf(program.Functions[index].Body)).Interface()
+		body, isBody := rewrittenBody.([]ir.Statement)
+		if !isBody {
+			// Invariant: rewrite builds each value as the type it was given, and a Body is a []ir.Statement.
+			panic(fmt.Sprintf("function %d's rewritten body is a %T", index, rewrittenBody))
+		}
+		program.Functions[index].Body = body
 	}
 }

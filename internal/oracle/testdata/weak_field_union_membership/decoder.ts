@@ -7,9 +7,13 @@ interface Fields {
 }
 
 function decode(fileInfo: string | Fields): string {
-    return typeof fileInfo === "string" ? "plain " + fileInfo :
-        typeof fileInfo.signature === "string" ? "signed " + fileInfo.signature :
-        fileInfo.signature === false ? "unsigned " + String(fileInfo.version) : "version " + String(fileInfo.version);
+    return typeof fileInfo === 'string'
+        ? 'plain ' + fileInfo
+        : typeof fileInfo.signature === 'string'
+          ? 'signed ' + fileInfo.signature
+          : fileInfo.signature === false
+            ? 'unsigned ' + String(fileInfo.version)
+            : 'version ' + String(fileInfo.version);
 }
 
 function show(fields: Fields): void {
@@ -17,12 +21,12 @@ function show(fields: Fields): void {
 }
 
 const table: Record<string, string | number | boolean | null> = {};
-const key: string = "signature";
-table["version"] = "v2";
-console.log(decode("v1"));
-table[key] = "s2";
-show({ version: "v2", signature: "s2" });
+const key: string = 'signature';
+table['version'] = 'v2';
+console.log(decode('v1'));
+table[key] = 's2';
+show({ version: 'v2', signature: 's2' });
 table[key] = false;
-show({ version: "v2", signature: false });
+show({ version: 'v2', signature: false });
 delete table[key];
-show({ version: "v2" });
+show({ version: 'v2' });

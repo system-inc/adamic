@@ -5,13 +5,13 @@
 // parent also calls the callee itself, so one parameter is handed generators from two depths.
 function tally(scale: number, label: string): string {
     function* counted(limit: number): Generator<number, void, undefined> {
-        for (let index = 1; index <= limit; index++) {
+        for(let index = 1; index <= limit; index++) {
             yield index * scale;
         }
     }
     function sum(values: Iterable<number>): string {
         let total = 0;
-        for (const value of values) {
+        for(const value of values) {
             total += value;
         }
         return `${label}=${String(total)}`;

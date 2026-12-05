@@ -16,12 +16,12 @@ import (
 // JavaScript backend, and leaks nothing (generatorAgrees). Before, return.ts's bare return handed clang the
 // missing object the declaration is held as, in a function returning a string, and clang refused it. The
 // mutant is in testdata/narrowed_never/mutants.md.
-func TestNarrowedNeverReadsAgreeWithNode(t *testing.T) {
-	t.Parallel()
+func TestNarrowedNeverReadsAgreeWithNode(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/narrowed_never"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -29,13 +29,17 @@ func TestNarrowedNeverReadsAgreeWithNode(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
-			generatorAgrees(t, directory+"/"+entry.Name())
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
+			generatorAgrees(test, directory+"/"+entry.Name())
 		})
 	}
 	if programs != 5 {
-		t.Fatalf("%d programs in %s, want 5: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 5: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }
 
@@ -43,25 +47,28 @@ func TestNarrowedNeverReadsAgreeWithNode(t *testing.T) {
 // on #rnbvya6, rulings.md:74): return.ts's lowering holds a never_read function that panics, naming the
 // read. With unreachablePlaceholder's zero value back in its place, the programs still agree with Node, so
 // only this test goes red.
-func TestNarrowedNeverReadIsATrap(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/narrowed_never/return.ts"))
-	if err != nil {
-		t.Fatal(err)
+func TestNarrowedNeverReadIsATrap(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/narrowed_never/return.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	for _, function := range program.Functions {
 		if function.Name != "never_read" || len(function.Body) != 1 {
 			continue
 		}
 		if panics, ok := function.Body[0].(ir.Panic); ok {
-			if message, ok := panics.Message.(ir.StringConstant); ok && strings.Contains(program.Strings[message.Index], "unreachable read of v at ") {
+			if message, ok := panics.Message.(ir.StringConstant); ok &&
+				strings.Contains(program.Strings[message.Index], "unreachable read of v at ") {
 				return
 			}
 		}
 	}
-	t.Fatal("return.ts's never read past its check lowers to no never_read trap naming v")
+	test.Fatal("return.ts's never read past its check lowers to no never_read trap naming v")
 }

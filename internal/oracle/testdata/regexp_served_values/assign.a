@@ -1,4 +1,6 @@
-interface Maybe { test?: (text: string) => boolean }
+interface Maybe {
+    test?: (text: string) => boolean;
+}
 const t: Maybe = /a/;
 const o: Maybe = {};
 Object.assign(o, t);

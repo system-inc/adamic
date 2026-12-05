@@ -9,7 +9,7 @@ interface SymbolLike {
 }
 export function arrayFrom<T, U>(iterator: Iterable<T>, map?: (t: T) => U): (T | U)[] {
     const result: (T | U)[] = [];
-    for (const value of iterator) {
+    for(const value of iterator) {
         result.push(map ? map(value) : value);
     }
     return result;
@@ -26,6 +26,8 @@ for(let index = 0; index < 3; index++) {
 const fromGenerator = arrayFrom(symbolsOf(['alpha', 'beta', 'gamma'], 2), (symbol: SymbolLike) => symbol);
 const fromKeys = arrayFrom(table.keys(), (symbol: SymbolLike) => symbol);
 const again = arrayFrom(symbolsOf(['delta'], 7), (symbol: SymbolLike) => symbol);
-console.log(fromGenerator.map((symbol: SymbolLike): string => `${symbol.escapedName}:${String(symbol.flags)}`).join(','));
+console.log(
+    fromGenerator.map((symbol: SymbolLike): string => `${symbol.escapedName}:${String(symbol.flags)}`).join(','),
+);
 console.log(fromKeys.map((symbol: SymbolLike): string => `${symbol.escapedName}:${String(symbol.flags)}`).join(','));
 console.log(again.map((symbol: SymbolLike): string => symbol.escapedName).join(','));

@@ -1,22 +1,37 @@
---- a/internal/lower/object.go
-+++ b/internal/lower/object.go
-@@ -641,18 +641,7 @@
- 				read := l.readObjectField(node, ir.Property{Object: object, Name: name, Of: ir.Union, Optional: optional, Class: l.classOf(node)})
- 				return l.checkedBoxedScalarField(node, read, of), nil
+diff --git a/internal/lower/lowering_object.go b/internal/lower/lowering_object.go
+--- a/internal/lower/lowering_object.go
++++ b/internal/lower/lowering_object.go
+@@ -1096,32 +1096,7 @@
+ 				)
+ 				return lowering.checkedBoxedScalarField(node, read, of), nil
  			}
--			if stored, known := l.representation(l.checker.GetTypeOfSymbol(field)); known && stored.IsMaybe() && of == stored.Present() {
+-			if stored, known := lowering.representation(
+-				lowering.checker.GetTypeOfSymbol(field),
+-			); known && stored.IsMaybe() && of == stored.Present() {
 -				// Read the declared representation before trusting the narrowing. A call or an
 -				// alias write may have restored undefined, just as for a narrowed variable.
 -				if censusFieldSlotless(stored) {
--					return nil, l.notYet(node, "a narrowed boolean | undefined field; copy the field into a local and narrow that local instead")
+-					return nil, lowering.notYet(
+-						node,
+-						"a narrowed boolean | undefined field; copy the field into a local and narrow that local instead",
+-					)
 -				}
--				read := l.readObjectField(node, ir.Property{Object: object, Name: name, Of: stored, Optional: optional, Class: l.classOf(node)})
--				if l.acceptsUndefined(node) {
+-				read := lowering.readObjectField(
+-					node,
+-					ir.Property{
+-						Object:   object,
+-						Name:     name,
+-						Of:       stored,
+-						Optional: optional,
+-						Class:    lowering.classOf(node),
+-					},
+-				)
+-				if lowering.acceptsUndefined(node) {
 -					return read, nil
 -				}
 -				return ir.Unwrap{Value: read}, nil
 -			}
 +
  		}
- 		if (of == ir.Union || of.IsMaybe()) && l.entriesProgramHasRecords() {
- 			receiver := l.checker.GetTypeAtLocation(access.Expression)
+ 		if (of == ir.Union || of.IsMaybe()) && lowering.entriesProgramHasRecords() {
+ 			receiver := lowering.checker.GetTypeAtLocation(access.Expression)

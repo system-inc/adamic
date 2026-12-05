@@ -58,15 +58,15 @@ The assignment denominator includes the API's 173 nullish assignments, as well a
 110 OR assignments and one AND assignment; the original 110 census heading alone
 would undercount the family requested here.
 
-| Form | Pinned count | Corpus share | Primary sites | Sample share | Supporting coverage |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Non-boolean conditions | 6,697 | 93.927% | 19 | 76% | operand values, negations and mixed types |
-| Logical assignment family | 284 | 3.983% | 2 | 8% | all four AND/nullish field/index combinations, exact scanner AND assignment |
-| Comma | 47 | 0.659% | 1 | 4% | literal cache and scanner return |
-| Labels | 10 | 0.140% | 1 | 4% | nested continues; four jumps through finally |
-| Void | 15 | 0.210% | 1 | 4% | callback returns undefined |
-| Export declarations | 77 | 1.080% | 1 | 4% | named list and star barrel |
-| Total | 7,130 | 100% | 25 | 100% | 24 runnable programs |
+| Form                      | Pinned count | Corpus share | Primary sites | Sample share | Supporting coverage                                                         |
+| ------------------------- | -----------: | -----------: | ------------: | -----------: | --------------------------------------------------------------------------- |
+| Non-boolean conditions    |        6,697 |      93.927% |            19 |          76% | operand values, negations and mixed types                                   |
+| Logical assignment family |          284 |       3.983% |             2 |           8% | all four AND/nullish field/index combinations, exact scanner AND assignment |
+| Comma                     |           47 |       0.659% |             1 |           4% | literal cache and scanner return                                            |
+| Labels                    |           10 |       0.140% |             1 |           4% | nested continues; four jumps through finally                                |
+| Void                      |           15 |       0.210% |             1 |           4% | callback returns undefined                                                  |
+| Export declarations       |           77 |       1.080% |             1 |           4% | named list and star barrel                                                  |
+| Total                     |        7,130 |         100% |            25 |         100% | 24 runnable programs                                                        |
 
 The 19 conditions comprise five in 03/04/07/08, four in 21 (while, for,
 indexed-access entry test and do), and ten in 24. Primary assignments are the
@@ -91,32 +91,32 @@ retain their exact stdout/stderr, including `exit status 1`. `Checker` means a
 checker error, `NotYet` follows the compiler's actual “can't lower ... yet”
 message, and `Refused` follows its actual “Adamic 0.1 refuses ...” message.
 
-| Fixture | Real form / driver coverage | Main | Taste |
-| --- | --- | --- | --- |
-| `01_diagnostic_code.a` | numeric operand values including both zeros and NaN | NotYet | Compiles (Node match) |
-| `02_diagnostic_message.a` | string/object union operand values | NotYet | NotYet |
-| `03_diagnostic_file.a` | object/undefined ternary | Refused | Compiles (Node match) |
-| `04_jsx_runtime.a` | empty string/undefined ternary | Refused | Compiles (Node match) |
-| `05_this_type.a` | double negation of flags and boolean | NotYet | Compiles (Node match) |
-| `06_localized_message.a` | localized dictionary operand values | Refused | Refused |
-| `07_compact.a` | mixed array/object truthiness and nullish assignment | NotYet | NotYet |
-| `08_for_each.a` | callback result truthiness | Checker | Checker |
-| `09_literal_cache.a` | literal cache comma expression | Refused | NotYet |
-| `10_global_import_meta.a` | lazy OR assignment cache | Refused | Compiles (Node match) |
-| `11_build_info_pending.a` | field nullish assignment | NotYet | NotYet |
-| `12_symbol_links.a` | indexed nullish assignment | Refused | NotYet |
-| `13_void_callback.a` | void callback | Refused | NotYet |
-| `14_relative_complement.a` | nested labeled continue | Refused | NotYet |
-| `15_barrel.a` | star barrel | Refused | Refused |
-| `16_scan_exclamation.a` | scanner comma return | Refused | NotYet |
-| `17_binder_flow.a` | binder OR assignment | Refused | Compiles (Node match) |
-| `18_named_export.a` | named export list | Refused | Compiles (Node match) |
-| `19_deprecated_flags.a` | numeric double negation | NotYet | Compiles (Node match) |
-| `20_jsdoc_terminate.a` | JSDoc labeled break | Refused | NotYet |
-| `21_truthy_loops.a` | non-boolean while, for and do | Refused | Compiles (Node match) |
-| `22_assignment_once.a` | AND/nullish field and index assignments with counters | Refused | Compiles (Node match) |
-| `23_labels_finally.a` | inner/outer break and continue through finally | Refused | Compiles (Node match) |
-| `24_proportional_conditions.a` | ten original sampled string/object conditions | Refused | Compiles (Node match) |
+| Fixture                        | Real form / driver coverage                           | Main    | Taste                 |
+| ------------------------------ | ----------------------------------------------------- | ------- | --------------------- |
+| `01_diagnostic_code.a`         | numeric operand values including both zeros and NaN   | NotYet  | Compiles (Node match) |
+| `02_diagnostic_message.a`      | string/object union operand values                    | NotYet  | NotYet                |
+| `03_diagnostic_file.a`         | object/undefined ternary                              | Refused | Compiles (Node match) |
+| `04_jsx_runtime.a`             | empty string/undefined ternary                        | Refused | Compiles (Node match) |
+| `05_this_type.a`               | double negation of flags and boolean                  | NotYet  | Compiles (Node match) |
+| `06_localized_message.a`       | localized dictionary operand values                   | Refused | Refused               |
+| `07_compact.a`                 | mixed array/object truthiness and nullish assignment  | NotYet  | NotYet                |
+| `08_for_each.a`                | callback result truthiness                            | Checker | Checker               |
+| `09_literal_cache.a`           | literal cache comma expression                        | Refused | NotYet                |
+| `10_global_import_meta.a`      | lazy OR assignment cache                              | Refused | Compiles (Node match) |
+| `11_build_info_pending.a`      | field nullish assignment                              | NotYet  | NotYet                |
+| `12_symbol_links.a`            | indexed nullish assignment                            | Refused | NotYet                |
+| `13_void_callback.a`           | void callback                                         | Refused | NotYet                |
+| `14_relative_complement.a`     | nested labeled continue                               | Refused | NotYet                |
+| `15_barrel.a`                  | star barrel                                           | Refused | Refused               |
+| `16_scan_exclamation.a`        | scanner comma return                                  | Refused | NotYet                |
+| `17_binder_flow.a`             | binder OR assignment                                  | Refused | Compiles (Node match) |
+| `18_named_export.a`            | named export list                                     | Refused | Compiles (Node match) |
+| `19_deprecated_flags.a`        | numeric double negation                               | NotYet  | Compiles (Node match) |
+| `20_jsdoc_terminate.a`         | JSDoc labeled break                                   | Refused | NotYet                |
+| `21_truthy_loops.a`            | non-boolean while, for and do                         | Refused | Compiles (Node match) |
+| `22_assignment_once.a`         | AND/nullish field and index assignments with counters | Refused | Compiles (Node match) |
+| `23_labels_finally.a`          | inner/outer break and continue through finally        | Refused | Compiles (Node match) |
+| `24_proportional_conditions.a` | ten original sampled string/object conditions         | Refused | Compiles (Node match) |
 
 Notable blockers: string/object/undefined fields in 02, optional boolean fields
 in 11, unrestricted string index signatures in 06, generic array lowering
@@ -164,7 +164,6 @@ undefined, 0, -0 and NaN; nullish assignment evaluates RHS only for undefined.
 23 prints four `try`/`finally` pairs and the expected outer-tail/done markers.
 `audit.py` asserts those exact outputs, rather than treating compilation as proof.
 
-
 ## Rewrite mutants and what caught them
 
 These are explicit source rewrites on main, not compiler edits. `mutants.json`
@@ -174,23 +173,23 @@ those fixtures reach the corresponding form. Eleven rewritten programs compile a
 native observations match Node. A flip to NotYet establishes removal of the form's
 refusal and exposure of another blocker; it does not establish native correctness.
 
-| Rewrite / fixture | Main before and after | Evidence |
-| --- | --- | --- |
-| `operand` / `01_diagnostic_code.a` | NotYet to Compiles | Node unchanged and native matches |
-| `object_condition` / `03_diagnostic_file.a` | Refused to Compiles | Node unchanged and native matches |
-| `string_condition` / `04_jsx_runtime.a` | Refused to Compiles | Node unchanged and native matches |
-| `optional_double_not` / `05_this_type.a` | NotYet to Compiles | Node unchanged and native matches |
-| `logical_assignment` / `17_binder_flow.a` | Refused to Compiles | Node unchanged and native matches |
-| `comma` / `16_scan_exclamation.a` | Refused to NotYet | Node unchanged; further blocker exposed |
-| `void` / `13_void_callback.a` | Refused to NotYet | Node unchanged; further blocker exposed |
-| `label` / `14_relative_complement.a` | Refused to NotYet | Node unchanged; further blocker exposed |
-| `double_not` / `19_deprecated_flags.a` | NotYet to Compiles | Node unchanged and native matches |
-| `label_break` / `20_jsdoc_terminate.a` | Refused to NotYet | Node unchanged; further blocker exposed |
-| `named_export` / `18_named_export.a` | Refused to Compiles | Node unchanged and native matches |
-| `assignment_once` / `22_assignment_once.a` | Refused to Compiles | Node unchanged and native matches |
-| `finally_jumps` / `23_labels_finally.a` | Refused to Compiles | Node unchanged and native matches |
-| `truthy_loops` / `21_truthy_loops.a` | Refused to Compiles | Node unchanged and native matches |
-| `star_export` / `15_barrel.a` | Refused to Compiles | Node unchanged and native matches |
+| Rewrite / fixture                           | Main before and after | Evidence                                |
+| ------------------------------------------- | --------------------- | --------------------------------------- |
+| `operand` / `01_diagnostic_code.a`          | NotYet to Compiles    | Node unchanged and native matches       |
+| `object_condition` / `03_diagnostic_file.a` | Refused to Compiles   | Node unchanged and native matches       |
+| `string_condition` / `04_jsx_runtime.a`     | Refused to Compiles   | Node unchanged and native matches       |
+| `optional_double_not` / `05_this_type.a`    | NotYet to Compiles    | Node unchanged and native matches       |
+| `logical_assignment` / `17_binder_flow.a`   | Refused to Compiles   | Node unchanged and native matches       |
+| `comma` / `16_scan_exclamation.a`           | Refused to NotYet     | Node unchanged; further blocker exposed |
+| `void` / `13_void_callback.a`               | Refused to NotYet     | Node unchanged; further blocker exposed |
+| `label` / `14_relative_complement.a`        | Refused to NotYet     | Node unchanged; further blocker exposed |
+| `double_not` / `19_deprecated_flags.a`      | NotYet to Compiles    | Node unchanged and native matches       |
+| `label_break` / `20_jsdoc_terminate.a`      | Refused to NotYet     | Node unchanged; further blocker exposed |
+| `named_export` / `18_named_export.a`        | Refused to Compiles   | Node unchanged and native matches       |
+| `assignment_once` / `22_assignment_once.a`  | Refused to Compiles   | Node unchanged and native matches       |
+| `finally_jumps` / `23_labels_finally.a`     | Refused to Compiles   | Node unchanged and native matches       |
+| `truthy_loops` / `21_truthy_loops.a`        | Refused to Compiles   | Node unchanged and native matches       |
+| `star_export` / `15_barrel.a`               | Refused to Compiles   | Node unchanged and native matches       |
 
 The object and string rewrites make truthiness explicit. The numeric `||`
 rewrite handles absence, both zeros, and NaN explicitly. Numeric `!!` becomes a

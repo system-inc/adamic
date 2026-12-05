@@ -20,8 +20,8 @@ import (
 // literal reads closed to it; and wholeNumericEnums asking one member more than the enum has, under
 // which the pure and single-member enums read closed to both callers. The same pins pass against main's
 // two separate definitions (7e3c0682), so the helper moves no answer.
-func TestOpenNumericEnumHasOneDefinition(t *testing.T) {
-	t.Parallel()
+func TestOpenNumericEnumHasOneDefinition(test *testing.T) {
+	test.Parallel()
 	const source = `enum Kind { A, B, C }
 enum One { A = 7 }
 enum Mixed { A = 0, B = "b" }
@@ -34,18 +34,18 @@ let mixed: Mixed.A = Mixed.A;
 let member: Kind.B = Kind.B;
 console.log(String(pure) + String(partial) + wider + widerPartial + String(single) + String(mixed) + String(member));
 `
-	path := filepath.Join(t.TempDir(), "main.ts")
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), "main.ts")
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	typeChecker, release := program.Checker(context.Background(), file)
 	defer release()
-	l := &lowering{checker: typeChecker, program: program}
+	lowering := &lowering{checker: typeChecker, program: program}
 	declared := map[string]*ast.Node{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -70,14 +70,26 @@ console.log(String(pure) + String(partial) + wider + widerPartial + String(singl
 	} {
 		name, found := declared[probe.name]
 		if !found {
-			t.Fatalf("no declaration %s", probe.name)
+			test.Fatalf("no declaration %s", probe.name)
 		}
 		proven := typeChecker.GetTypeAtLocation(name)
-		if got := l.openNumericEnumType(proven); got != probe.open {
-			t.Errorf("%s (%s): openNumericEnumType %t, want %t", probe.name, typeChecker.TypeToString(proven), got, probe.open)
+		if got := lowering.openNumericEnumType(proven); got != probe.open {
+			test.Errorf(
+				"%s (%s): openNumericEnumType %t, want %t",
+				probe.name,
+				typeChecker.TypeToString(proven),
+				got,
+				probe.open,
+			)
 		}
-		if got := l.holdsOpenNumericEnum(flattenedMembers(proven)); got != probe.hold {
-			t.Errorf("%s (%s): holdsOpenNumericEnum %t, want %t", probe.name, typeChecker.TypeToString(proven), got, probe.hold)
+		if got := lowering.holdsOpenNumericEnum(flattenedMembers(proven)); got != probe.hold {
+			test.Errorf(
+				"%s (%s): holdsOpenNumericEnum %t, want %t",
+				probe.name,
+				typeChecker.TypeToString(proven),
+				got,
+				probe.hold,
+			)
 		}
 	}
 }

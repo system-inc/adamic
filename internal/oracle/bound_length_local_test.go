@@ -7,12 +7,12 @@ import (
 	"testing"
 )
 
-func TestBoundLengthLocalAgrees(t *testing.T) {
-	t.Parallel()
-	optionalReceiverAgrees(t, "bound_length_local.a")
+func TestBoundLengthLocalAgrees(test *testing.T) {
+	test.Parallel()
+	optionalReceiverAgrees(test, "bound_length_local.a")
 }
-func TestBoundLengthLocalKeepsRefusals(t *testing.T) {
-	t.Parallel()
+func TestBoundLengthLocalKeepsRefusals(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, what string }{
 		{"class_method", "a bound function's length (bound length metadata)"},
 		{"own_method", "a bound function's length (bound length metadata)"},
@@ -20,16 +20,18 @@ func TestBoundLengthLocalKeepsRefusals(t *testing.T) {
 		{"name", "a bound function's name (bound name metadata)"},
 		{"rest", "bind of a rest-parameter function"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			path, e := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bound_length_refused", row.name+".a"))
-			if e != nil {
-				t.Fatal(e)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/bound_length_refused", row.name+".a"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, e = lowered(t, path)
-			var n *lower.NotYet
-			if !errors.As(e, &n) || n.What != row.what {
-				t.Fatalf("want %q, got %v", row.what, e)
+			_, loweredError := lowered(test, path)
+			var yet *lower.NotYet
+			if !errors.As(loweredError, &yet) || yet.What != row.what {
+				test.Fatalf("want %q, got %v", row.what, loweredError)
 			}
 		})
 	}
@@ -37,12 +39,12 @@ func TestBoundLengthLocalKeepsRefusals(t *testing.T) {
 
 // These historical stop fixtures now agree; keep their paths so the admission
 // delta also measures their transition from the base's refusal.
-func TestBoundLengthFormerRefusalsAgree(t *testing.T) {
-	t.Parallel()
+func TestBoundLengthFormerRefusalsAgree(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []string{"length.a", "typeof_length.a"} {
-		t.Run(fixture, func(t *testing.T) {
-			t.Parallel()
-			optionalReceiverAgrees(t, "bind_refused/"+fixture)
+		test.Run(fixture, func(test *testing.T) {
+			test.Parallel()
+			optionalReceiverAgrees(test, "bind_refused/"+fixture)
 		})
 	}
 }

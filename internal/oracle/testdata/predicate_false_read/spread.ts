@@ -6,27 +6,27 @@
 function some<T>(array: readonly T[] | undefined): array is readonly T[];
 function some<T>(array: readonly T[] | undefined, predicate: (value: T) => boolean): boolean;
 function some<T>(array: readonly T[] | undefined, predicate?: (value: T) => boolean): boolean {
-	if (array !== undefined) {
-		if (predicate !== undefined) {
-			for (let i = 0; i < array.length; i++) {
-				if (predicate(array[i]!)) {
-					return true;
-				}
-			}
-		}
-		else {
-			return array.length > 0;
-		}
-	}
-	return false;
+    if(array !== undefined) {
+        if(predicate !== undefined) {
+            for(let i = 0; i < array.length; i++) {
+                if(predicate(array[i]!)) {
+                    return true;
+                }
+            }
+        }
+        else {
+            return array.length > 0;
+        }
+    }
+    return false;
 }
 
 function spread(items: readonly string[] | undefined): string {
-	if (!some(items)) {
-		return String([...(items ?? ["none"])].length);
-	}
-	return "some";
+    if(!some(items)) {
+        return String([...(items ?? ['none'])].length);
+    }
+    return 'some';
 }
 
-console.log(spread(["a"]));
+console.log(spread(['a']));
 console.log(spread([]));

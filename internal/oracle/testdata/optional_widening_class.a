@@ -1,4 +1,6 @@
-class Point { x = 1; }
+class Point {
+    x = 1;
+}
 const source = new Point();
 const wider: { x: number; y?: number } = source;
 console.log(typeof wider.y);

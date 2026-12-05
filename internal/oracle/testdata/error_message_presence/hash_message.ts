@@ -4,29 +4,33 @@
 // message-less Error keeps its inherited "" in a slot named #message (exceptions.c), and on main
 // '#message' in it was true (#2emrsmd).
 function hashMessage(e: unknown): boolean {
-	return typeof e === 'object' && e !== null && '#message' in e;
+    return typeof e === 'object' && e !== null && '#message' in e;
 }
 function message(e: unknown): boolean {
-	return typeof e === 'object' && e !== null && 'message' in e;
+    return typeof e === 'object' && e !== null && 'message' in e;
 }
 try {
-	throw new Error();
-} catch (e) {
-	console.log(`${hashMessage(e)}`);
+    throw new Error();
+}
+catch(e) {
+    console.log(`${hashMessage(e)}`);
 }
 try {
-	throw new Error('x');
-} catch (e) {
-	console.log(`${hashMessage(e)}`);
+    throw new Error('x');
+}
+catch(e) {
+    console.log(`${hashMessage(e)}`);
 }
 try {
-	throw new Error();
-} catch (e) {
-	console.log(`${message(e)}`);
+    throw new Error();
+}
+catch(e) {
+    console.log(`${message(e)}`);
 }
 try {
-	throw new Error('x');
-} catch (e) {
-	console.log(`${message(e)}`);
+    throw new Error('x');
 }
-console.log(`${'#ordinary' in {'#ordinary': 1}}`);
+catch(e) {
+    console.log(`${message(e)}`);
+}
+console.log(`${'#ordinary' in { '#ordinary': 1 }}`);

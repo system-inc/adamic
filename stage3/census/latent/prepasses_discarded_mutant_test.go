@@ -5,21 +5,29 @@ import (
 	"testing"
 )
 
-func TestLatentPrepassesDiscardedMutant(t *testing.T) {
-	t.Parallel()
+func TestLatentPrepassesDiscardedMutant(test *testing.T) {
+	test.Parallel()
 	path := "stage3/census/latent/units.go.txt"
-	source := latentPrepassRead(t, "../../../"+path)
-	mutant := strings.Replace(source, "orderErr = base.collectViewedElements(modules)", "base.collectViewedElements(modules)", 1)
+	source := latentPrepassRead(test, "../../../"+path)
+	mutant := strings.Replace(
+		source,
+		"orderErr = base.collectViewedElements(modules)",
+		"base.collectViewedElements(modules)",
+		1,
+	)
 	if mutant == source {
-		t.Fatal("mutant did not discard collectViewedElements error")
+		test.Fatal("mutant did not discard collectViewedElements error")
 	}
-	methods, err := latentErrorPrepasses("../../..", latentPrepassRead(t, "../../../internal/lower/lower.go"))
-	if err != nil {
-		t.Fatal(err)
+	methods, latentErrorPrepassesError := latentErrorPrepasses(
+		"../../..",
+		latentPrepassRead(test, "../../../internal/lower/lower.go"),
+	)
+	if latentErrorPrepassesError != nil {
+		test.Fatal(latentErrorPrepassesError)
 	}
 	gaps := latentDiscardedPrepassErrors(methods, map[string]string{path: mutant})
 	if !strings.Contains(strings.Join(gaps, "\n"), path+": production prepass collectViewedElements error discarded") {
-		t.Fatalf("mutant survived: %v", gaps)
+		test.Fatalf("mutant survived: %v", gaps)
 	}
-	t.Logf("guard red as required: %s", strings.Join(gaps, "\n"))
+	test.Logf("guard red as required: %s", strings.Join(gaps, "\n"))
 }

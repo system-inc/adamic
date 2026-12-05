@@ -2,7 +2,7 @@
 // string | undefined, it lowers, and natively it stops at the construction in the ruled form where
 // Node resolves 'en' and goes on.
 function getUILocale(): string | undefined {
-	return 'en';
+    return 'en';
 }
 
 const locale = getUILocale();

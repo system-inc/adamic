@@ -3,11 +3,11 @@ interface Link {
 }
 function close(link: Link): void {
     const back: Link[] = [link];
-    link.entries.set("self", back);
+    link.entries.set('self', back);
 }
 function run(): void {
     const link: Link = { entries: new Map<string, Link[] | null | undefined | string>() };
     close(link);
-    console.log(link.entries.has("self") ? "true" : "false");
+    console.log(link.entries.has('self') ? 'true' : 'false');
 }
 run();

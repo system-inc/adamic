@@ -7,7 +7,7 @@ function observe(source: object): void {
     const second = source as MapLike<unknown>;
     console.log(String(first === second));
     console.log(String(first !== second));
-    if (first) console.log("truthy");
+    if(first) console.log('truthy');
 }
 
 observe([7, 11]);

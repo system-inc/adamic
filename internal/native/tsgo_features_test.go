@@ -15,58 +15,60 @@ import (
 // The checker-archive build includes tsgo_runtime.h, and with it adamic.h, before main.c's own
 // #defines, so the features it turns on have to arrive as flags. Without them the
 // closure-convention method tables meet adamic.h's older entry type and clang refuses the C.
-func TestTSGoBuildSeesTheProgramsFeatures(t *testing.T) {
-	t.Parallel()
-	loaded, err := load.Load([]string{filepath.Join("..", "oracle", "testdata", "arguments_length_extended.a")})
-	if err != nil {
-		t.Fatal(err)
+func TestTsGoBuildSeesTheProgramsFeatures(test *testing.T) {
+	test.Parallel()
+	loaded, loadError := load.Load([]string{filepath.Join("..", "oracle", "testdata", "arguments_length_extended.a")})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(context.Background(), loaded)
-	if err != nil {
-		t.Fatal(err)
+	program, lowerError := lower.Lower(context.Background(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	source := C(program)
-	directory := t.TempDir()
-	entries, err := native_runtime.Sources.ReadDir("c")
-	if err != nil {
-		t.Fatal(err)
+	directory := test.TempDir()
+	entries, readDirectoryError := native_runtime.Sources.ReadDir("c")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range entries {
 		if entry.IsDir() {
 			continue
 		}
-		contents, err := native_runtime.Sources.ReadFile("c/" + entry.Name())
-		if err != nil {
-			t.Fatal(err)
+		contents, readFileError := native_runtime.Sources.ReadFile("c/" + entry.Name())
+		if readFileError != nil {
+			test.Fatal(readFileError)
 		}
-		if err := os.WriteFile(filepath.Join(directory, entry.Name()), contents, 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, entry.Name()), contents, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	main := filepath.Join(directory, "main.c")
-	if err := os.WriteFile(main, []byte("#include \"tsgo_runtime.h\"\n"+source), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(main, []byte("#include \"tsgo_runtime.h\"\n"+source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	compile := func(flags []string) error {
 		arguments := append(append([]string{"-fsyntax-only", "-I" + directory}, flags...), main)
-		output, err := toolchain.Command("clang", arguments...).CombinedOutput()
-		if err != nil {
+		output, combinedOutputError := toolchain.Command("clang", arguments...).CombinedOutput()
+		if combinedOutputError != nil {
 			return &compileError{output}
 		}
 		return nil
 	}
 	if len(native_runtime.FeatureFlags(source)) == 0 {
-		t.Fatal("arguments_length_extended.a no longer turns on a runtime feature; pick a program that does")
+		test.Fatal("arguments_length_extended.a no longer turns on a runtime feature; pick a program that does")
 	}
-	if err := compile(tsgoFlags(source, native_runtime.Options{})); err != nil {
-		t.Fatalf("the checker-archive build's main.c doesn't compile with the program's features: %v", err)
+	if compileError := compile(tsgoFlags(source, native_runtime.Options{})); compileError != nil {
+		test.Fatalf("the checker-archive build's main.c doesn't compile with the program's features: %v", compileError)
 	}
 	// The test can fail: without the flags, the same C is the gate's red.
-	if err := compile(append(native_runtime.Flags(native_runtime.Options{}), "-DADAMIC_TSGO")); err == nil {
-		t.Fatal("main.c compiled without its feature flags, so this test no longer covers the include order")
+	if compileError := compile(
+		append(native_runtime.Flags(native_runtime.Options{}), "-DADAMIC_TSGO"),
+	); compileError == nil {
+		test.Fatal("main.c compiled without its feature flags, so this test no longer covers the include order")
 	}
 }
 
 type compileError struct{ output []byte }
 
-func (e *compileError) Error() string { return string(e.output) }
+func (compileError *compileError) Error() string { return string(compileError.output) }

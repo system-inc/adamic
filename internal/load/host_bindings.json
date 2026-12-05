@@ -1,147 +1,147 @@
 [
-  {
-    "name": "onProfilerEvent",
-    "declaration": {
-      "file": "performance.ts",
-      "keyword": "let",
-      "type": "((eventName: string) => void) | undefined"
+    {
+        "name": "onProfilerEvent",
+        "declaration": {
+            "file": "performance.ts",
+            "keyword": "let",
+            "type": "((eventName: string) => void) | undefined"
+        },
+        "node": {
+            "version": "v24.19.0",
+            "module": "ES",
+            "typeof": "undefined",
+            "commonjs": "undefined"
+        },
+        "native": {
+            "answer": "Absent"
+        },
+        "javascript": {
+            "answer": "Absent"
+        },
+        "wasm32": {
+            "answer": "Absent"
+        },
+        "model": {
+            "path": "",
+            "task": ""
+        },
+        "divergence": "",
+        "ruling": "@system_adamic on #00qn5az, Nov 6 2026 00:27Z: Absent on every target, Node's own answer under the oracle's module mode"
     },
-    "node": {
-      "version": "v24.19.0",
-      "module": "ES",
-      "typeof": "undefined",
-      "commonjs": "undefined"
+    {
+        "name": "process",
+        "declaration": {
+            "file": "core.ts",
+            "keyword": "const",
+            "type": "{ nextTick?: unknown; browser?: unknown; } | undefined"
+        },
+        "node": {
+            "version": "v24.19.0",
+            "module": "ES",
+            "typeof": "object",
+            "commonjs": "object"
+        },
+        "native": {
+            "answer": "Provided"
+        },
+        "javascript": {
+            "answer": "Provided"
+        },
+        "wasm32": {
+            "answer": "Provided"
+        },
+        "model": {
+            "path": "node:process",
+            "task": ""
+        },
+        "divergence": "",
+        "ruling": "Adamic and Lower on #zqz01vh, Nov 8 2026: native and wasm32 cleared, Provided through node:process's process export= value; browser is absent on Node and reads undefined in the IR, with every mutation and later view naming it stopped"
     },
-    "native": {
-      "answer": "Absent"
+    {
+        "name": "process",
+        "declaration": {
+            "file": "tracing.ts",
+            "keyword": "const",
+            "type": "{ readonly pid: number }"
+        },
+        "node": {
+            "version": "v24.19.0",
+            "module": "ES",
+            "typeof": "object",
+            "commonjs": "object"
+        },
+        "native": {
+            "answer": "Provided"
+        },
+        "javascript": {
+            "answer": "Provided"
+        },
+        "wasm32": {
+            "answer": "Provided"
+        },
+        "model": {
+            "path": "node:process",
+            "task": ""
+        },
+        "divergence": "",
+        "ruling": "Adamic on #00qn5az, Nov 11 2026: tracing.ts's process keyed as core.ts's is, Provided through node:process's process export= value on every target, so no JavaScript changes; pid is lowered natively, and wasm32-wasi refuses process.pid by name at the build boundary"
     },
-    "javascript": {
-      "answer": "Absent"
+    {
+        "name": "require",
+        "declaration": {
+            "file": "core.ts",
+            "keyword": "const",
+            "type": "unknown"
+        },
+        "node": {
+            "version": "v24.19.0",
+            "module": "ES",
+            "typeof": "undefined",
+            "commonjs": "function"
+        },
+        "native": {
+            "answer": "Absent"
+        },
+        "javascript": {
+            "answer": "Absent"
+        },
+        "wasm32": {
+            "answer": "Absent"
+        },
+        "model": {
+            "path": "",
+            "task": ""
+        },
+        "divergence": "",
+        "ruling": "@system_adamic on #baobab for #00qn5az, Nov 8 2026 20:21Z: Absent on every target, Node's own answer under the oracle's module mode, so isNodeLikeSystem reads false as it does there until 99q (#nqp4p7g) drops its typeof require test; a commonjs-bundle build's answer is #redxes2's to add"
     },
-    "wasm32": {
-      "answer": "Absent"
-    },
-    "model": {
-      "path": "",
-      "task": ""
-    },
-    "divergence": "",
-    "ruling": "@system_adamic on #00qn5az, Nov 6 2026 00:27Z: Absent on every target, Node's own answer under the oracle's module mode"
-  },
-  {
-    "name": "process",
-    "declaration": {
-      "file": "core.ts",
-      "keyword": "const",
-      "type": "{ nextTick?: unknown; browser?: unknown; } | undefined"
-    },
-    "node": {
-      "version": "v24.19.0",
-      "module": "ES",
-      "typeof": "object",
-      "commonjs": "object"
-    },
-    "native": {
-      "answer": "Provided"
-    },
-    "javascript": {
-      "answer": "Provided"
-    },
-    "wasm32": {
-      "answer": "Provided"
-    },
-    "model": {
-      "path": "node:process",
-      "task": ""
-    },
-    "divergence": "",
-    "ruling": "Adamic and Lower on #zqz01vh, Nov 8 2026: native and wasm32 cleared, Provided through node:process's process export= value; browser is absent on Node and reads undefined in the IR, with every mutation and later view naming it stopped"
-  },
-  {
-    "name": "process",
-    "declaration": {
-      "file": "tracing.ts",
-      "keyword": "const",
-      "type": "{ readonly pid: number }"
-    },
-    "node": {
-      "version": "v24.19.0",
-      "module": "ES",
-      "typeof": "object",
-      "commonjs": "object"
-    },
-    "native": {
-      "answer": "Provided"
-    },
-    "javascript": {
-      "answer": "Provided"
-    },
-    "wasm32": {
-      "answer": "Provided"
-    },
-    "model": {
-      "path": "node:process",
-      "task": ""
-    },
-    "divergence": "",
-    "ruling": "Adamic on #00qn5az, Nov 11 2026: tracing.ts's process keyed as core.ts's is, Provided through node:process's process export= value on every target, so no JavaScript changes; pid is lowered natively, and wasm32-wasi refuses process.pid by name at the build boundary"
-  },
-  {
-    "name": "require",
-    "declaration": {
-      "file": "core.ts",
-      "keyword": "const",
-      "type": "unknown"
-    },
-    "node": {
-      "version": "v24.19.0",
-      "module": "ES",
-      "typeof": "undefined",
-      "commonjs": "function"
-    },
-    "native": {
-      "answer": "Absent"
-    },
-    "javascript": {
-      "answer": "Absent"
-    },
-    "wasm32": {
-      "answer": "Absent"
-    },
-    "model": {
-      "path": "",
-      "task": ""
-    },
-    "divergence": "",
-    "ruling": "@system_adamic on #baobab for #00qn5az, Nov 8 2026 20:21Z: Absent on every target, Node's own answer under the oracle's module mode, so isNodeLikeSystem reads false as it does there until 99q (#nqp4p7g) drops its typeof require test; a commonjs-bundle build's answer is #redxes2's to add"
-  },
-  {
-    "name": "performance",
-    "declaration": {
-      "file": "performanceCore.ts",
-      "keyword": "const",
-      "type": "Performance | undefined"
-    },
-    "node": {
-      "version": "v24.19.0",
-      "module": "ES",
-      "typeof": "object",
-      "commonjs": "object"
-    },
-    "native": {
-      "answer": "Provided"
-    },
-    "javascript": {
-      "answer": "Provided"
-    },
-    "wasm32": {
-      "answer": "Provided"
-    },
-    "model": {
-      "path": "node:perf_hooks",
-      "task": ""
-    },
-    "divergence": "",
-    "ruling": "@system_adamic_runtime on #m36zjrk, Nov 8 2026: native and wasm32 cleared, Provided through node:perf_hooks' performance, the same object on Node (globalThis.performance === perf_hooks.performance); wasm32 proven by WebAssembly on #m36zjrk"
-  }
+    {
+        "name": "performance",
+        "declaration": {
+            "file": "performanceCore.ts",
+            "keyword": "const",
+            "type": "Performance | undefined"
+        },
+        "node": {
+            "version": "v24.19.0",
+            "module": "ES",
+            "typeof": "object",
+            "commonjs": "object"
+        },
+        "native": {
+            "answer": "Provided"
+        },
+        "javascript": {
+            "answer": "Provided"
+        },
+        "wasm32": {
+            "answer": "Provided"
+        },
+        "model": {
+            "path": "node:perf_hooks",
+            "task": ""
+        },
+        "divergence": "",
+        "ruling": "@system_adamic_runtime on #m36zjrk, Nov 8 2026: native and wasm32 cleared, Provided through node:perf_hooks' performance, the same object on Node (globalThis.performance === perf_hooks.performance); wasm32 proven by WebAssembly on #m36zjrk"
+    }
 ]

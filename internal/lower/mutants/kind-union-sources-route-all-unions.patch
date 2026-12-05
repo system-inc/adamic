@@ -1,15 +1,20 @@
---- a/internal/lower/cast_proof.go
-+++ b/internal/lower/cast_proof.go
-@@ -558,10 +558,8 @@
+diff --git a/internal/lower/lowering.go b/internal/lower/lowering.go
+--- a/internal/lower/lowering.go
++++ b/internal/lower/lowering.go
+@@ -1356,14 +1356,8 @@
  		}
  		return castProof{}, stop(cause, detail)
  	}
--	if _, objectWrite := l.unionMemberWriteGate(source); objectWrite {
--		if cast, err := l.kindUnionCast(node, source, target); cast != nil || err != nil {
--			return castProof{kindUnion: cast}, err
+-	if _, objectWrite := lowering.unionMemberWriteGate(source); objectWrite {
+-		if cast, kindUnionCastError := lowering.kindUnionCast(
+-			node,
+-			source,
+-			target,
+-		); cast != nil || kindUnionCastError != nil {
+-			return castProof{kindUnion: cast}, kindUnionCastError
 -		}
-+	if cast, err := l.kindUnionCast(node, source, target); cast != nil || err != nil {
-+		return castProof{kindUnion: cast}, err
++	if cast, kindUnionCastError := lowering.kindUnionCast(node, source, target); cast != nil || kindUnionCastError != nil {
++		return castProof{kindUnion: cast}, kindUnionCastError
  	}
- 	return l.unionMemberProof(node, source, target, stop)
+ 	return lowering.unionMemberProof(node, source, target, stop)
  }

@@ -5,7 +5,7 @@ import "strings"
 // Ported from swift/lib/Basic/PartsOfSpeech.def and StringExtras.cpp,
 // commit f79ab15f11ffea6cad859da22b17da6cd9252167. Modified for Go lookup.
 // Copyright (c) 2014 - 2017 Apple Inc. and the Swift project authors.
-// Apache-2.0 WITH Swift-exception; see THIRD_PARTY_NOTICES.md.
+// `Apache-2.0 WITH Swift-exception`; see THIRD_PARTY_NOTICES.md.
 var prepositions = wordSet(
 	"above after along alongside as at before below by following for from given in including inside " +
 		"into matching of on passing preceding since to until using via when with within",
@@ -66,29 +66,31 @@ var verbs = wordSet(
 		"work worry wrap wreck wrestle wriggle write yawn yell zip zoom",
 )
 
-func wordSet(s string) map[string]bool {
+func wordSet(text string) map[string]bool {
 	result := map[string]bool{}
-	for _, w := range strings.Fields(s) {
-		result[w] = true
+	for _, field := range strings.Fields(text) {
+		result[field] = true
 	}
 	return result
 }
-func speech(s string) string {
-	s = strings.ToLower(s)
-	if prepositions[s] {
+func speech(text string) string {
+	lowered := strings.ToLower(text)
+	if prepositions[lowered] {
 		return "preposition"
 	}
-	if verbs[s] {
+	if verbs[lowered] {
 		return "verb"
 	}
-	if strings.HasSuffix(s, "ing") && len(s) > 4 {
-		root := strings.TrimSuffix(s, "ing")
-		if speech(root) == "verb" || (!strings.HasSuffix(root, "e") && speech(root+"e") == "verb") || (len(root) > 1 && root[len(root)-1] == root[len(root)-2] && speech(root[:len(root)-1]) == "verb") {
+	if strings.HasSuffix(lowered, "ing") && len(lowered) > 4 {
+		root := strings.TrimSuffix(lowered, "ing")
+		if speech(root) == "verb" ||
+			(!strings.HasSuffix(root, "e") && speech(root+"e") == "verb") ||
+			(len(root) > 1 && root[len(root)-1] == root[len(root)-2] && speech(root[:len(root)-1]) == "verb") {
 			return "gerund"
 		}
 	}
 	for _, prefix := range []string{"auto", "re", "de"} {
-		if len(s) > len(prefix) && strings.HasPrefix(s, prefix) && speech(s[len(prefix):]) == "verb" {
+		if len(lowered) > len(prefix) && strings.HasPrefix(lowered, prefix) && speech(lowered[len(prefix):]) == "verb" {
 			return "verb"
 		}
 	}

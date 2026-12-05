@@ -14,7 +14,7 @@ function value(h: H): number {
     return m === undefined ? -1 : m();
 }
 let total = 0;
-for (let i = 0; i < 100; i++) {
+for(let i = 0; i < 100; i++) {
     total += value(new G()) + value({}) + value({ m: (): number => i });
 }
 console.log(String(total));

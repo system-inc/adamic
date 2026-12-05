@@ -8,4 +8,4 @@ Each mutant below, planted in setUp, turns `TestCompilerPython` red:
    is made, `twice-daily.sh: line 15: …/cloud/cohere-typescript-path.sh: No such file or directory`, exit 1 where
    `measure_red` wants 3. This is the red chg_tcm1nnb7 met at c558cf63 (Eve, 14:21Z Nov 25).
 2. **No `cohere/.gitmodules`** (drop its write): the per-ref measures fail with `cannot read cohere's TypeScript
-   submodule path from …/cohere/.gitmodules`, since the reader never falls back to a default path.
+submodule path from …/cohere/.gitmodules`, since the reader never falls back to a default path.

@@ -16,5 +16,6 @@ func typedArrayName(kind ir.Type) string {
 	case ir.Float64Array:
 		return "Float64Array"
 	}
+	// Invariant: ir has the typed array kinds above and no others.
 	panic(fmt.Sprintf("javascript: no typed array constructor for %d", kind))
 }

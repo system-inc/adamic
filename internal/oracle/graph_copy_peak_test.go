@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -28,42 +28,44 @@ a.next.push(b);
 
 var graphCopyPeak = regexp.MustCompile(`peak (\d+)`)
 
-func graphCopyRun(t *testing.T, source string) (peak int) {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "main.a")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+func graphCopyRun(test *testing.T, source string) (peak int) {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "main.a")
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	truth := onNode(t, path)
-	got, _ := natively(t, program)
+	truth := onNode(test, path)
+	got, _ := natively(test, program)
 	if difference := disagreement(truth, got); difference != "" {
-		t.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
+		test.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
 	}
-	counted := filepath.Join(t.TempDir(), "counted")
-	if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-		t.Fatal(err)
+	counted := filepath.Join(test.TempDir(), "counted")
+	if buildError := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	ran := execute(t, counted)
-	if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode}); report != "" {
-		t.Fatal(report)
+	ran := execute(test, counted)
+	if report := leak_check.Unbalanced(
+		leak_check.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+	); report != "" {
+		test.Fatal(report)
 	}
 	match := graphCopyPeak.FindSubmatch(ran.stderr)
 	if match == nil {
-		t.Fatalf("no counts line: %s", ran.stderr)
+		test.Fatalf("no counts line: %s", ran.stderr)
 	}
-	peak, err = strconv.Atoi(string(match[1]))
-	if err != nil {
-		t.Fatal(err)
+	peak, parseError := strconv.Atoi(string(match[1]))
+	if parseError != nil {
+		test.Fatal(parseError)
 	}
 	return peak
 }
 
-func TestGraphCopyDroppedInALoop(t *testing.T) {
-	t.Parallel()
+func TestGraphCopyDroppedInALoop(test *testing.T) {
+	test.Parallel()
 	loop := func(turns int) string {
 		return graphCopyNode + `let seen = 0;
 for (let i = 0; i < ` + strconv.Itoa(turns) + `; i++) {
@@ -73,14 +75,14 @@ for (let i = 0; i < ` + strconv.Itoa(turns) + `; i++) {
 console.log(` + "`${a.name} ${seen}`" + `);
 `
 	}
-	few, many := graphCopyRun(t, loop(10)), graphCopyRun(t, loop(1000))
+	few, many := graphCopyRun(test, loop(10)), graphCopyRun(test, loop(1000))
 	if many != few {
-		t.Fatalf("peak %d at 10 turns, %d at 1000: a dropped copy outlives its turn", few, many)
+		test.Fatalf("peak %d at 10 turns, %d at 1000: a dropped copy outlives its turn", few, many)
 	}
 }
 
-func TestGraphCopyStored(t *testing.T) {
-	t.Parallel()
+func TestGraphCopyStored(test *testing.T) {
+	test.Parallel()
 	cases := map[string]string{
 		// Stored into the graph, the copy joins it; popped back out, it's the statement's.
 		"stored and popped": graphCopyNode + `a.kids.push(a.next.slice());
@@ -116,9 +118,9 @@ console.log(first === undefined ? '-' : first.name);
 `,
 	}
 	for name, source := range cases {
-		t.Run(strings.ReplaceAll(name, " ", "_"), func(t *testing.T) {
-			t.Parallel()
-			graphCopyRun(t, source)
+		test.Run(strings.ReplaceAll(name, " ", "_"), func(test *testing.T) {
+			test.Parallel()
+			graphCopyRun(test, source)
 		})
 	}
 }

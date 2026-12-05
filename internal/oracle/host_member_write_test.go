@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -46,12 +46,12 @@ import (
 //
 // Mutants (internal/lower/host-member-write.mutants.md): (a) the reach rule dropped, and s3, s4 and s5
 // lower; (b) the holder rule judging the write site's type alone, and s1 and s2 lower.
-func TestHostMemberWriteAgreesOrStops(t *testing.T) {
-	t.Parallel()
+func TestHostMemberWriteAgreesOrStops(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/host_member_write"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -59,56 +59,75 @@ func TestHostMemberWriteAgreesOrStops(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				t.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			expected, err := os.ReadFile(absolute + ".stop")
-			if err != nil {
-				t.Fatal(err)
+			expected, readError := os.ReadFile(absolute + ".stop")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowered(t, absolute)
+			program, loweredError := lowered(test, absolute)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
-				if err == nil {
-					t.Fatalf("lowered, want %q", stop)
+				if loweredError == nil {
+					test.Fatalf("lowered, want %q", stop)
 				}
-				if got := strings.ReplaceAll(err.Error(), strings.TrimSuffix(absolute, path), ""); got != stop {
-					t.Fatalf("stop: got %q, want %q", got, stop)
+				if got := strings.ReplaceAll(
+					loweredError.Error(),
+					strings.TrimSuffix(absolute, path),
+					"",
+				); got != stop {
+					test.Fatalf("stop: got %q, want %q", got, stop)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
-			truth := onNode(t, absolute)
+			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
+				test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 			}
-			sanitized, _ := natively(t, program)
+			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"sanitized", sanitized}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+			}{
+				{"release", released(test, program)},
+				{"sanitized", sanitized},
+				{"JavaScript", onJavaScriptBackend(test, program)},
+			} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Fatalf("%s: %s: Node %q, %s %q", backend.name, difference, truth.stdout, backend.name, backend.got.stdout)
+					test.Fatalf(
+						"%s: %s: Node %q, %s %q",
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.name,
+						backend.got.stdout,
+					)
 				}
 			}
 			// Every admitted write is judged by the counted build too: allocations equal frees.
-			binary := filepath.Join(t.TempDir(), "counted")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+			binary := filepath.Join(test.TempDir(), "counted")
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
-			command, args := pinnedStack(binary)
-			if report := leakcheck.Unbalanced(leakRun(execute(t, command, args...))); report != "" {
-				t.Fatalf("counted build: %s", report)
+			command, arguments := pinnedStack(binary)
+			if report := leak_check.Unbalanced(leakRun(execute(test, command, arguments...))); report != "" {
+				test.Fatalf("counted build: %s", report)
 			}
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != 28 {
-		t.Fatalf("found %d programs, want 28", programs)
+		test.Fatalf("found %d programs, want 28", programs)
 	}
 }

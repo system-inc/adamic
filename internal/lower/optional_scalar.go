@@ -1,11 +1,6 @@
 package lower
 
-import (
-	"math"
-
-	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/ir"
-)
+import "github.com/microsoft/TypeScript/tsc/shim/ast"
 
 // A ?. read whose result the checker calls a number or a boolean is held as the maybe it is (#0d56xpd,
 // Adamic's rule (d), Nov 26 2026). tsc types parent?.kind as a number where parent is declared present, yet
@@ -21,24 +16,13 @@ import (
 // optionalScalarAbsent is the check's words, Adamic's on #0d56xpd.
 const optionalScalarAbsent = "a ?. read whose receiver the checker calls present was absent, through a non-null or definite-assignment assertion"
 
-// optionalScalarRead is node's use of read, its ?. read of a field stored as of, a number or a boolean.
-func (l *lowering) optionalScalarRead(node *ast.Node, read ir.Expression, of ir.Type) ir.Expression {
-	if l.acceptsUndefined(node) || optionalScalarObserved(node) {
-		return read
-	}
-	if of == ir.Number && bitwiseOperand(node) {
-		return ir.Coalesce{Value: read, Fallback: ir.NumberConstant{Value: math.NaN()}, Of: ir.Number}
-	}
-	message := optionalScalarAbsent + ": " + sourceExpression(node)
-	return ir.Coalesce{Value: read, Panic: ir.StringConstant{Index: l.constant(message)}, Of: of}
-}
-
 // optionalScalarObserved reports the uses that observe a maybe as it is, which acceptsUndefined doesn't
 // list since a narrowed variable or field read there is unwrapped today: a strict comparison, the left of
 // ||, a condition, a !, and a switch's discriminant, each of which the lowering already takes a maybe
 // into (combine's pair comparison, ir.Logical, censusCondition, nullishNumericSwitch). They're asked only
 // for a ?. read here, so a narrowed read keeps its unwrap. Parentheses don't change the use.
-func optionalScalarObserved(node *ast.Node) bool {
+func optionalScalarObserved(written *ast.Node) bool {
+	node := written
 	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
 		node = node.Parent
 	}
@@ -73,7 +57,8 @@ func optionalScalarObserved(node *ast.Node) bool {
 
 // bitwiseOperand reports whether node is an operand of a binary bitwise operator, which converts it with
 // ToNumber and then ToInt32, as written through parentheses.
-func bitwiseOperand(node *ast.Node) bool {
+func bitwiseOperand(written *ast.Node) bool {
+	node := written
 	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
 		node = node.Parent
 	}

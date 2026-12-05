@@ -8,10 +8,10 @@ function drain(collection: { forEach(action: (value: string, key: string) => voi
         seen.push(`${value}|${key}`);
     });
     collection.clear();
-    return seen.join(" ");
+    return seen.join(' ');
 }
 const words = new Set<string>();
-for (const word of ["x", "y", "z"]) {
+for(const word of ['x', 'y', 'z']) {
     words.add(word.repeat(2));
 }
 console.log(drain(words));

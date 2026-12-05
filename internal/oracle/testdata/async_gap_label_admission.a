@@ -1,2 +1,7 @@
-async function f(): Promise<void> { exit: { await Promise.resolve(); break exit; } }
+async function f(): Promise<void> {
+    exit: {
+        await Promise.resolve();
+        break exit;
+    }
+}
 await f();

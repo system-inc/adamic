@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-func TestEnumerationLiteralKeys(t *testing.T) {
-	t.Parallel()
+func TestEnumerationLiteralKeys(test *testing.T) {
+	test.Parallel()
 	const reserved = "Object enumeration of a literal with reserved or symbol key storage"
 	for _, row := range []struct {
 		name, stdout, stop string
@@ -20,7 +20,11 @@ func TestEnumerationLiteralKeys(t *testing.T) {
 		{"k01", "9,10,b,a\n", "a computed field name"},
 		{"k02", "own 1\n", "__proto__ in an object literal"},
 		{"k03", "__proto__,own\n", ""},
-		{"k04", "1,2,a,z one,two,a,zed\n", "a spread after the first field; spread once, first: { ...source, field: value }"},
+		{
+			"k04",
+			"1,2,a,z one,two,a,zed\n",
+			"a spread after the first field; spread once, first: { ...source, field: value }",
+		},
 		{"k05", "shown,more 2\n", "Object enumeration with symbol keys; use own string-keyed data properties"},
 		{"k06", "computed=got,plain=p\n", "Object enumeration with a getter or accessor; use own data properties"},
 		{"k07", "x,y\n", ""},
@@ -40,33 +44,35 @@ func TestEnumerationLiteralKeys(t *testing.T) {
 		{"spaced-keys", "north,south\nroom 2,room 1\n", ""},
 		{"digit-keys", "two,ten,last\n", ""},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/enumeration_literal_keys", row.name+".ts"))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/enumeration_literal_keys", row.name+".ts"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if node.exitCode != 0 || string(node.stdout) != row.stdout {
-				t.Fatalf("Node: got %#v, want stdout %q and exit 0", node, row.stdout)
+				test.Fatalf("Node: got %#v, want stdout %q and exit 0", node, row.stdout)
 			}
-			program, err := lowered(t, path)
+			program, loweredError := lowered(test, path)
 			if row.stop != "" {
-				if err == nil || !strings.Contains(err.Error(), row.stop) {
-					t.Fatalf("want refusal %q, got %v", row.stop, err)
+				if loweredError == nil || !strings.Contains(loweredError.Error(), row.stop) {
+					test.Fatalf("want refusal %q, got %v", row.stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			// The shorthand cases require #pyak7te before this head is submitted.
 			for name, got := range map[string]run{
-				"JavaScript": onJavaScriptBackend(t, program),
-				"native":     releasedUncached(t, program),
+				"JavaScript": onJavaScriptBackend(test, program),
+				"native":     releasedUncached(test, program),
 			} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Errorf("%s: %s", name, difference)
+					test.Errorf("%s: %s", name, difference)
 				}
 			}
 		})

@@ -1,8 +1,13 @@
 // #hae423v wave 2, Lower's ask on wave 1: identity holds across representations. One value reaches a slot held as
 // an object (a Node, a NodeArray) and another held as a range type's union (a TextRange), and the two compare as
 // the same value, as a TextRange compares with itself; a different value of the same shape doesn't.
-interface TextRange { pos: number; end: number; }
-interface Node extends TextRange { kind: number; }
+interface TextRange {
+    pos: number;
+    end: number;
+}
+interface Node extends TextRange {
+    kind: number;
+}
 interface NodeArray<T extends Node> extends Array<T>, TextRange {
     hasTrailingComma: boolean;
     transformFlags: number;

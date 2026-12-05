@@ -16,11 +16,17 @@ all numbers using the declared void arm. A nonzero exit code is truthy.
 Node 24.19.0 counterexample, using the real built TypeScript compiler:
 
 ```js
-const ts = require("./built/local/typescript.js");
-const sys = { ...ts.sys, write() {}, exit(_code) { return 1; } };
-const closer = ts.executeCommandLine(sys, () => {}, ["--invalid-adamic-option"]);
+const ts = require('./built/local/typescript.js');
+const sys = {
+    ...ts.sys,
+    write() {},
+    exit(_code) {
+        return 1;
+    },
+};
+const closer = ts.executeCommandLine(sys, () => {}, ['--invalid-adamic-option']);
 console.log(closer); // 1
-if (closer) closer.close(); // TypeError: closer.close is not a function
+if(closer) closer.close(); // TypeError: closer.close is not a function
 ```
 
 Observed: the invalid-option path calls exit with 1, executeCommandLine returns

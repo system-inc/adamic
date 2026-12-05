@@ -1,11 +1,12 @@
+diff --git a/cmd/adamic-meter/optional.go b/cmd/adamic-meter/optional.go
 --- a/cmd/adamic-meter/optional.go
 +++ b/cmd/adamic-meter/optional.go
-@@ -363,7 +363,7 @@
+@@ -393,7 +393,7 @@
  			return -1
  		}
  		units++
--		if r > 0xffff {
-+		if r > 0x10ffff {
+-		if character > 0xffff {
++		if character > 0x10ffff {
  			units++
  		}
- 		pos += size
+ 		offset += size

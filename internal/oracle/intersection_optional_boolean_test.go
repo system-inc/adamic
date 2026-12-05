@@ -30,51 +30,73 @@ var intersectionOptionalBooleanAgreeing = []struct{ name, want string }{
 // was. write_widening is the scout's write: a plain boolean seen through the intersection, whose
 // optional field can be written undefined, stopped by the widening rule before any intersection.
 var intersectionOptionalBooleanStops = []struct{ name, where, stop, want string }{
-	{"disagreeing", "5:16", "stage 0 can't lower a value of type Entry, an intersection whose field valid is an optional boolean, which its record storage doesn't hold yet", "false\nundefined\n"},
-	{"write_widening", "7:22", "Adamic 0.1 refuses a value of type Own seen as Entry, which can write boolean | undefined where boolean is read; ", "true\nundefined\nundefined\n"},
+	{
+		"disagreeing",
+		"5:16",
+		"stage 0 can't lower a value of type Entry, an intersection whose field valid is an optional boolean, which its record storage doesn't hold yet",
+		"false\nundefined\n",
+	},
+	{
+		"write_widening",
+		"7:22",
+		"Adamic 0.1 refuses a value of type Own seen as Entry, which can write boolean | undefined where boolean is read; ",
+		"true\nundefined\nundefined\n",
+	},
 }
 
 // Each admitted program agrees with Node natively, sanitized and on the JavaScript backend, and lets go
 // of everything it made (objectIntersectionAgrees).
-func TestIntersectionOptionalBooleanAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestIntersectionOptionalBooleanAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	for _, pin := range intersectionOptionalBooleanAgreeing {
-		t.Run(pin.name+".ts", func(t *testing.T) {
-			t.Parallel()
-			path := intersectionOptionalBooleanPath(t, pin.name)
-			if truth := onNode(t, path); truth.exitCode != 0 || string(truth.stdout) != pin.want {
-				t.Fatalf("Node: exit %d, stdout %q, want %q, stderr %q", truth.exitCode, truth.stdout, pin.want, truth.stderr)
+		test.Run(pin.name+".ts", func(test *testing.T) {
+			test.Parallel()
+			path := intersectionOptionalBooleanPath(test, pin.name)
+			if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != pin.want {
+				test.Fatalf(
+					"Node: exit %d, stdout %q, want %q, stderr %q",
+					truth.exitCode,
+					truth.stdout,
+					pin.want,
+					truth.stderr,
+				)
 			}
-			objectIntersectionAgrees(t, path)
+			objectIntersectionAgrees(test, path)
 		})
 	}
 }
 
 // Each stopping program runs on Node as its row says, and stops where and with the words its row says.
-func TestIntersectionOptionalBooleanStops(t *testing.T) {
-	t.Parallel()
+func TestIntersectionOptionalBooleanStops(test *testing.T) {
+	test.Parallel()
 	for _, stop := range intersectionOptionalBooleanStops {
-		t.Run(stop.name+".ts", func(t *testing.T) {
-			t.Parallel()
-			path := intersectionOptionalBooleanPath(t, stop.name)
-			if truth := onNode(t, path); truth.exitCode != 0 || string(truth.stdout) != stop.want {
-				t.Fatalf("Node: exit %d, stdout %q, want %q, stderr %q", truth.exitCode, truth.stdout, stop.want, truth.stderr)
+		test.Run(stop.name+".ts", func(test *testing.T) {
+			test.Parallel()
+			path := intersectionOptionalBooleanPath(test, stop.name)
+			if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != stop.want {
+				test.Fatalf(
+					"Node: exit %d, stdout %q, want %q, stderr %q",
+					truth.exitCode,
+					truth.stdout,
+					stop.want,
+					truth.stderr,
+				)
 			}
-			_, err := lowered(t, path)
+			_, loweredError := lowered(test, path)
 			want := stop.name + ".ts:" + stop.where + ": " + stop.stop
-			if err == nil || !strings.Contains(err.Error(), want) {
-				t.Fatalf("got %v, want a stop saying %q", err, want)
+			if loweredError == nil || !strings.Contains(loweredError.Error(), want) {
+				test.Fatalf("got %v, want a stop saying %q", loweredError, want)
 			}
 		})
 	}
 }
 
 // Every program in the directory is a row above, so one added without its row can't go unheld.
-func TestIntersectionOptionalBooleanProgramsArePinned(t *testing.T) {
-	t.Parallel()
-	entries, err := os.ReadDir(filepath.Join(repository, intersectionOptionalBooleanDirectory))
-	if err != nil {
-		t.Fatal(err)
+func TestIntersectionOptionalBooleanProgramsArePinned(test *testing.T) {
+	test.Parallel()
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, intersectionOptionalBooleanDirectory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	pinned := map[string]bool{}
 	for _, pin := range intersectionOptionalBooleanAgreeing {
@@ -85,21 +107,21 @@ func TestIntersectionOptionalBooleanProgramsArePinned(t *testing.T) {
 	}
 	for _, entry := range entries {
 		if !pinned[entry.Name()] {
-			t.Errorf("%s in %s has no row", entry.Name(), intersectionOptionalBooleanDirectory)
+			test.Errorf("%s in %s has no row", entry.Name(), intersectionOptionalBooleanDirectory)
 		}
 		delete(pinned, entry.Name())
 	}
 	for name := range pinned {
-		t.Errorf("row %s has no program in %s", name, intersectionOptionalBooleanDirectory)
+		test.Errorf("row %s has no program in %s", name, intersectionOptionalBooleanDirectory)
 	}
 }
 
 // intersectionOptionalBooleanPath is a program's absolute path in the directory.
-func intersectionOptionalBooleanPath(t *testing.T, name string) string {
-	t.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, intersectionOptionalBooleanDirectory, name+".ts"))
-	if err != nil {
-		t.Fatal(err)
+func intersectionOptionalBooleanPath(test *testing.T, name string) string {
+	test.Helper()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, intersectionOptionalBooleanDirectory, name+".ts"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }

@@ -4,6 +4,6 @@
 type Entry = { count?: number } & { label?: number };
 const entry: Entry = { count: 3 };
 const table: { [key: string]: number | undefined } = entry;
-const key = "label";
-console.log(String(table["count"]));
+const key = 'label';
+console.log(String(table['count']));
 console.log(String(table[key]));

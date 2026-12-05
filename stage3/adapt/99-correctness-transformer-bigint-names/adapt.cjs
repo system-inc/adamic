@@ -40,7 +40,10 @@ const claimBefore = `export function isPropertyNameLiteral(node: Node): node is 
             return false;
     }
 }`;
-const claimAfter = claimBefore.replace('node is PropertyNameLiteral', 'node is Identifier | StringLiteralLike | NumericLiteral');
+const claimAfter = claimBefore.replace(
+    'node is PropertyNameLiteral',
+    'node is Identifier | StringLiteralLike | NumericLiteral',
+);
 
 const decoratedNameBefore = `if (isIdentifier(member.name) || isPrivateIdentifier(member.name)) {
                 propertyName = { computed: false, name: member.name };
@@ -60,14 +63,17 @@ const decoratedNameBefore = `if (isIdentifier(member.name) || isPrivateIdentifie
                     exitName();
                 }
             }`;
-const decoratedNameAfter = decoratedNameBefore.replace(`
+const decoratedNameAfter = decoratedNameBefore.replace(
+    `
             else {
-                const expression`, `
+                const expression`,
+    `
             else if (isBigIntLiteral(member.name)) {
                 propertyName = { computed: true, name: factory.createStringLiteral(parsePseudoBigInt(member.name.text)) };
             }
             else {
-                const expression`);
+                const expression`,
+);
 
 const referencedNameBefore = `function visitReferencedPropertyName(node: PropertyName) {
         if (isPropertyNameLiteral(node) || isPrivateIdentifier(node)) {
@@ -90,16 +96,19 @@ const referencedNameBefore = `function visitReferencedPropertyName(node: Propert
         const name = factory.updateComputedPropertyName(node, injectPendingExpressions(assignment));
         return { referencedName, name };
     }`;
-const referencedNameAfter = referencedNameBefore.replace(`
+const referencedNameAfter = referencedNameBefore.replace(
+    `
 
-        if (isPropertyNameLiteral(node.expression)`, `
+        if (isPropertyNameLiteral(node.expression)`,
+    `
 
         if (isBigIntLiteral(node)) {
             const referencedName = factory.createStringLiteral(parsePseudoBigInt(node.text));
             return { referencedName, name: node };
         }
 
-        if (isPropertyNameLiteral(node.expression)`);
+        if (isPropertyNameLiteral(node.expression)`,
+);
 
 const assignedNameBefore = `function getAssignedNameOfPropertyName(context: TransformationContext, name: PropertyName, assignedNameText: string | undefined) {
     const { factory } = context;
@@ -126,29 +135,49 @@ const assignedNameBefore = `function getAssignedNameOfPropertyName(context: Tran
     const updatedName = factory.updateComputedPropertyName(name, assignment);
     return { assignedName, name: updatedName };
 }`;
-const assignedNameAfter = assignedNameBefore.replace(`
+const assignedNameAfter = assignedNameBefore.replace(
+    `
 
-    if (isPropertyNameLiteral(name.expression)`, `
+    if (isPropertyNameLiteral(name.expression)`,
+    `
 
     if (isBigIntLiteral(name)) {
         const assignedName = factory.createStringLiteral(parsePseudoBigInt(name.text));
         return { assignedName, name };
     }
 
-    if (isPropertyNameLiteral(name.expression)`);
+    if (isPropertyNameLiteral(name.expression)`,
+);
 
 // Each owner: its file, the chain of function names that holds it, and, for the decorated name's if statement, the
 // condition that opens it. `caller` marks the edits the mutant leaves out.
 const pins = [
     { file: utilities, functions: ['isPropertyNameLiteral'], before: claimBefore, after: claimAfter, caller: false },
     {
-        file: esDecorators, functions: ['transformESDecorators', 'partialTransformClassElement'],
-        condition: 'isIdentifier(member.name) || isPrivateIdentifier(member.name)', before: decoratedNameBefore, after: decoratedNameAfter, caller: true,
+        file: esDecorators,
+        functions: ['transformESDecorators', 'partialTransformClassElement'],
+        condition: 'isIdentifier(member.name) || isPrivateIdentifier(member.name)',
+        before: decoratedNameBefore,
+        after: decoratedNameAfter,
+        caller: true,
     },
-    { file: esDecorators, functions: ['transformESDecorators', 'visitReferencedPropertyName'], before: referencedNameBefore, after: referencedNameAfter, caller: true },
-    { file: namedEvaluation, functions: ['getAssignedNameOfPropertyName'], before: assignedNameBefore, after: assignedNameAfter, caller: true },
+    {
+        file: esDecorators,
+        functions: ['transformESDecorators', 'visitReferencedPropertyName'],
+        before: referencedNameBefore,
+        after: referencedNameAfter,
+        caller: true,
+    },
+    {
+        file: namedEvaluation,
+        functions: ['getAssignedNameOfPropertyName'],
+        before: assignedNameBefore,
+        after: assignedNameAfter,
+        caller: true,
+    },
 ];
-for (const pin of pins) assert.notEqual(pin.before, pin.after, `${pin.functions.at(-1)}: the edit didn't apply to its own pin`);
+for(const pin of pins)
+    assert.notEqual(pin.before, pin.after, `${pin.functions.at(-1)}: the edit didn't apply to its own pin`);
 const importers = [esDecorators, namedEvaluation];
 
 function parse(fileName, text) {
@@ -161,7 +190,7 @@ function parse(fileName, text) {
 function find(root, predicate) {
     const found = [];
     (function visit(node) {
-        if (predicate(node)) found.push(node);
+        if(predicate(node)) found.push(node);
         ts.forEachChild(node, visit);
     })(root);
     return found;
@@ -170,9 +199,12 @@ function find(root, predicate) {
 // The function declarations naming `functions`, each the next's ancestor, the first at the file's top level.
 function owner(file, source, functions) {
     let scope = source;
-    for (const [index, name] of functions.entries()) {
-        const found = find(scope, node => ts.isFunctionDeclaration(node) && node.name?.text === name
-            && (index > 0 || node.parent === source));
+    for(const [index, name] of functions.entries()) {
+        const found = find(
+            scope,
+            (node) =>
+                ts.isFunctionDeclaration(node) && node.name?.text === name && (index > 0 || node.parent === source),
+        );
         assert.equal(found.length, 1, `${file}: ${functions.slice(0, index + 1).join('.')} count drift`);
         [scope] = found;
     }
@@ -183,38 +215,48 @@ function owner(file, source, functions) {
 function read(file, text, source, callers) {
     const states = [];
     const edits = [];
-    for (const pin of pins.filter(pin => pin.file === file)) {
+    for(const pin of pins.filter((pin) => pin.file === file)) {
         let node = owner(file, source, pin.functions);
-        if (pin.condition) {
-            const statements = find(node, child => ts.isIfStatement(child) && child.expression.getText(source) === pin.condition);
+        if(pin.condition) {
+            const statements = find(
+                node,
+                (child) => ts.isIfStatement(child) && child.expression.getText(source) === pin.condition,
+            );
             assert.equal(statements.length, 1, `${file}: ${pin.functions.at(-1)}'s name chain count drift`);
             [node] = statements;
         }
         const start = node.getStart(source);
         const current = text.slice(start, node.end);
-        assert([pin.before, pin.after].includes(current), `${file}: ${pin.functions.at(-1)} drift or partial adaptation`);
+        assert(
+            [pin.before, pin.after].includes(current),
+            `${file}: ${pin.functions.at(-1)} drift or partial adaptation`,
+        );
         const state = current === pin.after ? 'after' : 'before';
         states.push({ name: pin.functions.at(-1), state });
-        if (state === 'before' && (callers || !pin.caller)) edits.push({ at: start, end: node.end, text: pin.after });
+        if(state === 'before' && (callers || !pin.caller)) edits.push({ at: start, end: node.end, text: pin.after });
     }
-    if (importers.includes(file)) {
-        const imports = source.statements.filter(node => ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)
-            && node.moduleSpecifier.text === namespaceModule);
+    if(importers.includes(file)) {
+        const imports = source.statements.filter(
+            (node) =>
+                ts.isImportDeclaration(node) &&
+                ts.isStringLiteral(node.moduleSpecifier) &&
+                node.moduleSpecifier.text === namespaceModule,
+        );
         assert.equal(imports.length, 1, `${file}: namespace import drift`);
         const bindings = imports[0].importClause?.namedBindings;
         assert(bindings && ts.isNamedImports(bindings), `${file}: expected a named namespace import`);
         const elements = [...bindings.elements];
-        for (const name of added) {
-            const named = elements.filter(element => element.name.text === name);
+        for(const name of added) {
+            const named = elements.filter((element) => element.name.text === name);
             assert(named.length <= 1, `${file}: ${name} imported twice`);
-            if (named.length) {
+            if(named.length) {
                 assert.equal(named[0].getText(source), name, `${file}: ${name} import drift`);
                 states.push({ name: `import ${name}`, state: 'after' });
                 continue;
             }
             states.push({ name: `import ${name}`, state: 'before' });
-            if (!callers) continue;
-            const next = elements.find(element => element.name.text.toLowerCase() > name.toLowerCase());
+            if(!callers) continue;
+            const next = elements.find((element) => element.name.text.toLowerCase() > name.toLowerCase());
             assert(next, `${file}: no specifier sorts after ${name}`);
             const separator = text.slice(next.getFullStart(), next.getStart(source));
             assert.match(separator, /^\n[ \t]+$/, `${file}: expected ${next.name.text} on its own line`);
@@ -234,41 +276,55 @@ function planFile(file, raw, callers) {
     let output = text;
     // Back to front; two names at one place go in so the earlier name ends up first.
     edits.sort((a, b) => b.at - a.at || (b.name ?? '').localeCompare(a.name ?? ''));
-    for (const edit of edits) output = output.slice(0, edit.at) + edit.text + output.slice(edit.end);
-    if (output !== text) parse(file, output);
-    return { states: states.map(state => ({ file, ...state })), output: crlf ? output.replaceAll('\n', '\r\n') : output, edits: edits.length };
+    for(const edit of edits) output = output.slice(0, edit.at) + edit.text + output.slice(edit.end);
+    if(output !== text) parse(file, output);
+    return {
+        states: states.map((state) => ({ file, ...state })),
+        output: crlf ? output.replaceAll('\n', '\r\n') : output,
+        edits: edits.length,
+    };
 }
 
 // The tree's files as they should be, from their raw texts by file. Every owner and import name must read upstream,
 // or every one adapted; the mutant (callers: false) plans the claim's edit alone.
 function plan(raws, callers = true) {
     const plans = Object.entries(raws).map(([file, raw]) => ({ file, raw, ...planFile(file, raw, callers) }));
-    const states = plans.flatMap(entry => entry.states);
-    const adapted = states.filter(state => state.state === 'after');
-    assert(adapted.length === 0 || adapted.length === states.length,
-        `partly adapted: ${states.map(state => `${state.file} ${state.name} ${state.state}`).join(', ')}`);
+    const states = plans.flatMap((entry) => entry.states);
+    const adapted = states.filter((state) => state.state === 'after');
+    assert(
+        adapted.length === 0 || adapted.length === states.length,
+        `partly adapted: ${states.map((state) => `${state.file} ${state.name} ${state.state}`).join(', ')}`,
+    );
     return plans;
 }
 
 function rewrite(tree, { callers = true } = {}) {
-    const files = [...new Set(pins.map(pin => pin.file))];
-    const raws = Object.fromEntries(files.map(file => [file, fs.readFileSync(path.join(tree, file), 'utf8')]));
+    const files = [...new Set(pins.map((pin) => pin.file))];
+    const raws = Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(tree, file), 'utf8')]));
     const plans = plan(raws, callers);
-    const changed = plans.filter(entry => entry.output !== entry.raw);
-    if (!changed.length) return { files: 0, edits: 0, javascriptChanging: true };
+    const changed = plans.filter((entry) => entry.output !== entry.raw);
+    if(!changed.length) return { files: 0, edits: 0, javascriptChanging: true };
     // The planned files must read as adapted to a second run, which then plans nothing.
-    if (callers) {
-        const second = plan(Object.fromEntries(plans.map(entry => [entry.file, entry.output])));
-        assert(second.every(entry => entry.output === entry.raw), 'invalid planned result');
+    if(callers) {
+        const second = plan(Object.fromEntries(plans.map((entry) => [entry.file, entry.output])));
+        assert(
+            second.every((entry) => entry.output === entry.raw),
+            'invalid planned result',
+        );
     }
-    for (const file of files) assert.equal(fs.readFileSync(path.join(tree, file), 'utf8'), raws[file], `${file}: changed while planning`);
-    for (const entry of changed) fs.writeFileSync(path.join(tree, entry.file), entry.output);
-    return { files: changed.length, edits: changed.reduce((sum, entry) => sum + entry.edits, 0), javascriptChanging: true };
+    for(const file of files)
+        assert.equal(fs.readFileSync(path.join(tree, file), 'utf8'), raws[file], `${file}: changed while planning`);
+    for(const entry of changed) fs.writeFileSync(path.join(tree, entry.file), entry.output);
+    return {
+        files: changed.length,
+        edits: changed.reduce((sum, entry) => sum + entry.edits, 0),
+        javascriptChanging: true,
+    };
 }
 
-const adapt = tree => rewrite(tree);
+const adapt = (tree) => rewrite(tree);
 module.exports = { adapt, rewrite, plan, pins };
-if (require.main === module) {
+if(require.main === module) {
     assert.equal(process.argv.length, 3, 'usage: node adapt.cjs <tree>');
     console.log(JSON.stringify({ typescript: ts.version, task: '#ad161ms', ...adapt(path.resolve(process.argv[2])) }));
 }

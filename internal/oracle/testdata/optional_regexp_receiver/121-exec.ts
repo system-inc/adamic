@@ -3,6 +3,6 @@ function check(regex: RegExp | undefined, text: string): void {
     console.log(typeof match);
     console.log(String(match?.length));
 }
-check(/entry/, "entry");
-check(/entry/, "other");
-check(undefined, "entry");
+check(/entry/, 'entry');
+check(/entry/, 'other');
+check(undefined, 'entry');

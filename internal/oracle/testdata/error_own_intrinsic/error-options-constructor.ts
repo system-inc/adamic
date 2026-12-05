@@ -1,1 +1,1 @@
-console.log(new Error("x", { cause: 1 }).message);
+console.log(new Error('x', { cause: 1 }).message);

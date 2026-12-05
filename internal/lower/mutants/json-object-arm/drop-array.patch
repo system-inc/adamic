@@ -1,7 +1,9 @@
---- a/internal/lower/json_object_arm_cast.go
-+++ b/internal/lower/json_object_arm_cast.go
-@@ -52,5 +52,4 @@
- 	object := ir.Binary{Operator: ir.Equal, Left: ir.TypeOf{Value: value}, Right: ir.StringConstant{Index: l.constant("object")}}
+diff --git a/internal/lower/lowering_json_object_arm_cast.go b/internal/lower/lowering_json_object_arm_cast.go
+--- a/internal/lower/lowering_json_object_arm_cast.go
++++ b/internal/lower/lowering_json_object_arm_cast.go
+@@ -69,6 +69,5 @@
+ 		Right:    ir.StringConstant{Index: lowering.constant("object")},
+ 	}
  	notNull := ir.Unary{Operator: ir.Not, Operand: ir.IsNull{Value: value}}
 -	notArray := ir.Unary{Operator: ir.Not, Operand: ir.ArrayIsArray{Value: value}}
 -	return ir.Binary{Operator: ir.And, Left: ir.Binary{Operator: ir.And, Left: object, Right: notNull}, Right: notArray}

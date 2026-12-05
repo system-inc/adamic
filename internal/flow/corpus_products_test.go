@@ -9,80 +9,97 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
 )
 
-func flowCorpusRemainderProduct(t *testing.T, path string, build bool) string {
-	t.Helper()
-	files := append(compilerinputs.Lowering(), "dedication")
-	inputs := buildcache.Inputs{Name: "flow corpus lowering " + filepath.ToSlash(path), Files: files, Toolchain: []string{runtime.Version()}}
+func flowCorpusRemainderProduct(test *testing.T, path string, build bool) string {
+	test.Helper()
+	files := append(compiler_inputs.Lowering(), "dedication")
+	inputs := build_cache.Inputs{
+		Name:      "flow corpus lowering " + filepath.ToSlash(path),
+		Files:     files,
+		Toolchain: []string{runtime.Version()},
+	}
 	if !build {
-		directory, err := buildcache.BuiltAhead(inputs, fmt.Errorf("flow corpus lowering not built ahead; run TestProduct_FlowCorpusRemainder tests first"))
-		if err != nil {
-			t.Fatal(err)
+		directory, builtAheadError := build_cache.BuiltAhead(
+			inputs,
+			fmt.Errorf("flow corpus lowering not built ahead; run TestProduct_FlowCorpusRemainder tests first"),
+		)
+		if builtAheadError != nil {
+			test.Fatal(builtAheadError)
 		}
 		return directory
 	}
-	return buildcache.Product(t, inputs, func(directory string) error {
-		absolute, err := filepath.Abs(path)
-		if err != nil {
-			return err
+	return build_cache.Product(test, inputs, func(directory string) error {
+		absolute, absolutePathError := filepath.Abs(path)
+		if absolutePathError != nil {
+			return absolutePathError
 		}
-		source, err := load.LoadDisplayed([]string{absolute}, buildcache.Relative)
-		if err != nil {
-			return err
+		source, loadDisplayedError := load.LoadDisplayed([]string{absolute}, build_cache.Relative)
+		if loadDisplayedError != nil {
+			return loadDisplayedError
 		}
-		program, err := Lower(context.Background(), source)
-		if err != nil {
-			return err
+		program, lowerError := Lower(context.Background(), source)
+		if lowerError != nil {
+			return lowerError
 		}
 		ir.RegisterGob()
-		file, err := os.Create(filepath.Join(directory, "program.gob"))
-		if err != nil {
-			return err
+		file, createError := os.Create(filepath.Join(directory, "program.gob"))
+		if createError != nil {
+			return createError
 		}
-		err = gob.NewEncoder(file).Encode(program)
-		closeErr := file.Close()
-		if err != nil {
-			return err
+		encodeError := gob.NewEncoder(file).Encode(program)
+		closeError := file.Close()
+		if encodeError != nil {
+			return encodeError
 		}
-		return closeErr
+		return closeError
 	})
 }
 
-func runFlowCorpusRemainderProductsShard(t *testing.T, shard int) {
-	beginFlowUnit(t)
-	for _, path := range flowCorpusRemainderShardPaths(t, shard) {
-		t.Run(filepath.ToSlash(path), func(t *testing.T) { flowCorpusRemainderProduct(t, path, true) })
+func runFlowCorpusRemainderProductsShard(test *testing.T, shard int) {
+	beginFlowUnit(test)
+	for _, path := range flowCorpusRemainderShardPaths(test, shard) {
+		// Not parallel: lowering products share compiler inputs, as the shard tests that run these say.
+		test.Run(filepath.ToSlash(path), func(test *testing.T) { flowCorpusRemainderProduct(test, path, true) })
 	}
 }
 
-func installFlowCorpusRemainderProduct(t *testing.T, path string) {
-	t.Helper()
-	directory := flowCorpusRemainderProduct(t, path, false)
+func installFlowCorpusRemainderProduct(test *testing.T, path string) {
+	test.Helper()
+	directory := flowCorpusRemainderProduct(test, path, false)
 	ir.RegisterGob()
-	file, err := os.Open(filepath.Join(directory, "program.gob"))
-	if err != nil {
-		t.Fatal(err)
+	file, openError := os.Open(filepath.Join(directory, "program.gob"))
+	if openError != nil {
+		test.Fatal(openError)
 	}
-	defer file.Close()
+	defer func() {
+		// The file is only read, so a failed close loses nothing the decode didn't already check; it is still
+		// reported, since a close that fails says something about the cache.
+		if closeError := file.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	var program ir.Program
-	if err := gob.NewDecoder(file).Decode(&program); err != nil {
-		t.Fatal(err)
+	if decodeError := gob.NewDecoder(file).Decode(&program); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	// Declaration positions are metadata; restore their checkout spelling.
 	for index := range program.Functions {
 		position := &program.Functions[index].Position
-		position.File = buildcache.Absolute(position.File)
+		position.File = build_cache.Absolute(position.File)
 	}
-	absolute, err := filepath.Abs(path)
-	if err != nil {
-		t.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(path)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	value, _ := loweredPrograms.LoadOrStore(absolute, &loweredProgram{})
-	entry := value.(*loweredProgram)
+	entry, isEntry := value.(*loweredProgram)
+	if !isEntry {
+		test.Fatalf("%s: the lowered program cache holds %T", path, value)
+	}
 	entry.once.Do(func() { entry.program = &program })
 }

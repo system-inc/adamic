@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -14,37 +13,43 @@ import (
 	"github.com/system-inc/adamic/internal/native"
 )
 
-// Not parallel: main reads process-wide os.Args.
-func TestRuntimeFeaturesMatchNode(t *testing.T) {
+func TestRuntimeFeaturesMatchNode(test *testing.T) {
+	test.Parallel()
 	fixture := "../../../internal/oracle/testdata/closure_convention_nested.a"
-	program, err := load.Load([]string{fixture})
-	if err != nil {
-		t.Fatal(err)
+	program, loadError := load.Load([]string{fixture})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	lowered, err := lower.Lower(context.Background(), program)
-	if err != nil {
-		t.Fatal(err)
+	lowered, lowerError := lower.Lower(context.Background(), program)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	if !strings.Contains(native.C(lowered), "#define ADAMIC_CLOSURE_CONVENTION 1\n") {
-		t.Fatal("fixture does not enable closure convention")
+		test.Fatal("fixture does not enable closure convention")
 	}
-	binary := filepath.Join(t.TempDir(), "program")
-	previous := os.Args
-	defer func() { os.Args = previous }()
-	os.Args = []string{"decode-ascii", "../../../internal/native_runtime/c", fixture, "native", binary}
-	main()
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	binary := filepath.Join(test.TempDir(), "program")
+	runError := run([]string{"decode-ascii", "../../../internal/native_runtime/c", fixture, "native", binary})
+	if runError != nil {
+		test.Fatal(runError)
+	}
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	actual, err := exec.CommandContext(ctx, binary).CombinedOutput()
-	if err != nil {
-		t.Fatalf("native: %v: %s", err, actual)
+	actual, combinedOutputError := exec.CommandContext(timeoutContext, binary).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("native: %v: %s", combinedOutputError, actual)
 	}
-	expected, err := exec.CommandContext(ctx, "node", "--disable-warning=ExperimentalWarning", "../../../oracle/node.mjs", fixture).CombinedOutput()
-	if err != nil {
-		t.Fatalf("Node: %v: %s", err, expected)
+	expected, combinedOutputError := exec.CommandContext(
+		timeoutContext,
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		"../../../oracle/node.mjs",
+		fixture,
+	).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("Node: %v: %s", combinedOutputError, expected)
 	}
 	if string(actual) != string(expected) {
-		t.Fatalf("native %q != Node %q", actual, expected)
+		test.Fatalf("native %q != Node %q", actual, expected)
 	}
-	t.Logf("Node/native output: %q", actual)
+	test.Logf("Node/native output: %q", actual)
 }

@@ -1,9 +1,9 @@
 {
-  "file": "src/compiler/types.ts",
-  "owner": "ArrowFunction",
-  "key": "name",
-  "before": "readonly name: never;",
-  "after": "readonly name?: undefined;",
-  "beforeSha256": "8f56f5bbb1ff391c5d83af306b0b3e8db301ba00d629fa09c888430b39f4b6d6",
-  "afterSha256": "c3f13b5a20566339a6cb2ca4ef7f7243b7ff92bb64c4afa2dbf2ef4ee574da86"
+    "file": "src/compiler/types.ts",
+    "owner": "ArrowFunction",
+    "key": "name",
+    "before": "readonly name: never;",
+    "after": "readonly name?: undefined;",
+    "beforeSha256": "8f56f5bbb1ff391c5d83af306b0b3e8db301ba00d629fa09c888430b39f4b6d6",
+    "afterSha256": "c3f13b5a20566339a6cb2ca4ef7f7243b7ff92bb64c4afa2dbf2ef4ee574da86"
 }
