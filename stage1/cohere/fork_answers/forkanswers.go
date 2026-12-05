@@ -19,12 +19,6 @@
 // record (stage1/cohere/graphql/printer's ADAMIC_RECORD_FORK).
 package fork_answers
 
-import (
-	"crypto/sha256"
-	"encoding/hex"
-	"fmt"
-)
-
 // BundlesDigest is the digest of the fork's bundles that answered every recording here, the eight bundles cohere
 // 5360753e held for its Prettier fork, hashed as cohere's prettier.DigestBundles hashed them. cohere's own goldens
 // carry the same digest, so both sets of answers name one fork. The bundles are gone from cohere, so a recording
@@ -37,23 +31,6 @@ const FileLimit = 1024 * 1024
 
 // engine names what answered, the first thing every key is hashed over.
 const engine = "Prettier 3.9.6, cohere's fork, bundles " + BundlesDigest
-
-// Question is what the fork was asked: the options it was given, as the call site spells them, and the input.
-type Question struct {
-	Options string
-	Input   string
-}
-
-// Key is the key an answer to question is recorded under: the first 16 hex digits of a SHA-256 over the engine, the
-// options and the input, each preceded by its length so no two can run together. It ties an answer to what was asked,
-// so an answer is never read for another input; the answer itself is always kept whole.
-func (question Question) Key() string {
-	hash := sha256.New()
-	for _, part := range []string{engine, question.Options, question.Input} {
-		fmt.Fprintf(hash, "%d\x00%s\x00", len(part), part)
-	}
-	return hex.EncodeToString(hash.Sum(nil))[:16]
-}
 
 // file is one group's file of a recording.
 type file struct {
