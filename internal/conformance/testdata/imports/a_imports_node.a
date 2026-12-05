@@ -1,0 +1,6 @@
+// Spec: A `.a` file imports a `.a` file, `'adamic'` or an `adamic:` module, and nothing else
+// Expect: refused rename it `.ts`, or use `adamic:
+//
+// A file that imports Node is `.ts` (#8pmeaj0).
+import { join } from "node:path";
+console.log(join("a", "b"));

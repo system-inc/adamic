@@ -18,7 +18,6 @@ import (
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/toolchain"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
@@ -106,7 +105,7 @@ func buildPortTo(directory string, sanitize bool, binary string) error {
 	if err != nil {
 		return err
 	}
-	lowered, err := lower.Lower(context.Background(), program)
+	lowered, err := lowerPort(context.Background(), program)
 	if err != nil {
 		return err
 	}
@@ -121,7 +120,7 @@ func emitJavaScriptTo(directory, module string) error {
 	if err != nil {
 		return err
 	}
-	lowered, err := lower.Lower(context.Background(), program)
+	lowered, err := lowerPort(context.Background(), program)
 	if err != nil {
 		return err
 	}

@@ -5,6 +5,11 @@ import "github.com/system-inc/adamic/stage3/census/latent"
 
 // The one ordered step list. Whole-program conditional blocks remain omissions:
 // independent body lowering cannot establish their applicability.
+//
+// extensionClaims has no row: lowerWithElementKey runs it before moduleOrder, as it does rangeArraysPresent, ahead
+// of the tail this table mirrors (TestLatentPassLedgerMatchesMainTailPb47) and of the moduleOrder-to-refuse prepass
+// window (TestLatentCensusPrepassesTrackProductionSygfnmc). It walks every source file's imports for the claim its
+// extension makes (#8pmeaj0), and an independent unit, which starts from latentPrepassModules, never runs it.
 var latentPostLoweringSteps = []latent.PassStep{
 	{Name: "checkOverloadResults"},
 	// checkOverloadVerdictCalls holds every call in the program to an unserved overload to the gate that judges

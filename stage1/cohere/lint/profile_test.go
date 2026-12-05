@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 )
 
@@ -67,7 +66,7 @@ func buildProfile(t *testing.T, directory string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lowered, err := lower.Lower(context.Background(), program)
+	lowered, err := lowerPort(context.Background(), program)
 	if err != nil {
 		t.Fatal(err)
 	}

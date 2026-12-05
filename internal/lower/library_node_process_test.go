@@ -15,7 +15,7 @@ func TestNodeProcessPerformanceAliasABI(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, "import {performance} from 'node:perf_hooks'; "+source)
+			_, err := lowerSourceAs(t, "import {performance} from 'node:perf_hooks'; "+source, ".ts")
 			var missing *NotYet
 			if !errors.As(err, &missing) || !strings.Contains(missing.What, "performance.") {
 				t.Fatalf("want performance ABI refusal, got %v", err)
@@ -28,7 +28,7 @@ func TestNodeProcessPerformanceAliasABI(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			if _, err := lowerSource(t, "import {performance} from 'node:perf_hooks'; "+source); err != nil {
+			if _, err := lowerSourceAs(t, "import {performance} from 'node:perf_hooks'; "+source, ".ts"); err != nil {
 				t.Fatal(err)
 			}
 		})
@@ -41,7 +41,7 @@ func TestNodeProcessDeferredSchedulingStaysLoud(t *testing.T) {
 	for _, source := range []string{"process.nextTick(()=>{});"} {
 		t.Run(source, func(t *testing.T) {
 			t.Parallel()
-			if _, err := lowerSource(t, "import 'node:process'; "+source); err == nil {
+			if _, err := lowerSourceAs(t, "import 'node:process'; "+source, ".ts"); err == nil {
 				t.Fatal("unsupported host operation silently compiled")
 			}
 		})
@@ -57,7 +57,7 @@ func TestNodeProcessPerformanceStructuralBoundaries(t *testing.T) {
 	} {
 		t.Run(source, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, "import {performance} from 'node:perf_hooks'; "+source)
+			_, err := lowerSourceAs(t, "import {performance} from 'node:perf_hooks'; "+source, ".ts")
 			if err == nil {
 				t.Fatal("performance mutation/options escaped ABI proof")
 			}
@@ -70,22 +70,22 @@ const stdoutHandleView = "import 'node:process'; const handle = (process.stdout 
 
 // setBlocking read off stdout's handle as a value stops by name, wherever the value goes (#5abf5v8):
 // Node's needs the handle as its receiver. The origin is followed through casts and const bindings,
-// never read off the view type. A .a program refuses the non-null !, so that road is a .ts row.
+// never read off the view type. Each row imports node:process, so each is a .ts program.
 func TestNodeProcessHandleSetBlockingValueStops(t *testing.T) {
 	t.Parallel()
-	for _, row := range []struct{ name, source, extension string }{
-		{"bound", "const set = handle.setBlocking; if (set) { set(true); }", ".a"},
-		{"argument", "function run(set?: (value: boolean) => void): void { if (set) { set(true); } } run(handle.setBlocking);", ".a"},
-		{"returned", "function take(): ((value: boolean) => void) | undefined { return handle.setBlocking; } const set = take(); if (set) { set(true); }", ".a"},
-		{"optional chain", "const set = handle?.setBlocking; if (set) { set(true); }", ".a"},
-		{"destructured", "const { setBlocking } = handle; if (setBlocking) { setBlocking(true); }", ".a"},
-		{"element", "const set = handle['setBlocking']; if (set) { set(true); }", ".a"},
-		{"satisfies and as", "const view = (handle satisfies { setBlocking?: (value: boolean) => void; }) as { setBlocking?: (value: boolean) => void; }; const set = view.setBlocking; if (set) { set(true); }", ".a"},
-		{"non-null", "const view = handle!; const set = view.setBlocking; if (set) { set(true); }", ".ts"},
+	for _, row := range []struct{ name, source string }{
+		{"bound", "const set = handle.setBlocking; if (set) { set(true); }"},
+		{"argument", "function run(set?: (value: boolean) => void): void { if (set) { set(true); } } run(handle.setBlocking);"},
+		{"returned", "function take(): ((value: boolean) => void) | undefined { return handle.setBlocking; } const set = take(); if (set) { set(true); }"},
+		{"optional chain", "const set = handle?.setBlocking; if (set) { set(true); }"},
+		{"destructured", "const { setBlocking } = handle; if (setBlocking) { setBlocking(true); }"},
+		{"element", "const set = handle['setBlocking']; if (set) { set(true); }"},
+		{"satisfies and as", "const view = (handle satisfies { setBlocking?: (value: boolean) => void; }) as { setBlocking?: (value: boolean) => void; }; const set = view.setBlocking; if (set) { set(true); }"},
+		{"non-null", "const view = handle!; const set = view.setBlocking; if (set) { set(true); }"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSourceAs(t, stdoutHandleView+row.source, row.extension)
+			_, err := lowerSourceAs(t, stdoutHandleView+row.source, ".ts")
 			var missing *NotYet
 			if !errors.As(err, &missing) || missing.What != stdoutHandleSetBlockingValue {
 				t.Fatalf("want the setBlocking value stop, got %v", err)
@@ -96,20 +96,20 @@ func TestNodeProcessHandleSetBlockingValueStops(t *testing.T) {
 
 // A call's callee and a truthiness test read setBlocking without detaching it, so they still lower. A
 // non-null asserted callee, handle.setBlocking!(true), is a callee too, which keeps its object
-// (#0bxc4jh); a .a program refuses the !, so it's a .ts row.
+// (#0bxc4jh). Each row imports node:process, so each is a .ts program.
 func TestNodeProcessHandleSetBlockingCallAndTestLower(t *testing.T) {
 	t.Parallel()
-	for _, row := range []struct{ name, source, extension string }{
-		{"callee", "import 'node:process'; const handle = (process.stdout as any)._handle as { setBlocking: (value: boolean) => void; }; handle.setBlocking(true); console.log('after');", ".a"},
-		{"if", stdoutHandleView + "if (handle.setBlocking) { console.log('present'); }", ".a"},
-		{"and", stdoutHandleView + "if (handle && handle.setBlocking) { console.log('present'); }", ".a"},
-		{"not", stdoutHandleView + "if (!handle.setBlocking) { console.log('absent'); }", ".a"},
-		{"tsc's guard", stdoutHandleView + "if (handle && handle.setBlocking) { handle.setBlocking(true); }", ".a"},
-		{"asserted callee", stdoutHandleView + "if (handle) { handle.setBlocking!(true); }", ".ts"},
+	for _, row := range []struct{ name, source string }{
+		{"callee", "import 'node:process'; const handle = (process.stdout as any)._handle as { setBlocking: (value: boolean) => void; }; handle.setBlocking(true); console.log('after');"},
+		{"if", stdoutHandleView + "if (handle.setBlocking) { console.log('present'); }"},
+		{"and", stdoutHandleView + "if (handle && handle.setBlocking) { console.log('present'); }"},
+		{"not", stdoutHandleView + "if (!handle.setBlocking) { console.log('absent'); }"},
+		{"tsc's guard", stdoutHandleView + "if (handle && handle.setBlocking) { handle.setBlocking(true); }"},
+		{"asserted callee", stdoutHandleView + "if (handle) { handle.setBlocking!(true); }"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
-			if _, err := lowerSourceAs(t, row.source, row.extension); err != nil {
+			if _, err := lowerSourceAs(t, row.source, ".ts"); err != nil {
 				t.Fatal(err)
 			}
 		})

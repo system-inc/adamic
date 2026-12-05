@@ -28,7 +28,7 @@ func TestNestedConstructorGap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = lower.Lower(context.Background(), program)
+	_, err = lowerPort(context.Background(), program)
 	var refused *lower.Refused
 	if !errors.As(err, &refused) || !strings.Contains(err.Error(), "escaping a constructor before every field is set") {
 		t.Fatalf("GAPS.md records a false constructor refusal, got %v", err)

@@ -33,7 +33,7 @@ func TestProcessEnvironmentRejectsNonReadUses(t *testing.T) {
 	} {
 		t.Run(one.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, `import process from 'node:process'; `+one.source)
+			_, err := lowerSourceAs(t, `import process from 'node:process'; `+one.source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "node:process.Process.env "+one.want) {
 				t.Fatalf("want env NotYet %s, got %v", one.want, err)
@@ -47,7 +47,7 @@ func TestProcessEnvironmentRefusesLiteralPrototypeNames(t *testing.T) {
 	for _, key := range ir.NodeEnvironmentPrototypeKeys {
 		t.Run(key, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, `import process from 'node:process'; console.log(process.env.`+key+`);`)
+			_, err := lowerSourceAs(t, `import process from 'node:process'; console.log(process.env.`+key+`);`, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "literal prototype key "+key) || !strings.Contains(notYet.What, "process.env['NAME']") || !strings.Contains(notYet.What, "plain object") {
 				t.Fatalf("want located prototype NotYet with fix, got %v", err)
@@ -71,7 +71,7 @@ func TestProcessEnvironmentAdmitsStringWritesAndDeletes(t *testing.T) {
 	} {
 		t.Run(source, func(t *testing.T) {
 			t.Parallel()
-			if _, err := lowerSource(t, `import process from 'node:process'; `+source); err != nil {
+			if _, err := lowerSourceAs(t, `import process from 'node:process'; `+source, ".ts"); err != nil {
 				t.Fatal(err)
 			}
 		})

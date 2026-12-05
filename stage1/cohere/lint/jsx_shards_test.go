@@ -10,7 +10,6 @@ import (
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/childguard"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -415,7 +414,7 @@ func jsxTreeLowered(t *testing.T, entry string) string {
 		if err != nil {
 			return err
 		}
-		lowered, err := lower.Lower(context.Background(), program)
+		lowered, err := lowerPort(context.Background(), program)
 		if err != nil {
 			return err
 		}

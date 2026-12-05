@@ -53,7 +53,7 @@ func TestNodeFSRmOptionsValidation(t *testing.T) {
 				}
 				// Node's declarations reject wrong types before lowering. Undefined is
 				// declared legal, so it must reach a named NotYet instead of a default.
-				path := filepath.Join(t.TempDir(), "main.a")
+				path := filepath.Join(t.TempDir(), "main.ts")
 				source := "import {rmSync} from 'node:fs'; rmSync(" + strconv.Quote(directory) + "," + options + ");"
 				if err := os.WriteFile(path, []byte(source), 0644); err != nil {
 					t.Fatal(err)
@@ -88,7 +88,7 @@ func TestNodeFSRmOptionsUndefinedBinding(t *testing.T) {
 	for _, key := range []string{"recursive", "force", "maxRetries", "retryDelay"} {
 		t.Run(key, func(t *testing.T) {
 			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
+			path := filepath.Join(t.TempDir(), "main.ts")
 			options := "{" + strings.ReplaceAll("recursive:true,force:true,", key+":true,", "") + key + ":undefined}"
 			source := fmt.Sprintf("import {rmSync} from 'node:fs'; const options=%s; rmSync('missing',options);", options)
 			if err := os.WriteFile(path, []byte(source), 0644); err != nil {

@@ -15,7 +15,7 @@ fs.unwatchFile('x');`
 
 func TestNodeWatchFilePollingForms(t *testing.T) {
 	t.Parallel()
-	program, err := lowerSource(t, watchSource)
+	program, err := lowerSourceAs(t, watchSource, ".ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestNodeWatchFileOtherFormsRefused(t *testing.T) {
 	}
 	prefix := `import * as fs from 'node:fs'; function observe(_c:fs.Stats,_p:fs.Stats):void{}`
 	for _, c := range cases {
-		_, err := lowerSource(t, prefix+c.code)
+		_, err := lowerSourceAs(t, prefix+c.code, ".ts")
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: want %q, got %v", c.code, c.want, err)
 		}
@@ -54,23 +54,23 @@ func TestNodeWatchFileOtherFormsRefused(t *testing.T) {
 
 func TestNodeWatchFileTscCloseShape(t *testing.T) {
 	t.Parallel()
-	_, err := lowerSource(t, `import * as fs from 'node:fs';
+	_, err := lowerSourceAs(t, `import * as fs from 'node:fs';
  function start(path:string): {close:()=>void} {
  fs.watchFile(path,{persistent:true,interval:250}, changed);
  return {close:()=>fs.unwatchFile(path,changed)};
  function changed(curr:fs.Stats,prev:fs.Stats):void {console.log(path+String(curr.size-prev.size));}
  }
- start('x').close();`)
+ start('x').close();`, ".ts")
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 func TestNodeWatchFileVoidViewCannotHideOwnedResult(t *testing.T) {
 	t.Parallel()
-	_, err := lowerSource(t, `import * as fs from 'node:fs';
+	_, err := lowerSourceAs(t, `import * as fs from 'node:fs';
  function stringResult(_curr:fs.Stats,_prev:fs.Stats):string {return 'owned';}
  const listener:(curr:fs.Stats,prev:fs.Stats)=>void=stringResult;
- fs.watchFile('x',{persistent:true,interval:250},listener);`)
+ fs.watchFile('x',{persistent:true,interval:250},listener);`, ".ts")
 	if err == nil || !strings.Contains(err.Error(), "listener outside") {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestNodeWatchFileUsesLibrarySymbols(t *testing.T) {
  poll('x',{persistent:true,interval:250},changed);stop('x',changed);`,
 		`function watchFile(text:string):string{return text;}console.log(watchFile('own'));`,
 	} {
-		if _, err := lowerSource(t, source); err != nil {
+		if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -98,11 +98,11 @@ func TestNodeWatchFileCallbackViews(t *testing.T) {
 		{"unknown", "unknown", "hides a host object"},
 	} {
 		t.Run(parameter.name, func(t *testing.T) {
-			_, err := lowerSource(t, `import * as fs from 'node:fs';
+			_, err := lowerSourceAs(t, `import * as fs from 'node:fs';
 function changed(curr:`+parameter.of+`,prev:fs.Stats):void{}
-fs.watchFile('x',{persistent:true,interval:10},changed);`)
+fs.watchFile('x',{persistent:true,interval:10},changed);`, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, parameter.want) || !strings.Contains(notYet.Where, "main.a:3:") {
+			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, parameter.want) || !strings.Contains(notYet.Where, "main.ts:3:") {
 				t.Fatalf("want argument-located NotYet %q, got %v", parameter.want, err)
 			}
 		})
@@ -110,10 +110,10 @@ fs.watchFile('x',{persistent:true,interval:10},changed);`)
 }
 func TestNodeWatchFileMtimeUnaryPlus(t *testing.T) {
 	t.Parallel()
-	_, err := lowerSource(t, `import * as fs from 'node:fs';
+	_, err := lowerSourceAs(t, `import * as fs from 'node:fs';
  function changed(curr:fs.Stats,prev:fs.Stats):void { console.log(String(+curr.mtime === 0) + " " + String(+prev.mtime === 0) + " " + String(+curr.mtime === +prev.mtime)); }
  fs.watchFile('x',{persistent:true,interval:10},changed);
- fs.unwatchFile('x',changed);`)
+ fs.unwatchFile('x',changed);`, ".ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestNodeWatchFileOptionTypeRefusals(t *testing.T) {
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, prefix+probe.code)
+			_, err := lowerSourceAs(t, prefix+probe.code, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || notYet.What != probe.want {
 				t.Fatalf("want exact NotYet %q, got %v", probe.want, err)
@@ -149,7 +149,7 @@ func TestNodeWatchFileOptionalInterval(t *testing.T) {
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
-			program, err := lowerSource(t, prefix+probe.code)
+			program, err := lowerSourceAs(t, prefix+probe.code, ".ts")
 			if err != nil {
 				t.Fatal(err)
 			}
