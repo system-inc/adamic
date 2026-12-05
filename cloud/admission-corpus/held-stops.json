@@ -657,7 +657,7 @@
         },
         {
             "path": "internal/oracle/testdata/predicate_qualified/namespace_lie/main.ts",
-            "stderr": "adamic: panic: predicate assertNode at {root}/internal/oracle/testdata/predicate_qualified/namespace_lie/main.ts:7:36 asserts branch: source Value, target number\n",
+            "stderr": "adamic: panic: predicate assertNode at {root}/internal/oracle/testdata/predicate_qualified/namespace_lie/main.ts:10:5 asserts branch: source Value, target number\n",
             "hatch": "predicate, line 3: export function assertNode(value: Value, test: (value: Value) => value is number): asserts value is number;",
             "test": "internal/oracle/predicates_qualified_test.go: TestQualifiedPredicateNamespaceAssertions"
         },
