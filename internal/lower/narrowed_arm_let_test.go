@@ -211,15 +211,13 @@ var narrowedArmLetRows = []narrowedArmLetRow{
 		what:  narrowedArmLetCircleWhat,
 	},
 	{
-		name:    "callable field",
-		source:  "interface A { readonly kind: \"a\"; readonly f: () => number }\ninterface B { readonly kind: \"b\"; readonly v: number }\ntype N = A | B;\nfunction makeA(): A { return { kind: \"a\", f: (): number => 1 }; }\nconst b: B = { kind: \"b\", v: 2 };\nlet node: N = makeA();\nfunction swap(): void { node = b; }\nswap();\nconsole.log(String(node.f()));\n",
-		read:    "node.f()",
-		viewed:  true,
-		floor:   true,
-		ts:      "NotYet",
-		tsAt:    "node.f()",
-		tsWords: "a callable field f read through a checked view, which needs a check at the call (rulings.md:27)",
-		what:    "a read of node narrowed to A where a call may have rewritten it (node is assigned inside swap)",
+		name:   "callable field",
+		source: "interface A { readonly kind: \"a\"; readonly f: () => number }\ninterface B { readonly kind: \"b\"; readonly v: number }\ntype N = A | B;\nfunction makeA(): A { return { kind: \"a\", f: (): number => 1 }; }\nconst b: B = { kind: \"b\", v: 2 };\nlet node: N = makeA();\nfunction swap(): void { node = b; }\nswap();\nconsole.log(String(node.f()));\n",
+		read:   "node.f()",
+		viewed: true,
+		floor:  true,
+		ts:     "STOP",
+		what:   "a read of node narrowed to A where a call may have rewritten it (node is assigned inside swap)",
 	},
 	{
 		name: "element read elsewhere",
@@ -288,8 +286,9 @@ var narrowedArmLetRows = []narrowedArmLetRow{
 //     and not a program 0.1 forbids, so in .ts the floor leaves a class arm to 3350's not yet before any view is
 //     asked, no site, and the field read and the method call stop there. The method call never dispatches
 //     through the stale class's slot. .a refuses each, as ruled.
-//   - An interface arm holding a callable field: its view registers and stops the call at its own not yet, a
-//     callable field read through a checked view needs a check at the call (rulings.md:27).
+//   - An interface arm holding a callable field, tagged "a" beside "b": the read's value is tested for its tag in
+//     place of a view (narrowingTagCheck, #ga8cxre), so the stale B stops there, exit 70, where Node throws calling
+//     the B's missing f.
 //   - A view the program also reads by element access elsewhere (other["v"]) is refused as it registers, "view
 //     member read by element access is not yet checked": in .ts the floor gives 3350's not yet at the read in that
 //     refusal's place (narrowedArmViewGap), with the site the view was asked at.

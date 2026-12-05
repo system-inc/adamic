@@ -1791,6 +1791,10 @@ func scanLowerWithElementKey(
 	if checkDynamicKeyedGettersError := lowering.checkDynamicKeyedGetters(); checkDynamicKeyedGettersError != nil {
 		return nil, checkDynamicKeyedGettersError
 	}
+	// As lowerWithElementKey does, so a narrowed read whose tag test never lowered stops alike in both (#ga8cxre).
+	if checkNarrowingTagsTestedError := lowering.checkNarrowingTagsTested(); checkNarrowingTagsTestedError != nil {
+		return nil, checkNarrowingTagsTestedError
+	}
 	// As lowerWithElementKey does, so a generator program stops or lowers alike in both.
 	if checkGeneratorRoadsError := checkGeneratorRoads(lowering.result); checkGeneratorRoadsError != nil {
 		return nil, checkGeneratorRoadsError

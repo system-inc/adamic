@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 )
 
 // narrowingViewOrigins is where each narrowing view's value enters it (Adamic's ruling on #ga8cxre). A view
@@ -15,11 +16,16 @@ import (
 // views, slots each view's ViewOrigins slot, sites each view's reads, and lowered each read that has lowered
 // (narrowingOrigin). A view whose every read has lowered is resolved: its nil gives way to the values those
 // reads lowered to (viewOrigins). A view with a read that never lowered keeps its nil, Unknown, failing closed.
+//
+// A narrowing by a literal tag registers no view: tags is each such read's tag (narrowingTagOf), which its value
+// is tested for as it lowers (narrowingTagCheck), and tested each such read that was.
 type narrowingViewOrigins struct {
 	keys    map[*ast.Node][]narrowedCheckedViewKey
 	slots   map[narrowedCheckedViewKey]int
 	sites   map[narrowedCheckedViewKey][]*ast.Node
 	lowered map[*ast.Node]bool
+	tags    map[*ast.Node]*narrowingTag
+	tested  map[*ast.Node]bool
 }
 
 // made gives origins its maps, once.
@@ -31,7 +37,33 @@ func (origins *narrowingViewOrigins) made() {
 	origins.slots = map[narrowedCheckedViewKey]int{}
 	origins.sites = map[narrowedCheckedViewKey][]*ast.Node{}
 	origins.lowered = map[*ast.Node]bool{}
+	origins.tags = map[*ast.Node]*narrowingTag{}
+	origins.tested = map[*ast.Node]bool{}
 }
+
+// narrowingRead is the node that lowers for read, the node narrowedCheckedViews was given: a property's name, which
+// the swing gives, is read as its access (enumTagUnproven's reference).
+func narrowingRead(read *ast.Node) *ast.Node {
+	if parent := read.Parent; parent != nil &&
+		parent.Kind == ast.KindPropertyAccessExpression &&
+		parent.AsPropertyAccessExpression().Name() == read {
+		return parent
+	}
+	return read
+}
+
+// narrowingTag is what a narrowing by a literal tag tests its read's value for, in place of a view (Adamic's ruling
+// on #ga8cxre): the field, the literals of the members the read was narrowed to, and whether the field may be read
+// plainly, every member of the declared union storing it at the one representation the literals have.
+type narrowingTag struct {
+	field    string
+	literals []*checker.Type
+	plain    bool
+}
+
+// narrowingTwoWays is the stop for a read narrowed both by a literal tag and another way, whose one test can't
+// stand for both.
+const narrowingTwoWays = "a narrowed read tested for one tag and narrowed another way too"
 
 // viewWindow is where a proof's views begin (castRoad): the lengths of ViewOrigins, ViewNarrowings and
 // contractGetters before it. A proof's view is no view, so closeViewWindow takes back everything past them.

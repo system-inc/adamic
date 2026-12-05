@@ -17,41 +17,26 @@ import (
 // read out_of_bounds's a past the end of B's allocation, a heap-buffer-overflow under ASan, since a is A's seventh
 // field and B has two. Emit's guard (uniformFieldGuard, emit_objects.go) made native stop there loudly while the
 // JavaScript backend, which reads by name, printed Node's NaN. A narrowing kept across a call that may rewrite the
-// property is now a claim the walk can't prove whatever the field's representation (Adamic's ruling on #p1p7k3g),
-// so lowering reads it through a checked view of the declared type (narrowedArmView), and the read of a is the
-// view's checked read, adamic_object_view in native's C, never the uniform road. Each lie stops loudly at that
-// read with the view's own words, sanitized native, release native and the JavaScript backend alike, exit 70. Each
-// honest twin writes an A, passes the check and agrees with Node on every backend, its leaks checked. Each lie's .a
-// twin is refused at compile time, since .a has no checked view to read it through. The view not registered
-// (narrowed_arm_property.mutants.md's mutant 6) turns every row red here, the read of a no longer the view's.
+// property is now a claim the walk can't prove whatever the field's representation (Adamic's ruling on #p1p7k3g).
+// Each arm here has a literal tag no other arm holds, so lowering tests m.n's tag where it's read, as a tag cast
+// tests its operand (narrowingTagCheck, Adamic's ruling on #ga8cxre), and the read of a follows that test, never the
+// uniform road alone. Each lie stops loudly at the test, "narrowing failed: m.n is no longer kind 'a'", sanitized
+// native, release native and the JavaScript backend alike, exit 70. Each honest twin writes an A, passes the test
+// and agrees with Node on every backend, its leaks checked. Each lie's .a twin is refused at compile time, since .a
+// reads no narrowing it can't prove. The check not made (narrowed_arm_property.mutants.md's mutant 6) turns every
+// row red here, the tag no longer tested.
 func TestNarrowedArmReadStopsOrAgrees(test *testing.T) {
 	test.Parallel()
-	checked := regexp.MustCompile(`adamic_object_view\([^,]+, "a", `)
+	checked := regexp.MustCompile(`narrowing failed: m\.n is no longer kind `)
 	for _, probe := range []struct {
 		name, node, stop string
 	}{
-		{
-			"out_of_bounds.ts",
-			"NaN\n",
-			"adamic: panic: field read failed: m.n.a is not initialized; expected number, found missing\n",
-		},
+		{"out_of_bounds.ts", "NaN\n", "adamic: panic: narrowing failed: m.n is no longer kind 'a'\n"},
 		{"out_of_bounds_honest.ts", "61\nb\n", ""},
-		{
-			"string_tags.ts",
-			"NaN\n",
-			"adamic: panic: field read failed: m.n.a is not initialized; expected number, found missing\n",
-		},
-		{
-			"string_tags_handed_on.ts",
-			"NaN\n",
-			"adamic: panic: field read failed: x.a is not initialized; expected number, found missing\n",
-		},
+		{"string_tags.ts", "NaN\n", "adamic: panic: narrowing failed: m.n is no longer kind 'a'\n"},
+		{"string_tags_handed_on.ts", "NaN\n", "adamic: panic: narrowing failed: m.n is no longer kind 'a'\n"},
 		{"string_tags_honest.ts", "6\n", ""},
-		{
-			"enum_tags.ts",
-			"NaN\n",
-			"adamic: panic: field read failed: m.n.a is not initialized; expected number, found missing\n",
-		},
+		{"enum_tags.ts", "NaN\n", "adamic: panic: narrowing failed: m.n is no longer kind K.A\n"},
 		{"enum_tags_honest.ts", "6\n", ""},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
@@ -70,10 +55,10 @@ func TestNarrowedArmReadStopsOrAgrees(test *testing.T) {
 			if loweredError != nil {
 				test.Fatal(loweredError)
 			}
-			// The read of a is the checked view's, so a row that stops proves the view, not the uniform road's
-			// guard beneath it.
+			// m.n's tag is tested before a is read, so a row that stops proves the test, not the uniform road's guard
+			// beneath it.
 			if !checked.MatchString(native.C(program)) {
-				test.Fatal("the read of a isn't the checked view's")
+				test.Fatal("m.n's tag isn't tested before a is read")
 			}
 			want := node
 			if probe.stop != "" {

@@ -476,6 +476,16 @@ func lowerWithElementKey(
 			return nil, passError
 		}
 	}
+	if passError := lowering.checkNarrowingTagsTested(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"checkNarrowingTagsTested",
+			false,
+			passError,
+			lowering.checkNarrowingTagsTested,
+		); passError != nil {
+			return nil, passError
+		}
+	}
 	if passError := checkGeneratorRoads(lowering.result); passError != nil || lowering.firstLinkTraps {
 		if passError = lowering.firstLinkPass(
 			"checkGeneratorRoads",
