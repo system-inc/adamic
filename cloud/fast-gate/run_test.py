@@ -3255,6 +3255,52 @@ class ReverseDependencies(unittest.TestCase):
         self.assertEqual(unowned, ["unknown.txt"])
 
 
+class ToolsOnlyDeclarations(unittest.TestCase):
+    """compilerDeclarations drops an entry only the tools' map holds when its package isn't a directory in the tree (#fb3707e)."""
+
+    def layers(self, toolsMap, treeMap, directories):
+        toolsDirectory, treeDirectory = tempfile.TemporaryDirectory(), tempfile.TemporaryDirectory()
+        self.addCleanup(toolsDirectory.cleanup)
+        self.addCleanup(treeDirectory.cleanup)
+        for root, content in ((toolsDirectory.name, toolsMap), (treeDirectory.name, treeMap)):
+            if content is not None:
+                os.makedirs(os.path.join(root, "cloud/fast-gate"))
+                with open(os.path.join(root, run.compilerDependenciesPath), "w") as handle:
+                    json.dump(content, handle)
+        for directory in directories:
+            os.makedirs(os.path.join(treeDirectory.name, directory))
+        return toolsDirectory.name, treeDirectory.name
+
+    launcher = {"runs": ["git"], "why": "a package that runs git and nothing of adamic"}
+
+    def test_a_tools_only_entry_for_an_absent_package_is_dropped_in_every_field(self):
+        tools, tree = self.layers(
+            {"version": 1, "packages": {"stage3/lane/adaptedtree": ["internal/load"]}, "drivers": {"stage3/lane/adaptedtree": ["x"]}, "launchers": {"stage3/lane/adaptedtree": self.launcher}},
+            {"version": 1, "packages": {"stage3/lane/adapted_tree": ["internal/load"]}, "launchers": {"stage3/lane/adapted_tree": self.launcher}}, ["stage3/lane/adapted_tree"])
+        declarations, _ = run.compilerDeclarations(tools, tree)
+        self.assertEqual(sorted(declarations["packages"]), ["stage3/lane/adapted_tree"])
+        self.assertEqual(sorted(declarations["launchers"]), ["stage3/lane/adapted_tree"])
+        self.assertEqual(declarations.get("drivers", {}), {})
+
+    def test_a_tools_only_entry_whose_package_is_in_the_tree_is_kept_and_a_candidate_entry_wins(self):
+        tools, tree = self.layers(
+            {"version": 1, "packages": {"internal/oracle": ["internal/load"], "stage1/ahead": ["internal/lower"]}},
+            {"version": 1, "packages": {"internal/oracle": ["internal/ir"]}}, ["internal/oracle", "stage1/ahead"])
+        declarations, _ = run.compilerDeclarations(tools, tree)
+        self.assertEqual(declarations["packages"], {"internal/oracle": ["internal/ir"], "stage1/ahead": ["internal/lower"]})
+
+    def test_a_tools_map_alone_drops_nothing(self):
+        tools, tree = self.layers({"version": 1, "packages": {"gone/package": ["internal/load"]}}, None, [])
+        declarations, _ = run.compilerDeclarations(tools, tree)
+        self.assertEqual(declarations["packages"], {"gone/package": ["internal/load"]})
+
+    def test_a_tools_only_launcher_for_a_package_in_the_tree_is_kept_for_the_census_to_judge(self):
+        bad = {"runs": ["adamic"], "why": "it names the compiler, which the launcher check refuses"}
+        tools, tree = self.layers({"version": 1, "packages": {}, "launchers": {"stage1/ahead": bad}}, {"version": 1, "packages": {}}, ["stage1/ahead"])
+        declarations, _ = run.compilerDeclarations(tools, tree)
+        self.assertEqual(declarations["launchers"], {"stage1/ahead": bad})
+
+
 class SelectionModule(unittest.TestCase):
     """Exercise go list's real and ForTest records in a small on-disk module."""
     def setUp(self):

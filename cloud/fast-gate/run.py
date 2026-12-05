@@ -467,8 +467,13 @@ compilerDependenciesPath = "cloud/fast-gate/compiler-dependencies.json"
 def compilerDeclarations(tools, tree):
     """compilerDependenciesPath as the gate reads it, one reading for its every reader: the gate tools' map, with the
     candidate's own entries laid over it, field by field for packages, drivers and launchers (a branch that adds a
-    compiler consumer declares it itself, developer tools, Oct 9). Returns (the declarations, the roots they were read
-    from). Raises ValueError for a map in neither, a layer that isn't an object or whose version isn't the first's, or a
+    compiler consumer declares it itself, developer tools, Oct 9). When the tree holds a map of its own, an entry only
+    the tools' map holds is dropped from the three fields if its package isn't a directory in the tree: a branch that
+    renames a folder declares the new name, and the tools' old name would name a folder the tree doesn't hold, a
+    declaration that covers nothing, which a launcher's check then refuses (#fb3707e, cohere zero's rename of
+    stage3/lane/adaptedtree). A launcher dropped takes only a permission away, so it fails closed; an entry whose
+    package is in the tree stays, and the candidate's own entry for a key always wins. Returns (the declarations, the
+    roots they were read from). Raises ValueError for a map in neither, a layer that isn't an object or whose version isn't the first's, or a
     merged map that isn't version 1 with a packages object; a layer that isn't JSON raises json's ValueError, and one
     that can't be opened OSError. What each declaration names is the census's to judge."""
     declarations, root = None, None
@@ -487,6 +492,9 @@ def compilerDeclarations(tools, tree):
         for field in ("packages", "drivers", "launchers"):
             if isinstance(layer.get(field), dict):
                 declarations.setdefault(field, {}).update(layer[field])
+                held = declarations[field]
+                for key in [key for key in held if key not in layer[field] and not os.path.isdir(os.path.join(source, key))]:
+                    del held[key]
         root = root + " + " + source
     if declarations is None:
         raise ValueError("invalid compiler dependency map: no " + compilerDependenciesPath)
