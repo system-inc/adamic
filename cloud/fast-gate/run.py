@@ -2263,7 +2263,7 @@ def launcherTreeRefusal(tree):
 compilerPackages = ("internal/load", "internal/lower", "internal/native", "internal/javascript", "internal/ir", "internal/flow", "cmd/adamic")
 
 # The package whose MemoryLimit reads the unit's cgroup limit, the share a test sizes itself from (the memory floor census).
-testguardImport = "github.com/system-inc/adamic/internal/testguard"
+testguardImport = "github.com/system-inc/adamic/internal/test_guard"
 
 
 def memoryReader(source):
@@ -2273,8 +2273,8 @@ def memoryReader(source):
         return False  # Every call names it, so a file without the word reads nothing, and the census costs no parse.
     code, calls = goCode(source), goCode(source, strings=False)
     for imported in re.finditer(r'(?:^|[\s(])(?:([\w.]+)\s+)?"' + re.escape(testguardImport) + '"', code):
-        # A single import line's `import` keyword sits where an alias would; the package's own name is testguard.
-        name = imported.group(1) if imported.group(1) not in (None, "import") else "testguard"
+        # A single import line's `import` keyword sits where an alias would; the package's own name is test_guard.
+        name = imported.group(1) if imported.group(1) not in (None, "import") else "test_guard"
         qualifier = "" if name == "." else re.escape(name) + r"\s*\.\s*"
         if re.search(r"(?<![\w.])" + qualifier + r"MemoryLimit\s*\(", calls):
             return True
@@ -2453,7 +2453,7 @@ class Gate:
         self.watchers = []
         self.planned = (["coverage", "tools", "build", "vet", "tests", "wasi", "catalog", "census"] if arguments.full
                         else ["coverage", "tools", "build", "vet", "tests", "census"])
-        if os.path.isfile(os.path.join(arguments.tree, "internal/buildcache/cmd/buildcache-publish/main.go")):
+        if os.path.isfile(os.path.join(arguments.tree, "internal/build_cache/cmd/buildcache-publish/main.go")):
             index = self.planned.index("tests") + 1
             self.planned[index:index] = ["audit", "upload"]
         selected = vars(arguments).get("phases")
@@ -3599,7 +3599,7 @@ class Gate:
             floors = unitFloors(handle.read(), tools)
         readers = {}
         for path in self.git(self.arguments.tree, "ls-files").splitlines():
-            if not path.endswith(".go") or path.startswith("internal/testguard/"):
+            if not path.endswith(".go") or path.startswith("internal/test_guard/"):
                 continue  # testguard's own MemoryLimit and its tests are the reading, not a reader of it.
             with open(os.path.join(self.arguments.tree, path)) as handle:
                 if memoryReader(handle.read()):
@@ -4059,11 +4059,11 @@ class Gate:
     @declaresInputs("audit", lambda tree, unit, full, change: treeInputs("publisher reads externally generated audit/spool records; repository inputs alone do not identify the verdict"))
     def cacheDrain(self, name):
         required = name == "audit"
-        command = ["go", "run", "./internal/buildcache/cmd/buildcache-publish"]
+        command = ["go", "run", "./internal/build_cache/cmd/buildcache-publish"]
         if required:
             command.append("-audit")
         started = time.monotonic()
-        row = {"package": module + "/internal/buildcache/cmd/buildcache-publish",
+        row = {"package": module + "/internal/build_cache/cmd/buildcache-publish",
                "test": name, "command": command, "required": required}
         self.result.setdefault("cache_drain_units", []).append(row)
         try:
