@@ -125,12 +125,13 @@ func TestIntersectionViewWitnessRepairsAgreeWithNode(test *testing.T) {
 // intersection's (Compiler's gate on #qqvq6n7). The intersection is entered as nested.ts enters one, a field
 // read out of an interface view: each cast road of view_widened_test.go is rewritten so Lit is
 // Node & { readonly kind: 9; readonly text: string }, held in Outer's inner, and the cast n as Lit becomes
-// (n as Outer).inner: the rewrite replaces Lit's declaration and the lying value, and moves only what follows the
-// cast on its line. #80cs7rz held each NotYet at the read; #zpzm9ta checks it where it's made, so each lowers, and its lie stops at the same read
-// with the same located failure as view_widened_test.go's on sanitized native, release native and JavaScript, where
-// Node prints the field. Mutants: checkViewWidenedReads returning nil at once, or readiness stripping a marked
-// read's view, and every one reads the lie raw; intersectionViewFamily always "intersection" (the contract this
-// change builds dropped) stops each at another place, so the intersection's own contract is what these reach.
+// (n as Outer).inner: the rewrite replaces Lit's declaration and the lying value, and moves only what follows
+// the cast on its line. #80cs7rz held each NotYet at the read; #zpzm9ta checks it where it's made, so each
+// lowers, and its lie stops at the same read with the same located failure as view_widened_test.go's on
+// sanitized native, release native and JavaScript, where Node prints the field. Mutants: checkViewWidenedReads
+// returning nil at once, or readiness stripping a marked read's view, and every one reads the lie raw;
+// intersectionViewFamily always "intersection" (the contract this change builds dropped) stops each at another
+// place, so the intersection's own contract is what these reach.
 func TestIntersectionViewWidenedReadIsChecked(test *testing.T) {
 	test.Parallel()
 	const declared = "interface Lit extends Node {\n    readonly kind: 9;\n    readonly text: string;\n}\n"
