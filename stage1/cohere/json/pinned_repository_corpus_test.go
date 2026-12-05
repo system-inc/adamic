@@ -23,7 +23,7 @@ const repositoryCorpusCommit = oracles.RepositoryCorpusCommit
 
 // SHA256 of sorted `name<TAB>SHA256(bytes)<LF>`, including upstream inputs and
 // generated controls: 4,495 cases at cohere bea38f70, where 5360753e had 4,084.
-const repositoryCorpusIdentity = "b28c757134c54d2a3844897ebdb73616be38398a10bbf1394cf1934de049583a"
+const repositoryCorpusIdentity = "0dc0bc844f747c283ce0823455da8e0ce5f1efabf1854dc6653935ad638e4b17"
 
 // The corpus product holds every input a runner's source archive lacks: the pin's repository JSON (Git objects,
 // and Loom's source archive is the tree's tracked files with no history) and the provisioned node_modules files
