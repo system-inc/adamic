@@ -1666,6 +1666,15 @@ reads stage3/lane/adaptedtree/census *.go
 # tree, a house package that launches, for the product alone: every shard reads the tree it holds.
 # allow-launch: stage3/lane stage3/lane/adaptedtree.Product: the adapted tree's product, which every shard runs over; J-crks9vh traced TestProduct_Stage3AdaptedTree, whose Product built it whole, its every exec git, node, python3 or esbuild, none of go, clang or adamic
 # allow-launch: stage3/lane internal/childguard.Capture: starts the command its caller built and waits on it and its process group, launching nothing of its own; lane hands it python_test.go's literal sh, and J-jpx1mts traced TestPythonWrapperDeadlineWithInheritedStderr's every exec: the test binary, sh and sleep, none of go, clang or adamic
+# The same five allow lines under the names cohere zero gives the packages (stage3/lane/adapted_tree, internal/build_cache,
+# internal/child_guard, #fb3707e): the launcher census reads allow-launch lines from the gate tools alone, so zero's tree
+# is refused at the launcher check until they stand beside the old ones. Until zero lands they name packages main lacks,
+# and the old lines stay until it does; each traces the same function the old line does.
+# allow-launch: stage3/lane/adapted_tree internal/build_cache.LeanProductOf: builds the adapted tree in its own process over the handed paths; J-crks9vh traced TestProduct_Stage3AdaptedTree building whole (a 588 s miss), its every exec git, node, python3 or esbuild, none of go, clang or adamic
+# allow-launch: stage3/lane/adapted_tree internal/build_cache.PinnedGit: runs git alone, rev-list and pack-objects over the pinned TypeScript source, inside the build J-crks9vh traced
+# allow-launch: stage3/lane/adapted_tree internal/build_cache.Tool: runs git, node and python3 with --version for the key, inside the build J-crks9vh traced
+# allow-launch: stage3/lane stage3/lane/adapted_tree.Product: the adapted tree's product, which every shard runs over; J-crks9vh traced TestProduct_Stage3AdaptedTree, whose Product built it whole, its every exec git, node, python3 or esbuild, none of go, clang or adamic
+# allow-launch: stage3/lane internal/child_guard.Capture: starts the command its caller built and waits on it and its process group, launching nothing of its own; lane hands it python_test.go's literal sh, and J-jpx1mts traced TestPythonWrapperDeadlineWithInheritedStderr's every exec: the test binary, sh and sleep, none of go, clang or adamic
 # TestAGoProductsBuildReadsNoStateButItsInitializers (internal/buildcache/makecensus_test.go:207) runs the same census
 # from the checkout's root (repositoryRootForTest, make_relative.go:492), so the same walk reads every .go file
 # (internal/leancensus/leancensus.go:457, :749-781). Moving the census into its own package, as compilercensus does,
