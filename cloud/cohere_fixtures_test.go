@@ -110,6 +110,7 @@ var portedRuleTypes = map[string]string{
 	"no-param-reassign":              "suggestion",
 	"no-proto":                       "suggestion",
 	"no-return-assign":               "suggestion",
+	"no-sequences":                   "suggestion",
 	"no-shadow-restricted-names":     "suggestion",
 	"no-undef-init":                  "suggestion",
 	"no-unneeded-ternary":            "suggestion",

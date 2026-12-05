@@ -351,6 +351,7 @@
                 "no-param-reassign": "off",
                 "no-proto": "off",
                 "no-return-assign": "off",
+                "no-sequences": "off",
                 "no-shadow-restricted-names": "off",
                 "no-undef-init": "off",
                 "no-unneeded-ternary": "off",
