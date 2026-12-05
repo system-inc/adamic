@@ -492,8 +492,9 @@ def compilerDeclarations(tools, tree):
         for field in ("packages", "drivers", "launchers"):
             if isinstance(layer.get(field), dict):
                 declarations.setdefault(field, {}).update(layer[field])
-                held = declarations[field]
-                for key in [key for key in held if key not in layer[field] and not os.path.isdir(os.path.join(source, key))]:
+            held = declarations.get(field)
+            if isinstance(held, dict):
+                for key in [key for key in held if key not in (layer.get(field) or {}) and not os.path.isdir(os.path.join(source, key))]:
                     del held[key]
         root = root + " + " + source
     if declarations is None:
