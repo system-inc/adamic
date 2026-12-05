@@ -286,7 +286,7 @@ func (lowering *lowering) checkViewArrays() error {
 	}
 
 	// Where the viewed set is Unknown, an array is still demanded unless every site it reaches is an object that
-	// never leaves the function that made it, which no view of a value from outside can hold (view_confined.go).
+	// never leaves the function that made it, which no view of a value from outside can hold (confined_sites.go).
 	// Confinement reads the locals each view holds from the view's value, and a narrowing view with a read that never
 	// lowered has none: its nil is what makes the viewed set Unknown, and the locals it holds are unseen. So while
 	// any narrowing view is unresolved, confinement excuses nothing (Language's must on #ga8cxre).

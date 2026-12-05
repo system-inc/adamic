@@ -57,7 +57,7 @@ var narrowingViewSources = []struct{ name, source string }{
 // its origin, as a cast's value is a cast's (Adamic's ruling on #ga8cxre). What the views do reach still stops: a
 // stale arm's array sliced, a cast that makes the viewed readonly array writable. A type predicate over an open
 // interface registers its view with no read the floor sent through it, so a field it narrows stays Unknown. The
-// local beside it, pushed and sliced, is confined (view_confined.go), but the array its slice makes is no allocation
+// local beside it, pushed and sliced, is confined (confined_sites.go), but the array its slice makes is no allocation
 // the flow graph tracks, so that array's join stops.
 func TestNarrowingViewOriginsLower(test *testing.T) {
 	test.Parallel()
@@ -115,7 +115,9 @@ func TestNarrowingViewOriginsResolved(test *testing.T) {
 			if loadError != nil {
 				test.Fatalf("Load: %v", loadError)
 			}
-			_, _ = Lower(context.Background(), loaded) // Only the views' judgment is asked here.
+			// The views' judgment is what's asked here: a row may still stop after the floor's reads lowered, so the
+			// stop is said only beside a judgment that fails.
+			_, lowerError := Lower(context.Background(), loaded)
 			narrowingViewOriginsJudged.mutex.Lock()
 			judgment, judged := narrowingViewOriginsJudged.judged[filepath.Dir(path)]
 			narrowingViewOriginsJudged.mutex.Unlock()
@@ -126,9 +128,10 @@ func TestNarrowingViewOriginsResolved(test *testing.T) {
 				judgment.unresolved != 0 ||
 				judgment.valueless != 0 {
 				test.Fatalf(
-					"want every read lowered and every view resolved with a value, got judged %v, %+v",
+					"want every read lowered and every view resolved with a value, got judged %v, %+v (Lower: %v)",
 					judged,
 					judgment,
+					lowerError,
 				)
 			}
 		})

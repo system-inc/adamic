@@ -99,6 +99,8 @@ func (sites *confinedSites) collect(function int, statements []ir.Statement) {
 			value = statement.Value
 		case ir.Assign:
 			value = statement.Value
+		default:
+			// Every other statement holds no local's value, so it names no site here; its nested blocks are below.
 		}
 		if site, allocated := allocationSite(value); allocated {
 			if _, seen := sites.statements[site]; seen {
@@ -125,8 +127,12 @@ func (sites *confinedSites) collectNested(function int, value reflect.Value) {
 		}
 	case reflect.Slice:
 		if value.Type().Elem() == statementType {
-			sites.collect(function, value.Interface().([]ir.Statement))
-			return
+			// ir declares no named slice type over ir.Statement, so this is []ir.Statement. A slice of another type
+			// would be walked element by element below, its sites unnamed and so never confined, failing closed.
+			if statements, isStatements := value.Interface().([]ir.Statement); isStatements {
+				sites.collect(function, statements)
+				return
+			}
 		}
 		for index := 0; index < value.Len(); index++ {
 			sites.collectNested(function, value.Index(index))
@@ -146,6 +152,8 @@ func allocationSite(value ir.Expression) (int, bool) {
 		if ids := literal.GraphTypes; len(ids) != 0 && ids[len(ids)-1] < 0 {
 			return ids[len(ids)-1], true
 		}
+	default:
+		// Every other expression is no allocation the flow graph tracks.
 	}
 	return 0, false
 }

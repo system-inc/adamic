@@ -1,6 +1,6 @@
-diff --git a/internal/lower/view_confined.go b/internal/lower/view_confined.go
---- a/internal/lower/view_confined.go
-+++ b/internal/lower/view_confined.go
+diff --git a/internal/lower/confined_sites.go b/internal/lower/confined_sites.go
+--- a/internal/lower/confined_sites.go
++++ b/internal/lower/confined_sites.go
 @@ -82,7 +82,7 @@
  	made, named := sites.statements[site]
  	answer := named &&

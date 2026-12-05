@@ -15,21 +15,23 @@ func (lowering *lowering) narrowingSlot(key narrowedCheckedViewKey, slot int) {
 }
 
 // narrowingSite records read, the node narrowedCheckedViews was given, as a read of key's view. A property's name,
-// which the swing gives, is read as its access, the node that lowers (enumTagUnproven's reference). A read that
-// lowered before it named this view gave the view no value, so it counts as lowered again only once it lowers again.
+// which the swing gives, is read as its access, the node that lowers (enumTagUnproven's reference): site is the node
+// recorded. A read that lowered before it named this view gave the view no value, so it counts as lowered again only
+// once it lowers again.
 func (lowering *lowering) narrowingSite(read *ast.Node, key narrowedCheckedViewKey) {
+	site := read
 	if parent := read.Parent; parent != nil &&
 		parent.Kind == ast.KindPropertyAccessExpression &&
 		parent.AsPropertyAccessExpression().Name() == read {
-		read = parent
+		site = parent
 	}
 	lowering.narrowingOrigins.made()
-	if slices.Contains(lowering.narrowingOrigins.keys[read], key) {
+	if slices.Contains(lowering.narrowingOrigins.keys[site], key) {
 		return
 	}
-	lowering.narrowingOrigins.keys[read] = append(lowering.narrowingOrigins.keys[read], key)
-	lowering.narrowingOrigins.sites[key] = append(lowering.narrowingOrigins.sites[key], read)
-	delete(lowering.narrowingOrigins.lowered, read)
+	lowering.narrowingOrigins.keys[site] = append(lowering.narrowingOrigins.keys[site], key)
+	lowering.narrowingOrigins.sites[key] = append(lowering.narrowingOrigins.sites[key], site)
+	delete(lowering.narrowingOrigins.lowered, site)
 }
 
 // narrowingOrigin adds value, what read lowered to, as an origin of each view read was recorded for that has a

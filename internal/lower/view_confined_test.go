@@ -45,7 +45,7 @@ function outline(field: Field): string {
 // Where the viewed set is Unknown, an array whose every site is an object that never leaves the function that made it
 // isn't demanded for that alone (Adamic's ruling on #ga8cxre): no view built from a value that came from outside can
 // hand such an object out, and it's viewed only through what the function stores into it, which checkViewArrays'
-// fixpoint marks (view_confined.go). So the graphql shape's local, pushed, sliced and joined, lowers and agrees with
+// fixpoint marks (confined_sites.go). So the graphql shape's local, pushed, sliced and joined, lowers and agrees with
 // Node on sanitized native and the JavaScript backend, and so does a cast of a parameter, whose reach is Unknown,
 // beside such a local. The array the slice makes is no allocation the flow graph tracks, so its reach is Unknown, and
 // it's still demanded: read whole, by its join, it stops, failing closed. What hands the local off still stops at its
