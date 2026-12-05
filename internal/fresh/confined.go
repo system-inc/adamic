@@ -50,7 +50,9 @@ func Confined(program *ir.Program, function int, allocation *ir.Statement, views
 		judged:       map[flow.BlockId]bool{},
 	}
 	for _, view := range views {
-		localsRead(reflect.ValueOf(view), watch.viewed)
+		for _, local := range localsRead(reflect.ValueOf(view)) {
+			watch.viewed[local] = true
+		}
 	}
 	proof := &freshness{
 		program:   program,
@@ -83,32 +85,33 @@ func Confined(program *ir.Program, function int, allocation *ir.Statement, views
 	return returned == nil || !slices.Contains(returned.origins(), watch.origin)
 }
 
-// localsRead adds each local an IR value reads, at any depth, statements inside an expression's effects
-// included.
-func localsRead(value reflect.Value, into map[int]bool) {
+// localsRead is each local an IR value reads, at any depth, statements inside an expression's effects
+// included, a local read twice named twice.
+func localsRead(value reflect.Value) []int {
+	var locals []int
 	switch value.Kind() {
 	case reflect.Interface, reflect.Pointer:
 		if !value.IsNil() {
-			localsRead(value.Elem(), into)
+			locals = localsRead(value.Elem())
 		}
 	case reflect.Struct:
 		if read, isRead := value.Interface().(ir.Read); isRead {
-			into[read.Local] = true
-			return
+			return []int{read.Local}
 		}
 		for index := 0; index < value.NumField(); index++ {
 			if value.Type().Field(index).IsExported() {
-				localsRead(value.Field(index), into)
+				locals = append(locals, localsRead(value.Field(index))...)
 			}
 		}
 	case reflect.Slice, reflect.Array:
 		for index := 0; index < value.Len(); index++ {
-			localsRead(value.Index(index), into)
+			locals = append(locals, localsRead(value.Index(index))...)
 		}
 	case reflect.Map:
 		entries := value.MapRange()
 		for entries.Next() {
-			localsRead(entries.Value(), into)
+			locals = append(locals, localsRead(entries.Value())...)
 		}
 	}
+	return locals
 }
