@@ -1,5 +1,13 @@
 {
     "extends": ["cohere:typescript"],
+    "ignorePatterns": [
+        {
+            "pattern": "../../../oracle/testdata/node_source_map/enum_tab_throw.ts",
+            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the tab indenting the throw, which node_source_map_test.go counts as one source column where V8 points at the Error constructor, and which the formatter turns into four spaces (Adamic's ruling, Dec 4, #h2c34ad). This project's run reads this file alone and resolves its patterns against this directory, so the entry is here rather than in the root Cohere.jsonc. cloud/cohere_format_exclusions_test.go holds the file to that token.",
+            "kind": "Input",
+            "check": "Types",
+        },
+    ],
     "overrides": [
         {
             "files": ["../../testdata/**", "../../../oracle/testdata/**"],

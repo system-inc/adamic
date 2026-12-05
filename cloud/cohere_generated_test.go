@@ -11,11 +11,13 @@ import (
 	"testing"
 )
 
-// cohereIgnoreEntry is one object entry of Cohere.jsonc's ignorePatterns. A plain string entry carries no kind.
+// cohereIgnoreEntry is one object entry of Cohere.jsonc's ignorePatterns. A plain string entry carries no kind, and
+// an entry naming the check "Types" keeps its files type-checked while they are never linted or formatted.
 type cohereIgnoreEntry struct {
 	Pattern string `json:"pattern"`
 	Reason  string `json:"reason"`
 	Kind    string `json:"kind"`
+	Check   string `json:"check"`
 }
 
 // generatorOfReason reads the generator a generated entry's reason names: "Written by <path>", where the path is a
