@@ -389,7 +389,7 @@ func TestNonNullWeakFreedNamesExpression(test *testing.T) {
 		}
 	}
 	want := run{stdout: []byte("before\n"), stderr: []byte(
-		"adamic: panic: non-null assertion failed at " + path + ":9:17: holder.value! is null or undefined\n",
+		"adamic: panic: non-null assertion failed at " + path + ":13:17: holder.value! is null or undefined\n",
 	), exitCode: 70}
 	actual, _ := nativelyUncached(test, program)
 	if difference := disagreement(want, actual); difference != "" {

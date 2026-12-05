@@ -407,7 +407,7 @@
       },
       "native": {
         "stdout": "before\n",
-        "stderr": "adamic: panic: non-null assertion failed at {root}/internal/oracle/testdata/non_null_weak_freed.ts:9:17: holder.value! is null or undefined\n",
+        "stderr": "adamic: panic: non-null assertion failed at {root}/internal/oracle/testdata/non_null_weak_freed.ts:13:17: holder.value! is null or undefined\n",
         "exit_code": 70
       },
       "javascript": {
