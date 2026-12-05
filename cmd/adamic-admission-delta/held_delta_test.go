@@ -49,8 +49,8 @@ func heldDeltaCommand(test *testing.T, testCase heldDeltaCase) (observation, rep
 	}
 	files := map[string]string{
 		"corpus/input.a": "console.log('before');\nconsole.log('number');\n",
-		// The JavaScript backend's output is the compile's marker: STOP prints before, then the stop; OTHER prints
-		// other, then the stop. Node's run of the source has neither, and runs to the end.
+		// The JavaScript backend's output is the compile's marker: `STOP` prints before, then the stop; `OTHER`
+		// prints other, then the stop. Node's run of the source has neither, and runs to the end.
 		"oracle/node.mjs": "import {readFileSync} from 'node:fs';const s=readFileSync(process.argv[2],'utf8');" +
 			"if(s.includes('OTHER')){console.log('other');console.error(" + string(message) + ");process.exit(70);}" +
 			"console.log('before');if(s.includes('STOP')){console.error(" + string(message) + ");process.exit(70);}" +
