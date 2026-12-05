@@ -1,0 +1,15 @@
+diff --git a/internal/lower/enums.go b/internal/lower/enums.go
+--- a/internal/lower/enums.go
++++ b/internal/lower/enums.go
+@@ -862,10 +862,7 @@
+ // passes is the member its tag names, so its fields are read as that member's, and no contract is made for it.
+ func (l *lowering) narrowedCheckedViews(node *ast.Node, declared, observed *checker.Type) error {
+ 	if tag := l.narrowingTagOf(declared, observed); tag != nil {
+-		return l.narrowingSiteTag(node, tag)
+-	}
+-	if _, tagged := l.narrowingOrigins.tags[narrowingRead(node)]; tagged {
+-		return l.notYet(node, narrowingTwoWays)
++		_ = l.narrowingSiteTag(node, tag)
+ 	}
+ 	members := []*checker.Type{observed}
+ 	if observed.Flags()&checker.TypeFlagsUnion != 0 {
