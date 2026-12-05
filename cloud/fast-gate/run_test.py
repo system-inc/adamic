@@ -3285,9 +3285,10 @@ class ToolsOnlyDeclarations(unittest.TestCase):
     def test_a_tools_only_entry_whose_package_is_in_the_tree_is_kept_and_a_candidate_entry_wins(self):
         tools, tree = self.layers(
             {"version": 1, "packages": {"internal/oracle": ["internal/load"], "stage1/ahead": ["internal/lower"]}},
-            {"version": 1, "packages": {"internal/oracle": ["internal/ir"]}}, ["internal/oracle", "stage1/ahead"])
+            {"version": 1, "packages": {"internal/oracle": ["internal/ir"], "not/a/directory": ["internal/load"]}}, ["internal/oracle", "stage1/ahead"])
         declarations, _ = run.compilerDeclarations(tools, tree)
-        self.assertEqual(declarations["packages"], {"internal/oracle": ["internal/ir"], "stage1/ahead": ["internal/lower"]})
+        # The candidate's own entry for a package that isn't a directory is its own to declare, and is kept.
+        self.assertEqual(declarations["packages"], {"internal/oracle": ["internal/ir"], "stage1/ahead": ["internal/lower"], "not/a/directory": ["internal/load"]})
 
     def test_a_tools_map_alone_drops_nothing(self):
         tools, tree = self.layers({"version": 1, "packages": {"gone/package": ["internal/load"]}}, None, [])
