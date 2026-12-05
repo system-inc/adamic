@@ -2267,7 +2267,7 @@ testguardImport = "github.com/system-inc/adamic/internal/test_guard"
 
 
 def memoryReader(source):
-    """Whether a Go file calls internal/testguard's MemoryLimit, by the name it imports the package as: testguard, its
+    """Whether a Go file calls internal/test_guard's MemoryLimit, by the name it imports the package as: test_guard, its
     alias, or bare under a dot import. A comment or a string naming the call is no read."""
     if "MemoryLimit" not in source:
         return False  # Every call names it, so a file without the word reads nothing, and the census costs no parse.
@@ -3583,9 +3583,9 @@ class Gate:
         self.result["compiler_dependency_map"] = {"root": root, "path": compilerDependenciesPath}
         return packages
 
-    # The memory floor census (the planner's --fit-memory, Node's ruling): it finds the files that call testguard's
-    # MemoryLimit by name. It doesn't chase a call through a func value (f := testguard.MemoryLimit), MemoryLimit
-    # re-exported from another package, or a cgroup read by hand outside internal/testguard: each reads its limit unseen.
+    # The memory floor census (the planner's --fit-memory, Node's ruling): it finds the files that call test_guard's
+    # MemoryLimit by name. It doesn't chase a call through a func value (f := test_guard.MemoryLimit), MemoryLimit
+    # re-exported from another package, or a cgroup read by hand outside internal/test_guard: each reads its limit unseen.
     def memoryFloors(self, changed=()):
         """A package whose tests size themselves from the unit's memory limit refuses to start under what they need, so
         the planner's fit to a measured peak must never share it under a floor its unit needs declare. A reader with no
@@ -3600,7 +3600,7 @@ class Gate:
         readers = {}
         for path in self.git(self.arguments.tree, "ls-files").splitlines():
             if not path.endswith(".go") or path.startswith("internal/test_guard/"):
-                continue  # testguard's own MemoryLimit and its tests are the reading, not a reader of it.
+                continue  # test_guard's own MemoryLimit and its tests are the reading, not a reader of it.
             with open(os.path.join(self.arguments.tree, path)) as handle:
                 if memoryReader(handle.read()):
                     readers.setdefault(os.path.dirname(path), []).append(path)
@@ -3610,7 +3610,7 @@ class Gate:
         onBase = [path for path, package in undeclared if path not in touchedFiles]
         if onBase:
             self.result["memory_readers_undeclared_on_base"] = onBase
-        refusals += ["%s reads its memory limit (testguard.MemoryLimit) and %s declares no memoryMegabytes in %s" % (path, package, name)
+        refusals += ["%s reads its memory limit (test_guard.MemoryLimit) and %s declares no memoryMegabytes in %s" % (path, package, name)
                      for path, package in undeclared if path in touchedFiles]
         # Once the gate tools live on adamic main the tree carries the floors too, and a change to them is the change's:
         # one that lowers or removes a reader's floor lets the fit share it under what its tests need.
@@ -3627,7 +3627,7 @@ class Gate:
                 if package not in based or proposed.get(package, 0) >= based[package]:
                     continue
                 change = "lowers its memoryMegabytes to %d" % proposed[package] if package in proposed else "removes its memoryMegabytes"
-                refusals.append("%s reads its memory limit (testguard.MemoryLimit) and this change %s in %s (%d on the base)"
+                refusals.append("%s reads its memory limit (test_guard.MemoryLimit) and this change %s in %s (%d on the base)"
                                 % (package, change, name, based[package]))
         if refusals:
             raise MemoryFloorRefusal("memory floor census: " + "; ".join(refusals))
