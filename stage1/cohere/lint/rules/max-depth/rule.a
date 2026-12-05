@@ -63,8 +63,13 @@ export class Rule {
         this.context.scanAt(node.pos);
         const start = this.context.scanStart();
         const end = this.context.scanEnd();
-        this.context.reportRange(start, end, 'max-depth', 'tooDeeply',
-            `Blocks are nested too deeply (${depth}). Maximum allowed is ${this.maximum}. ${messageTooDeeply}`);
+        this.context.reportRange(
+            start,
+            end,
+            'max-depth',
+            'tooDeeply',
+            `Blocks are nested too deeply (${depth}). Maximum allowed is ${this.maximum}. ${messageTooDeeply}`,
+        );
     }
 }
 

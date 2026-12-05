@@ -15,7 +15,9 @@ export class Rule {
         // Factories exist even on another rule's row; its options are not ours.
         if(context.enabled('max-classes-per-file')) {
             // Captured upstream options use Maximum; raw configuration also allows max or an integer.
-            maximum = Number(context.settings.read('maximum', context.settings.read('max', context.settings.read('option', '1'))));
+            maximum = Number(
+                context.settings.read('maximum', context.settings.read('max', context.settings.read('option', '1'))),
+            );
             if(!Number.isInteger(maximum) || maximum < 1) {
                 panic('max-classes-per-file takes a maximum of at least 1');
             }
@@ -51,8 +53,10 @@ export class Rule {
         const first = statements[0] ?? panic('classes without a statement');
         const last = statements[statements.length - 2] ?? panic('classes without a statement');
         this.context.reportRange(
-            this.context.start(first), this.context.node(last).end,
-            'max-classes-per-file', 'maximumExceeded',
+            this.context.start(first),
+            this.context.node(last).end,
+            'max-classes-per-file',
+            'maximumExceeded',
             messageMaximum.replace('%d', `${this.count}`).replace('%d', `${this.maximum}`),
         );
     }

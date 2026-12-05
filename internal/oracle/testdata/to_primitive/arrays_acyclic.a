@@ -9,29 +9,29 @@
 type Item = string | number | boolean | null | undefined | object;
 let failing = true;
 class Named {
-	label = 'named';
-	toString(): string {
-		return this.label;
-	}
+    label = 'named';
+    toString(): string {
+        return this.label;
+    }
 }
 class Back {
-	kind = 'back';
-	toString(): string {
-		return '[' + String(viewed) + ']';
-	}
+    kind = 'back';
+    toString(): string {
+        return '[' + String(viewed) + ']';
+    }
 }
 class Fails {
-	kind = 'fails';
-	toString(): string {
-		if (failing) {
-			throw new Error('mid-join');
-		}
-		return 'recovered';
-	}
+    kind = 'fails';
+    toString(): string {
+        if(failing) {
+            throw new Error('mid-join');
+        }
+        return 'recovered';
+    }
 }
 function show(value: unknown): void {
-	console.log(String(value));
-	console.log(`<${value}>`);
+    console.log(String(value));
+    console.log(`<${value}>`);
 }
 const mixed: Item[] = ['a', 1, null, undefined, true, new Named()];
 show(mixed);
@@ -57,9 +57,10 @@ holder.push(new Back());
 show(holder);
 const throwing: Item[] = ['t', new Fails()];
 try {
-	show(throwing);
-} catch (error) {
-	show(error);
+    show(throwing);
+}
+catch(error) {
+    show(error);
 }
 failing = false;
 show(throwing);

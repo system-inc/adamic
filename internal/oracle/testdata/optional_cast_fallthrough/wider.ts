@@ -1,5 +1,9 @@
-interface Base { x: number }
-interface Wider extends Base { y?: number }
+interface Base {
+    x: number;
+}
+interface Wider extends Base {
+    y?: number;
+}
 
 function print(base: Base): void {
     console.log(String((base as Wider).y));

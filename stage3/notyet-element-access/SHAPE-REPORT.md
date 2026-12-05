@@ -11,13 +11,13 @@ shows representation work through 95a72c07 and the c41c0e06 merge at 3cead3fd.
 The elementType owner is origin/codex/notyet-element-type, including 024f7856.
 Neither function was edited. No IR/backend/runtime change was made.
 
-| Shape | Raw CSV roots | Required work / reason to move on |
-| --- | ---: | --- |
-| NodeArray | 62 | representation must preserve indexed storage and pos/end/hasTrailingComma/transformFlags across MutableNodeArray construction and readonly views; then elementType must recover generic base element storage. |
-| Readonly<PathPathComponents> | 6 | representation/objectIntersection must establish a plain-array view for the intersection with __pathComponensBrand: void. The field is void, not a proven absent undefined field: decide how brand presence and writes behave before treating it as phantom. elementType must unwrap that established base. |
-| TemplateStringsArray | 2 | representation must preserve raw array metadata and identity alongside numeric string slots; elementType must recognize the readonly base. |
-| SortedReadonlyArray | 1 | representation must decide the void-valued " __sortedArrayBrand" contract for the array interface; elementType must recover MappedPosition storage. |
-| JSDocArray | 1 | representation must preserve mutable optional jsDocCache alongside indexed JSDoc storage; elementType must recover the Array base. |
+| Shape                        | Raw CSV roots | Required work / reason to move on                                                                                                                                                                                                                                                                           |
+| ---------------------------- | ------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NodeArray                    |            62 | representation must preserve indexed storage and pos/end/hasTrailingComma/transformFlags across MutableNodeArray construction and readonly views; then elementType must recover generic base element storage.                                                                                               |
+| Readonly<PathPathComponents> |             6 | representation/objectIntersection must establish a plain-array view for the intersection with __pathComponensBrand: void. The field is void, not a proven absent undefined field: decide how brand presence and writes behave before treating it as phantom. elementType must unwrap that established base. |
+| TemplateStringsArray         |             2 | representation must preserve raw array metadata and identity alongside numeric string slots; elementType must recognize the readonly base.                                                                                                                                                                  |
+| SortedReadonlyArray          |             1 | representation must decide the void-valued " __sortedArrayBrand" contract for the array interface; elementType must recover MappedPosition storage.                                                                                                                                                         |
+| JSDocArray                   |             1 | representation must preserve mutable optional jsDocCache alongside indexed JSDoc storage; elementType must recover the Array base.                                                                                                                                                                          |
 
 The exact declarations inspected are adapted compiler/types.ts:1589 (NodeArray),
 path.ts:457 (PathPathComponents), lib/es5.d.ts:603 (TemplateStringsArray),
@@ -42,7 +42,7 @@ all eight names as absent, true and false, strict fallback, and a different pres
 field next to an absent field. The assumed scope is fixed declared fields only.
 
 Record<number, FlowGraphNode> at debug.ts:996:29 and MapLike<string> at
-utilities.ts:8605:43 remain open dictionaries. docs/0.1.md:92 refuses index signatures
+utilities.ts:8605:43 remain open dictionaries. documentation/0.1.md:92 refuses index signatures
 and Record<string,T>; refusals.go retains the index-signature refusal. A ruling is
 needed on dynamic own keys, missing-key undefined, numeric conversion, prototype
 names, integer ordering and shape growth before either is implemented.

@@ -1,10 +1,10 @@
 [
-  {
-    "file": "src/compiler/utilities.ts",
-    "kind": "FunctionDeclaration",
-    "owner": "isRequireCall",
-    "preceding": "isJSDocIndexSignature",
-    "before": "export function isRequireCall(callExpression: Node, requireStringLiteralLikeArgument: true): callExpression is RequireOrImportCall & { expression: Identifier; arguments: [StringLiteralLike]; };",
-    "after": "export function isRequireCall(callExpression: Node, requireStringLiteralLikeArgument: true): callExpression is RequireOrImportCall;"
-  }
+    {
+        "file": "src/compiler/utilities.ts",
+        "kind": "FunctionDeclaration",
+        "owner": "isRequireCall",
+        "preceding": "isJSDocIndexSignature",
+        "before": "export function isRequireCall(callExpression: Node, requireStringLiteralLikeArgument: true): callExpression is RequireOrImportCall & { expression: Identifier; arguments: [StringLiteralLike]; };",
+        "after": "export function isRequireCall(callExpression: Node, requireStringLiteralLikeArgument: true): callExpression is RequireOrImportCall;"
+    }
 ]

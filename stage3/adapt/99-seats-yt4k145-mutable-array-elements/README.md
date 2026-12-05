@@ -5,23 +5,23 @@ with six first-stop units (#yt4k145). This adapter takes road (c) at three
 sites. A kind predicate in the loop's own test narrows each element pushed
 (rulings.md:260). Locations below are in the applied tree at a1ff6640.
 
-| Row | Site | Road and result |
-| --- | --- | --- |
-| 1 | builder.ts:544:66 | stock trial: (b) TS2352, TS2394 |
-| 2 | builder.ts:550:66 | stock trial: (b) TS2352 in the same trial |
-| 3 | builder.ts:553:65 | stock trial: (b) TS2352 in the same trial |
-| 4 | checker.ts:9481:33 | (c) build exports |
-| 5 | checker.ts:9495:35 | (c) build reexports |
-| 6 | checker.ts:9946:40 | probe 4: (b) checked element view waits |
-| 7 | checker.ts:9947:45 | probe 4: (b) checked element view waits |
-| 8 | checker.ts:10364:21 | probe 4: (b) checked element view waits |
-| 9 | parser.ts:10643:21 | probe 4: (b) checked element view waits |
-| 10 | parser.ts:10619:25 | probe 4: (b) checked element view waits |
-| 11 | utilities.ts:643:12 | stock trial: (b) stock TS4104 and TS2352 |
-| 12 | checker.ts:10244:133 | probe 3: (a) enum-literal at map argument |
-| 13 | checker.ts:18232:27 | probe 1: (a) filter overload 1 refusal |
-| 14 | transformers/utilities.ts:600:12 | (c) build properties |
-| 15 | commandLineParser.ts:3251:32 | source reading: (b) unchecked downcast |
+| Row | Site                             | Road and result                           |
+| --- | -------------------------------- | ----------------------------------------- |
+| 1   | builder.ts:544:66                | stock trial: (b) TS2352, TS2394           |
+| 2   | builder.ts:550:66                | stock trial: (b) TS2352 in the same trial |
+| 3   | builder.ts:553:65                | stock trial: (b) TS2352 in the same trial |
+| 4   | checker.ts:9481:33               | (c) build exports                         |
+| 5   | checker.ts:9495:35               | (c) build reexports                       |
+| 6   | checker.ts:9946:40               | probe 4: (b) checked element view waits   |
+| 7   | checker.ts:9947:45               | probe 4: (b) checked element view waits   |
+| 8   | checker.ts:10364:21              | probe 4: (b) checked element view waits   |
+| 9   | parser.ts:10643:21               | probe 4: (b) checked element view waits   |
+| 10  | parser.ts:10619:25               | probe 4: (b) checked element view waits   |
+| 11  | utilities.ts:643:12              | stock trial: (b) stock TS4104 and TS2352  |
+| 12  | checker.ts:10244:133             | probe 3: (a) enum-literal at map argument |
+| 13  | checker.ts:18232:27              | probe 1: (a) filter overload 1 refusal    |
+| 14  | transformers/utilities.ts:600:12 | (c) build properties                      |
+| 15  | commandLineParser.ts:3251:32     | source reading: (b) unchecked downcast    |
 
 The stand-alone probes measured narrowing filter overloads 1 and 3
 refused and the readonly element view NotYet. The guarded loop agreed

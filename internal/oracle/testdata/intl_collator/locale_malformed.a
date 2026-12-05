@@ -3,12 +3,13 @@
 // differently: both backends stop at the construction, inside the try, in the ruled form. A stop is
 // no throw, so the catch never sees it.
 function construct(locale: string | undefined): string {
-	try {
-		const collator = new Intl.Collator(locale, { usage: 'sort', sensitivity: 'variant', numeric: true });
-		return typeof collator;
-	} catch (error) {
-		return error instanceof Error ? error.name : 'other';
-	}
+    try {
+        const collator = new Intl.Collator(locale, { usage: 'sort', sensitivity: 'variant', numeric: true });
+        return typeof collator;
+    }
+    catch(error) {
+        return error instanceof Error ? error.name : 'other';
+    }
 }
 
 console.log(`undefined ${construct(undefined)}`);

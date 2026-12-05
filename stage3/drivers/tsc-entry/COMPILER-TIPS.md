@@ -1,13 +1,15 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/tsc-entry/evidence/compiler-tips/area-b68b2fe1/, stage3/drivers/tsc-entry/evidence/compiler-tips/front3-a36d1c04/.
+
 Built area/compiler and compiler/stage3-front-3 against the same adapted tsc entry tree.
 Compiler SHAs: b68b2fe1af2dd6ad369ad8dfbfedf66be5a42861 and a36d1c0472649ef2ee549cc2505b93a84e893b59.
 Both native split modes exit 1 at builder.ts:1246:69, with unchanged TS2345.
 All fifteen saved stops remain per compiler; zero disappear, including two placeholder artifacts.
 Thirty Node witness runs, two filtered oracles and nine evidence mutants pass; no native tsc binary.
 
-| Requested compiler | Compiler SHA | Stops disappear | Stops remain | Changed messages | Native split 0 / 1 exits | First stop |
-| --- | --- | --- | --- | --- | --- | --- |
-| origin/area/compiler | `b68b2fe1af2dd6ad369ad8dfbfedf66be5a42861` | 0 | 15 | 0 | 1 / 1 | `src/compiler/builder.ts:1246:69`, TS2345 |
-| origin/compiler/stage3-front-3 | `a36d1c0472649ef2ee549cc2505b93a84e893b59` | 0 | 15 | 0 | 1 / 1 | `src/compiler/builder.ts:1246:69`, TS2345 |
+| Requested compiler             | Compiler SHA                               | Stops disappear | Stops remain | Changed messages | Native split 0 / 1 exits | First stop                                |
+| ------------------------------ | ------------------------------------------ | --------------- | ------------ | ---------------- | ------------------------ | ----------------------------------------- |
+| origin/area/compiler           | `b68b2fe1af2dd6ad369ad8dfbfedf66be5a42861` | 0               | 15           | 0                | 1 / 1                    | `src/compiler/builder.ts:1246:69`, TS2345 |
+| origin/compiler/stage3-front-3 | `a36d1c0472649ef2ee549cc2505b93a84e893b59` | 0               | 15           | 0                | 1 / 1                    | `src/compiler/builder.ts:1246:69`, TS2345 |
 
 The unchanged first diagnostic for both compilers is:
 
@@ -20,7 +22,9 @@ Its minimal program is [01-indexed-path.a](probes/01-indexed-path.a):
 
 ```typescript
 type Path = string & { readonly pathBrand: unknown };
-function accept(path: string): void { console.log(String(path)); }
+function accept(path: string): void {
+    console.log(String(path));
+}
 const paths: readonly Path[] = [];
 accept(paths[0]);
 ```
@@ -65,23 +69,23 @@ in the preceding unit, reproducing the same TS2375/TS2379 failure mechanism.
 The following coordinates are in the original adapted tree. Each "Remain"
 means an exact message match in the corresponding saved snapshot.
 
-| Old stop | File within src/compiler | Original line:column | Diagnostic | b68b2fe1 | a36d1c04 | Minimal program |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | builder.ts | 1246:69 | TS2345 | Remain | Remain | [01-indexed-path.a](probes/01-indexed-path.a) |
-| 2 | builder.ts | 1258:65 | TS2488 | Remain | Remain | [02-tuple-parameter.a](probes/02-tuple-parameter.a) |
-| 3 | builder.ts | 2273:9 | TS2375 | Remain | Remain | [03-present-undefined-field.a](probes/03-present-undefined-field.a) |
-| 4 | builder.ts | 395:118 | TS2345 | Remain | Remain | [04-optional-path-argument.a](probes/04-optional-path-argument.a) |
-| 5 | builder.ts | 991:17 | TS2345 | Remain | Remain | [05-optional-path-argument.a](probes/05-optional-path-argument.a) |
-| 6 | checker.ts | 10022:63 | TS2345 | Remain | Remain | [06-optional-symbol-argument.a](probes/06-optional-symbol-argument.a) |
-| 7 | checker.ts | 10026:97 | TS2345 | Remain | Remain | [07-optional-symbol-argument.a](probes/07-optional-symbol-argument.a) |
-| 8 | checker.ts | 10033:67 | TS18048 | Remain | Remain | [08-optional-member-read.a](probes/08-optional-member-read.a) |
-| 9 | checker.ts | 10034:53 | TS2345 (placeholder artifact) | Remain | Remain | [09-never-argument.a](probes/09-never-argument.a) |
-| 10 | checker.ts | 10319:83 | TS2345 | Remain | Remain | [10-optional-symbol-argument.a](probes/10-optional-symbol-argument.a) |
-| 11 | checker.ts | 10320:51 | TS2345 | Remain | Remain | [11-optional-symbol-array.a](probes/11-optional-symbol-array.a) |
-| 12 | checker.ts | 10941:33 | TS2379 | Remain | Remain | [12-present-undefined-argument.a](probes/12-present-undefined-argument.a) |
-| 13 | checker.ts | 12034:30 | TS18048 | Remain | Remain | [13-optional-file-read.a](probes/13-optional-file-read.a) |
-| 14 | checker.ts | 12859:13 | TS2322 (placeholder artifact) | Remain | Remain | [14-void-result.a](probes/14-void-result.a) |
-| 15 | checker.ts | 13986:47 | TS2345 | Remain | Remain | [15-optional-declaration-argument.a](probes/15-optional-declaration-argument.a) |
+| Old stop | File within src/compiler | Original line:column | Diagnostic                    | b68b2fe1 | a36d1c04 | Minimal program                                                                 |
+| -------- | ------------------------ | -------------------- | ----------------------------- | -------- | -------- | ------------------------------------------------------------------------------- |
+| 1        | builder.ts               | 1246:69              | TS2345                        | Remain   | Remain   | [01-indexed-path.a](probes/01-indexed-path.a)                                   |
+| 2        | builder.ts               | 1258:65              | TS2488                        | Remain   | Remain   | [02-tuple-parameter.a](probes/02-tuple-parameter.a)                             |
+| 3        | builder.ts               | 2273:9               | TS2375                        | Remain   | Remain   | [03-present-undefined-field.a](probes/03-present-undefined-field.a)             |
+| 4        | builder.ts               | 395:118              | TS2345                        | Remain   | Remain   | [04-optional-path-argument.a](probes/04-optional-path-argument.a)               |
+| 5        | builder.ts               | 991:17               | TS2345                        | Remain   | Remain   | [05-optional-path-argument.a](probes/05-optional-path-argument.a)               |
+| 6        | checker.ts               | 10022:63             | TS2345                        | Remain   | Remain   | [06-optional-symbol-argument.a](probes/06-optional-symbol-argument.a)           |
+| 7        | checker.ts               | 10026:97             | TS2345                        | Remain   | Remain   | [07-optional-symbol-argument.a](probes/07-optional-symbol-argument.a)           |
+| 8        | checker.ts               | 10033:67             | TS18048                       | Remain   | Remain   | [08-optional-member-read.a](probes/08-optional-member-read.a)                   |
+| 9        | checker.ts               | 10034:53             | TS2345 (placeholder artifact) | Remain   | Remain   | [09-never-argument.a](probes/09-never-argument.a)                               |
+| 10       | checker.ts               | 10319:83             | TS2345                        | Remain   | Remain   | [10-optional-symbol-argument.a](probes/10-optional-symbol-argument.a)           |
+| 11       | checker.ts               | 10320:51             | TS2345                        | Remain   | Remain   | [11-optional-symbol-array.a](probes/11-optional-symbol-array.a)                 |
+| 12       | checker.ts               | 10941:33             | TS2379                        | Remain   | Remain   | [12-present-undefined-argument.a](probes/12-present-undefined-argument.a)       |
+| 13       | checker.ts               | 12034:30             | TS18048                       | Remain   | Remain   | [13-optional-file-read.a](probes/13-optional-file-read.a)                       |
+| 14       | checker.ts               | 12859:13             | TS2322 (placeholder artifact) | Remain   | Remain   | [14-void-result.a](probes/14-void-result.a)                                     |
+| 15       | checker.ts               | 13986:47             | TS2345                        | Remain   | Remain   | [15-optional-declaration-argument.a](probes/15-optional-declaration-argument.a) |
 
 Full messages, pristine presence, snapshot diagnostics, probe outputs and exit
 codes are in the per-compiler JSON tables:
@@ -132,17 +136,17 @@ The environment file is `/workspace/adamic-tools/env.sh`.
 Verification reports `Two compiler pins verified; 30 saved stops classified;
 all Node witnesses agree`. Nine independent evidence mutants were run:
 
-| Mutant | Catcher | Exit |
-| --- | --- | --- |
-| Wrong compiler SHA | Expected compiler pin | 1 |
-| Dirty binary provenance | Embedded clean binary revision check | 1 |
-| Changed adapted-source hash | Baseline source hash comparison | 1 |
-| Missing stop 15 | Required stop population | 1 |
-| Changed split 1 stderr | Full split stream comparison | 1 |
-| Changed Node stdout | Expected Node observation | 1 |
-| Change stop 1 from remain to disappear | Recomputed exact diagnostic classification | 1 |
-| Invent a different first stop | Comparison with retained native stderr | 1 |
-| Change the minimal checker diagnostic | Exact baseline probe diagnostic comparison | 1 |
+| Mutant                                 | Catcher                                    | Exit |
+| -------------------------------------- | ------------------------------------------ | ---- |
+| Wrong compiler SHA                     | Expected compiler pin                      | 1    |
+| Dirty binary provenance                | Embedded clean binary revision check       | 1    |
+| Changed adapted-source hash            | Baseline source hash comparison            | 1    |
+| Missing stop 15                        | Required stop population                   | 1    |
+| Changed split 1 stderr                 | Full split stream comparison               | 1    |
+| Changed Node stdout                    | Expected Node observation                  | 1    |
+| Change stop 1 from remain to disappear | Recomputed exact diagnostic classification | 1    |
+| Invent a different first stop          | Comparison with retained native stderr     | 1    |
+| Change the minimal checker diagnostic  | Exact baseline probe diagnostic comparison | 1    |
 
 Each compiler also passed this existing filtered oracle from its own worktree:
 

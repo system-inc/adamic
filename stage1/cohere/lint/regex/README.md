@@ -20,17 +20,17 @@ all compile sites and source expressions, including each runtime option family;
 it cannot enumerate every possible user string. See [gaps.md](gaps.md) for the
 measured constructor and dialect blockers and the incomplete rule migrations.
 
-| Feature class | Table rows |
-| --- | ---: |
-| plain | 78 |
-| `(?i)` | 2 |
-| `(?s)` | 1 |
-| `(?m)` | 1 |
-| `\p{...}` | 0 fixed sites |
-| `\z` | 0 fixed sites |
-| `(?P<name>)` | 0 fixed sites |
-| dynamic expressions/options | 7 |
-| total | 89 |
+| Feature class               |    Table rows |
+| --------------------------- | ------------: |
+| plain                       |            78 |
+| `(?i)`                      |             2 |
+| `(?s)`                      |             1 |
+| `(?m)`                      |             1 |
+| `\p{...}`                   | 0 fixed sites |
+| `\z`                        | 0 fixed sites |
+| `(?P<name>)`                | 0 fixed sites |
+| dynamic expressions/options |             7 |
+| total                       |            89 |
 
 Go's ASCII whitespace becomes explicit classes, dot excludes only LF unless
 `(?s)` is active, end anchors use an absolute-end assertion, LF multiline anchors
@@ -49,9 +49,12 @@ Unicode versions or all input strings.
 The requested quiet-hundred manifest is absent on this base. The explicit alternate
 100-file corpus uses 77 TypeScript compiler sources and 23 stage1 sources, taking up
 to 25 distinct ASCII identifiers and 25 comments from each plus Unicode and anchor
-controls. `testdata/corpus-files.json` records paths and hashes; `corpus.json` and
-`corpus.a` retain 2,104 deduplicated inputs. Comments may contain Unicode; identifier
-extraction itself is ASCII. These files are not represented as the quiet hundred.
+controls. `testdata/corpus-files.json` records paths and hashes; `corpus.json` retains
+2,105 deduplicated inputs, the controls, then the identifiers, then the comments, and
+`corpus_controls.a`, `corpus_identifiers.a` and `corpus_comments.a` hold those parts,
+which `corpus.a` joins in that order for the runner. TestCorpusPartsJoinInOrder holds
+the join to `corpus.json`. Comments may contain Unicode; identifier extraction itself
+is ASCII. These files are not represented as the quiet hundred.
 
 ```sh
 source /workspace/adamic-tools/env.sh
@@ -64,6 +67,9 @@ go vet ./stage1/cohere/lint/regex > /tmp/regex-vet.log 2>&1
 The corpus generator currently uses the recorded compiler checkout under
 `/workspace/scratch/wave1-06-typescript-6.0.3`; tests replay checked-in data and need
 no external checkout. Generation must be reviewed if source pins or paths change.
+`generate.py --inputs-only` writes `corpus.json` and the corpus `.a` files from the
+committed `corpus.json` without that checkout, so `git diff --exit-code` after it
+checks they are the generator's output.
 
 The census reviews, 715ba94f to 7945d102 and 7945d102 to 0183ccf8, are recorded in
 [testdata/shapes/CENSUS.md](testdata/shapes/CENSUS.md). Normal `go test` executes

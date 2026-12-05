@@ -22,46 +22,46 @@ func init() {
 	}{"internal/oracle/testdata/debugger_fail.a", true, false})
 }
 
-func TestDebuggerNativeEmitsNothing(t *testing.T) {
-	t.Parallel()
-	source, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/debugger_fail.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestDebuggerNativeEmitsNothing(test *testing.T) {
+	test.Parallel()
+	source, readError := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/debugger_fail.a"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	traps := regexp.MustCompile(`\b(?:__builtin_(?:debug)?trap|raise|breakpoint|DebugBreak|__debugbreak)\s*\(`)
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main"+extension)
-			if err := os.WriteFile(path, source, 0o644); err != nil {
-				t.Fatal(err)
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), "main"+extension)
+			if writeError := os.WriteFile(path, source, 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			checked, err := load.Load([]string{path})
-			if err != nil {
-				t.Fatal(err)
+			checked, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
-			program, err := lower.Lower(context.Background(), checked)
-			if err != nil {
-				t.Fatal(err)
+			program, lowerError := lower.Lower(context.Background(), checked)
+			if lowerError != nil {
+				test.Fatal(lowerError)
 			}
 			code := native.C(program)
 			if trap := traps.FindString(code); trap != "" {
-				t.Fatalf("debugger emitted a trap or breakpoint call: %s", trap)
+				test.Fatalf("debugger emitted a trap or breakpoint call: %s", trap)
 			}
 			withoutDebugger := strings.ReplaceAll(string(source), "debugger;", "")
-			checked, err = load.LoadOverlay([]string{path}, map[string]string{path: withoutDebugger})
-			if err != nil {
-				t.Fatal(err)
+			checked, loadOverlayError := load.LoadOverlay([]string{path}, map[string]string{path: withoutDebugger})
+			if loadOverlayError != nil {
+				test.Fatal(loadOverlayError)
 			}
-			baseline, err := lower.Lower(context.Background(), checked)
-			if err != nil {
-				t.Fatal(err)
+			baseline, lowerError := lower.Lower(context.Background(), checked)
+			if lowerError != nil {
+				test.Fatal(lowerError)
 			}
 			if code != native.C(baseline) {
-				t.Fatal("debugger emitted native code: C differs from the source without debugger")
+				test.Fatal("debugger emitted native code: C differs from the source without debugger")
 			}
 			if count := strings.Count(javascript.JavaScript(program), "debugger;"); count != 1 {
-				t.Fatalf("JavaScript kept %d debugger statements, want 1", count)
+				test.Fatalf("JavaScript kept %d debugger statements, want 1", count)
 			}
 		})
 	}

@@ -12,7 +12,7 @@ The two factory results, the root-dirs and paths forwarders, and
 `processEnding` use `readonly ModuleSpecifierEnding[]`. The singleton calls
 now have array context. Both `indexOf` calls and the `findIndex` call use
 the original list in its original order. This is a readonly array under
-`docs/rulings.md:343`. The first-index assertion stays at the original
+`documentation/rulings.md:343`. The first-index assertion stays at the original
 switch point, consistent with the read-time rule at row 25. Under stock
 TypeScript 6.0.3, repeating the indexed read in the exhaustive default does
 not carry the switch's narrowing to `Debug.assertNever`. The switch and its
@@ -26,13 +26,13 @@ row 406.
 The stock checker's references in the pinned adapted `moduleSpecifiers.ts`
 identify these routes to `processEnding`.
 
-| Call site | List origin |
-|---|---|
-| `moduleSpecifiers.ts:592` and `:619` | `getLocalModuleSpecifier` reads the factory result at `:590`. Its three callers at `:314`, `:443`, and `:511` obtain their own factory instances via `:264` or `:284`, `:449`, and `:463`, respectively. |
-| `moduleSpecifiers.ts:970` | The paths mapper makes a fresh singleton for each ending. Its inputs arrive from the same factory at `:614` or `:1288`. |
-| `moduleSpecifiers.ts:1010` | `validateEnding` makes a fresh singleton after narrowing to `Minimal`. |
-| `moduleSpecifiers.ts:1183` | The sole root-dirs caller at `:591` passes the factory result from `:590`. |
-| `moduleSpecifiers.ts:1225` | `tryGetModuleNameAsNodeModule` constructs its own preferences at `:1197` and takes the factory result at `:1198`. Its callers at `:298`, `:313`, and `:500` pass user preferences, so no override of the list factory reaches this call. |
+| Call site                            | List origin                                                                                                                                                                                                                              |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `moduleSpecifiers.ts:592` and `:619` | `getLocalModuleSpecifier` reads the factory result at `:590`. Its three callers at `:314`, `:443`, and `:511` obtain their own factory instances via `:264` or `:284`, `:449`, and `:463`, respectively.                                 |
+| `moduleSpecifiers.ts:970`            | The paths mapper makes a fresh singleton for each ending. Its inputs arrive from the same factory at `:614` or `:1288`.                                                                                                                  |
+| `moduleSpecifiers.ts:1010`           | `validateEnding` makes a fresh singleton after narrowing to `Minimal`.                                                                                                                                                                   |
+| `moduleSpecifiers.ts:1183`           | The sole root-dirs caller at `:591` passes the factory result from `:590`.                                                                                                                                                               |
+| `moduleSpecifiers.ts:1225`           | `tryGetModuleNameAsNodeModule` constructs its own preferences at `:1197` and takes the factory result at `:1198`. Its callers at `:298`, `:313`, and `:500` pass user preferences, so no override of the list factory reaches this call. |
 
 The factory method at `moduleSpecifiers.ts:199` has eleven normal result
 literals of length one to four at `:205`, `:207`, `:211` to `:212`,
@@ -53,10 +53,10 @@ on the condition that a miniature at main, a numeric enum const switched over
 every member with `default: assertNever(x)`, stops at that argument with the
 same words.
 
-| Location | Family | Unit | Census reason |
-| --- | --- | --- | --- |
-| `moduleSpecifiers.ts:979:22` | 140, from `:1010:103`; filed as #rm22wzv | `tryGetModuleNameFromPaths` | a for...of destructuring an object |
-| `moduleSpecifiers.ts:1411:38` | 167, from `:1374:24`; its task is filed after the miniature | `processEnding` | a call whose argument for a never parameter isn't a rulings.md:76 never read |
+| Location                      | Family                                                      | Unit                        | Census reason                                                                |
+| ----------------------------- | ----------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------- |
+| `moduleSpecifiers.ts:979:22`  | 140, from `:1010:103`; filed as #rm22wzv                    | `tryGetModuleNameFromPaths` | a for...of destructuring an object                                           |
+| `moduleSpecifiers.ts:1411:38` | 167, from `:1374:24`; its task is filed after the miniature | `processEnding`             | a call whose argument for a never parameter isn't a rulings.md:76 never read |
 
 `:979:22` is upstream's own text; the adapter edits only that function's
 parameter type at `:926`. `:1411:38` is the argument `firstEnding` of

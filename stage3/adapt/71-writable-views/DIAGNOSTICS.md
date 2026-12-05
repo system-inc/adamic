@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/71-writable-views/evidence/.
+
 Adapted two private JSON diagnostic sinks to the push operation they actually perform.
 This supersedes the generic diagnostic edits in 487f0d6c, whose narrower aliases escaped into writable storage.
 Only the sink edits receive final credit; their complete census delta is nine sites, with no runtime change.

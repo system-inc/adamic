@@ -9,8 +9,8 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-func TestNeverFrameMarkerRoads(t *testing.T) {
-	t.Parallel()
+func TestNeverFrameMarkerRoads(test *testing.T) {
+	test.Parallel()
 	for _, pin := range []struct {
 		name      string
 		holds     bool
@@ -29,34 +29,34 @@ func TestNeverFrameMarkerRoads(t *testing.T) {
 		{"c02", true, true}, {"c02_node", true, false},
 		{"c03", true, true}, {"c03_node", true, false},
 	} {
-		t.Run(pin.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
 			inputs := []string{filepath.Join("..", "oracle", "testdata", "never_parameter", pin.name+".ts")}
 			if pin.nodeTypes {
 				// Supply the library for the proof without changing the original bytes.
-				inputs = append(inputs, writeAgreementSource(t, "node-types.ts", "import 'node:process';\n"))
+				inputs = append(inputs, writeAgreementSource(test, "node-types.ts", "import 'node:process';\n"))
 			}
-			program, err := load.Load(inputs)
-			if err != nil {
-				t.Fatal(err)
+			program, loadError := load.Load(inputs)
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			entry := program.Files()[0]
 			checked, release := program.Checker(context.Background(), entry)
 			defer release()
-			l := &lowering{program: program, checker: checked}
+			lowering := &lowering{program: program, checker: checked}
 			name := "assertNever"
 			if pin.name == "callback" {
 				name = "never1"
 			}
 			for _, declaration := range entry.Statements.Nodes {
 				if declaration.Kind == ast.KindFunctionDeclaration && declaration.Name().Text() == name {
-					if got := l.directOnlyNeverFunction(declaration); got != pin.holds {
-						t.Fatalf("directOnlyNeverFunction = %t, want %t", got, pin.holds)
+					if got := lowering.directOnlyNeverFunction(declaration); got != pin.holds {
+						test.Fatalf("directOnlyNeverFunction = %t, want %t", got, pin.holds)
 					}
 					return
 				}
 			}
-			t.Fatalf("%s declaration missing", name)
+			test.Fatalf("%s declaration missing", name)
 		})
 	}
 }

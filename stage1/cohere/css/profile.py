@@ -56,7 +56,6 @@ def benchmark(baseline, final, prettier, output):
         ('native final', [str(final / 'printer'), str(cases), 'count', 'once']),
         ('Node baseline', ['node', '--disable-warning=ExperimentalWarning', str(runner), str(baseline / 'source/css/print_main.ts'), str(cases), 'count', 'once']),
         ('Node final', ['node', '--disable-warning=ExperimentalWarning', str(runner), str(final / 'source/css/print_main.ts'), str(cases), 'count', 'once']),
-        ('Prettier fork', ['node', str(script), str(ROOT / 'cohere/internal/format/prettier/bundles'), str(cases), 'default', 'fork', 'count', 'once']),
         ('Prettier npm 3.9.6', ['node', str(script), prettier, str(cases), 'default', 'npm', 'count', 'once']),
         ('Go', [str(final / 'go-printer'), '-test.v', '-test.run=^TestAdamicPrinterThroughput$']),
     ]

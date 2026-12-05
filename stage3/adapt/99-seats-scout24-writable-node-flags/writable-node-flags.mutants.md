@@ -50,20 +50,20 @@ bytes:
 7. `wrong-binding-unpinned`: matches a write through a fresh factory node to
    the first unclaimed binding pin when its statement matches, without the
    binding initializer or owner. Red, 14 rows, as Loom's J-tfcr970 ran it:
-   - `angle target before src/compiler/zzFlagsForm.ts`
-   - `angle target after src/compiler/zzFlagsForm.ts`
-   - `as target before src/compiler/zzFlagsForm.ts`
-   - `as target after src/compiler/zzFlagsForm.ts`
-   - `ninth alias write before`
-   - `ninth alias write after`
-   - `non-null target before src/compiler/zzFlagsForm.ts`
-   - `non-null target after src/compiler/zzFlagsForm.ts`
-   - `owner copy under a second same-name ancestor before`
-   - `owner copy under a second same-name ancestor after`
-   - `parenthesized target before src/compiler/zzFlagsForm.ts`
-   - `parenthesized target after src/compiler/zzFlagsForm.ts`
-   - `satisfies target before src/compiler/zzFlagsForm.ts`
-   - `satisfies target after src/compiler/zzFlagsForm.ts`
+    - `angle target before src/compiler/zzFlagsForm.ts`
+    - `angle target after src/compiler/zzFlagsForm.ts`
+    - `as target before src/compiler/zzFlagsForm.ts`
+    - `as target after src/compiler/zzFlagsForm.ts`
+    - `ninth alias write before`
+    - `ninth alias write after`
+    - `non-null target before src/compiler/zzFlagsForm.ts`
+    - `non-null target after src/compiler/zzFlagsForm.ts`
+    - `owner copy under a second same-name ancestor before`
+    - `owner copy under a second same-name ancestor after`
+    - `parenthesized target before src/compiler/zzFlagsForm.ts`
+    - `parenthesized target after src/compiler/zzFlagsForm.ts`
+    - `satisfies target before src/compiler/zzFlagsForm.ts`
+    - `satisfies target after src/compiler/zzFlagsForm.ts`
 8. `wrong-constraints-unfollowed`: stops following base constraints on key
    and receiver types, so a type parameter, conditional, indexed or `keyof`
    type is never read as one that could be `"flags"` or hold a `Node` member.
@@ -110,7 +110,7 @@ bytes:
 17. `wrong-owner-key-declarations-only`: keys an owner by its declaring
     modules, classes and functions alone, without each step's slot or the
     blocks between. Red, 6 rows: `owner copy under a second same-name
-    ancestor`, `owner moved into an inactive block`,
+ancestor`, `owner moved into an inactive block`,
     `renamed ancestor with its old subtree in a block`.
 18. `wrong-owner-text-ignored`: drops the comparison of each owner's whole
     text with its pinned `-before` or `-after` text. Red, 18 rows:

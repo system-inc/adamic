@@ -1,7 +1,7 @@
 function syncSwitchBreak(): void {
-    for (let i = 0; i < 2; i++) {
+    for(let i = 0; i < 2; i++) {
         box: {
-            switch (i) {
+            switch(i) {
                 case 0:
                     console.log('sync switch break');
                     break box;

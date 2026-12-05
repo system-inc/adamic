@@ -14,11 +14,14 @@ const snapshot = 'refs/stage3/' + adapter;
 const file = 'src/compiler/checker.ts';
 const core = 'src/compiler/core.ts';
 const files = [file, core, 'src/compiler/_namespaces/ts.ts'];
-const show = (side, name) => execFileSync('git', ['-C', tree, 'show', `${snapshot}-${side}:${name}`],
-    { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
-const before = Object.fromEntries(files.map(name => [name, show('before', name)]));
-const after = Object.fromEntries(files.map(name => [name, show('after', name)]));
-const source = text => {
+const show = (side, name) =>
+    execFileSync('git', ['-C', tree, 'show', `${snapshot}-${side}:${name}`], {
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+    });
+const before = Object.fromEntries(files.map((name) => [name, show('before', name)]));
+const after = Object.fromEntries(files.map((name) => [name, show('after', name)]));
+const source = (text) => {
     const parsed = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     assert.equal(parsed.parseDiagnostics.length, 0);
     return parsed;
@@ -27,7 +30,7 @@ const source = text => {
 function find(root, select) {
     const matches = [];
     function visit(node) {
-        if (select(node)) matches.push(node);
+        if(select(node)) matches.push(node);
         ts.forEachChild(node, visit);
     }
     visit(root);
@@ -40,12 +43,17 @@ function one(matches, label) {
 }
 
 function pair(parsed, name) {
-    const owner = one(find(parsed, node => ts.isFunctionDeclaration(node) && node.name?.text === name), name);
-    const join = one(find(owner, node => ts.isCallExpression(node) && node.expression.getText() === 'concatenate'),
-        name + ' concatenate');
+    const owner = one(
+        find(parsed, (node) => ts.isFunctionDeclaration(node) && node.name?.text === name),
+        name,
+    );
+    const join = one(
+        find(owner, (node) => ts.isCallExpression(node) && node.expression.getText() === 'concatenate'),
+        name + ' concatenate',
+    );
     const [first, second] = join.arguments;
     assert.equal(join.arguments.length, 2);
-    for (const call of [first, second]) {
+    for(const call of [first, second]) {
         assert(ts.isCallExpression(call));
         assert.equal(call.expression.getText(), 'map');
         assert.equal(call.arguments.length, 2);
@@ -59,14 +67,15 @@ function check(label, test) {
     try {
         test();
         console.log(`PASS ${label}`);
-    } catch (error) {
+    }
+    catch(error) {
         failed++;
         console.log(`FAIL ${label}: ${error.message.split('\n')[0]}`);
     }
 }
 
 const insertions = [];
-for (const [line, name] of [
+for(const [line, name] of [
     [32670, 'discriminateContextualTypeByObjectMembers'],
     [32694, 'discriminateContextualTypeByJSXAttributes'],
 ]) {
@@ -74,11 +83,15 @@ for (const [line, name] of [
         const stock = pair(source(before[file]), name);
         const adapted = pair(source(after[file]), name);
         assert.equal(stock.second.typeArguments, undefined);
-        assert.deepEqual(adapted.second.typeArguments?.map(type => type.getText()),
-            ['Symbol', 'readonly [() => Type, __String]']);
+        assert.deepEqual(
+            adapted.second.typeArguments?.map((type) => type.getText()),
+            ['Symbol', 'readonly [() => Type, __String]'],
+        );
         assert.equal(adapted.first.getText(), stock.first.getText());
-        assert.equal(adapted.second.getText(), stock.second.getText().replace('map(',
-            'map<Symbol, readonly [() => Type, __String]>('));
+        assert.equal(
+            adapted.second.getText(),
+            stock.second.getText().replace('map(', 'map<Symbol, readonly [() => Type, __String]>('),
+        );
         insertions.push(stock.second.expression.end);
     });
 }
@@ -86,12 +99,15 @@ for (const [line, name] of [
 check('only the two type arguments differ', () => {
     assert.equal(insertions.length, 2);
     let expected = before[file];
-    for (const end of insertions.sort((a, b) => b - a)) {
+    for(const end of insertions.sort((a, b) => b - a)) {
         expected = expected.slice(0, end) + '<Symbol, readonly [() => Type, __String]>' + expected.slice(end);
     }
     assert.equal(after[file], expected);
-    const changed = execFileSync('git', ['-C', tree, 'diff', '--name-only', snapshot + '-before', snapshot + '-after'],
-        { encoding: 'utf8' }).trim();
+    const changed = execFileSync(
+        'git',
+        ['-C', tree, 'diff', '--name-only', snapshot + '-before', snapshot + '-after'],
+        { encoding: 'utf8' },
+    ).trim();
     assert.equal(changed, file);
 });
 
@@ -102,16 +118,23 @@ check('replay of before and refusal of after', () => {
 check('drifted object statement refuses', () => {
     const stock = pair(source(before[file]), 'discriminateContextualTypeByObjectMembers').second;
     const predicate = stock.arguments[0];
-    const drift = before[file].slice(0, predicate.getStart()) + predicate.getText().replace('!!(s.flags', '!(s.flags')
-        + before[file].slice(predicate.end);
+    const drift =
+        before[file].slice(0, predicate.getStart()) +
+        predicate.getText().replace('!!(s.flags', '!(s.flags') +
+        before[file].slice(predicate.end);
     assert.notEqual(drift, before[file]);
-    assert.throws(() => plan({ ...before, [file]: drift }), /unexpected statement in discriminateContextualTypeByObjectMembers/);
+    assert.throws(
+        () => plan({ ...before, [file]: drift }),
+        /unexpected statement in discriminateContextualTypeByObjectMembers/,
+    );
 });
 check('drifted producer push refuses', () => {
     const old = 'result.push(f(array[i]!, i));';
     assert(before[core].includes(old));
-    assert.throws(() => plan({ ...before, [core]: before[core].replace(old, 'result.unshift(f(array[i]!, i));') }),
-        /unexpected core\.map overload or writer path/);
+    assert.throws(
+        () => plan({ ...before, [core]: before[core].replace(old, 'result.unshift(f(array[i]!, i));') }),
+        /unexpected core\.map overload or writer path/,
+    );
 });
 check('mixed LF and CRLF and bare CR refuse', () => {
     const lf = before[file].replaceAll('\r\n', '\n');
@@ -120,5 +143,5 @@ check('mixed LF and CRLF and bare CR refuse', () => {
     assert.equal(plan({ ...before, [file]: lf }), after[file].replaceAll('\r\n', '\n'));
 });
 
-if (failed) process.exitCode = 1;
+if(failed) process.exitCode = 1;
 else console.log(`PASS ${adapter}`);

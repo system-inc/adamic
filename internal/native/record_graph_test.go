@@ -1,6 +1,7 @@
 package native
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
@@ -203,7 +204,9 @@ var recordGraphModes = []recordGraphMode{
 }
 
 var (
-	recordGraphCounts = regexp.MustCompile(`(?m)^adamic: counts: allocations (\d+) frees (\d+) retains \d+ releases \d+ peak \d+ regions (\d+)\n\z`)
+	recordGraphCounts = regexp.MustCompile(
+		`(?m)^adamic: counts: allocations (\d+) frees (\d+) retains \d+ releases \d+ peak \d+ regions (\d+)\n\z`,
+	)
 	recordGraphReport = regexp.MustCompile(`(?m)^adamic: graph region: live (\d+) `)
 	recordGraphBirth  = regexp.MustCompile(`(?m)^record graph: regions made (\d+) merged (\d+)$`)
 	recordGraphMoves  = regexp.MustCompile(`(?m)^record graph: moved (\d+)$`)
@@ -214,16 +217,17 @@ type recordGraphRun struct {
 	exit           int
 }
 
-func recordGraphExecute(t *testing.T, binary, mode string) recordGraphRun {
-	t.Helper()
+func recordGraphExecute(test *testing.T, binary, mode string) recordGraphRun {
+	test.Helper()
 	command := exec.Command(binary, mode)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout, stderr strings.Builder
+	var stdout strings.Builder
+	var stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
-	err := command.Run()
+	runError := command.Run()
 	// A binary that never ran says nothing about its row, and must not read as a red one.
 	if command.ProcessState == nil {
-		t.Fatalf("%s %s didn't run: %v", filepath.Base(binary), mode, err)
+		test.Fatalf("%s %s didn't run: %v", filepath.Base(binary), mode, runError)
 	}
 	return recordGraphRun{stdout.String(), stderr.String(), command.ProcessState.ExitCode()}
 }
@@ -246,20 +250,26 @@ func recordGraphRed(mode recordGraphMode, counted bool, run recordGraphRun) stri
 	}
 	var values [3]int
 	for index, group := range []int{1, 2, 3} {
-		value, err := strconv.Atoi(counts[group])
-		if err != nil {
-			return fmt.Sprintf("unreadable counts: %v", err)
+		value, parseError := strconv.Atoi(counts[group])
+		if parseError != nil {
+			return fmt.Sprintf("unreadable counts: %v", parseError)
 		}
 		values[index] = value
 	}
 	if allocations, frees, regions := values[0], values[1], values[2]; allocations != frees+regions {
-		return fmt.Sprintf("heap values leaked: %d (allocations %d, frees %d, in regions %d)", allocations-frees-regions, allocations, frees, regions)
+		return fmt.Sprintf(
+			"heap values leaked: %d (allocations %d, frees %d, in regions %d)",
+			allocations-frees-regions,
+			allocations,
+			frees,
+			regions,
+		)
 	}
 	var died []int
 	for _, report := range recordGraphReport.FindAllStringSubmatch(run.stderr, -1) {
-		members, err := strconv.Atoi(report[1])
-		if err != nil {
-			return fmt.Sprintf("unreadable region report: %v", err)
+		members, parseError := strconv.Atoi(report[1])
+		if parseError != nil {
+			return fmt.Sprintf("unreadable region report: %v", parseError)
 		}
 		died = append(died, members)
 	}
@@ -271,16 +281,21 @@ func recordGraphRed(mode recordGraphMode, counted bool, run recordGraphRun) stri
 		if birth == nil {
 			return "no birth line"
 		}
-		made, err := strconv.Atoi(birth[1])
-		if err != nil {
-			return fmt.Sprintf("unreadable birth line: %v", err)
+		made, parseError := strconv.Atoi(birth[1])
+		if parseError != nil {
+			return fmt.Sprintf("unreadable birth line: %v", parseError)
 		}
-		merged, err := strconv.Atoi(birth[2])
-		if err != nil {
-			return fmt.Sprintf("unreadable birth line: %v", err)
+		merged, parseError := strconv.Atoi(birth[2])
+		if parseError != nil {
+			return fmt.Sprintf("unreadable birth line: %v", parseError)
 		}
 		if made-merged != 1 {
-			return fmt.Sprintf("a graph record's birth left %d regions (made %d, merged %d), want 1", made-merged, made, merged)
+			return fmt.Sprintf(
+				"a graph record's birth left %d regions (made %d, merged %d), want 1",
+				made-merged,
+				made,
+				merged,
+			)
 		}
 	}
 	if mode.name == "moves" {
@@ -288,9 +303,9 @@ func recordGraphRed(mode recordGraphMode, counted bool, run recordGraphRun) stri
 		if moves == nil {
 			return "no moves line"
 		}
-		moved, err := strconv.Atoi(moves[1])
-		if err != nil {
-			return fmt.Sprintf("unreadable moves line: %v", err)
+		moved, parseError := strconv.Atoi(moves[1])
+		if parseError != nil {
+			return fmt.Sprintf("unreadable moves line: %v", parseError)
 		}
 		if moved != 0 {
 			return fmt.Sprintf("making and freeing a graph record moved %d values into graph storage, want 0", moved)
@@ -299,26 +314,36 @@ func recordGraphRed(mode recordGraphMode, counted bool, run recordGraphRun) stri
 	return ""
 }
 
-func TestRecordGraph(t *testing.T) {
-	t.Parallel()
-	sanitized := filepath.Join(t.TempDir(), "sanitized")
-	if err := Build(recordGraphHarness, sanitized, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+func TestRecordGraph(test *testing.T) {
+	test.Parallel()
+	sanitized := filepath.Join(test.TempDir(), "sanitized")
+	if buildError := Build(recordGraphHarness, sanitized, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	counted := filepath.Join(t.TempDir(), "counted")
-	if err := Build(recordGraphHarness, counted, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		t.Fatal(err)
+	counted := filepath.Join(test.TempDir(), "counted")
+	if buildError := Build(
+		recordGraphHarness,
+		counted,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	for _, mode := range recordGraphModes {
-		t.Run(mode.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(mode.name, func(test *testing.T) {
+			test.Parallel()
 			for _, binary := range []struct {
 				path    string
 				counted bool
 			}{{sanitized, false}, {counted, true}} {
-				run := recordGraphExecute(t, binary.path, mode.name)
+				run := recordGraphExecute(test, binary.path, mode.name)
 				if red := recordGraphRed(mode, binary.counted, run); red != "" {
-					t.Fatalf("%s: %s\nstdout:\n%s\nstderr:\n%s", filepath.Base(binary.path), red, run.stdout, run.stderr)
+					test.Fatalf(
+						"%s: %s\nstdout:\n%s\nstderr:\n%s",
+						filepath.Base(binary.path),
+						red,
+						run.stdout,
+						run.stderr,
+					)
 				}
 			}
 		})
@@ -329,36 +354,71 @@ func TestRecordGraph(t *testing.T) {
 // after, and the row reds names goes red.
 var recordGraphMutations = []struct{ name, before, after, reds string }{
 	// M1 reds closed.
-	{"M1-no-adoption", "\tadamic_record *record = adamic_object_new_graph(&record_reference_shape);\n\tadamic_map *map = adamic_map_new_graph(true, true);\n\tadamic_graph_born(map);\n\trecord->slots[0].reference = map;\n\tadamic_graph_born(record);\n\tadamic_graph_merge(record, map);\n", "\tadamic_record *record = adamic_object_new(&record_reference_shape);\n\tadamic_map *map = adamic_map_new(true, true);\n\trecord->slots[0].reference = map;\n", "closed"},
+	{
+		"M1-no-adoption",
+		"\tadamic_record *record = adamic_object_new_graph(&record_reference_shape);\n\tadamic_map *map = adamic_map_new_graph(true, true);\n\tadamic_graph_born(map);\n\trecord->slots[0].reference = map;\n\tadamic_graph_born(record);\n\tadamic_graph_merge(record, map);\n",
+		"\tadamic_record *record = adamic_object_new(&record_reference_shape);\n\tadamic_map *map = adamic_map_new(true, true);\n\trecord->slots[0].reference = map;\n",
+		"closed",
+	},
 	// M2 reds closed.
-	{"M2-no-take", "\t\tadamic_graph_take(map, key);\n\t\tif (map->reference_values) { adamic_graph_take(map, value.reference); }\n", "", "closed"},
+	{
+		"M2-no-take",
+		"\t\tadamic_graph_take(map, key);\n\t\tif (map->reference_values) { adamic_graph_take(map, value.reference); }\n",
+		"",
+		"closed",
+	},
 	// M3 reds refused-readonly.
-	{"M3-take-before-readonly-check", "\tif (slot != NULL && entry_of(slot)->readonly) {\n\t\tlet_go(map, key, value);\n\t\treturn false;\n\t}\n\ttake_in(map, key, value);\n", "\ttake_in(map, key, value);\n\tif (slot != NULL && entry_of(slot)->readonly) {\n\t\tlet_go(map, key, value);\n\t\treturn false;\n\t}\n", "refused-readonly"},
+	{
+		"M3-take-before-readonly-check",
+		"\tif (slot != NULL && entry_of(slot)->readonly) {\n\t\tlet_go(map, key, value);\n\t\treturn false;\n\t}\n\ttake_in(map, key, value);\n",
+		"\ttake_in(map, key, value);\n\tif (slot != NULL && entry_of(slot)->readonly) {\n\t\tlet_go(map, key, value);\n\t\treturn false;\n\t}\n",
+		"refused-readonly",
+	},
 	// M4 reds refused-member-of-another-graph.
-	{"M4-let-go-drops", "\tadamic_release(key);\n\tif (map->reference_values) {\n\t\tadamic_release(value.reference);\n\t}\n", "\tif (adamic_graph_is(map)) { adamic_graph_drop(map, key); } else { adamic_release(key); }\n\tif (map->reference_values) {\n\t\tif (adamic_graph_is(map)) { adamic_graph_drop(map, value.reference); } else { adamic_release(value.reference); }\n\t}\n", "refused-member-of-another-graph"},
+	{
+		"M4-let-go-drops",
+		"\tadamic_release(key);\n\tif (map->reference_values) {\n\t\tadamic_release(value.reference);\n\t}\n",
+		"\tif (adamic_graph_is(map)) { adamic_graph_drop(map, key); } else { adamic_release(key); }\n\tif (map->reference_values) {\n\t\tif (adamic_graph_is(map)) { adamic_graph_drop(map, value.reference); } else { adamic_release(value.reference); }\n\t}\n",
+		"refused-member-of-another-graph",
+	},
 	// M5 reds regions.
 	{"M5-no-merge", "\tadamic_graph_merge(record, map);\n", "", "regions"},
 	// M6 reds moves.
-	{"M6-adopted-by-move", "\tadamic_record *record = adamic_object_new_graph(&record_reference_shape);\n\tadamic_map *map = adamic_map_new_graph(true, true);\n\tadamic_graph_born(map);\n\trecord->slots[0].reference = map;\n\tadamic_graph_born(record);\n", "\tadamic_record *record = adamic_object_new(&record_reference_shape);\n\tadamic_map *map = adamic_map_new(true, true);\n\tmap = adamic_graph_adopt_owned(map, sizeof *map);\n\trecord->slots[0].reference = map;\n\trecord = adamic_graph_adopt_owned(record, adamic_object_allocation_size(record));\n", "moves"},
+	{
+		"M6-adopted-by-move",
+		"\tadamic_record *record = adamic_object_new_graph(&record_reference_shape);\n\tadamic_map *map = adamic_map_new_graph(true, true);\n\tadamic_graph_born(map);\n\trecord->slots[0].reference = map;\n\tadamic_graph_born(record);\n",
+		"\tadamic_record *record = adamic_object_new(&record_reference_shape);\n\tadamic_map *map = adamic_map_new(true, true);\n\tmap = adamic_graph_adopt_owned(map, sizeof *map);\n\trecord->slots[0].reference = map;\n\trecord = adamic_graph_adopt_owned(record, adamic_object_allocation_size(record));\n",
+		"moves",
+	},
 }
 
 // recordGraphMutants is the record-graph-mutants product: the harness linked against each mutant's
 // runtime, a binary named for the mutant, counted and sanitized. It's built as recordMutants builds
 // record_test.go's: the runtime's unchanged translation units compile once, each mutant compiles only
 // its record.c, and every object links directly.
-func recordGraphMutants(t *testing.T) string {
-	t.Helper()
+func recordGraphMutants(test *testing.T) string {
+	test.Helper()
 	flags := native_runtime.Flags(native_runtime.Options{Sanitize: true, Count: true})
-	inputs := buildcache.Inputs{
-		Name:      "record-graph-mutants",
-		Files:     []string{"internal/native_runtime/c", "internal/native/record_graph_test.go", "internal/native/split_units_test.go", "internal/native/runtime_mutants_test.go", "internal/native/native.go", "internal/native_runtime/options.go", "internal/native_runtime/library.go"},
+	inputs := build_cache.Inputs{
+		Name: "record-graph-mutants",
+		Files: []string{
+			"internal/native_runtime/c",
+			"internal/native/record_graph_test.go",
+			"internal/native/split_units_test.go",
+			"internal/native/test_shard_test.go",
+			"internal/native/runtime_mutants_test.go",
+			"internal/native/native.go",
+			"internal/native_runtime/options.go",
+			"internal/native_runtime/library.go",
+			"internal/native_runtime/runtime_request.go",
+		},
 		Flags:     slices.Clone(flags),
-		Toolchain: []string{buildcache.CompilerReport("clang")},
+		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}
-	return buildcache.Product(t, inputs, func(directory string) error {
-		files, err := native_runtime.ReadRuntime(native_runtime.Sources, "c")
-		if err != nil {
-			return err
+	return build_cache.Product(test, inputs, func(directory string) (productError error) {
+		files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
+		if readRuntimeError != nil {
+			return readRuntimeError
 		}
 		var sources []string
 		for _, file := range files {
@@ -366,38 +426,58 @@ func recordGraphMutants(t *testing.T) string {
 				sources = append(sources, file.Name)
 			}
 		}
-		scratch, err := os.MkdirTemp("", "adamic-record-graph-mutants-")
-		if err != nil {
-			return err
+		scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-record-graph-mutants-")
+		if temporaryDirectoryError != nil {
+			return temporaryDirectoryError
 		}
-		defer os.RemoveAll(scratch)
+		defer func() { productError = errors.Join(productError, os.RemoveAll(scratch)) }()
 		compile := func(within, source string) error {
-			arguments := append(append(slices.Clone(flags), native_runtime.PrefixMaps(within, "/adamic-runtime")...), "-c", source, "-o", strings.TrimSuffix(source, ".c")+".o")
-			if output, err := runtimeMutantClang(within, arguments...).CombinedOutput(); err != nil {
-				return fmt.Errorf("compiling runtime %s: %w\n%s", source, err, output)
+			arguments := append(
+				append(slices.Clone(flags), native_runtime.PrefixMaps(within, "/adamic-runtime")...),
+				"-c",
+				source,
+				"-o",
+				strings.TrimSuffix(source, ".c")+".o",
+			)
+			if output, combinedOutputError := runtimeMutantClang(
+				within,
+				arguments...,
+			).CombinedOutput(); combinedOutputError != nil {
+				return fmt.Errorf("compiling runtime %s: %w\n%s", source, combinedOutputError, output)
 			}
 			return nil
 		}
 		write := func(within string, files []native_runtime.RuntimeFile) error {
-			if err := os.MkdirAll(within, 0o755); err != nil {
-				return err
+			if createDirectoryError := os.MkdirAll(within, 0o755); createDirectoryError != nil {
+				return createDirectoryError
 			}
 			for _, file := range files {
-				if err := os.WriteFile(filepath.Join(within, file.Name), file.Contents, 0o644); err != nil {
-					return err
+				if writeError := os.WriteFile(
+					filepath.Join(within, file.Name),
+					file.Contents,
+					0o644,
+				); writeError != nil {
+					return writeError
 				}
 			}
 			return nil
 		}
 		unchanged := filepath.Join(scratch, "runtime")
-		if err := write(unchanged, files); err != nil {
-			return err
+		if writeError := write(unchanged, files); writeError != nil {
+			return writeError
 		}
-		if err := eachInParallel(len(sources), func(index int) error { return compile(unchanged, sources[index]) }); err != nil {
-			return err
+		if eachInParallelError := eachInParallel(
+			len(sources),
+			func(index int) error { return compile(unchanged, sources[index]) },
+		); eachInParallelError != nil {
+			return eachInParallelError
 		}
-		if err := os.WriteFile(filepath.Join(scratch, "main.c"), []byte(recordGraphHarness), 0o644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(scratch, "main.c"),
+			[]byte(recordGraphHarness),
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
 		return eachInParallel(len(recordGraphMutations), func(index int) error {
 			mutant := recordGraphMutations[index]
@@ -410,19 +490,29 @@ func recordGraphMutants(t *testing.T) string {
 					if found := strings.Count(contents, mutant.before); found != 1 {
 						return fmt.Errorf("mutant %s: its text is in record.c %d times, want once", mutant.name, found)
 					}
-					changed = append(changed, native_runtime.RuntimeFile{Name: file.Name, Contents: []byte(strings.Replace(contents, mutant.before, mutant.after, 1))})
+					changed = append(changed, native_runtime.RuntimeFile{
+						Name:     file.Name,
+						Contents: []byte(strings.Replace(contents, mutant.before, mutant.after, 1)),
+					})
 				} else if strings.HasSuffix(file.Name, ".h") {
 					changed = append(changed, file)
 				}
 			}
 			within := filepath.Join(scratch, "mutant-"+strconv.Itoa(index))
-			if err := write(within, changed); err != nil {
-				return err
+			if writeError := write(within, changed); writeError != nil {
+				return writeError
 			}
-			if err := compile(within, "record.c"); err != nil {
-				return fmt.Errorf("mutant %s: %w", mutant.name, err)
+			if compileError := compile(within, "record.c"); compileError != nil {
+				return fmt.Errorf("mutant %s: %w", mutant.name, compileError)
 			}
-			arguments := append(append(slices.Clone(flags), native_runtime.PrefixMaps(scratch, "/adamic-build")...), "-I", "runtime", "-o", filepath.Join(directory, mutant.name), "main.c")
+			arguments := append(
+				append(slices.Clone(flags), native_runtime.PrefixMaps(scratch, "/adamic-build")...),
+				"-I",
+				"runtime",
+				"-o",
+				filepath.Join(directory, mutant.name),
+				"main.c",
+			)
 			for _, source := range sources {
 				object := strings.TrimSuffix(source, ".c") + ".o"
 				if source == "record.c" {
@@ -432,8 +522,11 @@ func recordGraphMutants(t *testing.T) string {
 				}
 			}
 			arguments = append(arguments, "-lm")
-			if output, err := runtimeMutantClang(scratch, arguments...).CombinedOutput(); err != nil {
-				return fmt.Errorf("mutant %s must compile: %w\n%s", mutant.name, err, output)
+			if output, combinedOutputError := runtimeMutantClang(
+				scratch,
+				arguments...,
+			).CombinedOutput(); combinedOutputError != nil {
+				return fmt.Errorf("mutant %s must compile: %w\n%s", mutant.name, combinedOutputError, output)
 			}
 			return nil
 		})
@@ -441,35 +534,38 @@ func recordGraphMutants(t *testing.T) string {
 }
 
 // TestProduct_RecordGraphMutants builds every record graph mutant, so the tree build builds them ahead.
-func TestProduct_RecordGraphMutants(t *testing.T) {
-	t.Parallel()
-	recordGraphMutants(t)
+func TestProduct_RecordGraphMutants(test *testing.T) {
+	test.Parallel()
+	recordGraphMutants(test)
 }
 
-func TestRecordGraphMutants(t *testing.T) {
-	t.Parallel()
-	source, err := native_runtime.Sources.ReadFile("c/record.c")
-	if err != nil {
-		t.Fatal(err)
+func TestRecordGraphMutants(test *testing.T) {
+	test.Parallel()
+	source, readFileError := native_runtime.Sources.ReadFile("c/record.c")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
-	product := recordGraphMutants(t)
+	product := recordGraphMutants(test)
 	for _, mutant := range recordGraphMutations {
-		t.Run(mutant.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			if found := strings.Count(string(source), mutant.before); found != 1 {
-				t.Fatalf("the mutant's text is in record.c %d times, want once", found)
+				test.Fatalf("the mutant's text is in record.c %d times, want once", found)
 			}
-			index := slices.IndexFunc(recordGraphModes, func(mode recordGraphMode) bool { return mode.name == mutant.reds })
+			index := slices.IndexFunc(
+				recordGraphModes,
+				func(mode recordGraphMode) bool { return mode.name == mutant.reds },
+			)
 			if index < 0 {
-				t.Fatalf("no row named %s", mutant.reds)
+				test.Fatalf("no row named %s", mutant.reds)
 			}
 			mode := recordGraphModes[index]
-			run := recordGraphExecute(t, filepath.Join(product, mutant.name), mode.name)
+			run := recordGraphExecute(test, filepath.Join(product, mutant.name), mode.name)
 			red := recordGraphRed(mode, true, run)
 			if red == "" {
-				t.Fatalf("%s left %s green", mutant.name, mode.name)
+				test.Fatalf("%s left %s green", mutant.name, mode.name)
 			}
-			t.Logf("%s reds %s: %s", mutant.name, mode.name, red)
+			test.Logf("%s reds %s: %s", mutant.name, mode.name, red)
 		})
 	}
 }

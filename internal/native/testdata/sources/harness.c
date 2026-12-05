@@ -14,7 +14,7 @@
 static const char *mode;
 static int first[2] = {-1, -1}, second[2] = {-1, -1};
 static adamic_source_handle first_source, second_source;
-static adamic_timer_handle interval;
+static adamic_timer_handle interval, keeper;
 static unsigned dispatches, ticks;
 
 /* A ref of a closed handle must answer false. One that answers true ends the run
@@ -57,6 +57,7 @@ static void job(void) {
     adamic_async_await(frame, promise);
     adamic_release(frame); adamic_release(promise);
 }
+static adamic_timer_handle start(double delay, bool repeat);
 static void dispatch(void *data, unsigned ready) {
     int *descriptors = data;
     dispatches++;
@@ -80,7 +81,12 @@ static void dispatch(void *data, unsigned ready) {
         assert(adamic_source_close(first_source));
         assert(!adamic_source_close(first_source)); /* Stale at once, though still dispatching. */
     } else if (strcmp(mode, "unref-live") == 0) {
+        /* The keeper held the loop until this dispatch; a 1 ms timer in its place
+         * prints "timer" now, so the order never rests on how fast the first turn
+         * comes. */
         puts("source");
+        assert(adamic_timer_cancel(keeper));
+        (void)start(1, false);
     } else if (strcmp(mode, "close-other") == 0) {
         /* Both were recorded ready in one wait; the second must not run now. */
         puts(descriptors == first ? "first" : "second");
@@ -156,7 +162,11 @@ int main(int argc, char **argv) {
         open_pipe(first, false, true);
         first_source = adamic_source_register(first[0], dispatch, first, true);
         assert(adamic_source_unref(first_source));
-        (void)start(20, false);
+        /* A referenced timer far past the pins' deadlines keeps the loop, so the
+         * first turn's wait records the ready byte before any timer is due. A
+         * short one could fall due before the first turn on a loaded box, fire
+         * first, and end the loop with the unreferenced source never read. */
+        keeper = start(10000, false);
     } else if (strcmp(mode, "fairness") == 0) {
         open_pipe(first, false, true);
         first_source = adamic_source_register(first[0], dispatch, first, true);

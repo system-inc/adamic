@@ -29,7 +29,8 @@ func functionConstructorProgram(constructor, extra, tail string) string {
 		extra +
 		"let NodeConstructor: (new (kind: number, pos: number, end: number) => Nd) | undefined;\n" +
 		"function createBaseNode(kind: number): Nd {\n" +
-		"    return new (NodeConstructor || (NodeConstructor = objectAllocator.getNodeConstructor()))(kind, -1, -1);\n" +
+		"    return new (NodeConstructor || (NodeConstructor = " +
+		"objectAllocator.getNodeConstructor()))(kind, -1, -1);\n" +
 		"}\n" +
 		"const first = createBaseNode(7);\n" +
 		"const second = createBaseNode(9);\n" +
@@ -42,12 +43,12 @@ func functionConstructorProgram(constructor, extra, tail string) string {
 // lowers as its synthesized class, its object born as a checked view of Nd, and agrees with Node on the
 // JavaScript backend and natively (Adamic's ruling on #837zjkt).
 // Mutant: m1, allocatorGetterShape admitting nothing, stops this at the getter's cast.
-func TestFunctionConstructorThroughAllocatorAgrees(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, functionConstructorProgram(functionConstructorHonest, "", ""), ".ts")
-	code, out, errs := brandedNative(t, program)
+func TestFunctionConstructorThroughAllocatorAgrees(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(test, functionConstructorProgram(functionConstructorHonest, "", ""), ".ts")
+	code, out, errs := brandedNative(test, program)
 	if code != 0 || out != "7 -1 -1\n9\n" {
-		t.Fatalf("native: exit %d stdout %q stderr %q; want exit 0 and Node's %q", code, out, errs, "7 -1 -1\n9\n")
+		test.Fatalf("native: exit %d stdout %q stderr %q; want exit 0 and Node's %q", code, out, errs, "7 -1 -1\n9\n")
 	}
 }
 
@@ -55,29 +56,41 @@ func TestFunctionConstructorThroughAllocatorAgrees(t *testing.T) {
 // through the road. Node reads the missing end as undefined; Adamic's object is born as a checked view of Nd,
 // so the read of end stops with exit 70, before the line that reads it prints, on both backends.
 // Mutant: m5, newClassValue giving the object no view, lets the JavaScript backend print Node's lie.
-func TestFunctionConstructorLieStopsAtTheRead(t *testing.T) {
-	t.Parallel()
+func TestFunctionConstructorLieStopsAtTheRead(test *testing.T) {
+	test.Parallel()
 	lie := "function NodeObject(this: Nd, kind: number, pos: number, end: number): void {\n" +
 		"    this.pos = pos;\n" +
 		"    this.kind = kind;\n" +
 		"}\n"
-	path := writeAgreementSource(t, "main.ts", functionConstructorProgram(lie, "", ""))
-	node := runAgreementNode(t, path)
+	path := writeAgreementSource(test, "main.ts", functionConstructorProgram(lie, "", ""))
+	node := runAgreementNode(test, path)
 	if node.code != 0 || string(node.stdout) != "7 -1 undefined\n9\n" {
-		t.Fatalf("source Node: exit %d stdout %q, want exit 0 and the lie read", node.code, node.stdout)
+		test.Fatalf("source Node: exit %d stdout %q, want exit 0 and the lie read", node.code, node.stdout)
 	}
-	program := lowerAgreementEntry(t, path)
-	generated := filepath.Join(t.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+	program := lowerAgreementEntry(test, path)
+	generated := filepath.Join(test.TempDir(), "generated.mjs")
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	backend := runAgreementNode(t, generated)
-	if backend.code != 70 || string(backend.stdout) != "" || !strings.HasPrefix(string(backend.stderr), "adamic: panic: ") {
-		t.Fatalf("JavaScript backend: exit %d stdout %q stderr %q; want exit 70 at the checked read of end, before anything prints", backend.code, backend.stdout, backend.stderr)
+	backend := runAgreementNode(test, generated)
+	if backend.code != 70 ||
+		string(backend.stdout) != "" ||
+		!strings.HasPrefix(string(backend.stderr), "adamic: panic: ") {
+		test.Fatalf(
+			"JavaScript backend: exit %d stdout %q stderr %q; want exit 70 at the checked read of end, before anything prints",
+			backend.code,
+			backend.stdout,
+			backend.stderr,
+		)
 	}
-	code, out, errs := brandedNative(t, program)
+	code, out, errs := brandedNative(test, program)
 	if code != 70 || out != "" || !strings.HasPrefix(errs, "adamic: panic: ") {
-		t.Fatalf("native: exit %d stdout %q stderr %q; want exit 70 at the checked read of end, before anything prints", code, out, errs)
+		test.Fatalf(
+			"native: exit %d stdout %q stderr %q; want exit 70 at the checked read of end, before anything prints",
+			code,
+			out,
+			errs,
+		)
 	}
 }
 
@@ -94,31 +107,81 @@ func TestFunctionConstructorLieStopsAtTheRead(t *testing.T) {
 //
 // Mutants: m2, every allocator sealed, lowers the store, pass and alias rows; m3, the uses always admitted, lowers
 // the comparison, cache pass and getter pass rows; m4, a mixed dispatch admitted, lowers the mixed row's new.
-func TestFunctionConstructorOtherRoadsStop(t *testing.T) {
-	t.Parallel()
+func TestFunctionConstructorOtherRoadsStop(test *testing.T) {
+	test.Parallel()
 	const refused = "a cast the runtime can't check"
 	for _, probe := range []struct {
 		name, source, extension, words string
 	}{
-		{"a store into the allocator's getter field", strings.Replace(functionConstructorProgram(functionConstructorHonest, "const other: Allocator = {\n    getNodeConstructor: () => NodeObject as any,\n};\n", "objectAllocator.getNodeConstructor = other.getNodeConstructor;\n"), "getNodeConstructor(): new", "getNodeConstructor: () => new", 1), ".ts", functionConstructorUnsealed},
-		{"a pass of the allocator", functionConstructorProgram(functionConstructorHonest, "function patch(allocator: Allocator): Allocator {\n    return allocator;\n}\n", "patch(objectAllocator);\n"), ".ts", functionConstructorUnsealed},
-		{"an alias of the allocator", functionConstructorProgram(functionConstructorHonest, "", "const alias: Allocator = objectAllocator;\n"), ".ts", functionConstructorUnsealed},
-		{"a comparison of the cache", functionConstructorProgram(functionConstructorHonest, "", "console.log(String(NodeConstructor === undefined));\n"), ".ts", refused},
-		{"a pass of the cache", functionConstructorProgram(functionConstructorHonest, "function keep(value: (new (kind: number, pos: number, end: number) => Nd) | undefined): void {}\n", "keep(NodeConstructor);\n"), ".ts", refused},
-		{"a pass of a getter's result", functionConstructorProgram(functionConstructorHonest, "function keep(value: new (kind: number, pos: number, end: number) => Nd): void {}\n", "keep(objectAllocator.getNodeConstructor());\n"), ".ts", refused},
-		{"a cast outside the getter", functionConstructorProgram(functionConstructorHonest, "", "const length: number = (NodeObject as any).length;\n"), ".ts", refused},
-		{"a prototype read", functionConstructorProgram(functionConstructorHonest, "", "console.log(typeof NodeObject.prototype);\n"), ".ts", refused},
-		{"a constructor returning a value", functionConstructorProgram("function NodeObject(this: Nd, kind: number, pos: number, end: number): Nd {\n    this.pos = pos;\n    this.end = end;\n    this.kind = kind;\n    return this;\n}\n", "", ""), ".ts", refused},
-		{"a constructor reading this", functionConstructorProgram("function NodeObject(this: Nd, kind: number, pos: number, end: number): void {\n    this.pos = pos;\n    this.end = this.pos;\n    this.kind = kind;\n}\n", "", ""), ".ts", refused},
-		{"a constructor handing this to a call", functionConstructorProgram("function kindOf(node: Nd): number {\n    return node.pos;\n}\nfunction NodeObject(this: Nd, kind: number, pos: number, end: number): void {\n    this.pos = pos;\n    this.end = end;\n    this.kind = kindOf(this);\n}\n", "", ""), ".ts", refused},
-		{"a new that may be a class", functionConstructorProgram(functionConstructorHonest, "class Real {\n    static readonly label = 'real';\n    kind: number;\n    pos: number;\n    end: number;\n    constructor(kind: number, pos: number, end: number) {\n        this.kind = kind;\n        this.pos = pos;\n        this.end = end;\n    }\n}\n", "console.log(Real.label);\n"), ".ts", "a constructor value that may be a class or a function constructor"},
+		{"a store into the allocator's getter field", strings.Replace(functionConstructorProgram(
+			functionConstructorHonest,
+			"const other: Allocator = {\n    getNodeConstructor: () => NodeObject as any,\n};\n",
+			"objectAllocator.getNodeConstructor = other.getNodeConstructor;\n",
+		), "getNodeConstructor(): new", "getNodeConstructor: () => new", 1), ".ts", functionConstructorUnsealed},
+		{"a pass of the allocator", functionConstructorProgram(
+			functionConstructorHonest,
+			"function patch(allocator: Allocator): Allocator {\n    return allocator;\n}\n",
+			"patch(objectAllocator);\n",
+		), ".ts", functionConstructorUnsealed},
+		{
+			"an alias of the allocator",
+			functionConstructorProgram(functionConstructorHonest, "", "const alias: Allocator = objectAllocator;\n"),
+			".ts",
+			functionConstructorUnsealed,
+		},
+		{"a comparison of the cache", functionConstructorProgram(
+			functionConstructorHonest,
+			"",
+			"console.log(String(NodeConstructor === undefined));\n",
+		), ".ts", refused},
+		{"a pass of the cache", functionConstructorProgram(
+			functionConstructorHonest,
+			"function keep(value: (new (kind: number, pos: number, end: number) => Nd) | undefined): void {}\n",
+			"keep(NodeConstructor);\n",
+		), ".ts", refused},
+		{"a pass of a getter's result", functionConstructorProgram(
+			functionConstructorHonest,
+			"function keep(value: new (kind: number, pos: number, end: number) => Nd): void {}\n",
+			"keep(objectAllocator.getNodeConstructor());\n",
+		), ".ts", refused},
+		{"a cast outside the getter", functionConstructorProgram(
+			functionConstructorHonest,
+			"",
+			"const length: number = (NodeObject as any).length;\n",
+		), ".ts", refused},
+		{
+			"a prototype read",
+			functionConstructorProgram(functionConstructorHonest, "", "console.log(typeof NodeObject.prototype);\n"),
+			".ts",
+			refused,
+		},
+		{"a constructor returning a value", functionConstructorProgram(
+			"function NodeObject(this: Nd, kind: number, pos: number, end: number): Nd {\n    this.pos = pos;\n    this.end = end;\n    this.kind = kind;\n    return this;\n}\n",
+			"",
+			"",
+		), ".ts", refused},
+		{"a constructor reading this", functionConstructorProgram(
+			"function NodeObject(this: Nd, kind: number, pos: number, end: number): void {\n    this.pos = pos;\n    this.end = this.pos;\n    this.kind = kind;\n}\n",
+			"",
+			"",
+		), ".ts", refused},
+		{"a constructor handing this to a call", functionConstructorProgram(
+			"function kindOf(node: Nd): number {\n    return node.pos;\n}\nfunction NodeObject(this: Nd, kind: number, pos: number, end: number): void {\n    this.pos = pos;\n    this.end = end;\n    this.kind = kindOf(this);\n}\n",
+			"",
+			"",
+		), ".ts", refused},
+		{"a new that may be a class", functionConstructorProgram(
+			functionConstructorHonest,
+			"class Real {\n    static readonly label = 'real';\n    kind: number;\n    pos: number;\n    end: number;\n    constructor(kind: number, pos: number, end: number) {\n        this.kind = kind;\n        this.pos = pos;\n        this.end = end;\n    }\n}\n",
+			"console.log(Real.label);\n",
+		), ".ts", "a constructor value that may be a class or a function constructor"},
 		{"in .a", functionConstructorProgram(functionConstructorHonest, "", ""), ".a", refused},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, probe.extension)
-			if err == nil || !strings.Contains(err.Error(), probe.words) {
-				t.Fatalf("want a stop holding %q, got %v", probe.words, err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.words) {
+				test.Fatalf("want a stop holding %q, got %v", probe.words, lowerSourceAsError)
 			}
 		})
 	}
@@ -129,24 +192,35 @@ func TestFunctionConstructorOtherRoadsStop(t *testing.T) {
 // into a getter its type declares as a method is refused at the store, the host member write's stop main gives
 // once lowering stops before checkHostMemberWrites. The seal itself is pinned by the store, pass and alias rows of
 // TestFunctionConstructorOtherRoadsStop, which reach functionConstructorUnsealed.
-func TestFunctionConstructorAllocatorWritesStopEarlier(t *testing.T) {
-	t.Parallel()
-	t.Run("Object.assign into the allocator", func(t *testing.T) {
-		t.Parallel()
-		source := functionConstructorProgram(functionConstructorHonest, "const other: Allocator = {\n    getNodeConstructor: () => NodeObject as any,\n};\nfunction setObjectAllocator(alloc: Allocator): void {\n    Object.assign(objectAllocator, alloc);\n}\n", "setObjectAllocator(other);\n")
-		_, err := lowerSourceAs(t, source, ".ts")
+func TestFunctionConstructorAllocatorWritesStopEarlier(test *testing.T) {
+	test.Parallel()
+	test.Run("Object.assign into the allocator", func(test *testing.T) {
+		test.Parallel()
+		source := functionConstructorProgram(
+			functionConstructorHonest,
+			"const other: Allocator = {\n    getNodeConstructor: () => NodeObject as any,\n};\nfunction setObjectAllocator(alloc: Allocator): void {\n    Object.assign(objectAllocator, alloc);\n}\n",
+			"setObjectAllocator(other);\n",
+		)
+		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, "main.ts:15:19") {
-			t.Fatalf("want a NotYet at main.ts:15:19, the allocator Object.assign writes, got %v", err)
+		if !errors.As(lowerSourceAsError, &notYet) || !strings.HasSuffix(notYet.Where, "main.ts:15:19") {
+			test.Fatalf(
+				"want a NotYet at main.ts:15:19, the allocator Object.assign writes, got %v",
+				lowerSourceAsError,
+			)
 		}
 	})
-	t.Run("a store into a getter method", func(t *testing.T) {
-		t.Parallel()
-		source := functionConstructorProgram(functionConstructorHonest, "", "objectAllocator.getNodeConstructor = objectAllocator.getNodeConstructor;\n")
-		_, err := lowerSourceAs(t, source, ".ts")
+	test.Run("a store into a getter method", func(test *testing.T) {
+		test.Parallel()
+		source := functionConstructorProgram(
+			functionConstructorHonest,
+			"",
+			"objectAllocator.getNodeConstructor = objectAllocator.getNodeConstructor;\n",
+		)
+		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 		var refused *Refused
-		if !errors.As(err, &refused) || !strings.HasSuffix(refused.Where, "main.ts:19:1") {
-			t.Fatalf("want a Refused at main.ts:19:1, the store, got %v", err)
+		if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(refused.Where, "main.ts:19:1") {
+			test.Fatalf("want a Refused at main.ts:19:1, the store, got %v", lowerSourceAsError)
 		}
 	})
 }
@@ -158,40 +232,70 @@ func TestFunctionConstructorAllocatorWritesStopEarlier(t *testing.T) {
 // shape, a construct type assignable to the getter's declared return but not identical to it, and the form off the
 // getter's road each keep the cast's refusal.
 // Mutant: m6, allocatorIntersectionCast taking two or more members, lowers the third member row.
-func TestFunctionConstructorIntersectionCastRidesTheRoad(t *testing.T) {
-	t.Parallel()
+func TestFunctionConstructorIntersectionCastRidesTheRoad(test *testing.T) {
+	test.Parallel()
 	const getter = "getNodeConstructor: () => NodeObject as any,"
 	cast := func(form, extra string) string {
-		return strings.Replace(functionConstructorProgram(functionConstructorHonest, extra, ""), getter, "getNodeConstructor: () => "+form+",", 1)
+		return strings.Replace(
+			functionConstructorProgram(functionConstructorHonest, extra, ""),
+			getter,
+			"getNodeConstructor: () => "+form+",",
+			1,
+		)
 	}
 	for _, form := range []string{
 		`NodeObject as typeof NodeObject & ReturnType<Allocator["getNodeConstructor"]>`,
 		`NodeObject as ReturnType<Allocator["getNodeConstructor"]> & typeof NodeObject`,
 		`(NodeObject) as typeof NodeObject & ReturnType<Allocator["getNodeConstructor"]>`,
 	} {
-		t.Run(form, func(t *testing.T) {
-			t.Parallel()
-			program := lowersAndAgreesWithNodeAs(t, cast(form, ""), ".ts")
-			code, out, errs := brandedNative(t, program)
+		test.Run(form, func(test *testing.T) {
+			test.Parallel()
+			program := lowersAndAgreesWithNodeAs(test, cast(form, ""), ".ts")
+			code, out, errs := brandedNative(test, program)
 			if code != 0 || out != "7 -1 -1\n9\n" {
-				t.Fatalf("native: exit %d stdout %q stderr %q; want exit 0 and Node's %q", code, out, errs, "7 -1 -1\n9\n")
+				test.Fatalf(
+					"native: exit %d stdout %q stderr %q; want exit 0 and Node's %q",
+					code,
+					out,
+					errs,
+					"7 -1 -1\n9\n",
+				)
 			}
 		})
 	}
 	const refused = "a cast the runtime can't check"
 	other := "function OtherObject(this: Nd, kind: number, pos: number, end: number): void {\n    this.pos = pos;\n    this.end = end;\n    this.kind = kind;\n}\n"
 	for _, probe := range []struct{ name, source string }{
-		{"a third member", cast(`NodeObject as typeof NodeObject & ReturnType<Allocator["getNodeConstructor"]> & { tag?: number }`, "")},
-		{"a typeof of another function", strings.Replace(cast(`NodeObject as typeof OtherObject & ReturnType<Allocator["getNodeConstructor"]>`, ""), "const objectAllocator", other+"const objectAllocator", 1)},
-		{"a construct type that isn't the getter's return", cast(`NodeObject as typeof NodeObject & (new (kind: number, pos: number, end: number) => Nd & { tag?: number })`, "")},
-		{"an upcast intersection handing the constructor on", functionConstructorProgram(functionConstructorHonest, "", "const handed = NodeObject as typeof NodeObject & Function;\nconsole.log(typeof handed);\n")},
-		{"the form off the road", functionConstructorProgram(functionConstructorHonest, "", "const loose = NodeObject as typeof NodeObject & ReturnType<Allocator[\"getNodeConstructor\"]>;\nconsole.log(typeof loose);\n")},
+		{"a third member", cast(
+			`NodeObject as typeof NodeObject & ReturnType<Allocator["getNodeConstructor"]> & { tag?: number }`,
+			"",
+		)},
+		{"a typeof of another function", strings.Replace(
+			cast(`NodeObject as typeof OtherObject & ReturnType<Allocator["getNodeConstructor"]>`, ""),
+			"const objectAllocator",
+			other+"const objectAllocator",
+			1,
+		)},
+		{"a construct type that isn't the getter's return", cast(
+			`NodeObject as typeof NodeObject & (new (kind: number, pos: number, end: number) => Nd & { tag?: number })`,
+			"",
+		)},
+		{"an upcast intersection handing the constructor on", functionConstructorProgram(
+			functionConstructorHonest,
+			"",
+			"const handed = NodeObject as typeof NodeObject & Function;\nconsole.log(typeof handed);\n",
+		)},
+		{"the form off the road", functionConstructorProgram(
+			functionConstructorHonest,
+			"",
+			"const loose = NodeObject as typeof NodeObject & ReturnType<Allocator[\"getNodeConstructor\"]>;\nconsole.log(typeof loose);\n",
+		)},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), refused) {
-				t.Fatalf("want a stop holding %q, got %v", refused, err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), refused) {
+				test.Fatalf("want a stop holding %q, got %v", refused, lowerSourceAsError)
 			}
 		})
 	}

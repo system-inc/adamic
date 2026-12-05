@@ -21,7 +21,7 @@ function isStatement(n: Node): n is Statement {
     return calls > 1000;
 }
 function f(n: Node, test: Test | typeof isStatement): number {
-    if (!test(n)) {
+    if(!test(n)) {
         return n.e;
     }
     return 0;

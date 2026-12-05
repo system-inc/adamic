@@ -6,4 +6,4 @@ function copy(source: { readonly size: number }): void {
     console.log(String(JSON.stringify(made)));
 }
 copy({ size: 2 });
-copy(new Map<string, number>([["a", 1]]));
+copy(new Map<string, number>([['a', 1]]));

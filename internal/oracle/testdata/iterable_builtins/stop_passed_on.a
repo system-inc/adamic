@@ -6,7 +6,7 @@ function kind(value: object): string {
 }
 function show(items: Iterable<number>): string {
     let text = kind(items);
-    for (const value of items) {
+    for(const value of items) {
         text += ` ${String(value)}`;
     }
     return text;

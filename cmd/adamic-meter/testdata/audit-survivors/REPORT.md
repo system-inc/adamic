@@ -9,8 +9,8 @@ All three standalone survivor diffs were read before editing tests and then appl
 
 | Mutant | New top-level test | Mutant failure | Restored |
 |---|---|---|---|
-| M10 | `TestOptionalPositionCountsUTF16Surrogates` | UTF-16 column 20 gives byte 22, want 21 | Pass |
-| M18 | `TestReturnAdaptationRewritesTS7030AndPreservesBehavior` | TS7030 rewrite count is 0, want 1; overlay is empty | Pass |
+| M10 | `TestOptionalPositionCountsUtf16Surrogates` | UTF-16 column 20 gives byte 22, want 21 | Pass |
+| M18 | `TestReturnAdaptationRewritesTs7030AndPreservesBehavior` | TS7030 rewrite count is 0, want 1; overlay is empty | Pass |
 | M20 | `TestOptionalResolverPreservesUncheckedIndexDiagnostic` | Resolver loses the required-string assignment's TS2322 | Pass |
 
 M10 pins the audit coordinate against upstream TypeScript's independent UTF-16 conversion. M18 uses a real TS7030 emitted by the linked TypeScript resolver with NoImplicitReturns enabled, not a fabricated diagnostic; it pins the rewritten source, diagnostic removal, disk preservation, idempotence, and original/adapted Node behavior with a shadowed undefined parameter. M20 checks the actual semantic diagnostic and its exact assignment location, with the ordinary loader as an independent control.
@@ -34,12 +34,12 @@ go test ./cmd/adamic-meter/ -count=1 -timeout 90s -v -run '^(<Name>)$' > <Name>.
 
 | Top-level test | Complete cold command (s) |
 |---|---:|
-| `TestOptionalPositionCountsUTF16Surrogates` | 2.073 |
+| `TestOptionalPositionCountsUtf16Surrogates` | 2.073 |
 | `TestOptionalResolverPreservesUncheckedIndexDiagnostic` | 2.079 |
-| `TestReturnAdaptationRewritesTS7030AndPreservesBehavior` | 2.227 |
+| `TestReturnAdaptationRewritesTs7030AndPreservesBehavior` | 2.227 |
 | `TestFixtureCorpusCountsEveryDiagnosticKind` | 2.125 |
 | `TestAdaptRewritesTypeOnlyImportInMemory` | 2.073 |
-| `TestJSONIsMachineReadable` | 2.077 |
+| `TestJsonisMachineReadable` | 2.077 |
 | `TestNormalizeDropsIncidentalDetails` | 2.033 |
 | `TestAdaptOptionalPropertiesPreservesRuntimeAndDisk` | 2.372 |
 | `TestOptionalAdaptationLeavesUnsafeContractsRejected` | 2.576 |
@@ -47,7 +47,7 @@ go test ./cmd/adamic-meter/ -count=1 -timeout 90s -v -run '^(<Name>)$' > <Name>.
 | `TestOptionalAdaptationContextualDeclarations` | 2.525 |
 | `TestOptionalAdaptationOwnsOnlyNamedRoots` | 2.072 |
 | `TestOptionalAdaptationPreservesLiveMethodPlacement` | 2.223 |
-| `TestOptionalAdaptationUTF16AndAdamicExtension` | 2.227 |
+| `TestOptionalAdaptationUtf16AndAdamicExtension` | 2.227 |
 | `TestImplicitReturnsNeedNoAdaptation` | 2.527 |
 | `TestReturnAdaptationLeavesUnprovenContracts` | 2.284 |
 | `TestReturnAdaptationOwnsOnlyRoots` | 2.427 |

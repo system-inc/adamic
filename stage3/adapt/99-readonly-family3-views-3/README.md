@@ -6,13 +6,13 @@ than their types express.
 
 ## Slots
 
-| Cause | File and owner | Type |
-|---|---|---|
-| 6 | builder.ts, `clearAffectedFilesPendingEmit.state` | `Omit<BuilderProgramState, "program">` |
-| 6 | builder.ts, `addToAffectedFilesPendingEmit.state` | `Omit<BuilderProgramState, "program">` |
-| 21 | utilities.ts, `createDiagnosticCollection` → `lookup.diagnostics` | `SortedReadonlyArray<Diagnostic> \| undefined` |
-| 43 | commandLineParser.ts, `parseConfig.resolutionStack` | `readonly string[]` |
-| 43 | commandLineParser.ts, `getExtendedConfig.resolutionStack` | `readonly string[]` |
+| Cause | File and owner                                                    | Type                                           |
+| ----- | ----------------------------------------------------------------- | ---------------------------------------------- |
+| 6     | builder.ts, `clearAffectedFilesPendingEmit.state`                 | `Omit<BuilderProgramState, "program">`         |
+| 6     | builder.ts, `addToAffectedFilesPendingEmit.state`                 | `Omit<BuilderProgramState, "program">`         |
+| 21    | utilities.ts, `createDiagnosticCollection` → `lookup.diagnostics` | `SortedReadonlyArray<Diagnostic> \| undefined` |
+| 43    | commandLineParser.ts, `parseConfig.resolutionStack`               | `readonly string[]`                            |
+| 43    | commandLineParser.ts, `getExtendedConfig.resolutionStack`         | `readonly string[]`                            |
 
 ## Premises
 

@@ -2,7 +2,7 @@ import { panic, utf8Length } from 'adamic';
 import type { RuleContext } from '../../context.ts';
 import type { CommentRange } from '../../comment_ranges.a';
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
-import { SuggestionEdit } from '../../suggestions.a';
+import { SuggestionEdit } from '../../suggestion_edit.a';
 import { messageLongLineComment } from './messages.a';
 import { commentRanges, trim } from './comments.a';
 
@@ -27,7 +27,9 @@ function report(context: RuleContext, run: readonly CommentRange[], maximum: num
     }
     replacement += `${indent} */`;
     const edits: SuggestionEdit[] = [];
-    if(safe) { edits.push(new SuggestionEdit(first.start, last.end, replacement)); }
+    if(safe) {
+        edits.push(new SuggestionEdit(first.start, last.end, replacement));
+    }
     context.reportRange(
         first.start,
         last.end,
@@ -98,9 +100,13 @@ export function noLongLineComment(context: RuleContext, ranges: readonly Comment
 
 export class Rule {
     readonly context: RuleContext;
-    constructor(context: RuleContext) { this.context = context; }
+    constructor(context: RuleContext) {
+        this.context = context;
+    }
     visit(node: ParseNode, index: number): void {
-        noLongLineComment(this.context, commentRanges(this.context, node, index));
+        noLongLineComment(this.context, commentRanges(this.context, index));
     }
 }
-export function create(context: RuleContext): Rule { return new Rule(context); }
+export function create(context: RuleContext): Rule {
+    return new Rule(context);
+}

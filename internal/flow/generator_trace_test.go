@@ -13,8 +13,8 @@ import (
 // consumer's ids. Each program runs every per-program check the corpus runs, and every one of them
 // is also held to Node natively by TestGeneratorsAgreeWithNode or TestIterableViewsAgreeWithNode
 // (internal/oracle). The mutants are in generator_trace.mutants.md.
-func TestFlowGeneratorsTraced(t *testing.T) {
-	t.Parallel()
+func TestFlowGeneratorsTraced(test *testing.T) {
+	test.Parallel()
 	for _, path := range []string{
 		// The reproducer: a generator written in place, one yield, closed at it by its consumer's
 		// return from a for-of, which Node delivers as return().
@@ -36,10 +36,10 @@ func TestFlowGeneratorsTraced(t *testing.T) {
 		// end there only because it came back from its park and ran nothing.
 		"../oracle/testdata/generators/view_body_throw.a",
 	} {
-		t.Run(filepath.Base(path), func(t *testing.T) {
-			t.Parallel()
-			beginFlowUnit(t)
-			checkAllFlowProgram(t, path)
+		test.Run(filepath.Base(path), func(test *testing.T) {
+			test.Parallel()
+			beginFlowUnit(test)
+			checkAllFlowProgram(test, path)
 		})
 	}
 }

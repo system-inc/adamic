@@ -14,17 +14,17 @@ The runs are interleaved round by round to spread changes in machine load across
 
 On Linux every program runs through [internal/benchmark/reaper/reaper.c](../internal/benchmark/reaper/reaper.c), a small C process bench builds with clang through internal/benchmark, which forks the program, waits for it, and hands bench its user time and peak resident set. Started directly, a program's peak was never its own: Go starts a child with `clone(CLONE_VFORK|CLONE_VM)`, and Linux's exec folds the starting memory's high-water resident set into the program's, so every program read at least bench's own (a bench holding 250 MB of inputs read 1321.4 MB for a C program that only prints, J-wme5jp2). Through the reaper, all that can carry over is the reaper's few hundred kilobytes. internal/benchmark's `TestPeakIsTheProgramsOwn` proves both halves. The reaper costs every timed run one more fork, a fraction of a millisecond: a paired comparison carries it on both sides alike, but an absolute wall time on a very short program carries it too. Every peak in the record below was read through it.
 
-| Program | What it exercises |
-|---|---|
-| `nbody.ts` | floating point on the fields of five objects, 1,000,000 steps |
-| `spectral_norm.ts` | floating point over number arrays read and written by index, n = 1,500 |
-| `tokenizer.ts` | a lexer walking 600,000 generated pieces with `charCodeAt`: identifiers, numbers, quoted strings, punctuation and whitespace, including non-ASCII text |
-| `word_count.ts` | `split`, then a `Map<string, number>` over a million words, then a sort |
-| `sort.ts` | a million numbers sorted with a comparator, random and then nearly sorted |
-| `parallel_files.a` | 4,096 deterministic in-memory files, pure tokenization and summaries in parallel, merged in order |
-| `trees.ts` | binary trees: 68 million small objects allocated, walked and freed |
-| `devirtualize.a` | repeated rule visits over syntax-shaped records, with method calls in the hot loop |
-| `primes_parallel.a` | 1,000 prime-counting tasks, each over its own range of 10,000 numbers, through `parallelMap` across the pool's threads (#sp4m5ex) |
+| Program             | What it exercises                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `nbody.ts`          | floating point on the fields of five objects, 1,000,000 steps                                                                                          |
+| `spectral_norm.ts`  | floating point over number arrays read and written by index, n = 1,500                                                                                 |
+| `tokenizer.ts`      | a lexer walking 600,000 generated pieces with `charCodeAt`: identifiers, numbers, quoted strings, punctuation and whitespace, including non-ASCII text |
+| `word_count.ts`     | `split`, then a `Map<string, number>` over a million words, then a sort                                                                                |
+| `sort.ts`           | a million numbers sorted with a comparator, random and then nearly sorted                                                                              |
+| `parallel_files.a`  | 4,096 deterministic in-memory files, pure tokenization and summaries in parallel, merged in order                                                      |
+| `trees.ts`          | binary trees: 68 million small objects allocated, walked and freed                                                                                     |
+| `devirtualize.a`    | repeated rule visits over syntax-shaped records, with method calls in the hot loop                                                                     |
+| `primes_parallel.a` | 1,000 prime-counting tasks, each over its own range of 10,000 numbers, through `parallelMap` across the pool's threads (#sp4m5ex)                      |
 
 ## Suites and comparing two commits
 
@@ -72,41 +72,41 @@ On the piece 6 Linux worker (four quota-limited CPUs, `nproc` 5), the one-thread
 
 The record, until the next rerun. Golem, a house box: Intel Core i7-4770S, 8 logical CPUs, Linux 6.8.0-147, in a sealed Loom measure job alone on the box (J-vpa5442). Adamic `9233213075`, clang 20.1.8, Node 24.19.0; Bun isn't on Golem, so it has no column. The job waited until the one-minute load was under 0.5 and timed nothing otherwise: load **0.48/1.44/1.74** before and **1.59/2.62/2.29** after (1, 5, 15 minutes), with no process over 5% CPU at the start. `go run ./bench -rounds 5 -timeout 120s`, best of five interleaved rounds, all answers matching. Time is wall clock and user is CPU time in user mode summed over every thread; memory is each program's own peak resident set, read through the reaper. This table doesn't count instructions: run.go reads none yet, though Golem's counters can, which `-game` uses.
 
-| Benchmark | native | Node | native vs Node |
-|---|---|---|---|
-| copy | 0.534 s, user 0.393 s, 48.0 MB | 0.406 s, user 0.498 s, 212.4 MB | 1.32x, slower |
-| devirtualize | 0.484 s, user 0.482 s, 2.1 MB | 0.590 s, user 0.600 s, 76.3 MB | 0.82x |
-| environment | 0.316 s, user 0.313 s, 2.1 MB | 0.134 s, user 0.143 s, 74.8 MB | 2.35x, slower |
-| graph | 0.455 s, user 0.356 s, 116.0 MB | 0.408 s, user 0.493 s, 297.7 MB | 1.11x, slower |
-| nbody | 0.198 s, user 0.196 s, 2.2 MB | 0.948 s, user 0.952 s, 73.3 MB | 0.21x |
-| parallel_files | 0.311 s, user 1.658 s, 65.5 MB | 0.701 s, user 0.703 s, 246.6 MB | 0.44x |
-| primes | 0.120 s, user 0.116 s, 4.1 MB | 0.177 s, user 0.189 s, 88.6 MB | 0.68x |
-| primes_5m | 0.031 s, user 0.026 s, 6.6 MB | 0.111 s, user 0.111 s, 76.3 MB | 0.28x |
-| sort | 0.226 s, user 0.215 s, 24.8 MB | 0.685 s, user 0.649 s, 207.7 MB | 0.33x |
-| spectral_norm | 0.330 s, user 0.328 s, 2.2 MB | 0.407 s, user 0.415 s, 70.4 MB | 0.81x |
-| timer_burst | 0.165 s, user 0.162 s, 5.8 MB | 0.341 s, user 0.353 s, 145.1 MB | 0.48x |
-| timer_dispatch | 0.453 s, user 0.451 s, 2.4 MB | 0.540 s, user 0.545 s, 75.6 MB | 0.84x |
-| tokenizer | 0.181 s, user 0.167 s, 33.1 MB | 0.227 s, user 0.231 s, 139.3 MB | 0.80x |
-| trees | 1.608 s, user 1.301 s, 196.4 MB | 1.504 s, user 2.032 s, 342.1 MB | 1.07x, slower |
-| word_count | 0.208 s, user 0.165 s, 110.4 MB | 0.288 s, user 0.270 s, 152.2 MB | 0.72x |
+| Benchmark      | native                          | Node                            | native vs Node |
+| -------------- | ------------------------------- | ------------------------------- | -------------- |
+| copy           | 0.534 s, user 0.393 s, 48.0 MB  | 0.406 s, user 0.498 s, 212.4 MB | 1.32x, slower  |
+| devirtualize   | 0.484 s, user 0.482 s, 2.1 MB   | 0.590 s, user 0.600 s, 76.3 MB  | 0.82x          |
+| environment    | 0.316 s, user 0.313 s, 2.1 MB   | 0.134 s, user 0.143 s, 74.8 MB  | 2.35x, slower  |
+| graph          | 0.455 s, user 0.356 s, 116.0 MB | 0.408 s, user 0.493 s, 297.7 MB | 1.11x, slower  |
+| nbody          | 0.198 s, user 0.196 s, 2.2 MB   | 0.948 s, user 0.952 s, 73.3 MB  | 0.21x          |
+| parallel_files | 0.311 s, user 1.658 s, 65.5 MB  | 0.701 s, user 0.703 s, 246.6 MB | 0.44x          |
+| primes         | 0.120 s, user 0.116 s, 4.1 MB   | 0.177 s, user 0.189 s, 88.6 MB  | 0.68x          |
+| primes_5m      | 0.031 s, user 0.026 s, 6.6 MB   | 0.111 s, user 0.111 s, 76.3 MB  | 0.28x          |
+| sort           | 0.226 s, user 0.215 s, 24.8 MB  | 0.685 s, user 0.649 s, 207.7 MB | 0.33x          |
+| spectral_norm  | 0.330 s, user 0.328 s, 2.2 MB   | 0.407 s, user 0.415 s, 70.4 MB  | 0.81x          |
+| timer_burst    | 0.165 s, user 0.162 s, 5.8 MB   | 0.341 s, user 0.353 s, 145.1 MB | 0.48x          |
+| timer_dispatch | 0.453 s, user 0.451 s, 2.4 MB   | 0.540 s, user 0.545 s, 75.6 MB  | 0.84x          |
+| tokenizer      | 0.181 s, user 0.167 s, 33.1 MB  | 0.227 s, user 0.231 s, 139.3 MB | 0.80x          |
+| trees          | 1.608 s, user 1.301 s, 196.4 MB | 1.504 s, user 2.032 s, 342.1 MB | 1.07x, slower  |
+| word_count     | 0.208 s, user 0.165 s, 110.4 MB | 0.288 s, user 0.270 s, 152.2 MB | 0.72x          |
 
-| Benchmark | allocations | frees | retains | releases | peak live | in regions |
-|---|---:|---:|---:|---:|---:|---:|
-| copy | 10,200,070 | 200,070 | 400,027 | 400,035 | 400,002 | 10,000,000 |
-| devirtualize | 772 | 771 | 102,400,513 | 102,400,517 | 772 | 1 |
-| environment | 5,000,001 | 5,000,001 | 31,000,000 | 11,000,001 | 5 | 0 |
-| graph | 10,485,818 | 68 | 27 | 31 | 1,048,575 | 10,485,750 |
-| nbody | 8 | 8 | 10 | 14 | 7 | 0 |
-| parallel_files | 3,952,651 | 3,952,651 | 8,151,045 | 8,654,930 | 8,839 | 0 |
-| primes | 12 | 12 | 0 | 12 | 2 | 0 |
-| primes_5m | 3 | 3 | 0 | 3 | 2 | 0 |
-| sort | 6 | 6 | 2,000,002 | 2,000,010 | 4 | 0 |
-| spectral_norm | 4 | 4 | 0 | 7 | 4 | 0 |
-| timer_burst | 800,045 | 800,045 | 1,600,080 | 2,400,127 | 5 | 0 |
-| timer_dispatch | 2,409 | 2,409 | 4,806 | 7,217 | 6 | 0 |
-| tokenizer | 526,266 | 526,266 | 3,298,050 | 2,624,293 | 151,005 | 0 |
-| trees | 68,332,244 | 1,572,900 | 0 | 42 | 2,097,149 | 66,759,344 |
-| word_count | 1,020,129 | 1,020,129 | 6,100,370 | 5,100,427 | 1,020,006 | 0 |
+| Benchmark      | allocations |     frees |     retains |    releases | peak live | in regions |
+| -------------- | ----------: | --------: | ----------: | ----------: | --------: | ---------: |
+| copy           |  10,200,070 |   200,070 |     400,027 |     400,035 |   400,002 | 10,000,000 |
+| devirtualize   |         772 |       771 | 102,400,513 | 102,400,517 |       772 |          1 |
+| environment    |   5,000,001 | 5,000,001 |  31,000,000 |  11,000,001 |         5 |          0 |
+| graph          |  10,485,818 |        68 |          27 |          31 | 1,048,575 | 10,485,750 |
+| nbody          |           8 |         8 |          10 |          14 |         7 |          0 |
+| parallel_files |   3,952,651 | 3,952,651 |   8,151,045 |   8,654,930 |     8,839 |          0 |
+| primes         |          12 |        12 |           0 |          12 |         2 |          0 |
+| primes_5m      |           3 |         3 |           0 |           3 |         2 |          0 |
+| sort           |           6 |         6 |   2,000,002 |   2,000,010 |         4 |          0 |
+| spectral_norm  |           4 |         4 |           0 |           7 |         4 |          0 |
+| timer_burst    |     800,045 |   800,045 |   1,600,080 |   2,400,127 |         5 |          0 |
+| timer_dispatch |       2,409 |     2,409 |       4,806 |       7,217 |         6 |          0 |
+| tokenizer      |     526,266 |   526,266 |   3,298,050 |   2,624,293 |   151,005 |          0 |
+| trees          |  68,332,244 | 1,572,900 |           0 |          42 | 2,097,149 | 66,759,344 |
+| word_count     |   1,020,129 | 1,020,129 |   6,100,370 |   5,100,427 | 1,020,006 |          0 |
 
 Native was faster than Node in eleven of fifteen rows, from 0.21x (nbody) to 0.84x (timer_dispatch), and slower in four: environment 2.35x, copy 1.32x, graph 1.11x and trees 1.07x. Native's peak resident memory was the lower in every row, Node's 1.4 times native's (word_count) to 36 times (devirtualize).
 

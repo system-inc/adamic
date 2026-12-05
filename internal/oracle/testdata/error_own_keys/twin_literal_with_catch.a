@@ -2,9 +2,10 @@
 const o = { message: 'x' };
 console.log(Object.keys(o).join(','));
 try {
-	throw new Error('m');
-} catch (e) {
-	if (e instanceof Error) {
-		console.log(e.message);
-	}
+    throw new Error('m');
+}
+catch(e) {
+    if(e instanceof Error) {
+        console.log(e.message);
+    }
 }

@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
 
-const crlf = lines => lines.join('\r\n');
+const crlf = (lines) => lines.join('\r\n');
 const bookkeep = [
     '        fileInfos.set(path, version);',
     '        if (rootIndex < program.root.length) {',
@@ -55,10 +55,7 @@ const guardedIteration = [
     '        }',
     '    }',
 ];
-const iterationBefore = crlf([
-    'if (isBindingPattern(decl.name)) {',
-    ...guardedIteration,
-]);
+const iterationBefore = crlf(['if (isBindingPattern(decl.name)) {', ...guardedIteration]);
 const iterationAfter = crlf([
     'if (isObjectBindingPattern(decl.name)) {',
     '        for (const element of decl.name.elements) {',
@@ -85,7 +82,13 @@ const importTail = [
     'isNamedImports',
 ];
 const importsBefore = ['isAutoAccessorPropertyDeclaration', 'isBindingPattern', ...importTail, 'isOmittedExpression'];
-const importsAfter = ['isArrayBindingPattern', 'isAutoAccessorPropertyDeclaration', ...importTail, 'isObjectBindingPattern', 'isOmittedExpression'];
+const importsAfter = [
+    'isArrayBindingPattern',
+    'isAutoAccessorPropertyDeclaration',
+    ...importTail,
+    'isObjectBindingPattern',
+    'isOmittedExpression',
+];
 
 function one(nodes, predicate, description) {
     const matches = nodes.filter(predicate);
@@ -94,16 +97,24 @@ function one(nodes, predicate, description) {
 }
 
 function body(source, name) {
-    const declaration = one(source.statements, node => ts.isFunctionDeclaration(node) && node.name?.text === name, name);
+    const declaration = one(
+        source.statements,
+        (node) => ts.isFunctionDeclaration(node) && node.name?.text === name,
+        name,
+    );
     assert(declaration.body, `${name} has no body`);
     return declaration.body.statements;
 }
 
 function guard(node, name, argument, source) {
-    if (!ts.isIfStatement(node) || !ts.isCallExpression(node.expression)) return false;
+    if(!ts.isIfStatement(node) || !ts.isCallExpression(node.expression)) return false;
     const call = node.expression;
-    return ts.isIdentifier(call.expression) && call.expression.text === name
-        && call.arguments.length === 1 && call.arguments[0].getText(source) === argument;
+    return (
+        ts.isIdentifier(call.expression) &&
+        call.expression.text === name &&
+        call.arguments.length === 1 &&
+        call.arguments[0].getText(source) === argument
+    );
 }
 
 function snapshot(source, start, end, before, after, label) {
@@ -114,37 +125,78 @@ function snapshot(source, start, end, before, after, label) {
 
 function methodEdits(source) {
     const statements = body(source, 'getBuildInfoFileVersionMap');
-    const start = one(statements, node =>
-        (ts.isExpressionStatement(node) && ts.isCallExpression(node.expression)
-            && node.expression.expression.getText(source) === 'program.fileInfos.forEach')
-        || (ts.isVariableStatement(node) && node.declarationList.declarations.some(
-            declaration => ts.isIdentifier(declaration.name) && declaration.name.text === 'versions')),
-    'file-info traversal');
+    const start = one(
+        statements,
+        (node) =>
+            (ts.isExpressionStatement(node) &&
+                ts.isCallExpression(node.expression) &&
+                node.expression.expression.getText(source) === 'program.fileInfos.forEach') ||
+            (ts.isVariableStatement(node) &&
+                node.declarationList.declarations.some(
+                    (declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === 'versions',
+                )),
+        'file-info traversal',
+    );
     const end = ts.isVariableStatement(start)
-        ? one(statements, node => ts.isFunctionDeclaration(node) && node.name?.text === 'recordVersion', 'version bookkeeping')
+        ? one(
+              statements,
+              (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'recordVersion',
+              'version bookkeeping',
+          )
         : start;
     return [snapshot(source, start.getStart(source), end.end, methodBefore, methodAfter, 'file-info traversal')];
 }
 
 function iterationEdits(source) {
     const statements = body(source, 'collectExportedVariableInfo');
-    const branch = one(statements, node =>
-        guard(node, 'isBindingPattern', 'decl.name', source) || guard(node, 'isObjectBindingPattern', 'decl.name', source),
-    'binding-pattern traversal');
+    const branch = one(
+        statements,
+        (node) =>
+            guard(node, 'isBindingPattern', 'decl.name', source) ||
+            guard(node, 'isObjectBindingPattern', 'decl.name', source),
+        'binding-pattern traversal',
+    );
     const alreadySplit = guard(branch, 'isObjectBindingPattern', 'decl.name', source);
     const last = alreadySplit ? branch.elseStatement : branch;
-    assert(last && (!alreadySplit || guard(last, 'isArrayBindingPattern', 'decl.name', source)), 'missing array-pattern branch');
+    assert(
+        last && (!alreadySplit || guard(last, 'isArrayBindingPattern', 'decl.name', source)),
+        'missing array-pattern branch',
+    );
 
-    const declaration = one(source.statements, node => ts.isImportDeclaration(node)
-        && ts.isStringLiteral(node.moduleSpecifier) && node.moduleSpecifier.text === '../_namespaces/ts.js', 'ts namespace import');
+    const declaration = one(
+        source.statements,
+        (node) =>
+            ts.isImportDeclaration(node) &&
+            ts.isStringLiteral(node.moduleSpecifier) &&
+            node.moduleSpecifier.text === '../_namespaces/ts.js',
+        'ts namespace import',
+    );
     const bindings = declaration.importClause?.namedBindings;
     assert(bindings && ts.isNamedImports(bindings), 'expected named ts imports');
-    const first = one(bindings.elements, node => node.name.text === (alreadySplit ? importsAfter[0] : importsBefore[0]), 'first predicate import');
-    const final = one(bindings.elements, node => node.name.text === 'isOmittedExpression', 'last predicate import');
-    const importText = names => names.join(',\r\n    ');
+    const first = one(
+        bindings.elements,
+        (node) => node.name.text === (alreadySplit ? importsAfter[0] : importsBefore[0]),
+        'first predicate import',
+    );
+    const final = one(bindings.elements, (node) => node.name.text === 'isOmittedExpression', 'last predicate import');
+    const importText = (names) => names.join(',\r\n    ');
     return [
-        snapshot(source, branch.getStart(source), last.thenStatement.end, iterationBefore, iterationAfter, 'binding-pattern traversal'),
-        snapshot(source, first.getStart(source), final.end, importText(importsBefore), importText(importsAfter), 'predicate imports'),
+        snapshot(
+            source,
+            branch.getStart(source),
+            last.thenStatement.end,
+            iterationBefore,
+            iterationAfter,
+            'binding-pattern traversal',
+        ),
+        snapshot(
+            source,
+            first.getStart(source),
+            final.end,
+            importText(importsBefore),
+            importText(importsAfter),
+            'predicate imports',
+        ),
     ];
 }
 
@@ -159,10 +211,13 @@ function plan(tree, relative, findEdits) {
     const before = fs.readFileSync(file, 'utf8');
     const edits = findEdits(parse(file, before));
     let after = before;
-    for (const { start, end, text } of edits.sort((a, b) => b.start - a.start)) {
+    for(const { start, end, text } of edits.sort((a, b) => b.start - a.start)) {
         after = after.slice(0, start) + text + after.slice(end);
     }
-    assert(findEdits(parse(file, after)).every(edit => edit.adapted), `incomplete edit in ${relative}`);
+    assert(
+        findEdits(parse(file, after)).every((edit) => edit.adapted),
+        `incomplete edit in ${relative}`,
+    );
     return { file, before, after };
 }
 
@@ -173,6 +228,6 @@ const changes = [
     plan(tree, 'src/compiler/builder.ts', methodEdits),
     plan(tree, 'src/compiler/transformers/utilities.ts', iterationEdits),
 ];
-for (const { file, before, after } of changes) {
-    if (before !== after) fs.writeFileSync(file, after);
+for(const { file, before, after } of changes) {
+    if(before !== after) fs.writeFileSync(file, after);
 }

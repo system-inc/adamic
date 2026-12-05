@@ -1,2 +1,2 @@
-import "./suspended.a";
-import "./sibling.a";
+import './suspended.a';
+import './sibling.a';

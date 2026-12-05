@@ -2,7 +2,7 @@
 declare let onProfilerEvent: ((eventName: string) => void) | undefined;
 
 export function mark(markName: string): void {
-    if (typeof onProfilerEvent === "function") {
+    if(typeof onProfilerEvent === 'function') {
         onProfilerEvent(markName);
     }
 }

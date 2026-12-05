@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/42-scanner-any/evidence/.
+
 Typed scanner private payload/map owners and the own driver callback.
 Measured against main c966d4c4; native compiler is landing tip 28285421 alone.
 Node retains 509,014 skipped-trivia tokens and the complete 1,369,432-token dump.
@@ -64,11 +66,11 @@ The earlier three any observations are gone in separate, throwing-placeholder
 checkpoints. Restoring each old type brings back its exact old diagnostic.
 The concrete controls next reach:
 
-| Site | Next checkpoint stop | Limit |
-|---|---|---|
-| 10, private payload | scanner.ts:696:32, string/number BinaryExpression | Earlier unrelated features have discovery placeholders |
-| 12, keyword map | scanner.ts:100:58, new Map input is not typed pairs | Dependent on removed MapLike index signature and throwing keyword object |
-| 14, own driver | main.a:14:156, JSON.stringify string \| number \| null | Other unsupported scanner bodies/initializers throw |
+| Site                | Next checkpoint stop                                   | Limit                                                                    |
+| ------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| 10, private payload | scanner.ts:696:32, string/number BinaryExpression      | Earlier unrelated features have discovery placeholders                   |
+| 12, keyword map     | scanner.ts:100:58, new Map input is not typed pairs    | Dependent on removed MapLike index signature and throwing keyword object |
+| 14, own driver      | main.a:14:156, JSON.stringify string \| number \| null | Other unsupported scanner bodies/initializers throw                      |
 
 These are source/compiler admission measurements, not successful scanner runs.
 Independent `.a` type-admission controls build without scanner placeholders.

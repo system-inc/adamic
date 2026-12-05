@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/notyet-new-expression/evidence/.
+
 Uint16Array coverage in this historical report is withdrawn. See [UINT16-WITHDRAWN.md](UINT16-WITHDRAWN.md) for the current NotYet and runtime-review disposition.
 
 Built class constructor values for identifiers, parentheses and properties, with constructor capture before arguments and nullish global caches.

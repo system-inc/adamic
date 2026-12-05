@@ -13,6 +13,12 @@ ranked=sorted(packages.items(),key=lambda row:(-len(row[1]),row[0]))
 ported=lambda row:any('ported with' in b['status'] or 'partial port:' in b['status'] for b in row['stage1'])
 new=[row for row in rules if not ported(row)]
 waves=Counter(row['wave'] for row in new)
+def table(header, rows):
+    """A two-column markdown table as cohere formats it, so PIPELINE.md comes out already formatted: each column as wide
+    as its widest cell and at least three, the second, a count, right-aligned."""
+    width=[max(3,*(len(row[column]) for row in [header,*rows])) for column in (0,1)]
+    line=lambda row:f'| {row[0].ljust(width[0])} | {row[1].rjust(width[1])} |'
+    return [line(header), f"| {'-'*width[0]} | {'-'*(width[1]-1)}: |", *map(line,rows)]
 lines=['# Porting pipeline','',f"Pinned inventory: {len(rules)} rules; {sum(ported(r) for r in rules)} have observed stage 1 selection sites; {len(new)} lack an observed implementation on available tips. Missing tips are unknown, so these are provisional dispatch counts.",'',
 '## Observed branch status','']
 for b in data['branches']: lines.append(f"- `{b['name']}`: {b['status']}, `{b.get('commit','unavailable')}`.")
@@ -23,11 +29,11 @@ lines += ['', 'The scanner tip documents 29 fully compared additions/baseline ru
 '3. Land strict option decoding and message/settings adapters centrally. Each rule owns its schema/registration descriptor; the common decoder rejects invalid input rather than silently defaulting it. Required project options need fixtures with real settings; do not prioritize them using an unknown count interpreted as zero.',
 '4. Build the symbol/type bridge in parallel with syntax helper work. Coarse NeedsTypeChecker is not a substitute for the exact per-rule reachable questions in inventory.md/JSON. Distinguish intrinsic error from any, constrained from unconstrained type, default-library symbol provenance, call/construct signatures, union/intersection parts, assignability, options and project resolution. A binding-only question is still a bridge prerequisite until symbol identity and scopes are proven.',
 '5. Release a helper only after Go-versus-Node-versus-sanitized-native conformance and a compiling wrong-answer mutant. Then remove only its named blocker from dependent rules. Dispatch independent rule directories, with no worker writing shared lint.ts, global config or the dispatcher. Recompute waves at each integration tip.', '',
-'## Helper packages ranked by distinct rule consumers','', '| Package | Consumers |', '|---|---:|']
-for pkg,names in ranked: lines.append(f'| `{pkg}` | {len(names)} |')
-lines += ['', '## Highest-use shared judgments to port first','', 'Counts include transitive consumers and deduplicate each rule. AST/reporting adapters above precede these algorithmic helpers. The complete function ranking is in inventory.md.', '', '| Function | Consumers |', '|---|---:|']
+'## Helper packages ranked by distinct rule consumers','']
+lines += table(('Package','Consumers'), [(f'`{pkg}`', str(len(names))) for pkg,names in ranked])
+lines += ['', '## Highest-use shared judgments to port first','', 'Counts include transitive consumers and deduplicate each rule. AST/reporting adapters above precede these algorithmic helpers. The complete function ranking is in inventory.md.', '']
 judgments={dep['symbol'] for r in rules for dep in r['dependencies'] if dep['kind'] in ('shared-judgment','scope','sibling','cohere')}
-for helper in [h for h in data['helpers'] if h['symbol'] in judgments][:60]: lines.append(f"| `{helper['symbol']}` | {helper['rule_count']} |")
+lines += table(('Function','Consumers'), [(f"`{helper['symbol']}`", str(helper['rule_count'])) for helper in [h for h in data['helpers'] if h['symbol'] in judgments][:60]])
 lines += ['', '## Dispatch waves','', 'Already observed ports are excluded from the following new-work queues. Ready means no unresolved shared algorithmic judgment detected after the common AST/reporting contract lands. It is not an assertion that every Go AST method already exists in Adamic. Interface dispatch and regex/standard-library mappings still require a source review before assignment. Helper blockers are conservative; exact API equivalence has not been proven by this inventory.', '']
 for wave in ['syntax ready for AST/API adaptation','syntax waiting on helpers','type-aware / binding bridge']:
     rows=[r for r in new if r['wave']==wave]

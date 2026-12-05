@@ -1,4 +1,6 @@
 // Node: bound f.
-function f(a: number): number { return a; }
+function f(a: number): number {
+    return a;
+}
 const bound = f.bind(undefined, 1);
 console.log(bound.name);

@@ -1,6 +1,10 @@
 // a-check: refused a downcast to View whose tag test is vacuous
-interface Root { readonly kind: 'Holder'; }
-interface View extends Root { readonly value: string | Uint8Array; }
+interface Root {
+    readonly kind: 'Holder';
+}
+interface View extends Root {
+    readonly value: string | Uint8Array;
+}
 const raw = { kind: 'Holder' as const, value: new Uint8Array(3) };
 const base: Root = raw;
 const viewed = base as View;

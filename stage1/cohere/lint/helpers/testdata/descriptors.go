@@ -3,9 +3,9 @@ package main
 import (
 	"encoding"
 	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/registry"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	"github.com/system-inc/cohere/internal/lint/rules/tailwind"
+	"github.com/system-inc/cohere/internal/typescript_language/registry"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	"github.com/system-inc/cohere/internal/typescript_language/rules/tailwind"
 	"reflect"
 	"strconv"
 	"strings"

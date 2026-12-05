@@ -4,17 +4,17 @@
 function host(words: readonly string[]): string {
     const separator = `|${String(words.length)}`;
     function* joined(): Generator<string, void, undefined> {
-        for (const word of words) {
+        for(const word of words) {
             yield `${word}${separator}`;
             console.log(`after ${word}`);
         }
     }
-    for (const value of joined()) {
+    for(const value of joined()) {
         console.log(value);
-        if (value.startsWith('b')) break;
+        if(value.startsWith('b')) break;
     }
     function first(): string {
-        for (const value of joined()) {
+        for(const value of joined()) {
             return `first ${value}`;
         }
         return 'none';

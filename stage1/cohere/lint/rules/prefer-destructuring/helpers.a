@@ -9,9 +9,10 @@ export function initializer(context: RuleContext, node: ParseNode, bound: number
     for(const child of node.children) {
         if(child === bound) continue;
         const start = context.start(child);
-        context.scanner.pos = position;
-        while(context.scanner.scan() !== 'EndOfFile' && context.scanner.start < start) {
-            if(context.scanner.kind === 'EqualsToken') return child;
+        let scanned = context.scanAt(position);
+        while(scanned !== 'EndOfFile' && context.scanStart() < start) {
+            if(context.scanKind() === 'EqualsToken') return child;
+            scanned = context.scanner.scan();
         }
         position = context.node(child).end;
     }
@@ -31,16 +32,21 @@ export function commentsInside(context: RuleContext, start: number, end: number)
     let count = 0;
     for(let at = start; at < end;) {
         const literalEnd = literalEnds[at] ?? -1;
-        if(literalEnd > at) { at = literalEnd; continue; }
+        if(literalEnd > at) {
+            at = literalEnd;
+            continue;
+        }
         const opening = context.source.slice(at, at + 2);
         if(opening === '/*') {
             const closing = context.source.indexOf('*/', at + 2);
             if(closing < 0 || closing + 2 > end) break;
-            count++; at = closing + 2;
+            count++;
+            at = closing + 2;
         }
         else if(opening === '//') {
             let closing = at + 2;
-            while(closing < context.source.length && ![10, 13, 8232, 8233].includes(context.source.charCodeAt(closing))) closing++;
+            while(closing < context.source.length && ![10, 13, 8232, 8233].includes(context.source.charCodeAt(closing)))
+                closing++;
             if(closing <= end) count++;
             at = closing;
         }

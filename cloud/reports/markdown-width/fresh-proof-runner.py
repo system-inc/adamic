@@ -17,5 +17,5 @@ env.pop('ADAMIC_GATE_UNCACHED',None)
 print('fresh proof:',root,flush=True)
 run('setup',['bash','cloud/setup.sh'],env,repository)
 # Source exactly the env.sh emitted by this isolated setup.
-command='source "'+str(root/'tools/env.sh')+'"\nADAMIC_GATE_UNCACHED=1 go test ./stage1/cohere/markdownblocks -run "^TestMarkdownUnicodeWidths$" -count=1 -timeout 30m -v'
+command='source "'+str(root/'tools/env.sh')+'"\nADAMIC_GATE_UNCACHED=1 go test ./stage1/cohere/markdown_blocks -run "^TestMarkdownUnicodeWidths$" -count=1 -timeout 30m -v'
 run('width',['bash','-c',command],env,repository)

@@ -1,6 +1,6 @@
 # tracing array truncations
 
-Task ff5eddz. JavaScript-changing adaptation under docs/rulings.md:306 and :307.
+Task ff5eddz. JavaScript-changing adaptation under documentation/rulings.md:306 and :307.
 Only pop and popAll are owned here, pinned whole before and after with exact CRLF
 bytes and SHA-256 hashes. Unknown owners, partial application and declaration
 changes are refused. A second application writes nothing.

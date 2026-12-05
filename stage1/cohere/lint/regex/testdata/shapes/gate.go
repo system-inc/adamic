@@ -140,8 +140,9 @@ func main() {
 	if e = json.Unmarshal(data, &fixtures); e != nil {
 		fail("%v", e)
 	}
-	// Census 89 to 74 at cohere 5360753e: 20 removed, 5 added. Keep this guard handwritten.
-	if len(fixtures) != 74 {
+	// Census 74 to 81 at cohere aba50ec7a: 4 removed, 11 added, four of the added the removed sites at moved lines.
+	// Keep this guard handwritten.
+	if len(fixtures) != 81 {
 		fail("lost table rows: %d", len(fixtures))
 	}
 	table, e := os.ReadFile(filepath.Join(root, "../../table.json"))
@@ -202,7 +203,7 @@ func main() {
 			if e != nil {
 				fail("%v", e)
 			}
-			changed := bytes.Replace(content, []byte(`"PaginationInput(`), []byte(`"PaginationInpuX(`), 1)
+			changed := bytes.Replace(content, []byte(`'PaginationInput(`), []byte(`'PaginationInpuX(`), 1)
 			if bytes.Equal(changed, content) {
 				fail("mutant anchor drift")
 			}

@@ -44,11 +44,11 @@ adaptation 47's meta-spread-lane.json and the tracing-assert PROOF.md precedent.
 The count is enforced on every lane run once #syqrshq lands, and is retained
 evidence until then.
 
-| Observation | Count |
-| --- | ---: |
-| Lane cases passing generateCpuProfile in any form | 1 |
-| enableCPUProfiler function entries | 0 |
-| getNodeSystem function-entry control | 9 |
+| Observation                                       | Count |
+| ------------------------------------------------- | ----: |
+| Lane cases passing generateCpuProfile in any form |     1 |
+| enableCPUProfiler function entries                |     0 |
+| getNodeSystem function-entry control              |     9 |
 
 [require-drop-counts.json](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-counts.json) retains all nine per-process records, the actual input
 record and test title, command/phase results, and the generated case's passing
@@ -100,12 +100,12 @@ measurement output is measured-oracle, not measurement-setup-attempt.
 compiler TS files: 32 comment occurrences, 2 strings, 4 actual calls, 0 dead
 calls. The calls are:
 
-| Applied source | Path and handling |
-| --- | --- |
-| sys.ts:1593, source-map-support | Returned tryEnableSourceMapsForHost method; existing catch ignores failure |
-| sys.ts:1615, modulePath | Returned system.require method; existing catch returns the error record |
-| sys.ts:1646, inspector | Returned enableCPUProfiler method; bare require outside a try/catch, covered by the cited ruling; measured entries 0 |
-| tracing.ts:66, fs | startTracing; existing try/catch rethrows the tracing-specific error; not an isNodeLikeSystem caller |
+| Applied source                  | Path and handling                                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| sys.ts:1593, source-map-support | Returned tryEnableSourceMapsForHost method; existing catch ignores failure                                           |
+| sys.ts:1615, modulePath         | Returned system.require method; existing catch returns the error record                                              |
+| sys.ts:1646, inspector          | Returned enableCPUProfiler method; bare require outside a try/catch, covered by the cited ruling; measured entries 0 |
+| tracing.ts:66, fs               | startTracing; existing try/catch rethrows the tracing-specific error; not an isNodeLikeSystem caller                 |
 
 getNodeSystem is reached first through the now-true guard. Its fs, path and os
 bindings are static node: imports from adaptation 93; crypto is a static import
@@ -147,7 +147,6 @@ The whole upstream lane is independently covered by the complete oracle runs;
 the Go command above checks the lane's fixtures rather than rerunning its 398
 shards. No production Go file, checker option, per-test or oracle timeout, expected test outcome,
 public API sanction, or outside adaptation is changed.
-
 
 ## Final results
 
@@ -192,7 +191,6 @@ its temporary mutation is removed. [require-drop-validation.json](https://github
 result and command. New proof data and prose were finalized after these checks;
 the adapter code, owner pins, and generated runtime source stayed fixed.
 
-
 ## Evidence placement, revision 2
 
 The eleven JSON data files and compressed whole-tree audit are retained on
@@ -204,24 +202,23 @@ require-drop scripts accept an output filename and write their results there.
 The adapter reads its embedded owners and the applied core.ts; owners.json is
 a retained pin, not moved evidence. No script change was required.
 
-| Moved file | Pinned evidence |
-| --- | --- |
-| `require-drop-contract.json` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-contract.json) |
-| `require-drop-counts.json` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-counts.json) |
-| `require-drop-identity.json` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-identity.json) |
-| `require-drop-mutant.json` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-mutant.json) |
-| `require-drop-public-dts.json` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-public-dts.json) |
-| `require-drop-replay.json` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-replay.json) |
-| `require-drop-requires.json` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-requires.json) |
-| `require-drop-source-scope.json` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-source-scope.json) |
-| `require-drop-validation.json` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-validation.json) |
+| Moved file                                 | Pinned evidence                                                                                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `require-drop-contract.json`               | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-contract.json)               |
+| `require-drop-counts.json`                 | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-counts.json)                 |
+| `require-drop-identity.json`               | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-identity.json)               |
+| `require-drop-mutant.json`                 | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-mutant.json)                 |
+| `require-drop-public-dts.json`             | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-public-dts.json)             |
+| `require-drop-replay.json`                 | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-replay.json)                 |
+| `require-drop-requires.json`               | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-requires.json)               |
+| `require-drop-source-scope.json`           | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-source-scope.json)           |
+| `require-drop-validation.json`             | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-validation.json)             |
 | `require-drop-whole-requires-summary.json` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-whole-requires-summary.json) |
-| `require-drop-witnesses.json` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-witnesses.json) |
-| `require-drop-whole-requires.json.gz` | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-whole-requires.json.gz) |
+| `require-drop-witnesses.json`              | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-witnesses.json)              |
+| `require-drop-whole-requires.json.gz`      | [0f3e20ac2](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-whole-requires.json.gz)      |
 
 The former measurements above are the d8520049 run. The post-move fixtures
 and key-dependent reruns are recorded in the revision-2 validation section.
-
 
 ## Revision-2 validation
 
@@ -229,11 +226,11 @@ The whole stage3/fixtures package had not been run for d8520049. It is now run
 with `go test ./stage3/fixtures -count=1`, with no -run filter and no
 ADAMIC_TEST_SHARD selector. Node remains v24.19.0.
 
-| Run | Exit | Package seconds | Result |
-| --- | ---: | ---: | --- |
-| Tip, first complete attempt | 1 | 344.761 | TestHostConfigurationFixtureReaders/execute/unset and /execute/selected failed on nested 30-second test timeouts |
-| Main 730e7c26, whole package | 0 | 180.076 | PASS |
-| Tip, complete unchanged retry | 0 | 181.516 | PASS |
+| Run                           | Exit | Package seconds | Result                                                                                                           |
+| ----------------------------- | ---: | --------------: | ---------------------------------------------------------------------------------------------------------------- |
+| Tip, first complete attempt   |    1 |         344.761 | TestHostConfigurationFixtureReaders/execute/unset and /execute/selected failed on nested 30-second test timeouts |
+| Main 730e7c26, whole package  |    0 |         180.076 | PASS                                                                                                             |
+| Tip, complete unchanged retry |    0 |         181.516 | PASS                                                                                                             |
 
 The original failures are retained in fixtures-tip.log, not omitted. The retry
 uses the identical whole command: no source, fixture expectation, shard selector,

@@ -2,7 +2,8 @@
 const target = { x: 1 };
 Object.freeze(target);
 try {
-	target.x = 2;
-} catch (error) {
-	if (error instanceof Error) console.log(JSON.stringify(error) ?? '<undefined>');
+    target.x = 2;
+}
+catch(error) {
+    if(error instanceof Error) console.log(JSON.stringify(error) ?? '<undefined>');
 }

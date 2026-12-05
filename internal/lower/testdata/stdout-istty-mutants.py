@@ -7,18 +7,18 @@ import tempfile
 
 root = pathlib.Path(__file__).resolve().parents[3]
 cases = [
-    ('false-off-tty', 'internal/native/library_node_fs_file.go',
+    ('false-off-tty', 'internal/native/emitter_library_node_fs_file.go',
      'code = "adamic_host_stdout_is_tty()"',
      'code = "(adamic_maybe_boolean){true, false}"',
-     './internal/oracle', 'TestStdoutIsTTYMatchesNodeOnPipe', 'backend 1, pipe: stdout differs'),
-    ('admit-stderr', 'internal/lower/library_node_host.go',
+     './internal/oracle', 'TestStdoutIsTtyMatchesNodeOnPipe', 'backend 1, pipe: stdout differs'),
+    ('admit-stderr', 'internal/lower/lowering_library_node_host.go',
      'l.nodeLibraryMember(node.AsPropertyAccessExpression().Expression) == "node:process.Process.stdout"\n}',
      '(l.nodeLibraryMember(node.AsPropertyAccessExpression().Expression) == "node:process.Process.stdout" || l.nodeLibraryMember(node.AsPropertyAccessExpression().Expression) == "node:process.Process.stderr")\n}',
-     './internal/lower', 'TestNodeStdoutIsTTYRefusesOtherStreams', 'got <nil>'),
-    ('admit-write', 'internal/lower/library_node_host.go',
-     'if ast.IsAssignmentTarget(outer) {\n\t\treturn l.notYet(node, name+" written',
-     'if false && ast.IsAssignmentTarget(outer) {\n\t\treturn l.notYet(node, name+" written',
-     './internal/lower', 'TestNodeStdoutIsTTYRefusesMutation', 'got <nil>'),
+     './internal/lower', 'TestNodeStdoutIsTtyRefusesOtherStreams', 'got <nil>'),
+    ('admit-write', 'internal/lower/lowering_library_node_host.go',
+     'if ast.IsAssignmentTarget(outer) {\n\t\treturn lowering.notYet(\n\t\t\tnode,\n\t\t\tname+" written',
+     'if false && ast.IsAssignmentTarget(outer) {\n\t\treturn lowering.notYet(\n\t\t\tnode,\n\t\t\tname+" written',
+     './internal/lower', 'TestNodeStdoutIsTtyRefusesMutation', 'got <nil>'),
 ]
 for name, file, before, after, package, test, reason in cases:
     source = root / file
@@ -43,16 +43,16 @@ for name, file, before, after, package, test, reason in cases:
             # Give the unsafe compiler a setter, so its generic process-object
             # refusal cannot mask removal of the read-only boundary. With the
             # guard intact this setter is unreachable; prove that control too.
-            assignment = root / 'internal/lower/assignments.go'
+            assignment = root / 'internal/lower/lowering_assignments.go'
             setter = assignment.read_text()
             anchor = 'target := ast.SkipParentheses(binary.Left)'
             if setter.count(anchor) != 1:
                 raise SystemExit('write admission anchor drifted')
-            setter = setter.replace(anchor, anchor + '''\n if l.nodeStdoutIsTTYMember(target) && binary.OperatorToken.Kind == ast.KindEqualsToken {
-  value, err := l.expression(binary.Right)
+            setter = setter.replace(anchor, anchor + '''\n if lowering.nodeStdoutIsTTYMember(target) && binary.OperatorToken.Kind == ast.KindEqualsToken {
+  value, err := lowering.expression(binary.Right)
   return []ir.Statement{ir.Evaluate{Value:value}}, err
  }''')
-            setter_file = pathlib.Path(tmp) / 'assignments.go'
+            setter_file = pathlib.Path(tmp) / 'lowering_assignments.go'
             setter_file.write_text(setter)
             overlay.write_text(json.dumps({'Replace': {str(assignment): str(setter_file)}}))
             control = subprocess.run(['go', 'test', '-json', '-overlay', str(overlay), package,

@@ -10,8 +10,8 @@ class Point {
 }
 function copy(source: { readonly x: number }): void {
     const made = { ...source, k: 1 };
-    console.log(Object.keys(made).join(","));
+    console.log(Object.keys(made).join(','));
     console.log(String(JSON.stringify(made)));
 }
 copy(new Point(1, 2));
-console.log("end");
+console.log('end');

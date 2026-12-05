@@ -1,11 +1,24 @@
 function show(values: Uint16Array): void {
-    let result = "";
-    for (const value of values) {
-        result = result + value.toString() + ",";
+    let result = '';
+    for(const value of values) {
+        result = result + value.toString() + ',';
     }
     console.log(result);
 }
-const source: number[] = [65535, 65536, 65537, -1, -65537, 3.9, -3.9, NaN, Infinity, -Infinity, 4294967297, 9007199254740991];
+const source: number[] = [
+    65535,
+    65536,
+    65537,
+    -1,
+    -65537,
+    3.9,
+    -3.9,
+    NaN,
+    Infinity,
+    -Infinity,
+    4294967297,
+    9007199254740991,
+];
 const converted = new Uint16Array(source);
 show(converted);
 converted[0] = -2.9;

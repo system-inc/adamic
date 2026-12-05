@@ -1,4 +1,9 @@
-class Box { readonly text: string; constructor(text: string) { this.text = text; } }
+class Box {
+    readonly text: string;
+    constructor(text: string) {
+        this.text = text;
+    }
+}
 async function live(seed: string): Promise<string> {
     const text = `${seed}:${1}`;
     const object = { text: `${text}:object` };
@@ -6,6 +11,6 @@ async function live(seed: string): Promise<string> {
     const array = [`${text}:array`, `${text}:tail`];
     await Promise.resolve();
     const other = await Promise.resolve({ text: `${text}:payload` });
-    return `${object.text}|${box.text}|${array.join(",")}|${other.text}`;
+    return `${object.text}|${box.text}|${array.join(',')}|${other.text}`;
 }
 console.log(await live(`seed${2}`));

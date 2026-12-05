@@ -6,4 +6,3 @@ export const messageUnsafeFinallyBreak =
     'A `break` inside `finally` leaves the try statement before the pending return or throw can complete, so the value is discarded and the exception never surfaces. Execution continues after the loop as though nothing had failed.';
 export const messageUnsafeFinallyContinue =
     'A `continue` inside `finally` leaves the try statement before the pending return or throw can complete, so the value is discarded and the exception never surfaces. The loop advances to its next iteration as though nothing had failed.';
-

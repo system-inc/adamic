@@ -1,5 +1,5 @@
 {
-  "name": "condition polarity reversed",
-  "from": "this.negated(test)",
-  "to": "!this.negated(test)"
+    "name": "condition polarity reversed",
+    "from": "this.negated(test)",
+    "to": "!this.negated(test)"
 }

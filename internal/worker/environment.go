@@ -12,7 +12,11 @@ import (
 )
 
 func environmentRefusal(field, reason string) error {
-	return fmt.Errorf("worker: refused environment field %q: %s; found an unsupported environment contract\n  fix: use a program-declared interface with required readonly string properties", field, reason)
+	return fmt.Errorf(
+		"worker: refused environment field %q: %s; found an unsupported environment contract\n  fix: use a program-declared interface with required readonly string properties",
+		field,
+		reason,
+	)
 }
 
 // Ordered string names are bridge metadata. The proven type stays within the
@@ -23,55 +27,63 @@ func workerEnvironmentFields(types *checker.Checker, proven *checker.Type) ([]st
 		return nil, environmentRefusal("environment", "type must be a program-declared interface")
 	}
 	if alias := proven.Alias(); alias != nil {
-		for _, d := range alias.Symbol().Declarations {
-			if len(d.TypeParameters()) != 0 {
+		for _, declaration := range alias.Symbol().Declarations() {
+			if len(declaration.TypeParameters()) != 0 {
 				return nil, environmentRefusal("environment", "generic interfaces are not supported")
 			}
 		}
 	}
 	symbol := proven.Symbol()
-	if len(symbol.Declarations) == 0 {
+	if len(symbol.Declarations()) == 0 {
 		return nil, environmentRefusal("environment", "type must be a program-declared interface")
 	}
-	for _, d := range symbol.Declarations {
-		file := ast.GetSourceFileOfNode(d)
-		if d.Kind != ast.KindInterfaceDeclaration || load.IsLibrary(file) || load.IsPrelude(file) || load.IsNodeLibrary(file) {
+	for _, declaration := range symbol.Declarations() {
+		file := ast.GetSourceFileOfNode(declaration)
+		if declaration.Kind != ast.KindInterfaceDeclaration ||
+			load.IsLibrary(file) ||
+			load.IsPrelude(file) ||
+			load.IsNodeLibrary(file) {
 			return nil, environmentRefusal("environment", "type must be a program-declared interface")
 		}
-		if len(d.TypeParameters()) != 0 {
+		if len(declaration.TypeParameters()) != 0 {
 			return nil, environmentRefusal("environment", "generic interfaces are not supported")
 		}
 	}
 	if len(types.GetIndexInfosOfType(proven)) != 0 {
 		return nil, environmentRefusal("[index]", "index signatures are not supported")
 	}
-	if len(types.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 || len(types.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 {
+	if len(types.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 ||
+		len(types.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 {
 		return nil, environmentRefusal("[call]", "call and construct signatures are not supported")
 	}
 	fields := make([]string, 0)
 	for _, field := range types.GetPropertiesOfType(proven) {
-		for _, d := range field.Declarations {
-			if d.Kind != ast.KindPropertySignature {
-				return nil, environmentRefusal(field.Name, "must be a data property, not a method or accessor")
+		for _, declaration := range field.Declarations() {
+			if declaration.Kind != ast.KindPropertySignature {
+				return nil, environmentRefusal(field.Name(), "must be a data property, not a method or accessor")
 			}
-			if d.Name() == nil || (d.Name().Kind != ast.KindIdentifier && d.Name().Kind != ast.KindStringLiteral && d.Name().Kind != ast.KindNumericLiteral) {
-				return nil, environmentRefusal(field.Name, "must have a literal string field name")
+			if declaration.Name() == nil || (declaration.Name().Kind != ast.KindIdentifier &&
+				declaration.Name().Kind != ast.KindStringLiteral &&
+				declaration.Name().Kind != ast.KindNumericLiteral) {
+				return nil, environmentRefusal(field.Name(), "must have a literal string field name")
 			}
 		}
-		if field.Flags&ast.SymbolFlagsOptional != 0 {
-			return nil, environmentRefusal(field.Name, "must be required, not optional")
+		if field.Flags()&ast.SymbolFlagsOptional != 0 {
+			return nil, environmentRefusal(field.Name(), "must be required, not optional")
 		}
 		if !types.IsReadonlySymbol(field) {
-			return nil, environmentRefusal(field.Name, "must be readonly")
+			return nil, environmentRefusal(field.Name(), "must be readonly")
 		}
 		// Runtime ingress is deliberately closed until the bridge validates KV.
-		if load.WorkerKV(types, types.GetTypeOfSymbol(field)) {
-			return nil, &lower.NotYet{Where: "worker", What: "environment field " + strconv.Quote(field.Name) + ": a Workers binding in the environment waits on the bridge's KV check"}
+		if load.WorkerKv(types, types.GetTypeOfSymbol(field)) {
+			return nil, &lower.NotYet{Where: "worker", What: "environment field " +
+				strconv.Quote(field.Name()) +
+				": a Workers binding in the environment waits on the bridge's KV check"}
 		}
 		if types.GetTypeOfSymbol(field) != types.GetStringType() {
-			return nil, environmentRefusal(field.Name, "must have type exactly string")
+			return nil, environmentRefusal(field.Name(), "must have type exactly string")
 		}
-		fields = append(fields, field.Name)
+		fields = append(fields, field.Name())
 	}
 	return fields, nil
 }
@@ -81,8 +93,8 @@ func workerEnvironmentFields(types *checker.Checker, proven *checker.Type) ([]st
 func environmentBridge(handlerImport string, fields []string, async bool) (string, error) {
 	bridge := Bridge(handlerImport)
 	quoted := make([]string, len(fields))
-	for i, name := range fields {
-		quoted[i] = strconv.Quote(name)
+	for index, name := range fields {
+		quoted[index] = strconv.Quote(name)
 	}
 	declarations := "const environmentFields = [" + strings.Join(quoted, ", ") + "];\n\nexport default {"
 	validation := `        const environment = {};
@@ -105,7 +117,10 @@ func environmentBridge(handlerImport string, fields []string, async bool) (strin
 		{"output = handle(input);", "output = " + call + ";"},
 	} {
 		if strings.Count(bridge, replacement.needle) != 1 {
-			return "", fmt.Errorf("worker: refused environment bridge: expected exactly one %q; fix: restore the generated bridge template", replacement.needle)
+			return "", fmt.Errorf(
+				"worker: refused environment bridge: expected exactly one %q; fix: restore the generated bridge template",
+				replacement.needle,
+			)
 		}
 		bridge = strings.Replace(bridge, replacement.needle, replacement.value, 1)
 	}

@@ -6,20 +6,21 @@
 function* guarded(label: string): Generator<string, undefined, undefined> {
     try {
         console.log(`body ${label}`);
-    } finally {
+    }
+    finally {
         console.log(`finally ${label}`);
     }
     yield `${label}<`;
 }
 function consume(items: Iterable<string>, tail: string): string {
     let all = '';
-    for (const item of items) {
+    for(const item of items) {
         all += item;
     }
     return `${all}${tail}`;
 }
 function suffix(label: string, fail: boolean): string {
-    if (fail) {
+    if(fail) {
         throw new Error(`no suffix ${label}`);
     }
     return `>${label}`;
@@ -30,8 +31,9 @@ function run(label: string, fail: boolean): string {
 }
 try {
     console.log(run(`a${String(1)}`, true));
-} catch (error) {
-    if (error instanceof Error) {
+}
+catch(error) {
+    if(error instanceof Error) {
         console.log(`caught ${error.message}`);
     }
 }

@@ -11,8 +11,8 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-func TestKindUnionSources(t *testing.T) {
-	t.Parallel()
+func TestKindUnionSources(test *testing.T) {
+	test.Parallel()
 	const directory = "internal/oracle/testdata/kind_union_sources"
 	outputs := map[string]string{
 		"mutable.ts":            "1\n7\n",
@@ -25,18 +25,24 @@ func TestKindUnionSources(t *testing.T) {
 	// cast from that member alone is: the tag test proves the member, never a slot's width (Lower's must), a slot
 	// inside a field's type (widened-nested.ts) included. readonly-only.ts lowers at main too; mutable.ts is the
 	// shape the readonly lift admits.
-	refusals := map[string]bool{"open-tag.ts": true, "write-tag.ts": true, "widened-slot.ts": true, "widened-slot-write.ts": true, "widened-nested.ts": true}
+	refusals := map[string]bool{
+		"open-tag.ts":           true,
+		"write-tag.ts":          true,
+		"widened-slot.ts":       true,
+		"widened-slot-write.ts": true,
+		"widened-nested.ts":     true,
+	}
 	stops := map[string]string{
 		"call.ts":     "a write of field through a kind-checked cast's union, where D carries kind 4 but its layout holds no field",
 		"same-tag.ts": "a write of field through a kind-checked cast's union, where OtherA carries kind 1 but its layout holds no field",
 	}
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	entries, err := os.ReadDir(filepath.Join(root, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(root, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -45,65 +51,73 @@ func TestKindUnionSources(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(root, directory, name)
 			stem := strings.TrimSuffix(path, ".ts")
-			program, err := lowered(t, path)
+			program, loweredError := lowered(test, path)
 			switch {
 			case outputs[name] != "":
-				if err != nil {
-					t.Fatal(err)
+				if loweredError != nil {
+					test.Fatal(loweredError)
 				}
-				if got := readKindUnionOutcome(t, stem+".stop"); got != "lowers" {
-					t.Fatalf("sidecar = %q, want lowers", got)
+				if got := readKindUnionOutcome(test, stem+".stop"); got != "lowers" {
+					test.Fatalf("sidecar = %q, want lowers", got)
 				}
-				node := onNode(t, path)
+				node := onNode(test, path)
 				if node.exitCode != 0 || string(node.stdout) != outputs[name] || len(node.stderr) != 0 {
-					t.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
+					test.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
 				}
 				for backend, result := range map[string]run{
-					"native":     released(t, program),
-					"JavaScript": onJavaScriptBackend(t, program),
+					"native":     released(test, program),
+					"JavaScript": onJavaScriptBackend(test, program),
 				} {
-					if result.exitCode != node.exitCode || !bytes.Equal(result.stdout, node.stdout) || !bytes.Equal(result.stderr, node.stderr) {
-						t.Errorf("%s: exit %d, stdout %q, stderr %q", backend, result.exitCode, result.stdout, result.stderr)
+					if result.exitCode != node.exitCode ||
+						!bytes.Equal(result.stdout, node.stdout) ||
+						!bytes.Equal(result.stderr, node.stderr) {
+						test.Errorf(
+							"%s: exit %d, stdout %q, stderr %q",
+							backend,
+							result.exitCode,
+							result.stdout,
+							result.stderr,
+						)
 					}
 				}
 			case stops[name] != "":
 				var stop *lower.NotYet
-				if !errors.As(err, &stop) {
-					t.Fatalf("want NotYet, got %v", err)
+				if !errors.As(loweredError, &stop) {
+					test.Fatalf("want NotYet, got %v", loweredError)
 				}
 				where := strings.TrimPrefix(stop.Where, root+string(filepath.Separator))
-				want := readKindUnionOutcome(t, stem+".stop")
+				want := readKindUnionOutcome(test, stem+".stop")
 				if got := "NotYet " + where; got != want || stop.What != stops[name] {
-					t.Fatalf("got %q with %q, want %q with %q", got, stop.What, want, stops[name])
+					test.Fatalf("got %q with %q, want %q with %q", got, stop.What, want, stops[name])
 				}
 			case refusals[name]:
 				var refused *lower.Refused
-				if !errors.As(err, &refused) {
-					t.Fatalf("want a refusal, got %v", err)
+				if !errors.As(loweredError, &refused) {
+					test.Fatalf("want a refusal, got %v", loweredError)
 				}
 				got := strings.TrimPrefix(refused.Error(), root+string(filepath.Separator))
-				if want := readKindUnionOutcome(t, stem+".refused"); got != want {
-					t.Fatalf("got %q, want %q", got, want)
+				if want := readKindUnionOutcome(test, stem+".refused"); got != want {
+					test.Fatalf("got %q, want %q", got, want)
 				}
 			default:
-				t.Fatalf("no outcome registered for %s", name)
+				test.Fatalf("no outcome registered for %s", name)
 			}
 		})
 	}
 	if programs != 12 {
-		t.Fatalf("got %d TypeScript programs, want 12", programs)
+		test.Fatalf("got %d TypeScript programs, want 12", programs)
 	}
 }
 
-func readKindUnionOutcome(t *testing.T, path string) string {
-	t.Helper()
-	contents, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+func readKindUnionOutcome(test *testing.T, path string) string {
+	test.Helper()
+	contents, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return strings.TrimSpace(string(contents))
 }

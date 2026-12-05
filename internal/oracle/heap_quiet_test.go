@@ -149,93 +149,115 @@ while (performance.now() - start < 300) {
 console.log(` + "`sum ${sum} spun ${spins > 0}`" + `);
 `
 
-func TestHeapQuietPoints(t *testing.T) {
-	t.Parallel()
+func TestHeapQuietPoints(test *testing.T) {
+	test.Parallel()
 	if goruntime.GOOS != "linux" {
-		t.Skip("reads /proc/self/status, and the release is pinned on Linux")
+		test.Skip("reads /proc/self/status, and the release is pinned on Linux")
 	}
-	build := func(t *testing.T, name, extension, source string) (*ir.Program, string) {
-		t.Helper()
-		path := filepath.Join(t.TempDir(), "main"+extension)
-		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-			t.Fatal(err)
+	build := func(test *testing.T, name, extension, source string) (*ir.Program, string) {
+		test.Helper()
+		path := filepath.Join(test.TempDir(), "main"+extension)
+		if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+			test.Fatal(writeError)
 		}
-		program, err := lowered(t, path)
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
+		program, loweredError := lowered(test, path)
+		if loweredError != nil {
+			test.Fatalf("%s: %v", name, loweredError)
 		}
 		return program, path
 	}
-	binary := func(t *testing.T, program *ir.Program, count bool) string {
-		t.Helper()
-		output := filepath.Join(t.TempDir(), "native")
-		if err := native.Build(native.C(program), output, native_runtime.Options{Count: count}); err != nil {
-			t.Fatal(err)
+	binary := func(test *testing.T, program *ir.Program, count bool) string {
+		test.Helper()
+		output := filepath.Join(test.TempDir(), "native")
+		if buildError := native.Build(
+			native.C(program),
+			output,
+			native_runtime.Options{Count: count},
+		); buildError != nil {
+			test.Fatal(buildError)
 		}
 		return output
 	}
 	// The programs write their own measurements to stderr, which differ from Node's, so they agree with
 	// Node by their output and exit code.
-	agrees := func(t *testing.T, path string, got run) {
-		t.Helper()
-		if truth := onNode(t, path); truth.exitCode != got.exitCode || !bytes.Equal(truth.stdout, got.stdout) {
-			t.Fatalf("native: exit %d, stdout %q; Node: exit %d, stdout %q; stderr %q", got.exitCode, got.stdout, truth.exitCode, truth.stdout, got.stderr)
+	agrees := func(test *testing.T, path string, got run) {
+		test.Helper()
+		if truth := onNode(test, path); truth.exitCode != got.exitCode || !bytes.Equal(truth.stdout, got.stdout) {
+			test.Fatalf(
+				"native: exit %d, stdout %q; Node: exit %d, stdout %q; stderr %q",
+				got.exitCode,
+				got.stdout,
+				truth.exitCode,
+				truth.stdout,
+				got.stderr,
+			)
 		}
 	}
-	released := func(stderr []byte) int {
+	released := func(test *testing.T, stderr []byte) int {
+		test.Helper()
 		match := regexp.MustCompile(`adamic: heap counts: released (\d+)`).FindSubmatch(stderr)
 		if match == nil {
 			return 0
 		}
-		value, _ := strconv.Atoi(string(match[1]))
+		value, parseError := strconv.Atoi(string(match[1]))
+		if parseError != nil {
+			test.Fatal(parseError)
+		}
 		return value
 	}
-	number := func(t *testing.T, pattern string, text []byte) int {
-		t.Helper()
+	number := func(test *testing.T, pattern string, text []byte) int {
+		test.Helper()
 		match := regexp.MustCompile(pattern).FindSubmatch(text)
 		if match == nil {
-			t.Fatalf("no %q in %q", pattern, text)
+			test.Fatalf("no %q in %q", pattern, text)
 		}
-		value, err := strconv.Atoi(string(match[1]))
-		if err != nil {
-			t.Fatal(err)
+		value, parseError := strconv.Atoi(string(match[1]))
+		if parseError != nil {
+			test.Fatal(parseError)
 		}
 		return value
 	}
-	t.Run("burst then wait", func(t *testing.T) {
-		t.Parallel()
-		program, path := build(t, "burst then wait", ".ts", heapQuietSources["burst then wait"])
-		plain := execute(t, binary(t, program, false))
-		agrees(t, path, plain)
-		dropped, idle := number(t, `rss dropped (\d+)`, plain.stderr), number(t, `idle (\d+)`, plain.stderr)
+	test.Run("burst then wait", func(test *testing.T) {
+		test.Parallel()
+		program, path := build(test, "burst then wait", ".ts", heapQuietSources["burst then wait"])
+		plain := execute(test, binary(test, program, false))
+		agrees(test, path, plain)
+		dropped, idle := number(test, `rss dropped (\d+)`, plain.stderr), number(test, `idle (\d+)`, plain.stderr)
 		if idle*2 > dropped {
-			t.Errorf("read in the timer's callback the process holds %d KB, against %d KB when the values were dropped: the wait gave nothing back", idle, dropped)
+			test.Errorf(
+				"read in the timer's callback the process holds %d KB, against %d KB when the values were dropped: the wait gave nothing back",
+				idle,
+				dropped,
+			)
 		}
-		if counted := execute(t, binary(t, program, true)); released(counted.stderr) == 0 {
-			t.Errorf("the counted build released no chunks: %s", counted.stderr)
+		if counted := execute(test, binary(test, program, true)); released(test, counted.stderr) == 0 {
+			test.Errorf("the counted build released no chunks: %s", counted.stderr)
 		}
-		t.Logf("dropped %d KB, idle %d KB", dropped, idle)
+		test.Logf("dropped %d KB, idle %d KB", dropped, idle)
 	})
-	t.Run("fast timer churn", func(t *testing.T) {
-		t.Parallel()
-		program, path := build(t, "fast timer churn", ".ts", heapQuietSources["fast timer churn"])
-		counted := execute(t, binary(t, program, true))
-		agrees(t, path, counted)
-		if count := released(counted.stderr); count != 0 {
-			t.Errorf("a loop ticking every millisecond gave back %d chunks, want none: no wait of its reaches the quiet span", count)
+	test.Run("fast timer churn", func(test *testing.T) {
+		test.Parallel()
+		program, path := build(test, "fast timer churn", ".ts", heapQuietSources["fast timer churn"])
+		counted := execute(test, binary(test, program, true))
+		agrees(test, path, counted)
+		if count := released(test, counted.stderr); count != 0 {
+			test.Errorf(
+				"a loop ticking every millisecond gave back %d chunks, want none: no wait of its reaches the quiet span",
+				count,
+			)
 		}
 	})
-	t.Run("deadline", func(t *testing.T) {
-		t.Parallel()
-		burst, burstPath := build(t, "deadline", ".ts", heapQuietSources["deadline"])
-		control, controlPath := build(t, "deadline control", ".ts", heapQuietSources["deadline control"])
-		burstBinary, controlBinary := binary(t, burst, false), binary(t, control, false)
+	test.Run("deadline", func(test *testing.T) {
+		test.Parallel()
+		burst, burstPath := build(test, "deadline", ".ts", heapQuietSources["deadline"])
+		control, controlPath := build(test, "deadline control", ".ts", heapQuietSources["deadline control"])
+		burstBinary, controlBinary := binary(test, burst, false), binary(test, control, false)
 		least := func(path, name string) int {
 			best := -1
 			for range 3 {
-				got := execute(t, name)
-				agrees(t, path, got)
-				if delay := number(t, `delay (\d+)`, got.stderr); best < 0 || delay < best {
+				got := execute(test, name)
+				agrees(test, path, got)
+				if delay := number(test, `delay (\d+)`, got.stderr); best < 0 || delay < best {
 					best = delay
 				}
 			}
@@ -248,23 +270,31 @@ func TestHeapQuietPoints(t *testing.T) {
 		// inside a loaded box's noise, so the budget box is the only place the row can say anything.
 		if after > alone+5 {
 			if os.Getenv("ADAMIC_UNIT_BUDGET") == "1" {
-				t.Errorf("a 100 ms timer armed after a burst fired after %d ms, against %d ms with no burst: the wait after the quiet span overran the loop's deadline", after, alone)
+				test.Errorf(
+					"a 100 ms timer armed after a burst fired after %d ms, against %d ms with no burst: the wait after the quiet span overran the loop's deadline",
+					after,
+					alone,
+				)
 			} else {
-				t.Logf("a 100 ms timer armed after a burst fired after %d ms, against %d ms with no burst, over the 5 ms held on the reference box", after, alone)
+				test.Logf(
+					"a 100 ms timer armed after a burst fired after %d ms, against %d ms with no burst, over the 5 ms held on the reference box",
+					after,
+					alone,
+				)
 			}
 		}
-		t.Logf("after a burst %d ms, alone %d ms", after, alone)
+		test.Logf("after a burst %d ms, alone %d ms", after, alone)
 	})
-	t.Run("parked workers", func(t *testing.T) {
-		t.Parallel()
+	test.Run("parked workers", func(test *testing.T) {
+		test.Parallel()
 		if goruntime.NumCPU() < 2 {
-			t.Skip("with one processor the main thread runs every range, and no worker holds anything to give back")
+			test.Skip("with one processor the main thread runs every range, and no worker holds anything to give back")
 		}
-		program, path := build(t, "parked workers", ".a", heapQuietWorkers)
-		counted := execute(t, binary(t, program, true))
-		agrees(t, path, counted)
-		if released(counted.stderr) == 0 {
-			t.Errorf("parked workers gave back no chunks: %s", counted.stderr)
+		program, path := build(test, "parked workers", ".a", heapQuietWorkers)
+		counted := execute(test, binary(test, program, true))
+		agrees(test, path, counted)
+		if released(test, counted.stderr) == 0 {
+			test.Errorf("parked workers gave back no chunks: %s", counted.stderr)
 		}
 	})
 }

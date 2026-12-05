@@ -1,3 +1,7 @@
-class Present { promised = 7; }
-interface Present { promised: number; }
+class Present {
+    promised = 7;
+}
+interface Present {
+    promised: number;
+}
 console.log(`${new Present().promised}`);

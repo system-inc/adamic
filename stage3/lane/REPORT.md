@@ -75,16 +75,16 @@ with exactly the same 13 API errors.
 
 Linux x64, Node v24.19.0, four workers, all runners, no test filter:
 
-| Measurement | Observed |
-|---|---:|
-| Passing | 106,366 |
-| Failing | 1 |
-| Pending | 0 |
-| Baseline added lines | 244 |
-| Baseline removed lines | 203 |
-| Already proved reference declarations | 28 |
-| Composed changed declarations | 232 |
-| Sanctioned changed declarations | 219 |
+| Measurement                           | Observed |
+| ------------------------------------- | -------: |
+| Passing                               |  106,366 |
+| Failing                               |        1 |
+| Pending                               |        0 |
+| Baseline added lines                  |      244 |
+| Baseline removed lines                |      203 |
+| Already proved reference declarations |       28 |
+| Composed changed declarations         |      232 |
+| Sanctioned changed declarations       |      219 |
 
 Apply exit 0; install and build exit 0; tests and oracle exit 1.
 The exact failure title is
@@ -115,12 +115,12 @@ public contracts. That integration decision is outside this unit.
 `/tmp/stage3-lane-tests.log`: **27 tests passed**, 7.631s, exit 0.
 The required mutants change one observation each:
 
-| Planted mutant | Catcher |
-|---|---|
-| Extra unsanctioned API line | `test_unsanctioned_line`: unsanctioned API declaration |
-| Missing sanctioned API line | `test_missing_sanctioned_line`: missing sanctioned API declaration |
-| Passing count 106,367 on Linux | `test_wrong_passed_count`: test counts and reporter counts |
-| A different single failure | `test_different_single_failure`: failed test names; counts and diff still match |
+| Planted mutant                 | Catcher                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| Extra unsanctioned API line    | `test_unsanctioned_line`: unsanctioned API declaration                          |
+| Missing sanctioned API line    | `test_missing_sanctioned_line`: missing sanctioned API declaration              |
+| Passing count 106,367 on Linux | `test_wrong_passed_count`: test counts and reporter counts                      |
+| A different single failure     | `test_different_single_failure`: failed test names; counts and diff still match |
 
 The first two and the wrong-title mutant produce exactly one guard error.
 Additional mutants verify changed types, reference edits, documentation,

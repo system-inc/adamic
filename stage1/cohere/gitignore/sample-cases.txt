@@ -1,4 +1,4 @@
-tree	semantics	/repository
+tree	semantics	/repository	/repository
 entry	.git	Directory
 entry	.git/info/exclude	File	# a comment\nper-repo\nkept-by-gitignore\n
 entry	.gitignore	File	*.log\n!keep.log\n/anchored\nbuild/\ndocs/generated\n\\#literal\n\\!bang\ntrailing   \nescaped\\ \n**/deep/x\nvendor/\n!vendor/kept\n!kept-by-gitignore\n
@@ -30,7 +30,7 @@ query	sub/a.tmp	0
 query	per-repo	0
 query	sub/per-repo	0
 query	kept-by-gitignore	0
-tree	byte order mark	/repository
+tree	byte order mark	/repository	/repository
 entry	.gitignore	File	﻿first\r\nsecond\r\n
 query	first	0
 query	second	0

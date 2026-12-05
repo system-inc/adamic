@@ -4,12 +4,12 @@
 import { propertyOf } from './hostErrors.ts';
 
 function joined(left: string, right: string): string {
-	return left + right;
+    return left + right;
 }
 const holder = { name: joined('na', 'me') };
 propertyOf(holder, 'name');
 propertyOf(holder, 'name');
 const first = propertyOf(holder, 'name');
 const second = propertyOf(holder, 'name');
-if (typeof first === 'string' && typeof second === 'string') console.log(first + second);
+if(typeof first === 'string' && typeof second === 'string') console.log(first + second);
 console.log(holder.name);

@@ -16,10 +16,10 @@ pinned getNodeSystem; the three import insertions retain their separate exact
 undo. Both comments-retained and comments-removed transpiles of the restored
 source must equal the before transpile.
 
-The default mutant adds /* scope-outside-mutant */ before the unrelated
+The default mutant adds `/* scope-outside-mutant */` before the unrelated
 getFileWatcherEventKind declaration in sys.ts, outside the pinned owner. The
 check must exit 1 naming that marker, file and line. The inside mode inserts
-/* scope-inside-mutant */ into getNodeSystem. The check must exit 1 naming the
+`/* scope-inside-mutant */` into getNodeSystem. The check must exit 1 naming the
 pinned After owner getNodeSystem. Both edits are valid TypeScript; only the
 scope oracle is run to reject them. Both restore saved bytes in finally.
 

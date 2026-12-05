@@ -2,13 +2,13 @@
 """Independent source-proof mutants. No backend acceptance credit."""
 import json,pathlib,subprocess,tempfile
 root=pathlib.Path(__file__).resolve().parents[2]
-p=root/'internal/lower/factory_completion.go'
+p=root/'internal/lower/factory_analysis.go'
 source=p.read_text()
 mutants={
  'branch-union':('yes.written[field] && no.written[field]','yes.written[field] || no.written[field]'),
- 'omit-escape-missing':('a.result.BeforeEscape[field] = false','a.result.BeforeEscape[field] = true'),
- 'erase-earlier-read':('Checked: !state.written[node.Name().Text()] || state.escaped', 'Checked: false'),
- 'trust-assertion':('return !forged && interfaceScalar(actual)', 'return (forged || !forged) && interfaceScalar(actual)'),
+ 'omit-escape-missing':('analysis.result.BeforeEscape[field] = false','analysis.result.BeforeEscape[field] = true'),
+ 'erase-earlier-read':('Checked: !state.written[unwrapped.Name().Text()] || state.escaped', 'Checked: false'),
+ 'trust-assertion':('return !forged &&\n\t\tinterfaceScalar(actual)', 'return (forged || !forged) &&\n\t\tinterfaceScalar(actual)'),
 }
 rows=[]
 with tempfile.TemporaryDirectory(prefix='step24-mutants-') as scratch:

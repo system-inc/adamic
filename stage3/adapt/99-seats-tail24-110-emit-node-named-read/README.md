@@ -8,11 +8,11 @@ Ruling 78
 
 The TypeScript checker found three object allocations for `EmitNode` in the adapted tree.
 
-| Site | Producer | Initial value |
-|---|---|---|
-| `factory/emitNode.ts:43` | `getOrCreateEmitNode`, source file | `{ annotatedNodes: [node] }` |
-| `factory/emitNode.ts:50` | `getOrCreateEmitNode`, other node | `{}` |
-| `factory/nodeFactory.ts:7529` | `mergeEmitNode`, absent destination | `{}` |
+| Site                          | Producer                            | Initial value                |
+| ----------------------------- | ----------------------------------- | ---------------------------- |
+| `factory/emitNode.ts:43`      | `getOrCreateEmitNode`, source file  | `{ annotatedNodes: [node] }` |
+| `factory/emitNode.ts:50`      | `getOrCreateEmitNode`, other node   | `{}`                         |
+| `factory/nodeFactory.ts:7529` | `mergeEmitNode`, absent destination | `{}`                         |
 
 All three leave `startsOnNewLine` absent. Existing writes assign the property directly on these records. The copy keeps its position between `helpers` and `snippetElement`, before any destination store.
 

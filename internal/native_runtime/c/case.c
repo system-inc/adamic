@@ -3,8 +3,8 @@
 // JavaScript's case mapping is locale-independent and full: a code point can map to more than one
 // (ß uppercases to SS, İ lowercases to i and a combining dot), and Σ lowercases to ς at the end of a
 // word (SpecialCasing.txt's Final_Sigma). The tables are Unicode's, for the version Node carries,
-// written by case_generate.go into case_tables.h. A lone surrogate has no case and passes through as
-// the WTF-8 bytes it is.
+// written by internal/native/generate_case_tables into case_tables.h. A lone surrogate has no case and
+// passes through as the WTF-8 bytes it is.
 
 #include "adamic.h"
 

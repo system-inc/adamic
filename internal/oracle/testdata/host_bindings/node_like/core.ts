@@ -5,14 +5,14 @@
 declare const require: unknown;
 
 export function isNodeLikeSystem(): boolean {
-    return typeof require !== "undefined";
+    return typeof require !== 'undefined';
 }
 
 export function loader(): string {
-    if (typeof require !== "undefined") {
+    if(typeof require !== 'undefined') {
         return String(require);
     }
-    return "no loader";
+    return 'no loader';
 }
 
 export function requireType(): string {

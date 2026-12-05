@@ -15,23 +15,23 @@ import (
 
 // nestingBoundsProgram loads one .ts source and returns a bare lowering over it, its modules in
 // moduleOrder, and the type of each named function parameter.
-func nestingBoundsProgram(t *testing.T, source string) (*lowering, []*ast.SourceFile, map[string]*checker.Type) {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "main.ts")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+func nestingBoundsProgram(test *testing.T, source string) (*lowering, []*ast.SourceFile, map[string]*checker.Type) {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "main.ts")
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
-	t.Cleanup(release)
-	l := &lowering{program: program, checker: checked, entry: file}
-	modules, err := l.moduleOrder(file)
-	if err != nil {
-		t.Fatal(err)
+	test.Cleanup(release)
+	lowering := &lowering{program: program, checker: checked, entry: file}
+	modules, moduleOrderError := lowering.moduleOrder(file)
+	if moduleOrderError != nil {
+		test.Fatal(moduleOrderError)
 	}
 	parameters := map[string]*checker.Type{}
 	for _, statement := range file.Statements.Nodes {
@@ -42,7 +42,7 @@ func nestingBoundsProgram(t *testing.T, source string) (*lowering, []*ast.Source
 			parameters[parameter.Name().Text()] = checked.GetTypeAtLocation(parameter.Name())
 		}
 	}
-	return l, modules, parameters
+	return lowering, modules, parameters
 }
 
 // The expansive-generic pre-pass (#ykd89v9) refuses a generic that instantiates itself deeper before any
@@ -55,36 +55,43 @@ func nestingBoundsProgram(t *testing.T, source string) (*lowering, []*ast.Source
 
 // collectViewedElements, called on its own over a predicate view whose target reaches a growing generic,
 // stops at that view in its own words.
-func TestCollectViewedElementsBoundsAGrowingGenericDirectly(t *testing.T) {
-	t.Parallel()
-	l, modules, _ := nestingBoundsProgram(t, `interface Grow<T> { readonly value?: T; readonly next?: Grow<Grow<T>> }
+func TestCollectViewedElementsBoundsAGrowingGenericDirectly(test *testing.T) {
+	test.Parallel()
+	lowering, modules, _ := nestingBoundsProgram(
+		test,
+		`interface Grow<T> { readonly value?: T; readonly next?: Grow<Grow<T>> }
 interface N { readonly kind: number; readonly grow?: Grow<number> }
 interface Id extends N { readonly kind: 1; readonly text: string }
 function isId(n: N): n is Id { return n.kind === 1; }
 const id: Id = { kind: 1, text: "a" };
 const n: N = id;
 if (isId(n)) { console.log(n.text); }
-`)
-	err := l.collectViewedElements(modules)
+`,
+	)
+	collectViewedElementsError := lowering.collectViewedElements(modules)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "instantiates itself deeper at each step") {
-		t.Fatalf("got %v, want the view pre-pass's own stop at its bound", err)
+	if !errors.As(collectViewedElementsError, &notYet) ||
+		!strings.Contains(notYet.What, "instantiates itself deeper at each step") {
+		test.Fatalf("got %v, want the view pre-pass's own stop at its bound", collectViewedElementsError)
 	}
 }
 
 // The cycle finder's use walk, handed Own<number> on its own, notes the first type past its bound and
 // stops, having noted a handful of types rather than one for every level.
-func TestCycleFinderUseBoundsAGrowingGenericDirectly(t *testing.T) {
-	t.Parallel()
-	l, _, parameters := nestingBoundsProgram(t, `interface Own<T> { readonly next: Own<Own<T>> | undefined; readonly v: T; }
+func TestCycleFinderUseBoundsAGrowingGenericDirectly(test *testing.T) {
+	test.Parallel()
+	lowering, _, parameters := nestingBoundsProgram(
+		test,
+		`interface Own<T> { readonly next: Own<Own<T>> | undefined; readonly v: T; }
 function hold(own: Own<number>): void {}
-`)
-	finder := &cycleFinder{l: l, where: map[*checker.Type]*ast.Node{}}
+`,
+	)
+	finder := &cycleFinder{lowering: lowering, where: map[*checker.Type]*ast.Node{}}
 	finder.use(parameters["own"], nil)
 	if finder.deepest == nil {
-		t.Fatal("the use walk ended without meeting its bound, so it isn't the bound that ended it")
+		test.Fatal("the use walk ended without meeting its bound, so it isn't the bound that ended it")
 	}
 	if len(finder.where) > 64 {
-		t.Errorf("%d types noted, want at most 64", len(finder.where))
+		test.Errorf("%d types noted, want at most 64", len(finder.where))
 	}
 }

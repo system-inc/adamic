@@ -12,12 +12,12 @@ is classified in debug-display-bundle-classification.json.gz. The complete norma
 before/after emitted patch, including the five owner edits, is retained in
 debug-display-all-emitted-javascript-hunks.patch.gz.
 
-| Bundle | (a) pure rename | (b) removed declaration | (c) stop |
-| --- | ---: | ---: | ---: |
-| _tsc.js | 772 | 2 | 0 |
-| typescript.js | 1185 | 0 | 0 |
-| run.js | 1247 | 0 | 0 |
-| Total | 3204 | 2 | 0 |
+| Bundle        | (a) pure rename | (b) removed declaration | (c) stop |
+| ------------- | --------------: | ----------------------: | -------: |
+| _tsc.js       |             772 |                       2 |        0 |
+| typescript.js |            1185 |                       0 |        0 |
+| run.js        |            1247 |                       0 |        0 |
+| Total         |            3204 |                       2 |        0 |
 
 The analyzer first replaces exactly the five owner texts with their after
 texts, then inventories every residual hunk with three context lines. For (a),
@@ -31,11 +31,11 @@ Only _tsc.js drops declarations. The reference list below is exhaustive and
 resolved by TypeScript symbol identity in the original unadapted bundle;
 declaration names themselves are excluded from the reference count.
 
-| Removed function | Every original reference | Enclosing function | Inside a reviewed owner? |
-| --- | --- | --- | --- |
-| getJSDocModifierFlagsNoCache | _tsc.js:17073:51 | getEffectiveModifierFlagsNoCache | No |
-| getEffectiveModifierFlagsNoCache | _tsc.js:1791:42 | enableDebugInfo | Yes |
-| isArrayTypeNode | _tsc.js:1775:1231 | enableDebugInfo | Yes |
+| Removed function                 | Every original reference | Enclosing function               | Inside a reviewed owner? |
+| -------------------------------- | ------------------------ | -------------------------------- | ------------------------ |
+| getJSDocModifierFlagsNoCache     | _tsc.js:17073:51         | getEffectiveModifierFlagsNoCache | No                       |
+| getEffectiveModifierFlagsNoCache | _tsc.js:1791:42          | enableDebugInfo                  | Yes                      |
+| isArrayTypeNode                  | _tsc.js:1775:1231        | enableDebugInfo                  | Yes                      |
 
 Both deletion hunks are (b), using the transitive closure authorized in the
 follow-up. A removed declaration is class (b) when every reference to it is
@@ -88,13 +88,13 @@ See debug-display-pin-audit.json.
 The complete upstream debug.ts region 505 through 810 was read. Five owners
 lose their debugger-display installation bodies:
 
-| Owner | Result |
-| --- | --- |
-| attachFlowNodeDebugInfo | Returns flowNode unchanged |
-| attachNodeArrayDebugInfo | Returns without touching array |
-| attachFlowNodeDebugInfoWorker | Empty body; no property installation |
-| attachNodeArrayDebugInfoWorker | Empty body; no property installation |
-| enableDebugInfo | Keeps its early guard and installs nothing |
+| Owner                          | Result                                     |
+| ------------------------------ | ------------------------------------------ |
+| attachFlowNodeDebugInfo        | Returns flowNode unchanged                 |
+| attachNodeArrayDebugInfo       | Returns without touching array             |
+| attachFlowNodeDebugInfoWorker  | Empty body; no property installation       |
+| attachNodeArrayDebugInfoWorker | Empty body; no property installation       |
+| enableDebugInfo                | Keeps its early guard and installs nothing |
 
 isDebugInfoEnabled retains its false initializer and is never set true. Its
 remaining early-return reader is truthful: nothing has been installed.

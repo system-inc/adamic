@@ -17,10 +17,11 @@ function isS(n: Node): n is Statement {
 const statement: Node = { kind: 'S', s: 'x' };
 function f(n: Node, test: Test): number {
     try {
-        if (test(n)) {
+        if(test(n)) {
             throw new Error('a statement');
         }
-    } catch {
+    }
+    catch {
         return 0;
     }
     return n.e;

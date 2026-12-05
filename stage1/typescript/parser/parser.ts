@@ -1,6 +1,6 @@
 // Expression descent follows cohere/TypeScript/tsc/internal/parser/parser.go.
-import { panic } from 'adamic';
-import { Scanner } from '../scanner/scanner.ts';
+import { panic, utf8Length } from 'adamic';
+import { Scanner, tokenText } from '../scanner/scanner.ts';
 import { Statements } from './statements.ts';
 import { Jsx } from './jsx.ts';
 import { ParseNode } from './nodes.ts';
@@ -43,10 +43,43 @@ export class Parser {
         this.node(id).end = this.scanner.fullStart;
         return id;
     }
+    // parser.go's parseExpected: a missing token is reported at the current token, which is not consumed.
     expect(kind: string): void {
         if(this.kind() !== kind) {
-            panic(`parser slice expected ${kind}, got ${this.kind()} at ${this.scanner.start} in ${this.path}`);
+            this.diagnose(
+                `parser slice expected ${kind}, got ${this.kind()} at ${this.scanner.start} in ${this.path}`,
+                this.scanner.start,
+                `'${tokenText(kind)}' expected.`,
+            );
+            return;
         }
+        this.next();
+    }
+    // With recording on, a syntax error typescript-go reports is recorded here instead of panicking, as parser.go
+    // records its diagnostics: typescript_printer reads a file as a module first and as a script only when the module
+    // reading fails (cohere's estree.ParseTypeScriptFrom), so it must see that failure. Off, the default, each such
+    // error panics with the message and at the site it always did, so no other reader of this parser sees a change.
+    recording = false;
+    // The first syntax error the reading met, worded and placed as cohere words a parse refusal: "parse error at <byte
+    // offset>: <typescript-go's message>". Only the first is read, so the reading stops there (abandoned).
+    readonly diagnostics: string[] = [];
+    diagnose(slice: string, at: number, message: string): void {
+        if(!this.recording) {
+            panic(slice);
+        }
+        if(this.diagnostics.length === 0) {
+            this.diagnostics.push(`parse error at ${utf8Length(this.scanner.text.slice(0, at))}: ${message}`);
+        }
+        this.toEnd();
+    }
+    // Whether the reading met a syntax error and stopped. Every list loop ends on it, as parser.go's lists end at the
+    // end of the file (isListTerminator), so nothing after the first error is read.
+    abandoned(): boolean {
+        return this.diagnostics.length > 0;
+    }
+    // Moves the reading to the end of the file, after which every token is EndOfFile.
+    toEnd(): void {
+        this.scanner.pos = this.scanner.text.length;
         this.next();
     }
     literal(): number {
@@ -85,7 +118,13 @@ export class Parser {
                     // Go inserts a zero-width operand after a recovered JSX delimiter.
                     return this.make('Identifier', pos);
                 }
-                return panic(`parser slice missing expression at ${this.scanner.start} in ${this.path}`);
+                // parser.go's createMissingIdentifier, reported where the file ends.
+                this.diagnose(
+                    `parser slice missing expression at ${this.scanner.start} in ${this.path}`,
+                    this.scanner.fullStart,
+                    'Expression expected.',
+                );
+                return this.make('Identifier', pos);
             case 'NumericLiteral':
             case 'BigIntLiteral':
             case 'StringLiteral':
@@ -170,10 +209,20 @@ export class Parser {
                 return this.make('ParenthesizedExpression', pos, [expression]);
             }
             default:
-                if(this.kind() === 'Identifier' || this.kind().endsWith('Keyword')) {
+                if(
+                    this.recording
+                        ? this.isIdentifier()
+                        : this.kind() === 'Identifier' || this.kind().endsWith('Keyword')
+                ) {
                     return this.identifier();
                 }
-                panic(`parser slice unsupported primary ${this.kind()} at ${this.scanner.start} in ${this.path}`);
+                // parser.go's createMissingIdentifier: a token that can't start an expression isn't consumed.
+                this.diagnose(
+                    `parser slice unsupported primary ${this.kind()} at ${this.scanner.start} in ${this.path}`,
+                    this.scanner.start,
+                    'Expression expected.',
+                );
+                return this.make('Identifier', pos);
         }
     }
     jsxParser(): Jsx {
@@ -200,6 +249,23 @@ export class Parser {
             },
             typeTrailing: () => this.lastTypeTrailing,
         });
+    }
+    /*
+     * typescript-go's isIdentifier: an identifier, or a keyword that isn't a reserved word, except that `await` in an
+     * await context and `yield` in a yield context are keywords. A recording reading asks it where parser.go does, in
+     * primary and for a label, so a module reading refuses `await:` and `await in x` as Go's does; the default reading
+     * keeps taking any keyword there, as it always has, so no other reader of this parser sees a change. A binding name
+     * never asks it: parser.go's isBindingIdentifier takes `await` and `yield` and leaves them to the binder.
+     */
+    isIdentifier(): boolean {
+        const kind = this.kind();
+        if(kind === 'Identifier') {
+            return true;
+        }
+        if((kind === 'YieldKeyword' && this.yieldContext) || (kind === 'AwaitKeyword' && this.awaitContext)) {
+            return false;
+        }
+        return kind.endsWith('Keyword') && !reservedKinds.includes(kind);
     }
     bindingIdentifier(): boolean {
         return (
@@ -247,6 +313,10 @@ export class Parser {
         this.scanner.flags = state.flags;
         this.scanner.errors.splice(state.errors);
         this.nodes.splice(state.nodes);
+        // A reading abandoned while a speculation was open stays at the end, so nothing after the error is read.
+        if(this.abandoned()) {
+            this.toEnd();
+        }
     }
     docTypes(): number[] {
         const types: number[] = [];
@@ -295,7 +365,7 @@ export class Parser {
         const result: number[] = [];
         let trailing = false;
         this.expect('LessThanToken');
-        while(this.kind() !== 'GreaterThanToken') {
+        while(this.kind() !== 'GreaterThanToken' && !this.abandoned()) {
             result.push(this.type());
             trailing = this.kind() === 'CommaToken';
             if(this.kind() !== 'CommaToken') {
@@ -313,7 +383,7 @@ export class Parser {
             return result;
         }
         this.next();
-        while(this.kind() !== 'GreaterThanToken') {
+        while(this.kind() !== 'GreaterThanToken' && !this.abandoned()) {
             const pos = this.scanner.fullStart;
             const children: number[] = [];
             while(this.kind() === 'ConstKeyword' || this.kind() === 'InKeyword' || this.kind() === 'OutKeyword') {
@@ -509,7 +579,7 @@ export class Parser {
         else if(this.kind() === 'OpenBracketToken') {
             this.next();
             const children: number[] = [];
-            while(this.kind() !== 'CloseBracketToken') {
+            while(this.kind() !== 'CloseBracketToken' && !this.abandoned()) {
                 const start = this.scanner.fullStart;
                 const rest = this.kind() === 'DotDotDotToken' ? this.token() : -1;
                 if(this.tupleNameAhead()) {
@@ -733,7 +803,7 @@ export class Parser {
         const pos = this.scanner.fullStart;
         this.expect('OpenBraceToken');
         const members: number[] = [];
-        while(this.kind() !== 'CloseBraceToken') {
+        while(this.kind() !== 'CloseBraceToken' && !this.abandoned()) {
             const start = this.scanner.fullStart;
             const children: number[] = [];
             if(
@@ -812,7 +882,7 @@ export class Parser {
     parameters(): number[] {
         this.expect('OpenParenToken');
         const result: number[] = [];
-        while(this.kind() !== 'CloseParenToken') {
+        while(this.kind() !== 'CloseParenToken' && !this.abandoned()) {
             const pos = this.scanner.fullStart;
             const children: number[] = [];
             while(this.kind() === 'AtToken') {
@@ -862,7 +932,7 @@ export class Parser {
         const object = this.kind() === 'OpenBraceToken';
         this.next();
         const children: number[] = [];
-        while(this.kind() !== (object ? 'CloseBraceToken' : 'CloseBracketToken')) {
+        while(this.kind() !== (object ? 'CloseBraceToken' : 'CloseBracketToken') && !this.abandoned()) {
             const start = this.scanner.fullStart;
             if(this.kind() === 'CommaToken') {
                 children.push(this.make('BindingElement', start));
@@ -1036,6 +1106,12 @@ export class Parser {
             expect: (kind) => {
                 this.expect(kind);
             },
+            diagnose: (slice, at, message) => {
+                this.diagnose(slice, at, message);
+            },
+            abandoned: () => this.abandoned(),
+            recording: () => this.recording,
+            isIdentifier: () => this.isIdentifier(),
             node: (index) => this.node(index),
             make: (kind, pos, children: number[] = []) => this.make(kind, pos, children),
             entityName: () => this.entityName(),
@@ -1131,7 +1207,7 @@ export class Parser {
         this.expect('OpenParenToken');
         const result: number[] = [];
         let trailing = false;
-        while(this.kind() !== 'CloseParenToken') {
+        while(this.kind() !== 'CloseParenToken' && !this.abandoned()) {
             result.push(this.kind() === 'DotDotDotToken' ? this.spread() : this.allowInAssignment());
             trailing = this.kind() === 'CommaToken';
             if(!trailing) {
@@ -1262,7 +1338,13 @@ export class Parser {
                 continue;
             }
             if(question >= 0) {
-                panic('optional chain missing member');
+                // parser.go's parseRightSideOfDot: no name after `?.`, reported where the file ends or at the token.
+                this.diagnose(
+                    'optional chain missing member',
+                    this.kind() === 'EndOfFile' ? this.scanner.fullStart : this.scanner.start,
+                    'Identifier expected.',
+                );
+                return left;
             }
             if(this.kind() === 'ExclamationToken' && (this.scanner.flags & 1) === 0) {
                 this.next();
@@ -1289,7 +1371,7 @@ export class Parser {
     templateType(): number {
         const pos = this.scanner.fullStart;
         const children = [this.templatePart()];
-        while(true) {
+        while(!this.abandoned()) {
             const start = this.scanner.fullStart;
             const type = this.type();
             this.scanner.rescanTemplate();
@@ -1309,7 +1391,9 @@ export class Parser {
             const spanPos = this.scanner.fullStart;
             const expression = this.allowInExpression();
             if(this.kind() !== 'CloseBraceToken') {
-                panic('template missing closing brace');
+                // parser.go's parseLiteralOfTemplateSpan.
+                this.diagnose('template missing closing brace', this.scanner.start, "'}' expected.");
+                break;
             }
             this.scanner.rescanTemplate();
             const tail = this.kind() === 'TemplateTail';
@@ -1327,7 +1411,7 @@ export class Parser {
         const multiLine = (this.scanner.flags & 1) !== 0;
         const children: number[] = [];
         let trailing = false;
-        while(this.kind() !== 'CloseBracketToken') {
+        while(this.kind() !== 'CloseBracketToken' && !this.abandoned()) {
             children.push(
                 this.kind() === 'CommaToken'
                     ? this.make('OmittedExpression', this.scanner.fullStart)
@@ -1399,7 +1483,7 @@ export class Parser {
         const multiLine = (this.scanner.flags & 1) !== 0;
         const properties: number[] = [];
         let trailing = false;
-        while(this.kind() !== 'CloseBraceToken') {
+        while(this.kind() !== 'CloseBraceToken' && !this.abandoned()) {
             const start = this.scanner.fullStart;
             if(this.kind() === 'DotDotDotToken') {
                 this.next();
@@ -1558,6 +1642,11 @@ export class Parser {
             if(rank < minimum || (rank === minimum && operator !== 'AsteriskAsteriskToken')) {
                 break;
             }
+            // An operator keyword spelled with a Unicode escape after a line break is no operator: the expression ends
+            // before it, and it can name the next class member, as Go's parseBinaryExpressionRest decides.
+            if((this.scanner.flags & 1) !== 0 && (this.scanner.flags & 1032) !== 0) {
+                break;
+            }
             if(operator === 'AsKeyword' || operator === 'SatisfiesKeyword') {
                 if((this.scanner.flags & 1) !== 0) {
                     break;
@@ -1601,7 +1690,9 @@ export class Parser {
             const question = this.token();
             const yes = this.allowInAssignment(false);
             if(this.kind() !== 'ColonToken') {
-                panic('conditional missing colon');
+                // parser.go's parseExpectedToken.
+                this.diagnose('conditional missing colon', this.scanner.start, "':' expected.");
+                return left;
             }
             const colon = this.token();
             const no = this.assignment();

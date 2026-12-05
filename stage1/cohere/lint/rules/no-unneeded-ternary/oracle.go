@@ -4,9 +4,8 @@
 package main
 
 import (
-	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/core"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/core"
 )
 
 func oracleNoUnneededTernary(options any) rule.Bound {
@@ -18,9 +17,7 @@ func oracleNoUnneededTernary(options any) rule.Bound {
 func oracleNoUnneededTernaryOptions(fields []string) any {
 	var decoded rules.NoUnneededTernaryOptions
 	if fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-			panic(err)
-		}
+		decodeOptionsCell(rules.NoUnneededTernary.Name, fields, &decoded)
 	}
 	return decoded
 }

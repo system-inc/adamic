@@ -1,14 +1,14 @@
 // The global isNaN and isFinite on a number lower as Number.isNaN and Number.isFinite do (#8dytqgc).
 const rows: { label: string; value: number }[] = [
-	{ label: 'NaN', value: NaN },
-	{ label: 'Infinity', value: Infinity },
-	{ label: '-Infinity', value: -Infinity },
-	{ label: '0', value: 0 },
-	{ label: '-0', value: -0 },
-	{ label: '1.25', value: 1.25 },
+    { label: 'NaN', value: NaN },
+    { label: 'Infinity', value: Infinity },
+    { label: '-Infinity', value: -Infinity },
+    { label: '0', value: 0 },
+    { label: '-0', value: -0 },
+    { label: '1.25', value: 1.25 },
 ];
-for (const row of rows) {
-	console.log(`${row.label} isNaN ${isNaN(row.value)} isFinite ${isFinite(row.value)}`);
+for(const row of rows) {
+    console.log(`${row.label} isNaN ${isNaN(row.value)} isFinite ${isFinite(row.value)}`);
 }
 const zero = rows.length - rows.length;
 console.log(`0/0 isNaN ${isNaN(zero / zero)} isFinite ${isFinite(zero / zero)}`);

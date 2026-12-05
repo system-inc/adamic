@@ -16,7 +16,7 @@ function isS(n: Node): n is Statement {
 }
 const statement: Node = { kind: 'S', s: 'x' };
 function f(n: Node, test: Test): number {
-    if (test(n)) {
+    if(test(n)) {
         throw new Error('a statement');
     }
     return n.e;

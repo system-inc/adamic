@@ -2,11 +2,11 @@
 // adamic_record_for_in_keys) until a write adds or deletes a key. Each line is one loop's keys, held to
 // Node: array indexes ascending, then insertion order.
 function show(label: string, record: Record<string, number>): void {
-	const keys: string[] = [];
-	for (const key in record) {
-		keys.push(key);
-	}
-	console.log(label + ': ' + keys.join(','));
+    const keys: string[] = [];
+    for(const key in record) {
+        keys.push(key);
+    }
+    console.log(label + ': ' + keys.join(','));
 }
 
 const r: Record<string, number> = { b: 1, a: 2 };
@@ -30,12 +30,12 @@ console.log('a is ' + String(r['a']));
 const during: Record<string, number> = { x: 1, y: 2, z: 3 };
 show('during, before', during);
 const visited: string[] = [];
-for (const key in during) {
-	visited.push(key);
-	if (key === 'x') {
-		delete during['y'];
-		during['w'] = 4;
-	}
+for(const key in during) {
+    visited.push(key);
+    if(key === 'x') {
+        delete during['y'];
+        during['w'] = 4;
+    }
 }
 console.log('during: ' + visited.join(','));
 show('during, after', during);
@@ -43,19 +43,19 @@ show('during, after', during);
 // Nested loops over one record, one of them adding a key each pass: the outer loop reads on through the
 // list it began with, and each inner loop sees the keys there when it starts.
 const pairs: string[] = [];
-for (const outer in r) {
-	for (const inner in r) {
-		pairs.push(outer + inner);
-	}
+for(const outer in r) {
+    for(const inner in r) {
+        pairs.push(outer + inner);
+    }
 }
 console.log('nested: ' + pairs.join(','));
 const grow: Record<string, number> = { p: 1, q: 2 };
 const trace: string[] = [];
-for (const outer in grow) {
-	for (const inner in grow) {
-		trace.push(outer + inner);
-	}
-	grow[outer + outer] = 0;
+for(const outer in grow) {
+    for(const inner in grow) {
+        trace.push(outer + inner);
+    }
+    grow[outer + outer] = 0;
 }
 console.log('nested, growing: ' + trace.join(','));
 show('grown', grow);

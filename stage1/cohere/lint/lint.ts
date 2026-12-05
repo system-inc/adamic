@@ -207,7 +207,7 @@ export class Linter {
         // leaves the file as it was found, because a fixpoint it did not reach is not a result it may
         // write, and it names the rules still proposing on the last pass, since a rule whose fix does not
         // silence its own finding is the defect, not the file.
-        this.rejected.push(`rejected fix-engine 0 0  ${passBudgetMessage} (${passBudget} passes)`);
+        this.rejected.push(`rejected fix-passes 0 0  ${passBudgetMessage} (${passBudget} passes)`);
         for(const finding of lastProposals) {
             if(!this.unconverged.includes(finding.rule)) {
                 this.unconverged.push(finding.rule);

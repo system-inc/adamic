@@ -6,4 +6,4 @@ interface Options {
     [option: string]: string | boolean | undefined;
 }
 const show: (options: { [option: string]: string }) => string = (options: Options) => String(options.strict);
-console.log(show({ outDir: "out" }));
+console.log(show({ outDir: 'out' }));

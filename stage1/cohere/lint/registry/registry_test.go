@@ -11,158 +11,212 @@ import (
 
 // copyRules copies what Generate reads: each rule's own files and its testdata/, where Discover finds its witnesses,
 // never another directory below a rule (evidence/), whose churn would move these tests' read sets (#s57yq6y).
-func copyRules(t *testing.T) string {
-	t.Helper()
-	root := t.TempDir()
+func copyRules(test *testing.T) string {
+	test.Helper()
+	root := test.TempDir()
 	// Reads: stage1/cohere/lint/rules/*
-	err := filepath.WalkDir("../rules", func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir("../rules", func(path string, entry os.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
-		relative, err := filepath.Rel("..", path)
-		if err != nil {
-			return err
+		relative, relativePathError := filepath.Rel("..", path)
+		if relativePathError != nil {
+			return relativePathError
 		}
 		target := filepath.Join(root, relative)
 		if entry.IsDir() {
 			if parts := strings.Split(filepath.ToSlash(relative), "/"); len(parts) == 3 && parts[2] != "testdata" {
 				return filepath.SkipDir
 			}
-			return os.MkdirAll(target, 0755)
+			return os.MkdirAll(target, 0o755)
 		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		data, readError := os.ReadFile(path)
+		if readError != nil {
+			return readError
 		}
-		return os.WriteFile(target, data, 0644)
+		return os.WriteFile(target, data, 0o644)
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	return root
 }
 
-func TestDescriptorRejections(t *testing.T) {
-	t.Parallel()
+func TestDescriptorRejections(test *testing.T) {
+	test.Parallel()
 	for _, change := range []struct {
 		name   string
 		mutate func(map[string]any)
 		want   string
 	}{
-		{"duplicate public name", func(d map[string]any) { d["name"] = "no-empty" }, "duplicate rule name"},
-		{"unknown field", func(d map[string]any) { d["vist"] = "visit" }, "unknown field"},
-		{"missing named export", func(d map[string]any) { d["visit"] = "missing" }, "missing named hook"},
-		{"bad kind", func(d map[string]any) { d["kinds"] = []string{"NotARealNode"} }, "invalid or duplicate kind"},
-		{"missing oracle export", func(d map[string]any) { d["oracle"] = "missing" }, "missing oracle adapter exports"},
-		{"no listener", func(d map[string]any) { d["kinds"] = []string{} }, "visit and kinds required"},
-		{"missing factory", func(d map[string]any) { d["factory"] = "missing" }, "missing named factory or class"},
-		{"missing class", func(d map[string]any) { d["class"] = "Missing" }, "missing named factory or class"},
-		{"missing finish hook", func(d map[string]any) { d["finish"] = "missing" }, "missing named hook"},
-		{"unsafe public name", func(d map[string]any) { d["name"] = "bad\\name" }, "invalid or duplicate rule name"},
+		{
+			"duplicate public name",
+			func(descriptor map[string]any) { descriptor["name"] = "no-empty" },
+			"duplicate rule name",
+		},
+		{"unknown field", func(descriptor map[string]any) { descriptor["vist"] = "visit" }, "unknown field"},
+		{
+			"missing named export",
+			func(descriptor map[string]any) { descriptor["visit"] = "missing" },
+			"missing named hook",
+		},
+		{
+			"bad kind",
+			func(descriptor map[string]any) { descriptor["kinds"] = []string{"NotARealNode"} },
+			"invalid or duplicate kind",
+		},
+		{
+			"missing oracle export",
+			func(descriptor map[string]any) { descriptor["oracle"] = "missing" },
+			"missing oracle adapter exports",
+		},
+		{
+			"no listener",
+			func(descriptor map[string]any) { descriptor["kinds"] = []string{} },
+			"visit and kinds required",
+		},
+		{
+			"missing factory",
+			func(descriptor map[string]any) { descriptor["factory"] = "missing" },
+			"missing named factory or class",
+		},
+		{
+			"missing class",
+			func(descriptor map[string]any) { descriptor["class"] = "Missing" },
+			"missing named factory or class",
+		},
+		{
+			"missing finish hook",
+			func(descriptor map[string]any) { descriptor["finish"] = "missing" },
+			"missing named hook",
+		},
+		{
+			"unsafe public name",
+			func(descriptor map[string]any) { descriptor["name"] = "bad\\name" },
+			"invalid or duplicate rule name",
+		},
 	} {
-		t.Run(change.name, func(t *testing.T) {
-			t.Parallel()
-			root := copyRules(t)
+		test.Run(change.name, func(test *testing.T) {
+			test.Parallel()
+			root := copyRules(test)
 			path := filepath.Join(root, "rules/no-debugger/rule.json")
-			data, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
+			data, readError := os.ReadFile(path)
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			var d map[string]any
-			if err := json.Unmarshal(data, &d); err != nil {
-				t.Fatal(err)
+			var descriptor map[string]any
+			if decodeError := json.Unmarshal(data, &descriptor); decodeError != nil {
+				test.Fatal(decodeError)
 			}
-			change.mutate(d)
-			data, err = json.Marshal(d)
-			if err != nil {
-				t.Fatal(err)
+			change.mutate(descriptor)
+			data, encodeError := json.Marshal(descriptor)
+			if encodeError != nil {
+				test.Fatal(encodeError)
 			}
-			if err := os.WriteFile(path, data, 0644); err != nil {
-				t.Fatal(err)
+			if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			_, err = Generate(root)
-			if err == nil || !strings.Contains(err.Error(), change.want) {
-				t.Fatalf("mutant survived or wrong failure: %v", err)
+			_, generateError := Generate(root)
+			if generateError == nil || !strings.Contains(generateError.Error(), change.want) {
+				test.Fatalf("mutant survived or wrong failure: %v", generateError)
 			}
-			t.Logf("mutant rejected: %v", err)
+			test.Logf("mutant rejected: %v", generateError)
 		})
 	}
 }
 
-func TestDuplicateOracleAdapter(t *testing.T) {
-	t.Parallel()
-	root := copyRules(t)
+func TestDuplicateOracleAdapter(test *testing.T) {
+	test.Parallel()
+	root := copyRules(test)
 	path := filepath.Join(root, "rules/no-empty/oracle.go")
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	if err := os.WriteFile(path, bytes.ReplaceAll(data, []byte("oracleNoEmpty"), []byte("oracleNoDebugger")), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(
+		path,
+		bytes.ReplaceAll(data, []byte("oracleNoEmpty"), []byte("oracleNoDebugger")),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	path = filepath.Join(root, "rules/no-empty/rule.json")
-	data, err = os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	data, readError = os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	if err := os.WriteFile(path, bytes.ReplaceAll(data, []byte("oracleNoEmpty"), []byte("oracleNoDebugger")), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(
+		path,
+		bytes.ReplaceAll(data, []byte("oracleNoEmpty"), []byte("oracleNoDebugger")),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	_, err = Generate(root)
-	if err == nil || !strings.Contains(err.Error(), "duplicate oracle adapter") {
-		t.Fatalf("duplicate adapter mutant survived: %v", err)
+	_, generateError := Generate(root)
+	if generateError == nil || !strings.Contains(generateError.Error(), "duplicate oracle adapter") {
+		test.Fatalf("duplicate adapter mutant survived: %v", generateError)
 	}
-	t.Logf("mutant rejected: %v", err)
+	test.Logf("mutant rejected: %v", generateError)
 }
 
-func TestAdamicRuleModule(t *testing.T) {
-	t.Parallel()
-	root := copyRules(t)
+func TestAdamicRuleModule(test *testing.T) {
+	test.Parallel()
+	root := copyRules(test)
 	directory := filepath.Join(root, "rules/no-debugger")
-	if err := os.Rename(filepath.Join(directory, "rule.ts"), filepath.Join(directory, "rule.a")); err != nil {
-		t.Fatal(err)
+	if renameError := os.Rename(
+		filepath.Join(directory, "rule.ts"),
+		filepath.Join(directory, "rule.a"),
+	); renameError != nil {
+		test.Fatal(renameError)
 	}
-	descriptors, err := Generate(root)
-	if err != nil {
-		t.Fatal(err)
+	descriptors, generateError := Generate(root)
+	if generateError != nil {
+		test.Fatal(generateError)
 	}
 	ts, _ := Render(descriptors)
 	if !bytes.Contains(ts, []byte("no-debugger/rule.a")) {
-		t.Fatal(".a entry not registered")
+		test.Fatal(".a entry not registered")
 	}
-	if err := os.WriteFile(filepath.Join(directory, "rule.ts"), []byte("stale rename"), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(
+		filepath.Join(directory, "rule.ts"),
+		[]byte("stale rename"),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if _, err := Generate(root); err == nil || !strings.Contains(err.Error(), "ambiguous") {
-		t.Fatalf("ambiguous module survived: %v", err)
+	if _, generateError := Generate(
+		root,
+	); generateError == nil || !strings.Contains(generateError.Error(), "ambiguous") {
+		test.Fatalf("ambiguous module survived: %v", generateError)
 	}
-	t.Log("stale .ts alongside .a rejected")
+	test.Log("stale .ts alongside .a rejected")
 }
 
 // Every rule has a witness, and a rule whose witnesses are gone is refused by name. The check was Discover's, which
 // every lint test process ran; it is this test's now, and lint-registry's (#s57yq6y).
-func TestEveryRuleHasAWitness(t *testing.T) {
-	t.Parallel()
+func TestEveryRuleHasAWitness(test *testing.T) {
+	test.Parallel()
 	// Reads: stage1/cohere/lint/rules/*
-	descriptors, err := Discover("..")
-	if err != nil {
-		t.Fatal(err)
+	descriptors, discoverError := Discover("..")
+	if discoverError != nil {
+		test.Fatal(discoverError)
 	}
 	// Reads: stage1/cohere/lint/rules/*
-	if err := CheckWitnesses("..", descriptors); err != nil {
-		t.Fatal(err)
+	if checkWitnessesError := CheckWitnesses("..", descriptors); checkWitnessesError != nil {
+		test.Fatal(checkWitnessesError)
 	}
-	root := copyRules(t)
-	if err := os.RemoveAll(filepath.Join(root, "rules/no-debugger/testdata")); err != nil {
-		t.Fatal(err)
+	root := copyRules(test)
+	if removeError := os.RemoveAll(filepath.Join(root, "rules/no-debugger/testdata")); removeError != nil {
+		test.Fatal(removeError)
 	}
-	descriptors, err = Discover(root)
-	if err != nil {
-		t.Fatal(err)
+	descriptors, discoverError = Discover(root)
+	if discoverError != nil {
+		test.Fatal(discoverError)
 	}
-	err = CheckWitnesses(root, descriptors)
-	if err == nil || !strings.Contains(err.Error(), "no-debugger/rule.json: missing witness") {
-		t.Fatalf("a rule without witnesses survived: %v", err)
+	checkWitnessesError := CheckWitnesses(root, descriptors)
+	if checkWitnessesError == nil ||
+		!strings.Contains(checkWitnessesError.Error(), "no-debugger/rule.json: missing witness") {
+		test.Fatalf("a rule without witnesses survived: %v", checkWitnessesError)
 	}
-	t.Logf("%d rules with witnesses; a rule without one refused: %v", len(descriptors), err)
+	test.Logf("%d rules with witnesses; a rule without one refused: %v", len(descriptors), checkWitnessesError)
 }

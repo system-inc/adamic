@@ -13,8 +13,8 @@ import (
 // reads the local or the field by its own shape (moves, last use, ownership, the flow graph) still finds it there. A
 // narrowing with no literal tag, one that keeps an arm holding the whole open enum as its kind, keeps its checked
 // views and has no test.
-func TestNarrowingTagCheckWrapsOnlyTheSiteValue(t *testing.T) {
-	t.Parallel()
+func TestNarrowingTagCheckWrapsOnlyTheSiteValue(test *testing.T) {
+	test.Parallel()
 	const binding = `type A = { kind: 'A'; readonly nodes: readonly number[] };
 type B = { kind: 'B' };
 type D = A | B;
@@ -63,18 +63,24 @@ console.log(count({ value: { kind: Kind.List, nodes: [1] } }));
 		value                 reflect.Type
 	}{
 		{"binding", binding, "narrowing failed: d is no longer kind 'A'", reflect.TypeFor[ir.Read]()},
-		{"property", property, "narrowing failed: field.value is no longer kind 'list'", reflect.TypeFor[ir.Property]()},
+		{
+			"property",
+			property,
+			"narrowing failed: field.value is no longer kind 'list'",
+			reflect.TypeFor[ir.Property](),
+		},
 		{"no literal tag", untagged, "", nil},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerSourceAs(t, row.source, ".ts")
-			if err != nil {
-				t.Fatal(err)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			program, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			var casts []ir.CheckedCast
 			visit := func(node any) bool {
-				if cast, isCast := node.(ir.CheckedCast); isCast && strings.HasPrefix(cast.Message, "narrowing failed: ") {
+				if cast, isCast := node.(ir.CheckedCast); isCast &&
+					strings.HasPrefix(cast.Message, "narrowing failed: ") {
 					casts = append(casts, cast)
 				}
 				return true
@@ -85,16 +91,20 @@ console.log(count({ value: { kind: Kind.List, nodes: [1] } }));
 			}
 			if row.value == nil {
 				if len(casts) != 0 || len(program.ViewOrigins) == 0 {
-					t.Fatalf("want the checked view and no tag test, got %d view origins and %+v", len(program.ViewOrigins), casts)
+					test.Fatalf(
+						"want the checked view and no tag test, got %d view origins and %+v",
+						len(program.ViewOrigins),
+						casts,
+					)
 				}
 				return
 			}
 			if len(casts) == 0 {
-				t.Fatal("want the site's tag test, got none")
+				test.Fatal("want the site's tag test, got none")
 			}
 			for _, cast := range casts {
 				if cast.Message != row.message || reflect.TypeOf(cast.Value) != row.value {
-					t.Fatalf("want %q over a %v, got %q over a %T", row.message, row.value, cast.Message, cast.Value)
+					test.Fatalf("want %q over a %v, got %q over a %T", row.message, row.value, cast.Message, cast.Value)
 				}
 			}
 		})

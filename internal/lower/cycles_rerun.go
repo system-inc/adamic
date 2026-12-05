@@ -1,7 +1,7 @@
 package lower
 
 import (
-	"maps"
+	"fmt"
 	"reflect"
 	"sync/atomic"
 
@@ -39,62 +39,15 @@ type findCyclesStart struct {
 	sitings                         int
 }
 
-// findCyclesFromStart makes, in a first-link lowering, each run of findCycles after the first start from the
-// state the first did: the first takes it, every later one puts it back and drops the allocation site ids the
-// earlier runs numbered into the IR. A local the first run's tail added, an argument count, has no mark, as
-// lowering makes it. Any other lowering runs findCycles once and has nothing put back, so it lowers as before.
-func (l *lowering) findCyclesFromStart() {
-	if !l.firstLinkTraps {
-		return
+// droppedStatementSites is droppedAllocationSites over a statement list.
+func droppedStatementSites(statements []ir.Statement, dropped int) []ir.Statement {
+	copied := droppedAllocationSites(reflect.ValueOf(statements), dropped).Interface()
+	kept, isStatements := copied.([]ir.Statement)
+	if !isStatements {
+		// Invariant: droppedAllocationSites copies a slice as a slice of its own type.
+		panic(fmt.Sprintf("droppedAllocationSites made a %T of a statement list", copied))
 	}
-	program := l.result
-	start := l.findCyclesStart
-	if start == nil {
-		start = &findCyclesStart{
-			graphTypes:     maps.Clone(program.GraphTypes),
-			programTypes:   maps.Clone(program.ProgramTypes),
-			restGraphTypes: maps.Clone(program.RestGraphTypes),
-			programPlan:    l.programPlan,
-			sitings:        l.resultSitings,
-		}
-		for _, local := range program.Locals {
-			start.graphCells = append(start.graphCells, local.GraphCell)
-			start.programCells = append(start.programCells, local.ProgramRegion)
-		}
-		for _, function := range program.Functions {
-			start.graphClosures = append(start.graphClosures, function.GraphClosure)
-			start.programFunctions = append(start.programFunctions, function.ProgramRegion)
-		}
-		for _, class := range program.Classes {
-			start.graphClasses = append(start.graphClasses, class.Graph)
-			start.programClasses = append(start.programClasses, class.ProgramRegion)
-		}
-		l.findCyclesStart = start
-		return
-	}
-	program.GraphTypes = maps.Clone(start.graphTypes)
-	program.ProgramTypes = maps.Clone(start.programTypes)
-	program.RestGraphTypes = maps.Clone(start.restGraphTypes)
-	l.programPlan = start.programPlan
-	for index := range program.Locals {
-		program.Locals[index].GraphCell = index < len(start.graphCells) && start.graphCells[index]
-		program.Locals[index].ProgramRegion = index < len(start.programCells) && start.programCells[index]
-	}
-	for index := range program.Functions {
-		program.Functions[index].GraphClosure = index < len(start.graphClosures) && start.graphClosures[index]
-		program.Functions[index].ProgramRegion = index < len(start.programFunctions) && start.programFunctions[index]
-	}
-	for index := range program.Classes {
-		program.Classes[index].Graph = index < len(start.graphClasses) && start.graphClasses[index]
-		program.Classes[index].ProgramRegion = index < len(start.programClasses) && start.programClasses[index]
-	}
-	if dropped := l.resultSitings - start.sitings; dropped > 0 {
-		program.Main = droppedAllocationSites(reflect.ValueOf(program.Main), dropped).Interface().([]ir.Statement)
-		for index := range program.Functions {
-			program.Functions[index].Body = droppedAllocationSites(reflect.ValueOf(program.Functions[index].Body), dropped).Interface().([]ir.Statement)
-		}
-		l.resultSitings = start.sitings
-	}
+	return kept
 }
 
 // droppedAllocationSites copies an IR tree as graphAllocationSites does, with up to dropped of the allocation site
@@ -134,14 +87,15 @@ func droppedAllocationSites(value reflect.Value, dropped int) reflect.Value {
 			for index := 0; index < value.NumField(); index++ {
 				result.Field(index).Set(drop(value.Field(index)))
 			}
-			if field := result.FieldByName("GraphTypes"); field.IsValid() && field.Type() == reflect.TypeOf([]int{}) {
-				ids := field.Interface().([]int)
-				kept := len(ids)
-				for kept > 0 && len(ids)-kept < dropped && ids[kept-1] < 0 {
-					kept--
-				}
-				if kept < len(ids) {
-					field.Set(reflect.ValueOf(append([]int{}, ids[:kept]...)))
+			if field := result.FieldByName("GraphTypes"); field.IsValid() {
+				if ids, isIds := field.Interface().([]int); isIds {
+					kept := len(ids)
+					for kept > 0 && len(ids)-kept < dropped && ids[kept-1] < 0 {
+						kept--
+					}
+					if kept < len(ids) {
+						field.Set(reflect.ValueOf(append([]int{}, ids[:kept]...)))
+					}
 				}
 			}
 			return result

@@ -5,4 +5,4 @@ type Numbers = MapLike<number>;
 interface TypeOnlyContainer {
     dictionaries: MapLike<Numbers>;
 }
-console.log("ok");
+console.log('ok');

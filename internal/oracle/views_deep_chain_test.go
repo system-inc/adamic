@@ -10,97 +10,120 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestViewsDeepChain(t *testing.T) {
-	t.Parallel()
-	loomViewsDAgrees(t, "internal/oracle/testdata/views_deep_chain.ts")
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/views_deep_chain.ts"))
-	if err != nil {
-		t.Fatal(err)
+func TestViewsDeepChain(test *testing.T) {
+	test.Parallel()
+	loomViewsDAgrees(test, "internal/oracle/testdata/views_deep_chain.ts")
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/views_deep_chain.ts"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	got, binary := nativelyUncached(t, program)
+	got, binary := nativelyUncached(test, program)
 	if got.exitCode != 0 || string(got.stdout) != "true\n" {
-		t.Fatalf("deep chain: %#v", got)
+		test.Fatalf("deep chain: %#v", got)
 	}
-	if report := leaksUncached(t, program, binary); report != "" {
-		t.Fatalf("chain release: %s", report)
+	if report := leaksUncached(test, program, binary); report != "" {
+		test.Fatalf("chain release: %s", report)
 	}
 }
 
 // Restore D's recursive matcher in a private runtime. The source and the
 // receiver tag stay unchanged, so Node observes the same checked-view cast.
-func TestViewsDeepChainRecursiveWalkMutant(t *testing.T) {
-	t.Parallel()
+func TestViewsDeepChainRecursiveWalkMutant(test *testing.T) {
+	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
-		t.Skip("set ADAMIC_ORACLE_WASI=1")
+		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/views_deep_chain.ts"))
-	if err != nil {
-		t.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/views_deep_chain.ts"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	want := onNode(t, path)
+	want := onNode(test, path)
 	if want.exitCode != 0 || string(want.stdout) != "true\n" {
-		t.Fatalf("Node: %#v", want)
+		test.Fatalf("Node: %#v", want)
 	}
 	source := native.C(program)
 	if !strings.Contains(source, "adamic_view_untagged_plain_select(") {
-		t.Fatal("checked-view matcher was not emitted")
+		test.Fatal("checked-view matcher was not emitted")
 	}
-	if diff := disagreement(want, onWASI(t, source)); diff != "" {
-		t.Fatalf("control: %s", diff)
+	if diff := disagreement(want, onWasi(test, source)); diff != "" {
+		test.Fatalf("control: %s", diff)
 	}
-	directory := t.TempDir()
+	directory := test.TempDir()
 	// Reads: internal/native_runtime/c/*
-	files, err := os.ReadDir(filepath.Join(repository, "internal/native_runtime/c"))
-	if err != nil {
-		t.Fatal(err)
+	files, readDirectoryError := os.ReadDir(filepath.Join(repository, "internal/native_runtime/c"))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
-	recursive, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/views_recursive_walk.c.txt"))
-	if err != nil {
-		t.Fatal(err)
+	recursive, readError := os.ReadFile(
+		filepath.Join(repository, "internal/oracle/testdata/views_recursive_walk.c.txt"),
+	)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	for _, file := range files {
 		if file.IsDir() {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c", file.Name()))
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c", file.Name()))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if file.Name() == "view_unions_untagged.c" {
 			text := string(data)
-			start, end := strings.Index(text, "// Each frame owns"), strings.Index(text, "size_t adamic_view_untagged_plain_select")
+			start, end := strings.Index(
+				text,
+				"// Each frame owns",
+			), strings.Index(text, "size_t adamic_view_untagged_plain_select")
 			if start < 0 || end <= start {
-				t.Fatal("matcher boundaries moved")
+				test.Fatal("matcher boundaries moved")
 			}
 			data = []byte(text[:start] + string(recursive) + text[end:])
 		}
-		if err := os.WriteFile(filepath.Join(directory, file.Name()), data, 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, file.Name()), data, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	options := native_runtime.Options{Target: "wasm32-wasi"}
-	library, err := native_runtime.RuntimeLibraryForSource(directory, source, options)
-	if err != nil {
-		t.Fatal(err)
+	library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(directory, source, options)
+	if runtimeLibraryForSourceError != nil {
+		test.Fatal(runtimeLibraryForSourceError)
 	}
-	binary := filepath.Join(t.TempDir(), "mutant.wasm")
-	if err := native.BuildWithRuntime(source, binary, options, library); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "mutant.wasm")
+	if buildWithRuntimeError := native.BuildWithRuntime(
+		source,
+		binary,
+		options,
+		library,
+	); buildWithRuntimeError != nil {
+		test.Fatal(buildWithRuntimeError)
 	}
-	got := execute(t, "node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/wasi.mjs"), binary)
+	got := execute(
+		test,
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		filepath.Join(repository, "oracle/wasi.mjs"),
+		binary,
+	)
 	if got.exitCode != 70 || string(got.stderr) != "adamic: panic: RangeError: Maximum call stack size exceeded\n" {
-		t.Fatalf("recursive walk failed for an unexpected reason: %#v", got)
+		test.Fatalf("recursive walk failed for an unexpected reason: %#v", got)
 	}
 	if diff := disagreement(want, got); diff == "" {
-		t.Fatal("recursive walk mutant matched Node")
+		test.Fatal("recursive walk mutant matched Node")
 	}
-	t.Logf("Node exit %d stdout %q; recursive walk exit %d stdout %q stderr %q", want.exitCode, want.stdout, got.exitCode, got.stdout, got.stderr)
+	test.Logf(
+		"Node exit %d stdout %q; recursive walk exit %d stdout %q stderr %q",
+		want.exitCode,
+		want.stdout,
+		got.exitCode,
+		got.stdout,
+		got.stderr,
+	)
 }

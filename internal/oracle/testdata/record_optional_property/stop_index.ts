@@ -4,7 +4,7 @@ interface Options {
 }
 
 function show(value: Options, key: string): void {
-    console.log(value?.[key] ?? "missing");
+    console.log(value?.[key] ?? 'missing');
 }
 
-show({}, "name");
+show({}, 'name');

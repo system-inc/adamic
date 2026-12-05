@@ -3,8 +3,9 @@
 function compute(callback: () => number): number {
     try {
         return callback();
-    } catch {
-        console.log("caught");
+    }
+    catch {
+        console.log('caught');
         return 5;
     }
 }

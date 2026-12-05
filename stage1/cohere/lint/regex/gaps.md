@@ -29,14 +29,14 @@ the required RegExp path on native. Their full finding migrations were not made.
 
 Run `TestOptionDialectGap`. Every listed Go pattern is accepted by Go regexp.
 
-| Pattern | Input | Go | `new RegExp(pattern, 'u')` on Node |
-| --- | --- | --- | --- |
-| `\s` | U+00A0 | false | true |
-| `a$` | `a` followed by LF | false | false |
-| `(?i)todo` | `TODO` | true | SyntaxError |
-| `\p{Greek}` | `α` | true | SyntaxError |
-| `a\z` | `a` | true | SyntaxError |
-| `(?P<word>a)` | `a` | true | SyntaxError |
+| Pattern       | Input              | Go    | `new RegExp(pattern, 'u')` on Node |
+| ------------- | ------------------ | ----- | ---------------------------------- |
+| `\s`          | U+00A0             | false | true                               |
+| `a$`          | `a` followed by LF | false | false                              |
+| `(?i)todo`    | `TODO`             | true  | SyntaxError                        |
+| `\p{Greek}`   | `α`                | true  | SyntaxError                        |
+| `a\z`         | `a`                | true  | SyntaxError                        |
+| `(?P<word>a)` | `a`                | true  | SyntaxError                        |
 
 The last four have port-time JS spellings (`/todo/iu`, `/\p{Script=Greek}/u`,
 `/a(?![\s\S])/u`, `/(?<word>a)/u`). Raw arbitrary options cannot be translated

@@ -77,17 +77,23 @@ console.log(String(missing<SyntaxNode>(E.C, false).kind));
 // refusedIntoEnumSlot reports whether err is the refusal of an unproven value written into a numeric enum slot, at
 // where, whose slot is printed as exactly members, in any order, since the checker prints a union's members by
 // their ids.
-func refusedIntoEnumSlot(err error, where string, members ...string) bool {
+func refusedIntoEnumSlot(candidateError error, where string, members ...string) bool {
 	var refused *Refused
-	if !errors.As(err, &refused) {
+	if !errors.As(candidateError, &refused) {
 		return false
 	}
 	// Where may name the file by its whole path, so the message is read from where's own name on.
-	path, slot, found := strings.Cut(err.Error(), where+": Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot ")
+	path, slot, found := strings.Cut(
+		candidateError.Error(),
+		where+": Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot ",
+	)
 	if !found || path != "" && !strings.HasSuffix(path, "/") {
 		return false
 	}
-	if slot, found = strings.CutSuffix(slot, "; compare with this literal and return that constant, or widen the slot to the whole numeric enum or number (adamic/enum-literal)"); !found {
+	if slot, found = strings.CutSuffix(
+		slot,
+		"; compare with this literal and return that constant, or widen the slot to the whole numeric enum or number (adamic/enum-literal)",
+	); !found {
 		return false
 	}
 	printed, want := strings.Split(slot, " | "), slices.Clone(members)
@@ -97,11 +103,11 @@ func refusedIntoEnumSlot(err error, where string, members ...string) bool {
 }
 
 // withAccessChecker loads source and hands judge a lowering over its checker, with the file's statements.
-func withAccessChecker(t *testing.T, source string, judge func(l *lowering, statements []*ast.Node)) {
-	t.Helper()
-	program, err := load.Load([]string{writeAgreementSource(t, "main.ts", source)})
-	if err != nil {
-		t.Fatal(err)
+func withAccessChecker(test *testing.T, source string, judge func(lowering *lowering, statements []*ast.Node)) {
+	test.Helper()
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	typeChecker, release := program.Checker(context.Background(), file)
@@ -121,40 +127,62 @@ func namedStatement(statements []*ast.Node, kind ast.Kind, name string) *ast.Nod
 
 // passesTheRefusalPass fails t unless lowering source stops at the NotYet want ends with, which lowering meets only
 // after the refusal pass, and never at the unproven value refusal the read lifts.
-func passesTheRefusalPass(t *testing.T, source, want string) {
-	t.Helper()
-	_, err := lowerSource(t, source)
+func passesTheRefusalPass(test *testing.T, source, want string) {
+	test.Helper()
+	_, lowerSourceError := lowerSource(test, source)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.HasSuffix(err.Error(), want) || strings.Contains(err.Error(), "enum member slot") {
-		t.Fatalf("got %v, want the not yet ending %q", err, want)
+	if !errors.As(lowerSourceError, &notYet) ||
+		!strings.HasSuffix(lowerSourceError.Error(), want) ||
+		strings.Contains(lowerSourceError.Error(), "enum member slot") {
+		test.Fatalf("got %v, want the not yet ending %q", lowerSourceError, want)
 	}
 }
 
 // The token shape passes the refusal pass: make's T["kind"] bound to token's K extends E is read at E, so make stops
 // only where lowering meets a function returning T["kind"], which it can't lower yet.
-func TestIndexedAccessSourceIntoWholeEnumSlotLowers(t *testing.T) {
-	t.Parallel()
-	passesTheRefusalPass(t, accessTokenSource, "main.a:11:10: stage 0 can't lower a function returning T[\"kind\"] yet")
+func TestIndexedAccessSourceIntoWholeEnumSlotLowers(test *testing.T) {
+	test.Parallel()
+	passesTheRefusalPass(
+		test,
+		accessTokenSource,
+		"main.a:11:10: stage 0 can't lower a function returning T[\"kind\"] yet",
+	)
 }
 
 // The relation the token shape reaches, asked of widened itself: T["kind"] seen as E passes, and the open enum
 // arm alone, enumAssignable of T["kind"], still says no, so the pass is the read and nothing else.
-func TestIndexedAccessSourceIsReadAtItsConstraint(t *testing.T) {
-	t.Parallel()
-	withAccessChecker(t, accessTokenSource, func(l *lowering, statements []*ast.Node) {
-		enum, maker := namedStatement(statements, ast.KindEnumDeclaration, "E"), namedStatement(statements, ast.KindFunctionDeclaration, "make")
+func TestIndexedAccessSourceIsReadAtItsConstraint(test *testing.T) {
+	test.Parallel()
+	withAccessChecker(test, accessTokenSource, func(lowering *lowering, statements []*ast.Node) {
+		enum, maker := namedStatement(
+			statements,
+			ast.KindEnumDeclaration,
+			"E",
+		), namedStatement(statements, ast.KindFunctionDeclaration, "make")
 		if enum == nil || maker == nil {
-			t.Fatalf("no E (%v) or make (%v) in the source", enum, maker)
+			test.Fatalf("no E (%v) or make (%v) in the source", enum, maker)
 		}
-		open, kind := l.checker.GetTypeAtLocation(enum.Name()), l.checker.GetTypeAtLocation(maker.Parameters()[0].Name())
-		if kind.Flags()&checker.TypeFlagsIndexedAccess == 0 || !typeParameterAccess(kind) || !l.openNumericEnumType(open) {
-			t.Fatalf("make's kind is %s and E %s, want an indexed access over a type parameter and an open numeric enum", l.checker.TypeToString(kind), l.checker.TypeToString(open))
+		open, kind := lowering.checker.GetTypeAtLocation(
+			enum.Name(),
+		), lowering.checker.GetTypeAtLocation(maker.Parameters()[0].Name())
+		if kind.Flags()&checker.TypeFlagsIndexedAccess == 0 ||
+			!typeParameterAccess(kind) ||
+			!lowering.openNumericEnumType(open) {
+			test.Fatalf(
+				"make's kind is %s and E %s, want an indexed access over a type parameter and an open numeric enum",
+				lowering.checker.TypeToString(kind),
+				lowering.checker.TypeToString(open),
+			)
 		}
-		if l.enumAssignable(kind, open) {
-			t.Fatalf("enumAssignable(T[\"kind\"], E) holds, so this pin no longer proves the read")
+		if lowering.enumAssignable(kind, open) {
+			test.Fatalf("enumAssignable(T[\"kind\"], E) holds, so this pin no longer proves the read")
 		}
-		if found := l.widened(kind, open, map[[2]*checker.Type]bool{}); found != nil {
-			t.Fatalf("T[\"kind\"] seen as E: widened found %s seen as %s, want nothing", l.checker.TypeToString(found.source), l.checker.TypeToString(found.target))
+		if found := lowering.widened(kind, open, map[[2]*checker.Type]bool{}); found != nil {
+			test.Fatalf(
+				"T[\"kind\"] seen as E: widened found %s seen as %s, want nothing",
+				lowering.checker.TypeToString(found.source),
+				lowering.checker.TypeToString(found.target),
+			)
 		}
 	})
 }
@@ -162,57 +190,82 @@ func TestIndexedAccessSourceIsReadAtItsConstraint(t *testing.T) {
 // The finishNode shape passes the refusal pass: the union holding Token<T["kind"]> is related to SyntaxNode member
 // by member, and Token's kind is read at E, so missing stops only where lowering meets its parameter of type
 // T["kind"], which it can't lower yet.
-func TestIndexedAccessSourceInUnionMemberLowers(t *testing.T) {
-	t.Parallel()
-	passesTheRefusalPass(t, accessUnionSource, "main.a:22:40: stage 0 can't lower a value of type T[\"kind\"], an unresolved indexed access yet")
+func TestIndexedAccessSourceInUnionMemberLowers(test *testing.T) {
+	test.Parallel()
+	passesTheRefusalPass(
+		test,
+		accessUnionSource,
+		"main.a:22:40: stage 0 can't lower a value of type T[\"kind\"], an unresolved indexed access yet",
+	)
 }
 
 // The union's own road, asked of widened: the result's union holds a member whose kind is an indexed access over
 // a type parameter, and the whole union seen as SyntaxNode passes. The program above also hands T["kind"] to
 // token, the first pin's road, so this holds the union's relation apart from it.
-func TestIndexedAccessSourceInUnionMemberIsReadAtItsConstraint(t *testing.T) {
-	t.Parallel()
-	withAccessChecker(t, accessUnionSource, func(l *lowering, statements []*ast.Node) {
-		missing, node := namedStatement(statements, ast.KindFunctionDeclaration, "missing"), namedStatement(statements, ast.KindInterfaceDeclaration, "SyntaxNode")
+func TestIndexedAccessSourceInUnionMemberIsReadAtItsConstraint(test *testing.T) {
+	test.Parallel()
+	withAccessChecker(test, accessUnionSource, func(lowering *lowering, statements []*ast.Node) {
+		missing, node := namedStatement(
+			statements,
+			ast.KindFunctionDeclaration,
+			"missing",
+		), namedStatement(statements, ast.KindInterfaceDeclaration, "SyntaxNode")
 		if missing == nil || node == nil {
-			t.Fatalf("no missing (%v) or SyntaxNode (%v) in the source", missing, node)
+			test.Fatalf("no missing (%v) or SyntaxNode (%v) in the source", missing, node)
 		}
-		result := missing.Body().AsBlock().Statements.Nodes[0].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Name()
-		union, slot := l.checker.GetTypeAtLocation(result), l.checker.GetDeclaredTypeOfSymbol(l.checker.GetSymbolOfDeclaration(node))
+		result := missing.Body().AsBlock().Statements.Nodes[0].AsVariableStatement().
+			DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Name()
+		union, slot := lowering.checker.GetTypeAtLocation(
+			result,
+		), lowering.checker.GetDeclaredTypeOfSymbol(lowering.checker.GetSymbolOfDeclaration(node))
 		accessed := false
-		for _, member := range l.definedMembers(union) {
-			if property := l.checker.GetPropertyOfType(member, "kind"); property != nil {
-				if kind := l.checker.GetTypeOfSymbol(property); kind.Flags()&checker.TypeFlagsIndexedAccess != 0 && typeParameterAccess(kind) {
+		for _, member := range lowering.definedMembers(union) {
+			if property := lowering.checker.GetPropertyOfType(member, "kind"); property != nil {
+				if kind := lowering.checker.GetTypeOfSymbol(
+					property,
+				); kind.Flags()&checker.TypeFlagsIndexedAccess != 0 && typeParameterAccess(kind) {
 					accessed = true
 				}
 			}
 		}
-		if len(l.definedMembers(union)) < 2 || !accessed {
-			t.Fatalf("result is %s, want a union with a member whose kind is T[\"kind\"]", l.checker.TypeToString(union))
+		if len(lowering.definedMembers(union)) < 2 || !accessed {
+			test.Fatalf(
+				"result is %s, want a union with a member whose kind is T[\"kind\"]",
+				lowering.checker.TypeToString(union),
+			)
 		}
-		if found := l.widened(union, slot, map[[2]*checker.Type]bool{}); found != nil {
-			t.Fatalf("%s seen as SyntaxNode: widened found %s seen as %s, want nothing", l.checker.TypeToString(union), l.checker.TypeToString(found.source), l.checker.TypeToString(found.target))
+		if found := lowering.widened(union, slot, map[[2]*checker.Type]bool{}); found != nil {
+			test.Fatalf(
+				"%s seen as SyntaxNode: widened found %s seen as %s, want nothing",
+				lowering.checker.TypeToString(union),
+				lowering.checker.TypeToString(found.source),
+				lowering.checker.TypeToString(found.target),
+			)
 		}
 	})
 }
 
-// A read is never a pass of its own (docs/rulings.md:247): an access whose constraint is a number, into a member
-// slot, is a number there and refused in exactly the bare number's words (memberSlotRefusal, c5's pin). A
-// constraint that names a member other than the slot's, T extends { kind: E.A } into E.B, is one tsc itself
-// rejects, so the narrower slot is pinned with the constraint tsc lets in.
-func TestIndexedAccessSourceIntoMemberSlotIsRefusedAsItsConstraint(t *testing.T) {
-	t.Parallel()
+// A read is never a pass of its own (documentation/rulings.md:247): an access whose constraint is a number, into a
+// member slot, is a number there and refused in exactly the bare number's words (memberSlotRefusal, c5's pin). A
+// constraint that names a member other than the slot's, T extends { kind: E.A } into E.B, is one tsc itself rejects, so
+// the narrower slot is pinned with the constraint tsc lets in.
+func TestIndexedAccessSourceIntoMemberSlotIsRefusedAsItsConstraint(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, signature string }{
 		{"constrained to a number", "function slot<T extends { kind: number }>(value: T[\"kind\"]): E.A {"},
-		{"constrained to a number beside a member", "function slot<T extends { kind: number | E.A }>(value: T[\"kind\"]): E.A {"},
+		{
+			"constrained to a number beside a member",
+			"function slot<T extends { kind: number | E.A }>(value: T[\"kind\"]): E.A {",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			source := "enum E { A, B, C }\n" + probe.signature + "\n\treturn value;\n}\n"
-			_, err := lowerSource(t, source)
+			_, lowerSourceError := lowerSource(test, source)
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), memberSlotRefusal) {
-				t.Fatalf("got %v, want a refusal ending %q", err, memberSlotRefusal)
+			if !errors.As(lowerSourceError, &refused) ||
+				!strings.HasSuffix(lowerSourceError.Error(), memberSlotRefusal) {
+				test.Fatalf("got %v, want a refusal ending %q", lowerSourceError, memberSlotRefusal)
 			}
 		})
 	}
@@ -224,8 +277,8 @@ func TestIndexedAccessSourceIntoMemberSlotIsRefusedAsItsConstraint(t *testing.T)
 // mapped type's template, which the read now admits, and beside it the writable original, and the argument is
 // Mutable<T> seen as T, a type parameter whose constraint can be written, which another ruling owes. The pin holds
 // that the shape stays refused, whichever of those stops it first, and logs the words it stops with.
-func TestIndexedAccessSourceThroughMappedTypeStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestIndexedAccessSourceThroughMappedTypeStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := `enum E { A, B, C }
 interface SyntaxNode {
 	readonly kind: E;
@@ -239,34 +292,38 @@ function finishUpdate<T extends SyntaxNode>(updated: Mutable<T>, original: T): T
 	return update(updated, original);
 }
 `
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	// Its first stop is the writable view, owed its own ruling on #38kdd4d (stage3/adapt/99-memory-factory-update-view),
-	// never the enum member slot: the mapped template's kind is read, and Mutable<T> seen as T is what stays.
-	if !errors.As(err, &refused) || !strings.Contains(err.Error(), "main.ts:11:16: Adamic 0.1 refuses a value of type Mutable<T> seen as T, a type parameter whose constraint SyntaxNode can be written") {
-		t.Fatalf("got %v, want the refusal of Mutable<T> seen as T at main.ts:11:16", err)
+	// Its first stop is the writable view, owed its own ruling on #38kdd4d
+	// (stage3/adapt/99-memory-factory-update-view), never the enum member slot: the mapped template's kind is read, and
+	// Mutable<T> seen as T is what stays.
+	if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(
+		lowerSourceAsError.Error(),
+		"main.ts:11:16: Adamic 0.1 refuses a value of type Mutable<T> seen as T, a type parameter whose constraint SyntaxNode can be written",
+	) {
+		test.Fatalf("got %v, want the refusal of Mutable<T> seen as T at main.ts:11:16", lowerSourceAsError)
 	}
 }
 
 // A constraint that is itself generic fails closed: T extends { kind: U } gives T["kind"] the constraint U, so
 // it isn't read, and token's binding is refused as on main, though U extends E would read at E (Compiler's
 // condition on #snypn8c c5').
-func TestIndexedAccessSourceWithGenericConstraintStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestIndexedAccessSourceWithGenericConstraintStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := "enum E { A, B, C }\nfunction token<K extends E>(kind: K): K {\n\treturn kind;\n}\nfunction make<U extends E, T extends { kind: U }>(kind: T[\"kind\"]) {\n\treturn token(kind);\n}\n"
-	if _, err := lowerSource(t, source); !refusedIntoEnumSlot(err, "main.a:6:15", "E") {
-		t.Fatalf("got %v, want the unproven value refusal at main.a:6:15 into the slot E", err)
+	if _, lowerSourceError := lowerSource(test, source); !refusedIntoEnumSlot(lowerSourceError, "main.a:6:15", "E") {
+		test.Fatalf("got %v, want the unproven value refusal at main.a:6:15 into the slot E", lowerSourceError)
 	}
 }
 
 // An indexed access over an object that isn't a type parameter fails closed: SyntaxNode[P] with P extends "kind"
 // stays an indexed access to the checker, since P is generic, and its base constraint is E, but it isn't read,
 // and token's binding is refused as on main (Compiler's condition on #snypn8c c5').
-func TestIndexedAccessSourceOverAnObjectStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestIndexedAccessSourceOverAnObjectStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := "enum E { A, B, C }\ninterface SyntaxNode {\n\treadonly kind: E;\n}\nfunction token<K extends E>(kind: K): K {\n\treturn kind;\n}\nfunction make<P extends \"kind\">(kind: SyntaxNode[P]) {\n\treturn token(kind);\n}\n"
-	if _, err := lowerSource(t, source); !refusedIntoEnumSlot(err, "main.a:9:15", "E") {
-		t.Fatalf("got %v, want the unproven value refusal at main.a:9:15 into the slot E", err)
+	if _, lowerSourceError := lowerSource(test, source); !refusedIntoEnumSlot(lowerSourceError, "main.a:9:15", "E") {
+		test.Fatalf("got %v, want the unproven value refusal at main.a:9:15 into the slot E", lowerSourceError)
 	}
 }
 
@@ -276,8 +333,8 @@ func TestIndexedAccessSourceOverAnObjectStaysRefused(t *testing.T) {
 //     enum without its zero member goes. A numeric enum holds any number, so a truthy one may be no member.
 //   - parenthesizerRules.ts's getLiteralKindOfBinaryPlusOperand: a SyntaxKind narrowed by isLiteralKind, whose body
 //     is a range test, then a conditional's branch, whose type is a narrower union of members.
-func TestIndexedAccessHeadLiesStayRefused(t *testing.T) {
-	t.Parallel()
+func TestIndexedAccessHeadLiesStayRefused(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, source, where string
 		slot                []string
@@ -295,10 +352,19 @@ func TestIndexedAccessHeadLiesStayRefused(t *testing.T) {
 			[]string{"Kind.Unknown", "Kind.Numeric", "Kind.Text"},
 		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			if _, err := lowerSourceAs(t, probe.source, ".ts"); !refusedIntoEnumSlot(err, probe.where, probe.slot...) {
-				t.Fatalf("got %v, want the unproven value refusal at %s into the slot %s", err, probe.where, strings.Join(probe.slot, " | "))
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			if _, lowerSourceAsError := lowerSourceAs(
+				test,
+				probe.source,
+				".ts",
+			); !refusedIntoEnumSlot(lowerSourceAsError, probe.where, probe.slot...) {
+				test.Fatalf(
+					"got %v, want the unproven value refusal at %s into the slot %s",
+					lowerSourceAsError,
+					probe.where,
+					strings.Join(probe.slot, " | "),
+				)
 			}
 		})
 	}

@@ -5,7 +5,7 @@
 // two run to the end. A missed release of the held string is a leak, and an extra one a use after
 // free.
 function* names(prefix: string, count: number): Generator<string, void, undefined> {
-    for (let index = 0; index < count; index++) {
+    for(let index = 0; index < count; index++) {
         const held = `${prefix}-${String(index)}`;
         yield held;
         console.log(`after ${held}`);
@@ -19,8 +19,8 @@ function* repeated(word: string): Generator<string, void, undefined> {
 }
 function upTo(steps: Iterable<string>, stop: string): string {
     let seen = '';
-    for (const step of steps) {
-        if (step === stop) {
+    for(const step of steps) {
+        if(step === stop) {
             break;
         }
         seen += `${step},`;

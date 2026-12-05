@@ -50,7 +50,7 @@ def compare(label,paths):
    raise RuntimeError('byte difference '+side+' '+label)
  log.write(f'PASS {label}: {len(paths)} file rows, {len(answers["Go"])} identical bytes\n');log.flush()
  return manifest,answers['Go']
-test=root/'cohere/internal/lint/rules/core/no_underscore_dangle_test.go'
+test=root/'cohere/internal/typescript_language/rules/core/no_underscore_dangle_test.go'
 sources=set()
 for literal in re.findall(r'`[^`]*`',test.read_text()):
  value=literal[1:-1]

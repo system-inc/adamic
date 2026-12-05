@@ -3,12 +3,24 @@
 // twice for each name, then true three times.
 import { propertyOf } from './hostErrors.ts';
 
-const names = ['toString', 'toLocaleString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__', 'constructor'];
+const names = [
+    'toString',
+    'toLocaleString',
+    'valueOf',
+    'hasOwnProperty',
+    'isPrototypeOf',
+    'propertyIsEnumerable',
+    '__defineGetter__',
+    '__defineSetter__',
+    '__lookupGetter__',
+    '__lookupSetter__',
+    'constructor',
+];
 const plain = { present: 'here' };
 const record: Record<string, string> = {};
 record['own'] = 'value';
-for (const name of names) {
-	console.log(`${name}: ${typeof propertyOf(plain, name)} ${typeof propertyOf(record, name)}`);
+for(const name of names) {
+    console.log(`${name}: ${typeof propertyOf(plain, name)} ${typeof propertyOf(record, name)}`);
 }
 console.log(String(propertyOf({}, 'toString') === propertyOf(record, 'toString')));
 console.log(String(propertyOf(plain, 'valueOf') === propertyOf(plain, 'valueOf')));

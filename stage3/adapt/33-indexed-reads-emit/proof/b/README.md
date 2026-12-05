@@ -4,11 +4,11 @@
 
 Census before this wave is the tree with 10 and 30; previous waves do not edit these files. Options remain Adamic strictness. All 78 compiler roots are loaded.
 
-| File | TS2345 | TS18048 | TS2532 | TS2322 | TS2538 |
-| --- | --- | --- | --- | --- | --- |
-| transformers/ts.ts | 0 → 0 | 2 → 2 | 0 → 0 | 0 → 0 | 1 → 1 |
-| transformers/es2015.ts | 14 → 1 | 11 → 0 | 7 → 4 | 0 → 0 | 0 → 0 |
-| transformers/declarations.ts | 1 → 1 | 0 → 0 | 1 → 1 | 0 → 0 | 0 → 0 |
+| File                         | TS2345 | TS18048 | TS2532 | TS2322 | TS2538 |
+| ---------------------------- | ------ | ------- | ------ | ------ | ------ |
+| transformers/ts.ts           | 0 → 0  | 2 → 2   | 0 → 0  | 0 → 0  | 1 → 1  |
+| transformers/es2015.ts       | 14 → 1 | 11 → 0  | 7 → 4  | 0 → 0  | 0 → 0  |
+| transformers/declarations.ts | 1 → 1  | 0 → 0   | 1 → 1  | 0 → 0  | 0 → 0  |
 
 Total: 37 → 10. Every remaining finding follows.
 

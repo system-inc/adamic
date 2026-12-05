@@ -14,8 +14,8 @@ import (
 // wasn't reproduced from a source program this small. replace is named by nothing when the graph is built, then a view
 // contract's function table names it. Mutant (first-link-flow-liveness.mutants.md, A): the stub's pass-over removed,
 // and the stub row fails with the compiler bug.
-func TestFirstLinkFlowLivenessPassesOverAStubNamedLate(t *testing.T) {
-	t.Parallel()
+func TestFirstLinkFlowLivenessPassesOverAStubNamedLate(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct {
 		name string
 		body []ir.Statement
@@ -24,8 +24,8 @@ func TestFirstLinkFlowLivenessPassesOverAStubNamedLate(t *testing.T) {
 		{"a stub body", []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: 0}, Trap: true}}, false},
 		{"a real body", []ir.Statement{ir.Assign{Local: 0, Value: ir.Read{Local: 1, Of: ir.Object}}}, true},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			program := &ir.Program{
 				Locals: []ir.Local{
 					{Name: "current", Type: ir.Object, Global: true, Function: -1},
@@ -37,18 +37,23 @@ func TestFirstLinkFlowLivenessPassesOverAStubNamedLate(t *testing.T) {
 			lowering := &lowering{result: program}
 			lowering.flowGraph(program)
 			if !lowering.flowDead[0] {
-				t.Fatal("the graph didn't take replace to never run, so nothing here is named late")
+				test.Fatal("the graph didn't take replace to never run, so nothing here is named late")
 			}
 			program.ViewContracts = append(program.ViewContracts, ir.ViewContract{Functions: []int{0}})
 			if running := runningFunctions(program); !running[0] {
-				t.Fatal("the view contract's function table doesn't name replace, so nothing here is named late")
+				test.Fatal("the view contract's function table doesn't name replace, so nothing here is named late")
 			}
-			err := checkFlowLiveness(program, lowering.flowDead)
+			checkFlowLivenessError := checkFlowLiveness(program, lowering.flowDead)
 			switch {
-			case row.bug && (err == nil || err.Error() != "lower: compiler bug: function 0 was named after the flow graph was built"):
-				t.Errorf("a real body named after the build: got %v, want the compiler bug naming function 0", err)
-			case !row.bug && err != nil:
-				t.Errorf("a stub body named after the build: got %v, want it passed over", err)
+			case row.bug && (checkFlowLivenessError == nil ||
+				checkFlowLivenessError.Error() != "lower: compiler bug: function 0 was named after "+
+					"the flow graph was built"):
+				test.Errorf(
+					"a real body named after the build: got %v, want the compiler bug naming function 0",
+					checkFlowLivenessError,
+				)
+			case !row.bug && checkFlowLivenessError != nil:
+				test.Errorf("a stub body named after the build: got %v, want it passed over", checkFlowLivenessError)
 			}
 		})
 	}

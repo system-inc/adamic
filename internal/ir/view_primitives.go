@@ -3,11 +3,11 @@ package ir
 // PrimitiveViewMembers returns only complete, nonrecursive primitive alternatives.
 // A mixed object, unsupported or missing child prevents primitive-only dispatch.
 // The payload's storage kind never supplies a missing declared contract.
-func PrimitiveViewMembers(program *Program, id ViewContractID) ([]ViewContract, bool) {
+func PrimitiveViewMembers(program *Program, id ViewContractId) ([]ViewContract, bool) {
 	var members []ViewContract
-	active := map[ViewContractID]bool{}
-	var visit func(ViewContractID) bool
-	visit = func(id ViewContractID) bool {
+	active := map[ViewContractId]bool{}
+	var visit func(ViewContractId) bool
+	visit = func(id ViewContractId) bool {
 		if id <= 0 || int(id) > len(program.ViewContracts) || active[id] {
 			return false
 		}

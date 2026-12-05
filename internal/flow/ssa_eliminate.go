@@ -56,19 +56,20 @@ func EliminateRedundantPhis(function *Function) {
 		// end before rewriting. The chain is acyclic because a phi only collapses to a value that
 		// is not itself.
 		resolve := func(id IdentifierId) IdentifierId {
+			resolved := id
 			seen := 0
 			for {
-				next, ok := rewrites[id]
+				next, ok := rewrites[resolved]
 				if !ok {
-					return id
+					return resolved
 				}
-				id = next
+				resolved = next
 				seen++
 				if seen > len(rewrites) {
 					// Defensive: a cycle cannot arise from the redundancy test above, but a caller
 					// that hand-built phis could create one, and looping forever is the worst
 					// possible response.
-					return id
+					return resolved
 				}
 			}
 		}
@@ -123,7 +124,7 @@ func applyRewrites(function *Function, resolve func(IdentifierId) IdentifierId) 
 			place.Identifier = resolve(place.Identifier)
 		})
 	}
-	for index := range function.Params {
-		function.Params[index].Identifier = resolve(function.Params[index].Identifier)
+	for index := range function.Parameters {
+		function.Parameters[index].Identifier = resolve(function.Parameters[index].Identifier)
 	}
 }

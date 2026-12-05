@@ -13,8 +13,8 @@ import (
 // pins the rule, not a list: for each kind of expression, one already open on the stack answers the cut's
 // Unknown when it's asked again. Mutant: the frame keyed only where projectionValueKey names a root, as
 // at 625d5643, and every kind outside Read, Call and CallClosure roots goes red.
-func TestProjectionCutsEveryOpenReceiver(t *testing.T) {
-	t.Parallel()
+func TestProjectionCutsEveryOpenReceiver(test *testing.T) {
+	test.Parallel()
 	read := ir.Read{Local: 3}
 	receivers := []struct {
 		name  string
@@ -32,19 +32,22 @@ func TestProjectionCutsEveryOpenReceiver(t *testing.T) {
 		{"view element", ir.ViewElement{Array: read, Index: ir.Read{Local: 5}}},
 		{"dynamic element", ir.ArrayIndex{Array: read, Index: ir.Read{Local: 5}}},
 		{"property of a call", ir.Property{Object: ir.Call{Function: 2}, Name: "right"}},
-		{"property of a conditional", ir.Property{Object: ir.Conditional{Condition: ir.BooleanConstant{}, WhenTrue: read, WhenNot: read}, Name: "first"}},
+		{"property of a conditional", ir.Property{
+			Object: ir.Conditional{Condition: ir.BooleanConstant{}, WhenTrue: read, WhenNot: read},
+			Name:   "first",
+		}},
 	}
 	for _, receiver := range receivers {
 		graph := &allocationFlowGraph{program: &ir.Program{}}
 		_, open := graph.projectionFrame(receiver.value, 0)
 		if open == "" {
-			t.Errorf("%s: projectionFrame gave no value key", receiver.name)
+			test.Errorf("%s: projectionFrame gave no value key", receiver.name)
 			continue
 		}
 		graph.projectionOpen = map[string]bool{open: true}
 		answer := graph.reachingAllocations(receiver.value, true, 0)
 		if !answer.Unknown || !slices.Equal(answer.Reasons, []string{"recursive projection receiver not certified"}) {
-			t.Errorf("%s: asked again while open, it answered %+v, not the open-receiver cut", receiver.name, answer)
+			test.Errorf("%s: asked again while open, it answered %+v, not the open-receiver cut", receiver.name, answer)
 		}
 	}
 }

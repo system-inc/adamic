@@ -14,7 +14,7 @@ Observed 1,000-finding rates, best of five with startup included:
 - THROUGHPUT native 92265.76 findings/s best of 5 including startup
 - THROUGHPUT Node 8990.31 findings/s best of 5 including startup
 
-The registry, touched packages, upstream core tests and filtered uncached input oracle pass. Full repository gate not run. Setup initially failed while a descriptor preceded its witness; after the owned witnesses were added, setup succeeded in 20s, nproc 5. See evidence/setup.txt. `docs/parallel-work.md` is absent on this checkout; CLAUDE.md and docs/lint-registration.md supply the existing ownership/registration contract.
+The registry, touched packages, upstream core tests and filtered uncached input oracle pass. Full repository gate not run. Setup initially failed while a descriptor preceded its witness; after the owned witnesses were added, setup succeeded in 20s, nproc 5. See evidence/setup.txt. `documentation/parallel-work.md` is absent on this checkout; CLAUDE.md and documentation/lint-registration.md supply the existing ownership/registration contract.
 
 Both suggestions attach directly to the finding, with token-trimmed source slices. The first changes the comparison and the second preserves the existing negation; neither auto-applies. All four ordering operators remain opt-in. The source-literal extractor initially picked up prose/comment strings and refused them; it was corrected to extract bounded code literals before the successful runs.
 

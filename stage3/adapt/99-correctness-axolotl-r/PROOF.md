@@ -1,5 +1,7 @@
 # 99r proof index
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-r/comparison.json, stage3/adapt/99-correctness-axolotl-r/main-runtime-proof.json, stage3/adapt/99-correctness-axolotl-r/source-manifest.json.
+
 README.md records the exact source changes, unconditional Debug lines, helper
 body proof, source scope and native treatment. COUNT.md records the count gate,
 all four positive controls and exact oracle identity method. CENSUS.md records

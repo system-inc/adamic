@@ -1,5 +1,7 @@
 // Reference replacement must retain the new value before releasing the old slot.
-interface Payload { text: string; }
+interface Payload {
+    text: string;
+}
 class Holder {
     label = `label${1}`;
     flag = false;
@@ -15,10 +17,14 @@ holder.list = holder.list;
 holder.map = holder.map;
 holder.flag = true;
 holder.amount = undefined;
-console.log(`${holder.label}/${holder.flag}/${holder.amount}/${holder.payload.text}/${holder.list.join(',')}/${holder.map.get('key')}`);
+console.log(
+    `${holder.label}/${holder.flag}/${holder.amount}/${holder.payload.text}/${holder.list.join(',')}/${holder.map.get('key')}`,
+);
 holder.label = `new${5}`;
 holder.payload = { text: holder.label };
 holder.list = [holder.payload.text];
 holder.map = new Map<string, string>([['key', holder.list[0] ?? 'missing']]);
 holder.amount = -0;
-console.log(`${holder.label}/${holder.amount}/${holder.payload.text}/${holder.list.join(',')}/${holder.map.get('key')}`);
+console.log(
+    `${holder.label}/${holder.amount}/${holder.payload.text}/${holder.list.join(',')}/${holder.map.get('key')}`,
+);

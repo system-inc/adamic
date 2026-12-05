@@ -33,7 +33,7 @@ compiler builds. A supplied compiler gets a cached lowering companion
 from its revision, or use `--base-lower-binary` / `--head-lower-binary` for
 companions that implement `admission-lower <path>`. Otherwise each compiler
 builds in its own detached checkout with its pinned submodules.
-Compiler products use `internal/buildcache`, keyed by SHA, lowering adapter,
+Compiler products use `internal/build_cache`, keyed by SHA, lowering adapter,
 build settings and toolchain. `ADAMIC_BUILD_LOG` records hits and misses.
 A program whose text holds `decodeJson` or `encodeJson` runs on Node with
 `ADAMIC_JSON_TYPES` naming head's `oracle/json_types.go` built, as the oracle's
@@ -152,8 +152,8 @@ on an unrun program. `admitted: 0` is explicit for equal admission sets.
 where the judgment is `agrees with Node`, `disagrees with Node`, a ruled negative witness, run-time stop or
 backend divergence, `void, <why>`, or `not run on Node, omitted by the budget` (#1zscjp1).
 
-The admission projection, `compilerinputs.Admission()` in
-`internal/compilerinputs/compilerinputs_table.go`, names the repository paths whose
+The admission projection, `compiler_inputs.Admission()` in
+`internal/compiler_inputs/compilerinputs_table.go`, names the repository paths whose
 change can move a candidate's admission set, sorted: the lowering companion's Go
 import closure.
 `admission-lower` calls cmd/adamic's `compile`, which loads and lowers and stops,
@@ -304,7 +304,7 @@ can't be known before the read. It is never a type lie, so it is never listed in
 `negative-witnesses.json`, and the tool refuses a program listed in both. Its
 own list is `cloud/admission-corpus/runtime-notyet-stops.json`, or an explicit
 `--runtime-notyet-stops` path. Adamic rules each new form. A head may add a
-program entry under an already ruled form (docs/rulings.md:412). The map key is
+program entry under an already ruled form (documentation/rulings.md:412). The map key is
 SHA-256 of exact program bytes, so an edited program falls out of the list and
 demands Node agreement. Each entry names its `path`, its `ruling_task`, the
 `lifting_task` that will lift the stop, and its exact `stderr`. The tool refuses
@@ -318,7 +318,7 @@ exactly `adamic: panic: <message>` with `<message>` on the third
 allowlist (`runtimeNotYetKeyless`, #ey7aysy under #0sps03r: Object.keys of a
 runtime host value; #995spev: clearTimeout of an object that isn't a timer but
 holds a truthy `_onTimeout`; #hh1cezv: `an Error's own property isn't represented yet`),
-matched whole too. Adamic ruled the Error form on Nov 23 under docs/rulings.md:411.
+matched whole too. Adamic ruled the Error form on Nov 23 under documentation/rulings.md:411.
 A key no one sets on the Error, where Node answers `false`, stops too: an over-stop
 that fails closed, counted by #nw1kfem. Each form names the ruling that made it, and the tool
 refuses an entry whose `ruling_task` is not its form's ruling. The first
@@ -421,11 +421,11 @@ disagrees. Two more judgments then count apart what would otherwise disagree:
   `{"path", "stderr", "hatch", "test"}`. `stderr` writes the checkout the run
   judges as `{root}`, since a stop naming its program's file names it there.
   `hatch` is the hatch the program uses, `<kind>[ (<detail>)], line <n>:
-  <text>`, the kind one of cast, non-null, predicate, definite-assignment,
+<text>`, the kind one of cast, non-null, predicate, definite-assignment,
   relation-lie, index-write, index-read, computed-key, library-claim and
   language, the text that line of the program, trimmed. A `language` hatch is the
   checker's own unsoundness a ruling makes a checked stop, so its detail cites
-  `docs/rulings.md:<line>, "<the row's opening words>"`. `test` is the test that
+  `documentation/rulings.md:<line>, "<the row's opening words>"`. `test` is the test that
   holds the stop, `<repository path>_test.go: <TestName>`. A row without its
   hatch or its test is refused, and `TestHeldStopListHoldsItsRows` holds every
   row's hatch line, ruling and test to the tree. A both-stop with no row, or with
@@ -441,12 +441,12 @@ disagrees. Two more judgments then count apart what would otherwise disagree:
   plus `.pending`, whose message is `awaits #<task>: <reason>`. The sidecar
   excuses the program only while that task is open, and the run is sealed and
   can't ask, so the entry carries the task in `task`, a `pending <path>: awaits
-  #<task>` line names it on stderr. The run can't ask the task store, so
+#<task>` line names it on stderr. The run can't ask the task store, so
   `--open-tasks` names the tasks open when it was asked, one id a line without
   its `#`, an empty file holding none open and a line of any other form refused.
   A sidecar naming a task the list doesn't hold excuses nothing: its program is
   judged as if it had none, a `closed sidecar <path>: names #<task>, which isn't
-  open, so it excuses nothing` line names it, and `closed_sidecars` lists it.
+open, so it excuses nothing` line names it, and `closed_sidecars` lists it.
   That is how two live wrong answers hid for three weeks (#92cnfpf). A pending
   program that times out is pending, never void. A sidecar naming a
   branch, `awaits <branch>: <reason>`, names no task, so its program disagrees.
@@ -459,7 +459,7 @@ oracle's comparison run does: a program that stops with exit 70 still holds
 what it held, and a leak report would break every ruled stop's exact stderr. A
 disagreement is memory-unsafe when the native run's stderr names
 AddressSanitizer or UndefinedBehaviorSanitizer, or the native process died on a
-signal. Then a leak pass, the oracle's leakcheck rule: every program that agreed
+signal. Then a leak pass, the oracle's leak_check rule: every program that agreed
 and finished, its own nonzero exit included, runs its native binary once more
 with `detect_leaks=1`, and a LeakSanitizer report there makes it a memory-unsafe
 disagreement. A ruled stop or uncaught throw (exit 70) and a sanitizer's exit

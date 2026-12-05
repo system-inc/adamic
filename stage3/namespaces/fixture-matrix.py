@@ -74,7 +74,7 @@ for index, (label, revision) in enumerate(points + [('fixture branch merge', 'wo
             tree.extractall(checkout, filter='data')
         if not (checkout / 'cohere').exists():
             (checkout / 'cohere').symlink_to(repo / 'cohere', target_is_directory=True)
-        (checkout / 'go.work').write_text(f'go 1.27\n\nuse (\n\t.\n\t{repo / "cohere/TypeScript/tsc"}\n)\n')
+        (checkout / 'go.work').write_text(f'go 1.27\n\nuse (\n\t.\n\t{repo / "cohere/libraries/typescript_go/tsc"}\n)\n')
     cli = scratch / f'adamic-{index}'
     build = run(['go', 'build', '-o', str(cli), './cmd/adamic'], checkout, f'stage-{index}.compiler')
     assert build['exit'] == 0, build

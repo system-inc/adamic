@@ -11,12 +11,12 @@ Completed: True. Boundary:
 One root import-closure run. Records refusal-scan stops only, plus the first declaration, body or tail stop reached; blind past that first stop. A zero for a body or tail rule is never a pass. Preparation failures can prevent scanning entirely.
 
 | Observation kind | Rule | Events | Distinct (rule, site, words) triples |
-| --- | --- | ---: | ---: |
+| ---------------- | ---- | -----: | -----------------------------------: |
 
 One root import-closure run. Records refusal-scan stops only, plus the first declaration, body or tail stop reached; blind past that first stop. A zero for a body or tail rule is never a pass. Preparation failures can prevent scanning entirely.
 
 | Observation kind | File (from site) | Events | Distinct (rule, site, words) triples |
-| --- | --- | ---: | ---: |
+| ---------------- | ---------------- | -----: | -----------------------------------: |
 
 Total recorded events: 0; distinct (rule, site, words) triples: 0.
 

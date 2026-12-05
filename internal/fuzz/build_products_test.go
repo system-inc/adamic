@@ -3,10 +3,10 @@ package fuzz
 import (
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 )
 
-func TestProduct_Adamic(t *testing.T) {
-	t.Parallel()
-	buildcache.AdamicBuiltElsewhere(t)
+func TestProduct_Adamic(test *testing.T) {
+	test.Parallel()
+	build_cache.AdamicBuiltElsewhere(test)
 }

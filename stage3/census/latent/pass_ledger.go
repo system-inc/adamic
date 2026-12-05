@@ -22,7 +22,7 @@ type PassEntry struct {
 // claims execution. A body stop takes precedence over every tail omission.
 func OmittedPassLedger(steps []PassStep, loweringStopped bool) []PassEntry {
 	result := make([]PassEntry, len(steps))
-	for i, step := range steps {
+	for index, step := range steps {
 		status := "not_run_scoped"
 		if step.WholeProgram {
 			status = "not_run_whole_program"
@@ -30,7 +30,7 @@ func OmittedPassLedger(steps []PassStep, loweringStopped bool) []PassEntry {
 		if loweringStopped {
 			status = "not_reached_lowering_stop"
 		}
-		result[i] = PassEntry{Name: step.Name, Status: status}
+		result[index] = PassEntry{Name: step.Name, Status: status}
 	}
 	return result
 }

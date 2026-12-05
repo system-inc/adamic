@@ -4,7 +4,7 @@ Each mutant is one exact edit, run on a Linux box against TestBindOfAbsentMethod
 `ADAMIC_GATE_UNCACHED=1`, then put back (J-hq02nvw, every one red as written here, the control green).
 
 - **The throw put back to the panic.** In internal/native/emit_expressions.go's boundMethod, pass
-  `"method "+expression.Name+" is absent"` to `e.checkDefinedWhen` in place of `bindAbsentMessage`. The ten
+  `"method "+expression.Name+" is absent"` to `nativeEmitter.checkDefinedWhen` in place of `bindAbsentMessage`. The ten
   absent rows go red natively, sanitized and released: each ends with exit 70 and "adamic: panic: method weigh
   is absent", main's stop before #8vptg16, where Node prints its TypeError and goes on, or, uncaught, ends on
   the TypeError's own text. optional, optional_field and the two present rows stay green.
@@ -12,7 +12,7 @@ Each mutant is one exact edit, run on a Linux box against TestBindOfAbsentMethod
   rows that print or end on the message go red natively: caught_message, caught_message_field,
   fixed_argument_message, through_function, through_finally, uncaught and uncaught_field. spread_method,
   spread_field and fixed_argument, which print only "threw", stay green.
-- **The emitter's check dropped.** Remove the `e.checkDefinedWhen(...)` line before `return makeValue()`. The
+- **The emitter's check dropped.** Remove the `nativeEmitter.checkDefinedWhen(...)` call before `return makeValue()`. The
   ten absent rows end on closure.c's backstop, "adamic: panic: runtime invariant broken: a bound method has no
   code to call", with no AddressSanitizer report, which is the backstop holding. The fixed-argument rows print
   "note" first, since the fixed argument now runs before the stop, and through_function prints "bound", since

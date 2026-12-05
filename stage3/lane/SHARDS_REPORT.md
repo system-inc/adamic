@@ -34,24 +34,24 @@ but does not invoke this lane. No unrelated gate entry was edited. A valid
 replacement tier therefore is not provided, and neither the 30-second test bar
 nor the full-gate wall target is claimed achieved.
 
-| Piece on this instance | Observed wall seconds | Result |
-|---|---:|---|
-| Fresh artifact preparation | 135.247 | apply, install, compiler build and harness build all exit 0 |
-| Apply within that preparation | 101.237 | adapted tree generated once |
-| npm ci within preparation | 2.308 | dependencies verified by lockfile |
-| Compiler build | 22.819 | exit 0 |
-| Harness build | 1.069 | exit 0 |
-| Verified artifact reuse | 6.522 | hash and every payload file rechecked |
-| Verified reuse after private mutant views | 6.608 | artifact bytes unchanged |
-| Whole upstream suite | 357.199 | 106366 passing, 1 failing, 0 pending |
-| Whole oracle including install/build | 387.951 | exit 1, exactly today's sanctioned API failure |
-| Existing complete lane checker, including API normalization | 0.709 | PASS |
-| Independent repeat of baseline byte comparisons | 0.046 | only api/typescript.d.ts differs |
-| Cold singleton watcher file | 43.102410 | 16 passing; invalid under 30 seconds |
-| Candidate shard 121 control | 6.644 | 899 passing, 0 failing |
-| Candidate shard 121 single-test input mutant | 7.829 | 898 passing, 1 failing |
-| Neighbor shard 122 | 5.997 | 790 passing, 0 failing |
-| Lane's own fixtures | 10.007 | 54 tests, OK |
+| Piece on this instance                                      | Observed wall seconds | Result                                                      |
+| ----------------------------------------------------------- | --------------------: | ----------------------------------------------------------- |
+| Fresh artifact preparation                                  |               135.247 | apply, install, compiler build and harness build all exit 0 |
+| Apply within that preparation                               |               101.237 | adapted tree generated once                                 |
+| npm ci within preparation                                   |                 2.308 | dependencies verified by lockfile                           |
+| Compiler build                                              |                22.819 | exit 0                                                      |
+| Harness build                                               |                 1.069 | exit 0                                                      |
+| Verified artifact reuse                                     |                 6.522 | hash and every payload file rechecked                       |
+| Verified reuse after private mutant views                   |                 6.608 | artifact bytes unchanged                                    |
+| Whole upstream suite                                        |               357.199 | 106366 passing, 1 failing, 0 pending                        |
+| Whole oracle including install/build                        |               387.951 | exit 1, exactly today's sanctioned API failure              |
+| Existing complete lane checker, including API normalization |                 0.709 | PASS                                                        |
+| Independent repeat of baseline byte comparisons             |                 0.046 | only api/typescript.d.ts differs                            |
+| Cold singleton watcher file                                 |             43.102410 | 16 passing; invalid under 30 seconds                        |
+| Candidate shard 121 control                                 |                 6.644 | 899 passing, 0 failing                                      |
+| Candidate shard 121 single-test input mutant                |                 7.829 | 898 passing, 1 failing                                      |
+| Neighbor shard 122                                          |                 5.997 | 790 passing, 0 failing                                      |
+| Lane's own fixtures                                         |                10.007 | 54 tests, OK                                                |
 
 This is Linux x64 / Node 24.19.0, nproc 5, with cgroup CPU quota
 `400000 100000`, hence four CPUs. The whole suite keeps the existing eight
@@ -108,18 +108,18 @@ inventory fixture checks unique IDs, file ownership and the whole-run totals.
 This proves the **listed** partition's union; it does not claim all candidate
 shards were executed.
 
-| Mutant actually run | Catch |
-|---|---|
-| Ignore changed adapter input bytes in the key | changed-proof fixture observes unchanged key and fails |
-| Ignore tool versions in the key | isolated tool-version fixture fails |
-| Ignore corrupted cached payload bytes | corruption fixture's required rejection is missing |
-| Ignore inputs changing during preparation | concurrent-input-change fixture fails |
-| Ignore a nonzero preparation command exit | failed-preparation fixture fails |
-| Ignore the 30-second file limit | oversized-single-file fixture fails |
-| Split a unit source file across candidate shards | source-file ownership fixture fails |
-| Ignore duplicate upstream tasks | empty-result duplicate-task fixture fails; test-ID guard cannot mask it |
-| Drop original IPC observation | original-payload assertion fails in Node |
-| Append const stage3ForcedMismatch = 123 to scratch Protected1.ts | three upstream baseline tests fail in candidate shard 107; 816/0 becomes 813/3; four diffs retained |
+| Mutant actually run                                                                  | Catch                                                                                                           |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Ignore changed adapter input bytes in the key                                        | changed-proof fixture observes unchanged key and fails                                                          |
+| Ignore tool versions in the key                                                      | isolated tool-version fixture fails                                                                             |
+| Ignore corrupted cached payload bytes                                                | corruption fixture's required rejection is missing                                                              |
+| Ignore inputs changing during preparation                                            | concurrent-input-change fixture fails                                                                           |
+| Ignore a nonzero preparation command exit                                            | failed-preparation fixture fails                                                                                |
+| Ignore the 30-second file limit                                                      | oversized-single-file fixture fails                                                                             |
+| Split a unit source file across candidate shards                                     | source-file ownership fixture fails                                                                             |
+| Ignore duplicate upstream tasks                                                      | empty-result duplicate-task fixture fails; test-ID guard cannot mask it                                         |
+| Drop original IPC observation                                                        | original-payload assertion fails in Node                                                                        |
+| Append const stage3ForcedMismatch = 123 to scratch Protected1.ts                     | three upstream baseline tests fail in candidate shard 107; 816/0 becomes 813/3; four diffs retained             |
 | Change marked protected prot1 to public prot1 in scratch getOccurrencesProtected1.ts | exactly one upstream fourslash test fails in candidate shard 121; 899/0 becomes 898/1; neighbor 122 stays 790/0 |
 
 The one-test mutant produces `getOccurrencesProtected1.baseline.jsonc` with the

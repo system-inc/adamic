@@ -12,31 +12,38 @@ import (
 // Real three-way worker execution is recorded separately in the unit report. python3 is toolchain's, and it runs with
 // git's environment, since the script drives only git: no home and no global configuration, so its fixtures set
 // every identity they commit with.
-func TestLintWaveCheck(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "lint-wave-check-tests.txt")
-	output, err := os.Create(path)
-	if err != nil {
-		t.Fatal(err)
+func TestLintWaveCheck(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "lint-wave-check-tests.txt")
+	output, createError := os.Create(path)
+	if createError != nil {
+		test.Fatal(createError)
 	}
 	// -B writes no bytecode, and -X pycache_prefix reads it only under an empty directory of the test's own, never a
 	// __pycache__ in the tree, which no key holds; -s leaves the user site, and a usercustomize there, off sys.path.
-	command := toolchain.Command("python3", "-B", "-s", "-X", "pycache_prefix="+t.TempDir(), "lint-wave-check-test.py")
+	command := toolchain.Command(
+		"python3",
+		"-B",
+		"-s",
+		"-X",
+		"pycache_prefix="+test.TempDir(),
+		"lint-wave-check-test.py",
+	)
 	if command.Err == nil {
-		command.Env = toolchain.GitEnv()
+		command.Env = toolchain.GitEnvironment()
 	}
 	command.Stdout = output
 	command.Stderr = output
 	runError := command.Run()
-	if err := output.Close(); err != nil {
-		t.Fatal(err)
+	if closeError := output.Close(); closeError != nil {
+		test.Fatal(closeError)
 	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if runError != nil {
-		t.Fatalf("worker check CLI tests: %v\n%s", runError, data)
+		test.Fatalf("worker check CLI tests: %v\n%s", runError, data)
 	}
-	t.Logf("worker check CLI tests passed:\n%s", data)
+	test.Logf("worker check CLI tests passed:\n%s", data)
 }

@@ -16,33 +16,38 @@ import (
 )
 
 // Not parallel: paired compiler timings must not compete with other tests in this process.
-func TestMeasureClangUnits(t *testing.T) {
+func TestMeasureClangUnits(test *testing.T) {
 	directory := os.Getenv("ADAMIC_CLANG_MEASURE")
 	if directory == "" {
-		t.Skip("set ADAMIC_CLANG_MEASURE to emitted C evidence directory")
+		test.Skip("set ADAMIC_CLANG_MEASURE to emitted C evidence directory")
 	}
 	cache := filepath.Join(directory, "cache")
 	// The native caches live under the build cache, so this benchmark's scratch cache is one.
-	t.Setenv("ADAMIC_BUILD_CACHE_DIR", cache)
-	t.Setenv("ADAMIC_BUILD_OUTPUT_DIR", "") // its writes too: an inherited output directory would take them
-	t.Setenv("ADAMIC_GATE_UNCACHED", "0")
-	t.Setenv("ADAMIC_NATIVE_SPLIT", "0")
+	test.Setenv("ADAMIC_BUILD_CACHE_DIR", cache)
+	test.Setenv("ADAMIC_BUILD_OUTPUT_DIR", "") // its writes too: an inherited output directory would take them
+	test.Setenv("ADAMIC_GATE_UNCACHED", "0")
+	test.Setenv("ADAMIC_NATIVE_SPLIT", "0")
 	selected := os.Getenv("ADAMIC_CLANG_PROGRAM")
 	filename := "timings.jsonl"
 	if selected != "" {
 		filename = "timings-" + selected + ".jsonl"
 	}
-	output, err := os.Create(filepath.Join(directory, filename))
-	if err != nil {
-		t.Fatal(err)
+	output, createError := os.Create(filepath.Join(directory, filename))
+	if createError != nil {
+		test.Fatal(createError)
 	}
-	defer output.Close()
+	// The timings are written through this file, so one that doesn't close may not hold them all.
+	defer func() {
+		if closeError := output.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	encoder := json.NewEncoder(output)
 	metadata := map[string]string{}
 	// The tree's commit: git where it has .git, else the manifest a Loom runner's unpacked source carries.
-	commit, err := tracked.Head("../..")
-	if err != nil {
-		t.Fatal(err)
+	commit, headError := tracked.Head("../..")
+	if headError != nil {
+		test.Fatal(headError)
 	}
 	metadata["commit"] = commit
 	// The processors this process may run on, as nproc reports them (both read the scheduler's affinity mask), without
@@ -50,102 +55,135 @@ func TestMeasureClangUnits(t *testing.T) {
 	// resolves them.
 	metadata["nproc"] = strconv.Itoa(goruntime.NumCPU())
 	for name, arguments := range map[string][]string{"go": {"version"}, "clang": {"--version"}, "node": {"--version"}} {
-		data, err := toolchain.Command(name, arguments...).Output()
-		if err != nil {
-			t.Fatal(err)
+		data, outputError := toolchain.Command(name, arguments...).Output()
+		if outputError != nil {
+			test.Fatal(outputError)
 		}
 		metadata[name] = strings.Split(strings.TrimSpace(string(data)), "\n")[0]
 	}
-	cpuMax, err := os.ReadFile("/sys/fs/cgroup/cpu.max")
-	if err != nil {
-		t.Fatal(err)
+	cpuMaximum, readError := os.ReadFile("/sys/fs/cgroup/cpu.max")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	metadata["cpu.max"] = strings.TrimSpace(string(cpuMax))
+	metadata["cpu.max"] = strings.TrimSpace(string(cpuMaximum))
 	slow := false
 	run := func(program, loop string, round int, options native_runtime.Options, source string, trace bool) {
-		loadBefore, _ := os.ReadFile("/proc/loadavg")
+		loadBefore, loadBeforeError := os.ReadFile("/proc/loadavg")
+		if loadBeforeError != nil {
+			test.Fatal(loadBeforeError)
+		}
 		started := time.Now()
 		binary := filepath.Join(directory, "program")
 		command := "native.Build"
 		if trace || (program == "cohere-typeaware" && !options.Split) {
 			var library string
-			var err error
+			var libraryError error
 			if program == "cohere-typeaware" {
-				library, err = splitTSGoRuntime(source, options)
+				library, libraryError = splitTsGoRuntime(source, options)
 			} else {
-				library, err = native_runtime.RuntimeLibrary("", options)
+				library, libraryError = native_runtime.RuntimeLibrary("", options)
 			}
-			if err != nil {
-				t.Fatal(err)
+			if libraryError != nil {
+				test.Fatal(libraryError)
 			}
 			filename := filepath.Join(directory, "main.c")
-			if err := os.WriteFile(filename, []byte(source), 0644); err != nil {
-				t.Fatal(err)
+			if writeError := os.WriteFile(filename, []byte(source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			args := native_runtime.SourceFlags(source, options)
+			arguments := native_runtime.SourceFlags(source, options)
 			if trace {
-				args = append(args, "-ftime-trace="+filepath.Join(directory, program+"-"+loop+".json"), "-ftime-trace-granularity=500")
+				arguments = append(
+					arguments,
+					"-ftime-trace="+filepath.Join(directory, program+"-"+loop+".json"),
+					"-ftime-trace-granularity=500",
+				)
 			}
-			args = append(args, "-I", filepath.Dir(library), "-o", binary, filename)
-			args = append(args, native_runtime.RuntimeLinkFlags(library)...)
+			arguments = append(arguments, "-I", filepath.Dir(library), "-o", binary, filename)
+			arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
 			if program == "cohere-typeaware" {
-				args = append(args, filepath.Join(directory, "tsgo.a"), "-lpthread", "-ldl")
+				arguments = append(arguments, filepath.Join(directory, "tsgo.a"), "-lpthread", "-ldl")
 			}
-			args = append(args, "-lm")
-			command = "clang " + strings.Join(args, " ")
+			arguments = append(arguments, "-lm")
+			command = "clang " + strings.Join(arguments, " ")
 			started = time.Now()
-			if data, err := toolchain.Command("clang", args...).CombinedOutput(); err != nil {
-				t.Fatalf("clang: %v\n%s", err, data)
+			if data, combinedOutputError := toolchain.Command(
+				"clang",
+				arguments...,
+			).CombinedOutput(); combinedOutputError != nil {
+				test.Fatalf("clang: %v\n%s", combinedOutputError, data)
 			}
 		} else {
-			var err error
+			var buildError error
 			if program == "cohere-typeaware" {
-				err = BuildSplitTSGo(source, binary, filepath.Join(directory, "tsgo.a"), options)
-				command = "native.BuildSplitTSGo"
+				buildError = BuildSplitTsGo(source, binary, filepath.Join(directory, "tsgo.a"), options)
+				command = "native.BuildSplitTsGo"
 			} else {
-				err = Build(source, binary, options)
+				buildError = Build(source, binary, options)
 			}
-			if err != nil {
-				t.Fatal(err)
+			if buildError != nil {
+				test.Fatal(buildError)
 			}
 		}
 		elapsed := time.Since(started).Seconds()
 		if elapsed > 300 {
 			slow = true
 		}
-		loadAfter, _ := os.ReadFile("/proc/loadavg")
-		row := map[string]any{"program": program, "loop": loop, "round": round, "seconds": elapsed, "flags": native_runtime.Flags(options), "jobs": options.Jobs, "split": options.Split, "instrument": command, "load_before": strings.TrimSpace(string(loadBefore)), "load_after": strings.TrimSpace(string(loadAfter)), "build_flags": metadata, "cache": "runtime warm; checker warm for typeaware; unit cache enabled, cold for full, warm for one-line/warm; no program result cache"}
-		if err := encoder.Encode(row); err != nil {
-			t.Fatal(err)
+		loadAfter, loadAfterError := os.ReadFile("/proc/loadavg")
+		if loadAfterError != nil {
+			test.Fatal(loadAfterError)
 		}
-		t.Logf("%s %s round=%d jobs=%d %.6fs", program, loop, round, options.Jobs, elapsed)
+		row := map[string]any{
+			"program":     program,
+			"loop":        loop,
+			"round":       round,
+			"seconds":     elapsed,
+			"flags":       native_runtime.Flags(options),
+			"jobs":        options.Jobs,
+			"split":       options.Split,
+			"instrument":  command,
+			"load_before": strings.TrimSpace(string(loadBefore)),
+			"load_after":  strings.TrimSpace(string(loadAfter)),
+			"build_flags": metadata,
+			"cache":       "runtime warm; checker warm for typeaware; unit cache enabled, cold for full, warm for one-line/warm; no program result cache",
+		}
+		if encodeError := encoder.Encode(row); encodeError != nil {
+			test.Fatal(encodeError)
+		}
+		test.Logf("%s %s round=%d jobs=%d %.6fs", program, loop, round, options.Jobs, elapsed)
 	}
 
 	for _, program := range []string{"lint-harness", "typescript-parser", "cohere-typeaware"} {
 		if selected != "" && selected != program {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(directory, program+".c"))
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join(directory, program+".c"))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		source := string(data)
-		header, units, err := splitC(source)
-		if err != nil {
-			t.Fatal(err)
+		header, units, splitCError := splitC(source)
+		if splitCError != nil {
+			test.Fatal(splitCError)
 		}
-		t.Logf("%s lines=%d bytes=%d units=%d header=%d", program, strings.Count(source, "\n"), len(source), len(units), len(header))
-		changedData, err := os.ReadFile(filepath.Join(directory, program+"-changed.c"))
-		if err != nil {
-			t.Fatal(err)
+		test.Logf(
+			"%s lines=%d bytes=%d units=%d header=%d",
+			program,
+			strings.Count(source, "\n"),
+			len(source),
+			len(units),
+			len(header),
+		)
+		changedData, readError := os.ReadFile(filepath.Join(directory, program+"-changed.c"))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		changed := string(changedData)
-		changedHeader, changedUnits, err := splitC(changed)
-		if err != nil {
-			t.Fatal(err)
+		changedHeader, changedUnits, splitCError := splitC(changed)
+		if splitCError != nil {
+			test.Fatal(splitCError)
 		}
 		if header != changedHeader || len(units) != len(changedUnits) {
-			t.Fatal("module edit changed the shared header or unit count")
+			test.Fatal("module edit changed the shared header or unit count")
 		}
 		changedCount := 0
 		for index := range units {
@@ -153,23 +191,27 @@ func TestMeasureClangUnits(t *testing.T) {
 				changedCount++
 			}
 		}
-		t.Logf("%s one-line module edit changed %d of %d units", program, changedCount, len(units))
+		test.Logf("%s one-line module edit changed %d of %d units", program, changedCount, len(units))
 		if changedCount != 1 {
-			t.Fatal("edit must invalidate exactly one translation unit")
+			test.Fatal("edit must invalidate exactly one translation unit")
 		}
 
 		for _, mode := range []struct {
 			name    string
 			options native_runtime.Options
-		}{{"sanitized", native_runtime.Options{Sanitize: true}}, {"release", native_runtime.Options{}}, {"counted", native_runtime.Options{Count: true}}} {
-			var err error
+		}{
+			{"sanitized", native_runtime.Options{Sanitize: true}},
+			{"release", native_runtime.Options{}},
+			{"counted", native_runtime.Options{Count: true}},
+		} {
+			var runtimeError error
 			if program == "cohere-typeaware" {
-				_, err = splitTSGoRuntime(source, mode.options)
+				_, runtimeError = splitTsGoRuntime(source, mode.options)
 			} else {
-				_, err = native_runtime.RuntimeLibrary("", mode.options)
+				_, runtimeError = native_runtime.RuntimeLibrary("", mode.options)
 			}
-			if err != nil {
-				t.Fatal(err)
+			if runtimeError != nil {
+				test.Fatal(runtimeError)
 			}
 			slow = false
 			run(program, mode.name+"-trace", 0, mode.options, source, true)
@@ -177,8 +219,8 @@ func TestMeasureClangUnits(t *testing.T) {
 				run(program, mode.name+"-whole", round, mode.options, source, false)
 				for _, jobs := range []int{1, 5} {
 					// Only remove the named object-cache directory in this benchmark's scratch cache.
-					if err := os.RemoveAll(filepath.Join(cache, "native-units")); err != nil {
-						t.Fatal(err)
+					if removeError := os.RemoveAll(filepath.Join(cache, "native-units")); removeError != nil {
+						test.Fatal(removeError)
 					}
 					options := mode.options
 					options.Split = true
@@ -191,7 +233,7 @@ func TestMeasureClangUnits(t *testing.T) {
 					run(program, mode.name+"-warm", round, options, changed, false)
 				}
 				if slow {
-					t.Log("sample exceeded five minutes; keeping one paired round")
+					test.Log("sample exceeded five minutes; keeping one paired round")
 					break
 				}
 			}

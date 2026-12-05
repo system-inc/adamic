@@ -2,11 +2,12 @@
 // then the RangeError ends the program.
 const half = 'ab'.repeat(2 ** 27);
 function join(): number {
-	try {
-		const whole = half + half;
-		return whole.length;
-	} finally {
-		console.log('finally ran');
-	}
+    try {
+        const whole = half + half;
+        return whole.length;
+    }
+    finally {
+        console.log('finally ran');
+    }
 }
 console.log(`${join()}`);

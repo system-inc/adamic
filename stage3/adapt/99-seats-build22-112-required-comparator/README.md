@@ -4,7 +4,7 @@ Adamic reads this JavaScript-changing head after review and census under
 her Nov 22 ruling on #bbssdcy for Seats lane build22-112, family 112.
 The recorded refusal is `core.ts:1049:82`, "a comparator that isn't a function", in
 `utilities.ts:9828:1`. This applies rows 322 and 335 of
-`docs/rulings.md`: sort requires an explicit comparator and remains stable
+`documentation/rulings.md`: sort requires an explicit comparator and remains stable
 as in Node.
 
 `matchFiles` calls its nested `visitDirectory`, which passes the imported
@@ -17,7 +17,9 @@ The fully adapted base has this `toSorted` body.
 
 ```ts
 {
-    return (array.length === 0 ? emptyArray as readonly T[] : array.slice().sort(comparer)) as unknown as SortedReadonlyArray<T>;
+    return (array.length === 0
+        ? (emptyArray as readonly T[])
+        : array.slice().sort(comparer)) as unknown as SortedReadonlyArray<T>;
 }
 ```
 
@@ -56,25 +58,25 @@ for-of expressions in matchFiles's nested visitDirectory and the
 generated helper declaration. The first write also pins the EOF gap to
 one line ending. The checks have these boundaries.
 
-| Input | Result or expected error |
-| --- | --- |
-| Local shadow of original sort | Reject before writing with `toSorted binding at visitDirectory files sort` |
-| Local shadow of comparator on base input | Reject before writing with `compareStringsCaseSensitive binding at visitDirectory files sort` |
-| Local shadow of comparator on adapted input | Reject before writing with `compareStringsCaseSensitive binding at visitDirectory files sort` |
-| Local helper shadow in base or adapted input | Reject before writing with `unexpected toSortedStrings occurrence in utilities.ts` |
-| Helper name in a comment | Reject before writing with `unexpected toSortedStrings occurrence in utilities.ts` |
-| Unicode-escaped local helper shadow | Reject before writing with `unexpected toSortedStrings identifier in utilities.ts` |
-| Duplicate loop with the same first argument | Reject before writing with `expected one visitDirectory files sort, found 2` |
-| Target sort taken out of its direct for-of | Reject before writing with `expected one visitDirectory files sort, found 0` |
-| Target files comparator replaced with undefined | Reject before writing with `snapshot drift in files sort` |
-| Trailing comment on base input | Reject before writing with `snapshot drift at utilities.ts end of file` |
-| Partially adapted input | Reject before writing with `expected one toSortedStrings, found 0` |
-| Third direct loop sorting files.slice() | Accept and preserve its generic toSorted for separate review |
-| Trailing comment after the adapted helper | Accept and preserve the bytes because the helper is still the final statement |
-| Namespace retarget of original sort | Reject with `toSorted binding at visitDirectory files sort` |
-| Namespace retarget of comparator on adapted input | Reject with `compareStringsCaseSensitive binding at visitDirectory files sort` |
-| Namespace without its core re-export | Reject with `_namespaces/ts.ts core value star export` |
-| Namespace retarget of emptyArray on adapted input | Reject with `emptyArray binding at toSortedStrings empty branch` |
+| Input                                             | Result or expected error                                                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Local shadow of original sort                     | Reject before writing with `toSorted binding at visitDirectory files sort`                    |
+| Local shadow of comparator on base input          | Reject before writing with `compareStringsCaseSensitive binding at visitDirectory files sort` |
+| Local shadow of comparator on adapted input       | Reject before writing with `compareStringsCaseSensitive binding at visitDirectory files sort` |
+| Local helper shadow in base or adapted input      | Reject before writing with `unexpected toSortedStrings occurrence in utilities.ts`            |
+| Helper name in a comment                          | Reject before writing with `unexpected toSortedStrings occurrence in utilities.ts`            |
+| Unicode-escaped local helper shadow               | Reject before writing with `unexpected toSortedStrings identifier in utilities.ts`            |
+| Duplicate loop with the same first argument       | Reject before writing with `expected one visitDirectory files sort, found 2`                  |
+| Target sort taken out of its direct for-of        | Reject before writing with `expected one visitDirectory files sort, found 0`                  |
+| Target files comparator replaced with undefined   | Reject before writing with `snapshot drift in files sort`                                     |
+| Trailing comment on base input                    | Reject before writing with `snapshot drift at utilities.ts end of file`                       |
+| Partially adapted input                           | Reject before writing with `expected one toSortedStrings, found 0`                            |
+| Third direct loop sorting files.slice()           | Accept and preserve its generic toSorted for separate review                                  |
+| Trailing comment after the adapted helper         | Accept and preserve the bytes because the helper is still the final statement                 |
+| Namespace retarget of original sort               | Reject with `toSorted binding at visitDirectory files sort`                                   |
+| Namespace retarget of comparator on adapted input | Reject with `compareStringsCaseSensitive binding at visitDirectory files sort`                |
+| Namespace without its core re-export              | Reject with `_namespaces/ts.ts core value star export`                                        |
+| Namespace retarget of emptyArray on adapted input | Reject with `emptyArray binding at toSortedStrings empty branch`                              |
 
 ## Adapter test
 
