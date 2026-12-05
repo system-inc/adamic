@@ -221,6 +221,12 @@ var formatExclusions = []formatExclusion{
 		token:    literalToken(`"length":`),
 		holds:    "the quoted length key",
 	},
+	{
+		settings: "Cohere.jsonc",
+		path:     "internal/oracle/testdata/placeholder_nonnull_alias_reset.a",
+		token:    literalToken("class Slot { value: string = undefined!; }"),
+		holds:    "the one-line class its negative witness declares on line 1",
+	},
 }
 
 // ignoreEntriesOf reads a settings file's ignorePatterns, its object entries only: a plain string entry gives no

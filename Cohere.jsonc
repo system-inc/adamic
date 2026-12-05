@@ -267,6 +267,12 @@
             "kind": "Input",
             "check": "Types",
         },
+        {
+            "pattern": "internal/oracle/testdata/placeholder_nonnull_alias_reset.a",
+            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the one-line `class Slot { value: string = undefined!; }`, whose negative witness in cloud/admission-corpus/negative-witnesses.json names that line as the declaration and repairs `undefined!` on it, so splitting the class moves the declaration off the line the witness reads (Adamic's ruling, Dec 5, #h2c34ad). cloud/cohere_format_exclusions_test.go holds the file to that token.",
+            "kind": "Input",
+            "check": "Types",
+        },
     ],
     "overrides": [
         {
