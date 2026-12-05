@@ -191,7 +191,7 @@ func TestRecordUnionWitnessIsRuled(test *testing.T) {
 			if witness.Form != "checked_boundary" ||
 				witness.RulingTask != "#bq3fvdt" ||
 				witness.Ruling != "Adamic, Oct 27" ||
-				witness.Declaration != path+":1" ||
+				witness.Declaration != path+":2" ||
 				witness.DeclaredType != "string" ||
 				witness.Exit != 70 ||
 				witness.Stderr != recordDeclaredMemberPanic(lying.found) {
