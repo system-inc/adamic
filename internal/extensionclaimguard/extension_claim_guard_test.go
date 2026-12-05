@@ -4,6 +4,9 @@
 package extensionclaimguard
 
 import (
+	goast "go/ast"
+	goparser "go/parser"
+	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -118,6 +121,60 @@ func TestNoAdamicFileImportsNodeOrTypeScript(t *testing.T) {
 	}
 	if len(missing) > 0 {
 		t.Errorf("%d listed paths are no longer .a files in the tree; remove their lines:\n\t%s", len(missing), strings.Join(missing, "\n\t"))
+	}
+}
+
+// Only a test names a copy (load.Program.CopiedFrom, #w3h2sx6, Adamic's ruling): no Go file under cmd/ or internal/
+// that isn't a _test.go file calls it, since a build that said a file was a copy of a listed one would borrow the
+// listed file's exemption from the claim. A compiler that lowers a program for a person never names one. The files are
+// parsed as Go, and a call of a method of that name counts whatever it is called on. Mutant
+// (internal/lower/extension_claim.mutants.md): a non-test file under internal/ that calls it, and this goes red naming
+// the file.
+func TestOnlyATestNamesACopy(t *testing.T) {
+	t.Parallel()
+	// Reads: cmd/*.go, internal/*.go
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var callers []string
+	for _, top := range []string{"cmd", "internal"} {
+		err = filepath.WalkDir(filepath.Join(root, top), func(name string, entry fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if entry.IsDir() {
+				if entry.Name() == "node_modules" || entry.Name() == "testdata" {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+				return nil
+			}
+			parsed, err := goparser.ParseFile(token.NewFileSet(), name, nil, goparser.SkipObjectResolution)
+			if err != nil {
+				// A Go file that doesn't parse is the build's to say, not this test's.
+				return nil
+			}
+			goast.Inspect(parsed, func(node goast.Node) bool {
+				if call, ok := node.(*goast.CallExpr); ok {
+					if selector, ok := call.Fun.(*goast.SelectorExpr); ok && selector.Sel.Name == "CopiedFrom" {
+						relative, _ := filepath.Rel(root, name)
+						callers = append(callers, filepath.ToSlash(relative))
+					}
+				}
+				return true
+			})
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	slices.Sort(callers)
+	if len(callers) > 0 {
+		t.Errorf("%d non-test Go files call load.Program.CopiedFrom, which only a test may; a build that names a copy borrows a listed file's exemption from the claim:\n\t%s", len(callers), strings.Join(callers, "\n\t"))
 	}
 }
 

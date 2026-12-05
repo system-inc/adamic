@@ -25,7 +25,6 @@ import (
 	"github.com/system-inc/adamic/internal/childguard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 )
 
@@ -102,7 +101,7 @@ func suggestionAlongsidePrepare(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		ir, err := lower.Lower(context.Background(), program)
+		ir, err := lowerPort(context.Background(), program)
 		if err != nil {
 			return err
 		}

@@ -5,7 +5,6 @@ import (
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"io/fs"
@@ -97,7 +96,7 @@ func buildOwnedWitnessLowered(t *testing.T, directory string) string {
 		if err != nil {
 			return err
 		}
-		ir, err := lower.Lower(context.Background(), program)
+		ir, err := lowerPort(context.Background(), program)
 		if err != nil {
 			return err
 		}

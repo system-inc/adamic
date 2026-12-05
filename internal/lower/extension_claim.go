@@ -119,11 +119,18 @@ func (l *lowering) extensionClaimRefusal(module *ast.SourceFile) error {
 // extensionClaimRefusalUnder is extensionClaimRefusal with the grandfathered texts' hashes given, so a test can
 // grandfather a text it writes without a line in the list.
 func (l *lowering) extensionClaimRefusalUnder(module *ast.SourceFile, grandfathered map[string]bool) error {
+	return l.extensionClaimRefusalListed(module, grandfathered, grandfatheredLines())
+}
+
+// extensionClaimRefusalListed is extensionClaimRefusalUnder with the list's lines, each file's path and hash, given as
+// well, so a test can list an original a copy names without a line in the list.
+func (l *lowering) extensionClaimRefusalListed(module *ast.SourceFile, grandfathered map[string]bool, lines map[string]string) error {
 	if module.IsDeclarationFile || load.IsPrelude(module) || load.IsLibrary(module) || load.IsApple(module) || strings.HasPrefix(l.program.FileName(module), "bundled://") {
 		return nil
 	}
-	// A grandfathered .a is judged as a .ts is, so rule 1 passes over it and rule 2 still holds.
-	claimed := strings.HasSuffix(l.program.FileName(module), ".a") && !grandfathered[claimTextHash(module.Text())]
+	// A grandfathered .a is judged as a .ts is, so rule 1 passes over it and rule 2 still holds. So is a copy of a
+	// listed one that a test named (extension_claim_copies.go).
+	claimed := strings.HasSuffix(l.program.FileName(module), ".a") && !grandfathered[claimTextHash(module.Text())] && !l.copyOfListed(module, lines)
 	var found error
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {

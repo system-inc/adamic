@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim_copies.go b/internal/lower/extension_claim_copies.go
+--- a/internal/lower/extension_claim_copies.go
++++ b/internal/lower/extension_claim_copies.go
+@@ -58,9 +58,6 @@
+ 			return false
+ 		}
+ 		text := string(data)
+-		if !listedAt(lines, original, claimTextHash(text)) {
+-			return false
+-		}
+ 		return importKeysSubset(importKeys(module), importKeys(parseClaimSource(original, text)))
+ 	}
+ 	return false

@@ -115,5 +115,5 @@ func closedComparatorGapLowered(file string) (*ir.Program, error) {
 	if err != nil {
 		return nil, err
 	}
-	return lower.Lower(context.Background(), program)
+	return lowerPort(context.Background(), program)
 }

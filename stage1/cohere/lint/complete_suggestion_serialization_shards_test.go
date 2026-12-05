@@ -19,7 +19,6 @@ import (
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 )
 
@@ -174,7 +173,7 @@ func completeSuggestionLoweredProduct(ctx context.Context, t *testing.T, directo
 		if err != nil {
 			return err
 		}
-		lowered, err := lower.Lower(ctx, program)
+		lowered, err := lowerPort(ctx, program)
 		if err != nil {
 			return err
 		}

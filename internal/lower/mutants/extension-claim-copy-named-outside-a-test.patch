@@ -1,0 +1,10 @@
+diff --git a/internal/lower/copy_caller.go b/internal/lower/copy_caller.go
+new file mode 100644
+--- /dev/null
++++ b/internal/lower/copy_caller.go
+@@ -0,0 +1,5 @@
++package lower
++
++import "github.com/system-inc/adamic/internal/load"
++
++func namesACopy(program *load.Program) { program.CopiedFrom("a", "b") }
