@@ -203,7 +203,7 @@ func main() {
 			if e != nil {
 				fail("%v", e)
 			}
-			changed := bytes.Replace(content, []byte(`"PaginationInput(`), []byte(`"PaginationInpuX(`), 1)
+			changed := bytes.Replace(content, []byte(`'PaginationInput(`), []byte(`'PaginationInpuX(`), 1)
 			if bytes.Equal(changed, content) {
 				fail("mutant anchor drift")
 			}
