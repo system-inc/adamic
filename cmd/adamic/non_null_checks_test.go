@@ -15,8 +15,8 @@ func TestNonNullExplainChecks(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	for _, probe := range []struct{ name, position, status, counts string }{
-		{"narrowed", "2:43", "proven", "proven 1 checked 0"},
-		{"present", "1:69", "checked", "proven 0 checked 1"},
+		{"narrowed", "2:42", "proven", "proven 1 checked 0"},
+		{"present", "2:24", "checked", "proven 0 checked 1"},
 		{"undefined", "3:24", "checked", "proven 0 checked 1"},
 		{"null", "3:24", "checked", "proven 0 checked 1"},
 		{"initializer", "3:26", "checked", "proven 0 checked 1"},
