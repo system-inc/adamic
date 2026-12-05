@@ -18,8 +18,6 @@ import (
 func TestTheCompilerMapIsGenerated(test *testing.T) {
 	test.Parallel()
 	// Reads: *.go
-	// Reads: cloud/fast-gate/compiler-dependencies.json
-	// Reads: cloud/fast-gate/compiler-declarations.json
 	root, absolutePathError := filepath.Abs(filepath.Join("..", ".."))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

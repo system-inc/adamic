@@ -20,8 +20,9 @@ const MapPath = "cloud/fast-gate/compiler-dependencies.json"
 // DeclarationsPath is what Map takes from a hand: what no census can see, each entry with its why. Its edges are
 // dependencies a test reaches at run time, which no import names (a product built ahead from another package, a fixture
 // registry read from another package's test binary), and its launchers are packages that launch processes but never
-// the compiler, each naming what it runs.
-const DeclarationsPath = "cloud/fast-gate/compiler-declarations.json"
+// the compiler, each naming what it runs. It sits in this package's own directory, so a change to it reruns this
+// package's tests, TestTheCompilerMapIsGenerated among them, with no reads line to keep.
+const DeclarationsPath = "internal/compiler_census/declarations.json"
 
 // CompilerMap is MapPath's version-1 shape: each package by directory with the directories its tests depend on, and
 // the declared launchers as DeclarationsPath holds them.
