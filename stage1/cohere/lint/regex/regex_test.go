@@ -77,6 +77,15 @@ func backends(test *testing.T, root, product string) [][]byte {
 	), run(test, root, filepath.Join(product, "runner"))}
 }
 
+// corpusFiles are the runner's inputs as generate.py writes them: corpus.a, which joins the parts in corpus.json's
+// order, and the parts.
+var corpusFiles = []string{
+	"testdata/corpus.a",
+	"testdata/corpus_controls.a",
+	"testdata/corpus_identifiers.a",
+	"testdata/corpus_comments.a",
+}
+
 // translationMutant is the one translation character TestFixedPatterns changes in patterns.a.
 var translationMutant = [2]string{"/PaginationInput(", "/PaginationInputBROKEN("}
 
@@ -98,15 +107,6 @@ func writeTranslationMutant(directory string) error {
 		}
 	}
 	return nil
-}
-
-// corpusFiles are the runner's inputs as generate.py writes them: corpus.a, which joins the parts in corpus.json's
-// order, and the parts.
-var corpusFiles = []string{
-	"testdata/corpus.a",
-	"testdata/corpus_controls.a",
-	"testdata/corpus_identifiers.a",
-	"testdata/corpus_comments.a",
 }
 
 // corpusPaths are corpusFiles named from the repository root, as a product's key names its files.
