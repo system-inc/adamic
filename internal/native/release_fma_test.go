@@ -13,85 +13,85 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-// Runtime-loaded operands and an FMA-capable target expose lost contraction protection.
-func TestReleaseFixtureKeepsArithmeticUnfused(t *testing.T) {
-	t.Parallel()
+// Runtime-loaded operands and an `FMA`-capable target expose lost contraction protection.
+func TestReleaseFixtureKeepsArithmeticUnfused(test *testing.T) {
+	test.Parallel()
 	cpu, why, ok := fusingProcessor()
 	if !ok {
-		t.Skip(why)
+		test.Skip(why)
 	}
-	path, err := filepath.Abs("../oracle/testdata/release_fma.a")
-	if err != nil {
-		t.Fatal(err)
+	path, absolutePathError := filepath.Abs("../oracle/testdata/release_fma.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	node := exec.Command("node", "--disable-warning=ExperimentalWarning", "../../oracle/node.mjs", path)
-	want, err := node.CombinedOutput()
-	if err != nil {
-		t.Fatalf("Node: %v\n%s", err, want)
+	want, combinedOutputError := node.CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("Node: %v\n%s", combinedOutputError, want)
 	}
 	if string(want) != "0\n0\n0\n" {
-		t.Fatalf("fixture's Node rounding boundaries are wrong: %q", want)
+		test.Fatalf("fixture's Node rounding boundaries are wrong: %q", want)
 	}
-	checked, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	checked, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(context.Background(), checked)
-	if err != nil {
-		t.Fatal(err)
+	program, lowerError := lower.Lower(context.Background(), checked)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	generated := C(program)
-	directory := t.TempDir()
+	directory := test.TempDir()
 	source := filepath.Join(directory, "main.c")
-	if err := os.WriteFile(source, []byte(generated), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(source, []byte(generated), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	options := native_runtime.Options{Release: true, CPU: cpu}
+	options := native_runtime.Options{Release: true, Cpu: cpu}
 	binary := filepath.Join(directory, "good")
-	if err := Build(generated, binary, options); err != nil {
-		t.Fatal(err)
+	if buildError := Build(generated, binary, options); buildError != nil {
+		test.Fatal(buildError)
 	}
-	if got := runWithInput(t, "", binary); got != string(want) {
-		t.Fatalf("ThinLTO fixture differs from Node: %q vs %q", got, want)
+	if got := runWithInput(test, "", binary); got != string(want) {
+		test.Fatalf("ThinLTO fixture differs from Node: %q vs %q", got, want)
 	}
-	library, err := native_runtime.RuntimeLibrary("", options)
-	if err != nil {
-		t.Fatal(err)
+	library, runtimeLibraryError := native_runtime.RuntimeLibrary("", options)
+	if runtimeLibraryError != nil {
+		test.Fatal(runtimeLibraryError)
 	}
 	mutant := filepath.Join(directory, "mutant")
-	flags := slices.DeleteFunc(LinkFlags(options), func(s string) bool { return s == "-ffp-contract=off" })
+	flags := slices.DeleteFunc(LinkFlags(options), func(flag string) bool { return flag == "-ffp-contract=off" })
 	flags = append(flags, "-I", filepath.Dir(library), "-o", mutant, source)
 	flags = append(flags, native_runtime.RuntimeLinkFlags(library)...)
 	flags = append(flags, "-lm")
-	if output, err := exec.Command("clang", flags...).CombinedOutput(); err != nil {
-		t.Fatalf("mutant compile: %v\n%s", err, output)
+	if output, combinedOutputError := exec.Command("clang", flags...).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("mutant compile: %v\n%s", combinedOutputError, output)
 	}
-	got := runWithInput(t, "", mutant)
+	got := runWithInput(test, "", mutant)
 	if got == string(want) {
-		t.Fatal("fixture cannot see a link-only -ffp-contract=off omission")
+		test.Fatal("fixture cannot see a link-only -ffp-contract=off omission")
 	}
-	t.Logf("FMA target -march=%q; Node and ThinLTO %q; link-option omission %q", cpu, want, got)
+	test.Logf("FMA target -march=%q; Node and ThinLTO %q; link-option omission %q", cpu, want, got)
 }
 
-func TestReleaseSplitFixtureAgreesWithNode(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs("../oracle/testdata/release_fma.a")
-	if err != nil {
-		t.Fatal(err)
+func TestReleaseSplitFixtureAgreesWithNode(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs("../oracle/testdata/release_fma.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	checked, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	checked, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(context.Background(), checked)
-	if err != nil {
-		t.Fatal(err)
+	program, lowerError := lower.Lower(context.Background(), checked)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
-	binary := filepath.Join(t.TempDir(), "split")
-	if err := Build(C(program), binary, native_runtime.Options{Release: true, Split: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "split")
+	if buildError := Build(C(program), binary, native_runtime.Options{Release: true, Split: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	if got := runWithInput(t, "", binary); got != "0\n0\n0\n" {
-		t.Fatalf("split release rounding: %q", got)
+	if got := runWithInput(test, "", binary); got != "0\n0\n0\n" {
+		test.Fatalf("split release rounding: %q", got)
 	}
 }

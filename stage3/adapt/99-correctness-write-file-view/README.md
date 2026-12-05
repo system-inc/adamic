@@ -9,7 +9,7 @@ added, and the existing read selects that same alias. There is no public row.
 At adapted sys.ts:1385, patchWriteFileEnsuringDirectory now reads:
 
 ```ts
-const writeFileView: { readonly writeFile: System["writeFile"]; } = sys;
+const writeFileView: { readonly writeFile: System['writeFile'] } = sys;
 const originalWriteFile = writeFileView.writeFile;
 ```
 

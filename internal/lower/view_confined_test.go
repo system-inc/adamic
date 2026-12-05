@@ -12,7 +12,9 @@ import (
 const confinedReadsUnlowered = "// narrowing reads left unlowered\n"
 
 func init() {
-	narrowingReadsLeftUnlowered = func(file *ast.SourceFile) bool { return strings.HasPrefix(file.Text(), confinedReadsUnlowered) }
+	narrowingReadsLeftUnlowered = func(file *ast.SourceFile) bool {
+		return strings.HasPrefix(file.Text(), confinedReadsUnlowered)
+	}
 }
 
 // confinedViewLocal is the local beside the narrowing, pushed and then sliced and joined, with only the length of the
@@ -37,7 +39,7 @@ function outline(field: Field): string {
 // Where the viewed set is Unknown, an array whose every site is an object that never leaves the function that made it
 // isn't demanded for that alone (Adamic's ruling on #ga8cxre): no view built from a value that came from outside can
 // hand such an object out, and it's viewed only through what the function stores into it, which checkViewArrays'
-// fixpoint marks (view_confined.go). So the graphql shape's local, pushed, sliced and joined, lowers and agrees with
+// fixpoint marks (confined_sites.go). So the graphql shape's local, pushed, sliced and joined, lowers and agrees with
 // Node on sanitized native and the JavaScript backend, and so does a cast of a parameter, whose reach is Unknown,
 // beside such a local. The array the slice makes is no allocation the flow graph tracks, so its reach is Unknown, and
 // it's still demanded: read whole, by its join, it stops, failing closed. What hands the local off still stops at its
@@ -50,8 +52,8 @@ function outline(field: Field): string {
 // (Language's must): the graphql shape with its narrowing reads left unlowered by the test seam stops at its slice.
 // Mutants (confined-unknown-view.mutants.md): the query answering confined always, the push mark dropped, a site
 // that isn't a local's Declare or Assign answered confined, and confinement trusted with a narrowing view unresolved.
-func TestConfinedUnknownViewArrays(t *testing.T) {
-	t.Parallel()
+func TestConfinedUnknownViewArrays(test *testing.T) {
+	test.Parallel()
 	const slice = "a checked view's array read through slice (not checked yet)"
 	const join = "a checked view's array read through join (not checked yet)"
 	parameterCast := `interface Base { readonly kind: string }
@@ -95,25 +97,57 @@ console.log(String(build({ value: list }).length));
 		{"parameter cast", parameterCast, ""},
 		{"stores a viewed array", storesViewed, slice},
 		{"handed to a call", confinedViewOutline("  keep2(parts);\n", confinedViewLocal), slice},
-		{"an alias handed to a call", confinedViewOutline("  const q = parts;\n  keep2(q);\n", confinedViewLocal), slice},
+		{
+			"an alias handed to a call",
+			confinedViewOutline("  const q = parts;\n  keep2(q);\n", confinedViewLocal),
+			slice,
+		},
 		{"returned", returned, slice},
-		{"captured by a closure", confinedViewOutline("  const count = (): number => parts.length;\n  console.log(String(count()));\n", confinedViewLocal), slice},
-		{"captured by a closure forEach is handed", confinedViewOutline("  parts.forEach((x) => { console.log(x); sink(parts); });\n", confinedViewLocal), slice},
-		{"mapped with a one-parameter callback", confinedViewOutline("  const loud = parts.map((x) => x + '!');\n  console.log(String(loud.length));\n", confinedViewLocal), slice},
-		{"a literal handed straight to a call", confinedViewOutline("  console.log(sliced(['x']));\n", confinedViewLocal) + "function sliced(xs: string[]): string { return String(xs.slice(0).length); }\n", slice},
+		{
+			"captured by a closure",
+			confinedViewOutline(
+				"  const count = (): number => parts.length;\n  console.log(String(count()));\n",
+				confinedViewLocal,
+			),
+			slice,
+		},
+		{
+			"captured by a closure forEach is handed",
+			confinedViewOutline("  parts.forEach((x) => { console.log(x); sink(parts); });\n", confinedViewLocal),
+			slice,
+		},
+		{
+			"mapped with a one-parameter callback",
+			confinedViewOutline(
+				"  const loud = parts.map((x) => x + '!');\n  console.log(String(loud.length));\n",
+				confinedViewLocal,
+			),
+			slice,
+		},
+		{
+			"a literal handed straight to a call",
+			confinedViewOutline("  console.log(sliced(['x']));\n", confinedViewLocal) +
+				"function sliced(xs: string[]): string { return String(xs.slice(0).length); }\n",
+			slice,
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			if row.stop == "" {
-				nativeClass, javascriptClass, observed := narrowedArmViewClasses(t, row.source)
+				nativeClass, javascriptClass, observed := narrowedArmViewClasses(test, row.source)
 				if nativeClass != "AGREE" || javascriptClass != "AGREE" {
-					t.Fatalf("want AGREE on both backends, got native %s and JavaScript %s; %s", nativeClass, javascriptClass, observed)
+					test.Fatalf(
+						"want AGREE on both backends, got native %s and JavaScript %s; %s",
+						nativeClass,
+						javascriptClass,
+						observed,
+					)
 				}
 				return
 			}
-			_, err := lowerSourceAs(t, row.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), row.stop) {
-				t.Fatalf("want a stop with %q, got %v", row.stop, err)
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), row.stop) {
+				test.Fatalf("want a stop with %q, got %v", row.stop, lowerSourceAsError)
 			}
 		})
 	}
@@ -141,11 +175,11 @@ try { console.log(f()); } catch (error) { console.log('threw'); }
 // confined, while parts, which no view's value reads, is. The program's view read stops loudly at the checked
 // element on sanitized native and the JavaScript backend, exit 70, where Node throws. Mutant
 // (confined-unknown-view.mutants.md): the views not handed to the query, today's bare skip, and inner is confined.
-func TestConfinedSitesTakeViews(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSourceAs(t, confinedViewMade, ".ts")
-	if err != nil {
-		t.Fatalf("want the program lowered, got %v", err)
+func TestConfinedSitesTakeViews(test *testing.T) {
+	test.Parallel()
+	program, lowerSourceAsError := lowerSourceAs(test, confinedViewMade, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("want the program lowered, got %v", lowerSourceAsError)
 	}
 	sites := newConfinedSites(program)
 	for _, row := range []struct {
@@ -154,15 +188,20 @@ func TestConfinedSitesTakeViews(t *testing.T) {
 	}{{"inner", false}, {"parts", true}} {
 		site, found := declaredSite(program, row.local)
 		if !found {
-			t.Fatalf("no allocation site declares %s", row.local)
+			test.Fatalf("no allocation site declares %s", row.local)
 		}
 		if got := sites.confined(site); got != row.confined {
-			t.Errorf("%s: confined %v, want %v", row.local, got, row.confined)
+			test.Errorf("%s: confined %v, want %v", row.local, got, row.confined)
 		}
 	}
-	nativeClass, javascriptClass, observed := narrowedArmViewClasses(t, confinedViewMade)
+	nativeClass, javascriptClass, observed := narrowedArmViewClasses(test, confinedViewMade)
 	if nativeClass != "STOP" || javascriptClass != "STOP" {
-		t.Fatalf("want STOP on both backends, got native %s and JavaScript %s; %s", nativeClass, javascriptClass, observed)
+		test.Fatalf(
+			"want STOP on both backends, got native %s and JavaScript %s; %s",
+			nativeClass,
+			javascriptClass,
+			observed,
+		)
 	}
 }
 
@@ -186,8 +225,8 @@ func declaredSite(program *ir.Program, name string) (int, bool) {
 // second must on #ga8cxre): narrowingOrigin gives values only through a slot, so none of its reads gives confinement
 // a local. Given the slot, the same lowered read resolves it, so the row isn't vacuous. Mutant
 // (confined-unknown-view.mutants.md): the slotless check dropped.
-func TestNarrowingViewWithoutASlotIsUnresolved(t *testing.T) {
-	t.Parallel()
+func TestNarrowingViewWithoutASlotIsUnresolved(test *testing.T) {
+	test.Parallel()
 	var origins narrowingViewOrigins
 	origins.made()
 	read := &ast.Node{}
@@ -196,10 +235,10 @@ func TestNarrowingViewWithoutASlotIsUnresolved(t *testing.T) {
 	origins.sites[key] = []*ast.Node{read}
 	origins.lowered[read] = true
 	if origins.allResolved() {
-		t.Fatal("a view with a lowered read and no slot reads as resolved")
+		test.Fatal("a view with a lowered read and no slot reads as resolved")
 	}
 	origins.slots[key] = 0
 	if !origins.allResolved() {
-		t.Fatal("a view whose slot and every read stand reads as unresolved")
+		test.Fatal("a view whose slot and every read stand reads as unresolved")
 	}
 }

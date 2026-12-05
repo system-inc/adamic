@@ -7,7 +7,8 @@ Command: go test -p 1 -count=1 -timeout 60m ./stage3/fixtures -run 'TestFixtures
 Result with the mutant: exit 1, red on exactly 09_interface_kind.a. Restored, checked with cmp, the same command passes (linux/amd64, Node v24.19.0).
 
     fixtures_test.go:472: gap changed: update status.json and check the native output; got {Outcome:NotYet What:stage3/fixtures/assertions/09_interface_kind.a:15:9: stage 0 can't lower checked view union arm awaits views-v3: array element kind yet Stdout:}; recorded {Outcome:Refused What:stage3/fixtures/assertions/09_interface_kind.a:15:10: Adamic 0.1 refuses a downcast from Node to ObjectLiteralExpression in .a whose checks no proof erases; declare Node as a union with ObjectLiteralExpression as a member and narrow it, as .a writes !: if (expression.kind !== 211) panic('why'), or move the file to .ts, where the cast stays a checked cast Stdout:}
+
 --- FAIL: TestFixturesAssertions (13.29s)
-    --- FAIL: TestFixturesAssertions/assertions (0.00s)
-        --- FAIL: TestFixturesAssertions/assertions/09_interface_kind.a (0.18s)
-            --- FAIL: TestFixturesAssertions/assertions/09_interface_kind.a/stage0 (0.00s)
+--- FAIL: TestFixturesAssertions/assertions (0.00s)
+--- FAIL: TestFixturesAssertions/assertions/09_interface_kind.a (0.18s)
+--- FAIL: TestFixturesAssertions/assertions/09_interface_kind.a/stage0 (0.00s)

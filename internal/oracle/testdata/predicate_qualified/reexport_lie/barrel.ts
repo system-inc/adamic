@@ -1,1 +1,1 @@
-export { Debug as forwarded } from "./provider.ts";
+export { Debug as forwarded } from './provider.ts';

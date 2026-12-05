@@ -5,9 +5,9 @@ export function map<T, U>(array: readonly T[] | undefined, f: (x: T, i: number) 
 /** @internal */
 export function map<T, U>(array: readonly T[] | undefined, f: (x: T, i: number) => U): U[] | undefined {
     let result: U[] | undefined;
-    if (array !== undefined) {
+    if(array !== undefined) {
         result = [];
-        for (let i = 0; i < array.length; i++) {
+        for(let i = 0; i < array.length; i++) {
             result.push(f(array[i]!, i));
         }
     }

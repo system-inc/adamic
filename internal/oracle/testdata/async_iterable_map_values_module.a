@@ -1,1 +1,8 @@
-const m = new Map<string, number>([["a",1],["b",2]]); for (const v of m.values()) { await Promise.resolve(); console.log(`${v}`); }
+const m = new Map<string, number>([
+    ['a', 1],
+    ['b', 2],
+]);
+for(const v of m.values()) {
+    await Promise.resolve();
+    console.log(`${v}`);
+}

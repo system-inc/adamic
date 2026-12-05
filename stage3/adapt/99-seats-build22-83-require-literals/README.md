@@ -18,7 +18,7 @@ next statement after counting four non-require statements. The caller
 receives the ordered literals directly.
 
 The proofs retain the argument's type, as required by the inferred-`any`
-and refusal rules in `docs/rulings.md:39` and `:282`. The collector
+and refusal rules in `documentation/rulings.md:39` and `:282`. The collector
 constructs an array of the proven literal nodes, within the array
 distinction in `:333`, and avoids building, concatenating, returning, or
 iterating an array of call nodes. The collector is file-private and the

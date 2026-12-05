@@ -12,7 +12,7 @@ returned element fails the predicate, but never tests later returned elements.
 Node counterexample, using the actual owner transpiled by witness.cjs:
 
 ```js
-skipWhile([1, "x", 2], x => typeof x === "number"); // ["x", 2]
+skipWhile([1, 'x', 2], (x) => typeof x === 'number'); // ["x", 2]
 ```
 
 The declared result excludes number, yet the second returned element is 2.
@@ -34,10 +34,10 @@ Version: TypeScript 6.0.3, reproduced on Node 24.19.0.
 Minimal reproduction in an internal compiler test:
 
 ```ts
-const values: (number | string)[] = [1, "x", 2];
-const suffix = skipWhile(values, (x): x is number => typeof x === "number");
+const values: (number | string)[] = [1, 'x', 2];
+const suffix = skipWhile(values, (x): x is number => typeof x === 'number');
 // Inferred string[], actual ["x", 2].
-for (const value of suffix) value.toUpperCase(); // throws for 2
+for(const value of suffix) value.toUpperCase(); // throws for 2
 ```
 
 Expected: the suffix has type `(number | string)[]`, since skipWhile stops

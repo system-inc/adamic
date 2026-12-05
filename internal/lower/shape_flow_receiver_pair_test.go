@@ -21,7 +21,7 @@ const receiverPairFrameBound = 300
 //
 // Not parallel: projectionFramesOpened counts every projected query in the package while it's set, and no
 // parallel test runs beside a sequential one.
-func TestShapeFlowReceiverPairFinishes(t *testing.T) {
+func TestShapeFlowReceiverPairFinishes(test *testing.T) {
 	const source = `enum Kind { Leaf, Pair, Wrap }
 interface Node { readonly kind: Kind; }
 interface Leaf extends Node { readonly kind: Kind.Leaf; readonly value: number; }
@@ -57,28 +57,36 @@ console.log(String(sumWrap(wrap)));
 	defer projectionFramesOpened.Store(nil)
 	done := make(chan error, 1)
 	go func() {
-		_, err := lowerSourceAs(t, source, ".ts")
-		done <- err
+		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+		done <- lowerSourceAsError
 	}()
 	poll := time.NewTicker(10 * time.Millisecond)
 	defer poll.Stop()
 	for lowered := false; !lowered; {
 		select {
-		case err := <-done:
-			if err != nil {
-				t.Fatalf("want it lowered, got %v", err)
+		case lowerError := <-done:
+			if lowerError != nil {
+				test.Fatalf("want it lowered, got %v", lowerError)
 			}
 			lowered = true
 		case <-poll.C:
 			if opened := frames.Load(); opened > receiverPairFrameBound {
-				t.Fatalf("lowering the receiver pair opened %d projected query frames and was still going; the bound is %d", opened, receiverPairFrameBound)
+				test.Fatalf(
+					"lowering the receiver pair opened %d projected query frames and was still going; the bound is %d",
+					opened,
+					receiverPairFrameBound,
+				)
 			}
 		}
 	}
 	opened := frames.Load()
 	if opened > receiverPairFrameBound {
-		t.Fatalf("lowering the receiver pair opened %d projected query frames; the bound is %d", opened, receiverPairFrameBound)
+		test.Fatalf(
+			"lowering the receiver pair opened %d projected query frames; the bound is %d",
+			opened,
+			receiverPairFrameBound,
+		)
 	}
-	t.Logf("lowering the receiver pair opened %d projected query frames", opened)
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	test.Logf("lowering the receiver pair opened %d projected query frames", opened)
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }

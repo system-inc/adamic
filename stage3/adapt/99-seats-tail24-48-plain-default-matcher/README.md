@@ -9,9 +9,13 @@ Before:
 export function getSubPatternFromSpec(
     spec: string,
     basePath: string,
-    usage: "files" | "directories" | "exclude",
-    { singleAsteriskRegexFragment, doubleAsteriskRegexFragment, replaceWildcardCharacter }: WildcardMatcher = wildcardMatchers[usage],
-): string | undefined
+    usage: 'files' | 'directories' | 'exclude',
+    {
+        singleAsteriskRegexFragment,
+        doubleAsteriskRegexFragment,
+        replaceWildcardCharacter,
+    }: WildcardMatcher = wildcardMatchers[usage],
+): string | undefined;
 ```
 
 After:
@@ -20,11 +24,11 @@ After:
 export function getSubPatternFromSpec(
     spec: string,
     basePath: string,
-    usage: "files" | "directories" | "exclude",
+    usage: 'files' | 'directories' | 'exclude',
     matcher: WildcardMatcher = wildcardMatchers[usage],
 ): string | undefined {
     const { singleAsteriskRegexFragment, doubleAsteriskRegexFragment, replaceWildcardCharacter } = matcher;
-    let subpattern = "";
+    let subpattern = '';
     // Original body continues.
 }
 ```
@@ -55,8 +59,8 @@ Pinned rulings:
 
 Line 220
 
-> - **Omitted optional or default arguments are absent on every call path; defaults evaluate in the callee; general union function arguments stay NotYet.** Meaning, NotYet. Oct 7 2026, docs; source: docs/nested-functions.md:567-583. Spec: What's in, Values and statements (default and optional parameters).
+> - **Omitted optional or default arguments are absent on every call path; defaults evaluate in the callee; general union function arguments stay NotYet.** Meaning, NotYet. Oct 7 2026, docs; source: documentation/nested-functions.md:567-583. Spec: What's in, Values and statements (default and optional parameters).
 
 Line 432
 
->   - `a function's properties aren't read by a run-time key yet`: stop_function_name.a; lifted by #xdcec18 (Runtime Performance). A function read by a run-time key, one a key read handed out (an array's map, a matchAll iterator's next) or one the program made, stops alike on both backends for every key but `length` and, on a handed-out function, `name`: natively a closure, on the JavaScript backend an AdamicClosure or Node's own function, which stopped as a runtime value before. Ruled in by @system_adamic on #zhrjf2t, Nov 6, on Language's m02 should from #g187f1e. Its `length` answers as Node's does on both backends (#xdcec18, Runtime Performance): natively the count every closure carries, an immortal closure's Node's own and a program's the parameters before the first default or rest, and on the JavaScript backend the function's own (function_length.a, and stop_function_length.a and stop_function_length_iterator.a, whose entries left the list). A handed-out function's `name` answers as Node's does on both backends too (#xdcec18): natively the immortal string its table writes, its key, a constructor's own name (Object, Array, Iterator, Stats), or the empty string for a Stats' anonymous functions, and on the JavaScript backend the function's own (function_name.a). A program function's `name` still stops in this form (stop_function_name.a, an arrow read off an object), as does every other key, until a program's closure carries a name.
+> - `a function's properties aren't read by a run-time key yet`: stop_function_name.a; lifted by #xdcec18 (Runtime Performance). A function read by a run-time key, one a key read handed out (an array's map, a matchAll iterator's next) or one the program made, stops alike on both backends for every key but `length` and, on a handed-out function, `name`: natively a closure, on the JavaScript backend an AdamicClosure or Node's own function, which stopped as a runtime value before. Ruled in by @system_adamic on #zhrjf2t, Nov 6, on Language's m02 should from #g187f1e. Its `length` answers as Node's does on both backends (#xdcec18, Runtime Performance): natively the count every closure carries, an immortal closure's Node's own and a program's the parameters before the first default or rest, and on the JavaScript backend the function's own (function_length.a, and stop_function_length.a and stop_function_length_iterator.a, whose entries left the list). A handed-out function's `name` answers as Node's does on both backends too (#xdcec18): natively the immortal string its table writes, its key, a constructor's own name (Object, Array, Iterator, Stats), or the empty string for a Stats' anonymous functions, and on the JavaScript backend the function's own (function_name.a). A program function's `name` still stops in this form (stop_function_name.a, an arrow read off an object), as does every other key, until a program's closure carries a name.

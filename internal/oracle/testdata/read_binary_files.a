@@ -4,35 +4,35 @@
 import { readBinaryFile, readTextFile } from 'adamic';
 
 function show(path: string, list: boolean): void {
-	const result = readBinaryFile(path);
-	switch (result.kind) {
-		case 'Ok': {
-			const values: number[] = [];
-			let checksum = 0;
-			for (const byte of result.bytes) {
-				values.push(byte);
-				checksum = (checksum * 31 + byte) % 1000000007;
-			}
-			console.log(`ok ${result.bytes.length}`);
-			if (list) {
-				console.log(values.join(' '));
-			}
-			console.log(`checksum ${checksum}`);
-			break;
-		}
-		case 'Error':
-			console.log(`error: ${result.message}`);
-			break;
-	}
+    const result = readBinaryFile(path);
+    switch(result.kind) {
+        case 'Ok': {
+            const values: number[] = [];
+            let checksum = 0;
+            for(const byte of result.bytes) {
+                values.push(byte);
+                checksum = (checksum * 31 + byte) % 1000000007;
+            }
+            console.log(`ok ${result.bytes.length}`);
+            if(list) {
+                console.log(values.join(' '));
+            }
+            console.log(`checksum ${checksum}`);
+            break;
+        }
+        case 'Error':
+            console.log(`error: ${result.message}`);
+            break;
+    }
 }
 
 // What readTextFile makes of the same file: the length in `UTF-16` units beside the length in bytes.
 function compare(path: string): void {
-	const text = readTextFile(path);
-	const binary = readBinaryFile(path);
-	if (text.kind === 'Ok' && binary.kind === 'Ok') {
-		console.log(`${path}: ${binary.bytes.length} bytes, ${text.text.length} units`);
-	}
+    const text = readTextFile(path);
+    const binary = readBinaryFile(path);
+    if(text.kind === 'Ok' && binary.kind === 'Ok') {
+        console.log(`${path}: ${binary.bytes.length} bytes, ${text.text.length} units`);
+    }
 }
 
 show('reading_bytes/all_bytes.bin', true);
@@ -56,7 +56,7 @@ compare('reading_bytes/empty.bin');
 // Each read makes an array of its own: a write into one is nowhere else.
 const first = readBinaryFile('reading_bytes/all_bytes.bin');
 const second = readBinaryFile('reading_bytes/all_bytes.bin');
-if (first.kind === 'Ok' && second.kind === 'Ok') {
-	first.bytes[0] = 99;
-	console.log(`written ${first.bytes[0]}, other ${second.bytes[0]}`);
+if(first.kind === 'Ok' && second.kind === 'Ok') {
+    first.bytes[0] = 99;
+    console.log(`written ${first.bytes[0]}, other ${second.bytes[0]}`);
 }

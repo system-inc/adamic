@@ -1,15 +1,16 @@
 import { tracing, tracingEnabled } from './a.a';
 
 function trace(name: string): void {
-	tracing?.push(tracing.Phase.Check, name);
+    tracing?.push(tracing.Phase.Check, name);
 }
 
 function report(flag: boolean): void {
-	if (flag || tracing) {
-		console.log(`report ${String(flag)} on`);
-	} else {
-		console.log(`report ${String(flag)} off`);
-	}
+    if(flag || tracing) {
+        console.log(`report ${String(flag)} on`);
+    }
+    else {
+        console.log(`report ${String(flag)} off`);
+    }
 }
 
 console.log(`before ${typeof tracing}`);
@@ -21,11 +22,11 @@ trace('a');
 trace('b');
 report(false);
 report(true);
-if (tracing) {
-	tracing.pop();
+if(tracing) {
+    tracing.pop();
 }
-if (!tracing) {
-	console.log('not tracing');
+if(!tracing) {
+    console.log('not tracing');
 }
 tracing?.push(tracing.Phase.Emit, 'c');
 tracing?.pop();
@@ -33,6 +34,6 @@ tracing?.stopTracing();
 console.log(`stopped ${typeof tracing}`);
 trace('skipped again');
 report(false);
-if (tracing) {
-	tracing.pop();
+if(tracing) {
+    tracing.pop();
 }

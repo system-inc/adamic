@@ -114,7 +114,7 @@ func latentCopyIR[T any](value T, seen map[any]any) T {
 				return result
 			}
 			for i := 0; i < v.NumField(); i++ {
-				// statecopy generates this from its table of unexported IR fields, refusing any it doesn't name.
+				// state_copy generates this from its table of unexported IR fields, refusing any it doesn't name.
 				if latentPrivateIRField(v, i) { continue }
 				if !result.Field(i).CanSet() {
 					panic("latent state copy: unexported IR field " + v.Type().Field(i).Name)

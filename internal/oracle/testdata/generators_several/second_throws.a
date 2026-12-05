@@ -7,7 +7,7 @@
 // functions its view lists would miss loud's throw in walk's or in walkAgain's: loud is listed after
 // quiet and before calm, whether the three are numbered in that order or its reverse.
 function* quiet(limit: number): Generator<number, void, undefined> {
-    for (let index = 0; index < limit; index++) {
+    for(let index = 0; index < limit; index++) {
         yield index;
     }
 }
@@ -22,7 +22,7 @@ function* calm(limit: number): Generator<number, void, undefined> {
 function walk(steps: Iterable<number>): string {
     let seen = '';
     try {
-        for (const step of steps) {
+        for(const step of steps) {
             seen += `${String(step)}, `;
         }
         seen += 'finished';
@@ -37,7 +37,7 @@ function walk(steps: Iterable<number>): string {
 function walkAgain(steps: Iterable<number>): string {
     let seen = '';
     try {
-        for (const step of steps) {
+        for(const step of steps) {
             seen += `${String(step)}; `;
         }
         seen += 'finished again';

@@ -1,9 +1,13 @@
 // The publish gap through a factory. make's one return is a construction cast, so its literal reserves pos and
 // text as absent slots (internal/lower/construction.go:218 reserveFactoryFields, :245). The spread overrides both,
 // and kind too, which was present: Node keeps kind first and adds pos and text after it in the literal's order.
-interface Token { kind: number; pos: number; text: string }
+interface Token {
+    kind: number;
+    pos: number;
+    text: string;
+}
 function make(): Token {
-  return { kind: 1 } as Token;
+    return { kind: 1 } as Token;
 }
 const n = make();
 const m = { ...n, pos: 5, kind: 2, text: 'x' };

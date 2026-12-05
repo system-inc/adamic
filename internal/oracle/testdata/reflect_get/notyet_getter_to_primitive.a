@@ -4,15 +4,15 @@
 import { propertyOf } from './hostErrors.ts';
 
 class Inner {
-	toString(): string {
-		return 'inner';
-	}
+    toString(): string {
+        return 'inner';
+    }
 }
 class Outer {
-	inner = new Inner();
-	get shown(): string {
-		return `${this.inner}`;
-	}
+    inner = new Inner();
+    get shown(): string {
+        return `${this.inner}`;
+    }
 }
 console.log(new Outer().shown);
 console.log(typeof propertyOf({ present: 'here' }, 'present'));

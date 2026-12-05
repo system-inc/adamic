@@ -23,7 +23,7 @@ const receiverCycleFrameBound = 400
 //
 // Not parallel: projectionFramesOpened counts every projected query in the package while it's set, and no
 // parallel test runs beside a sequential one.
-func TestShapeFlowReceiverCycleFinishes(t *testing.T) {
+func TestShapeFlowReceiverCycleFinishes(test *testing.T) {
 	const source = `enum Kind { A, B, Leaf }
 interface Node { readonly kind: Kind; }
 interface A extends Node { readonly kind: Kind.A; readonly b: Node; readonly c: Node; }
@@ -60,8 +60,8 @@ console.log(String(walkA(top) + walkB(outer)));
 	defer projectionFramesOpened.Store(nil)
 	done := make(chan error, 1)
 	go func() {
-		_, err := lowerSourceAs(t, source, ".ts")
-		done <- err
+		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+		done <- lowerSourceAsError
 	}()
 	var budget <-chan time.Time
 	if os.Getenv("ADAMIC_UNIT_BUDGET") == "1" {
@@ -71,26 +71,34 @@ console.log(String(walkA(top) + walkB(outer)));
 	defer poll.Stop()
 	for lowered := false; !lowered; {
 		select {
-		case err := <-done:
-			if err != nil {
-				t.Fatalf("want it lowered, got %v", err)
+		case lowerError := <-done:
+			if lowerError != nil {
+				test.Fatalf("want it lowered, got %v", lowerError)
 			}
 			lowered = true
 		case <-poll.C:
 			if opened := frames.Load(); opened > receiverCycleFrameBound {
-				t.Fatalf("lowering two receivers that project to each other opened %d projected query frames and was still going; the bound is %d", opened, receiverCycleFrameBound)
+				test.Fatalf(
+					"lowering two receivers that project to each other opened %d projected query frames and was still going; the bound is %d",
+					opened,
+					receiverCycleFrameBound,
+				)
 			}
 		case <-budget:
-			t.Fatal("lowering two receivers that project to each other took longer than 20 seconds")
+			test.Fatal("lowering two receivers that project to each other took longer than 20 seconds")
 		}
 	}
 	opened := frames.Load()
 	if opened > receiverCycleFrameBound {
-		t.Fatalf("lowering two receivers that project to each other opened %d projected query frames; the bound is %d", opened, receiverCycleFrameBound)
+		test.Fatalf(
+			"lowering two receivers that project to each other opened %d projected query frames; the bound is %d",
+			opened,
+			receiverCycleFrameBound,
+		)
 	}
-	t.Logf("lowering two receivers that project to each other opened %d projected query frames", opened)
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "2\n3\n3\n" {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, "2\n3\n3\n")
+	test.Logf("lowering two receivers that project to each other opened %d projected query frames", opened)
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "2\n3\n3\n" {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, "2\n3\n3\n")
 	}
 }

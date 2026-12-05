@@ -2,7 +2,7 @@
 // its key union writes a fixed object's field, as a written-out interface's does.
 type Totals = Record<'a' | 'b', number>;
 function add(totals: Totals, key: 'a' | 'b', amount: number): void {
-	totals[key] = totals[key] + amount;
+    totals[key] = totals[key] + amount;
 }
 const totals: Totals = { a: 1, b: 2 };
 add(totals, 'b', 10);

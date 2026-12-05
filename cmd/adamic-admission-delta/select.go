@@ -11,13 +11,13 @@ import (
 // Shards partition non-diff inputs by path, keeping every changed input whole.
 // Partial runs have their own verdict so they cannot stand in for a full gate.
 func selectCorpora(corpora []corpus, filter, shard string) ([]corpus, bool, error) {
-	index, count, err := parseShard(shard)
-	if err != nil {
-		return nil, false, err
+	index, count, parseShardError := parseShard(shard)
+	if parseShardError != nil {
+		return nil, false, parseShardError
 	}
 	known := map[string]bool{}
-	for _, c := range corpora {
-		known[c.Name] = true
+	for _, corpus := range corpora {
+		known[corpus.Name] = true
 	}
 	wanted := map[string]bool{}
 	if filter != "" {
@@ -29,19 +29,19 @@ func selectCorpora(corpora []corpus, filter, shard string) ([]corpus, bool, erro
 		}
 	}
 	selected := []corpus{}
-	for _, c := range corpora {
-		if c.Name == "diff" {
-			selected = append(selected, c)
+	for _, listed := range corpora {
+		if listed.Name == "diff" {
+			selected = append(selected, listed)
 			continue
 		}
-		if filter != "" && !wanted[c.Name] {
+		if filter != "" && !wanted[listed.Name] {
 			continue
 		}
-		part := corpus{Name: c.Name, Programs: []program{}}
-		for _, p := range c.Programs {
-			digest := sha256.Sum256([]byte(p.Path))
+		part := corpus{Name: listed.Name, Programs: []program{}}
+		for _, program := range listed.Programs {
+			digest := sha256.Sum256([]byte(program.Path))
 			if int(binary.LittleEndian.Uint64(digest[:8])%uint64(count)) == index-1 {
-				part.Programs = append(part.Programs, p)
+				part.Programs = append(part.Programs, program)
 			}
 		}
 		selected = append(selected, part)
@@ -58,12 +58,12 @@ func parseShard(shard string) (int, int, error) {
 	if len(parts) != 2 {
 		return 0, 0, fmt.Errorf("shard must be i/N, with 1 <= i <= N")
 	}
-	index, err := strconv.Atoi(parts[0])
-	if err != nil {
+	index, parseError := strconv.Atoi(parts[0])
+	if parseError != nil {
 		return 0, 0, fmt.Errorf("invalid shard %q", shard)
 	}
-	count, err := strconv.Atoi(parts[1])
-	if err != nil || count < 1 || index < 1 || index > count {
+	count, parseError := strconv.Atoi(parts[1])
+	if parseError != nil || count < 1 || index < 1 || index > count {
 		return 0, 0, fmt.Errorf("invalid shard %q", shard)
 	}
 	return index, count, nil
@@ -76,15 +76,15 @@ func shardByIndex(corpora []corpus, index, count int) []corpus {
 	kept := []corpus{}
 	seen := map[string]bool{}
 	position := 0
-	for _, c := range corpora {
-		part := corpus{Name: c.Name, Programs: []program{}}
-		for _, p := range c.Programs {
-			if seen[p.Path] {
+	for _, listed := range corpora {
+		part := corpus{Name: listed.Name, Programs: []program{}}
+		for _, program := range listed.Programs {
+			if seen[program.Path] {
 				continue
 			}
-			seen[p.Path] = true
+			seen[program.Path] = true
 			if position%count == index-1 {
-				part.Programs = append(part.Programs, p)
+				part.Programs = append(part.Programs, program)
 			}
 			position++
 		}

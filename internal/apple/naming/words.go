@@ -8,13 +8,13 @@ import "strings"
 // No other prefixes are inferred: adding one needs a documented namespace.
 var prefixes = []string{"NS", "UI", "CG", "CF", "CA", "AV"}
 
-func dropPrefix(s string) string {
-	for _, p := range prefixes {
-		if strings.HasPrefix(s, p) && len(s) > len(p) && upper(s[len(p)]) {
-			return s[len(p):]
+func dropPrefix(text string) string {
+	for _, prefix := range prefixes {
+		if strings.HasPrefix(text, prefix) && len(text) > len(prefix) && upper(text[len(prefix)]) {
+			return text[len(prefix):]
 		}
 	}
-	return s
+	return text
 }
 
 // Full-word expansions intentionally do not contain max, min, or index.
@@ -23,105 +23,129 @@ var expansions = map[string]string{
 	"id":   "Identifier", // Identifier suffixes name identity, not a new acronym.
 }
 
-func upper(c byte) bool { return c >= 'A' && c <= 'Z' }
-func lower(c byte) bool { return c >= 'a' && c <= 'z' }
-func digit(c byte) bool { return c >= '0' && c <= '9' }
+func upper(character byte) bool { return character >= 'A' && character <= 'Z' }
+func lower(character byte) bool { return character >= 'a' && character <= 'z' }
+func digit(character byte) bool { return character >= '0' && character <= '9' }
 
 // words ports camel_case::WordIterator::computeNextPosition from
 // swift/lib/Basic/StringExtras.cpp at f79ab15f11ffea6cad859da22b17da6cd9252167
-// (swift-6.0-RELEASE). Changed to return Go slices instead of LLVM iterators.
+// (`swift-6.0-RELEASE`). Changed to return Go slices instead of LLVM iterators.
 // Copyright (c) 2014 - 2017 Apple Inc. and the Swift project authors.
-// Apache-2.0 WITH Swift-exception; see THIRD_PARTY_NOTICES.md.
-func words(s string) []string {
+// `Apache-2.0 WITH Swift-exception`; see THIRD_PARTY_NOTICES.md.
+func words(text string) []string {
 	var result []string
-	for start := 0; start < len(s); {
-		i := start
-		if s[i] == '_' {
+	for start := 0; start < len(text); {
+		index := start
+		if text[index] == '_' {
 			result = append(result, "_")
 			start++
 			continue
 		}
-		for i < len(s) && upper(s[i]) {
-			i++
+		for index < len(text) && upper(text[index]) {
+			index++
 		}
-		if i-start > 1 {
-			end := i
-			for end < len(s) && lower(s[end]) {
+		if index-start > 1 {
+			end := index
+			for end < len(text) && lower(text[end]) {
 				end++
 			}
-			suffix := s[i:end]
-			if i == len(s) || ((suffix == "s" || suffix == "es" || suffix == "ies") && s[i-1:end] != "Is") {
-				i = end
-			} else if lower(s[i]) {
-				i--
+			suffix := text[index:end]
+			if index == len(text) ||
+				((suffix == "s" || suffix == "es" || suffix == "ies") && text[index-1:end] != "Is") {
+				index = end
+			} else if lower(text[index]) {
+				index--
 			}
 		} else {
-			for i < len(s) && !upper(s[i]) && s[i] != '_' {
-				i++
+			for index < len(text) && !upper(text[index]) && text[index] != '_' {
+				index++
 			}
 		}
-		result = append(result, s[start:i])
-		start = i
+		result = append(result, text[start:index])
+		start = index
 	}
 	return result
 }
 
 // Adamic recognizes adjacent initialisms within an uppercase run. Swift's word
-// iterator deliberately treats HTTPURL as one word; splitting it is rule 3.
-var acronyms = []string{"HTTPS", "HTTP", "JSON", "UTF", "URL", "XML", "UUID", "ASCII", "PDF", "PNG", "JPEG", "TIFF", "HTML", "CPU", "GPU", "TCP", "IP", "DNS", "ID", "RGBA", "RGB", "API", "OS"}
+// iterator deliberately treats `HTTPURL` as one word; splitting it is rule 3.
+var acronyms = []string{
+	"HTTPS",
+	"HTTP",
+	"JSON",
+	"UTF",
+	"URL",
+	"XML",
+	"UUID",
+	"ASCII",
+	"PDF",
+	"PNG",
+	"JPEG",
+	"TIFF",
+	"HTML",
+	"CPU",
+	"GPU",
+	"TCP",
+	"IP",
+	"DNS",
+	"ID",
+	"RGBA",
+	"RGB",
+	"API",
+	"OS",
+}
 
-func adamicWords(s string) []string {
+func adamicWords(text string) []string {
 	var out []string
-	for _, w := range words(s) {
-		if w == "_" {
+	for _, word := range words(text) {
+		if word == "_" {
 			continue
 		}
-		for len(w) > 0 {
+		for len(word) > 0 {
 			found := false
-			for _, a := range acronyms {
-				if strings.HasPrefix(w, a) {
-					out = append(out, a)
-					w = w[len(a):]
+			for _, acronym := range acronyms {
+				if strings.HasPrefix(word, acronym) {
+					out = append(out, acronym)
+					word = word[len(acronym):]
 					found = true
 					break
 				}
 			}
 			if !found {
-				out = append(out, w)
+				out = append(out, word)
 				break
 			}
 		}
 	}
 	return out
 }
-func normalize(s string, pascal bool) string {
-	s = dropPrefix(s)
-	ws := adamicWords(s)
-	for i, w := range ws {
-		w = strings.ToLower(w)
-		if full, ok := expansions[w]; ok && (w != "id" || i == len(ws)-1) {
-			w = strings.ToLower(full)
+func normalize(text string, pascal bool) string {
+	ws := adamicWords(dropPrefix(text))
+	for index, word := range ws {
+		word = strings.ToLower(word)
+		if full, ok := expansions[word]; ok && (word != "id" || index == len(ws)-1) {
+			word = strings.ToLower(full)
 		}
-		if i > 0 || pascal {
-			w = strings.ToUpper(w[:1]) + w[1:]
+		if index > 0 || pascal {
+			word = strings.ToUpper(word[:1]) + word[1:]
 		}
-		ws[i] = w
+		ws[index] = word
 	}
 	return strings.Join(ws, "")
 }
-func kebab(s string) string {
-	ws := adamicWords(s)
-	for i, w := range ws {
-		ws[i] = strings.ToLower(w)
+func kebab(text string) string {
+	ws := adamicWords(text)
+	for index, word := range ws {
+		ws[index] = strings.ToLower(word)
 	}
 	return strings.Join(ws, "-")
 }
 
 // Swift lowercases only initial acronym words, preserving later URL spelling.
-func swiftLower(s string) string {
-	ws := words(s)
+func swiftLower(text string) string {
+	ws := words(text)
 	if len(ws) == 0 {
-		return s
+		return text
 	}
 	return strings.ToLower(ws[0]) + strings.Join(ws[1:], "")
 }

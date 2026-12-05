@@ -15,8 +15,8 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestAssertDefinedPredicate(t *testing.T) {
-	t.Parallel()
+func TestAssertDefinedPredicate(test *testing.T) {
+	test.Parallel()
 	const branded = `interface Branded {
 		readonly kind: number;
 		readonly _brand: undefined;
@@ -46,7 +46,13 @@ func TestAssertDefinedPredicate(t *testing.T) {
 		name, source, nodeOut, stop, absent string
 	}{
 		{"present", branded + assertion + use + "use(" + array + ");", "assertion body\nkept\n", "", ""},
-		{"undefined", branded + assertion + absentUse("undefined"), "assertion body\npast assertion\n", "", "undefined"},
+		{
+			"undefined",
+			branded + assertion + absentUse("undefined"),
+			"assertion body\npast assertion\n",
+			"",
+			"undefined",
+		},
 		{"null", branded + assertion + absentUse("null"), "assertion body\npast assertion\n", "", "null"},
 		{"narrower_target", branded + `
 		interface Narrower extends Branded { readonly extra: number; }
@@ -63,44 +69,54 @@ func TestAssertDefinedPredicate(t *testing.T) {
 		}
 		use(` + array + `);`, "past predicate\n", refusal, ""},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			path := writeAgreementSource(t, "main.ts", probe.source)
-			runner, err := filepath.Abs("../../oracle/node.mjs")
-			if err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path := writeAgreementSource(test, "main.ts", probe.source)
+			runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			run := func(command *exec.Cmd, stdout, stderr string, code int) {
-				t.Helper()
-				var out, diagnostic bytes.Buffer
+				test.Helper()
+				var out bytes.Buffer
+				var diagnostic bytes.Buffer
 				command.Stdout, command.Stderr = &out, &diagnostic
 				status := 0
-				if err := command.Run(); err != nil {
+				if runError := command.Run(); runError != nil {
 					var exit *exec.ExitError
-					if !errors.As(err, &exit) {
-						t.Fatal(err)
+					if !errors.As(runError, &exit) {
+						test.Fatal(runError)
 					}
 					status = exit.ExitCode()
 				}
 				if status != code || out.String() != stdout || diagnostic.String() != stderr {
-					t.Fatalf("%s: exit %d stdout %q stderr %q; want %d %q %q", command.Path, status, out.String(), diagnostic.String(), code, stdout, stderr)
+					test.Fatalf(
+						"%s: exit %d stdout %q stderr %q; want %d %q %q",
+						command.Path,
+						status,
+						out.String(),
+						diagnostic.String(),
+						code,
+						stdout,
+						stderr,
+					)
 				}
 			}
 			run(exec.Command("node", "--disable-warning=ExperimentalWarning", runner, path), probe.nodeOut, "", 0)
 
-			program, err := lowerTypeScriptAssertionSource(t, probe.source)
+			program, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, probe.source)
 			if probe.stop != "" {
 				var stop *NotYet
-				if !errors.As(err, &stop) || stop.What != probe.stop {
-					t.Fatalf("want NotYet %q, got %v", probe.stop, err)
+				if !errors.As(lowerTypeScriptAssertionSourceError, &stop) || stop.What != probe.stop {
+					test.Fatalf("want NotYet %q, got %v", probe.stop, lowerTypeScriptAssertionSourceError)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatal(err)
+			if lowerTypeScriptAssertionSourceError != nil {
+				test.Fatal(lowerTypeScriptAssertionSourceError)
 			}
 			if program.PredicateChecks.Checked != 1 || len(program.PredicateChecks.Sites) != 1 {
-				t.Fatalf("want one checked predicate site, got %+v", program.PredicateChecks)
+				test.Fatalf("want one checked predicate site, got %+v", program.PredicateChecks)
 			}
 
 			stdout, diagnostic, status := probe.nodeOut, "", 0
@@ -109,7 +125,11 @@ func TestAssertDefinedPredicate(t *testing.T) {
 			if probe.absent != "" {
 				absent = probe.absent
 			}
-			message := fmt.Sprintf("predicate assertIsDefined at %s asserts branch: source readonly Branded[] | %s, target readonly Branded[]", site.Where, absent)
+			message := fmt.Sprintf(
+				"predicate assertIsDefined at %s asserts branch: source readonly Branded[] | %s, target readonly Branded[]",
+				site.Where,
+				absent,
+			)
 			if probe.absent != "" {
 				stdout, status = "assertion body\n", 70
 				diagnostic = "adamic: panic: " + message + "\n"
@@ -127,16 +147,20 @@ func TestAssertDefinedPredicate(t *testing.T) {
 				})
 			}
 			if checks != 1 {
-				t.Fatalf("want one assertion presence check, got %d", checks)
+				test.Fatalf("want one assertion presence check, got %d", checks)
 			}
-			js := filepath.Join(t.TempDir(), "generated.mjs")
-			if err := os.WriteFile(js, []byte(javascript.JavaScript(program)), 0600); err != nil {
-				t.Fatal(err)
+			js := filepath.Join(test.TempDir(), "generated.mjs")
+			if writeError := os.WriteFile(js, []byte(javascript.JavaScript(program)), 0o600); writeError != nil {
+				test.Fatal(writeError)
 			}
 			run(exec.Command("node", "--disable-warning=ExperimentalWarning", runner, js), stdout, diagnostic, status)
-			binary := filepath.Join(t.TempDir(), "native")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-				t.Fatal(err)
+			binary := filepath.Join(test.TempDir(), "native")
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Sanitize: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			command := exec.Command(binary)
 			command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")

@@ -12,7 +12,7 @@ function one(nodes, predicate, label) {
 }
 
 function functionNamed(statements, name) {
-    return one(statements, node => ts.isFunctionDeclaration(node) && node.name?.text === name && node.body, name);
+    return one(statements, (node) => ts.isFunctionDeclaration(node) && node.name?.text === name && node.body, name);
 }
 
 const before = `function getRequiresAtTopOfFile(sourceFile: SourceFile): readonly RequireOrImportCall[] {
@@ -68,22 +68,30 @@ function adapt(tree) {
     const collector = functionNamed(source.statements, 'getRequiresAtTopOfFile');
     const preference = functionNamed(source.statements, 'getModuleSpecifierEndingPreference');
     const infer = functionNamed(preference.body.statements, 'inferPreference');
-    const bindings = infer.body.statements.filter(ts.isVariableStatement)
-        .flatMap(statement => [...statement.declarationList.declarations]);
-    const specifiers = one(bindings, node => ts.isIdentifier(node.name) && node.name.text === 'specifiers', 'specifiers').initializer;
+    const bindings = infer.body.statements
+        .filter(ts.isVariableStatement)
+        .flatMap((statement) => [...statement.declarationList.declarations]);
+    const specifiers = one(
+        bindings,
+        (node) => ts.isIdentifier(node.name) && node.name.text === 'specifiers',
+        'specifiers',
+    ).initializer;
     assert(specifiers && ts.isConditionalExpression(specifiers) && ts.isConditionalExpression(specifiers.whenFalse));
     const requireSpecifiers = specifiers.whenFalse.whenTrue;
     const call = 'getRequiresAtTopOfFile(sourceFile)';
 
-    const namespace = one(source.statements, node => ts.isImportDeclaration(node) &&
-        node.moduleSpecifier.getText(source) === '"./_namespaces/ts.js"', 'compiler namespace import');
+    const namespace = one(
+        source.statements,
+        (node) => ts.isImportDeclaration(node) && node.moduleSpecifier.getText(source) === '"./_namespaces/ts.js"',
+        'compiler namespace import',
+    );
     const imports = namespace.importClause?.namedBindings;
     assert(imports && ts.isNamedImports(imports));
-    const append = imports.elements.filter(node => node.name.text === 'append');
+    const append = imports.elements.filter((node) => node.name.text === 'append');
 
     const oldCollector = before.replaceAll('\n', newline);
     const newCollector = after.replaceAll('\n', newline);
-    if (collector.getText(source) === newCollector) {
+    if(collector.getText(source) === newCollector) {
         assert.equal(requireSpecifiers.getText(source), call);
         assert.equal(append.length, 0);
         return { files: 0, edits: 0 };
@@ -102,7 +110,7 @@ function adapt(tree) {
         [importStart, importEnd, ''],
     ];
     let output = text;
-    for (const [start, end, replacement] of edits.sort((a, b) => b[0] - a[0])) {
+    for(const [start, end, replacement] of edits.sort((a, b) => b[0] - a[0])) {
         output = output.slice(0, start) + replacement + output.slice(end);
     }
     fs.writeFileSync(file, output);
@@ -110,7 +118,7 @@ function adapt(tree) {
 }
 
 module.exports = { adapt };
-if (require.main === module) {
+if(require.main === module) {
     assert.equal(process.argv.length, 3, 'usage: node adapt.cjs <tree>');
     console.log(JSON.stringify(adapt(path.resolve(process.argv[2]))));
 }

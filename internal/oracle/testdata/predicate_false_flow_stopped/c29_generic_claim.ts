@@ -22,7 +22,7 @@ function isE(n: unknown): n is Expression {
 }
 const expression: Expression = { kind: 'E', e: 1 };
 function f<T extends Expression>(n: T | Statement, test: (n: unknown) => n is T): string {
-    if (!test(n)) {
+    if(!test(n)) {
         return n.s;
     }
     return '';

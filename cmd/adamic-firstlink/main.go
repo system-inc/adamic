@@ -19,7 +19,7 @@
 //
 // The C it writes is a trap-mode program: a stopped unit runs as a stub that prints `adamic: first-link trap:` and
 // exits 75. So nothing it writes is ever a product a gate, the oracle or the agreement run reads, and it isn't part
-// of adamic's usage, docs/cli.md or adamic's exit codes.
+// of adamic's usage, documentation/cli.md or adamic's exit codes.
 package main
 
 import (
@@ -34,7 +34,7 @@ import (
 	"strings"
 
 	// Loom's jobserver bounds every clang this command's native build runs.
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -46,7 +46,10 @@ import (
 const usage = "usage: adamic-firstlink [--module-format esm|commonjs-bundle] <root.a|root.ts> <out-dir> [--link]"
 
 // moduleFormats are the words --module-format takes, as adamic's own command reads them.
-var moduleFormats = map[string]lower.ModuleFormat{"esm": lower.ModuleFormatEcmaScript, "commonjs-bundle": lower.ModuleFormatCommonJSBundle}
+var moduleFormats = map[string]lower.ModuleFormat{
+	"esm":             lower.ModuleFormatEcmaScript,
+	"commonjs-bundle": lower.ModuleFormatCommonJsBundle,
+}
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -63,63 +66,86 @@ type request struct {
 // optional --link after them. ok is false for anything else.
 func parse(arguments []string) (request, bool) {
 	var asked request
-	if len(arguments) >= 2 && arguments[0] == "--module-format" {
-		format, known := moduleFormats[arguments[1]]
+	// remaining is the arguments not yet read, the root and the output directory once the options are taken off.
+	remaining := arguments
+	if len(remaining) >= 2 && remaining[0] == "--module-format" {
+		format, known := moduleFormats[remaining[1]]
 		if !known {
 			return asked, false
 		}
-		asked.format, arguments = format, arguments[2:]
+		asked.format, remaining = format, remaining[2:]
 	}
-	if len(arguments) == 3 && arguments[2] == "--link" {
-		asked.link, arguments = true, arguments[:2]
+	if len(remaining) == 3 && remaining[2] == "--link" {
+		asked.link, remaining = true, remaining[:2]
 	}
-	if len(arguments) != 2 || arguments[0] == "" || arguments[1] == "" || strings.HasPrefix(arguments[0], "-") || strings.HasPrefix(arguments[1], "-") {
+	if len(remaining) != 2 ||
+		remaining[0] == "" ||
+		remaining[1] == "" ||
+		strings.HasPrefix(remaining[0], "-") ||
+		strings.HasPrefix(remaining[1], "-") {
 		return asked, false
 	}
-	asked.root, asked.output = arguments[0], arguments[1]
+	asked.root, asked.output = remaining[0], remaining[1]
 	return asked, true
 }
 
 func run(arguments []string, stdout, stderr io.Writer) int {
 	asked, ok := parse(arguments)
 	if !ok {
+		// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
-	output, err := filepath.Abs(asked.output)
-	if err != nil {
-		fmt.Fprintf(stderr, "adamic-firstlink: the output directory: %v\n", err)
+	output, absolutePathError := filepath.Abs(asked.output)
+	if absolutePathError != nil {
+		// Ignored: exit 2 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintf(stderr, "adamic-firstlink: the output directory: %v\n", absolutePathError)
 		return 2
 	}
-	program, err := load.Load([]string{asked.root})
-	if err != nil {
+	program, loadError := load.Load([]string{asked.root})
+	if loadError != nil {
 		var checkError *load.CheckError
-		if errors.As(err, &checkError) {
+		if errors.As(loadError, &checkError) {
 			for _, diagnostic := range checkError.Diagnostics {
+				// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 				fmt.Fprintln(stderr, diagnostic)
 			}
 		}
-		fmt.Fprintf(stderr, "adamic-firstlink: check: %v\n", err)
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintf(stderr, "adamic-firstlink: check: %v\n", loadError)
 		return 1
 	}
-	lowered, err := lower.LowerWithOptions(context.Background(), program, lower.Options{ModuleFormat: asked.format, FirstLinkTraps: true})
-	if err != nil {
+	lowered, lowerWithOptionsError := lower.LowerWithOptions(
+		context.Background(),
+		program,
+		lower.Options{ModuleFormat: asked.format, FirstLinkTraps: true},
+	)
+	if lowerWithOptionsError != nil {
 		// Trap mode lowers every stop as a trap, so an error here is one the mode couldn't place.
-		fmt.Fprintf(stderr, "adamic-firstlink: lower: %v\n", err)
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintf(stderr, "adamic-firstlink: lower: %v\n", lowerWithOptionsError)
 		return 1
 	}
-	traps, abandoned, repeats := relativeSites(filepath.Dir(asked.root), lowered.Traps, lowered.TrapJudgmentsAbandoned, lowered.TrapRepeatsPassedOver)
-	written, err := writeReport(output, traps, lowered.TrapRewritesSkipped, abandoned, repeats)
-	if err != nil {
-		fmt.Fprintf(stderr, "adamic-firstlink: report: %v\n", err)
+	traps, abandoned, repeats := relativeSites(
+		filepath.Dir(asked.root),
+		lowered.Traps,
+		lowered.TrapJudgmentsAbandoned,
+		lowered.TrapRepeatsPassedOver,
+	)
+	written, writeReportError := writeReport(output, traps, lowered.TrapRewritesSkipped, abandoned, repeats)
+	if writeReportError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintf(stderr, "adamic-firstlink: report: %v\n", writeReportError)
 		return 1
 	}
 	if len(abandoned) > 0 {
 		// A judging pass that gave up judged no unit past its stop, so a binary would be made of units nobody judged,
 		// which is worse than any panic (Compiler's ruling on #nxb3xh1): the report says where, and nothing is emitted.
-		for _, path := range written {
-			fmt.Fprintln(stdout, path)
+		if printError := printWritten(stdout, written); printError != nil {
+			// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+			fmt.Fprintf(stderr, "adamic-firstlink: %v\n", printError)
 		}
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(stderr, incomplete(abandoned[0]))
 		return 1
 	}
@@ -128,34 +154,54 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 	source := native.CWithOptions(lowered, native.EmitOptions{Options: native_runtime.Options{FirstLinkTraps: true}})
 	twin := javascript.JavaScriptWith(lowered, javascript.Options{FirstLinkTraps: true})
 	for _, file := range []struct{ name, text string }{{"c/main.c", source}, {"js/main.js", twin}} {
-		path, err := writeUnder(output, file.name, file.text)
-		if err != nil {
-			fmt.Fprintf(stderr, "adamic-firstlink: emit: %v\n", err)
+		path, writeUnderError := writeUnder(output, file.name, file.text)
+		if writeUnderError != nil {
+			// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+			fmt.Fprintf(stderr, "adamic-firstlink: emit: %v\n", writeUnderError)
 			return 1
 		}
 		written = append(written, path)
 	}
 	if asked.link {
 		binary := filepath.Join(output, "firstlink")
-		if err := native.Build(source, binary, native_runtime.Options{FirstLinkTraps: true}); err != nil {
-			fmt.Fprintf(stderr, "adamic-firstlink: build and link: %v\n", err)
-			for _, path := range written {
-				fmt.Fprintln(stdout, path)
+		if buildError := native.Build(source, binary, native_runtime.Options{FirstLinkTraps: true}); buildError != nil {
+			// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+			fmt.Fprintf(stderr, "adamic-firstlink: build and link: %v\n", buildError)
+			if printError := printWritten(stdout, written); printError != nil {
+				// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+				fmt.Fprintf(stderr, "adamic-firstlink: %v\n", printError)
 			}
 			return 1
 		}
 		written = append(written, binary)
 	}
-	for _, path := range written {
-		fmt.Fprintln(stdout, path)
+	if printError := printWritten(stdout, written); printError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintf(stderr, "adamic-firstlink: %v\n", printError)
+		return 1
 	}
 	return 0
+}
+
+// printWritten prints each path the run wrote, one a line, and says which one it couldn't print.
+func printWritten(stdout io.Writer, written []string) error {
+	for _, path := range written {
+		if _, printError := fmt.Fprintln(stdout, path); printError != nil {
+			return fmt.Errorf("printing %s: %w", path, printError)
+		}
+	}
+	return nil
 }
 
 // incomplete is the wall line of a lowering whose judgment a pass gave up on: the first abandoned judgment, by its
 // pass, where it gave up and why.
 func incomplete(wall ir.TrapJudgmentAbandoned) string {
-	return fmt.Sprintf("adamic-firstlink: the program's judgment is incomplete, so nothing was emitted: %s gave up %s (%s), and every unit past it went unjudged", wall.Pass, abandonedAt(wall), wall.Why)
+	return fmt.Sprintf(
+		"adamic-firstlink: the program's judgment is incomplete, so nothing was emitted: %s gave up %s (%s), and every unit past it went unjudged",
+		wall.Pass,
+		abandonedAt(wall),
+		wall.Why,
+	)
 }
 
 // abandonedAt is where an abandoned judgment gave up, as the wall line and traps.md read it: at its site, or, for a
@@ -173,9 +219,14 @@ func abandonedAt(judgment ir.TrapJudgmentAbandoned) string {
 // directory would leave them absolute (Correctness on #nm7z8fv). A site with no ':' is a file with no position, the
 // file alone a stop names when it names no node, and it's placed as any other. When the only directory they share is
 // the filesystem's root, or a site has no absolute path, sites stay as they came.
-func relativeSites(rootDirectory string, traps []ir.Trap, abandoned []ir.TrapJudgmentAbandoned, repeats []ir.TrapRepeatPassedOver) ([]ir.Trap, []ir.TrapJudgmentAbandoned, []ir.TrapRepeatPassedOver) {
-	base, err := filepath.Abs(rootDirectory)
-	if err != nil {
+func relativeSites(
+	rootDirectory string,
+	traps []ir.Trap,
+	abandoned []ir.TrapJudgmentAbandoned,
+	repeats []ir.TrapRepeatPassedOver,
+) ([]ir.Trap, []ir.TrapJudgmentAbandoned, []ir.TrapRepeatPassedOver) {
+	base, absolutePathError := filepath.Abs(rootDirectory)
+	if absolutePathError != nil {
 		return traps, abandoned, repeats
 	}
 	sites := []string{}
@@ -221,8 +272,8 @@ func relativeSite(base, site string) string {
 	if !filepath.IsAbs(path) {
 		return site
 	}
-	relative, err := filepath.Rel(base, path)
-	if err != nil {
+	relative, relativePathError := filepath.Rel(base, path)
+	if relativePathError != nil {
 		return site
 	}
 	if !positioned {
@@ -233,15 +284,19 @@ func relativeSite(base, site string) string {
 
 // commonDirectory is the deepest directory holding both of two clean absolute directories.
 func commonDirectory(first, second string) string {
+	// candidate climbs from first toward the filesystem's root until it holds second.
+	candidate := first
 	for {
-		if relative, err := filepath.Rel(first, second); err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-			return first
+		if relative, relativePathError := filepath.Rel(candidate, second); relativePathError == nil &&
+			relative != ".." &&
+			!strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+			return candidate
 		}
-		parent := filepath.Dir(first)
-		if parent == first {
-			return first
+		parent := filepath.Dir(candidate)
+		if parent == candidate {
+			return candidate
 		}
-		first = parent
+		candidate = parent
 	}
 }
 
@@ -249,11 +304,14 @@ func commonDirectory(first, second string) string {
 // would leave directory is refused, so the command writes nowhere its caller didn't name.
 func writeUnder(directory, name, text string) (string, error) {
 	path := filepath.Join(directory, name)
-	if relative, err := filepath.Rel(directory, path); err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+	if relative, relativePathError := filepath.Rel(
+		directory,
+		path,
+	); relativePathError != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 		return "", fmt.Errorf("%s isn't under %s", name, directory)
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return "", err
+	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+		return "", createDirectoryError
 	}
 	return path, os.WriteFile(path, []byte(text), 0o644)
 }
@@ -299,8 +357,23 @@ type report struct {
 	RepeatsPassedOver []ir.TrapRepeatPassedOver `json:"repeats_passed_over"`
 }
 
-func summarize(traps []ir.Trap, skipped []string, abandoned []ir.TrapJudgmentAbandoned, repeats []ir.TrapRepeatPassedOver) report {
-	counted := report{Findings: findingsRule, RewritesSkipped: skipped, JudgmentsAbandoned: abandoned, RepeatsPassedOver: repeats, Traps: traps, Total: len(traps), ByPhase: map[string]int{}, ByKind: map[string]int{}, ByReason: map[string]int{}}
+func summarize(
+	traps []ir.Trap,
+	skipped []string,
+	abandoned []ir.TrapJudgmentAbandoned,
+	repeats []ir.TrapRepeatPassedOver,
+) report {
+	counted := report{
+		Findings:           findingsRule,
+		RewritesSkipped:    skipped,
+		JudgmentsAbandoned: abandoned,
+		RepeatsPassedOver:  repeats,
+		Traps:              traps,
+		Total:              len(traps),
+		ByPhase:            map[string]int{},
+		ByKind:             map[string]int{},
+		ByReason:           map[string]int{},
+	}
 	if counted.Traps == nil {
 		counted.Traps = []ir.Trap{}
 	}
@@ -331,19 +404,25 @@ func summarize(traps []ir.Trap, skipped []string, abandoned []ir.TrapJudgmentAba
 }
 
 // writeReport writes traps.json and traps.md under directory and says where.
-func writeReport(directory string, traps []ir.Trap, skipped []string, abandoned []ir.TrapJudgmentAbandoned, repeats []ir.TrapRepeatPassedOver) ([]string, error) {
+func writeReport(
+	directory string,
+	traps []ir.Trap,
+	skipped []string,
+	abandoned []ir.TrapJudgmentAbandoned,
+	repeats []ir.TrapRepeatPassedOver,
+) ([]string, error) {
 	counted := summarize(traps, skipped, abandoned, repeats)
-	data, err := json.MarshalIndent(counted, "", "  ")
-	if err != nil {
-		return nil, err
+	data, encodeError := json.MarshalIndent(counted, "", "  ")
+	if encodeError != nil {
+		return nil, encodeError
 	}
-	jsonPath, err := writeUnder(directory, "traps.json", string(data)+"\n")
-	if err != nil {
-		return nil, err
+	jsonPath, writeUnderError := writeUnder(directory, "traps.json", string(data)+"\n")
+	if writeUnderError != nil {
+		return nil, writeUnderError
 	}
-	markdownPath, err := writeUnder(directory, "traps.md", markdown(counted))
-	if err != nil {
-		return nil, err
+	markdownPath, writeUnderError := writeUnder(directory, "traps.md", markdown(counted))
+	if writeUnderError != nil {
+		return nil, writeUnderError
 	}
 	return []string{jsonPath, markdownPath}, nil
 }
@@ -351,35 +430,64 @@ func writeReport(directory string, traps []ir.Trap, skipped []string, abandoned 
 // markdown is traps.md: the totals, then one table a phase, each trap's reason counted with its first site.
 func markdown(counted report) string {
 	var text strings.Builder
-	fmt.Fprintf(&text, "Findings: %s. A trap-mode run's output is a lead, never a miscompile finding, until it's reproduced as an ordinary program.\n\n# First-link traps\n\n%d traps", counted.Findings, counted.Total)
+	fmt.Fprintf(
+		&text,
+		"Findings: %s. A trap-mode run's output is a lead, never a miscompile finding, until it's reproduced as an ordinary program.\n\n# First-link traps\n\n%d traps",
+		counted.Findings,
+		counted.Total,
+	)
 	if counted.Unplaced > 0 {
-		fmt.Fprintf(&text, ", %d of them unplaced: stops no unit holds, which trap nothing, a measurement gap", counted.Unplaced)
+		fmt.Fprintf(
+			&text,
+			", %d of them unplaced: stops no unit holds, which trap nothing, a measurement gap",
+			counted.Unplaced,
+		)
 	}
 	if counted.Suspect > 0 {
-		fmt.Fprintf(&text, ", %d of them suspect: met after a recovered Go panic or a skipped rewrite, so each may be lowering's own echo", counted.Suspect)
+		fmt.Fprintf(
+			&text,
+			", %d of them suspect: met after a recovered Go panic or a skipped rewrite, so each may be lowering's own echo",
+			counted.Suspect,
+		)
 	}
 	if counted.Echo > 0 {
-		fmt.Fprintf(&text, ", %d of them echoes: a pass's stop inside a unit trapped already, no wall of its own", counted.Echo)
+		fmt.Fprintf(
+			&text,
+			", %d of them echoes: a pass's stop inside a unit trapped already, no wall of its own",
+			counted.Echo,
+		)
 	}
 	text.WriteString(".\n")
 	if len(counted.RewritesSkipped) > 0 {
-		fmt.Fprintf(&text, "\nRewrites skipped past a stop, in order: %s. Every trap after the first is suspect.\n", strings.Join(counted.RewritesSkipped, ", "))
+		fmt.Fprintf(
+			&text,
+			"\nRewrites skipped past a stop, in order: %s. Every trap after the first is suspect.\n",
+			strings.Join(counted.RewritesSkipped, ", "),
+		)
 	}
 	if len(counted.JudgmentsAbandoned) > 0 {
 		given := make([]string, 0, len(counted.JudgmentsAbandoned))
 		for _, judgment := range counted.JudgmentsAbandoned {
 			given = append(given, fmt.Sprintf("%s %s (%s)", judgment.Pass, cell(abandonedAt(judgment)), judgment.Why))
 		}
-		fmt.Fprintf(&text, "\nJudgments abandoned past a stop, in order: %s. Every unit past each went unjudged, so the program's judgment is incomplete and nothing was emitted; every trap after the first is suspect.\n", strings.Join(given, "; "))
+		fmt.Fprintf(
+			&text,
+			"\nJudgments abandoned past a stop, in order: %s. Every unit past each went unjudged, so the program's judgment is incomplete and nothing was emitted; every trap after the first is suspect.\n",
+			strings.Join(given, "; "),
+		)
 	}
 	if len(counted.RepeatsPassedOver) > 0 {
-		// Every repeat has a site: firstLinkPass passes over only a stop placed in a unit, and one with no site has none,
-		// so it stays a Gap, named among the abandoned judgments.
+		// Every repeat has a site: firstLinkPass passes over only a stop placed in a unit, and one with no site has
+		// none, so it stays a Gap, named among the abandoned judgments.
 		given := make([]string, 0, len(counted.RepeatsPassedOver))
 		for _, repeat := range counted.RepeatsPassedOver {
 			given = append(given, fmt.Sprintf("%s at %s (%d)", repeat.Pass, cell(repeat.Site), repeat.Count))
 		}
-		fmt.Fprintf(&text, "\nRepeats passed over, in order: %s. A gathered pass met each again past its unit's trap; every trap after the first is suspect.\n", strings.Join(given, "; "))
+		fmt.Fprintf(
+			&text,
+			"\nRepeats passed over, in order: %s. A gathered pass met each again past its unit's trap; every trap after the first is suspect.\n",
+			strings.Join(given, "; "),
+		)
 	}
 	phases := make([]string, 0, len(counted.ByPhase))
 	for phase := range counted.ByPhase {
@@ -387,7 +495,12 @@ func markdown(counted report) string {
 	}
 	sort.Strings(phases)
 	for _, phase := range phases {
-		fmt.Fprintf(&text, "\n## %s, %d\n\n| count | kind | reason | first site |\n|---:|---|---|---|\n", phase, counted.ByPhase[phase])
+		fmt.Fprintf(
+			&text,
+			"\n## %s, %d\n\n| count | kind | reason | first site |\n|---:|---|---|---|\n",
+			phase,
+			counted.ByPhase[phase],
+		)
 		type row struct {
 			kind, reason, site string
 			count              int
@@ -405,9 +518,19 @@ func markdown(counted report) string {
 			}
 			rows[key].count++
 		}
-		sort.SliceStable(order, func(i, j int) bool { return rows[order[i]].count > rows[order[j]].count })
+		sort.SliceStable(
+			order,
+			func(left, right int) bool { return rows[order[left]].count > rows[order[right]].count },
+		)
 		for _, key := range order {
-			fmt.Fprintf(&text, "| %d | %s | %s | %s |\n", rows[key].count, rows[key].kind, cell(rows[key].reason), cell(rows[key].site))
+			fmt.Fprintf(
+				&text,
+				"| %d | %s | %s | %s |\n",
+				rows[key].count,
+				rows[key].kind,
+				cell(rows[key].reason),
+				cell(rows[key].site),
+			)
 		}
 	}
 	return text.String()

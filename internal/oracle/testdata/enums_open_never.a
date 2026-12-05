@@ -1,8 +1,13 @@
-enum SyntaxKind { First, Last }
+enum SyntaxKind {
+    First,
+    Last,
+}
 function describe(value: SyntaxKind): void {
-    switch (value) {
-        case SyntaxKind.First: return;
-        case SyntaxKind.Last: return;
+    switch(value) {
+        case SyntaxKind.First:
+            return;
+        case SyntaxKind.Last:
+            return;
         default: {
             const unreachable: never = value;
             console.log('unreachable');
@@ -10,7 +15,9 @@ function describe(value: SyntaxKind): void {
         }
     }
 }
-function other(): number { return 42; }
+function other(): number {
+    return 42;
+}
 console.log('before');
 describe(other());
 console.log('after');

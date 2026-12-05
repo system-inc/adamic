@@ -12,7 +12,7 @@ function one(nodes, predicate, label) {
 }
 
 function functionNamed(statements, name) {
-    return one(statements, node => ts.isFunctionDeclaration(node) && node.name?.text === name && node.body, name);
+    return one(statements, (node) => ts.isFunctionDeclaration(node) && node.name?.text === name && node.body, name);
 }
 
 function adapt(tree) {
@@ -26,22 +26,27 @@ function adapt(tree) {
     const load = functionNamed(factory.body.statements, 'loadModuleFromTargetExportOrImport');
     const tryLoad = functionNamed(load.body.statements, 'tryLoadInputFileForPath');
     const directories = functionNamed(tryLoad.body.statements, 'getOutputDirectoriesForBaseDirectory');
-    const candidates = one(directories.body.statements, node =>
-        ts.isVariableStatement(node) && node.declarationList.declarations.some(declaration =>
-            ts.isIdentifier(declaration.name) && declaration.name.text === 'candidateDirectories'),
-        'candidateDirectories statement');
+    const candidates = one(
+        directories.body.statements,
+        (node) =>
+            ts.isVariableStatement(node) &&
+            node.declarationList.declarations.some(
+                (declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === 'candidateDirectories',
+            ),
+        'candidateDirectories statement',
+    );
     const before = 'const candidateDirectories = [];';
     const after = 'const candidateDirectories: string[] = [];';
     const snapshot = candidates.getText(source);
 
-    if (snapshot === after) return { files: 0, edits: 0 };
+    if(snapshot === after) return { files: 0, edits: 0 };
     assert.equal(snapshot, before, 'unexpected candidateDirectories declaration');
     fs.writeFileSync(file, text.slice(0, candidates.getStart(source)) + after + text.slice(candidates.end));
     return { files: 1, edits: 1 };
 }
 
 module.exports = { adapt };
-if (require.main === module) {
+if(require.main === module) {
     assert.equal(process.argv.length, 3, 'usage: node adapt.cjs <tree>');
     console.log(JSON.stringify(adapt(path.resolve(process.argv[2]))));
 }

@@ -14,4 +14,4 @@ spread({ k: 1 });
 spread(undefined);
 overwrite({ k: 1 });
 overwrite(undefined);
-bump({ k: 1, label: "one" });
+bump({ k: 1, label: 'one' });

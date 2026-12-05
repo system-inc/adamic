@@ -24,19 +24,22 @@ func asyncSourceLineValues(body reflect.Value) map[*ir.Statement]ir.SourceLine {
 		if !value.IsValid() || !value.CanInterface() {
 			return
 		}
-		if value.Type() == reflect.TypeFor[[]ir.Statement]() {
-			statements := value.Interface().([]ir.Statement)
-			for index := range statements {
-				if marker, ok := statements[index].(ir.SourceLine); ok {
-					source = marker
-					continue
+		if value.Kind() == reflect.Slice {
+			// Only []ir.Statement itself asserts here: a named slice type over it is another type.
+			if statements, ok := value.Interface().([]ir.Statement); ok {
+				current := source
+				for index := range statements {
+					if marker, ok := statements[index].(ir.SourceLine); ok {
+						current = marker
+						continue
+					}
+					if current.File != "" {
+						locations[&statements[index]] = current
+					}
+					walk(reflect.ValueOf(statements[index]), current)
 				}
-				if source.File != "" {
-					locations[&statements[index]] = source
-				}
-				walk(reflect.ValueOf(statements[index]), source)
+				return
 			}
-			return
 		}
 		switch value.Kind() {
 		case reflect.Interface, reflect.Pointer:

@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(root / 'internal/hostconfiguration'))
+sys.path.insert(0, str(root / 'internal/host_configuration'))
 sys.dont_write_bytecode = True
 from configuration import node_for
 

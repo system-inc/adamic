@@ -6,39 +6,39 @@
 function some<T>(array: readonly T[] | undefined): array is readonly T[];
 function some<T>(array: readonly T[] | undefined, predicate: (value: T) => boolean): boolean;
 function some<T>(array: readonly T[] | undefined, predicate?: (value: T) => boolean): boolean {
-	if (array !== undefined) {
-		if (predicate !== undefined) {
-			for (let i = 0; i < array.length; i++) {
-				if (predicate(array[i]!)) {
-					return true;
-				}
-			}
-		}
-		else {
-			return array.length > 0;
-		}
-	}
-	return false;
+    if(array !== undefined) {
+        if(predicate !== undefined) {
+            for(let i = 0; i < array.length; i++) {
+                if(predicate(array[i]!)) {
+                    return true;
+                }
+            }
+        }
+        else {
+            return array.length > 0;
+        }
+    }
+    return false;
 }
 
 class Holder {
-	stored: readonly string[] | undefined;
+    stored: readonly string[] | undefined;
 
-	constructor(stored: readonly string[] | undefined) {
-		this.stored = stored;
-	}
+    constructor(stored: readonly string[] | undefined) {
+        this.stored = stored;
+    }
 
-	get items(): readonly string[] | undefined {
-		return this.stored;
-	}
+    get items(): readonly string[] | undefined {
+        return this.stored;
+    }
 }
 
 function show(holder: Holder): string {
-	if (!some(holder.items)) {
-		return typeof holder.items;
-	}
-	return "some";
+    if(!some(holder.items)) {
+        return typeof holder.items;
+    }
+    return 'some';
 }
 
-console.log(show(new Holder(["a"])));
+console.log(show(new Holder(['a'])));
 console.log(show(new Holder([])));

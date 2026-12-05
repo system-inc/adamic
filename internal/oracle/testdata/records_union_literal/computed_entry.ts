@@ -6,19 +6,20 @@
 interface MapLike<T> {
     [index: string]: T;
 }
-type CompilerOptionsValue = string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
+type CompilerOptionsValue =
+    string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
 interface CompilerOptions {
     paths?: MapLike<string[]>;
     outDir?: string;
     [option: string]: CompilerOptionsValue | undefined;
 }
 function pathsKey(): string {
-    return "paths";
+    return 'paths';
 }
-const options: CompilerOptions = { outDir: "out", [pathsKey()]: { k: ["a", "b"] } };
+const options: CompilerOptions = { outDir: 'out', [pathsKey()]: { k: ['a', 'b'] } };
 const paths = options.paths;
-if (paths) {
-    const list = paths["k"];
-    console.log(list ? String(list.length) + ":" + (list[1] ?? "none") : "missing");
-    console.log(paths["z"] ? "present" : "missing");
+if(paths) {
+    const list = paths['k'];
+    console.log(list ? String(list.length) + ':' + (list[1] ?? 'none') : 'missing');
+    console.log(paths['z'] ? 'present' : 'missing');
 }

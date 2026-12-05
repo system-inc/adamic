@@ -16,25 +16,34 @@ interface SourceFile {
  */
 export function arrayFrom<T, U>(iterator: Iterable<T>, map?: (t: T) => U): (T | U)[] {
     const result: (T | U)[] = [];
-    for (const value of iterator) {
+    for(const value of iterator) {
         result.push(map ? map(value) : value);
     }
     return result;
 }
 /** @internal */
 // eslint-disable-next-line no-restricted-syntax
-export function* mapDefinedIterator<T, U>(iter: Iterable<T>, mapFn: (x: T) => U | undefined): Generator<U & ({} | null), void, unknown> {
-    for (const x of iter) {
+export function* mapDefinedIterator<T, U>(
+    iter: Iterable<T>,
+    mapFn: (x: T) => U | undefined,
+): Generator<U & ({} | null), void, unknown> {
+    for(const x of iter) {
         const value = mapFn(x);
-        if (value !== undefined) {
+        if(value !== undefined) {
             yield value;
         }
     }
 }
 const seenFileNamesMap = new Map<string, SourceFile>();
 for(let index = 0; index < 5; index++) {
-    seenFileNamesMap.set(`/src/${String(index)}.ts`, { fileName: `/out/${String(index)}.js`, emitted: index % 2 === 0 });
+    seenFileNamesMap.set(`/src/${String(index)}.ts`, {
+        fileName: `/out/${String(index)}.js`,
+        emitted: index % 2 === 0,
+    });
 }
-const affected = arrayFrom(mapDefinedIterator(seenFileNamesMap.values(), (value: SourceFile) => value.emitted ? value : undefined), (file: SourceFile) => file);
+const affected = arrayFrom(
+    mapDefinedIterator(seenFileNamesMap.values(), (value: SourceFile) => (value.emitted ? value : undefined)),
+    (file: SourceFile) => file,
+);
 console.log(String(affected.length));
 console.log(affected.map((file: SourceFile): string => file.fileName).join(','));

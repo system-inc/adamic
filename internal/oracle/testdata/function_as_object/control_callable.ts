@@ -6,5 +6,5 @@ function call(c: Callable): void {
     c();
 }
 call(function named(): void {
-    console.log("called");
+    console.log('called');
 });

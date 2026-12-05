@@ -13,8 +13,8 @@ function* generateElements(names: readonly string[], broken: number): Generator<
 }
 function elaborateElementwise(iterator: Iterable<ElaborationElement>, label: string): number {
     let reported = 0;
-    for (const element of iterator) {
-        if (!element.broken) {
+    for(const element of iterator) {
+        if(!element.broken) {
             continue;
         }
         reported++;

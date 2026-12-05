@@ -11,9 +11,9 @@ emitted JavaScript does not change. Its internal sibling is
 
 ```ts
 export interface InterfaceTypeWithDeclaredMembers extends InterfaceType {
-    declaredCallSignatures: readonly Signature[];            // Declared call signatures
-    declaredConstructSignatures: readonly Signature[];       // Declared construct signatures
-    declaredIndexInfos: readonly IndexInfo[];                // Declared index signatures
+    declaredCallSignatures: readonly Signature[]; // Declared call signatures
+    declaredConstructSignatures: readonly Signature[]; // Declared construct signatures
+    declaredIndexInfos: readonly IndexInfo[]; // Declared index signatures
 }
 ```
 
@@ -60,21 +60,20 @@ type, for `stage3/lane/generate-api.cjs`. The regenerated
 `stage3/lane/sanctioned-api.json` gains three normalized changes,
 `member:["ts","InterfaceTypeWithDeclaredMembers",<member>]#0`, one per member.
 `shard-plan.json`'s runtime hash moves with the sanction, and
-`stage3/lane/test_check.py` counts 280 sanctioned API changes, three more than
-277.
+`stage3/lane/test_check.py` counts 280 sanctioned API changes, three more than 277.
 
 ## Proof
 
 Sealed, by scan-all's instrumented probe over sys.ts's closure in apply's tree,
 with stock TypeScript 6.0.3 (J-dyvpkar):
 
-| Measurement | Before | After | Mutant |
-|---|---:|---:|---:|
-| Distinct stops, every rule | 3,475 | 3,469 | 3,471 |
-| never[] stops, distinct | 92 | 86 | 88 |
-| The six sites stopped | 6 | 0 | 2 |
-| Stops new against before | | 0 | |
-| Stock tsc errors over src/compiler | 1 | 1, the same | 1, the same |
+| Measurement                        | Before |       After |      Mutant |
+| ---------------------------------- | -----: | ----------: | ----------: |
+| Distinct stops, every rule         |  3,475 |       3,469 |       3,471 |
+| never[] stops, distinct            |     92 |          86 |          88 |
+| The six sites stopped              |      6 |           0 |           2 |
+| Stops new against before           |        |           0 |             |
+| Stock tsc errors over src/compiler |      1 | 1, the same | 1, the same |
 
 "Before" is apply's tree with the three members put back as upstream writes
 them. The mutant takes `declaredIndexInfos`' one `readonly ` back out and brings

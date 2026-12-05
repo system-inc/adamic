@@ -3,6 +3,7 @@ package oracle
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,253 +12,281 @@ import (
 	"time"
 )
 
-func TestSignalTERMDefaultSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGTERM, false, "Source")
+func TestSignalTermDefaultSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGTERM, false, "Source")
 }
 
-func TestSignalTERMDefaultNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGTERM, false, "Native")
+func TestSignalTermDefaultNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGTERM, false, "Native")
 }
 
-func TestSignalTERMDefaultBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGTERM, false, "Backend")
+func TestSignalTermDefaultBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGTERM, false, "Backend")
 }
 
-func TestSignalTERMInheritedSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGTERM, true, "Source")
+func TestSignalTermInheritedSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGTERM, true, "Source")
 }
 
-func TestSignalTERMInheritedNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGTERM, true, "Native")
+func TestSignalTermInheritedNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGTERM, true, "Native")
 }
 
-func TestSignalTERMInheritedBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGTERM, true, "Backend")
+func TestSignalTermInheritedBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGTERM, true, "Backend")
 }
 
-func TestSignalINTDefaultSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGINT, false, "Source")
+func TestSignalIntDefaultSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGINT, false, "Source")
 }
 
-func TestSignalINTDefaultNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGINT, false, "Native")
+func TestSignalIntDefaultNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGINT, false, "Native")
 }
 
-func TestSignalINTDefaultBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGINT, false, "Backend")
+func TestSignalIntDefaultBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGINT, false, "Backend")
 }
 
-func TestSignalINTInheritedSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGINT, true, "Source")
+func TestSignalIntInheritedSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGINT, true, "Source")
 }
 
-func TestSignalINTInheritedNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGINT, true, "Native")
+func TestSignalIntInheritedNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGINT, true, "Native")
 }
 
-func TestSignalINTInheritedBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGINT, true, "Backend")
+func TestSignalIntInheritedBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGINT, true, "Backend")
 }
 
-func TestSignalHUPDefaultSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGHUP, false, "Source")
+func TestSignalHupDefaultSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGHUP, false, "Source")
 }
 
-func TestSignalHUPDefaultNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGHUP, false, "Native")
+func TestSignalHupDefaultNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGHUP, false, "Native")
 }
 
-func TestSignalHUPDefaultBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGHUP, false, "Backend")
+func TestSignalHupDefaultBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGHUP, false, "Backend")
 }
 
-func TestSignalHUPInheritedSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGHUP, true, "Source")
+func TestSignalHupInheritedSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGHUP, true, "Source")
 }
 
-func TestSignalHUPInheritedNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGHUP, true, "Native")
+func TestSignalHupInheritedNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGHUP, true, "Native")
 }
 
-func TestSignalHUPInheritedBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGHUP, true, "Backend")
+func TestSignalHupInheritedBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGHUP, true, "Backend")
 }
 
-func TestSignalQUITDefaultSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGQUIT, false, "Source")
+func TestSignalQuitDefaultSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGQUIT, false, "Source")
 }
 
-func TestSignalQUITDefaultNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGQUIT, false, "Native")
+func TestSignalQuitDefaultNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGQUIT, false, "Native")
 }
 
-func TestSignalQUITDefaultBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGQUIT, false, "Backend")
+func TestSignalQuitDefaultBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGQUIT, false, "Backend")
 }
 
-func TestSignalQUITInheritedSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGQUIT, true, "Source")
+func TestSignalQuitInheritedSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGQUIT, true, "Source")
 }
 
-func TestSignalQUITInheritedNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGQUIT, true, "Native")
+func TestSignalQuitInheritedNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGQUIT, true, "Native")
 }
 
-func TestSignalQUITInheritedBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGQUIT, true, "Backend")
+func TestSignalQuitInheritedBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGQUIT, true, "Backend")
 }
 
-func TestSignalUSR2DefaultSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGUSR2, false, "Source")
+func TestSignalUsr2DefaultSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGUSR2, false, "Source")
 }
 
-func TestSignalUSR2DefaultNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGUSR2, false, "Native")
+func TestSignalUsr2DefaultNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGUSR2, false, "Native")
 }
 
-func TestSignalUSR2DefaultBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGUSR2, false, "Backend")
+func TestSignalUsr2DefaultBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGUSR2, false, "Backend")
 }
 
-func TestSignalUSR2InheritedSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGUSR2, true, "Source")
+func TestSignalUsr2InheritedSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGUSR2, true, "Source")
 }
 
-func TestSignalUSR2InheritedNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGUSR2, true, "Native")
+func TestSignalUsr2InheritedNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGUSR2, true, "Native")
 }
 
-func TestSignalUSR2InheritedBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGUSR2, true, "Backend")
+func TestSignalUsr2InheritedBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGUSR2, true, "Backend")
 }
 
-func TestSignalALRMDefaultSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGALRM, false, "Source")
+func TestSignalAlrmDefaultSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGALRM, false, "Source")
 }
 
-func TestSignalALRMDefaultNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGALRM, false, "Native")
+func TestSignalAlrmDefaultNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGALRM, false, "Native")
 }
 
-func TestSignalALRMDefaultBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGALRM, false, "Backend")
+func TestSignalAlrmDefaultBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGALRM, false, "Backend")
 }
 
-func TestSignalALRMInheritedSource(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGALRM, true, "Source")
+func TestSignalAlrmInheritedSource(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGALRM, true, "Source")
 }
 
-func TestSignalALRMInheritedNative(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGALRM, true, "Native")
+func TestSignalAlrmInheritedNative(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGALRM, true, "Native")
 }
 
-func TestSignalALRMInheritedBackend(t *testing.T) {
-	t.Parallel()
-	signalLeg(t, syscall.SIGALRM, true, "Backend")
+func TestSignalAlrmInheritedBackend(test *testing.T) {
+	test.Parallel()
+	signalLeg(test, syscall.SIGALRM, true, "Backend")
 }
 
-// The program ignores SIGUSR1 and SIGXFSZ itself, as Node does: Node's SIGUSR1 opens its inspector and the
+// The program ignores `SIGUSR1` and `SIGXFSZ` itself, as Node does: Node's `SIGUSR1` opens its inspector and the
 // program goes on, and a file-size limit is a failed write, never a killed process. The runtime installs its stop
 // handler on every one of stop_signals and every real-time signal without asking what each held (adamic.c,
 // stop_with, #7z36qn6), which is right only while none of them is one of these. So a native program gets each
-// signal, must still be working after it, and is then stopped by SIGTERM with its line. Native only: Node writes
-// its inspector's banner to stderr on SIGUSR1, so its leg would differ by design.
-func TestSignalUSR1IgnoredByTheProgramNative(t *testing.T) {
-	t.Parallel()
-	ignoredLeg(t, syscall.SIGUSR1)
+// signal, must still be working after it, and is then stopped by `SIGTERM` with its line. Native only: Node writes
+// its inspector's banner to stderr on `SIGUSR1`, so its leg would differ by design.
+func TestSignalUsr1IgnoredByTheProgramNative(test *testing.T) {
+	test.Parallel()
+	ignoredLeg(test, syscall.SIGUSR1)
 }
 
-func TestSignalXFSZIgnoredByTheProgramNative(t *testing.T) {
-	t.Parallel()
-	ignoredLeg(t, syscall.SIGXFSZ)
+func TestSignalXfszIgnoredByTheProgramNative(test *testing.T) {
+	test.Parallel()
+	ignoredLeg(test, syscall.SIGXFSZ)
 }
 
-func ignoredLeg(t *testing.T, ignored syscall.Signal) {
-	t.Helper()
-	_, binary, _ := sanitized(t, "internal/oracle/testdata/killed_after_output.a")
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+func ignoredLeg(test *testing.T, ignored syscall.Signal) {
+	test.Helper()
+	_, binary, _ := sanitized(test, "internal/oracle/testdata/killed_after_output.a")
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, binary)
+	command := exec.CommandContext(timeoutContext, binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
-	var stdout, stderr lockedBuffer
+	var stdout lockedBuffer
+	var stderr lockedBuffer
 	command.Stdout, command.Stderr = &stdout, &stderr
-	if err := command.Start(); err != nil {
-		t.Fatal(err)
+	if startError := command.Start(); startError != nil {
+		test.Fatal(startError)
 	}
+	// Ignored: once the program has been waited for, Kill fails by design; before that, only a failure already
+	// reported leaves this to end the program the test gave up on.
 	defer command.Process.Kill()
 	// working waits until the program has spent its CPU time up to at least seconds. A program that has died, or sits
 	// stopped, never gets there, and the context ends the wait.
 	working := func(seconds float64, when string) {
-		for cpuSeconds(t, command.Process.Pid) < seconds {
-			if ctx.Err() != nil {
+		for cpuSeconds(test, command.Process.Pid) < seconds {
+			if timeoutContext.Err() != nil {
+				// Ignored: the context has ended, so CommandContext is killing the program too, and a kill that fails
+				// finds it already gone, which the Wait below collects either way.
 				command.Process.Kill()
+				// Ignored: the program was killed, so Wait reports that, and the failure below prints its state.
 				command.Wait()
-				t.Fatalf("%s %s: the program stopped working: %v, stdout %q stderr %q", ignored, when, command.ProcessState, stdout.String(), stderr.String())
+				test.Fatalf(
+					"%s %s: the program stopped working: %v, stdout %q stderr %q",
+					ignored,
+					when,
+					command.ProcessState,
+					stdout.String(),
+					stderr.String(),
+				)
 			}
 			time.Sleep(10 * time.Millisecond)
 		}
 	}
 	working(0.5, "before")
-	if err := command.Process.Signal(ignored); err != nil {
-		t.Fatal(err)
+	if signalError := command.Process.Signal(ignored); signalError != nil {
+		test.Fatal(signalError)
 	}
-	working(cpuSeconds(t, command.Process.Pid)+0.3, "after it was sent")
-	if err := command.Process.Signal(syscall.SIGTERM); err != nil {
-		t.Fatal(err)
+	working(cpuSeconds(test, command.Process.Pid)+0.3, "after it was sent")
+	if signalError := command.Process.Signal(syscall.SIGTERM); signalError != nil {
+		test.Fatal(signalError)
 	}
-	command.Wait()
-	status := command.ProcessState.Sys().(syscall.WaitStatus)
-	if !status.Signaled() || status.Signal() != syscall.SIGTERM || stderr.String() != "" || stdout.String() != "started, about to work for a long time\n" {
-		t.Fatalf("%s then SIGTERM: want killed by SIGTERM with its complete line; got %v stdout %q stderr %q", ignored, status, stdout.String(), stderr.String())
+	var exit *exec.ExitError
+	if waitError := command.Wait(); waitError != nil && !errors.As(waitError, &exit) {
+		test.Fatal(waitError)
+	}
+	status, isWaitStatus := command.ProcessState.Sys().(syscall.WaitStatus)
+	if !isWaitStatus {
+		test.Fatalf("the program's wait status is a %T", command.ProcessState.Sys())
+	}
+	if !status.Signaled() ||
+		status.Signal() != syscall.SIGTERM ||
+		stderr.String() != "" ||
+		stdout.String() != "started, about to work for a long time\n" {
+		test.Fatalf(
+			"%s then SIGTERM: want killed by SIGTERM with its complete line; got %v stdout %q stderr %q",
+			ignored,
+			status,
+			stdout.String(),
+			stderr.String(),
+		)
 	}
 }
 
-func signalLeg(t *testing.T, stop syscall.Signal, ignored bool, leg string) {
-	t.Helper()
+func signalLeg(test *testing.T, stop syscall.Signal, ignored bool, leg string) {
+	test.Helper()
 	const fixture = "internal/oracle/testdata/killed_after_output.a"
-	path, err := filepath.Abs(filepath.Join(repository, fixture))
-	if err != nil {
-		t.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, fixture))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	name := "node"
 	arguments := []string{"--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/node.mjs"), path}
 	if leg != "Source" {
-		_, binary, script := sanitized(t, fixture)
+		_, binary, script := sanitized(test, fixture)
 		if leg == "Native" {
 			name, arguments = binary, nil
 		} else {
@@ -268,35 +297,57 @@ func signalLeg(t *testing.T, stop syscall.Signal, ignored bool, leg string) {
 		arguments = append([]string{"-c", `trap "" TERM INT HUP QUIT USR2 ALRM; exec "$0" "$@"`, name}, arguments...)
 		name = "sh"
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, name, arguments...)
+	command := exec.CommandContext(timeoutContext, name, arguments...)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
-	var stdout, stderr lockedBuffer
+	var stdout lockedBuffer
+	var stderr lockedBuffer
 	command.Stdout, command.Stderr = &stdout, &stderr
-	if err := command.Start(); err != nil {
-		t.Fatal(err)
+	if startError := command.Start(); startError != nil {
+		test.Fatal(startError)
 	}
+	// Ignored: once the program has been waited for, Kill fails by design; before that, only a failure already
+	// reported leaves this to end the program the test gave up on.
 	defer command.Process.Kill()
 	ready := func() bool {
 		if leg == "Native" {
-			return cpuSeconds(t, command.Process.Pid) >= 0.5
+			return cpuSeconds(test, command.Process.Pid) >= 0.5
 		}
 		return bytes.Contains(stdout.Bytes(), []byte("\n"))
 	}
 	for !ready() {
-		if ctx.Err() != nil {
+		if timeoutContext.Err() != nil {
+			// Ignored: the ended context has killed the program, so Wait reports that; it is here to collect what the
+			// program wrote to stderr before the failure below prints it.
 			command.Wait()
-			t.Fatalf("%s never became ready: %s", leg, stderr.String())
+			test.Fatalf("%s never became ready: %s", leg, stderr.String())
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if err := command.Process.Signal(stop); err != nil {
-		t.Fatal(err)
+	if signalError := command.Process.Signal(stop); signalError != nil {
+		test.Fatal(signalError)
 	}
-	command.Wait()
-	status := command.ProcessState.Sys().(syscall.WaitStatus)
-	if !status.Signaled() || status.Signal() != stop || stderr.String() != "" || stdout.String() != "started, about to work for a long time\n" {
-		t.Fatalf("%s ignored=%v: want killed by %s with its complete line; got %v stdout %q stderr %q", leg, ignored, stop, status, stdout.String(), stderr.String())
+	var exit *exec.ExitError
+	if waitError := command.Wait(); waitError != nil && !errors.As(waitError, &exit) {
+		test.Fatal(waitError)
+	}
+	status, isWaitStatus := command.ProcessState.Sys().(syscall.WaitStatus)
+	if !isWaitStatus {
+		test.Fatalf("the program's wait status is a %T", command.ProcessState.Sys())
+	}
+	if !status.Signaled() ||
+		status.Signal() != stop ||
+		stderr.String() != "" ||
+		stdout.String() != "started, about to work for a long time\n" {
+		test.Fatalf(
+			"%s ignored=%v: want killed by %s with its complete line; got %v stdout %q stderr %q",
+			leg,
+			ignored,
+			stop,
+			status,
+			stdout.String(),
+			stderr.String(),
+		)
 	}
 }

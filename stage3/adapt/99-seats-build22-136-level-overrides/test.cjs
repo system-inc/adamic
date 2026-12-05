@@ -12,7 +12,9 @@ const applied = path.resolve(process.argv[2]);
 const ref = 'refs/stage3/99-seats-build22-136-level-overrides';
 
 function snapshot(side) {
-    return execFileSync('git', ['-C', applied, 'show', ref + '-' + side + ':' + relativeFile], { maxBuffer: 8 * 1024 * 1024 });
+    return execFileSync('git', ['-C', applied, 'show', ref + '-' + side + ':' + relativeFile], {
+        maxBuffer: 8 * 1024 * 1024,
+    });
 }
 
 const [beforeBytes, afterBytes] = ['before', 'after'].map(snapshot);
@@ -28,7 +30,7 @@ try {
     const store = '[level] = Number(customLevel);';
     const producer = original.producer.getText();
     assert.equal(producer.split(store).length, 2);
-    for (const value of ['customLevel', 'undefined']) {
+    for(const value of ['customLevel', 'undefined']) {
         const mutant = baseline.replace(producer, producer.replace(store, `[level] = ${value};`));
         assert.notEqual(mutant, baseline);
         const bytes = Buffer.from(mutant);
@@ -48,13 +50,16 @@ try {
     assert(adapted.adapted);
     console.log('One merge edit; replay byte-identical');
 
-    const javascript = ts.transpileModule(`
+    const javascript = ts.transpileModule(
+        `
         ${producer}
         const defaultLevels = ${original.defaults.initializer.getText()};
         const getLevel = (_baseVariable: string, level: string) => env[level];
         const customLevels = getCustomLevels("TSC_WATCH_POLLINGCHUNKSIZE");
         return { customLevels, stock: ${original.conditional.getText()}, adapted: ${recorded.conditional.getText()} };
-    `, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
+    `,
+        { compilerOptions: { target: ts.ScriptTarget.ES2020 } },
+    ).outputText;
     const evaluate = new Function('env', javascript);
     const cases = [
         ['no variable', {}, undefined, [32, 64, 256]],
@@ -64,18 +69,19 @@ try {
         ['all three', { Low: '1', Medium: '2', High: '3' }, ['Low', 'Medium', 'High'], [1, 2, 3]],
     ];
     const keys = ['Low', 'Medium', 'High'];
-    for (const [name, env, producedKeys, expected] of cases) {
+    for(const [name, env, producedKeys, expected] of cases) {
         const { customLevels, stock, adapted } = evaluate(env);
-        if (producedKeys) assert.deepEqual(Object.keys(customLevels), producedKeys, name);
+        if(producedKeys) assert.deepEqual(Object.keys(customLevels), producedKeys, name);
         else assert.equal(customLevels, undefined, name);
         assert.deepEqual(Object.keys(stock), keys, name);
         assert.deepEqual(Object.keys(adapted), Object.keys(stock), name);
-        for (const [index, key] of keys.entries()) {
+        for(const [index, key] of keys.entries()) {
             assert(Object.is(stock[key], expected[index]), `${name}: unexpected stock value at ${key}`);
             assert(Object.is(adapted[key], stock[key]), `${name}: different value at ${key}`);
         }
-        console.log(`${name}: ${keys.map(key => `${key}=${String(adapted[key])}`).join(', ')}`);
+        console.log(`${name}: ${keys.map((key) => `${key}=${String(adapted[key])}`).join(', ')}`);
     }
-} finally {
+}
+finally {
     fs.rmSync(scratch, { recursive: true, force: true });
 }

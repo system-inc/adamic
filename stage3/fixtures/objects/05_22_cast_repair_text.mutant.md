@@ -8,9 +8,10 @@ Result with the mutant: exit 1, red in objects on exactly 05_polling_array_metad
 
     fixtures_test.go:472: gap changed: update status.json and check the native output; got {Outcome:Refused What:stage3/fixtures/objects/05_polling_array_metadata.a:12:23: Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast) Stdout:}; recorded {Outcome:Refused What:stage3/fixtures/objects/05_polling_array_metadata.a:12:23: Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, narrow a discriminated union by its tag (`if (shape.kind !== 'Circle') panic('why')`), downcast along nominal class ancestry, or move the file to `.ts`, where a member cast is checked (adamic/no-unchecked-cast) Stdout:}
     fixtures_test.go:472: gap changed: update status.json and check the native output; got {Outcome:Refused What:stage3/fixtures/objects/22_nested_optional_calls.a:16:33: Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast) Stdout:}; recorded {Outcome:Refused What:stage3/fixtures/objects/22_nested_optional_calls.a:16:33: Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, narrow a discriminated union by its tag (`if (shape.kind !== 'Circle') panic('why')`), downcast along nominal class ancestry, or move the file to `.ts`, where a member cast is checked (adamic/no-unchecked-cast) Stdout:}
+
 --- FAIL: TestFixturesObjects (13.21s)
-    --- FAIL: TestFixturesObjects/objects (0.00s)
-        --- FAIL: TestFixturesObjects/objects/05_polling_array_metadata.a (0.32s)
-            --- FAIL: TestFixturesObjects/objects/05_polling_array_metadata.a/stage0 (0.00s)
-        --- FAIL: TestFixturesObjects/objects/22_nested_optional_calls.a (0.33s)
-            --- FAIL: TestFixturesObjects/objects/22_nested_optional_calls.a/stage0 (0.00s)
+--- FAIL: TestFixturesObjects/objects (0.00s)
+--- FAIL: TestFixturesObjects/objects/05_polling_array_metadata.a (0.32s)
+--- FAIL: TestFixturesObjects/objects/05_polling_array_metadata.a/stage0 (0.00s)
+--- FAIL: TestFixturesObjects/objects/22_nested_optional_calls.a (0.33s)
+--- FAIL: TestFixturesObjects/objects/22_nested_optional_calls.a/stage0 (0.00s)

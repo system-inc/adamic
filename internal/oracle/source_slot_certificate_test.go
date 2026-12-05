@@ -31,8 +31,8 @@ import (
 // cloud/admission-corpus/negative-witnesses.json, and each one's _repaired.ts twin writes through the
 // object itself with no downcast, so its reads stay unchecked and it agrees. Mutant (Loom job J-9pd5fcz):
 // the toString and valueOf name check dropped, and both road_to_primitive rows lower and stop at raw's read.
-func TestSourceSlotCertificate(t *testing.T) {
-	t.Parallel()
+func TestSourceSlotCertificate(test *testing.T) {
+	test.Parallel()
 	const nullableWrite = "stage 0 can't lower writing a checked object field that may hold undefined or null"
 	const uncheckedCast = "Adamic 0.1 refuses a cast the runtime can't check"
 	const certificateStop = "stage 0 can't lower writing a checked object field without its source-slot type certificate"
@@ -42,91 +42,166 @@ func TestSourceSlotCertificate(t *testing.T) {
 		file, outcome, field string
 		checked, unchecked   []int
 	}{
-		{file: "hazard.ts", outcome: "stops: adamic: panic: field read failed: raw.child.other is not initialized", field: "child", checked: []int{9}},
-		{file: "hazard_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{8, 9}},
-		{file: "declared_narrower.ts", outcome: "agrees", field: "child", checked: []int{10}},
-		{file: "flow_node.ts", outcome: "notyet: 10:1: " + nullableWrite, field: "flowNode"},
-		{file: "flow_node_optional.ts", outcome: "notyet: 8:1: " + nullableWrite, field: "flowNode"},
-		{file: "required_fresh.ts", outcome: "notyet: 14:13: " + uncheckedCast, field: "flowNode"},
-		{file: "required_fresh_generic.ts", outcome: "notyet: 13:12: " + uncheckedCast, field: "flowNode"},
-		{file: "road_computed_key.ts", outcome: "notyet: 9:20: Adamic 0.1 refuses view member read by element access", field: "child"},
-		{file: "road_key_variable.ts", outcome: "notyet: 10:20: Adamic 0.1 refuses view member read by element access", field: "child"},
-		{file: "road_destructure_declaration.ts", outcome: "stops: adamic: panic: field read failed: child.other is not initialized", field: "child", checked: []int{9}},
-		{file: "road_destructure_declaration_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{8, 9}},
-		{file: "road_destructure_parameter.ts", outcome: "stops: adamic: panic: field read failed: child.other is not initialized", field: "child", checked: []int{9}},
-		{file: "road_destructure_parameter_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{8, 9}},
-		{file: "road_destructure_for_of.ts", outcome: "stops: adamic: panic: field read failed: child.other is not initialized", field: "child", checked: []int{9}},
-		{file: "road_destructure_for_of_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{8, 9}},
-		{file: "road_destructure_catch.ts", outcome: "notyet: 12:23: " + uncheckedCast, field: "child"},
-		{file: "road_destructure_catch_any.ts", outcome: "notyet: 10:11: stage 0 can't lower throwing an object that isn't an Error", field: "child"},
-		{file: "road_destructure_nested.ts", outcome: "notyet: 9:9: stage 0 can't lower a nested destructuring pattern", field: "child"},
-		// child.other reads the slot's value through the binding's type, which no view checks, and was NotYet as #80cs7rz's
-		// widened read until #zpzm9ta checked it where it's made. Its stop is a ruled negative witness under
+		{
+			file:    "hazard.ts",
+			outcome: "stops: adamic: panic: field read failed: raw.child.other is not initialized",
+			field:   "child",
+			checked: []int{17},
+		},
+		{file: "hazard_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{16, 17}},
+		{file: "declared_narrower.ts", outcome: "agrees", field: "child", checked: []int{15}},
+		{file: "flow_node.ts", outcome: "notyet: 17:1: " + nullableWrite, field: "flowNode"},
+		{file: "flow_node_optional.ts", outcome: "notyet: 15:1: " + nullableWrite, field: "flowNode"},
+		{file: "required_fresh.ts", outcome: "notyet: 24:13: " + uncheckedCast, field: "flowNode"},
+		{file: "required_fresh_generic.ts", outcome: "notyet: 23:12: " + uncheckedCast, field: "flowNode"},
+		{
+			file:    "road_computed_key.ts",
+			outcome: "notyet: 14:20: Adamic 0.1 refuses view member read by element access",
+			field:   "child",
+		},
+		{
+			file:    "road_key_variable.ts",
+			outcome: "notyet: 15:20: Adamic 0.1 refuses view member read by element access",
+			field:   "child",
+		},
+		{
+			file:    "road_destructure_declaration.ts",
+			outcome: "stops: adamic: panic: field read failed: child.other is not initialized",
+			field:   "child",
+			checked: []int{17},
+		},
+		{file: "road_destructure_declaration_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{16, 17}},
+		{
+			file:    "road_destructure_parameter.ts",
+			outcome: "stops: adamic: panic: field read failed: child.other is not initialized",
+			field:   "child",
+			checked: []int{17},
+		},
+		{file: "road_destructure_parameter_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{16, 17}},
+		{
+			file:    "road_destructure_for_of.ts",
+			outcome: "stops: adamic: panic: field read failed: child.other is not initialized",
+			field:   "child",
+			checked: []int{17},
+		},
+		{file: "road_destructure_for_of_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{16, 17}},
+		{file: "road_destructure_catch.ts", outcome: "notyet: 18:23: " + uncheckedCast, field: "child"},
+		{
+			file:    "road_destructure_catch_any.ts",
+			outcome: "notyet: 15:11: stage 0 can't lower throwing an object that isn't an Error",
+			field:   "child",
+		},
+		{
+			file:    "road_destructure_nested.ts",
+			outcome: "notyet: 15:5: stage 0 can't lower a nested destructuring pattern",
+			field:   "child",
+		},
+		// child.other reads the slot's value through the binding's type, which no view checks, and was NotYet as
+		// #80cs7rz's widened read until #zpzm9ta checked it where it's made. Its stop is a ruled negative witness under
 		// rulings.md:19, and its repaired twin writes through raw, with no downcast, and agrees.
-		{file: "road_destructure_assignment.ts", outcome: "stops: adamic: panic: field read failed: child.other is not initialized", field: "child"},
+		{
+			file:    "road_destructure_assignment.ts",
+			outcome: "stops: adamic: panic: field read failed: child.other is not initialized",
+			field:   "child",
+		},
 		{file: "road_destructure_assignment_repaired.ts", outcome: "agrees", field: "child"},
-		{file: "road_array_element.ts", outcome: "stops: adamic: panic: field read failed: first.child.other is not initialized", field: "child", checked: []int{8}},
-		{file: "road_array_element_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{8}},
-		{file: "road_closure_later.ts", outcome: "stops: adamic: panic: field read failed: raw.child.other is not initialized", field: "child", checked: []int{8}},
-		{file: "road_closure_later_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{8}},
-		{file: "road_record_made.ts", outcome: "stops: adamic: panic: field read failed: made.child.other is not initialized", field: "child", checked: []int{8}},
-		{file: "road_record_made_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{8}},
-		{file: "road_spread.ts", outcome: "notyet: 9:16: stage 0 can't lower a whole-object copy", field: "child"},
-		{file: "road_object_assign.ts", outcome: "notyet: 9:32: stage 0 can't lower Object.assign adding a field to its target's fixed shape", field: "child"},
-		{file: "road_object_values.ts", outcome: "notyet: 9:21: Adamic 0.1 refuses Object.values", field: "child"},
-		{file: "road_object_entries.ts", outcome: "notyet: 9:28: Adamic 0.1 refuses Object.entries", field: "child"},
+		{
+			file:    "road_array_element.ts",
+			outcome: "stops: adamic: panic: field read failed: first.child.other is not initialized",
+			field:   "child",
+			checked: []int{18},
+		},
+		{file: "road_array_element_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{18}},
+		{
+			file:    "road_closure_later.ts",
+			outcome: "stops: adamic: panic: field read failed: raw.child.other is not initialized",
+			field:   "child",
+			checked: []int{16},
+		},
+		{file: "road_closure_later_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{16}},
+		{
+			file:    "road_record_made.ts",
+			outcome: "stops: adamic: panic: field read failed: made.child.other is not initialized",
+			field:   "child",
+			checked: []int{13},
+		},
+		{file: "road_record_made_repaired.ts", outcome: "agrees", field: "child", unchecked: []int{13}},
+		{file: "road_spread.ts", outcome: "notyet: 14:16: stage 0 can't lower a whole-object copy", field: "child"},
+		{
+			file:    "road_object_assign.ts",
+			outcome: "notyet: 14:32: stage 0 can't lower Object.assign adding a field to its target's fixed shape",
+			field:   "child",
+		},
+		{file: "road_object_values.ts", outcome: "notyet: 14:20: Adamic 0.1 refuses Object.values", field: "child"},
+		{file: "road_object_entries.ts", outcome: "notyet: 14:27: Adamic 0.1 refuses Object.entries", field: "child"},
 		{file: "road_for_in.ts", outcome: "agrees", field: "child"},
-		{file: "road_json_stringify.ts", outcome: "notyet: 7:1: " + certificateStop, field: "child"},
-		{file: "road_reflect_get.ts", outcome: "notyet: 9:23: stage 0 can't lower Reflect.get other than", field: "child"},
-		{file: "road_reflect_get_object.ts", outcome: "notyet: 9:42: stage 0 can't lower Reflect.get of a value not held as unknown", field: "child"},
-		{file: "road_reflect_get_unknown.ts", outcome: "notyet: 10:42: stage 0 can't lower Reflect.get of a value that may be null or undefined", field: "child"},
-		{file: "road_method_call.ts", outcome: "notyet: 7:1: " + certificateStop, field: "child"},
-		{file: "road_bound_method.ts", outcome: "notyet: 7:1: " + certificateStop, field: "child"},
-		{file: "road_to_primitive_to_string.ts", outcome: "notyet: 7:1: " + certificateStop, field: "toString"},
-		{file: "road_to_primitive_value_of.ts", outcome: "notyet: 7:1: " + certificateStop, field: "valueOf"},
-		{file: "road_getter_dispatcher.ts", outcome: "notyet: 17:24: stage 0 can't lower a checked view read whose receiver may own an accessor of the same name", field: "child"},
-		// Rule C's scalar arm (#f95gkw2): a write that can store undefined or null into a checked field held other than as an
-		// object, which the plain checked write can't take, is NotYet; a string the slot holds writes as before.
-		{file: "scalar_undefined.ts", outcome: "notyet: 9:1: " + scalarNullishWrite, field: "note"},
+		{file: "road_json_stringify.ts", outcome: "notyet: 12:1: " + certificateStop, field: "child"},
+		{
+			file:    "road_reflect_get.ts",
+			outcome: "notyet: 14:23: stage 0 can't lower Reflect.get other than",
+			field:   "child",
+		},
+		{
+			file:    "road_reflect_get_object.ts",
+			outcome: "notyet: 14:42: stage 0 can't lower Reflect.get of a value not held as unknown",
+			field:   "child",
+		},
+		{
+			file:    "road_reflect_get_unknown.ts",
+			outcome: "notyet: 15:42: stage 0 can't lower Reflect.get of a value that may be null or undefined",
+			field:   "child",
+		},
+		{file: "road_method_call.ts", outcome: "notyet: 12:1: " + certificateStop, field: "child"},
+		{file: "road_bound_method.ts", outcome: "notyet: 12:1: " + certificateStop, field: "child"},
+		{file: "road_to_primitive_to_string.ts", outcome: "notyet: 12:1: " + certificateStop, field: "toString"},
+		{file: "road_to_primitive_value_of.ts", outcome: "notyet: 12:1: " + certificateStop, field: "valueOf"},
+		{
+			file:    "road_getter_dispatcher.ts",
+			outcome: "notyet: 22:24: stage 0 can't lower a checked view read whose receiver may own an accessor of the same name",
+			field:   "child",
+		},
+		// Rule C's scalar arm (#f95gkw2): a write that can store undefined or null into a checked field held other than
+		// as an object, which the plain checked write can't take, is NotYet; a string the slot holds writes as before.
+		{file: "scalar_undefined.ts", outcome: "notyet: 15:1: " + scalarNullishWrite, field: "note"},
 		{file: "scalar_string.ts", outcome: "agrees", field: "note"},
-		{file: "scalar_stored_undefined.ts", outcome: "notyet: 10:1: " + scalarNullishWrite, field: "note"},
-		{file: "scalar_optional.ts", outcome: "notyet: 8:1: " + scalarNullishWrite, field: "note"},
-		{file: "scalar_number.ts", outcome: "notyet: 7:1: " + scalarNullishWrite, field: "count"},
-		{file: "scalar_maybe_value.ts", outcome: "notyet: 10:1: " + scalarNullishWrite, field: "note"},
-		{file: "scalar_null.ts", outcome: "notyet: 7:1: " + scalarNullishWrite, field: "note"},
-		{file: "scalar_keyed.ts", outcome: "notyet: 8:1: " + scalarNullishWrite, field: "note"},
-		{file: "scalar_logical_assign.ts", outcome: "notyet: 8:1: " + scalarNullishWrite, field: "note"},
+		{file: "scalar_stored_undefined.ts", outcome: "notyet: 15:1: " + scalarNullishWrite, field: "note"},
+		{file: "scalar_optional.ts", outcome: "notyet: 15:1: " + scalarNullishWrite, field: "note"},
+		{file: "scalar_number.ts", outcome: "notyet: 12:1: " + scalarNullishWrite, field: "count"},
+		{file: "scalar_maybe_value.ts", outcome: "notyet: 17:1: " + scalarNullishWrite, field: "note"},
+		{file: "scalar_null.ts", outcome: "notyet: 12:1: " + scalarNullishWrite, field: "note"},
+		{file: "scalar_keyed.ts", outcome: "notyet: 13:1: " + scalarNullishWrite, field: "note"},
+		{file: "scalar_logical_assign.ts", outcome: "notyet: 15:1: " + scalarNullishWrite, field: "note"},
 	} {
-		t.Run(pin.file, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, directory+pin.file))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(pin.file, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, directory+pin.file))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if truth.exitCode != 0 {
-				t.Fatalf("Node: %+v", truth)
+				test.Fatalf("Node: %+v", truth)
 			}
-			program, err := lowered(t, path)
+			program, loweredError := lowered(test, path)
 			var outcome string
 			var reads []string
-			if err != nil {
-				outcome = "notyet: " + strings.ReplaceAll(err.Error(), path+":", "")
+			if loweredError != nil {
+				outcome = "notyet: " + strings.ReplaceAll(loweredError.Error(), path+":", "")
 				var notYet *lower.NotYet
 				var refused *lower.Refused
-				if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-					t.Errorf("want a stop, got %v", err)
+				if !errors.As(loweredError, &notYet) && !errors.As(loweredError, &refused) {
+					test.Errorf("want a stop, got %v", loweredError)
 				}
 			} else {
 				reads = sourceSlotReads(program, pin.field)
-				outcome = sourceSlotOutcome(t, program, truth)
+				outcome = sourceSlotOutcome(test, program, truth)
 			}
-			t.Logf("PIN %s: %s reads=%v", pin.file, outcome, reads)
+			test.Logf("PIN %s: %s reads=%v", pin.file, outcome, reads)
 			if strings.HasPrefix(outcome, "misread") {
-				t.Errorf("%s misreads the slot: %s", pin.file, outcome)
+				test.Errorf("%s misreads the slot: %s", pin.file, outcome)
 			}
 			if pin.outcome != "" && !strings.HasPrefix(outcome, pin.outcome) {
-				t.Errorf("outcome: want %q, got %q", pin.outcome, outcome)
+				test.Errorf("outcome: want %q, got %q", pin.outcome, outcome)
 			}
 			for _, want := range []struct {
 				lines   []int
@@ -134,7 +209,13 @@ func TestSourceSlotCertificate(t *testing.T) {
 			}{{pin.checked, true}, {pin.unchecked, false}} {
 				for _, line := range want.lines {
 					if !slices.Contains(reads, strconv.Itoa(line)+":"+strconv.FormatBool(want.checked)) {
-						t.Errorf("line %d: want a read of %s checked=%t, got %v", line, pin.field, want.checked, reads)
+						test.Errorf(
+							"line %d: want a read of %s checked=%t, got %v",
+							line,
+							pin.field,
+							want.checked,
+							reads,
+						)
 					}
 				}
 			}
@@ -145,19 +226,32 @@ func TestSourceSlotCertificate(t *testing.T) {
 // sourceSlotOutcome runs a lowered program natively, sanitized and on JavaScript and names what all
 // three did against Node's truth: agrees, stops with the first line of the stop, or misread with the
 // backend that did. Backends that differ in kind are listed each.
-func sourceSlotOutcome(t *testing.T, program *ir.Program, truth run) string {
-	t.Helper()
-	sanitized, _ := nativelyUncached(t, program)
-	runs := map[string]run{"native": releasedUncached(t, program), "sanitized": sanitized, "javascript": onJavaScriptBackend(t, program)}
+func sourceSlotOutcome(test *testing.T, program *ir.Program, truth run) string {
+	test.Helper()
+	sanitized, _ := nativelyUncached(test, program)
+	runs := map[string]run{
+		"native":     releasedUncached(test, program),
+		"sanitized":  sanitized,
+		"javascript": onJavaScriptBackend(test, program),
+	}
 	outcomes := map[string]string{}
 	for backend, got := range runs {
 		switch {
 		case disagreement(truth, got) == "":
 			outcomes[backend] = "agrees"
-		case got.exitCode == 70 && bytes.HasPrefix(truth.stdout, got.stdout) && bytes.Contains(got.stderr, []byte("panic: ")):
+		case got.exitCode == 70 &&
+			bytes.HasPrefix(truth.stdout, got.stdout) &&
+			bytes.Contains(got.stderr, []byte("panic: ")):
 			outcomes[backend] = "stops: " + strings.SplitN(string(got.stderr), "\n", 2)[0]
 		default:
-			outcomes[backend] = "misread on " + backend + ": exit " + strconv.Itoa(got.exitCode) + " stdout " + strconv.Quote(string(got.stdout)) + " stderr " + strconv.Quote(string(got.stderr))
+			outcomes[backend] = "misread on " +
+				backend +
+				": exit " +
+				strconv.Itoa(got.exitCode) +
+				" stdout " +
+				strconv.Quote(string(got.stdout)) +
+				" stderr " +
+				strconv.Quote(string(got.stderr))
 		}
 	}
 	if outcomes["native"] == outcomes["sanitized"] && outcomes["native"] == outcomes["javascript"] {

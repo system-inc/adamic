@@ -6,12 +6,12 @@
  */
 import * as ts from './barrel.a';
 
-if (ts.sys.tryEnableSourceMapsForHost && ts.sys.newLine === '\n') {
-	ts.sys.tryEnableSourceMapsForHost();
+if(ts.sys.tryEnableSourceMapsForHost && ts.sys.newLine === '\n') {
+    ts.sys.tryEnableSourceMapsForHost();
 }
 
-if (ts.sys.setBlocking) {
-	ts.sys.setBlocking();
+if(ts.sys.setBlocking) {
+    ts.sys.setBlocking();
 }
 
 ts.run(ts.sys);

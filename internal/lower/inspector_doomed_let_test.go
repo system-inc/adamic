@@ -8,50 +8,53 @@ import (
 	"testing"
 )
 
-func inspectorLetFixture(t *testing.T) string {
-	t.Helper()
-	data, err := os.ReadFile("../oracle/testdata/inspector_doomed_let.a")
-	if err != nil {
-		t.Fatal(err)
+func inspectorLetFixture(test *testing.T) string {
+	test.Helper()
+	data, readError := os.ReadFile("../oracle/testdata/inspector_doomed_let.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(data)
 }
 
-func TestInspectorDoomedLetTSCShape(t *testing.T) {
-	t.Parallel()
-	source := inspectorLetFixture(t)
-	l, file := inspectorDoomedAnalysis(t, source)
+func TestInspectorDoomedLetTscShape(test *testing.T) {
+	test.Parallel()
+	source := inspectorLetFixture(test)
+	lowering, file := inspectorDoomedAnalysis(test, source)
 	for _, name := range []string{"post", "disconnect"} {
-		if root, _ := l.inspectorDoomedUse(inspectorDoomedNode(t, file, name, false)); root == nil {
-			t.Fatalf("tsc shape %s must be doomed", name)
+		if root, _ := lowering.inspectorDoomedUse(inspectorDoomedNode(test, file, name, false)); root == nil {
+			test.Fatalf("tsc shape %s must be doomed", name)
 		}
 	}
-	if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
-		t.Fatal(err)
+	if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 }
 
-func inspectorLetRefused(t *testing.T, body string) {
-	t.Helper()
+func inspectorLetRefused(test *testing.T, body string) {
+	test.Helper()
 	source := inspectorDoomedPrelude + "import type {Session} from 'inspector';\n" + body
-	l, file := inspectorDoomedAnalysis(t, source)
-	if root, _ := l.inspectorDoomedUse(inspectorDoomedNode(t, file, "post", false)); root != nil {
-		t.Fatal("unclassified let must stay refused")
+	lowering, file := inspectorDoomedAnalysis(test, source)
+	if root, _ := lowering.inspectorDoomedUse(inspectorDoomedNode(test, file, "post", false)); root != nil {
+		test.Fatal("unclassified let must stay refused")
 	}
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var stop *NotYet
-	if !errors.As(err, &stop) {
-		t.Fatalf("control must stay NotYet: %v", err)
+	if !errors.As(lowerSourceAsError, &stop) {
+		test.Fatalf("control must stay NotYet: %v", lowerSourceAsError)
 	}
 }
 
-func TestInspectorLetParameterStaysRefused(t *testing.T) {
-	t.Parallel()
-	inspectorLetRefused(t, "function run(other:Session):void { let active:Session|undefined=session; active=other; if(active) active.post('Profiler.stop'); }")
+func TestInspectorLetParameterStaysRefused(test *testing.T) {
+	test.Parallel()
+	inspectorLetRefused(
+		test,
+		"function run(other:Session):void { let active:Session|undefined=session; active=other; if(active) active.post('Profiler.stop'); }",
+	)
 }
 
-func TestInspectorLetControlsStayRefused(t *testing.T) {
-	t.Parallel()
+func TestInspectorLetControlsStayRefused(test *testing.T) {
+	test.Parallel()
 	for name, body := range map[string]string{
 		"imported":              "import {Session as Imported} from 'inspector'; function run():void { let active:Session|undefined=session; active=new Imported(); if(active) active.post('Profiler.stop'); }",
 		"module":                "let active:Session|undefined=session; if(active) active.post('Profiler.stop');",
@@ -71,35 +74,43 @@ func TestInspectorLetControlsStayRefused(t *testing.T) {
 		"array default target":  "function run(other:Session):void { let active:Session|undefined=session; [active=session]=[other]; if(active) active.post('Profiler.stop'); }",
 		"object default target": "function run(other:Session):void { let active:Session|undefined=session; ({slot:active=session}={slot:other}); if(active) active.post('Profiler.stop'); }",
 	} {
-		t.Run(name, func(t *testing.T) { inspectorLetRefused(t, body) })
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			inspectorLetRefused(test, body)
+		})
 	}
 }
 
-func TestInspectorLetNarrowedUse(t *testing.T) {
-	t.Parallel()
-	l, file := inspectorDoomedAnalysis(t, inspectorDoomedPrelude+"function run():void { let active:import('inspector').Session|undefined=session; if(active) active.post('Profiler.stop'); }")
-	if root, _ := l.inspectorDoomedUse(inspectorDoomedNode(t, file, "post", false)); root == nil {
-		t.Fatal("narrowed let must be doomed")
+func TestInspectorLetNarrowedUse(test *testing.T) {
+	test.Parallel()
+	lowering, file := inspectorDoomedAnalysis(test, inspectorDoomedPrelude+
+		"function run():void { let active:import('inspector').Session|undefined=session; if(active) active.post('Profiler.stop'); }")
+	if root, _ := lowering.inspectorDoomedUse(inspectorDoomedNode(test, file, "post", false)); root == nil {
+		test.Fatal("narrowed let must be doomed")
 	}
 }
 
-func TestInspectorLetOptionalStaysRefused(t *testing.T) {
-	t.Parallel()
-	inspectorLetRefused(t, "function run():void { let active:Session|undefined=session; active?.post('Profiler.stop'); }")
+func TestInspectorLetOptionalStaysRefused(test *testing.T) {
+	test.Parallel()
+	inspectorLetRefused(
+		test,
+		"function run():void { let active:Session|undefined=session; active?.post('Profiler.stop'); }",
+	)
 }
 
-func TestInspectorBareLetDeclaredTypeRequired(t *testing.T) {
-	t.Parallel()
-	source := inspectorDoomedPrelude + "function run():void { let active:import('inspector').Session; function enable():void { active=session; } function stop():void { active.post('Profiler.stop'); } }"
+func TestInspectorBareLetDeclaredTypeRequired(test *testing.T) {
+	test.Parallel()
+	source := inspectorDoomedPrelude +
+		"function run():void { let active:import('inspector').Session; function enable():void { active=session; } function stop():void { active.post('Profiler.stop'); } }"
 
-	l, file := inspectorDoomedAnalysis(t, source)
-	if root, _ := l.inspectorDoomedUse(inspectorDoomedNode(t, file, "post", false)); root != nil {
-		t.Fatal("bare Session without declared undefined must stay refused")
+	lowering, file := inspectorDoomedAnalysis(test, source)
+	if root, _ := lowering.inspectorDoomedUse(inspectorDoomedNode(test, file, "post", false)); root != nil {
+		test.Fatal("bare Session without declared undefined must stay refused")
 	}
 }
 
-func TestInspectorLetLanguageClosure(t *testing.T) {
-	t.Parallel()
+func TestInspectorLetLanguageClosure(test *testing.T) {
+	test.Parallel()
 	source := `import 'node:process'; import type {Session} from 'inspector';
 function run(): string {
  let active: Session;
@@ -114,59 +125,66 @@ function run(): string {
  return answer;
 }
 console.log(run());`
-	l, file := inspectorDoomedAnalysis(t, source)
-	if root, _ := l.inspectorDoomedUse(inspectorDoomedNode(t, file, "post", false)); root != nil {
-		t.Fatal("Language closure must stay refused")
+	lowering, file := inspectorDoomedAnalysis(test, source)
+	if root, _ := lowering.inspectorDoomedUse(inspectorDoomedNode(test, file, "post", false)); root != nil {
+		test.Fatal("Language closure must stay refused")
 	}
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var stop *NotYet
-	if !errors.As(err, &stop) {
-		t.Fatalf("Language closure must stay NotYet: %v", err)
+	if !errors.As(lowerSourceAsError, &stop) {
+		test.Fatalf("Language closure must stay NotYet: %v", lowerSourceAsError)
 	}
 }
 
-func TestInspectorLetHatchesCheckBeforeTrap(t *testing.T) {
-	t.Parallel()
+func TestInspectorLetHatchesCheckBeforeTrap(test *testing.T) {
+	test.Parallel()
 	for name, hatch := range map[string]string{"nonnull": "activeSession!", "cast": "(activeSession as Session)"} {
-		t.Run(name, func(t *testing.T) {
-			source := inspectorLetFixture(t)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			source := inspectorLetFixture(test)
 			source = strings.ReplaceAll(source, ` | "stopping"`, "")
 			source = strings.ReplaceAll(source, ` && activeSession !== "stopping"`, "")
 			source = strings.ReplaceAll(source, `activeSession = "stopping";`, "")
-			source = strings.Replace(source, "return disable();", hatch+".post('Profiler.stop'); return 'unreachable';", 1)
-			p, err := lowerSourceAs(t, source, ".ts")
-			if err != nil {
-				t.Fatal(err)
+			source = strings.Replace(
+				source,
+				"return disable();",
+				hatch+".post('Profiler.stop'); return 'unreachable';",
+				1,
+			)
+			program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			found := false
-			for _, message := range p.Strings {
+			for _, message := range program.Strings {
 				if strings.Contains(message, "non-null") || strings.Contains(message, "cast") {
 					found = true
-					t.Log(message)
+					test.Log(message)
 				}
 			}
 			if !found {
-				t.Fatal("hatch must retain its own check before trap")
+				test.Fatal("hatch must retain its own check before trap")
 			}
 		})
 	}
 }
 
 // A non-null callee does not narrow the Session receiver inside its optional access.
-func TestInspectorLetWrappedOptionalCalleeStaysRefused(t *testing.T) {
-	t.Parallel()
-	l, file := inspectorDoomedAnalysis(t, inspectorDoomedPrelude+"function run():void { let active:import('inspector').Session|undefined=session; function stop():void { (active?.post)!('Profiler.stop'); } }")
-	call := inspectorDoomedNode(t, file, "post", false)
+func TestInspectorLetWrappedOptionalCalleeStaysRefused(test *testing.T) {
+	test.Parallel()
+	lowering, file := inspectorDoomedAnalysis(test, inspectorDoomedPrelude+
+		"function run():void { let active:import('inspector').Session|undefined=session; function stop():void { (active?.post)!('Profiler.stop'); } }")
+	call := inspectorDoomedNode(test, file, "post", false)
 	for call.Kind != ast.KindCallExpression {
 		call = call.Parent
 	}
-	if root, _ := l.inspectorDoomedUse(call); root != nil {
-		t.Fatal("wrapped optional callee must not hide the receiver flow type")
+	if root, _ := lowering.inspectorDoomedUse(call); root != nil {
+		test.Fatal("wrapped optional callee must not hide the receiver flow type")
 	}
 }
 
-func TestInspectorLetParenthesizedCalleeKeepsReceiverFlow(t *testing.T) {
-	t.Parallel()
+func TestInspectorLetParenthesizedCalleeKeepsReceiverFlow(test *testing.T) {
+	test.Parallel()
 	source := inspectorDoomedPrelude + `function run():void {
  let active:import('inspector').Session|undefined=session;
  function clear():void { active=undefined; }
@@ -175,26 +193,26 @@ func TestInspectorLetParenthesizedCalleeKeepsReceiverFlow(t *testing.T) {
   (active.post)('Profiler.stop');
  };
 }`
-	l, file := inspectorDoomedAnalysis(t, source)
-	member := inspectorDoomedNode(t, file, "post", false)
-	if !l.includesUndefined(l.checker.GetTypeAtLocation(member.Expression())) {
-		t.Fatal("pin requires an unnarrowed receiver")
+	lowering, file := inspectorDoomedAnalysis(test, source)
+	member := inspectorDoomedNode(test, file, "post", false)
+	if !lowering.includesUndefined(lowering.checker.GetTypeAtLocation(member.Expression())) {
+		test.Fatal("pin requires an unnarrowed receiver")
 	}
 	call := member
 	for call.Kind != ast.KindCallExpression {
 		call = call.Parent
 	}
-	if l.nodeLibraryMember(call) != "node:inspector.Session.post" {
-		t.Fatal("pin requires an inspector call")
+	if lowering.nodeLibraryMember(call) != "node:inspector.Session.post" {
+		test.Fatal("pin requires an inspector call")
 	}
-	if root, _ := l.inspectorDoomedUse(call); root != nil {
-		t.Fatal("parenthesized callee must retain the receiver flow gate")
+	if root, _ := lowering.inspectorDoomedUse(call); root != nil {
+		test.Fatal("parenthesized callee must retain the receiver flow gate")
 	}
 }
 
-func TestInspectorLetDerivedWriteStaysRefused(t *testing.T) {
-	t.Parallel()
-	inspectorLetRefused(t, `function run():void {
+func TestInspectorLetDerivedWriteStaysRefused(test *testing.T) {
+	test.Parallel()
+	inspectorLetRefused(test, `function run():void {
  let other:Session|"stopping"|undefined;
  let active:Session|string[]|undefined;
  function enable():void { other=session; }

@@ -4,7 +4,7 @@ Family 7, #bbssdcy. Recut at `5ff5724930bb75f01952aec3c06fdc9e8d74385a`. Origina
 
 This adapter changes implementation types and erased private overload declarations. It makes no edit to a public declaration. The public optionality, plain-list ranges, and write callback stay as declared. In particular, neither the public `WriteFileCallback` nor `SolutionBuilderHostBase.writeFile` is widened in this head.
 
-Rulings are line numbers in `docs/rulings.md` at the Adamic pin. Row 102 is the parameter relation, row 96 covers shorthand, row 397 governs public changes, and row 398 governs internal adaptations.
+Rulings are line numbers in `documentation/rulings.md` at the Adamic pin. Row 102 is the parameter relation, row 96 covers shorthand, row 397 governs public changes, and row 398 governs internal adaptations.
 
 ## Candidate edits
 
@@ -32,7 +32,7 @@ Rulings are line numbers in `docs/rulings.md` at the Adamic pin. Row 102 is the 
 ## Readonly-list edits held by Adamic
 
 Adamic held these three edits under the readonly-view rule cited in her
-ruling as `docs/rulings.md:95`.
+ruling as `documentation/rulings.md:95`.
 
 - `src/compiler/factory/emitHelpers.ts:156:9` (`createDecorateHelper.decoratorExpressions`).
 - `src/compiler/factory/emitHelpers.ts:163:9` (`createAssignHelper.attributesSegments`).
@@ -64,7 +64,6 @@ that reaches it, leaving each caller's array untouched.
 - `src/compiler/transformers/destructuring.ts:185:34` left — checked below, decision held for Adamic.
 - `src/compiler/tsbuildPublic.ts:791:22` stopped — optional BOM callback requires the maintainer’s write-callback review.
 - `src/compiler/program.ts:1900:9` stopped. The required change lies inside the exact `createProgram` pin of the later `99-method-value-views` adapter. That pin is outside this change (102, 398).
-
 
 ## Checked held signatures
 

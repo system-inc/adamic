@@ -1,6 +1,8 @@
 class Worker {
     readonly name: string;
-    constructor(name: string) { this.name = name; }
+    constructor(name: string) {
+        this.name = name;
+    }
     async work(value: number): Promise<string> {
         await Promise.resolve();
         return `${this.name}:${value}`;

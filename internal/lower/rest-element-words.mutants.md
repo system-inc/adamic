@@ -4,10 +4,10 @@ Mutant run and restored through a Go overlay. Remove valueSlotKeeps' call to
 restElementHeldOtherwise and its NotYet branch, leaving the keeping rule intact.
 The overlay also removes the now-unused strconv import so the mutant compiles.
 
-| Mutant | File and line | Red test and assertion |
-| --- | --- | --- |
-| Remove the rest-element diagnostic branch. | `internal/lower/expression.go:2188` | `TestRestElementWords/r12.a`, `/r12.ts`, `/r13.a`, `/r13.ts`, `/named-rest.a`, and `/named-rest.ts`, at `internal/lower/rest_element_words_test.go:26`. Each receives the old weak sentence instead of the complete rest-element NotYet. |
-| Print the rest element plus `[]` instead of the rest parameter's array type. | `internal/lower/expression.go:2199` | `TestRestElementPrintedFixLowers/r12.a`, `/r12.ts`, `/r13.a`, and `/r13.ts`, at `internal/lower/rest_element_words_test.go:78`. All four reject the extracted fix with TS2370 and TS2322. |
+| Mutant                                                                       | File and line                       | Red test and assertion                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Remove the rest-element diagnostic branch.                                   | `internal/lower/expression.go:2188` | `TestRestElementWords/r12.a`, `/r12.ts`, `/r13.a`, `/r13.ts`, `/named-rest.a`, and `/named-rest.ts`, at `internal/lower/rest_element_words_test.go:26`. Each receives the old weak sentence instead of the complete rest-element NotYet. |
+| Print the rest element plus `[]` instead of the rest parameter's array type. | `internal/lower/expression.go:2199` | `TestRestElementPrintedFixLowers/r12.a`, `/r12.ts`, `/r13.a`, and `/r13.ts`, at `internal/lower/rest_element_words_test.go:78`. All four reject the extracted fix with TS2370 and TS2322.                                                |
 
 The compiled mutant exited 1 for those four assertion failures. Its log is
 `/workspace/scratch/2tnz278/mutant.log`. The first attempt only found the unused

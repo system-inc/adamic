@@ -1,6 +1,8 @@
-interface Maybe { test?: (text: string) => boolean }
+interface Maybe {
+    test?: (text: string) => boolean;
+}
 function describe(value: Maybe): void {
-	console.log(String('test' in value));
+    console.log(String('test' in value));
 }
 describe(/a/);
 describe({});

@@ -1,5 +1,7 @@
 # Draft 90: internal undefined returns
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/90-void-widening/proofs/.
+
 The separate compiler-owned source scan finds 116 sites. This draft removes 111,
 leaving four open-hook findings and the unclassified noop timer fallback. It
 changes 69 return annotations in seven compiler files. The requested complete

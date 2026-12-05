@@ -3,7 +3,7 @@ Adamic ruled this adaptation on Nov 23 2026 (#bbssdcy, family 170); Adamic accep
 The last spread in `src/compiler/utilities.ts`'s `nodeCoreModules` initializer
 was the family 170 site (`utilities.ts:12169:8` in the scout's tree).
 The inner array iterates the existing Set when evaluation reaches that operand,
-following [rulings.md row 204](../../../docs/rulings.md#L204). The outer array
+following [rulings.md row 204](../../../documentation/rulings.md#L204). The outer array
 immediately spreads the result. The outer Set constructor still keeps each
 value's first insertion.
 

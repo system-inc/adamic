@@ -40,17 +40,22 @@ const direct = [
     '    }',
 ].join('\r\n');
 
-const owners = source.statements.filter(statement =>
-    ts.isFunctionDeclaration(statement) && statement.name?.text === 'getErrorSummaryText');
+const owners = source.statements.filter(
+    (statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === 'getErrorSummaryText',
+);
 assert.equal(owners.length, 1, 'expected one getErrorSummaryText');
 assert(owners[0].body, 'getErrorSummaryText must have a body');
 
 const statements = owners[0].body.statements;
 function bindingIndex(names, flags) {
     const matches = statements.flatMap((statement, index) =>
-        ts.isVariableStatement(statement) && statement.declarationList.declarations.length === 1 &&
+        ts.isVariableStatement(statement) &&
+        statement.declarationList.declarations.length === 1 &&
         (statement.declarationList.flags & flags) !== 0 &&
-        names.includes(statement.declarationList.declarations[0].name.getText(source)) ? [index] : []);
+        names.includes(statement.declarationList.declarations[0].name.getText(source))
+            ? [index]
+            : [],
+    );
     assert.equal(matches.length, 1, `expected one local binding from ${names.join(', ')}`);
     return matches[0];
 }
@@ -65,15 +70,17 @@ assert(actual === original || actual === direct, 'unreviewed getErrorSummaryText
 
 // The pinned selector owns every reference to the original tuple local.
 function checkTupleReferences(node) {
-    if (ts.isIdentifier(node) && node.text === 'messageAndArgs') {
+    if(ts.isIdentifier(node) && node.text === 'messageAndArgs') {
         assert(node.getStart(source) >= start && node.end <= end, 'messageAndArgs escaped the selector');
     }
     ts.forEachChild(node, checkTupleReferences);
 }
 checkTupleReferences(owners[0].body);
 
-if (actual === original) {
+if(actual === original) {
     assert.equal(fs.readFileSync(file, 'utf8'), text, 'watch.ts changed during adaptation');
     fs.writeFileSync(file, text.slice(0, start) + direct + text.slice(end));
 }
-console.log(JSON.stringify({ file: 'src/compiler/watch.ts', owner: 'getErrorSummaryText', edited: actual === original }));
+console.log(
+    JSON.stringify({ file: 'src/compiler/watch.ts', owner: 'getErrorSummaryText', edited: actual === original }),
+);

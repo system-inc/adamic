@@ -1,11 +1,12 @@
---- a/internal/lower/first_link_passes.go
-+++ b/internal/lower/first_link_passes.go
-@@ -332,7 +332,7 @@
- 	if l.unlowerable == nil {
- 		l.unlowerable = stop
+diff --git a/internal/lower/lowering_first_link_passes.go b/internal/lower/lowering_first_link_passes.go
+--- a/internal/lower/lowering_first_link_passes.go
++++ b/internal/lower/lowering_first_link_passes.go
+@@ -360,7 +360,7 @@
+ 	if lowering.unlowerable == nil {
+ 		lowering.unlowerable = stop
  	}
--	if l.firstLinkTraps {
-+	if l.firstLinkTraps && l.firstLinkUnlowerables == nil {
- 		l.firstLinkUnlowerables = append(l.firstLinkUnlowerables, stop)
+-	if lowering.firstLinkTraps {
++	if lowering.firstLinkTraps && lowering.firstLinkUnlowerables == nil {
+ 		lowering.firstLinkUnlowerables = append(lowering.firstLinkUnlowerables, stop)
  	}
  }

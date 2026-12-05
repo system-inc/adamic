@@ -19,9 +19,14 @@ func MethodCallee(closure Expression) (property Property, check Expression, ok b
 			return property, closure, true
 		}
 	case Coalesce:
-		if property, isProperty := closure.Value.(Property); isProperty && property.Method && closure.Panic != nil && closure.Fallback == nil {
+		if property, isProperty := closure.Value.(Property); isProperty &&
+			property.Method &&
+			closure.Panic != nil &&
+			closure.Fallback == nil {
 			return property, closure, true
 		}
+	default:
+		// Every other callee is no method read, plain or checked.
 	}
 	return Property{}, nil, false
 }
@@ -37,6 +42,8 @@ func MethodCalleeWith(check Expression, property Property) Expression {
 	case Coalesce:
 		check.Value = property
 		return check
+	default:
+		// Every other check means none was made, so the callee is the bare property.
 	}
 	return property
 }

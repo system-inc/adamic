@@ -6,8 +6,8 @@
 // prints. A generator that yields nothing, and an empty Map's values(), leave the loop at once, and
 // undefined is printed. The generator's prefix is a built string its frame keeps, let go of with it.
 export function firstOrUndefinedIterator<T>(iter: Iterable<T> | undefined): T | undefined {
-    if (iter !== undefined) {
-        for (const value of iter) {
+    if(iter !== undefined) {
+        for(const value of iter) {
             return value;
         }
     }

@@ -5,14 +5,15 @@ import { panic } from 'adamic';
 // backend each print "from the finally", then exit 70 with
 // "adamic: panic: panic under a finally that returns".
 function respond(path: string): string {
-	try {
-		if (path === '/panic') {
-			panic('panic under a finally that returns');
-		}
-		return 'from the try';
-	} finally {
-		return 'from the finally';
-	}
+    try {
+        if(path === '/panic') {
+            panic('panic under a finally that returns');
+        }
+        return 'from the try';
+    }
+    finally {
+        return 'from the finally';
+    }
 }
 console.log(respond('/ok'));
 console.log(respond('/panic'));

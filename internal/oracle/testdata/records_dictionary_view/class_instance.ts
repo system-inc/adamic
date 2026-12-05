@@ -10,9 +10,9 @@ class Package {
     }
 }
 function packageName(exports: object): unknown {
-    return (exports as MapLike<unknown>)["name"];
+    return (exports as MapLike<unknown>)['name'];
 }
 
-console.log("before");
-console.log(typeof packageName(new Package("class")));
-console.log("after");
+console.log('before');
+console.log(typeof packageName(new Package('class')));
+console.log('after');

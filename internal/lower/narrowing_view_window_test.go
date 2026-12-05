@@ -18,37 +18,44 @@ import (
 // slot with its values gone (Adamic's must on #ga8cxre). No program reaches narrowedCheckedViews inside castRoad's
 // window today, so the window is driven directly. Mutant (narrowing-view-origins.mutants.md): closeViewWindow
 // leaves the narrowing bookkeeping as it was, and the predicate's nil is dropped.
-func TestNarrowingViewSlotsCloseWithTheirWindow(t *testing.T) {
-	t.Parallel()
-	l := &lowering{result: &ir.Program{}}
-	window := l.openViewWindow()
+func TestNarrowingViewSlotsCloseWithTheirWindow(test *testing.T) {
+	test.Parallel()
+	lowering := &lowering{result: &ir.Program{}}
+	window := lowering.openViewWindow()
 	key := narrowedCheckedViewKey{}
 	read := &ast.Node{}
-	l.narrowingOrigins.made()
-	l.narrowedCheckedViewsDone = map[narrowedCheckedViewKey]bool{key: true}
-	l.result.ViewOrigins = append(l.result.ViewOrigins, nil)
-	l.narrowingSlot(key, len(l.result.ViewOrigins)-1)
-	l.narrowingOrigins.keys[read] = []narrowedCheckedViewKey{key}
-	l.narrowingOrigins.sites[key] = []*ast.Node{read}
-	l.narrowingOrigin(read, ir.NumberConstant{Value: 1})
-	l.closeViewWindow(window)
-	if _, kept := l.narrowingOrigins.slots[key]; kept || l.narrowedCheckedViewsDone[key] || len(l.narrowingOrigins.keys) != 0 {
-		t.Fatalf("want the window's narrowing view gone, got slots %v, done %v, keys %d", l.narrowingOrigins.slots, l.narrowedCheckedViewsDone, len(l.narrowingOrigins.keys))
+	lowering.narrowingOrigins.made()
+	lowering.narrowedCheckedViewsDone = map[narrowedCheckedViewKey]bool{key: true}
+	lowering.result.ViewOrigins = append(lowering.result.ViewOrigins, nil)
+	lowering.narrowingSlot(key, len(lowering.result.ViewOrigins)-1)
+	lowering.narrowingOrigins.keys[read] = []narrowedCheckedViewKey{key}
+	lowering.narrowingOrigins.sites[key] = []*ast.Node{read}
+	lowering.narrowingOrigin(read, ir.NumberConstant{Value: 1})
+	lowering.closeViewWindow(window)
+	if _, kept := lowering.narrowingOrigins.slots[key]; kept ||
+		lowering.narrowedCheckedViewsDone[key] ||
+		len(lowering.narrowingOrigins.keys) != 0 {
+		test.Fatalf(
+			"want the window's narrowing view gone, got slots %v, done %v, keys %d",
+			lowering.narrowingOrigins.slots,
+			lowering.narrowedCheckedViewsDone,
+			len(lowering.narrowingOrigins.keys),
+		)
 	}
 	// A predicate's view, registered after with no value, takes the same index.
-	l.result.ViewOrigins = append(l.result.ViewOrigins, nil)
-	if origins := l.viewOrigins(l.result, 0, 0); len(origins) != 1 || origins[0] != nil {
-		t.Fatalf("want the predicate's nil kept, Unknown, got %v", origins)
+	lowering.result.ViewOrigins = append(lowering.result.ViewOrigins, nil)
+	if origins := lowering.viewOrigins(lowering.result, 0, 0); len(origins) != 1 || origins[0] != nil {
+		test.Fatalf("want the predicate's nil kept, Unknown, got %v", origins)
 	}
 }
 
 // ViewOrigins and ViewNarrowings are cut only by closeViewWindow, which takes back the narrowing views' slots with
 // them. A cut anywhere else would leave a slot naming an index some later view takes.
-func TestViewOriginsAreCutOnlyByTheViewWindow(t *testing.T) {
-	t.Parallel()
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		t.Fatal(err)
+func TestViewOriginsAreCutOnlyByTheViewWindow(test *testing.T) {
+	test.Parallel()
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	files := token.NewFileSet()
 	var cuts []string
@@ -56,9 +63,9 @@ func TestViewOriginsAreCutOnlyByTheViewWindow(t *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(files, entry.Name(), nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, entry.Name(), nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			function, isFunction := declaration.(*goast.FuncDecl)
@@ -70,7 +77,8 @@ func TestViewOriginsAreCutOnlyByTheViewWindow(t *testing.T) {
 				if !isSlice {
 					return true
 				}
-				if selector, isSelector := slice.X.(*goast.SelectorExpr); isSelector && (selector.Sel.Name == "ViewOrigins" || selector.Sel.Name == "ViewNarrowings") {
+				if selector, isSelector := slice.X.(*goast.SelectorExpr); isSelector &&
+					(selector.Sel.Name == "ViewOrigins" || selector.Sel.Name == "ViewNarrowings") {
 					position := files.Position(slice.Pos())
 					cuts = append(cuts, position.Filename+":"+strconv.Itoa(position.Line)+" in "+function.Name.Name)
 				}
@@ -79,6 +87,6 @@ func TestViewOriginsAreCutOnlyByTheViewWindow(t *testing.T) {
 		}
 	}
 	if len(cuts) != 0 {
-		t.Fatalf("ViewOrigins or ViewNarrowings cut outside closeViewWindow: %v", cuts)
+		test.Fatalf("ViewOrigins or ViewNarrowings cut outside closeViewWindow: %v", cuts)
 	}
 }

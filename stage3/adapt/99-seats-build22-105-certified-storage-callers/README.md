@@ -1,6 +1,6 @@
 # Certified storage callers in builder.ts
 
-Family 105 applies Adamic's Nov 22 21:49Z ruling under `docs/rulings.md`
+Family 105 applies Adamic's Nov 22 21:49Z ruling under `documentation/rulings.md`
 rows 133, 135 and 136. Compiler accepts 105 under the widened split.
 Family 106 applies the same ruling with Adamic's Nov 23 08:12:04Z and
 10:18:13Z answers and row 50. Adamic accepts 106.
@@ -22,7 +22,7 @@ After
 
 ```ts
 const fileIds: IncrementalBuildInfoFileId[] = [];
-for (const path of set.keys()) {
+for(const path of set.keys()) {
     fileIds.push(toFileId(path));
 }
 fileIds.sort(compareValues);
@@ -44,18 +44,25 @@ This edit applies rulings rows 133, 135, 136 and 50.
 Before
 
 ```ts
-return diagnostics && arrayToMap(diagnostics, value => toFilePath(value[0]), value => value[1]);
+return (
+    diagnostics &&
+    arrayToMap(
+        diagnostics,
+        (value) => toFilePath(value[0]),
+        (value) => value[1],
+    )
+);
 ```
 
 After
 
 ```ts
-if (!diagnostics) return diagnostics;
+if(!diagnostics) return diagnostics;
 const result = new Map<Path, readonly ReusableDiagnostic[]>();
-for (let i = 0; i < diagnostics.length; i++) {
+for(let i = 0; i < diagnostics.length; i++) {
     const value = diagnostics[i]!;
     const path: Path | undefined = toFilePath(value[0]);
-    if (path !== undefined) result.set(path, value[1]);
+    if(path !== undefined) result.set(path, value[1]);
 }
 return result;
 ```

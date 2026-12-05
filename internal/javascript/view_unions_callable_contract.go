@@ -35,5 +35,12 @@ const adamicViewCallableShape = (value, recorded, expected, expression, optional
 // Operands are already evaluated by shared field dispatch. This helper inserts
 // no wrapper and changes neither callable identity nor receiver binding.
 func emitUnionCallableShape(value, recorded, expected, expression string, optional bool) string {
-	return fmt.Sprintf("adamicViewCallableShape(%s, %s, %s, %s, %t)", value, recorded, expected, quote(expression), optional)
+	return fmt.Sprintf(
+		"adamicViewCallableShape(%s, %s, %s, %s, %t)",
+		value,
+		recorded,
+		expected,
+		quote(expression),
+		optional,
+	)
 }
