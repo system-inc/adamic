@@ -578,7 +578,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage3/census/latent/statementrewrite": [
+    "stage3/census/latent/statement_rewrite": [
       "internal/load",
       "internal/lower",
       "internal/native",
