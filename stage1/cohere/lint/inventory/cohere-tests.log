@@ -1,18 +1,18 @@
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules	0.564s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/adamic	8.442s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/base	0.662s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/boundaries	0.171s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/core	14.027s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/next	0.569s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/nexus	8.476s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/react	7.633s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/react/conformance	0.501s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/react/conformance/score	19.300s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules	0.707s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/adamic	7.940s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/base	0.652s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/boundaries	0.224s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/core	14.240s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/next	0.714s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/nexus	9.165s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/react	7.674s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/react/conformance	0.436s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/react/conformance/score	19.233s
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/react/tools/vendor_fixtures	[no test files]
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/structure	0.567s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind	22.770s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/collapse	14.264s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/class_lists	0.014s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/structure	0.698s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind	23.895s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/collapse	14.687s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/class_lists	0.031s
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/fixture_parts	[no test files]
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_candidate	[no test files]
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_class_literals	[no test files]
@@ -20,7 +20,7 @@ ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/to
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_collapse	[no test files]
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_css_parser	[no test files]
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_data_type	[no test files]
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_descriptor_base	0.088s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_descriptor_base	0.062s
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_descriptor_table	[no test files]
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_framework_variants	[no test files]
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_readings	[no test files]
@@ -32,6 +32,6 @@ ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/to
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_utility	[no test files]
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_value_parser	[no test files]
 ?   	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/generate_variant	[no test files]
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/tool_directory	0.202s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/vendored	0.027s
-ok  	github.com/system-inc/cohere/internal/typescript_language/rules/typescript	13.251s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/tools/tool_directory	0.201s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/tailwind/vendored	0.031s
+ok  	github.com/system-inc/cohere/internal/typescript_language/rules/typescript	13.415s

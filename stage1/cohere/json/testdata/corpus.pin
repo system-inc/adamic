@@ -1,6 +1,6 @@
 {
   "count": 1689,
-  "sha256": "71f1c2611769493db5d1e2066471895d9d8e42c10012bb4d4c1e8407d0d37517",
+  "sha256": "7a8e527826cf286a57e700d9c46222d4dd19c0ae7f564363c12882b5886bf1ae",
   "groups": {
     "TypeScript": {
       "count": 217,
@@ -8,7 +8,7 @@
     },
     "cohere": {
       "count": 1420,
-      "sha256": "bb3bafee35bef8a33447464ab23e480d4c1dde5e5938b34aad0048d3ef3a688f"
+      "sha256": "97837a028ba9e023f5c2673e8a69b6ef10a06a9a6ecd5670f1b7b7dac76fbb3a"
     },
     "generated": {
       "count": 34,
@@ -38,7 +38,7 @@
     },
     {
       "path": "cohere/documentation/data/changelog.json",
-      "sha256": "c50d3d78c4260e094c2bb60504d1f0b9bc5f3a0d4541a7b919e361eea7476ca9"
+      "sha256": "044bc3e86eaee3b3c6d49c3679c57fcff081ac8b1b3619834ec091246e1e418d"
     },
     {
       "path": "cohere/documentation/data/cli.json",
@@ -6550,7 +6550,7 @@
     },
     {
       "path": "cohere/schema/CohereOutput.schema.json",
-      "sha256": "9ec6f174471d03e347a1858339dc9b6b516db2f737fffae124a97486b19f6373"
+      "sha256": "2d8e73ac13fb4179e903a03b2bfef63af12c134bf3348223d8ad8bbba8d773eb"
     },
     {
       "path": "cohere/schema/NexusCohere.schema.json",
