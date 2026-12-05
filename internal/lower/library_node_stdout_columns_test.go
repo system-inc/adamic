@@ -25,7 +25,7 @@ func TestNodeStdoutColumnsReadAdmission(t *testing.T) {
 		`import process from 'node:process'; const width = process.stdout.columns ?? 0;`,
 		`import host from 'node:process'; const missing = (host.stdout).columns === undefined;`,
 	} {
-		if _, err := lowerSource(t, source); err != nil {
+		if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -46,14 +46,13 @@ func TestNodeStdoutColumnsRefusesOtherUses(t *testing.T) {
 		{`const value = process.stdout['columns'];`, "node:process.Process.stdout used as a value"},
 		{`const {columns} = process.stdout;`, "node:process.Process.stdout used as a value"},
 	} {
-		for _, ext := range []string{".a", ".ts"} {
-			t.Run(one.source+ext, func(t *testing.T) {
-				_, err := lowerSourceAs(t, "import process from 'node:process';"+one.source, ext)
-				var ny *NotYet
-				if !errors.As(err, &ny) || ny.What != one.reason {
-					t.Fatalf("want %q, got %v", one.reason, err)
-				}
-			})
-		}
+		// A .a imports no node: module, so each program here is a .ts.
+		t.Run(one.source, func(t *testing.T) {
+			_, err := lowerSourceAs(t, "import process from 'node:process';"+one.source, ".ts")
+			var ny *NotYet
+			if !errors.As(err, &ny) || ny.What != one.reason {
+				t.Fatalf("want %q, got %v", one.reason, err)
+			}
+		})
 	}
 }

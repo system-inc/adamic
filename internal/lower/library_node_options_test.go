@@ -109,13 +109,23 @@ func TestNodeHostOptionsRefusalBoundaries(t *testing.T) {
 		{"hidden field cast", `import {rmSync} from 'node:fs'; const options=({recursive:false,force:'yes'} as {recursive:boolean}); rmSync('missing',options);`},
 		{"hidden force", string(hidden)},
 		{"ordinary call", `const actual={recursive:true,force:'yes'}; const options:{recursive:boolean}=actual; function consume(options:{readonly recursive:boolean; readonly force?:boolean}):void {} consume(options);`},
+		// As .ts, the store is a checked relation view (rulings.md:74, relation_views.go), so the refusal moves to
+		// rmSync's consumption of options as invariant-mutable (#w3h2sx6). The store's own refusal in .a is the
+		// next row's, which needs no Node import.
 		{"stored wider view", `import {rmSync} from 'node:fs'; const options={recursive:true}; const stored:{readonly recursive:boolean;readonly force?:boolean}=options; rmSync('missing',options);`},
+		{"stored wider view without a host", `const options={recursive:true}; const stored:{readonly recursive:boolean;readonly force?:boolean}=options; console.log(String(stored.recursive));`},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
-			_, err := lowerSource(t, probe.source)
+			// A row that imports a Node module is a .ts program, since a .a imports none; the rows that import
+			// nothing stay .a.
+			extension := ".ts"
+			if !strings.Contains(probe.source, "'node:") {
+				extension = ".a"
+			}
+			_, err := lowerSourceAs(t, probe.source, extension)
 			var refused *Refused
 			rule := "adamic/invariant-mutable"
-			if probe.name == "ordinary call" || probe.name == "stored wider view" {
+			if probe.name == "ordinary call" || probe.name == "stored wider view without a host" {
 				rule = "adamic/no-optional-widening"
 			}
 			if !errors.As(err, &refused) || !strings.Contains(refused.Fix, rule) {
@@ -137,7 +147,7 @@ func TestNodeHostOptionsConsumptionLowers(t *testing.T) {
 		`import * as fs from 'node:fs'; const options={recursive:true,force:true}; fs.rmSync('missing',options);`,
 		`import {writeFileSync} from 'node:fs'; const options={flag:'w',mode:384,flush:false}; writeFileSync('missing','x',options);`,
 	} {
-		if _, err := lowerSource(t, source); err != nil {
+		if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -195,7 +205,7 @@ func TestNodeHostRmPresentUndefinedRefused(t *testing.T) {
 	t.Parallel()
 	for _, name := range []string{"recursive", "force", "maxRetries", "retryDelay"} {
 		t.Run(name, func(t *testing.T) {
-			_, err := lowerSource(t, "import {rmSync} from 'node:fs'; rmSync('missing',{"+name+":undefined});")
+			_, err := lowerSourceAs(t, "import {rmSync} from 'node:fs'; rmSync('missing',{"+name+":undefined});", ".ts")
 			var missing *NotYet
 			if !errors.As(err, &missing) || !strings.Contains(missing.What, "present as undefined") || !strings.Contains(missing.What, "ERR_INVALID_ARG_TYPE") {
 				t.Fatalf("want explicit Node option validation refusal, got %v", err)

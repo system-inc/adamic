@@ -290,8 +290,8 @@ export interface Identifier extends Node { readonly kind: 80; readonly text: str
 let at = 3;
 export const ident = { kind: 80 as const, get pos() { return at; }, text: "x" };
 `,
-		"main.ts": `import type { Node, Identifier } from "./nodes";
-import { ident } from "./nodes";
+		"main.ts": `import type { Node, Identifier } from "./nodes.ts";
+import { ident } from "./nodes.ts";
 function idText(node: Node): string {
     if (node.kind === 80) { const id = node as Identifier; return id.text + "@" + id.pos; }
     return "?";

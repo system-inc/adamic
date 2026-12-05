@@ -30,6 +30,9 @@ func serializationPort(t *testing.T) string {
 		if err := os.WriteFile(filepath.Join(directory, "rules/no-debugger", name), data, 0644); err != nil {
 			t.Fatal(err)
 		}
+		if name == "rule.a" {
+			noteCopiedFile(filepath.Join(directory, "rules/no-debugger", name), filepath.Join(packageDirectory, "testdata/serialization", name))
+		}
 	}
 	if err := os.Remove(filepath.Join(directory, "rules/no-debugger/rule.ts")); err != nil {
 		t.Fatal(err)
