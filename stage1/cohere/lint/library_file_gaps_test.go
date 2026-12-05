@@ -8,7 +8,7 @@ import (
 )
 
 // libraryFileGapHeading is `GAPS.md` 7, the rules cohere judges from TypeScript's lib files.
-const libraryFileGapHeading = "## 7. Rules cohere judges from TypeScript's lib files"
+const libraryFileGapHeading = "## 7. Rules cohere judges from TypeScript's lib files (#cz46zfk)"
 
 // libraryFileGapRule is the one rule `GAPS.md` 7 names.
 const libraryFileGapRule = "nexus/consistency-require-type-suffix"
@@ -131,6 +131,6 @@ func TestRequireTypeSuffixWaitsForLibraryFiles(test *testing.T) {
 	}
 	test.Skip(
 		"GAPS.md 7: cohere's consistency-require-type-suffix judges a restated lib interface by TypeScript's lib " +
-			"files, which stage 1 cannot read, so TestRulesAgree passes over its two cases",
+			"files, which stage 1 cannot read until #cz46zfk, so TestRulesAgree passes over its two cases",
 	)
 }

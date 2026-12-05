@@ -409,9 +409,9 @@ func rulesAgreeRunShard(test *testing.T, shard int) {
 		if strings.HasSuffix(row, "\tunsupported-recovery") {
 			checkRecoveryRefusal(test, products.oracle, products.binary, products.directory, row)
 		} else if libraryFileGapRow(test, row) {
-			// `GAPS.md` 7: Go decides this case from TypeScript's lib files, which the port cannot read, and
-			// TestRequireTypeSuffixWaitsForLibraryFiles holds it to the gap.
-			test.Logf("GAPS.md 7: passing over %s", row)
+			// `GAPS.md` 7: Go decides this case from TypeScript's lib files, which the port cannot read until
+			// #cz46zfk, and TestRequireTypeSuffixWaitsForLibraryFiles holds it to the gap.
+			test.Logf("GAPS.md 7, until #cz46zfk: passing over %s", row)
 		} else {
 			rows = append(rows, row)
 		}

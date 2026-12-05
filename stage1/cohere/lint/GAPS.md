@@ -171,7 +171,7 @@ untyped Go still judges everything else. The rule stays in every agreement set a
 agrees with untyped Go. Typed cohere would exempt such a member, and the port would
 not.
 
-## 7. Rules cohere judges from TypeScript's lib files
+## 7. Rules cohere judges from TypeScript's lib files (#cz46zfk)
 
 Stage 1 reads no lib file: it has TypeScript's parser and no `lib.*.d.ts`. Cohere
 d03b73ee gave one ported rule a judgment it reads from the compiler's embedded lib
@@ -201,7 +201,8 @@ them in place:
 - it fails if this entry goes missing;
 - otherwise it skips, by this entry's name, so the census counts the gap.
 
-The gap closes when the port can read the bundled lib interfaces' names and members:
-a table generated from cohere's embedded libs, as `unicode.ts` is generated from
-Go's tables, or the lib files a type checker (#45rq89s) loads. The libs are 116 files
-and about 4 MB, so the table is not small.
+#cz46zfk closes the gap: the port reads the bundled lib interfaces' names and members
+as cohere 02ab7657 does, from a table generated from cohere's embedded libs, as
+`unicode.ts` is generated from Go's tables. The libs are 116 files and about 4 MB, so
+the table is not small. A type checker (#45rq89s) does not close it by itself, since
+cohere's judgment reads the lib files and not the checker.
