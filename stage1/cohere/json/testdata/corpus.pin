@@ -1,6 +1,6 @@
 {
   "count": 1689,
-  "sha256": "565fb704610008f416e9b95ad594944b8e3806e1f8eb4c61e5517628c4463f6b",
+  "sha256": "71f1c2611769493db5d1e2066471895d9d8e42c10012bb4d4c1e8407d0d37517",
   "groups": {
     "TypeScript": {
       "count": 217,
@@ -8,7 +8,7 @@
     },
     "cohere": {
       "count": 1420,
-      "sha256": "2f1fc5ad1bfb6e3f67e6f25f3d388bb52ef6f49e46a50ae9e0308e44c7eb45bf"
+      "sha256": "bb3bafee35bef8a33447464ab23e480d4c1dde5e5938b34aad0048d3ef3a688f"
     },
     "generated": {
       "count": 34,
@@ -38,7 +38,7 @@
     },
     {
       "path": "cohere/documentation/data/changelog.json",
-      "sha256": "2d494b397a55ef2fb0d1e7f5dac078442c0d9441bddfce00c595f1129ad4ba75"
+      "sha256": "c50d3d78c4260e094c2bb60504d1f0b9bc5f3a0d4541a7b919e361eea7476ca9"
     },
     {
       "path": "cohere/documentation/data/cli.json",
@@ -2066,7 +2066,7 @@
     },
     {
       "path": "cohere/editors/vscode/cohere-save.json",
-      "sha256": "ee3be389555603f1f9f746528d083908c5bf43516b0ca775756d577f3d9ca11c"
+      "sha256": "9f25c5c274af4ffa3d451a7d2240a154c7871e1dd601f76717fff3bd6b6f3d10"
     },
     {
       "path": "cohere/editors/vscode/package.json",
