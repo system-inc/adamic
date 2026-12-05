@@ -373,15 +373,22 @@ func deepReach(graph *allocationFlowGraph, value ir.Expression, hit func(int) bo
 // narrowedEntries adds to locals each local a read of was narrowed to a type holding target, the
 // value a predicate's true result admits at its caller. It says false when a field read was
 // narrowed to one too, a value with no local to name.
+//
+// Every narrowed type is asked, in order of local and then type id, though a local's first type
+// that holds target settles it: Loom narrows a unit's reuse by the functions a run executed, and
+// typeHolds reaches membersHold only for a type that isn't target, so asking in map order, or
+// skipping the rest once one holds, ran membersHold in one run and not the next for the same
+// program (#y16edtx).
 func (l *lowering) narrowedEntries(target *checker.Type, locals map[int]bool) bool {
 	for _, narrowed := range l.narrowedFields {
 		if l.typeHolds(narrowed, target) {
 			return false
 		}
 	}
-	for local, types := range l.narrowedReads {
-		for _, narrowed := range types {
-			locals[local] = locals[local] || l.typeHolds(narrowed, target)
+	for _, local := range slices.Sorted(maps.Keys(l.narrowedReads)) {
+		for _, id := range slices.Sorted(maps.Keys(l.narrowedReads[local])) {
+			holds := l.typeHolds(l.narrowedReads[local][id], target)
+			locals[local] = locals[local] || holds
 		}
 	}
 	return true
@@ -390,6 +397,9 @@ func (l *lowering) narrowedEntries(target *checker.Type, locals map[int]bool) bo
 // typeHolds says whether a type is target, or a union or intersection holding it. A member is
 // taken as it is: GetNonNullableType of a type parameter is an intersection holding it again.
 func (l *lowering) typeHolds(held, target *checker.Type) bool {
+	if asked := typeHoldsAsked.Load(); asked != nil {
+		(*asked)(l, held)
+	}
 	held = l.checker.GetNonNullableType(l.concrete(held))
 	return held.Id() == target.Id() || l.membersHold(held, target, map[*checker.Type]bool{})
 }
@@ -497,6 +507,11 @@ var viewWidenedReadRuns atomic.Pointer[atomic.Int64]
 // with the names it was taken from, so a test can hold both to the walk they replaced. Tests that
 // set it aren't parallel, and no parallel test runs beside a sequential one.
 var viewLieCompared atomic.Pointer[func(*lowering, *viewContractNames, viewSource, viewLie)]
+
+// typeHoldsAsked, set only by a test, is shown each type typeHolds is asked of, with the lowering
+// asking, so the test can hold narrowedEntries to asking every narrowed type in a fixed order. The
+// test that sets it isn't parallel, and no parallel test runs beside a sequential one.
+var typeHoldsAsked atomic.Pointer[func(*lowering, *checker.Type)]
 
 // newViewContractNames finds the contracts' components with Tarjan's algorithm, on a stack of its
 // own, since tsc's contract graph is deep. A component comes out after every component it reaches,

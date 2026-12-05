@@ -1,0 +1,13 @@
+diff --git a/internal/lower/view_widened.go b/internal/lower/view_widened.go
+--- a/internal/lower/view_widened.go
++++ b/internal/lower/view_widened.go
+@@ -387,8 +387,7 @@
+ 	}
+ 	for _, local := range slices.Sorted(maps.Keys(l.narrowedReads)) {
+ 		for _, id := range slices.Sorted(maps.Keys(l.narrowedReads[local])) {
+-			holds := l.typeHolds(l.narrowedReads[local][id], target)
+-			locals[local] = locals[local] || holds
++			locals[local] = locals[local] || l.typeHolds(l.narrowedReads[local][id], target)
+ 		}
+ 	}
+ 	return true
