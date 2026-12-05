@@ -19,29 +19,26 @@ func init() { narrowedArmViewSites = &enumTagSwingRecord{} }
 // if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } reads whatever the call left there through A's
 // layout. That's a claim the walk can't prove whatever v's representation (Adamic's ruling on #p1p7k3g, which
 // superseded the filter that let a read pass where every type a stale value could be holds v at one
-// representation), so on .ts every such read goes through a checked view of the declared type, as the swing reads
-// an open-enum refinement it can't prove, and on .a it's refused at compile time, pinned by the string and enum
-// direct lies. Each lie lowers and stops loudly at the checked read, exit 70, on sanitized native and
-// the JavaScript backend (STOP), and each honest twin, whose call writes an A, lowers and agrees with Node on both
-// (AGREE). The lies are string tags and an open enum's, read directly and handed on, through an element by a literal
-// index (Language's r08), a const index (e02) or a const enum member (e05), and a stale value whose field comes from
-// a base class (-12). A stale B holding v at A's own representation agrees with Node on both backends (AGREE): the
-// checked view checks the field being read, and the stale B holds it at the same representation, so the read
-// returns Node's value. Those are both arms holding v as a string, a type no stale value can be declaring v as a
-// string (the unrelated declarer), an unrelated literal's computed key, and the base class twin, whose inherited v is
-// a number; each records a view at its read, the proof the floor reached it. The element held into a const after
-// the call is still the checker's A (Language's e01), so the program's own re-check reads got.kind through A's view:
-// Node goes on, since it re-checks, and prints changed, while native and the JavaScript backend stop at the
-// re-check's read, exit 70, the checked view's loud boundary on a stale type, as the swing gives a re-checked stale
-// refinement. A stale value made by a spread, the extended interface and intersection member lies and their twins,
-// is read through the arm's checked view as the base class rows are: the lies stop at the read and the twins agree.
-// The view's copy rule stops a spread whose source may hold a view's value, and make's source holds only the literal
-// it's handed, which no view reaches (#ga8cxre). A getter named n stops on .ts too, even with nothing between, since
-// it answers each read itself. Rows with nothing between the check and the read, a held binding the call can't
-// rewrite, and an unrelated getter lower as they stand and agree with Node. Each row the floor judges records a
-// view at its read (narrowedArmViewSites) and each row it passes over records none, so a read moved across that
-// line is seen even where the program prints the same. Mutants (narrowed_arm_property.mutants.md) hold each part:
-// the property dispatch, the write test, the view itself and the superseded filter restored.
+// representation), so on .ts every such read is checked, and on .a it's refused at compile time, pinned by the
+// string and enum direct lies. Every arm here has a literal tag no other arm holds, so each read's value is tested
+// for the tag it was narrowed by, in place of a checked view (narrowingTagCheck, Adamic's ruling on #ga8cxre): a
+// stale value stops loudly at the read, exit 70, "narrowing failed: m.n is no longer kind 'a'", on sanitized native
+// and the JavaScript backend (STOP), and each honest twin, whose call writes an A, lowers and agrees with Node on
+// both (AGREE). The lies are string tags and an open enum's, read directly and handed on, through an element by a
+// literal index (Language's r08), a const index (e02) or a const enum member (e05), and a stale value whose field
+// comes from a base class (-12). A stale B whose v A's read would take at its own representation stops too, at the
+// tag, where a checked view of the field let it agree with Node (Adamic's ruling on #ga8cxre): both arms holding v
+// as a string, a type no stale value can be declaring v as a string (the unrelated declarer), an unrelated
+// literal's computed key, the base class twin, whose inherited v is a number, and the extended interface and
+// intersection member twins, made by a spread. The element held into a const after the call is still the checker's
+// A (Language's e01), so the program's own re-check reads got.kind through A's tag test: Node goes on, since it
+// re-checks, and prints changed, while native and the JavaScript backend stop there, exit 70. A getter named n stops
+// on .ts too, even with nothing between, since it answers each read itself. Rows with nothing between the check and
+// the read, a held binding the call can't rewrite, and an unrelated getter lower as they stand and agree with Node.
+// Each row the floor judges records a site at its read (narrowedArmViewSites) and each row it passes over records
+// none, so a read moved across that line is seen even where the program prints the same. Mutants
+// (narrowed_arm_property.mutants.md) hold each part: the property dispatch, the write test, the check itself and the
+// superseded filter restored.
 func TestNarrowedArmPropertyRead(t *testing.T) {
 	t.Parallel()
 	const enumTypes = "enum K { A = 1, B = 2 }\ninterface A { readonly kind: K.A; readonly v: number }\ninterface B { readonly kind: K.B; readonly v: string }\ntype N = A | B;\ninterface M { n: N }\nconst a: A = { kind: K.A, v: 1 };\nconst b: B = { kind: K.B, v: \"x\" };\nfunction reset(m: M): void { m.n = b; }\nfunction keep(m: M): void { m.n = a; }\nfunction use(x: A): string { return String(x.v + 1); }\n"
@@ -61,7 +58,7 @@ func TestNarrowedArmPropertyRead(t *testing.T) {
 		{"enum direct lie", enumDirectLie, "STOP", ""},
 		{"enum handed on lie", enumTypes + "function show(m: M): string { if (m.n.kind === K.A) { reset(m); return use(m.n); } return 'b'; }\nconsole.log(show({ n: a }));\n", "STOP", ""},
 		{"string honest twin", stringTypes + "function show(m: M): string { if (m.n.kind === 'a') { keep(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n", "AGREE", ""},
-		{"same representation", sameTypes + "function show(m: M): string { if (m.n.kind === 'a') { reset(m); return m.n.v; } return 'b'; }\nconsole.log(show({ n: a }));\n", "AGREE", ""},
+		{"same representation", sameTypes + "function show(m: M): string { if (m.n.kind === 'a') { reset(m); return m.n.v; } return 'b'; }\nconsole.log(show({ n: a }));\n", "STOP", ""},
 		{"string nothing between", stringTypes + "function show(m: M): string { if (m.n.kind === 'a') { return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\nconsole.log(show({ n: b }));\n", "", "2\nb\n"},
 		{"enum nothing between", enumTypes + "function show(m: M): string { if (m.n.kind === K.A) { return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n", "", "2\n"},
 		{"getter named n", stringTypes + "const g = { get n(): N { return b; } };\nconsole.log(g.n.kind);\nfunction show(m: M): string { if (m.n.kind === 'a') { return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n", "NotYet", ""},
@@ -72,14 +69,14 @@ func TestNarrowedArmPropertyRead(t *testing.T) {
 		{"element const enum index lie", stringTypes + elements + "const enum Slot { First = 0 }\nfunction show(arr: N[]): string { if (arr[Slot.First] !== undefined && arr[Slot.First].kind === 'a') { resetFirst(arr); return String(arr[Slot.First].v + 1); } return 'b'; }\nconsole.log(show([a]));\n", "STOP", ""},
 		{"element held after the call", stringTypes + elements + "const index = 0;\nfunction show(arr: N[]): string { if (arr[index] !== undefined && arr[index].kind === 'a') { resetFirst(arr); const got = arr[index]; if (got !== undefined && got.kind === 'a') { return String(got.v + 1); } return 'changed'; } return 'b'; }\nconsole.log(show([a]));\n", "STOP", ""},
 		{"element nothing between", stringTypes + elements + "function show(arr: N[]): string { if (arr[0] !== undefined && arr[0].kind === 'a') { return String(arr[0].v + 1); } return 'b'; }\nconsole.log(show([a]));\nconsole.log(show([b]));\n", "", "2\nb\n"},
-		{"unrelated declarer", numberTypes + "interface Other { readonly v: string }\nconst other: Other = { v: \"o\" };\nfunction show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return other.v; }\nconsole.log(show({ n: a }));\n", "AGREE", ""},
-		{"computed key elsewhere", numberTypes + "const key: string = \"q\";\nconst bag: Record<string, number> = { [key]: 1 };\nfunction show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return String(bag[key]); }\nconsole.log(show({ n: a }));\n", "AGREE", ""},
+		{"unrelated declarer", numberTypes + "interface Other { readonly v: string }\nconst other: Other = { v: \"o\" };\nfunction show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return other.v; }\nconsole.log(show({ n: a }));\n", "STOP", ""},
+		{"computed key elsewhere", numberTypes + "const key: string = \"q\";\nconst bag: Record<string, number> = { [key]: 1 };\nfunction show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return String(bag[key]); }\nconsole.log(show({ n: a }));\n", "STOP", ""},
 		{"base class lie", inheritedTypes + "class Base { readonly v: string = \"s\"; }\nclass Bin extends Base { readonly kind = 'b' as const; }\nfunction reset(m: M): void { m.n = new Bin(); }\n" + inheritedShow, "STOP", ""},
-		{"base class twin", inheritedTypes + "class Base { readonly v: number = 5; }\nclass Bin extends Base { readonly kind = 'b' as const; }\nfunction reset(m: M): void { m.n = new Bin(); }\n" + inheritedShow, "AGREE", ""},
+		{"base class twin", inheritedTypes + "class Base { readonly v: number = 5; }\nclass Bin extends Base { readonly kind = 'b' as const; }\nfunction reset(m: M): void { m.n = new Bin(); }\n" + inheritedShow, "STOP", ""},
 		{"extended interface lie", inheritedTypes + "interface Base { readonly v: string }\ninterface Bin extends Base { readonly kind: 'b' }\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: \"s\" }); }\n" + inheritedShow, "STOP", ""},
-		{"extended interface twin", inheritedTypes + "interface Base { readonly v: number }\ninterface Bin extends Base { readonly kind: 'b' }\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: 5 }); }\n" + inheritedShow, "AGREE", ""},
+		{"extended interface twin", inheritedTypes + "interface Base { readonly v: number }\ninterface Bin extends Base { readonly kind: 'b' }\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: 5 }); }\n" + inheritedShow, "STOP", ""},
 		{"intersection member lie", inheritedTypes + "type Base = { readonly v: string };\ntype Bin = { readonly kind: 'b' } & Base;\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: \"s\" }); }\n" + inheritedShow, "STOP", ""},
-		{"intersection member twin", inheritedTypes + "type Base = { readonly v: number };\ntype Bin = { readonly kind: 'b' } & Base;\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: 5 }); }\n" + inheritedShow, "AGREE", ""},
+		{"intersection member twin", inheritedTypes + "type Base = { readonly v: number };\ntype Bin = { readonly kind: 'b' } & Base;\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: 5 }); }\n" + inheritedShow, "STOP", ""},
 		{"string held binding", stringTypes + "function show(m: M): string { const n = m.n; if (n.kind === 'a') { reset(m); return String(n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n", "", "2\n"},
 	} {
 		t.Run(row.name, func(t *testing.T) {

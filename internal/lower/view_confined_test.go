@@ -27,15 +27,9 @@ func confinedViewOutline(before, tail string) string {
 function sink(xs: string[]): void { console.log(String(xs.length)); }
 function outline(field: Field): string {
   const parts: string[] = [];
-  switch (field.value.kind) {
-    case 'text':
-      keep(field);
-      parts.push(field.value.text);
-      break;
-    case 'list':
-      keep(field);
-      parts.push(String(field.value.nodes.length));
-      break;
+  if (field.value.kind === Kind.List) {
+    keep(field);
+    parts.push(String(field.value.nodes.length));
   }
 ` + before + tail + "console.log(outline({ value: list }));\nconsole.log(outline({ value: text }));\n"
 }
@@ -74,7 +68,7 @@ console.log(outline(holder));
 `
 	storesViewed := narrowingViewTypes + `function outline(field: Field): string {
   const parts2: (readonly number[])[] = [];
-  if (field.value.kind === 'list') {
+  if (field.value.kind === Kind.List) {
     keep(field);
     parts2.push(field.value.nodes);
   }
@@ -84,7 +78,7 @@ console.log(outline({ value: list }));
 `
 	returned := narrowingViewTypes + `function build(field: Field): string[] {
   const parts: string[] = [];
-  if (field.value.kind === 'list') {
+  if (field.value.kind === Kind.List) {
     keep(field);
     parts.push(String(field.value.nodes.length));
   }
