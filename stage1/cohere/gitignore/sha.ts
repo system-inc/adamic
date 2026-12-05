@@ -3,10 +3,18 @@
  * verifyIndexChecksum holds an index to the checksum git writes after it. 'adamic' has no digest, so the
  * two are written here from the Secure Hash Standard. A word is a number held to 32 bits: a sum is cut
  * back with `>>> 0`, as Go's uint32 wraps, and the bitwise operators read a word as ToInt32 does, whose
- * bits are the same.
+ * bits are the same. A block's working variables, a to h in `FIPS 180-4`, are workingA to workingH here,
+ * so a round reads against the standard letter for letter.
  */
 
 import { panic } from 'adamic';
+
+// SHA-1's initial hash value.
+const sha1Initial = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0];
+
+// The first 32 bits of the fractional parts of the square roots of the first 8 primes: SHA-256's initial
+// hash value.
+const sha256Initial = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
 
 // The first 32 bits of the fractional parts of the cube roots of the first 64 primes: SHA-256's round
 // constants.
@@ -88,133 +96,160 @@ function digestOf(state: readonly number[]): Uint8Array {
     return digest;
 }
 
-// sha1Block folds the 64-byte block at offset of bytes into state, with schedule as room for its 80 words.
-function sha1Block(state: number[], schedule: number[], bytes: Uint8Array, offset: number): void {
-    for(let round = 0; round < 16; round++) {
-        schedule[round] = readWord(bytes, offset + round * 4);
+/*
+ * HashState is one sum as it runs, SHA-1's or SHA-256's: its state, and room for a block's schedule, both
+ * its own, so folding a block in writes nothing a caller handed it. A sum folds every block with the one
+ * method its algorithm names.
+ */
+class HashState {
+    readonly #state: number[];
+    readonly #schedule: number[];
+
+    constructor(initial: readonly number[], scheduleLength: number) {
+        this.#state = [...initial];
+        this.#schedule = Array.from({ length: scheduleLength }, () => 0);
     }
-    for(let round = 16; round < 80; round++) {
-        schedule[round] = rotateLeft(
-            wordAt(schedule, round - 3) ^
-                wordAt(schedule, round - 8) ^
-                wordAt(schedule, round - 14) ^
-                wordAt(schedule, round - 16),
-            1,
-        );
+
+    // foldSha1Block folds the 64-byte block at offset of bytes into a SHA-1 state, scheduling 80 words.
+    foldSha1Block(bytes: Uint8Array, offset: number): void {
+        for(let round = 0; round < 16; round++) {
+            this.#schedule[round] = readWord(bytes, offset + round * 4);
+        }
+        for(let round = 16; round < 80; round++) {
+            this.#schedule[round] = rotateLeft(
+                wordAt(this.#schedule, round - 3) ^
+                    wordAt(this.#schedule, round - 8) ^
+                    wordAt(this.#schedule, round - 14) ^
+                    wordAt(this.#schedule, round - 16),
+                1,
+            );
+        }
+        let workingA = wordAt(this.#state, 0);
+        let workingB = wordAt(this.#state, 1);
+        let workingC = wordAt(this.#state, 2);
+        let workingD = wordAt(this.#state, 3);
+        let workingE = wordAt(this.#state, 4);
+        for(let round = 0; round < 80; round++) {
+            let mixed: number;
+            let constant: number;
+            if(round < 20) {
+                mixed = (workingB & workingC) | (~workingB & workingD);
+                constant = 0x5a827999;
+            }
+            else if(round < 40) {
+                mixed = workingB ^ workingC ^ workingD;
+                constant = 0x6ed9eba1;
+            }
+            else if(round < 60) {
+                mixed = (workingB & workingC) | (workingB & workingD) | (workingC & workingD);
+                constant = 0x8f1bbcdc;
+            }
+            else {
+                mixed = workingB ^ workingC ^ workingD;
+                constant = 0xca62c1d6;
+            }
+            const next =
+                (rotateLeft(workingA, 5) + (mixed >>> 0) + workingE + constant + wordAt(this.#schedule, round)) >>> 0;
+            workingE = workingD;
+            workingD = workingC;
+            workingC = rotateLeft(workingB, 30);
+            workingB = workingA;
+            workingA = next;
+        }
+        this.#state[0] = (wordAt(this.#state, 0) + workingA) >>> 0;
+        this.#state[1] = (wordAt(this.#state, 1) + workingB) >>> 0;
+        this.#state[2] = (wordAt(this.#state, 2) + workingC) >>> 0;
+        this.#state[3] = (wordAt(this.#state, 3) + workingD) >>> 0;
+        this.#state[4] = (wordAt(this.#state, 4) + workingE) >>> 0;
     }
-    let a = wordAt(state, 0);
-    let b = wordAt(state, 1);
-    let c = wordAt(state, 2);
-    let d = wordAt(state, 3);
-    let e = wordAt(state, 4);
-    for(let round = 0; round < 80; round++) {
-        let mixed = 0;
-        let constant = 0;
-        if(round < 20) {
-            mixed = (b & c) | (~b & d);
-            constant = 0x5a827999;
+
+    // foldSha256Block folds the 64-byte block at offset of bytes into a SHA-256 state, scheduling 64 words.
+    foldSha256Block(bytes: Uint8Array, offset: number): void {
+        for(let round = 0; round < 16; round++) {
+            this.#schedule[round] = readWord(bytes, offset + round * 4);
         }
-        else if(round < 40) {
-            mixed = b ^ c ^ d;
-            constant = 0x6ed9eba1;
+        for(let round = 16; round < 64; round++) {
+            const early = wordAt(this.#schedule, round - 15);
+            const late = wordAt(this.#schedule, round - 2);
+            const small0 = rotateRight(early, 7) ^ rotateRight(early, 18) ^ (early >>> 3);
+            const small1 = rotateRight(late, 17) ^ rotateRight(late, 19) ^ (late >>> 10);
+            this.#schedule[round] =
+                (wordAt(this.#schedule, round - 16) +
+                    (small0 >>> 0) +
+                    wordAt(this.#schedule, round - 7) +
+                    (small1 >>> 0)) >>>
+                0;
         }
-        else if(round < 60) {
-            mixed = (b & c) | (b & d) | (c & d);
-            constant = 0x8f1bbcdc;
+        let workingA = wordAt(this.#state, 0);
+        let workingB = wordAt(this.#state, 1);
+        let workingC = wordAt(this.#state, 2);
+        let workingD = wordAt(this.#state, 3);
+        let workingE = wordAt(this.#state, 4);
+        let workingF = wordAt(this.#state, 5);
+        let workingG = wordAt(this.#state, 6);
+        let workingH = wordAt(this.#state, 7);
+        for(let round = 0; round < 64; round++) {
+            const large1 = rotateRight(workingE, 6) ^ rotateRight(workingE, 11) ^ rotateRight(workingE, 25);
+            const choice = (workingE & workingF) ^ (~workingE & workingG);
+            const first =
+                (workingH +
+                    (large1 >>> 0) +
+                    (choice >>> 0) +
+                    wordAt(sha256Constants, round) +
+                    wordAt(this.#schedule, round)) >>>
+                0;
+            const large0 = rotateRight(workingA, 2) ^ rotateRight(workingA, 13) ^ rotateRight(workingA, 22);
+            const majority = (workingA & workingB) ^ (workingA & workingC) ^ (workingB & workingC);
+            const second = ((large0 >>> 0) + (majority >>> 0)) >>> 0;
+            workingH = workingG;
+            workingG = workingF;
+            workingF = workingE;
+            workingE = (workingD + first) >>> 0;
+            workingD = workingC;
+            workingC = workingB;
+            workingB = workingA;
+            workingA = (first + second) >>> 0;
         }
-        else {
-            mixed = b ^ c ^ d;
-            constant = 0xca62c1d6;
-        }
-        const next = (rotateLeft(a, 5) + (mixed >>> 0) + e + constant + wordAt(schedule, round)) >>> 0;
-        e = d;
-        d = c;
-        c = rotateLeft(b, 30);
-        b = a;
-        a = next;
+        this.#state[0] = (wordAt(this.#state, 0) + workingA) >>> 0;
+        this.#state[1] = (wordAt(this.#state, 1) + workingB) >>> 0;
+        this.#state[2] = (wordAt(this.#state, 2) + workingC) >>> 0;
+        this.#state[3] = (wordAt(this.#state, 3) + workingD) >>> 0;
+        this.#state[4] = (wordAt(this.#state, 4) + workingE) >>> 0;
+        this.#state[5] = (wordAt(this.#state, 5) + workingF) >>> 0;
+        this.#state[6] = (wordAt(this.#state, 6) + workingG) >>> 0;
+        this.#state[7] = (wordAt(this.#state, 7) + workingH) >>> 0;
     }
-    state[0] = (wordAt(state, 0) + a) >>> 0;
-    state[1] = (wordAt(state, 1) + b) >>> 0;
-    state[2] = (wordAt(state, 2) + c) >>> 0;
-    state[3] = (wordAt(state, 3) + d) >>> 0;
-    state[4] = (wordAt(state, 4) + e) >>> 0;
+
+    // digest is the sum's bytes, once every block is folded in.
+    digest(): Uint8Array {
+        return digestOf(this.#state);
+    }
 }
 
 // sha1.Sum of the first length bytes of bytes.
 export function sha1Sum(bytes: Uint8Array, length: number): Uint8Array {
-    const state = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0];
-    const schedule = Array.from({ length: 80 }, () => 0);
+    const sum = new HashState(sha1Initial, 80);
     const whole = length - (length % 64);
     for(let offset = 0; offset < whole; offset += 64) {
-        sha1Block(state, schedule, bytes, offset);
+        sum.foldSha1Block(bytes, offset);
     }
     const final = finalBlocks(bytes, length);
     for(let offset = 0; offset < final.length; offset += 64) {
-        sha1Block(state, schedule, final, offset);
+        sum.foldSha1Block(final, offset);
     }
-    return digestOf(state);
-}
-
-// sha256Block folds the 64-byte block at offset of bytes into state, with schedule as room for its 64
-// words.
-function sha256Block(state: number[], schedule: number[], bytes: Uint8Array, offset: number): void {
-    for(let round = 0; round < 16; round++) {
-        schedule[round] = readWord(bytes, offset + round * 4);
-    }
-    for(let round = 16; round < 64; round++) {
-        const early = wordAt(schedule, round - 15);
-        const late = wordAt(schedule, round - 2);
-        const small0 = rotateRight(early, 7) ^ rotateRight(early, 18) ^ (early >>> 3);
-        const small1 = rotateRight(late, 17) ^ rotateRight(late, 19) ^ (late >>> 10);
-        schedule[round] =
-            (wordAt(schedule, round - 16) + (small0 >>> 0) + wordAt(schedule, round - 7) + (small1 >>> 0)) >>> 0;
-    }
-    let a = wordAt(state, 0);
-    let b = wordAt(state, 1);
-    let c = wordAt(state, 2);
-    let d = wordAt(state, 3);
-    let e = wordAt(state, 4);
-    let f = wordAt(state, 5);
-    let g = wordAt(state, 6);
-    let h = wordAt(state, 7);
-    for(let round = 0; round < 64; round++) {
-        const large1 = rotateRight(e, 6) ^ rotateRight(e, 11) ^ rotateRight(e, 25);
-        const choice = (e & f) ^ (~e & g);
-        const first =
-            (h + (large1 >>> 0) + (choice >>> 0) + wordAt(sha256Constants, round) + wordAt(schedule, round)) >>> 0;
-        const large0 = rotateRight(a, 2) ^ rotateRight(a, 13) ^ rotateRight(a, 22);
-        const majority = (a & b) ^ (a & c) ^ (b & c);
-        const second = ((large0 >>> 0) + (majority >>> 0)) >>> 0;
-        h = g;
-        g = f;
-        f = e;
-        e = (d + first) >>> 0;
-        d = c;
-        c = b;
-        b = a;
-        a = (first + second) >>> 0;
-    }
-    state[0] = (wordAt(state, 0) + a) >>> 0;
-    state[1] = (wordAt(state, 1) + b) >>> 0;
-    state[2] = (wordAt(state, 2) + c) >>> 0;
-    state[3] = (wordAt(state, 3) + d) >>> 0;
-    state[4] = (wordAt(state, 4) + e) >>> 0;
-    state[5] = (wordAt(state, 5) + f) >>> 0;
-    state[6] = (wordAt(state, 6) + g) >>> 0;
-    state[7] = (wordAt(state, 7) + h) >>> 0;
+    return sum.digest();
 }
 
 // sha256.Sum256 of the first length bytes of bytes.
 export function sha256Sum(bytes: Uint8Array, length: number): Uint8Array {
-    const state = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-    const schedule = Array.from({ length: 64 }, () => 0);
+    const sum = new HashState(sha256Initial, 64);
     const whole = length - (length % 64);
     for(let offset = 0; offset < whole; offset += 64) {
-        sha256Block(state, schedule, bytes, offset);
+        sum.foldSha256Block(bytes, offset);
     }
     const final = finalBlocks(bytes, length);
     for(let offset = 0; offset < final.length; offset += 64) {
-        sha256Block(state, schedule, final, offset);
+        sum.foldSha256Block(final, offset);
     }
-    return digestOf(state);
+    return sum.digest();
 }
