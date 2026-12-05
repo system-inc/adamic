@@ -1055,7 +1055,8 @@ func portNode(test *testing.T, path string, arguments ...string) run {
 // holds an index cohere falls back from, and every path is asked with --no-index.
 func portGitCheckIgnore(test *testing.T, tree tree) []string {
 	test.Helper()
-	var literal, globbed []string
+	var literal []string
+	var globbed []string
 	for _, query := range tree.Queries {
 		if portGitAsksWithIndex(tree, query.Path) {
 			literal = append(literal, query.Path)

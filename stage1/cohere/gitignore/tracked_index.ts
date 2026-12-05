@@ -10,7 +10,7 @@
  *
  *   - A failure the Go reports with os's words is reported with 'adamic''s, which differ (`cannot read
  *     <path>: no such file` where Go says `open <path>: no such file or directory`), and 'adamic' calls a
- *     path through a file (ENOTDIR) no such file, where Go's fs.ErrNotExist is ENOENT alone. No case
+ *     path through a file (`ENOTDIR`) no such file, where Go's fs.ErrNotExist is `ENOENT` alone. No case
  *     reaches either: the tests run as root, and no git directory is a file.
  *   - An index's paths are bytes, and Go keeps them so. Here each is decoded as UTF-8 (decodeUtf8), the
  *     encoding every path the matcher is asked about arrives in, and they are ordered by code point, which
@@ -29,11 +29,13 @@ import { clean, dir, join } from './path.ts';
 import { sha1Sum, sha256Sum } from './sha.ts';
 import { compareCodePoints, cutPrefix, decodeUtf8, equalFold, trimSpace } from './strings.ts';
 
-// tracked_index.go: ErrNoIndex, ErrSplitIndex, ErrSparseIndex and ErrMalformedIndex, by their text: why a
-// matcher read no tracked paths from the repository's index. A matcher that fell back decides by the ignore
-// files alone, as it did before it read the index, and says why in its indexFallback.
-//
-// noIndexText is a root with no `.git`, a repository with no index yet, or an index that could not be read.
+/*
+ * tracked_index.go: ErrNoIndex, ErrSplitIndex, ErrSparseIndex and ErrMalformedIndex, by their text: why a
+ * matcher read no tracked paths from the repository's index. A matcher that fell back decides by the ignore
+ * files alone, as it did before it read the index, and says why in its indexFallback.
+ *
+ * noIndexText is a root with no `.git`, a repository with no index yet, or an index that could not be read.
+ */
 export const noIndexText = 'no index says what is tracked';
 
 // splitIndexText is an index whose `link` extension keeps most entries in a shared index.
@@ -63,6 +65,23 @@ const indexModeDirectory = 0o040000;
 
 // The largest prefix length version 4's encoding holds before the Go's uint64 overflows: (2^64 - 1) >> 7.
 const varintLimit = 2 ** 57 - 1;
+
+// slices.BinarySearch over paths from start: the first position at or after start whose path is not before
+// target, in the index's order.
+function searchPaths(paths: readonly string[], target: string, start: number): number {
+    let low = start;
+    let high = paths.length;
+    while(low < high) {
+        const middle = low + Math.floor((high - low) / 2);
+        if(compareCodePoints(paths[middle] ?? panic('gitignore: a search past the paths'), target) < 0) {
+            low = middle + 1;
+        }
+        else {
+            high = middle;
+        }
+    }
+    return low;
+}
 
 /*
  * tracked_index.go: trackedIndex. It is every path a repository's index tracks, sorted as the index sorts
@@ -94,23 +113,6 @@ export class TrackedIndex {
         const below = searchPaths(this.paths, directoryPrefix, position);
         return below < this.paths.length && (this.paths[below] ?? '').startsWith(directoryPrefix);
     }
-}
-
-// slices.BinarySearch over paths from start: the first position at or after start whose path is not before
-// target, in the index's order.
-function searchPaths(paths: readonly string[], target: string, start: number): number {
-    let low = start;
-    let high = paths.length;
-    while(low < high) {
-        const middle = low + Math.floor((high - low) / 2);
-        if(compareCodePoints(paths[middle] ?? panic('gitignore: a search past the paths'), target) < 0) {
-            low = middle + 1;
-        }
-        else {
-            high = middle;
-        }
-    }
-    return low;
 }
 
 // What readRepositoryIndex read: the index, undefined when it fell back; the file it read or looked for;
@@ -162,45 +164,58 @@ export function commonDirectoryOf(gitDirectory: string): string {
     return clean(commonDirectory);
 }
 
-/*
- * tracked_index.go: readRepositoryIndex. It reads the index of the repository whose `.git` is marker, and
- * names the file it read or looked for. Every failure is a reason to fall back to the ignore files alone,
- * and says which, as the Go's wraps one of the Err values.
- */
-export function readRepositoryIndex(marker: string, isDirectory: boolean): IndexReadInterface {
-    const gitDirectory = gitDirectoryOf(marker, isDirectory);
-    if(gitDirectory.kind === 'Error') {
-        return {
-            index: undefined,
-            file: join(marker, 'index'),
-            fallback: `${noIndexText}: ${gitDirectory.error.message}`,
-        };
-    }
-    const indexPath = join(gitDirectory.value, 'index');
-    const hashSize = objectFormatOf(gitDirectory.value);
-    if(hashSize.kind === 'Error') {
-        return { index: undefined, file: indexPath, fallback: hashSize.error.message };
-    }
-    const contents = readBinaryFile(indexPath);
-    if(contents.kind === 'Error') {
-        if(contents.message.endsWith(': no such file')) {
-            return {
-                index: undefined,
-                file: indexPath,
-                fallback: `${noIndexText}: ${indexPath} does not exist, so nothing is tracked yet`,
-            };
+// tracked_index.go: configurationValue, a config value with its comment, surrounding space and quotes
+// removed.
+function configurationValue(raw: string): string {
+    let value = '';
+    let quoted = false;
+    for(const character of raw) {
+        if(character === '"') {
+            quoted = !quoted;
         }
-        return {
-            index: undefined,
-            file: indexPath,
-            fallback: `${noIndexText}: reading ${indexPath}: ${contents.message}`,
-        };
+        else if(!quoted && (character === '#' || character === ';')) {
+            return trimSpace(value);
+        }
+        else {
+            value += character;
+        }
     }
-    const parsed = parseIndex(contents.bytes, hashSize.value);
-    if(parsed.kind === 'Error') {
-        return { index: undefined, file: indexPath, fallback: `gitignore: ${indexPath} ${parsed.error.message}` };
+    return trimSpace(value);
+}
+
+/*
+ * tracked_index.go: configurationObjectFormat. It is the value of extensions.objectFormat in a git config
+ * file, '' when it sets none. Section and key names are case insensitive, as git reads them; a value may be
+ * quoted, and a `#` or `;` outside quotes starts a comment. The Go reads the lines with a bufio.Scanner,
+ * which drops each line's carriage return and stops at a line past 64 KiB; no config git writes holds one.
+ */
+function configurationObjectFormat(configuration: string): string {
+    let inExtensions = false;
+    let format = '';
+    const lines = configuration.split('\n');
+    for(const lineAsRead of lines) {
+        let line = trimSpace(lineAsRead);
+        if(line.startsWith('[')) {
+            const closing = line.indexOf(']');
+            if(closing < 0) {
+                inExtensions = false;
+                continue;
+            }
+            inExtensions = equalFold(trimSpace(line.slice(1, closing)), 'extensions');
+            // git reads a key on the same line as its section header.
+            line = trimSpace(line.slice(closing + 1));
+        }
+        if(!inExtensions) {
+            continue;
+        }
+        const assignment = line.indexOf('=');
+        if(assignment < 0 || !equalFold(trimSpace(line.slice(0, assignment)), 'objectformat')) {
+            continue;
+        }
+        // The last assignment wins, as in git.
+        format = configurationValue(line.slice(assignment + 1));
     }
-    return { index: parsed.value, file: indexPath, fallback: '' };
+    return format;
 }
 
 /*
@@ -240,61 +255,6 @@ function objectFormatOf(gitDirectory: string): ResultType<number> {
     return failure(
         `${noIndexText}: ${join(commonDirectoryOf(gitDirectory), 'config')} names the object format ${quote(format.value)}, which git writes no index in`,
     );
-}
-
-/*
- * tracked_index.go: configurationObjectFormat. It is the value of extensions.objectFormat in a git config
- * file, '' when it sets none. Section and key names are case insensitive, as git reads them; a value may be
- * quoted, and a `#` or `;` outside quotes starts a comment. The Go reads the lines with a bufio.Scanner,
- * which drops each line's carriage return and stops at a line past 64 KiB; no config git writes holds one.
- */
-function configurationObjectFormat(configuration: string): string {
-    let inExtensions = false;
-    let format = '';
-    const lines = configuration.split('\n');
-    for(let index = 0; index < lines.length; index++) {
-        let line = trimSpace(lines[index] ?? panic('gitignore: a line index past the lines'));
-        if(line.startsWith('[')) {
-            const closing = line.indexOf(']');
-            if(closing < 0) {
-                inExtensions = false;
-                continue;
-            }
-            inExtensions = equalFold(trimSpace(line.slice(1, closing)), 'extensions');
-            // git reads a key on the same line as its section header.
-            line = trimSpace(line.slice(closing + 1));
-        }
-        if(!inExtensions) {
-            continue;
-        }
-        const assignment = line.indexOf('=');
-        if(assignment < 0 || !equalFold(trimSpace(line.slice(0, assignment)), 'objectformat')) {
-            continue;
-        }
-        // The last assignment wins, as in git.
-        format = configurationValue(line.slice(assignment + 1));
-    }
-    return format;
-}
-
-// tracked_index.go: configurationValue, a config value with its comment, surrounding space and quotes
-// removed.
-function configurationValue(raw: string): string {
-    let value = '';
-    let quoted = false;
-    for(let index = 0; index < raw.length; index++) {
-        const character = raw[index] ?? panic('gitignore: a character index past the value');
-        if(character === '"') {
-            quoted = !quoted;
-        }
-        else if(!quoted && (character === '#' || character === ';')) {
-            return trimSpace(value);
-        }
-        else {
-            value += character;
-        }
-    }
-    return trimSpace(value);
 }
 
 // byteAt is the byte at index of an index file, which every caller has checked is there, as the Go's
@@ -345,110 +305,6 @@ function malformed(message: string): ParsedType {
 
 function refused(message: string): ParsedType {
     return { kind: 'Error', error: { message } };
-}
-
-/*
- * tracked_index.go: parseIndex. It reads an index of version 2, 3 or 4 whose object names are hashSize
- * bytes: every path it tracks, each once, sorted by bytes. Every entry is a tracked path whatever its flags
- * say: each stage of a conflict, a skip-worktree entry and an intent-to-add entry alike, as git's
- * check-ignore reads them.
- */
-function parseIndex(contents: Uint8Array, hashSize: number): ParsedType {
-    if(contents.length < 12 + hashSize || !opensWithSignature(contents)) {
-        return malformed("it does not open with git's DIRC signature");
-    }
-    const version = uint32At(contents, 4);
-    if(version < 2 || version > 4) {
-        return malformed(`its version is ${version}, and git writes 2, 3 and 4`);
-    }
-    // body is the index without its checksum: everything the entries and extensions are read from ends here.
-    const body = contents.length - hashSize;
-    if(!checksumMatches(contents, body, hashSize)) {
-        return malformed('its checksum does not match its contents, as a write cut short leaves it');
-    }
-    const entryCount = uint32At(contents, 8);
-
-    const paths: string[] = [];
-    let offset = 12;
-    // previous is the last entry's path as its bytes, which version 4 rebuilds each path from.
-    let previous: number[] = [];
-    for(let entry = 0; entry < entryCount; entry++) {
-        const flagsOffset = offset + indexEntryStatBytes + hashSize;
-        if(flagsOffset + 2 > body) {
-            return malformed(`entry ${entry + 1} runs past the end of its entries`);
-        }
-        const mode = uint32At(contents, offset + 24);
-        if((mode & 0o170000) === indexModeDirectory) {
-            return refused(sparseIndexText);
-        }
-        const flags = uint16At(contents, flagsOffset);
-        let nameOffset = flagsOffset + 2;
-        if((flags & indexFlagExtended) !== 0) {
-            if(version < 3) {
-                return malformed(`entry ${entry + 1} sets the extended flag, which version 2 has no room for`);
-            }
-            nameOffset += 2;
-        }
-        let name: number[] = [];
-        if(version === 4) {
-            const [removed, varintLength] = decodeIndexVarint(contents, Math.min(nameOffset, body), body);
-            if(varintLength === 0 || removed > previous.length) {
-                return malformed(`entry ${entry + 1} removes more of the previous path than it holds`);
-            }
-            const suffixOffset = nameOffset + varintLength;
-            const terminator = nulFrom(contents, suffixOffset, body);
-            if(terminator < 0) {
-                return malformed(`entry ${entry + 1}'s path has no end`);
-            }
-            name = previous.slice(0, previous.length - removed);
-            for(let index = suffixOffset; index < suffixOffset + terminator; index++) {
-                name.push(byteAt(contents, index));
-            }
-            offset = suffixOffset + terminator + 1;
-        }
-        else {
-            if(nameOffset > body) {
-                return malformed(`entry ${entry + 1} runs past the end of its entries`);
-            }
-            const terminator = nulFrom(contents, nameOffset, body);
-            if(terminator < 0) {
-                return malformed(`entry ${entry + 1}'s path has no end`);
-            }
-            for(let index = nameOffset; index < nameOffset + terminator; index++) {
-                name.push(byteAt(contents, index));
-            }
-            // Padded with one to eight NUL bytes to a multiple of eight from the entry's start.
-            offset += (nameOffset - offset + terminator + 8) & ~7;
-            if(offset > body) {
-                return malformed(`entry ${entry + 1}'s padding runs past the end of its entries`);
-            }
-        }
-        const text = decodeUtf8(name);
-        const length = flags & indexFlagNameLength;
-        if(length !== indexFlagNameLength && length !== name.length) {
-            return malformed(`entry ${entry + 1}'s path, ${quote(text)}, is not the ${length} bytes its flags say`);
-        }
-        // A sparse directory entry is also a path ending in `/`, whatever an older writer put in its mode.
-        if(text.endsWith('/')) {
-            return refused(sparseIndexText);
-        }
-        // The stages of one conflicted path sit together; the path is tracked once.
-        if(paths.length === 0 || paths[paths.length - 1] !== text) {
-            paths.push(text);
-        }
-        previous = name;
-    }
-    const extensions = readIndexExtensions(contents, offset, body);
-    if(extensions !== '') {
-        return refused(extensions);
-    }
-    // git writes its entries sorted, and the lookups binary search them, so an index out of order is sorted
-    // rather than misread.
-    if(!isSorted(paths)) {
-        paths.sort(compareCodePoints);
-        return { kind: 'Ok', value: new TrackedIndex(compact(paths)) };
-    }
-    return { kind: 'Ok', value: new TrackedIndex(paths) };
 }
 
 // slices.IsSorted, in the index's order.
@@ -559,6 +415,151 @@ function decodeIndexVarint(contents: Uint8Array, start: number, end: number): re
         value = value * 128 + (character & 0x7f);
     }
     return [value, read];
+}
+
+/*
+ * tracked_index.go: parseIndex. It reads an index of version 2, 3 or 4 whose object names are hashSize
+ * bytes: every path it tracks, each once, sorted by bytes. Every entry is a tracked path whatever its flags
+ * say: each stage of a conflict, a skip-worktree entry and an intent-to-add entry alike, as git's
+ * check-ignore reads them.
+ */
+function parseIndex(contents: Uint8Array, hashSize: number): ParsedType {
+    if(contents.length < 12 + hashSize || !opensWithSignature(contents)) {
+        return malformed("it does not open with git's DIRC signature");
+    }
+    const version = uint32At(contents, 4);
+    if(version < 2 || version > 4) {
+        return malformed(`its version is ${version}, and git writes 2, 3 and 4`);
+    }
+    // body is the index without its checksum: everything the entries and extensions are read from ends here.
+    const body = contents.length - hashSize;
+    if(!checksumMatches(contents, body, hashSize)) {
+        return malformed('its checksum does not match its contents, as a write cut short leaves it');
+    }
+    const entryCount = uint32At(contents, 8);
+
+    const paths: string[] = [];
+    let offset = 12;
+    // previous is the last entry's path as its bytes, which version 4 rebuilds each path from.
+    let previous: number[] = [];
+    for(let entry = 0; entry < entryCount; entry++) {
+        const flagsOffset = offset + indexEntryStatBytes + hashSize;
+        if(flagsOffset + 2 > body) {
+            return malformed(`entry ${entry + 1} runs past the end of its entries`);
+        }
+        const mode = uint32At(contents, offset + 24);
+        if((mode & 0o170000) === indexModeDirectory) {
+            return refused(sparseIndexText);
+        }
+        const flags = uint16At(contents, flagsOffset);
+        let nameOffset = flagsOffset + 2;
+        if((flags & indexFlagExtended) !== 0) {
+            if(version < 3) {
+                return malformed(`entry ${entry + 1} sets the extended flag, which version 2 has no room for`);
+            }
+            nameOffset += 2;
+        }
+        let name: number[] = [];
+        if(version === 4) {
+            const [removed, varintLength] = decodeIndexVarint(contents, Math.min(nameOffset, body), body);
+            if(varintLength === 0 || removed > previous.length) {
+                return malformed(`entry ${entry + 1} removes more of the previous path than it holds`);
+            }
+            const suffixOffset = nameOffset + varintLength;
+            const terminator = nulFrom(contents, suffixOffset, body);
+            if(terminator < 0) {
+                return malformed(`entry ${entry + 1}'s path has no end`);
+            }
+            name = previous.slice(0, previous.length - removed);
+            for(let index = suffixOffset; index < suffixOffset + terminator; index++) {
+                name.push(byteAt(contents, index));
+            }
+            offset = suffixOffset + terminator + 1;
+        }
+        else {
+            if(nameOffset > body) {
+                return malformed(`entry ${entry + 1} runs past the end of its entries`);
+            }
+            const terminator = nulFrom(contents, nameOffset, body);
+            if(terminator < 0) {
+                return malformed(`entry ${entry + 1}'s path has no end`);
+            }
+            for(let index = nameOffset; index < nameOffset + terminator; index++) {
+                name.push(byteAt(contents, index));
+            }
+            // Padded with one to eight NUL bytes to a multiple of eight from the entry's start.
+            offset += (nameOffset - offset + terminator + 8) & ~7;
+            if(offset > body) {
+                return malformed(`entry ${entry + 1}'s padding runs past the end of its entries`);
+            }
+        }
+        const text = decodeUtf8(name);
+        const length = flags & indexFlagNameLength;
+        if(length !== indexFlagNameLength && length !== name.length) {
+            return malformed(`entry ${entry + 1}'s path, ${quote(text)}, is not the ${length} bytes its flags say`);
+        }
+        // A sparse directory entry is also a path ending in `/`, whatever an older writer put in its mode.
+        if(text.endsWith('/')) {
+            return refused(sparseIndexText);
+        }
+        // The stages of one conflicted path sit together; the path is tracked once.
+        if(paths.length === 0 || paths[paths.length - 1] !== text) {
+            paths.push(text);
+        }
+        previous = name;
+    }
+    const extensions = readIndexExtensions(contents, offset, body);
+    if(extensions !== '') {
+        return refused(extensions);
+    }
+    // git writes its entries sorted, and the lookups binary search them, so an index out of order is sorted
+    // rather than misread.
+    if(!isSorted(paths)) {
+        paths.sort(compareCodePoints);
+        return { kind: 'Ok', value: new TrackedIndex(compact(paths)) };
+    }
+    return { kind: 'Ok', value: new TrackedIndex(paths) };
+}
+
+/*
+ * tracked_index.go: readRepositoryIndex. It reads the index of the repository whose `.git` is marker, and
+ * names the file it read or looked for. Every failure is a reason to fall back to the ignore files alone,
+ * and says which, as the Go's wraps one of the Err values.
+ */
+export function readRepositoryIndex(marker: string, isDirectory: boolean): IndexReadInterface {
+    const gitDirectory = gitDirectoryOf(marker, isDirectory);
+    if(gitDirectory.kind === 'Error') {
+        return {
+            index: undefined,
+            file: join(marker, 'index'),
+            fallback: `${noIndexText}: ${gitDirectory.error.message}`,
+        };
+    }
+    const indexPath = join(gitDirectory.value, 'index');
+    const hashSize = objectFormatOf(gitDirectory.value);
+    if(hashSize.kind === 'Error') {
+        return { index: undefined, file: indexPath, fallback: hashSize.error.message };
+    }
+    const contents = readBinaryFile(indexPath);
+    if(contents.kind === 'Error') {
+        if(contents.message.endsWith(': no such file')) {
+            return {
+                index: undefined,
+                file: indexPath,
+                fallback: `${noIndexText}: ${indexPath} does not exist, so nothing is tracked yet`,
+            };
+        }
+        return {
+            index: undefined,
+            file: indexPath,
+            fallback: `${noIndexText}: reading ${indexPath}: ${contents.message}`,
+        };
+    }
+    const parsed = parseIndex(contents.bytes, hashSize.value);
+    if(parsed.kind === 'Error') {
+        return { index: undefined, file: indexPath, fallback: `gitignore: ${indexPath} ${parsed.error.message}` };
+    }
+    return { index: parsed.value, file: indexPath, fallback: '' };
 }
 
 /*

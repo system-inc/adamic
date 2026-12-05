@@ -102,11 +102,13 @@ export type EntryType =
     | { readonly kind: 'SymbolicLink'; readonly target: string }
     | { readonly kind: 'Other' };
 
-// The working tree the matcher reads, in place of the Go's file system: root is the repository root as
-// the Go's filepath.Abs would give it, which messages about the tree show, and entries holds what is
-// there, keyed by slash-separated paths relative to the root. disk is where the tree is on the disk,
-// absolute, which the git directory is read from: the format walk's root is both, and a test's tree shows
-// a root of its own in messages while the git directory it reads is the one on the disk.
+/*
+ * The working tree the matcher reads, in place of the Go's file system: root is the repository root as
+ * the Go's filepath.Abs would give it, which messages about the tree show, and entries holds what is
+ * there, keyed by slash-separated paths relative to the root. disk is where the tree is on the disk,
+ * absolute, which the git directory is read from: the format walk's root is both, and a test's tree shows
+ * a root of its own in messages while the git directory it reads is the one on the disk.
+ */
 export interface WorkingTreeInterface {
     readonly root: string;
     readonly disk: string;
@@ -360,11 +362,13 @@ export function readIgnoreFile(
     return { kind: 'Ok', value: info.contents };
 }
 
-// gitignore.go: readIgnoreFile with follow set, for an exclude file outside the tree, read from the disk
-// at its absolute path: a worktree's, in the common directory. Its contents, or undefined when nothing is
-// there to read, a symbolic link to nothing included, as git follows a link to an exclude file. fileStatus
-// follows a link as os.Stat does, and says a path it can't find is no such file; any other failure is the
-// Go's `reading` error, in 'adamic''s words rather than os's.
+/*
+ * gitignore.go: readIgnoreFile with follow set, for an exclude file outside the tree, read from the disk
+ * at its absolute path: a worktree's, in the common directory. Its contents, or undefined when nothing is
+ * there to read, a symbolic link to nothing included, as git follows a link to an exclude file. fileStatus
+ * follows a link as os.Stat does, and says a path it can't find is no such file; any other failure is the
+ * Go's `reading` error, in 'adamic''s words rather than os's.
+ */
 export function readExcludeFile(filePath: string): ResultType<string | undefined> {
     const status = fileStatus(filePath);
     if(status.kind === 'Error') {

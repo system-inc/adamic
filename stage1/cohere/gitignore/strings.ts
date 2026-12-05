@@ -21,7 +21,7 @@ export function trimSuffix(text: string, suffix: string): string {
 }
 
 // isSpace is unicode.IsSpace: the Latin-1 spaces, `\t`, `\n`, `\v`, `\f`, `\r`, ` `, U+0085 and U+00A0,
-// and Unicode's other White_Space characters. JavaScript's trim takes U+FEFF and not U+0085, so the set
+// and Unicode's other White_Space characters. JavaScript's trim takes `U+FEFF` and not U+0085, so the set
 // is written out.
 function isSpace(character: string): boolean {
     switch(character) {
@@ -120,8 +120,8 @@ export function decodeUtf8(bytes: readonly number[]): string {
         }
         // needed is how many continuation bytes the first byte asks for, and lower and upper bound the next
         // one, which rule out an overlong form, a surrogate and a point past U+10FFFF.
-        let needed = 0;
-        let point = 0;
+        let needed: number;
+        let point: number;
         let lower = 0x80;
         let upper = 0xbf;
         if(first >= 0xc2 && first <= 0xdf) {
