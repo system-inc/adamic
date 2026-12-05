@@ -7,4 +7,4 @@ function copy(source: { readonly length: number }): void {
 }
 copy({ length: 2 });
 copy((first: number, second: number): number => first + second);
-console.log("end");
+console.log('end');

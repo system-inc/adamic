@@ -129,8 +129,7 @@ interface ReadonlySet<T> {
 // The done arm is the library's IteratorReturnResult, so inferring T from Iterable<T> matches it to
 // the iterator's return and takes the element alone; an anonymous arm adds its undefined to T.
 type AdamicCollectionIteratorResultType<T> =
-    | { readonly done: false; readonly value: T }
-    | IteratorReturnResult<undefined>;
+    { readonly done: false; readonly value: T } | IteratorReturnResult<undefined>;
 interface MapIterator<T> {
     next(): AdamicCollectionIteratorResultType<T>;
 }

@@ -6,17 +6,17 @@
 import { propertyOf } from './hostErrors.ts';
 
 function describe(label: string, value: unknown): void {
-	const length = propertyOf(value, 'length');
-	console.log(`${label}: ${typeof value} ${typeof length} ${String(length)}`);
+    const length = propertyOf(value, 'length');
+    console.log(`${label}: ${typeof value} ${typeof length} ${String(length)}`);
 }
 
 const literal = {
-	scale(value: number, by: number): number {
-		return value * by;
-	},
-	alone(this: void): number {
-		return 1;
-	},
+    scale(value: number, by: number): number {
+        return value * by;
+    },
+    alone(this: void): number {
+        return 1;
+    },
 };
 describe('literal method', propertyOf(literal, 'scale'));
 console.log(`literal method still scales: ${String(literal.scale(2, 3))}`);

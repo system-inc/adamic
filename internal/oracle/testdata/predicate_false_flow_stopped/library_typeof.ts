@@ -7,7 +7,7 @@ function isList(value: unknown): value is any[] {
 // f has Array.isArray's type, but its symbol is f, so its answer is isList's.
 const f: typeof Array.isArray = isList;
 function g(x: number[] | string): string {
-    if (!f(x)) {
+    if(!f(x)) {
         return String(x.length);
     }
     return '';

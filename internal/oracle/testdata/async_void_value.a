@@ -1,2 +1,5 @@
-async function f(): Promise<void> { const value = await Promise.resolve(); console.log('resolved'); }
+async function f(): Promise<void> {
+    const value = await Promise.resolve();
+    console.log('resolved');
+}
 await f();

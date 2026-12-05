@@ -4,18 +4,18 @@
 // statement's end, the print below would read it after free. The label is built at runtime, since an
 // immortal string literal would hide that.
 interface P {
-	readonly x: number;
-	readonly label: string;
+    readonly x: number;
+    readonly label: string;
 }
 
 function make(n: number): P {
-	return { x: n, label: `p${n}` };
+    return { x: n, label: `p${n}` };
 }
 
 const outer: P[] = [{ x: 0, label: 'seed' }];
 
 function keep(p: P): void {
-	outer[0] = p;
+    outer[0] = p;
 }
 
 keep(make(7));

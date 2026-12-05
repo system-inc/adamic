@@ -7,7 +7,8 @@ interface TsConfigSourceFile {
 interface MapLike<T> {
     [index: string]: T;
 }
-type CompilerOptionsValue = string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
+type CompilerOptionsValue =
+    string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
 interface CompilerOptions {
     readonly configFile?: TsConfigSourceFile;
     outDir?: string;
@@ -20,12 +21,12 @@ function substitute(options: OptionsBase, name: string, value: CompilerOptionsVa
     options[name] = value;
 }
 function configKey(): string {
-    return "configFile";
+    return 'configFile';
 }
-const options: CompilerOptions = { outDir: "out" };
-substitute(options, configKey(), { k: ["a"] });
-console.log("before");
+const options: CompilerOptions = { outDir: 'out' };
+substitute(options, configKey(), { k: ['a'] });
+console.log('before');
 const config = options.configFile;
-if (config) {
+if(config) {
     console.log(String(config.fileName));
 }

@@ -8,8 +8,13 @@ function run(): void {
 class State {
     count!: number;
     text!: string;
-    constructor() { this.count = 0; this.text = ''.repeat(2); }
-    read(): number { return this.count; }
+    constructor() {
+        this.count = 0;
+        this.text = ''.repeat(2);
+    }
+    read(): number {
+        return this.count;
+    }
 }
 run();
 const state = new State();

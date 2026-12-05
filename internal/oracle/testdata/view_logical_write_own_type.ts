@@ -1,8 +1,14 @@
 // ||= through the object's own type, with a view of it elsewhere: the write is to string | number,
 // boxed as any union write is, so it still compiles and raw.count reads the number back.
-interface Root { readonly kind: 'Holder'; }
-interface View extends Root { count: number; }
-function initial(): string | number { return ''; }
+interface Root {
+    readonly kind: 'Holder';
+}
+interface View extends Root {
+    count: number;
+}
+function initial(): string | number {
+    return '';
+}
 const raw = { kind: 'Holder' as const, count: initial() };
 const base: Root = raw;
 const viewed = base as View;

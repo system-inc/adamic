@@ -10,5 +10,5 @@ function copy(source: { readonly label: string }): void {
     const made = { ...source, k: 1 };
     console.log(`${made.label} ${made.k}`);
 }
-copy(new Sized("t"));
-console.log(String(new Sized("u").weight));
+copy(new Sized('t'));
+console.log(String(new Sized('u').weight));

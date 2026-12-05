@@ -1,2 +1,4 @@
-class State { static value: number = null!; }
+class State {
+    static value: number = null!;
+}
 console.log(`${State.value}`);

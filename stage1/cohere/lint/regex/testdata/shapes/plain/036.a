@@ -1,12 +1,12 @@
 // tailwind/collapse/canonicalizer_collapse.go:106; `^\d+/\d+$`
 import { observe } from '../observe.a';
-const pattern = "^\\d+/\\d+(?![\\s\\S])";
-const flags = "gu";
+const pattern = '^\\d+/\\d+(?![\\s\\S])';
+const flags = 'gu';
 const regex = new RegExp(pattern, flags);
-observe(regex, "", 0);
-observe(regex, "🌍", 1);
-observe(regex, "TODO\n", 2);
-observe(regex, " TODO", 3);
-observe(regex, "0/0", 4);
-observe(regex, "x0/0", 5);
-observe(regex, "0/0\n", 6);
+observe(regex, '', 0);
+observe(regex, '🌍', 1);
+observe(regex, 'TODO\n', 2);
+observe(regex, ' TODO', 3);
+observe(regex, '0/0', 4);
+observe(regex, 'x0/0', 5);
+observe(regex, '0/0\n', 6);

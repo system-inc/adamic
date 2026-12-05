@@ -12,10 +12,10 @@ async function changeArray(): Promise<string> {
     return `array${7}`;
 }
 async function run(): Promise<string> {
-    const earlier = object.text + await change();
+    const earlier = object.text + (await change());
     const copy = { ...object, text: await change() };
     const array = [...items, await changeArray()];
-    const fallback = object.text ?? await change();
-    return `${earlier}|${copy.text}:${copy.extra}|${array.join(",")}|${fallback}`;
+    const fallback = object.text ?? (await change());
+    return `${earlier}|${copy.text}:${copy.extra}|${array.join(',')}|${fallback}`;
 }
 console.log(await run());

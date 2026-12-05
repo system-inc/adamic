@@ -1,4 +1,4 @@
-const record: Record<string, string> = { "1": "one" };
+const record: Record<string, string> = { '1': 'one' };
 let calls = 0;
 function key(): string | number {
     calls += 1;

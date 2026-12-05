@@ -2,6 +2,6 @@
 // A void-typed function in an array of functions returning unknown.
 const make: () => void = () => 42;
 const tasks: (() => unknown)[] = [make];
-for (const task of tasks) {
-	console.log(typeof task());
+for(const task of tasks) {
+    console.log(typeof task());
 }

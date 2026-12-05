@@ -1,14 +1,18 @@
 // tailwind/collapse/signature_row.go:51; `(?m)^\s*([^\s{}@][^:{}]*?): [^{\n]*;$`
 import { observe } from '../observe.a';
-const pattern = "(?<=\\n|^)[ \\t\\n\\f\\r]*([^ \\t\\n\\f\\r{}@][^:{}]*?): [^{\\n]*;(?=\\n|(?![\\s\\S]))";
-const flags = "gu";
+const pattern = '(?<=\\n|^)[ \\t\\n\\f\\r]*([^ \\t\\n\\f\\r{}@][^:{}]*?): [^{\\n]*;(?=\\n|(?![\\s\\S]))';
+const flags = 'gu';
 const regex = new RegExp(pattern, flags);
-observe(regex, "", 0);
-observe(regex, "🌍", 1);
-observe(regex, "TODO\n", 2);
-observe(regex, " TODO", 3);
-observe(regex, "A: ;", 4);
-observe(regex, "xA: ;", 5);
-observe(regex, "A: ;\n", 6);
+observe(regex, '', 0);
+observe(regex, '🌍', 1);
+observe(regex, 'TODO\n', 2);
+observe(regex, ' TODO', 3);
+observe(regex, 'A: ;', 4);
+observe(regex, 'xA: ;', 5);
+observe(regex, 'A: ;\n', 6);
 observe(regex, "//*') : trimmed);", 7);
-observe(regex, "//') ? ' ' : ''), d.text(trimmed), d.text(space), value, d.text(flag('important', /\\s*!\\s*important/i, ' !important')), d.text(flag('scssDefault', /\\s*!default/i, ' !default')), d.text(flag('scssGlobal', /\\s*!global/i, ' !global')), ending]);", 8);
+observe(
+    regex,
+    "//') ? ' ' : ''), d.text(trimmed), d.text(space), value, d.text(flag('important', /\\s*!\\s*important/i, ' !important')), d.text(flag('scssDefault', /\\s*!default/i, ' !default')), d.text(flag('scssGlobal', /\\s*!global/i, ' !global')), ending]);",
+    8,
+);

@@ -1,2 +1,4 @@
-function take(value: (input: number) => number): number { return value(7); }
+function take(value: (input: number) => number): number {
+    return value(7);
+}
 console.log(`${take((value: number) => value)}`);

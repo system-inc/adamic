@@ -13,7 +13,7 @@ function argument(): string {
 function callback(): (item: string) => void {
     argumentsSeen++;
     console.log('callback');
-    return item => console.log(item);
+    return (item) => console.log(item);
 }
 const links = new Set<string>(['link', 'kept']);
 console.log(`${receiver(links)?.delete(argument())}`);

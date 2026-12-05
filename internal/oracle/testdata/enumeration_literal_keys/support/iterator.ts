@@ -1,6 +1,6 @@
 function createSet() {
     return {
-        kind: "set" as const,
+        kind: 'set' as const,
         [Symbol.iterator]: () => {
             let done = false;
             return {

@@ -2,11 +2,11 @@
 // an argument to a call under &&. The checker narrows nothing through an argument, so the call is read
 // wherever it stands. isPrototypeAccess is unproven but honest, and the program agrees with Node.
 interface Identifier {
-    readonly kind: "I";
+    readonly kind: 'I';
     readonly text: string;
 }
 interface PrototypeAccess {
-    readonly kind: "P";
+    readonly kind: 'P';
     readonly property: string;
 }
 type Name = Identifier | PrototypeAccess;
@@ -17,7 +17,7 @@ interface Declaration {
     readonly name: Name;
     readonly initializer: Expression | undefined;
 }
-const prototypeKinds: string[] = ["P"];
+const prototypeKinds: string[] = ['P'];
 // Unproven: the prover can't read a list, so its call is checked.
 function isPrototypeAccess(node: Name): node is PrototypeAccess {
     return prototypeKinds.includes(node.kind);
@@ -30,11 +30,11 @@ function getDeclaredExpandoInitializer(node: Declaration): Expression | undefine
     return init && getExpandoInitializer(init, isPrototypeAccess(node.name));
 }
 const declarations: Declaration[] = [
-    { name: { kind: "I", text: "a" }, initializer: { value: 1 } },
-    { name: { kind: "P", property: "prototype" }, initializer: { value: 2 } },
-    { name: { kind: "P", property: "prototype" }, initializer: undefined },
+    { name: { kind: 'I', text: 'a' }, initializer: { value: 1 } },
+    { name: { kind: 'P', property: 'prototype' }, initializer: { value: 2 } },
+    { name: { kind: 'P', property: 'prototype' }, initializer: undefined },
 ];
-for (const declaration of declarations) {
+for(const declaration of declarations) {
     const found = getDeclaredExpandoInitializer(declaration);
-    console.log(found === undefined ? "none" : String(found.value));
+    console.log(found === undefined ? 'none' : String(found.value));
 }

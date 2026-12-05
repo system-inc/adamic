@@ -5,13 +5,13 @@
 // and the const's release lets go of nothing.
 function* lines(label: string, count: number): Generator<string, undefined, undefined> {
     console.log(`body ${label}`);
-    for (let index = 0; index < count; index++) {
+    for(let index = 0; index < count; index++) {
         yield `${label}${String(index)}`;
     }
 }
 function counted(items: Iterable<string>): number {
     let count = 0;
-    for (const item of items) {
+    for(const item of items) {
         console.log(`counted ${item}`);
         count++;
     }
@@ -20,8 +20,8 @@ function counted(items: Iterable<string>): number {
 function underIf(label: string, flag: boolean): string {
     const stored = lines(`${label}~`, 2);
     let out = `${label}:`;
-    if (flag) {
-        for (const line of stored) {
+    if(flag) {
+        for(const line of stored) {
             out += line;
         }
     }
@@ -29,7 +29,7 @@ function underIf(label: string, flag: boolean): string {
 }
 function underAnd(label: string, flag: boolean): string {
     const stored = lines(`${label}&`, 3);
-    if (flag && counted(stored) > 2) {
+    if(flag && counted(stored) > 2) {
         return `${label} three`;
     }
     return `${label} skipped`;

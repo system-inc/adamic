@@ -19,7 +19,7 @@ function tick(): number {
     return 1;
 }
 function f(n: Node, test: Test): number {
-    if ((tick(), test(n))) {
+    if((tick(), test(n))) {
         return 0;
     }
     return n.e;

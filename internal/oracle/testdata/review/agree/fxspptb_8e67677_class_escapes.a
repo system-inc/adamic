@@ -1,4 +1,6 @@
-function t(pattern: RegExp, inputs: string[]): string { return inputs.map(i => pattern.test(i) ? '1' : '0').join(''); }
+function t(pattern: RegExp, inputs: string[]): string {
+    return inputs.map((i) => (pattern.test(i) ? '1' : '0')).join('');
+}
 console.log(t(new RegExp('[\\B]'), ['B', '\b', 'x']));
 console.log(t(new RegExp('[\\8\\9]'), ['8', '9', '\b']));
 console.log(t(new RegExp('[\\_]'), ['_', '\\']));
