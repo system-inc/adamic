@@ -9,324 +9,393 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func hostBuild(t *testing.T, source, output, directory string, options native_runtime.Options) {
-	t.Helper()
+func hostBuild(test *testing.T, source, output, directory string, options native_runtime.Options) {
+	test.Helper()
 	if directory == "" {
-		if err := native.Build(source, output, options); err != nil {
-			t.Fatal(err)
+		if buildError := native.Build(source, output, options); buildError != nil {
+			test.Fatal(buildError)
 		}
 		return
 	}
-	library, err := native_runtime.RuntimeLibrary(directory, options)
-	if err != nil {
-		t.Fatal(err)
+	library, runtimeLibraryError := native_runtime.RuntimeLibrary(directory, options)
+	if runtimeLibraryError != nil {
+		test.Fatal(runtimeLibraryError)
 	}
-	main := filepath.Join(t.TempDir(), "main.c")
-	if err := os.WriteFile(main, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+	main := filepath.Join(test.TempDir(), "main.c")
+	if writeError := os.WriteFile(main, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	args := append(native_runtime.Flags(options), "-I", filepath.Dir(library), "-o", output, main)
-	args = append(args, native_runtime.RuntimeLinkFlags(library)...)
-	args = append(args, "-lm")
-	if out, err := exec.Command("clang", args...).CombinedOutput(); err != nil {
-		t.Fatalf("clang: %v\n%s", err, out)
+	arguments := append(native_runtime.Flags(options), "-I", filepath.Dir(library), "-o", output, main)
+	arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
+	arguments = append(arguments, "-lm")
+	if out, combinedOutputError := exec.Command("clang", arguments...).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("clang: %v\n%s", combinedOutputError, out)
 	}
 }
-func hostRun(t *testing.T, env []string, program string, args ...string) leakcheck.Run {
-	t.Helper()
-	cmd := exec.Command(program, args...)
-	cmd.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1", "HOST_EMPTY=", "HOST_VALUE=héllo 🌍")
-	cmd.Env = append(cmd.Env, env...)
+func hostRun(test *testing.T, env []string, program string, arguments ...string) leak_check.Run {
+	test.Helper()
+	command := exec.Command(program, arguments...)
+	command.Env = append(
+		os.Environ(),
+		"ASAN_OPTIONS=detect_leaks=0",
+		"UBSAN_OPTIONS=halt_on_error=1",
+		"HOST_EMPTY=",
+		"HOST_VALUE=héllo 🌍",
+	)
+	command.Env = append(command.Env, env...)
 	// Test that executable identity doesn't trust invocation argv[0].
 	if filepath.Base(program) != "node" {
-		cmd.Args[0] = "forged-argv-zero"
+		command.Args[0] = "forged-argv-zero"
 	}
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+	command.Stdout = &stdout
+	command.Stderr = &stderr
 	for _, value := range env {
 		if value == "HOST_MERGE=1" {
-			cmd.Stderr = &stdout
+			command.Stderr = &stdout
 		}
 	}
-	err := cmd.Run()
-	if err != nil {
-		if _, ok := err.(*exec.ExitError); !ok {
-			t.Fatal(err)
+	runError := command.Run()
+	if runError != nil {
+		if _, ok := runError.(*exec.ExitError); !ok {
+			test.Fatal(runError)
 		}
 	}
-	return leakcheck.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: cmd.ProcessState.ExitCode()}
+	return leak_check.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: command.ProcessState.ExitCode()}
 }
-func hostMutant(t *testing.T, file, before, after string) string {
-	t.Helper()
-	directory := t.TempDir()
+func hostMutant(test *testing.T, file, before, after string) string {
+	test.Helper()
+	directory := test.TempDir()
 	// Reads: internal/native_runtime/c/*
-	entries, err := os.ReadDir("../native_runtime/c")
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir("../native_runtime/c")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
-	for _, e := range entries {
-		if e.IsDir() {
+	for _, entry := range entries {
+		if entry.IsDir() {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join("../native_runtime/c", e.Name()))
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join("../native_runtime/c", entry.Name()))
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		if e.Name() == file {
+		if entry.Name() == file {
 			if strings.Count(string(data), before) != 1 {
-				t.Fatalf("mutation %q must hit exactly once", before)
+				test.Fatalf("mutation %q must hit exactly once", before)
 			}
 			data = []byte(strings.Replace(string(data), before, after, 1))
 		}
-		if err := os.WriteFile(filepath.Join(directory, e.Name()), data, 0600); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, entry.Name()), data, 0o600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	return directory
 }
 
-func hostFixture(t *testing.T) (source, dir, oracle string, env []string) {
-	t.Helper()
-	data, err := os.ReadFile("testdata/host-runtime/harness.c")
-	if err != nil {
-		t.Fatal(err)
+func hostFixture(test *testing.T) (source, dir, oracle string, env []string) {
+	test.Helper()
+	data, readError := os.ReadFile("testdata/host-runtime/harness.c")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	source = string(data)
-	oracleData, err := os.ReadFile("testdata/host-runtime/oracle.mjs")
-	if err != nil {
-		t.Fatal(err)
+	oracleData, readError := os.ReadFile("testdata/host-runtime/oracle.mjs")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	dir = t.TempDir()
+	dir = test.TempDir()
 	oracle = filepath.Join(dir, "oracle.mjs")
-	if err := os.WriteFile(oracle, oracleData, 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(oracle, oracleData, 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	// Actual default-library entry, alongside both executable and Node bundle.
-	lib, err := os.ReadFile("../../cohere/TypeScript/tsc/internal/bundled/libs/lib.d.ts")
-	if err != nil {
-		t.Fatal(err)
+	lib, readError := os.ReadFile("../../cohere/libraries/typescript_go/tsc/internal/bundled/libs/lib.d.ts")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "lib.d.ts"), lib, 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(dir, "lib.d.ts"), lib, 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	child := filepath.Join(dir, "child")
-	if err := os.Mkdir(child, 0700); err != nil {
-		t.Fatal(err)
+	if createDirectoryError := os.Mkdir(child, 0o700); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	cwd, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
+	cwd, workingDirectoryError := os.Getwd()
+	if workingDirectoryError != nil {
+		test.Fatal(workingDirectoryError)
 	}
-	if err := os.WriteFile(filepath.Join(child, "file"), []byte("data"), 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(child, "file"), []byte("data"), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	for name, target := range map[string]string{"link": "file", "dangling": "missing", "loop-a": "loop-b", "loop-b": "loop-a"} {
-		if err := os.Symlink(target, filepath.Join(child, name)); err != nil {
-			t.Fatal(err)
+	for name, target := range map[string]string{
+		"link":     "file",
+		"dangling": "missing",
+		"loop-a":   "loop-b",
+		"loop-b":   "loop-a",
+	} {
+		if symlinkError := os.Symlink(target, filepath.Join(child, name)); symlinkError != nil {
+			test.Fatal(symlinkError)
 		}
 	}
 	env = []string{"HOST_EXPECT_CWD=" + cwd, "HOST_CHILD=" + child}
 	return source, dir, oracle, env
 }
 
-func runHostRuntimeContracts(t *testing.T, options native_runtime.Options) {
-	t.Helper()
-	source, dir, oracle, env := hostFixture(t)
-	modes := []string{"output", "exit", "status", "clocks", "memory", "identity", "cwd", "environment", "realpath", "realpath-error", "realpath-walk-error", "eol"}
+func runHostRuntimeContracts(test *testing.T, options native_runtime.Options) {
+	test.Helper()
+	source, dir, oracle, env := hostFixture(test)
+	modes := []string{
+		"output",
+		"exit",
+		"status",
+		"clocks",
+		"memory",
+		"identity",
+		"cwd",
+		"environment",
+		"realpath",
+		"realpath-error",
+		"realpath-walk-error",
+		"eol",
+	}
 	binary := filepath.Join(dir, fmt.Sprintf("host-%t", options.Sanitize))
-	hostBuild(t, source, binary, "", options)
+	hostBuild(test, source, binary, "", options)
 	for _, mode := range modes {
 		// Not parallel: modes share filesystem fixtures, including directory mutations.
-		t.Run(fmt.Sprintf("sanitized=%t/%s", options.Sanitize, mode), func(t *testing.T) {
-			args := []string{mode}
+		test.Run(fmt.Sprintf("sanitized=%t/%s", options.Sanitize, mode), func(test *testing.T) {
+			arguments := []string{mode}
 			if mode == "exit" {
-				args = append(args, "2")
+				arguments = append(arguments, "2")
 			}
 			if mode == "identity" {
-				args = append(args, "--prof", "héllo 🌍", "")
+				arguments = append(arguments, "--prof", "héllo 🌍", "")
 			}
-			truth := hostRun(t, env, "node", append([]string{oracle}, args...)...)
-			got := hostRun(t, env, binary, args...)
-			if got.ExitCode != truth.ExitCode || !bytes.Equal(got.Stdout, truth.Stdout) || !bytes.Equal(got.Stderr, truth.Stderr) {
-				t.Fatalf("native %+v; Node %+v", got, truth)
+			truth := hostRun(test, env, "node", append([]string{oracle}, arguments...)...)
+			got := hostRun(test, env, binary, arguments...)
+			if got.ExitCode != truth.ExitCode ||
+				!bytes.Equal(got.Stdout, truth.Stdout) ||
+				!bytes.Equal(got.Stderr, truth.Stderr) {
+				test.Fatalf("native %+v; Node %+v", got, truth)
 			}
 			if options.Sanitize {
-				report, err := leakcheck.Check(leakcheck.Program{C: source, Sanitized: binary, Counted: filepath.Join(t.TempDir(), "counted"), Arguments: func() []string { return args }, Execute: func(extra []string, name string, args ...string) leakcheck.Run {
-					return hostRun(t, append(env, extra...), name, args...)
-				}})
-				if err != nil || report != "" {
-					t.Fatalf("leak check: %v %s", err, report)
+				report, checkError := leak_check.Check(leak_check.Program{
+					C:         source,
+					Sanitized: binary,
+					Counted:   filepath.Join(test.TempDir(), "counted"),
+					Arguments: func() []string { return arguments },
+					Execute: func(extra []string, name string, commandArguments ...string) leak_check.Run {
+						return hostRun(test, append(env, extra...), name, commandArguments...)
+					},
+				})
+				if checkError != nil || report != "" {
+					test.Fatalf("leak check: %v %s", checkError, report)
 				}
 			}
 		})
 	}
 	for _, code := range []string{"0", "1", "2", "-1", "258"} {
-		truth := hostRun(t, env, "node", oracle, "exit", code)
-		got := hostRun(t, env, binary, "exit", code)
-		if got.ExitCode != truth.ExitCode || !bytes.Equal(got.Stdout, truth.Stdout) || !bytes.Equal(got.Stderr, truth.Stderr) {
-			t.Fatalf("exit(%s): native %+v Node %+v", code, got, truth)
+		truth := hostRun(test, env, "node", oracle, "exit", code)
+		got := hostRun(test, env, binary, "exit", code)
+		if got.ExitCode != truth.ExitCode ||
+			!bytes.Equal(got.Stdout, truth.Stdout) ||
+			!bytes.Equal(got.Stderr, truth.Stderr) {
+			test.Fatalf("exit(%s): native %+v Node %+v", code, got, truth)
 		}
 	}
 	for _, mode := range []string{"output", "exit"} {
-		args := []string{mode}
+		arguments := []string{mode}
 		if mode == "exit" {
-			args = append(args, "2")
+			arguments = append(arguments, "2")
 		}
-		mergedEnv := append(append([]string{}, env...), "HOST_MERGE=1")
-		truth := hostRun(t, mergedEnv, "node", append([]string{oracle}, args...)...)
-		got := hostRun(t, mergedEnv, binary, args...)
+		mergedEnvironment := append(append([]string{}, env...), "HOST_MERGE=1")
+		truth := hostRun(test, mergedEnvironment, "node", append([]string{oracle}, arguments...)...)
+		got := hostRun(test, mergedEnvironment, binary, arguments...)
 		if got.ExitCode != truth.ExitCode || !bytes.Equal(got.Stdout, truth.Stdout) || len(got.Stderr) != 0 {
-			t.Fatalf("merged streams %s: native %+v Node %+v", mode, got, truth)
+			test.Fatalf("merged streams %s: native %+v Node %+v", mode, got, truth)
 		}
 	}
-	naturalEnv := append(append([]string{}, env...), "ASAN_OPTIONS=detect_leaks=1")
-	natural := hostRun(t, naturalEnv, binary, "natural")
-	truth := hostRun(t, env, "node", oracle, "natural")
+	naturalEnvironment := append(append([]string{}, env...), "ASAN_OPTIONS=detect_leaks=1")
+	natural := hostRun(test, naturalEnvironment, binary, "natural")
+	truth := hostRun(test, env, "node", oracle, "natural")
 	// A normal nonzero completion still runs LSan; compare its expected Node status directly.
 	// This does not broaden the shared helper's intentional-teardown exception.
-	if natural.ExitCode != truth.ExitCode || !bytes.Equal(natural.Stdout, truth.Stdout) || !bytes.Equal(natural.Stderr, truth.Stderr) {
-		t.Fatalf("exitCode natural completion: native %+v Node %+v", natural, truth)
+	if natural.ExitCode != truth.ExitCode ||
+		!bytes.Equal(natural.Stdout, truth.Stdout) ||
+		!bytes.Equal(natural.Stderr, truth.Stderr) {
+		test.Fatalf("exitCode natural completion: native %+v Node %+v", natural, truth)
 	}
 }
 
-func TestHostRuntimeContractsSanitized(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeContracts(t, native_runtime.Options{Sanitize: true})
+func TestHostRuntimeContractsSanitized(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeContracts(test, native_runtime.Options{Sanitize: true})
 }
 
-func TestHostRuntimeContractsRelease(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeContracts(t, native_runtime.Options{})
+func TestHostRuntimeContractsRelease(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeContracts(test, native_runtime.Options{})
 }
 
-func TestHostRuntimeIntentionalTeardown(t *testing.T) {
-	t.Parallel()
-	source, dir, _, env := hostFixture(t)
+func TestHostRuntimeIntentionalTeardown(test *testing.T) {
+	test.Parallel()
+	source, dir, _, env := hostFixture(test)
 	counted := filepath.Join(dir, "counted-host")
-	hostBuild(t, source, counted, "", native_runtime.Options{Sanitize: true, Count: true})
+	hostBuild(test, source, counted, "", native_runtime.Options{Sanitize: true, Count: true})
 	for _, code := range []string{"0", "1", "2"} {
-		run := hostRun(t, env, counted, "exit", code)
-		if !bytes.Contains(run.Stderr, []byte("adamic: intentional exit:")) || !bytes.Contains(run.Stderr, []byte("frees 0")) || !bytes.Contains(run.Stderr, []byte("releases 0")) {
-			t.Fatalf("teardown must report unreleased allocations: %+v", run)
+		run := hostRun(test, env, counted, "exit", code)
+		if !bytes.Contains(run.Stderr, []byte("adamic: intentional exit:")) ||
+			!bytes.Contains(run.Stderr, []byte("frees 0")) ||
+			!bytes.Contains(run.Stderr, []byte("releases 0")) {
+			test.Fatalf("teardown must report unreleased allocations: %+v", run)
 		}
-		if report := leakcheck.Unbalanced(run); report != "" {
-			t.Fatal(report)
+		if report := leak_check.Unbalanced(run); report != "" {
+			test.Fatal(report)
 		}
 		unmarked := run
-		unmarked.Stderr = leakcheck.IntentionalExitLine.ReplaceAll(run.Stderr, nil)
-		if report := leakcheck.Unbalanced(unmarked); report == "" {
-			t.Fatal("missing teardown marker mutant escaped leak check")
+		unmarked.Stderr = leak_check.IntentionalExitLine.ReplaceAll(run.Stderr, nil)
+		if report := leak_check.Unbalanced(unmarked); report == "" {
+			test.Fatal("missing teardown marker mutant escaped leak check")
 		}
 	}
 }
 
-func runHostRuntimeMutant(t *testing.T, index int) {
-	t.Helper()
-	source, dir, oracle, env := hostFixture(t)
+func runHostRuntimeMutant(test *testing.T, index int) {
+	test.Helper()
+	source, dir, oracle, env := hostFixture(test)
 	mutations := []struct{ mode, file, before, after string }{
-		{"output", "adamic.c", "write_text(stream, text->bytes, text->length);", "write_text(stream, text->bytes, stream == adamic_stdout ? 0 : text->length);"},
-		{"exit", "adamic.c", "void adamic_process_exit_now(int code) {\n\tadamic_output_flush();", "void adamic_process_exit_now(int code) {\n\t/* mutant skips pending output */"},
+		{
+			"output",
+			"adamic.c",
+			"write_text(stream, text->bytes, text->length);",
+			"write_text(stream, text->bytes, stream == adamic_stdout ? 0 : text->length);",
+		},
+		{
+			"exit",
+			"adamic.c",
+			"void adamic_process_exit_now(int code) {\n\tadamic_output_flush();",
+			"void adamic_process_exit_now(int code) {\n\t/* mutant skips pending output */",
+		},
 		{"exit", "adamic.c", "\t_exit(code);", "\texit(code);"},
-		{"status", "host_runtime.c", "exit_present = present; exit_value = code;", "exit_present = present; exit_value = 0;"},
-		{"clocks", "host_runtime.c", "return ((double)now.tv_sec - (double)monotonic_origin.tv_sec) * 1000.0 +\n\t\t(double)(now.tv_nsec - monotonic_origin.tv_nsec) / 1000000.0;", "return 0;"},
+		{
+			"status",
+			"host_runtime.c",
+			"exit_present = present; exit_value = code;",
+			"exit_present = present; exit_value = 0;",
+		},
+		{
+			"clocks",
+			"host_runtime.c",
+			"return ((double)now.tv_sec - (double)monotonic_origin.tv_sec) * 1000.0 +\n\t\t(double)(now.tv_nsec - monotonic_origin.tv_nsec) / 1000000.0;",
+			"return 0;",
+		},
 		{"clocks", "host_runtime.c", "return epoch_origin;", "return 0;"},
 		{"clocks", "host_runtime.c", "(double)(now.tv_nsec / 1000000)", "(double)now.tv_nsec / 1000000.0"},
-		{"memory", "host_runtime.c", "result->external = result->arrayBuffers = (double)atomic_load_explicit(&backing_bytes, memory_order_relaxed);", "result->external = result->arrayBuffers = 0;"},
+		{
+			"memory",
+			"host_runtime.c",
+			"result->external = result->arrayBuffers = (double)atomic_load_explicit(&backing_bytes, memory_order_relaxed);",
+			"result->external = result->arrayBuffers = 0;",
+		},
 		{"identity", "host_runtime.c", "index = 1; index < saved_count", "index = 2; index < saved_count"},
-		{"identity", "host_runtime.c", "adamic_string *adamic_host_exec_path(void) {", "adamic_string *adamic_host_exec_path(void) { free(identity_bytes); identity_bytes = NULL; capture_executable_identity();"},
+		{
+			"identity",
+			"host_runtime.c",
+			"adamic_string *adamic_host_exec_path(void) {",
+			"adamic_string *adamic_host_exec_path(void) { free(identity_bytes); identity_bytes = NULL; capture_executable_identity();",
+		},
 		{"cwd", "host_runtime.c", "if (getcwd(buffer, capacity) != NULL)", "if (strcpy(buffer, \"/\"))"},
 		{"environment", "host_runtime.c", "const char *value = getenv(bytes);", "const char *value = \"\";"},
 		{"eol", "host_runtime.c", "ADAMIC_STRING(\"\\n\")", "ADAMIC_STRING(\"\\r\\n\")"},
 	}
-	m := mutations[index]
-	runtime := hostMutant(t, m.file, m.before, m.after)
+	mutation := mutations[index]
+	runtime := hostMutant(test, mutation.file, mutation.before, mutation.after)
 	binary := filepath.Join(dir, fmt.Sprintf("mutant-%d", index))
-	hostBuild(t, source, binary, runtime, native_runtime.Options{Sanitize: true})
-	args := []string{m.mode}
-	if m.mode == "exit" {
-		args = append(args, "2")
+	hostBuild(test, source, binary, runtime, native_runtime.Options{Sanitize: true})
+	arguments := []string{mutation.mode}
+	if mutation.mode == "exit" {
+		arguments = append(arguments, "2")
 	}
-	if m.mode == "identity" {
-		args = append(args, "--prof", "héllo 🌍", "")
+	if mutation.mode == "identity" {
+		arguments = append(arguments, "--prof", "héllo 🌍", "")
 	}
-	truth := hostRun(t, env, "node", append([]string{oracle}, args...)...)
-	got := hostRun(t, env, binary, args...)
+	truth := hostRun(test, env, "node", append([]string{oracle}, arguments...)...)
+	got := hostRun(test, env, binary, arguments...)
 	if got.ExitCode != truth.ExitCode || !bytes.Equal(got.Stderr, truth.Stderr) {
-		t.Fatalf("mutant failed outside stdout comparison: %+v, Node %+v", got, truth)
+		test.Fatalf("mutant failed outside stdout comparison: %+v, Node %+v", got, truth)
 	}
 	if bytes.Equal(got.Stdout, truth.Stdout) {
-		t.Fatal("mutant escaped source-shape oracle")
+		test.Fatal("mutant escaped source-shape oracle")
 	}
-	t.Logf("runtime mutant caught by Node stdout: mode %s, got %q, want %q", m.mode, got.Stdout, truth.Stdout)
+	test.Logf("runtime mutant caught by Node stdout: mode %s, got %q, want %q", mutation.mode, got.Stdout, truth.Stdout)
 }
 
-func TestHostRuntimeMutantOutput(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 0)
+func TestHostRuntimeMutantOutput(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 0)
 }
 
-func TestHostRuntimeMutantExitFlush(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 1)
+func TestHostRuntimeMutantExitFlush(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 1)
 }
 
-func TestHostRuntimeMutantExitHooks(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 2)
+func TestHostRuntimeMutantExitHooks(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 2)
 }
 
-func TestHostRuntimeMutantExitStatus(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 3)
+func TestHostRuntimeMutantExitStatus(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 3)
 }
 
-func TestHostRuntimeMutantPerformanceNow(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 4)
+func TestHostRuntimeMutantPerformanceNow(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 4)
 }
 
-func TestHostRuntimeMutantTimeOrigin(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 5)
+func TestHostRuntimeMutantTimeOrigin(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 5)
 }
 
-func TestHostRuntimeMutantDateNow(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 6)
+func TestHostRuntimeMutantDateNow(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 6)
 }
 
-func TestHostRuntimeMutantMemoryUsage(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 7)
+func TestHostRuntimeMutantMemoryUsage(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 7)
 }
 
-func TestHostRuntimeMutantArgv(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 8)
+func TestHostRuntimeMutantArgv(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 8)
 }
 
-func TestHostRuntimeMutantExecutableIdentity(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 9)
+func TestHostRuntimeMutantExecutableIdentity(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 9)
 }
 
-func TestHostRuntimeMutantCwd(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 10)
+func TestHostRuntimeMutantWorkingDirectory(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 10)
 }
 
-func TestHostRuntimeMutantEnvironment(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 11)
+func TestHostRuntimeMutantEnvironment(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 11)
 }
 
-func TestHostRuntimeMutantEOL(t *testing.T) {
-	t.Parallel()
-	runHostRuntimeMutant(t, 12)
+func TestHostRuntimeMutantEol(test *testing.T) {
+	test.Parallel()
+	runHostRuntimeMutant(test, 12)
 }

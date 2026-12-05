@@ -19,7 +19,7 @@ MUTATIONS = {
     'unsupported-code': ("return contextual(diagnostic, finding, 'unsupported-code');", 'return false;', 1),
     'nested-expression': ("return contextual(diagnostic, finding, 'nested-expression');", 'return false;', 1),
     'nested-generic-result': ("return contextual(diagnostic, finding, 'nested-generic-result');", 'return false;', 2),
-    'public-blocker': ('const isBlocked = owner => blockers().has(owner);', 'const isBlocked = owner => false;', 1),
+    'public-blocker': ('const isBlocked = (owner) => blockers().has(owner);', 'const isBlocked = (owner) => false;', 1),
     'late-exposure': ('function maskedConstructions(program, diagnostics) {', 'function maskedConstructions(program, diagnostics) { return false;', 1),
 }
 

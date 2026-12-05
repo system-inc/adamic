@@ -11,18 +11,22 @@ assert.equal(ts.version, '6.0.3');
 assert.equal(process.argv.length, 3, 'usage: node test.cjs TREE');
 const tree = path.resolve(process.argv[2]);
 const ref = 'refs/stage3/' + path.basename(__dirname);
-const show = side => execFileSync('git', ['-C', tree, 'show', `${ref}-${side}:src/compiler/checker.ts`],
-    { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+const show = (side) =>
+    execFileSync('git', ['-C', tree, 'show', `${ref}-${side}:src/compiler/checker.ts`], {
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+    });
 const before = show('before');
 const after = show('after');
 const stock = 'return Debug.fail(`Unhandled class member kind! ${(p as any).__debugFlags || p.flags}`);';
 const edited = 'return Debug.fail(`Unhandled class member kind! ${p.flags}`);';
-const lines = text => text.split(/\r?\n/);
+const lines = (text) => text.split(/\r?\n/);
 const count = (text, fragment) => text.split(fragment).length - 1;
 
 function transpile(text) {
     const result = ts.transpileModule(text, {
-        fileName: 'checker.ts', reportDiagnostics: true,
+        fileName: 'checker.ts',
+        reportDiagnostics: true,
         compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext },
     });
     assert.deepEqual(result.diagnostics, []);
@@ -33,9 +37,13 @@ function message(text) {
     const source = ts.createSourceFile('checker.ts', text, ts.ScriptTarget.Latest, true);
     const matches = [];
     function visit(node) {
-        if (ts.isCallExpression(node) && node.expression.getText(source) === 'Debug.fail' && node.arguments.length === 1) {
+        if(
+            ts.isCallExpression(node) &&
+            node.expression.getText(source) === 'Debug.fail' &&
+            node.arguments.length === 1
+        ) {
             const arg = node.arguments[0];
-            if (ts.isTemplateExpression(arg) && arg.head.text === 'Unhandled class member kind! ') {
+            if(ts.isTemplateExpression(arg) && arg.head.text === 'Unhandled class member kind! ') {
                 matches.push(arg.getText(source));
             }
         }
@@ -58,7 +66,8 @@ function observe(render, symbol) {
     });
     try {
         return { value: render(proxy), reads };
-    } catch (error) {
+    }
+    catch(error) {
         return { error, reads };
     }
 }
@@ -68,7 +77,8 @@ function row(label, body) {
     try {
         body();
         console.log('PASS ' + label);
-    } catch (error) {
+    }
+    catch(error) {
         failed = true;
         console.error(`FAIL ${label}: ${error.message.split('\n')[0]}`);
     }
@@ -87,9 +97,10 @@ row('replay before and after', () => {
     assert.equal(plan(after), after);
 });
 row('whole-file JavaScript differs at one line', () => {
-    const left = lines(transpile(before)), right = lines(transpile(after));
+    const left = lines(transpile(before)),
+        right = lines(transpile(after));
     assert.equal(left.length, right.length);
-    const changed = left.flatMap((line, index) => line === right[index] ? [] : [index]);
+    const changed = left.flatMap((line, index) => (line === right[index] ? [] : [index]));
     assert.equal(changed.length, 1);
     const [index] = changed;
     assert.equal(left[index].trim(), 'return Debug.fail(`Unhandled class member kind! ${p.__debugFlags || p.flags}`);');
@@ -99,8 +110,9 @@ row('whole-file JavaScript differs at one line', () => {
 
 function outputRows(side, adaptedText) {
     row(`${side}: ordinary flags and property reads`, () => {
-        const stockMessage = message(before), adaptedMessage = message(adaptedText());
-        for (const flags of [0, 1, 2, 16, 524288]) {
+        const stockMessage = message(before),
+            adaptedMessage = message(adaptedText());
+        for(const flags of [0, 1, 2, 16, 524288]) {
             const left = observe(stockMessage, { flags });
             const right = observe(adaptedMessage, { flags });
             assert.equal(left.value, 'Unhandled class member kind! ' + flags);
@@ -112,7 +124,11 @@ function outputRows(side, adaptedText) {
     });
     row(`${side}: flags getter throws the same error`, () => {
         const error = new RangeError('flags getter');
-        const symbol = { get flags() { throw error; } };
+        const symbol = {
+            get flags() {
+                throw error;
+            },
+        };
         const left = observe(message(before), symbol);
         const right = observe(message(adaptedText()), symbol);
         assert.equal(left.error?.constructor, RangeError);
@@ -138,7 +154,7 @@ outputRows('-after snapshot', () => after);
 const planned = () => plan(before);
 outputRows('plan(before)', planned);
 
-for (const [label, drift, error] of [
+for(const [label, drift, error] of [
     ['(a) template head', stock.replace('class member', 'member'), /unexpected Debug.fail template head/],
     ['(b) fallback', stock.replace('p.flags', 'p.escapedName'), /expected p.flags fallback/],
     ['(c) duplicate', stock + ' ' + stock, /expected one serializePropertySymbol Debug.fail return, found 2/],
@@ -150,4 +166,4 @@ row('refusal (e) mixed line endings', () => {
     const other = before.includes('\r\n') ? '\n' : '\r\n';
     assert.throws(() => plan(before + other), /src\/compiler\/checker\.ts: mixed line endings/);
 });
-if (failed) process.exitCode = 1;
+if(failed) process.exitCode = 1;

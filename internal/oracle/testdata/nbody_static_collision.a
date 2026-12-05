@@ -1,10 +1,21 @@
 // Static names must keep parent lookup without disrupting ordinary object stores.
-class Parent { static shared = `parent${1}`; static flag = false; }
+class Parent {
+    static shared = `parent${1}`;
+    static flag = false;
+}
 class Child extends Parent {}
 class Grandchild extends Child {}
-class Instance { shared = `instance${2}`; flag = true; }
-function read(value: typeof Parent): string { return `${value.shared}/${value.flag}`; }
-function write(value: typeof Parent, text: string): void { value.shared = text; value.flag = true; }
+class Instance {
+    shared = `instance${2}`;
+    flag = true;
+}
+function read(value: typeof Parent): string {
+    return `${value.shared}/${value.flag}`;
+}
+function write(value: typeof Parent, text: string): void {
+    value.shared = text;
+    value.flag = true;
+}
 const instance = new Instance();
 const literal = { shared: `literal${3}`, flag: false };
 instance.shared = instance.shared + '!';

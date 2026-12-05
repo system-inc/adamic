@@ -4,11 +4,11 @@
 package main
 
 import (
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/react"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/react"
 )
 
-func oracleForwardRefUsesRef(options any) rule.Bound {
+func oracleForwardRefUsesReference(options any) rule.Bound {
 	return bindOracle(rules.ForwardRefUsesReference, options)
 }
-func oracleForwardRefUsesRefOptions(fields []string) any { return nil }
+func oracleForwardRefUsesReferenceOptions(fields []string) any { return nil }

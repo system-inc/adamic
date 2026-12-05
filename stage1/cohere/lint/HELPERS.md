@@ -12,18 +12,17 @@ One public helper per source file. Tests and generation live under `helpers/`; e
 
 This claim precedes implementation. Measured evidence follows; the projection above is retained as the initial claim.
 
-
 ## Measured handoff
 
 The published claim was commit `acb5e0f`, pushed before implementation. Four separate files deliver the two highest-yield helper families: the JSON prerequisite, upstream schema validation, strict target validation, and policy rendering. The initial 48-rule projection was reduced to **46**, because `boundaries/dependencies` and `no-extra-boolean-cast` still need custom option work. `helpers/readiness.json` records the 198-rule ledger; the original inventory is unchanged.
 
-| Helper | Supported consumers | Additional fully helper-ready rules |
-|---|---:|---:|
-| OptionsJson | prerequisite for 103 | 0 |
-| OptionSchema | 94 upstream schemas | 0 alone |
-| StrictOptions | 97 Go target types | 30 with JSON/schema prerequisites |
-| PolicyMessage | 54 | 16 after options |
-| Total | overlapping consumers, not a sum | 46; 152 still have listed blockers |
+| Helper        |              Supported consumers | Additional fully helper-ready rules |
+| ------------- | -------------------------------: | ----------------------------------: |
+| OptionsJson   |             prerequisite for 103 |                                   0 |
+| OptionSchema  |              94 upstream schemas |                             0 alone |
+| StrictOptions |               97 Go target types |   30 with JSON/schema prerequisites |
+| PolicyMessage |                               54 |                    16 after options |
+| Total         | overlapping consumers, not a sum |  46; 152 still have listed blockers |
 
 “Helper-ready” means no remaining helper in the frozen inventory list, assuming its common AST adapter. No rule is marked ported. Rule-local defaults, custom decoding, fixes, full fixture parity and integration remain the rule worker's work. Validation and limits are detailed in `helpers/README.md` and `helpers/REPORT.md`.
 
@@ -101,14 +100,14 @@ The claim covers comment collection, source-order deduplication, UTF-8 ranges an
 
 Claim `29990b4` was pushed before implementation. Five separate helper files implement the parser-anchored comment scan and per-file sharing; `comment.ts` is its result data model. Original Go consumer fixtures, boundary inputs and compiling mutants hold the implementation. See [the API and evidence boundary](helpers/comments/README.md), [the report](helpers/comments/REPORT.md), and [the residual ledger](helpers/comments/readiness.json).
 
-| Helper, in prerequisite order | Consumers of the completed scan bundle | Additional fully helper-ready rules |
-|---|---:|---:|
-| `canBeginAt` | 24 | 0 alone |
-| `collectListInteriors` | 24 | 0 alone |
-| `sortByPosition` | 24 | 0 alone |
-| `All` | 24 | 0 until `ForFile` is available |
-| `ForFile` | 24 | 16 with the scan prerequisites |
-| Cumulative first and second units | overlapping consumers | 62 of 198; 136 still helper-blocked |
+| Helper, in prerequisite order     | Consumers of the completed scan bundle | Additional fully helper-ready rules |
+| --------------------------------- | -------------------------------------: | ----------------------------------: |
+| `canBeginAt`                      |                                     24 |                             0 alone |
+| `collectListInteriors`            |                                     24 |                             0 alone |
+| `sortByPosition`                  |                                     24 |                             0 alone |
+| `All`                             |                                     24 |      0 until `ForFile` is available |
+| `ForFile`                         |                                     24 |      16 with the scan prerequisites |
+| Cumulative first and second units |                  overlapping consumers | 62 of 198; 136 still helper-blocked |
 
 These remain inventory dependency counts under its common AST adapter assumption. The helpers are compared on all 4,513 captured inputs from 24 consumers, using only Go's actual AST geometry as adapter input and the unmodified Go helpers as the answers. Forty-seven boundary sources also use independently parsed Adamic trees. The owned independent-parser adapter explicitly refuses four valid JSX boundary sources; the underlying parser was observed to silently reinterpret one before this guard. This is still an integration gap for `react/jsx-curly-brace-presence`, even though the comment helper works with its JSX AST. No rule is claimed ported or fully integrated.
 

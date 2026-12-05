@@ -1,4 +1,8 @@
 import { parallelMap } from 'adamic';
 const items: readonly number[] = [1, 2, 3];
 const shared = { value: 1 };
-parallelMap(items, (item) => { const box = { child: shared }; box.child.value = item; return item; });
+parallelMap(items, (item) => {
+    const box = { child: shared };
+    box.child.value = item;
+    return item;
+});

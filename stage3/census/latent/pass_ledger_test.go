@@ -15,9 +15,9 @@ import (
 )
 
 func passLedgerTable(source []byte) ([]PassStep, error) {
-	file, err := parser.ParseFile(token.NewFileSet(), "pass_ledger.go.txt", source, 0)
-	if err != nil {
-		return nil, err
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "pass_ledger.go.txt", source, 0)
+	if parseFileError != nil {
+		return nil, parseFileError
 	}
 	var result []PassStep
 	found := 0
@@ -60,9 +60,9 @@ func passLedgerTable(source []byte) ([]PassStep, error) {
 						if !ok || text.Kind != token.STRING {
 							return nil, fmt.Errorf("step field must be a string")
 						}
-						word, err := strconv.Unquote(text.Value)
-						if err != nil {
-							return nil, err
+						word, unquoteError := strconv.Unquote(text.Value)
+						if unquoteError != nil {
+							return nil, unquoteError
 						}
 						if key.Name == "Name" {
 							step.Name = word
@@ -102,8 +102,8 @@ func passLedgerTable(source []byte) ([]PassStep, error) {
 
 func passPrinted(node ast.Node) string {
 	var buffer bytes.Buffer
-	if err := format.Node(&buffer, token.NewFileSet(), node); err != nil {
-		panic(err)
+	if nodeError := format.Node(&buffer, token.NewFileSet(), node); nodeError != nil {
+		panic(nodeError)
 	}
 	return buffer.String()
 }
@@ -111,14 +111,14 @@ func passPrinted(node ast.Node) string {
 // Follow LowerWithOptions's local function calls, so a production wrapper or
 // helper rename cannot silently disconnect the guard from the actual tail.
 func productionPassKeys(source []byte) ([]string, error) {
-	file, err := parser.ParseFile(token.NewFileSet(), "internal/lower/lower.go", source, 0)
-	if err != nil {
-		return nil, err
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "internal/lower/lower.go", source, 0)
+	if parseFileError != nil {
+		return nil, parseFileError
 	}
 	functions := map[string]*ast.FuncDecl{}
 	for _, decl := range file.Decls {
-		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil {
-			functions[fn.Name.Name] = fn
+		if function, ok := decl.(*ast.FuncDecl); ok && function.Recv == nil {
+			functions[function.Name.Name] = function
 		}
 	}
 	seen := map[string]bool{}
@@ -129,12 +129,12 @@ func productionPassKeys(source []byte) ([]string, error) {
 			return nil
 		}
 		seen[name] = true
-		fn := functions[name]
-		if fn == nil {
+		function := functions[name]
+		if function == nil {
 			return nil
 		}
 		moduleSeen := false
-		for index, statement := range fn.Body.List {
+		for index, statement := range function.Body.List {
 			ast.Inspect(statement, func(node ast.Node) bool {
 				if call, ok := node.(*ast.CallExpr); ok {
 					if method, ok := call.Fun.(*ast.SelectorExpr); ok && method.Sel.Name == "moduleStatements" {
@@ -151,7 +151,7 @@ func productionPassKeys(source []byte) ([]string, error) {
 				return fmt.Errorf("unlowerable check changed")
 			}
 			var keys []string
-			for _, tail := range fn.Body.List[index+1:] {
+			for _, tail := range function.Body.List[index+1:] {
 				if returned, ok := tail.(*ast.ReturnStmt); ok {
 					if passPrinted(returned) != "return lowering, nil" {
 						return fmt.Errorf("tail return changed: %s", passPrinted(returned))
@@ -190,7 +190,7 @@ func productionPassKeys(source []byte) ([]string, error) {
 			tails = append(tails, keys)
 		}
 		var children []string
-		ast.Inspect(fn.Body, func(node ast.Node) bool {
+		ast.Inspect(function.Body, func(node ast.Node) bool {
 			if call, ok := node.(*ast.CallExpr); ok {
 				if id, ok := call.Fun.(*ast.Ident); ok {
 					children = append(children, id.Name)
@@ -199,8 +199,8 @@ func productionPassKeys(source []byte) ([]string, error) {
 			return true
 		})
 		for _, child := range children {
-			if err := visit(child); err != nil {
-				return err
+			if visitError := visit(child); visitError != nil {
+				return visitError
 			}
 		}
 		return nil
@@ -208,8 +208,8 @@ func productionPassKeys(source []byte) ([]string, error) {
 	if functions["LowerWithOptions"] == nil {
 		return nil, fmt.Errorf("LowerWithOptions missing")
 	}
-	if err := visit("LowerWithOptions"); err != nil {
-		return nil, err
+	if visitError := visit("LowerWithOptions"); visitError != nil {
+		return nil, visitError
 	}
 	if len(tails) != 1 {
 		return nil, fmt.Errorf("expected one reachable post-module/unlowerable tail, found %d", len(tails))
@@ -218,9 +218,9 @@ func productionPassKeys(source []byte) ([]string, error) {
 }
 
 func checkPassLedgerTail(table []PassStep, source []byte) error {
-	actual, err := productionPassKeys(source)
-	if err != nil {
-		return err
+	actual, productionPassKeysError := productionPassKeys(source)
+	if productionPassKeysError != nil {
+		return productionPassKeysError
 	}
 	var expected []string
 	for _, step := range table {
@@ -236,86 +236,94 @@ func checkPassLedgerTail(table []PassStep, source []byte) error {
 	return nil
 }
 
-func readPassLedgerMain(t *testing.T) ([]PassStep, []byte) {
-	t.Helper()
-	source, err := os.ReadFile("pass_ledger.go.txt")
-	if err != nil {
-		t.Fatal(err)
+func readPassLedgerMain(test *testing.T) ([]PassStep, []byte) {
+	test.Helper()
+	source, readError := os.ReadFile("pass_ledger.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	table, err := passLedgerTable(source)
-	if err != nil {
-		t.Fatal(err)
+	table, passLedgerTableError := passLedgerTable(source)
+	if passLedgerTableError != nil {
+		test.Fatal(passLedgerTableError)
 	}
-	main, err := os.ReadFile("../../../internal/lower/lower.go")
-	if err != nil {
-		t.Fatal(err)
+	main, readError := os.ReadFile("../../../internal/lower/lower.go")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return table, main
 }
 
-func TestLatentPassLedgerMatchesMainTailPb47(t *testing.T) {
-	t.Parallel()
+func TestLatentPassLedgerMatchesMainTailPb47(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/lower/lower.go
-	table, main := readPassLedgerMain(t)
-	if err := checkPassLedgerTail(table, main); err != nil {
-		t.Fatal(err)
+	table, main := readPassLedgerMain(test)
+	if checkPassLedgerTailError := checkPassLedgerTail(table, main); checkPassLedgerTailError != nil {
+		test.Fatal(checkPassLedgerTailError)
 	}
 }
 
-func TestLatentPassLedgerDroppedStepMutantPb47(t *testing.T) {
-	t.Parallel()
+func TestLatentPassLedgerDroppedStepMutantPb47(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/lower/lower.go
-	table, main := readPassLedgerMain(t)
-	if err := checkPassLedgerTail(table[1:], main); err == nil || !strings.Contains(err.Error(), "names/order drift") {
-		t.Fatalf("dropped-step mutant survived: %v", err)
+	table, main := readPassLedgerMain(test)
+	if checkPassLedgerTailError := checkPassLedgerTail(
+		table[1:],
+		main,
+	); checkPassLedgerTailError == nil || !strings.Contains(checkPassLedgerTailError.Error(), "names/order drift") {
+		test.Fatalf("dropped-step mutant survived: %v", checkPassLedgerTailError)
 	}
 }
 
-func TestLatentPassLedgerOnlyRecordsOmissionsPb47(t *testing.T) {
-	t.Parallel()
-	table, _ := readPassLedgerMain(t)
+func TestLatentPassLedgerOnlyRecordsOmissionsPb47(test *testing.T) {
+	test.Parallel()
+	table, _ := readPassLedgerMain(test)
 	for _, stopped := range []bool{false, true} {
 		entries := OmittedPassLedger(table, stopped)
 		if len(entries) != len(table) {
-			t.Fatal("incomplete ledger")
+			test.Fatal("incomplete ledger")
 		}
 		whole := 0
-		for i, entry := range entries {
+		for index, entry := range entries {
 			want := "not_run_scoped"
-			if table[i].WholeProgram {
+			if table[index].WholeProgram {
 				want = "not_run_whole_program"
 				whole++
 			}
 			if stopped {
 				want = "not_reached_lowering_stop"
 			}
-			if entry.Name != table[i].Name || entry.Status != want {
-				t.Fatalf("entry %d: %+v, want %s", i, entry, want)
+			if entry.Name != table[index].Name || entry.Status != want {
+				test.Fatalf("entry %d: %+v, want %s", index, entry, want)
 			}
 		}
 		// findCycles, checkRegExpServedValues, the Program-region gate, plan application and the
 		// ownership query: adding a whole-program step changes this count on purpose.
 		if whole != 5 {
-			t.Fatalf("whole-program-only steps: %d", whole)
+			test.Fatalf("whole-program-only steps: %d", whole)
 		}
 	}
 	// A unit owns its entries; changing one ledger cannot change another or the table.
 	left, right := OmittedPassLedger(table, false), OmittedPassLedger(table, false)
 	left[0].Status = "mutated"
 	if right[0].Status != "not_run_scoped" {
-		t.Fatal("ledgers alias")
+		test.Fatal("ledgers alias")
 	}
 }
 
-func TestLatentPassLedgerNestedCallDriftPb47(t *testing.T) {
-	t.Parallel()
+func TestLatentPassLedgerNestedCallDriftPb47(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/lower/lower.go
-	table, main := readPassLedgerMain(t)
-	mutant := bytes.Replace(main, []byte("lowering.applyProgramMetadata(plan)"), []byte("lowering.unlistedPlanPass(plan)"), 1)
+	table, main := readPassLedgerMain(test)
+	mutant := bytes.Replace(
+		main,
+		[]byte("lowering.applyProgramMetadata(plan)"),
+		[]byte("lowering.unlistedPlanPass(plan)"),
+		1,
+	)
 	if bytes.Equal(main, mutant) {
-		t.Fatal("production plan call missing")
+		test.Fatal("production plan call missing")
 	}
-	if err := checkPassLedgerTail(table, mutant); err == nil {
-		t.Fatal("nested pass rename was not detected")
+	if checkPassLedgerTailError := checkPassLedgerTail(table, mutant); checkPassLedgerTailError == nil {
+		test.Fatal("nested pass rename was not detected")
 	}
 }

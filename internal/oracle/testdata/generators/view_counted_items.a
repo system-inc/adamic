@@ -13,18 +13,21 @@ function* labels(count: number): Generator<Label, void, undefined> {
 }
 function joined(items: Iterable<Label>): string {
     const parts: string[] = [];
-    for (const label of items) {
+    for(const label of items) {
         parts.push(label.text);
     }
     return parts.join('|');
 }
 function first(items: Iterable<Label>): string {
-    for (const label of items) {
+    for(const label of items) {
         return `first ${label.text}`;
     }
     return 'none';
 }
-const byName = new Map<string, Label>([['a', { text: 'x' + String(3) }], ['b', { text: `y${String(4)}` }]]);
+const byName = new Map<string, Label>([
+    ['a', { text: 'x' + String(3) }],
+    ['b', { text: `y${String(4)}` }],
+]);
 console.log(joined(labels(3)));
 console.log(joined(byName.values()));
 console.log(joined(labels(0)));

@@ -1,6 +1,6 @@
 # Family 87 named option reads
 
-Accepts: Compiler, under the widened split. The Nov 22 ruling on #bbssdcy approves the named reads, and the Nov 23 answer scopes the receiver audit to tsc's own producers. This applies rows 294 and 305 of `docs/rulings.md` at `cd3d2fbabe64`.
+Accepts: Compiler, under the widened split. The Nov 22 ruling on #bbssdcy approves the named reads, and the Nov 23 answer scopes the receiver audit to tsc's own producers. This applies rows 294 and 305 of `documentation/rulings.md` at `cd3d2fbabe64`.
 
 - `moduleNameResolver.ts:1568:11` in `tryLoadModuleUsingPathsIfEligible` holds `state.compilerOptions` once and reads `baseUrl`, then `paths`.
 - `moduleNameResolver.ts:1657:11` in `tryLoadModuleUsingBaseUrl` holds the same field once and reads `baseUrl`.

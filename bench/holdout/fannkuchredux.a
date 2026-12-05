@@ -46,134 +46,137 @@ const outOfRange = 'fannkuch: index out of range';
 const fact: number[] = [];
 
 function fillFact(n: number): void {
-	// Adamic: a write past an array's end is refused (0.1 panics where Node grows the array), so fact,
-	// empty until here, grows by push. fillFact runs once, so each push is the write at that index.
-	fact.push(1);
-	for (let i = 1; i <= n; i++) {
-		fact.push((fact[i - 1] ?? panic(outOfRange)) * i);
-	}
+    // Adamic: a write past an array's end is refused (0.1 panics where Node grows the array), so fact,
+    // empty until here, grows by push. fillFact runs once, so each push is the write at that index.
+    fact.push(1);
+    for(let i = 1; i <= n; i++) {
+        fact.push((fact[i - 1] ?? panic(outOfRange)) * i);
+    }
 }
 
 interface Task {
-	readonly idxMin: number;
-	readonly idxMax: number;
+    readonly idxMin: number;
+    readonly idxMax: number;
 }
 
 interface Result {
-	readonly maxFlips: number;
-	readonly checkSum: number;
+    readonly maxFlips: number;
+    readonly checkSum: number;
 }
 
 function fannkuch(n: number): (task: Task) => Result {
-	return function ({ idxMin, idxMax }: Task): Result {
-		// Adamic: p and pp start at their full length n, and count at n zeros where `Array(n)` made n
-		// holes, since a write past the end is refused and 0.1 has no holes. The original's first loops
-		// write every slot of p and pp before any is read, and count[0] and count[1] are never read.
-		const p = new Array<number>(n).fill(0);
-		const pp = new Array<number>(n).fill(0);
-		const count = new Array<number>(n).fill(0);
+    return function({ idxMin, idxMax }: Task): Result {
+        // Adamic: p and pp start at their full length n, and count at n zeros where `Array(n)` made n
+        // holes, since a write past the end is refused and 0.1 has no holes. The original's first loops
+        // write every slot of p and pp before any is read, and count[0] and count[1] are never read.
+        const p = new Array<number>(n).fill(0);
+        const pp = new Array<number>(n).fill(0);
+        const count = new Array<number>(n).fill(0);
 
-		// first permutation
-		for (let i = 0; i < n; i++) {
-			p[i] = i;
-		}
-		let idx = idxMin;
-		for (let i = n - 1; i > 0; i--) {
-			const d = div(idx, fact[i] ?? panic(outOfRange));
-			count[i] = d;
-			idx = idx % (fact[i] ?? panic(outOfRange));
+        // first permutation
+        for(let i = 0; i < n; i++) {
+            p[i] = i;
+        }
+        let idx = idxMin;
+        for(let i = n - 1; i > 0; i--) {
+            const d = div(idx, fact[i] ?? panic(outOfRange));
+            count[i] = d;
+            idx = idx % (fact[i] ?? panic(outOfRange));
 
-			for (let j = 0; j < n; j++) {
-				pp[j] = p[j] ?? panic(outOfRange);
-			}
+            for(let j = 0; j < n; j++) {
+                pp[j] = p[j] ?? panic(outOfRange);
+            }
 
-			for (let j = 0; j <= i; j++) {
-				if (j + d <= i) {
-					p[j] = pp[j + d] ?? panic(outOfRange);
-				} else {
-					p[j] = pp[j + d - i - 1] ?? panic(outOfRange);
-				}
-			}
-		}
+            for(let j = 0; j <= i; j++) {
+                if(j + d <= i) {
+                    p[j] = pp[j + d] ?? panic(outOfRange);
+                }
+                else {
+                    p[j] = pp[j + d - i - 1] ?? panic(outOfRange);
+                }
+            }
+        }
 
-		let maxFlips = 1;
-		let checkSum = 0;
+        let maxFlips = 1;
+        let checkSum = 0;
 
-		idx = idxMin;
-		for (let sign = true; ; sign = !sign) {
-			let first = p[0] ?? panic(outOfRange);
-			if (first !== 0) {
-				let flips = 1;
-				if (p[first] !== 0) {
-					for (let j = 1; j < n; j++) {
-						pp[j] = p[j] ?? panic(outOfRange);
-					}
-					let p0 = first;
-					while (true) {
-						flips++;
-						let i = 1;
-						let j = p0 - 1;
-						while (i < j) {
-							const t = pp[i] ?? panic(outOfRange);
-							pp[i] = pp[j] ?? panic(outOfRange);
-							pp[j] = t;
-							i++;
-							j--;
-						}
-						const t = pp[p0] ?? panic(outOfRange);
-						pp[p0] = p0;
-						p0 = t;
-						if (pp[p0] === 0) {
-							break;
-						}
-					}
-				}
-				if (maxFlips < flips) {
-					maxFlips = flips;
-				}
-				if (sign) {
-					checkSum += flips;
-				} else {
-					checkSum -= flips;
-				}
-			}
+        idx = idxMin;
+        for(let sign = true; ; sign = !sign) {
+            let first = p[0] ?? panic(outOfRange);
+            if(first !== 0) {
+                let flips = 1;
+                if(p[first] !== 0) {
+                    for(let j = 1; j < n; j++) {
+                        pp[j] = p[j] ?? panic(outOfRange);
+                    }
+                    let p0 = first;
+                    while(true) {
+                        flips++;
+                        let i = 1;
+                        let j = p0 - 1;
+                        while(i < j) {
+                            const t = pp[i] ?? panic(outOfRange);
+                            pp[i] = pp[j] ?? panic(outOfRange);
+                            pp[j] = t;
+                            i++;
+                            j--;
+                        }
+                        const t = pp[p0] ?? panic(outOfRange);
+                        pp[p0] = p0;
+                        p0 = t;
+                        if(pp[p0] === 0) {
+                            break;
+                        }
+                    }
+                }
+                if(maxFlips < flips) {
+                    maxFlips = flips;
+                }
+                if(sign) {
+                    checkSum += flips;
+                }
+                else {
+                    checkSum -= flips;
+                }
+            }
 
-			idx++;
-			if (idx === idxMax) {
-				break;
-			}
+            idx++;
+            if(idx === idxMax) {
+                break;
+            }
 
-			// next permutation
-			if (sign) {
-				p[0] = p[1] ?? panic(outOfRange);
-				p[1] = first;
-			} else {
-				const t = p[1] ?? panic(outOfRange);
-				p[1] = p[2] ?? panic(outOfRange);
-				p[2] = t;
-				for (let k = 2; ; k++) {
-					// Adamic: `count[k]++` on a `number | undefined` read is refused, so the increment is
-					// written out, and the comparison reads the element once it's checked.
-					count[k] = (count[k] ?? panic(outOfRange)) + 1;
-					if ((count[k] ?? panic(outOfRange)) <= k) {
-						break;
-					}
-					count[k] = 0;
-					for (let j = 0; j <= k; j++) {
-						p[j] = p[j + 1] ?? panic(outOfRange);
-					}
-					p[k + 1] = first;
-					first = p[0] ?? panic(outOfRange);
-				}
-			}
-		}
+            // next permutation
+            if(sign) {
+                p[0] = p[1] ?? panic(outOfRange);
+                p[1] = first;
+            }
+            else {
+                const t = p[1] ?? panic(outOfRange);
+                p[1] = p[2] ?? panic(outOfRange);
+                p[2] = t;
+                for(let k = 2; ; k++) {
+                    // Adamic: `count[k]++` on a `number | undefined` read is refused, so the increment is
+                    // written out, and the comparison reads the element once it's checked.
+                    count[k] = (count[k] ?? panic(outOfRange)) + 1;
+                    if((count[k] ?? panic(outOfRange)) <= k) {
+                        break;
+                    }
+                    count[k] = 0;
+                    for(let j = 0; j <= k; j++) {
+                        p[j] = p[j + 1] ?? panic(outOfRange);
+                    }
+                    p[k + 1] = first;
+                    first = p[0] ?? panic(outOfRange);
+                }
+            }
+        }
 
-		return { maxFlips, checkSum };
-	};
+        return { maxFlips, checkSum };
+    };
 }
 
 function div(val: number, by: number): number {
-	return (val - (val % by)) / by;
+    return (val - (val % by)) / by;
 }
 
 // Adamic: the size is the game's, fixed here rather than read from `process.argv[2]`, so the holdout
@@ -181,39 +184,39 @@ function div(val: number, by: number): number {
 mainThread(12);
 
 function mainThread(n: number): void {
-	fillFact(n);
+    fillFact(n);
 
-	const nchunks = 720;
-	let chunkSize = div((fact[n] ?? panic(outOfRange)) + nchunks - 1, nchunks);
-	chunkSize += chunkSize % 2;
+    const nchunks = 720;
+    let chunkSize = div((fact[n] ?? panic(outOfRange)) + nchunks - 1, nchunks);
+    chunkSize += chunkSize % 2;
 
-	const tasks: Task[] = [];
-	const len = div((fact[n] ?? panic(outOfRange)) + chunkSize - 1, chunkSize);
-	for (let i = 0; i < len; i++) {
-		const idxMin = chunkSize * i;
-		const idxMax = Math.min(fact[n] ?? panic(outOfRange), idxMin + chunkSize);
-		tasks.push({ idxMin, idxMax });
-	}
+    const tasks: Task[] = [];
+    const len = div((fact[n] ?? panic(outOfRange)) + chunkSize - 1, chunkSize);
+    for(let i = 0; i < len; i++) {
+        const idxMin = chunkSize * i;
+        const idxMax = Math.min(fact[n] ?? panic(outOfRange), idxMin + chunkSize);
+        tasks.push({ idxMin, idxMax });
+    }
 
-	let flips = 0;
-	let chk = 0;
+    let flips = 0;
+    let chk = 0;
 
-	threadReduce(tasks, n, ({ maxFlips, checkSum }) => {
-		if (flips < maxFlips) {
-			flips = maxFlips;
-		}
-		chk += checkSum;
-	});
+    threadReduce(tasks, n, ({ maxFlips, checkSum }) => {
+        if(flips < maxFlips) {
+            flips = maxFlips;
+        }
+        chk += checkSum;
+    });
 
-	console.log(`${chk}\nPfannkuchen(${n}) = ${flips}`);
+    console.log(`${chk}\nPfannkuchen(${n}) = ${flips}`);
 }
 
 // Adamic: the original starts one worker per CPU, each running fannkuch(n) on the tasks it is handed,
 // and resolves once every worker has exited. Without workers, the main thread hands itself the tasks in
 // the same order and reduces each result as it comes.
 function threadReduce(tasks: readonly Task[], workerData: number, reducer: (result: Result) => void): void {
-	const onWork = fannkuch(workerData);
-	for (const task of tasks) {
-		reducer(onWork(task));
-	}
+    const onWork = fannkuch(workerData);
+    for(const task of tasks) {
+        reducer(onWork(task));
+    }
 }

@@ -3,9 +3,9 @@
 declare let onProfilerEvent: ((eventName: string) => void) | undefined;
 
 export function arity(): number {
-    return typeof onProfilerEvent !== "undefined" ? onProfilerEvent.length : -1;
+    return typeof onProfilerEvent !== 'undefined' ? onProfilerEvent.length : -1;
 }
 
 export function named(): string {
-    return typeof onProfilerEvent === "function" ? onProfilerEvent.name : "absent";
+    return typeof onProfilerEvent === 'function' ? onProfilerEvent.name : 'absent';
 }

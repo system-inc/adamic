@@ -2,10 +2,10 @@
 
 ## M1: the stop dropped
 
-In `internal/lower/invariance.go`'s `widenedPast`:
+In `internal/lower/lowering_invariance.go`'s `widenedPast`:
 
 ```go
-if false && l.functionSeenAsObject(from, to) {
+if false && lowering.functionSeenAsObject(from, to) {
 ```
 
 Red: `TestFunctionSeenAsObjectStops/e06.ts`, which lowers again, as on main, where the JavaScript backend printed

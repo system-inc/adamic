@@ -10,23 +10,23 @@ The identical completed apply tree, before npm installs upstream dependencies. S
 
 These are paired measurements using each script's actual first createProgram root and option expressions on the same completed adapted tree. They isolate the option change. They do not claim that every downstream inventory or coverage workload was rerun. Adaptation 75 audit.cjs was also executed in full and reproduced its 7699 to 7519 counts.
 
-| Script | Before | After |
-|---|---:|---:|
-| stage3/adapt/10-type-imports/adapt.cjs | 751 | 238 |
-| stage3/adapt/20-optional-declarations/adapt.cjs | 751 | 238 |
-| stage3/adapt/47-host-errors/adapt.cjs | 752 | 239 |
-| stage3/adapt/70-readonly-views/adapt.cjs | 8192 | 7240 |
-| stage3/adapt/70-readonly-views/field-audit.cjs | 8192 | 7240 |
-| stage3/adapt/70-readonly-views/survey.cjs | 8192 | 7240 |
-| stage3/adapt/70-readonly-views/writers.cjs | 8192 | 7240 |
-| stage3/adapt/75-optional-widening/adapt.cjs | 417 | 237 |
-| stage3/adapt/75-optional-widening/audit.cjs | 7699 | 7519 |
-| stage3/adapt/75-optional-widening/read-write.cjs | 7699 | 7519 |
-| stage3/adapt/75-optional-widening/rebucket.cjs | 7699 | 7519 |
-| stage3/adapt/75-optional-widening/coverage/run.py | 751 | 238 |
-| 70-readonly-views/consumer.cjs | 0 / 2 | 0 / 2 |
-| 70-readonly-views/narrow-range.cjs diagnostic portion | 0 | 0 |
-| 75-optional-widening/coverage/probe.py, all five variants and both checkers | 0 | 0 |
+| Script                                                                      | Before | After |
+| --------------------------------------------------------------------------- | -----: | ----: |
+| stage3/adapt/10-type-imports/adapt.cjs                                      |    751 |   238 |
+| stage3/adapt/20-optional-declarations/adapt.cjs                             |    751 |   238 |
+| stage3/adapt/47-host-errors/adapt.cjs                                       |    752 |   239 |
+| stage3/adapt/70-readonly-views/adapt.cjs                                    |   8192 |  7240 |
+| stage3/adapt/70-readonly-views/field-audit.cjs                              |   8192 |  7240 |
+| stage3/adapt/70-readonly-views/survey.cjs                                   |   8192 |  7240 |
+| stage3/adapt/70-readonly-views/writers.cjs                                  |   8192 |  7240 |
+| stage3/adapt/75-optional-widening/adapt.cjs                                 |    417 |   237 |
+| stage3/adapt/75-optional-widening/audit.cjs                                 |   7699 |  7519 |
+| stage3/adapt/75-optional-widening/read-write.cjs                            |   7699 |  7519 |
+| stage3/adapt/75-optional-widening/rebucket.cjs                              |   7699 |  7519 |
+| stage3/adapt/75-optional-widening/coverage/run.py                           |    751 |   238 |
+| 70-readonly-views/consumer.cjs                                              |  0 / 2 | 0 / 2 |
+| 70-readonly-views/narrow-range.cjs diagnostic portion                       |      0 |     0 |
+| 75-optional-widening/coverage/probe.py, all five variants and both checkers |      0 |     0 |
 
 The complete apply rerun measured adaptation 20 at 2728, 2071 and 2063 diagnostics before, versus 2213, 1556 and 1548 after. Both edited exactly 373 declarations.
 

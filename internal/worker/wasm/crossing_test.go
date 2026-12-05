@@ -2,7 +2,7 @@ package wasm
 
 import (
 	"context"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,16 +12,28 @@ import (
 )
 
 // Not parallel: full lifetime checks and independent mutant processes share the toolchain.
-func crossingProduct(t *testing.T) string {
-	t.Helper()
-	return buildcache.Product(t, integrationInputs(t, "crossingProduct"), func(directory string) error {
-		root, err := filepath.Abs("../../..")
-		if err != nil {
-			t.Fatal(err)
+func crossingProduct(test *testing.T) string {
+	test.Helper()
+	return build_cache.Product(test, integrationInputs(test, "crossingProduct"), func(directory string) error {
+		root, absolutePathError := filepath.Abs("../../..")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		run := commandRunner(t, root)
-		compiler := buildcache.AdamicBuiltElsewhere(t)
-		run(compiler, "build", "--target", "wasm32-wasi", "internal/worker/wasm/crossing.a", "-o", filepath.Join(directory, "crossing.wasm"), "--reactor", "--count", "--abi-json", filepath.Join(directory, "abi.json"))
+		run := commandRunner(test, root)
+		compiler := build_cache.AdamicBuiltElsewhere(test)
+		run(
+			compiler,
+			"build",
+			"--target",
+			"wasm32-wasi",
+			"internal/worker/wasm/crossing.a",
+			"-o",
+			filepath.Join(directory, "crossing.wasm"),
+			"--reactor",
+			"--count",
+			"--abi-json",
+			filepath.Join(directory, "abi.json"),
+		)
 		generated := filepath.Join(directory, "crossing.mjs")
 		run("node", "internal/worker/wasm/generate-crossing.mjs", filepath.Join(directory, "abi.json"), generated)
 
@@ -29,25 +41,25 @@ func crossingProduct(t *testing.T) string {
 	})
 }
 
-// Not parallel: prepares shared WASI module inputs before the harnesses.
-func TestProduct_GeneratedCrossingInputs(t *testing.T) { crossingProduct(t) }
+// Not parallel: prepares shared `WASI` module inputs before the harnesses.
+func TestProduct_GeneratedCrossingInputs(test *testing.T) { crossingProduct(test) }
 
-func TestGeneratedCrossing(t *testing.T) {
-	t.Parallel()
-	root, err := filepath.Abs("../../..")
-	if err != nil {
-		t.Fatal(err)
+func TestGeneratedCrossing(test *testing.T) {
+	test.Parallel()
+	root, absolutePathError := filepath.Abs("../../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	product := crossingProduct(t)
-	directory := t.TempDir()
-	if err := os.CopyFS(directory, os.DirFS(product)); err != nil {
-		t.Fatal(err)
+	product := crossingProduct(test)
+	directory := test.TempDir()
+	if copyFileSystemError := os.CopyFS(directory, os.DirFS(product)); copyFileSystemError != nil {
+		test.Fatal(copyFileSystemError)
 	}
-	run := commandRunner(t, root)
+	run := commandRunner(test, root)
 	write := func(path, text string) {
-		t.Helper()
-		if err := os.WriteFile(path, []byte(text), 0644); err != nil {
-			t.Fatal(err)
+		test.Helper()
+		if writeError := os.WriteFile(path, []byte(text), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	reference := filepath.Join(root, "internal/native/wasm/exports.mjs")
@@ -66,10 +78,27 @@ __attribute__((export_name("adamic_result_bytes"))) unsigned result_bytes(unsign
 __attribute__((export_name("adamic_result_length"))) unsigned result_length(unsigned handle) { (void)handle; return 0; }
 __attribute__((export_name("adamic_result_release"))) void result_release(unsigned handle) { (void)handle; }
 `)
-	run(wasiClang(t), "--target=wasm32-unknown-unknown", "-nostdlib", "-Wl,--no-entry", "-Wl,--export-memory", trapSource, "-o", filepath.Join(directory, "trap.wasm"))
-	write(filepath.Join(directory, "trap.json"), `{"version":1,"exports":[{"name":"numberValue","parameters":[{"name":"value","type":{"kind":"number"}}],"returns":{"kind":"number"}}]}`)
-	run("node", "internal/worker/wasm/generate-crossing.mjs", filepath.Join(directory, "trap.json"), filepath.Join(directory, "trap-crossing.mjs"))
-	t.Log(string(run("node", "internal/worker/wasm/crossing-harness.mjs", directory, reference, generated)))
+	run(
+		wasiClang(test),
+		"--target=wasm32-unknown-unknown",
+		"-nostdlib",
+		"-Wl,--no-entry",
+		"-Wl,--export-memory",
+		trapSource,
+		"-o",
+		filepath.Join(directory, "trap.wasm"),
+	)
+	write(
+		filepath.Join(directory, "trap.json"),
+		`{"version":1,"exports":[{"name":"numberValue","parameters":[{"name":"value","type":{"kind":"number"}}],"returns":{"kind":"number"}}]}`,
+	)
+	run(
+		"node",
+		"internal/worker/wasm/generate-crossing.mjs",
+		filepath.Join(directory, "trap.json"),
+		filepath.Join(directory, "trap-crossing.mjs"),
+	)
+	test.Log(string(run("node", "internal/worker/wasm/crossing-harness.mjs", directory, reference, generated)))
 	mutants := []struct{ name, file, before, after, mode, diagnosis string }{
 		{"nested-alignment", "crossing.mjs", `encoder0.boolean(argument0["inner"]["flag"]);
 encoder0.number(argument0["inner"]["score"]);`, `const nestedOrigin = encoder0.offset;
@@ -79,41 +108,94 @@ encoder0.reserve(padding + 8);
 encoder0.offset += padding;
 new DataView(encoder0.buffer.buffer).setFloat64(encoder0.offset, argument0["inner"]["score"], true);
 encoder0.offset += 8;`, "compare", "recordValue input bytes differ"},
-		{"lone-surrogate", "wtf8.mjs", "const unit = text.charCodeAt(index);", "let unit = text.charCodeAt(index);\n    if ((unit >= 0xdc00 && unit < 0xe000) || (unit >= 0xd800 && unit < 0xdc00 && !(text.charCodeAt(index + 1) >= 0xdc00 && text.charCodeAt(index + 1) < 0xe000))) unit = 0xfffd;", "compare", "input bytes differ"},
-		{"result-release", "crossing.mjs", "context.invoke('adamic_result_release', handle);", "; /* result handle leaked */", "lifetime", "memory grew after warmup"},
-		{"stale-view", "crossing.mjs", "const returned = context.invoke(\"adamic_export_grow\", input0, bytes0.length, argument1);", "const stale = api.memory.buffer;\nconst returned = context.invoke(\"adamic_export_grow\", input0, bytes0.length, argument1);", "growth", "detached"},
-		{"input-double-free", "crossing.mjs", "context.invoke('adamic_free', input0);", "context.invoke('adamic_free', input0); context.invoke('adamic_free', input0);", "compare", "input freed twice"},
-		{"input-not-freed", "crossing.mjs", "context.invoke('adamic_free', input0);", "; /* input leaked */", "compare", "input allocation leaked"},
+		{
+			"lone-surrogate",
+			"wtf8.mjs",
+			"const unit = text.charCodeAt(index);",
+			"let unit = text.charCodeAt(index);\n    if ((unit >= 0xdc00 && unit < 0xe000) || (unit >= 0xd800 && unit < 0xdc00 && !(text.charCodeAt(index + 1) >= 0xdc00 && text.charCodeAt(index + 1) < 0xe000))) unit = 0xfffd;",
+			"compare",
+			"input bytes differ",
+		},
+		{
+			"result-release",
+			"crossing.mjs",
+			"context.invoke('adamic_result_release', handle);",
+			"; /* result handle leaked */",
+			"lifetime",
+			"memory grew after warmup",
+		},
+		{
+			"stale-view",
+			"crossing.mjs",
+			"const returned = context.invoke(\"adamic_export_grow\", input0, bytes0.length, argument1);",
+			"const stale = api.memory.buffer;\nconst returned = context.invoke(\"adamic_export_grow\", input0, bytes0.length, argument1);",
+			"growth",
+			"detached",
+		},
+		{
+			"input-double-free",
+			"crossing.mjs",
+			"context.invoke('adamic_free', input0);",
+			"context.invoke('adamic_free', input0); context.invoke('adamic_free', input0);",
+			"compare",
+			"input freed twice",
+		},
+		{
+			"input-not-freed",
+			"crossing.mjs",
+			"context.invoke('adamic_free', input0);",
+			"; /* input leaked */",
+			"compare",
+			"input allocation leaked",
+		},
 	}
 	for _, mutant := range mutants {
-		t.Run(mutant.name, func(t *testing.T) {
-			scratch := t.TempDir()
+		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
+			scratch := test.TempDir()
 			for _, name := range []string{"crossing.mjs", "wtf8.mjs", "crossing-runtime.mjs", "wasi.mjs"} {
-				data, err := os.ReadFile(filepath.Join(directory, name))
-				if err != nil {
-					t.Fatal(err)
+				data, readError := os.ReadFile(filepath.Join(directory, name))
+				if readError != nil {
+					test.Fatal(readError)
 				}
 				source := string(data)
 				if name == mutant.file {
 					if !strings.Contains(source, mutant.before) {
-						t.Fatalf("mutant target missing: %s", mutant.before)
+						test.Fatalf("mutant target missing: %s", mutant.before)
 					}
 					source = strings.ReplaceAll(source, mutant.before, mutant.after)
 					if mutant.name == "stale-view" {
 						start := strings.Index(source, "const stale = api.memory.buffer;")
-						source = source[:start] + strings.Replace(source[start:], "new Uint8Array(api.memory.buffer, pointer, length)", "new Uint8Array(stale, pointer, length)", 1)
+						source = source[:start] + strings.Replace(
+							source[start:],
+							"new Uint8Array(api.memory.buffer, pointer, length)",
+							"new Uint8Array(stale, pointer, length)",
+							1,
+						)
 					}
 				}
-				write(filepath.Join(scratch, name), source)
+				if writeError := os.WriteFile(filepath.Join(scratch, name), []byte(source), 0o644); writeError != nil {
+					test.Fatal(writeError)
+				}
 			}
-			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()
-			command := exec.CommandContext(ctx, "node", filepath.Join(root, "internal/worker/wasm/crossing-harness.mjs"), directory, reference, filepath.Join(scratch, "crossing.mjs"), mutant.mode)
-			output, err := command.CombinedOutput()
-			if err == nil || ctx.Err() != nil || !strings.Contains(string(output), mutant.diagnosis) {
-				t.Fatalf("mutant must fail its intended check: %v\n%s", err, output)
+			command := exec.CommandContext(
+				timeoutContext,
+				"node",
+				filepath.Join(root, "internal/worker/wasm/crossing-harness.mjs"),
+				directory,
+				reference,
+				filepath.Join(scratch, "crossing.mjs"),
+				mutant.mode,
+			)
+			output, combinedOutputError := command.CombinedOutput()
+			if combinedOutputError == nil ||
+				timeoutContext.Err() != nil ||
+				!strings.Contains(string(output), mutant.diagnosis) {
+				test.Fatalf("mutant must fail its intended check: %v\n%s", combinedOutputError, output)
 			}
-			t.Logf("caught %s: %s", mutant.name, mutant.diagnosis)
+			test.Logf("caught %s: %s", mutant.name, mutant.diagnosis)
 		})
 	}
 }

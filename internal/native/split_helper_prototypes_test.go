@@ -30,11 +30,11 @@ console.log(lastIndexFirst('abcab') + '/' + lastIndexSecond('abcab'));
 `
 
 // splitHelperEntry writes splitHelperSource where a test can load it.
-func splitHelperEntry(t *testing.T) string {
-	t.Helper()
-	entry := filepath.Join(t.TempDir(), "main.a")
-	if err := os.WriteFile(entry, []byte(splitHelperSource), 0600); err != nil {
-		t.Fatal(err)
+func splitHelperEntry(test *testing.T) string {
+	test.Helper()
+	entry := filepath.Join(test.TempDir(), "main.a")
+	if writeError := os.WriteFile(entry, []byte(splitHelperSource), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return entry
 }
@@ -50,10 +50,10 @@ var (
 // prototype and one body for each emitted function name, whatever number of IR functions share it: the library string
 // helpers' charAt, substring, substr and raw, and the last-index helper, each called at two sites of one shape. The
 // mutant restores one prototype per IR function: the name counts and splitC both go red.
-func TestLibraryHelpersCalledTwiceAreOnePrototypeAndOneBodyPerName(t *testing.T) {
-	t.Parallel()
-	entry := splitHelperEntry(t)
-	program := namedProgram(t, entry, nil)
+func TestLibraryHelpersCalledTwiceAreOnePrototypeAndOneBodyPerName(test *testing.T) {
+	test.Parallel()
+	entry := splitHelperEntry(test)
+	program := namedProgram(test, entry, nil)
 	code := C(program)
 	prototypes, bodies := map[string]int{}, map[string]int{}
 	for _, match := range functionPrototype.FindAllStringSubmatch(code, -1) {
@@ -64,12 +64,12 @@ func TestLibraryHelpersCalledTwiceAreOnePrototypeAndOneBodyPerName(t *testing.T)
 	}
 	for name, count := range prototypes {
 		if count != 1 || bodies[name] != 1 {
-			t.Errorf("%s has %d prototypes and %d bodies, want one of each", name, count, bodies[name])
+			test.Errorf("%s has %d prototypes and %d bodies, want one of each", name, count, bodies[name])
 		}
 	}
 	for name := range bodies {
 		if prototypes[name] == 0 {
-			t.Errorf("%s has a body and no prototype", name)
+			test.Errorf("%s has a body and no prototype", name)
 		}
 	}
 	// The program is what it says it is: each helper is two IR functions under one C name.
@@ -86,17 +86,22 @@ func TestLibraryHelpersCalledTwiceAreOnePrototypeAndOneBodyPerName(t *testing.T)
 			}
 		}
 		if functions != 2 || names != 1 {
-			t.Errorf("library_string_%s is %d IR functions under %d C names, want 2 under 1", helper, functions, names)
+			test.Errorf(
+				"library_string_%s is %d IR functions under %d C names, want 2 under 1",
+				helper,
+				functions,
+				names,
+			)
 		}
 	}
-	if _, _, err := splitC(code); err != nil {
-		t.Fatal(err)
+	if _, _, splitCError := splitC(code); splitCError != nil {
+		test.Fatal(splitCError)
 	}
 }
 
 // The same program built split, sanitized and leak-checked prints what Node prints.
-func TestSplitBuildOfLibraryHelpersCalledTwicePrintsWhatNodePrints(t *testing.T) {
-	t.Parallel()
-	entry := splitHelperEntry(t)
-	stableProgramMatchesNode(t, entry, C(namedProgram(t, entry, nil)))
+func TestSplitBuildOfLibraryHelpersCalledTwicePrintsWhatNodePrints(test *testing.T) {
+	test.Parallel()
+	entry := splitHelperEntry(test)
+	stableProgramMatchesNode(test, entry, C(namedProgram(test, entry, nil)))
 }

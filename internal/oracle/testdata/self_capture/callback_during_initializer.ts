@@ -1,8 +1,9 @@
 function callNow(callback: () => number): () => number {
     try {
         console.log(String(callback()));
-    } catch {
-        console.log("caught");
+    }
+    catch {
+        console.log('caught');
     }
     return () => 2;
 }

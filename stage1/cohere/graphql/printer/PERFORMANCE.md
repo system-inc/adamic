@@ -15,12 +15,12 @@ rotating which side runs first. Every warm-up and measured output is checked byt
 for byte against Go before its time is accepted. Refusals are not counted as
 formatted texts.
 
-| Side | Best seconds | Texts per second | Five measured seconds |
-|---|---:|---:|---|
-| Native | 0.514950 | 4,880.1 | 0.563946, 0.553598, 0.529672, 0.578816, 0.514950 |
-| Node source | 0.399160 | 6,295.7 | 0.450006, 0.399160, 0.430377, 0.452160, 0.461600 |
-| Go cohere | 0.260354 | 9,652.2 | 0.276892, 0.271497, 0.273652, 0.283923, 0.260354 |
-| Prettier 3.9.6 | 1.139676 | 2,205.0 | 1.210696, 1.175393, 1.196615, 1.196949, 1.139676 |
+| Side           | Best seconds | Texts per second | Five measured seconds                            |
+| -------------- | -----------: | ---------------: | ------------------------------------------------ |
+| Native         |     0.514950 |          4,880.1 | 0.563946, 0.553598, 0.529672, 0.578816, 0.514950 |
+| Node source    |     0.399160 |          6,295.7 | 0.450006, 0.399160, 0.430377, 0.452160, 0.461600 |
+| Go cohere      |     0.260354 |          9,652.2 | 0.276892, 0.271497, 0.273652, 0.283923, 0.260354 |
+| Prettier 3.9.6 |     1.139676 |          2,205.0 | 1.210696, 1.175393, 1.196615, 1.196949, 1.139676 |
 
 Native is 0.78x Node, 0.51x Go and 2.21x Prettier in this batch. These are observed
 whole-process times, not parser-only or printer-only timings. No profiler was run

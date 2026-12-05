@@ -1,5 +1,7 @@
 # Readonly enum views, task 52zja36
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/readonly-views/.
+
 Base: origin/main 63e14a0b2b61cf251ad74292e42d5fd09af804b3.
 The 21 requested replacements are implemented, plus the cache-key type repair
 explicitly authorized by the brief. No cast, statement or runtime expression is
@@ -54,15 +56,15 @@ including 40. Both records and the empty diff are retained under
 
 ## Checks 2 through 6
 
-| Check | Result |
-| --- | --- |
-| 2: adaptation 40 enum proof | Pass: zero new consumer diagnostics, all nine JavaScript files identical, 396 declarations compared, idempotence and eight mutants caught |
-| 2: stage3 consumers | generate_shards --check passes; lane tests pass, 129.051 seconds |
-| 3: adamic types | Final tree, all 79 sorted compiler roots together: exit 0, zero diagnostics |
-| 4: normal product | All nine emitted JavaScript files byte-identical; typescript.d.ts and tsserverlibrary.d.ts byte-identical; no public line moves |
-| 5: cast-specific latent stops | All 19 change from writable-record Refused to namespace-value NotYet |
-| 5: ordinary census | Both 79-root runs: 73 Refused, 4 NotYet, 2 accepted; zero changed first stops |
-| 6: inner-only mutant | Pass: restoring only SyntaxKind's inner-only Readonly still refuses through invariance.go:673 |
+| Check                         | Result                                                                                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 2: adaptation 40 enum proof   | Pass: zero new consumer diagnostics, all nine JavaScript files identical, 396 declarations compared, idempotence and eight mutants caught |
+| 2: stage3 consumers           | generate_shards --check passes; lane tests pass, 129.051 seconds                                                                          |
+| 3: adamic types               | Final tree, all 79 sorted compiler roots together: exit 0, zero diagnostics                                                               |
+| 4: normal product             | All nine emitted JavaScript files byte-identical; typescript.d.ts and tsserverlibrary.d.ts byte-identical; no public line moves           |
+| 5: cast-specific latent stops | All 19 change from writable-record Refused to namespace-value NotYet                                                                      |
+| 5: ordinary census            | Both 79-root runs: 73 Refused, 4 NotYet, 2 accepted; zero changed first stops                                                             |
+| 6: inner-only mutant          | Pass: restoring only SyntaxKind's inner-only Readonly still refuses through invariance.go:673                                             |
 
 The only declaration differences are formatEnum's readonly parameter in
 compiler/debug.d.ts and typescript.internal.d.ts. No public declaration exception

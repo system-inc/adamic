@@ -1,2 +1,2 @@
 const copy = { ...{ k: undefined } };
-console.log(String("k" in copy));
+console.log(String('k' in copy));

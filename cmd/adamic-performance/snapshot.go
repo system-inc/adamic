@@ -11,11 +11,14 @@ import (
 // header opens every Performance.jsonc. It is fixed, so a landing's diff shows only the numbers that moved. Its last
 // line is for whoever writes the file next: the lander reads whole // lines at the head and then strict JSON, so a
 // comment inside the object would refuse every landing (Lander, on #ctft27r).
-const header = "// Performance.jsonc: Adamic's performance at this commit, rewritten by the line in every landing commit (#hed1mkb).\n" +
-	"// Git history is the series. Never edit it by hand. Times are integer milliseconds: the median of the rounds, with\n" +
+const header = "// Performance.jsonc: Adamic's performance at this commit, rewritten by the line in every landing " +
+	"commit (#hed1mkb).\n" +
+	"// Git history is the series. Never edit it by hand. Times are integer milliseconds: the median " +
+	"of the rounds, with\n" +
 	"// their minimum and maximum. cmd/adamic-performance writes it; nothing that builds or tests reads it.\n" +
 	"// An execute program's ratio is native over Node on the judged measure, below 1 meaning native is faster; the\n" +
-	"// judged measure is user time unless its judge says wall. The note calls a number moved only when its new range\n" +
+	"// judged measure is user time unless its judge says wall. The note calls a number moved only " +
+	"when its new range\n" +
 	"// doesn't overlap the old one and its median moved more than 2% of the old median and more than 5 ms.\n" +
 	"// Comments go only in these whole lines above the object: the lander reads them, then the object as strict JSON.\n"
 
@@ -41,7 +44,7 @@ type snapshot struct {
 // A machine is what the numbers were measured on, since numbers without it aren't worth reading.
 type machine struct {
 	Name       string     `json:"name"`
-	CPU        string     `json:"cpu"`
+	Cpu        string     `json:"cpu"`
 	Cores      int        `json:"cores"`
 	LoadBefore [3]float64 `json:"loadBefore"`
 	LoadAfter  [3]float64 `json:"loadAfter"`
@@ -91,7 +94,7 @@ type clangTimes struct {
 	Link    int64 `json:"link"`
 }
 
-// phaseTimes are the medians of the warm rounds' compiler phases, as internal/buildlog's lines report each: loading
+// phaseTimes are the medians of the warm rounds' compiler phases, as internal/build_log's lines report each: loading
 // the program through typescript-go, lowering it to IR, and emitting its C.
 type phaseTimes struct {
 	Load  int64 `json:"load"`
@@ -116,64 +119,10 @@ type execution struct {
 	Ratio  float64        `json:"ratio"`
 }
 
-// runtimeNumbers are one runtime's numbers for a program over the rounds: its wall time and its user time, the CPU
-// time it spent in user mode across every thread, in milliseconds, and the median of its peak resident sets in KiB.
-type runtimeNumbers struct {
-	Wall    spread `json:"wall"`
-	User    spread `json:"user"`
-	PeakKiB int64  `json:"peakKiB"`
-}
-
-// judged is the spread a program with judge is judged on: its wall time when judge is wall, and its user time
-// otherwise, since a parallel program spends more user time with more threads by design.
-func (numbers runtimeNumbers) judged(judge string) spread {
-	if judge == "wall" {
-		return numbers.Wall
-	}
-	return numbers.User
-}
-
 // A namedProgram is one entry of programs.
 type namedProgram struct {
 	Name    string
 	Program program
-}
-
-// programs is the compile half's object of programs, kept in its order: a Go map would write them sorted, and a
-// program's place in the file would move whenever one was added.
-type programs []namedProgram
-
-// lookup is the named program, and whether there is one.
-func (list programs) lookup(name string) (program, bool) {
-	for _, entry := range list {
-		if entry.Name == name {
-			return entry.Program, true
-		}
-	}
-	return program{}, false
-}
-
-// MarshalJSON writes the programs as one object, keyed by name in their order.
-func (list programs) MarshalJSON() ([]byte, error) {
-	return orderedObject(len(list), func(index int) (string, any) { return list[index].Name, list[index].Program })
-}
-
-// UnmarshalJSON reads the object of programs in the order it holds them (readOrderedObject).
-func (list *programs) UnmarshalJSON(data []byte) error {
-	read := programs{}
-	err := readOrderedObject(data, func(name string, decoder *json.Decoder) error {
-		var value program
-		if err := decoder.Decode(&value); err != nil {
-			return err
-		}
-		read = append(read, namedProgram{Name: name, Program: value})
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	*list = read
-	return nil
 }
 
 // A namedExecution is one entry of executions.
@@ -182,45 +131,9 @@ type namedExecution struct {
 	Execution execution
 }
 
-// executions is the execute half's object of programs, kept in its order as programs is.
-type executions []namedExecution
-
-// lookup is the named program's execution, and whether there is one.
-func (list executions) lookup(name string) (execution, bool) {
-	for _, entry := range list {
-		if entry.Name == name {
-			return entry.Execution, true
-		}
-	}
-	return execution{}, false
-}
-
-// MarshalJSON writes the executions as one object, keyed by name in their order.
-func (list executions) MarshalJSON() ([]byte, error) {
-	return orderedObject(len(list), func(index int) (string, any) { return list[index].Name, list[index].Execution })
-}
-
-// UnmarshalJSON reads the object of executions in the order it holds them (readOrderedObject).
-func (list *executions) UnmarshalJSON(data []byte) error {
-	read := executions{}
-	err := readOrderedObject(data, func(name string, decoder *json.Decoder) error {
-		var value execution
-		if err := decoder.Decode(&value); err != nil {
-			return err
-		}
-		read = append(read, namedExecution{Name: name, Execution: value})
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	*list = read
-	return nil
-}
-
 // orderedObject writes count entries as one object, each keyed by its name in their order, entry giving the index'th
 // one's name and value.
-func orderedObject(count int, entry func(index int) (string, any)) ([]byte, error) {
+func orderedObject[Value any](count int, entry func(index int) (string, Value)) ([]byte, error) {
 	var buffer bytes.Buffer
 	buffer.WriteByte('{')
 	for index := range count {
@@ -228,13 +141,13 @@ func orderedObject(count int, entry func(index int) (string, any)) ([]byte, erro
 			buffer.WriteByte(',')
 		}
 		key, value := entry(index)
-		name, err := encodeCompact(key)
-		if err != nil {
-			return nil, err
+		name, encodeCompactError := encodeCompact(key)
+		if encodeCompactError != nil {
+			return nil, encodeCompactError
 		}
-		encoded, err := encodeCompact(value)
-		if err != nil {
-			return nil, err
+		encoded, encodeCompactError := encodeCompact(value)
+		if encodeCompactError != nil {
+			return nil, encodeCompactError
 		}
 		buffer.Write(name)
 		buffer.WriteByte(':')
@@ -250,14 +163,14 @@ func orderedObject(count int, entry func(index int) (string, any)) ([]byte, erro
 func readOrderedObject(data []byte, read func(name string, decoder *json.Decoder) error) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if token, err := decoder.Token(); err != nil || token != json.Delim('{') {
+	if token, tokenError := decoder.Token(); tokenError != nil || token != json.Delim('{') {
 		return fmt.Errorf("programs isn't an object")
 	}
 	seen := map[string]bool{}
 	for decoder.More() {
-		token, err := decoder.Token()
-		if err != nil {
-			return err
+		token, tokenError := decoder.Token()
+		if tokenError != nil {
+			return tokenError
 		}
 		name, isName := token.(string)
 		if !isName {
@@ -267,22 +180,22 @@ func readOrderedObject(data []byte, read func(name string, decoder *json.Decoder
 			return fmt.Errorf("the program %q is named twice", name)
 		}
 		seen[name] = true
-		if err := read(name, decoder); err != nil {
-			return fmt.Errorf("program %q: %w", name, err)
+		if readError := read(name, decoder); readError != nil {
+			return fmt.Errorf("program %q: %w", name, readError)
 		}
 	}
-	_, err := decoder.Token()
-	return err
+	_, tokenError := decoder.Token()
+	return tokenError
 }
 
 // encodeCompact is value as JSON with < > and & as they are: encoding/json's default escapes them, and generatedPath
 // would read <generated>.
-func encodeCompact(value any) ([]byte, error) {
+func encodeCompact[Value any](value Value) ([]byte, error) {
 	var buffer bytes.Buffer
 	encoder := json.NewEncoder(&buffer)
 	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(value); err != nil {
-		return nil, err
+	if encodeError := encoder.Encode(value); encodeError != nil {
+		return nil, encodeError
 	}
 	return bytes.TrimSuffix(buffer.Bytes(), []byte("\n")), nil
 }
@@ -294,8 +207,8 @@ func encodeSnapshot(value snapshot) ([]byte, error) {
 	encoder := json.NewEncoder(&buffer)
 	encoder.SetEscapeHTML(false)
 	encoder.SetIndent("", "\t")
-	if err := encoder.Encode(value); err != nil {
-		return nil, err
+	if encodeError := encoder.Encode(value); encodeError != nil {
+		return nil, encodeError
 	}
 	return buffer.Bytes(), nil
 }
@@ -306,10 +219,10 @@ func decodeSnapshot(data []byte) (snapshot, error) {
 	decoder := json.NewDecoder(bytes.NewReader(stripLineComments(data)))
 	decoder.DisallowUnknownFields()
 	var value snapshot
-	if err := decoder.Decode(&value); err != nil {
-		return snapshot{}, err
+	if decodeError := decoder.Decode(&value); decodeError != nil {
+		return snapshot{}, decodeError
 	}
-	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+	if _, tokenError := decoder.Token(); !errors.Is(tokenError, io.EOF) {
 		return snapshot{}, errors.New("something follows the snapshot's object")
 	}
 	if value.Schema != schemaVersion {

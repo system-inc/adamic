@@ -21,8 +21,6 @@ type NodeArrayField struct {
 	Slot, PresenceBit, InitializationBit int
 }
 
-type ArrayLayout struct{ Fields []NodeArrayField }
-
 // NodeArrayLayout assigns fixed metadata slots after the existing array header.
 // The native allocation holds its metadata inline. Optional
 // fields carry distinct presence and initialization states; absence is not a value.
@@ -36,26 +34,39 @@ func NodeArrayLayout(element ir.Type, extras []FieldContract) (ArrayLayout, erro
 	}{{"pos", ir.Number}, {"end", ir.Number}, {"hasTrailingComma", ir.Boolean}, {"transformFlags", ir.Number}}
 	byName := map[string]FieldContract{}
 	for _, field := range extras {
-		if _, err := strconv.ParseUint(field.Name, 10, 32); err == nil || strings.ContainsRune(field.Name, 0) || field.Name == "__proto__" || strings.HasPrefix(field.Name, "#") {
+		if _, parseError := strconv.ParseUint(field.Name, 10, 32); parseError == nil ||
+			strings.ContainsRune(field.Name, 0) ||
+			field.Name == "__proto__" ||
+			strings.HasPrefix(field.Name, "#") {
 			return ArrayLayout{}, fmt.Errorf("stage 0 can't lower NodeArray metadata key %s yet", field.Name)
 		}
 		if _, duplicate := byName[field.Name]; duplicate {
 			return ArrayLayout{}, fmt.Errorf("duplicate NodeArray metadata field %s", field.Name)
 		}
 		if field.Of != ir.Number && field.Of != ir.Boolean && field.Of != ir.String {
-			return ArrayLayout{}, fmt.Errorf("stage 0 can't lower NodeArray metadata field %s of type %s yet", field.Name, field.DeclaredType)
+			return ArrayLayout{}, fmt.Errorf(
+				"stage 0 can't lower NodeArray metadata field %s of type %s yet",
+				field.Name,
+				field.DeclaredType,
+			)
 		}
 		byName[field.Name] = field
 	}
 	layout := ArrayLayout{}
 	add := func(field FieldContract) {
 		slot := len(layout.Fields)
-		layout.Fields = append(layout.Fields, NodeArrayField{FieldContract: field, Slot: slot, PresenceBit: slot, InitializationBit: slot})
+		layout.Fields = append(
+			layout.Fields,
+			NodeArrayField{FieldContract: field, Slot: slot, PresenceBit: slot, InitializationBit: slot},
+		)
 	}
 	for _, want := range required {
 		field, exists := byName[want.name]
 		if !exists || field.Optional || field.Of != want.of {
-			return ArrayLayout{}, fmt.Errorf("NodeArray requires %s with its declared required representation", want.name)
+			return ArrayLayout{}, fmt.Errorf(
+				"NodeArray requires %s with its declared required representation",
+				want.name,
+			)
 		}
 		add(field)
 		delete(byName, want.name)
@@ -72,13 +83,4 @@ func NodeArrayLayout(element ir.Type, extras []FieldContract) (ArrayLayout, erro
 		add(field)
 	}
 	return layout, nil
-}
-
-func (layout ArrayLayout) Read(field string) (NodeArrayField, error) {
-	for _, slot := range layout.Fields {
-		if slot.Name == field {
-			return slot, nil
-		}
-	}
-	return NodeArrayField{}, fmt.Errorf("stage 0 can't lower NodeArray metadata field %s yet", field)
 }

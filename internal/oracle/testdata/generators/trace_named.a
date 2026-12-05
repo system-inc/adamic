@@ -4,7 +4,7 @@ function* single(v: { n: number }) {
     yield v;
 }
 function consume(items: IterableIterator<{ n: number }>): number {
-    for (const item of items) {
+    for(const item of items) {
         return item.n;
     }
     return 0;

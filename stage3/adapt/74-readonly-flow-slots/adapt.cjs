@@ -16,8 +16,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require(process.env.CENSUS_TYPESCRIPT || 'typescript');
-if (ts.version !== '6.0.3') throw new Error(`expected stock TypeScript 6.0.3, got ${ts.version}`);
-if (process.argv.length !== 3) throw new Error('usage: node adapt.cjs <tree>');
+if(ts.version !== '6.0.3') throw new Error(`expected stock TypeScript 6.0.3, got ${ts.version}`);
+if(process.argv.length !== 3) throw new Error('usage: node adapt.cjs <tree>');
 const tree = path.resolve(process.argv[2]);
 
 // Each flow interface's node and antecedent, as upstream 6.0.3 declares them. A slot whose type has moved is not the slot
@@ -25,7 +25,10 @@ const tree = path.resolve(process.argv[2]);
 const flowSlots = {
     FlowNodeBase: { node: 'unknown', antecedent: 'FlowNode | FlowNode[] | undefined' },
     FlowUnreachable: { node: 'undefined', antecedent: 'undefined' },
-    FlowStart: { node: 'FunctionExpression | ArrowFunction | MethodDeclaration | GetAccessorDeclaration | SetAccessorDeclaration | undefined', antecedent: 'undefined' },
+    FlowStart: {
+        node: 'FunctionExpression | ArrowFunction | MethodDeclaration | GetAccessorDeclaration | SetAccessorDeclaration | undefined',
+        antecedent: 'undefined',
+    },
     FlowLabel: { node: 'undefined', antecedent: 'FlowNode[] | undefined', writable: 'antecedent' },
     FlowAssignment: { node: 'Expression | VariableDeclaration | BindingElement', antecedent: 'FlowNode' },
     FlowCall: { node: 'CallExpression', antecedent: 'FlowNode' },
@@ -49,10 +52,11 @@ function where(file, node) {
 // write applies insertions and replacements, last first, and refuses if the file moved underneath.
 function write(file, edits) {
     let adapted = file.text;
-    for (const edit of [...edits].sort((a, b) => b.start - a.start))
+    for(const edit of [...edits].sort((a, b) => b.start - a.start))
         adapted = adapted.slice(0, edit.start) + edit.text + adapted.slice(edit.end);
-    if (adapted === file.text) return;
-    if (fs.readFileSync(file.fileName, 'utf8') !== file.text) throw new Error(`source changed during adaptation: ${file.fileName}`);
+    if(adapted === file.text) return;
+    if(fs.readFileSync(file.fileName, 'utf8') !== file.text)
+        throw new Error(`source changed during adaptation: ${file.fileName}`);
     fs.writeFileSync(file.fileName, adapted);
 }
 
@@ -60,32 +64,40 @@ function write(file, edits) {
 const types = parse('src/compiler/types.ts');
 const interfaces = new Map();
 ts.forEachChild(types.source, function find(node) {
-    if (ts.isInterfaceDeclaration(node) && Object.hasOwn(flowSlots, node.name.text)) {
-        if (interfaces.has(node.name.text)) throw new Error(`expected one ${node.name.text} in types.ts, found more`);
+    if(ts.isInterfaceDeclaration(node) && Object.hasOwn(flowSlots, node.name.text)) {
+        if(interfaces.has(node.name.text)) throw new Error(`expected one ${node.name.text} in types.ts, found more`);
         interfaces.set(node.name.text, node);
     }
     ts.forEachChild(node, find);
 });
 const typeEdits = [];
 const slots = [];
-for (const [name, expected] of Object.entries(flowSlots)) {
+for(const [name, expected] of Object.entries(flowSlots)) {
     const declaration = interfaces.get(name);
-    if (!declaration) throw new Error(`expected interface ${name} in types.ts`);
-    for (const slot of ['node', 'antecedent']) {
-        const members = declaration.members.filter(member => ts.isPropertySignature(member) && ts.isIdentifier(member.name) && member.name.text === slot);
-        if (members.length !== 1) throw new Error(`expected one property signature ${name}.${slot}, found ${members.length}`);
+    if(!declaration) throw new Error(`expected interface ${name} in types.ts`);
+    for(const slot of ['node', 'antecedent']) {
+        const members = declaration.members.filter(
+            (member) => ts.isPropertySignature(member) && ts.isIdentifier(member.name) && member.name.text === slot,
+        );
+        if(members.length !== 1)
+            throw new Error(`expected one property signature ${name}.${slot}, found ${members.length}`);
         const member = members[0];
-        if (!member.type || member.type.getText(types.source) !== expected[slot] || member.questionToken)
+        if(!member.type || member.type.getText(types.source) !== expected[slot] || member.questionToken)
             throw new Error(`unexpected slot ${name}.${slot}: ${member.getText(types.source)}`);
         const readonly = (ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Readonly) !== 0;
-        if (expected.writable === slot) {
-            if (readonly) throw new Error(`${name}.${slot} must stay writable: a label writes it`);
+        if(expected.writable === slot) {
+            if(readonly) throw new Error(`${name}.${slot} must stay writable: a label writes it`);
             slots.push({ slot: `${name}.${slot}`, where: where(types, member), readonly: false });
             continue;
         }
         // Idempotent: a slot already readonly keeps its bytes, so a second run changes nothing.
         slots.push({ slot: `${name}.${slot}`, where: where(types, member), readonly: true, edited: !readonly });
-        if (!readonly) typeEdits.push({ start: member.getStart(types.source), end: member.getStart(types.source), text: 'readonly ' });
+        if(!readonly)
+            typeEdits.push({
+                start: member.getStart(types.source),
+                end: member.getStart(types.source),
+                text: 'readonly ',
+            });
     }
 }
 
@@ -100,24 +112,37 @@ for (const [name, expected] of Object.entries(flowSlots)) {
 // getters, when debug info is on), so the object, its keys and its values are the same once the pair has run.
 const binder = parse('src/compiler/binder.ts');
 const startCall = 'createFlowNode(FlowFlags.Start, /*node*/ undefined, /*antecedent*/ undefined)';
-const condition = 'containerFlags & (ContainerFlags.IsFunctionExpression | ContainerFlags.IsObjectLiteralOrClassExpressionMethodOrAccessor)';
-const cast = 'node as FunctionExpression | ArrowFunction | MethodDeclaration | GetAccessorDeclaration | SetAccessorDeclaration';
+const condition =
+    'containerFlags & (ContainerFlags.IsFunctionExpression | ContainerFlags.IsObjectLiteralOrClassExpressionMethodOrAccessor)';
+const cast =
+    'node as FunctionExpression | ArrowFunction | MethodDeclaration | GetAccessorDeclaration | SetAccessorDeclaration';
 const adaptedCall = `createFlowNode(FlowFlags.Start, /*node*/ ${condition} ? ${cast} : undefined, /*antecedent*/ undefined)`;
 const pairs = [];
 const already = [];
 ts.forEachChild(binder.source, function find(node) {
-    if (ts.isBlock(node)) {
+    if(ts.isBlock(node)) {
         node.statements.forEach((statement, index) => {
-            if (!ts.isExpressionStatement(statement) || !ts.isBinaryExpression(statement.expression)) return;
+            if(!ts.isExpressionStatement(statement) || !ts.isBinaryExpression(statement.expression)) return;
             const assignment = statement.expression;
-            if (assignment.operatorToken.kind !== ts.SyntaxKind.EqualsToken || !ts.isIdentifier(assignment.left) || assignment.left.text !== 'currentFlow') return;
+            if(
+                assignment.operatorToken.kind !== ts.SyntaxKind.EqualsToken ||
+                !ts.isIdentifier(assignment.left) ||
+                assignment.left.text !== 'currentFlow'
+            )
+                return;
             const right = assignment.right.getText(binder.source);
-            if (right === adaptedCall) already.push(statement);
-            if (right !== startCall) return;
+            if(right === adaptedCall) already.push(statement);
+            if(right !== startCall) return;
             const next = node.statements[index + 1];
-            if (!next || !ts.isIfStatement(next) || next.elseStatement || next.expression.getText(binder.source) !== condition) return;
+            if(
+                !next ||
+                !ts.isIfStatement(next) ||
+                next.elseStatement ||
+                next.expression.getText(binder.source) !== condition
+            )
+                return;
             const body = ts.isBlock(next.thenStatement) ? next.thenStatement.statements : [next.thenStatement];
-            if (body.length !== 1 || body[0].getText(binder.source) !== `currentFlow.node = ${cast};`) return;
+            if(body.length !== 1 || body[0].getText(binder.source) !== `currentFlow.node = ${cast};`) return;
             pairs.push({ statement, next });
         });
     }
@@ -125,20 +150,38 @@ ts.forEachChild(binder.source, function find(node) {
 });
 const binderEdits = [];
 let moved;
-if (pairs.length === 1 && already.length === 0) {
+if(pairs.length === 1 && already.length === 0) {
     const { statement, next } = pairs[0];
     moved = { where: where(binder, statement), edited: true };
-    binderEdits.push({ start: statement.getStart(binder.source), end: statement.getEnd(), text: `currentFlow = ${adaptedCall};` });
+    binderEdits.push({
+        start: statement.getStart(binder.source),
+        end: statement.getEnd(),
+        text: `currentFlow = ${adaptedCall};`,
+    });
     // The if statement goes whole, with the line it stood on.
     const lineStart = binder.text.lastIndexOf('\n', next.getStart(binder.source)) + 1;
     const lineEnd = binder.text.indexOf('\n', next.getEnd());
     binderEdits.push({ start: lineStart, end: lineEnd + 1, text: '' });
 }
-else if (pairs.length === 0 && already.length === 1) moved = { where: where(binder, already[0]), edited: false };
-else throw new Error(`expected bindContainer's FlowStart pair once in binder.ts, found ${pairs.length} pairs and ${already.length} adapted statements`);
+else if(pairs.length === 0 && already.length === 1) moved = { where: where(binder, already[0]), edited: false };
+else
+    throw new Error(
+        `expected bindContainer's FlowStart pair once in binder.ts, found ${pairs.length} pairs and ${already.length} adapted statements`,
+    );
 
 // Every check passes before either file is written.
 write(types, typeEdits);
 write(binder, binderEdits);
-console.log(JSON.stringify({ typescript: ts.version, task: '#5pstmvw', certificate: "the compiled program's gate", slots,
-    flowStart: { ...moved, statement: `currentFlow = ${adaptedCall};` } }, null, 2));
+console.log(
+    JSON.stringify(
+        {
+            typescript: ts.version,
+            task: '#5pstmvw',
+            certificate: "the compiled program's gate",
+            slots,
+            flowStart: { ...moved, statement: `currentFlow = ${adaptedCall};` },
+        },
+        null,
+        2,
+    ),
+);

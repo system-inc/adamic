@@ -1,3 +1,5 @@
 import { propertyOf } from './property_of.ts';
-function f(a: number, b: number): number { return a + b; }
+function f(a: number, b: number): number {
+    return a + b;
+}
 console.log(String(propertyOf(f.bind(null, 1), 'length')));

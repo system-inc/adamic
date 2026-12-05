@@ -1,6 +1,6 @@
 // Inherited static data remains live in the parent until an own write shadows it.
 class Parent {
-	static count = 17;
+    static count = 17;
 }
 class Child extends Parent {}
 

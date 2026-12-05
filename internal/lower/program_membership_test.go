@@ -11,9 +11,9 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-func TestProgramRegionMembership(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "main.a")
+func TestProgramRegionMembership(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "main.a")
 	source := `import type { Weak } from 'adamic';
 interface Node { id: string; children: Node[]; parent: Weak<Node>; }
 interface Leaf { text: string; }
@@ -25,23 +25,23 @@ function run():void {
  const scratch:number[]=[1,2];console.log('scratch');
  console.log('tree');
 }run();`
-	if err := os.WriteFile(path, []byte(source), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	off, err := LowerWithOptions(context.Background(), loaded, Options{})
-	if err != nil {
-		t.Fatal(err)
+	off, lowerWithOptionsError := LowerWithOptions(context.Background(), loaded, Options{})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	if off.ProgramRegion || len(off.ProgramTypes) != 0 {
-		t.Fatal("prototype enabled by default")
+		test.Fatal("prototype enabled by default")
 	}
-	on, err := LowerWithOptions(context.Background(), loaded, Options{ProgramRegion: true})
-	if err != nil {
-		t.Fatal(err)
+	on, lowerWithOptionsError := LowerWithOptions(context.Background(), loaded, Options{ProgramRegion: true})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	markedObjects, markedArrays := 0, 0
 	for _, function := range on.Functions {
@@ -51,21 +51,21 @@ function run():void {
 				for _, field := range node.Fields {
 					if field.Name == "id" {
 						if !node.ProgramRegion {
-							t.Fatal("recursive Node left counted")
+							test.Fatal("recursive Node left counted")
 						}
 						markedObjects++
 					}
 					if field.Name == "text" && node.ProgramRegion {
-						t.Fatal("acyclic Leaf made a member")
+						test.Fatal("acyclic Leaf made a member")
 					}
 				}
 			case ir.MapNew:
 				if node.ProgramRegion {
-					t.Fatal("scalar relation scratch made a member")
+					test.Fatal("scalar relation scratch made a member")
 				}
 			case ir.ArrayLiteral:
 				if node.Element == ir.Number && node.ProgramRegion {
-					t.Fatal("scalar temporary array made a member")
+					test.Fatal("scalar temporary array made a member")
 				}
 				if node.ProgramRegion {
 					markedArrays++
@@ -75,25 +75,28 @@ function run():void {
 		})
 	}
 	if markedObjects != 2 || markedArrays != 2 {
-		t.Fatalf("membership objects=%d arrays=%d", markedObjects, markedArrays)
+		test.Fatalf("membership objects=%d arrays=%d", markedObjects, markedArrays)
 	}
 }
 
-func TestProgramRegionViewCycleIsNotOwnership(t *testing.T) {
-	t.Parallel()
+func TestProgramRegionViewCycleIsNotOwnership(test *testing.T) {
+	test.Parallel()
 	edges := map[string][]string{"a": {"b"}, "b": {"a"}, "string": nil}
-	if got := ProgramRegionSCC(edges, map[string][]string{"a": {"string"}}); len(got) != 0 {
-		t.Fatalf("view-only SCC selected: %v", got)
+	if got := ProgramRegionScc(edges, map[string][]string{"a": {"string"}}); len(got) != 0 {
+		test.Fatalf("view-only SCC selected: %v", got)
 	}
 	edges["a"] = append(edges["a"], "a")
-	if got := ProgramRegionSCC(edges, map[string][]string{"a": {"a", "string"}}); !got["a"] || !got["b"] || got["string"] {
-		t.Fatal(got)
+	if got := ProgramRegionScc(
+		edges,
+		map[string][]string{"a": {"a", "string"}},
+	); !got["a"] || !got["b"] || got["string"] {
+		test.Fatal(got)
 	}
 }
 
-func TestProgramRegionTaskBoundary(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "main.a")
+func TestProgramRegionTaskBoundary(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "main.a")
 	source := `import { parallelMap } from 'adamic';
 interface Tree { readonly children: readonly Tree[]; }
 const tree: Tree = {children:[]};
@@ -101,22 +104,26 @@ console.log('start');
 const items: readonly number[] = [1,2];
 const values = parallelMap(items, (value:number):number => value+1);
 console.log('end');`
-	if err := os.WriteFile(path, []byte(source), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	if _, err = LowerWithOptions(context.Background(), loaded, Options{ProgramRegion: true}); err == nil || !strings.Contains(err.Error(), "Program-region members") {
-		t.Fatalf("task boundary: %v", err)
+	if _, lowerWithOptionsError := LowerWithOptions(
+		context.Background(),
+		loaded,
+		Options{ProgramRegion: true},
+	); lowerWithOptionsError == nil || !strings.Contains(lowerWithOptionsError.Error(), "Program-region members") {
+		test.Fatalf("task boundary: %v", lowerWithOptionsError)
 	}
 }
 
 // Containers follow the ruled element/key/value membership at concrete allocation sites.
-func TestProgramRegionAllocationSiteContainers(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "main.a")
+func TestProgramRegionAllocationSiteContainers(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "main.a")
 	source := `interface Node { children: Node[]; id: number; }
 function wrap<T>(item:T):T[] { return [item]; }
 function run():void {
@@ -129,16 +136,16 @@ function run():void {
  const tuple:[Node,number] = [node,1];
  console.log('containers');
 } run();`
-	if err := os.WriteFile(path, []byte(source), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := LowerWithOptions(context.Background(), loaded, Options{ProgramRegion: true})
-	if err != nil {
-		t.Fatal(err)
+	program, lowerWithOptionsError := LowerWithOptions(context.Background(), loaded, Options{ProgramRegion: true})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	memberMaps, countedMaps, memberSets, genericArrays, memberTuples := 0, 0, 0, 0, 0
 	for _, function := range program.Functions {
@@ -167,63 +174,73 @@ function run():void {
 		})
 	}
 	if memberMaps != 2 || countedMaps != 1 || memberSets != 1 || genericArrays != 1 || memberTuples != 1 {
-		t.Fatalf("containers after monomorphization: member Maps=%d counted Maps=%d member Sets=%d generic Node arrays=%d member tuples=%d", memberMaps, countedMaps, memberSets, genericArrays, memberTuples)
+		test.Fatalf(
+			"containers after monomorphization: member Maps=%d counted Maps=%d member Sets=%d generic Node arrays=%d member tuples=%d",
+			memberMaps,
+			countedMaps,
+			memberSets,
+			genericArrays,
+			memberTuples,
+		)
 	}
 }
 
-func TestProgramRegionEntryPairsRefused(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "main.a")
+func TestProgramRegionEntryPairsRefused(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "main.a")
 	source := `interface Node {next:Node|undefined;} const node:Node={next:undefined};node.next=node;const items=new Map<Node,string>();items.set(node,'x');const pairs=[...items.entries()];console.log(String(pairs.length));`
-	if err := os.WriteFile(path, []byte(source), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	_, err = LowerWithOptions(context.Background(), loaded, Options{ProgramRegion: true})
-	if err == nil || !strings.Contains(err.Error(), "Map entry pair allocation") {
-		t.Fatalf("want unpublished-pair refusal, got %v", err)
+	_, lowerWithOptionsError := LowerWithOptions(context.Background(), loaded, Options{ProgramRegion: true})
+	if lowerWithOptionsError == nil || !strings.Contains(lowerWithOptionsError.Error(), "Map entry pair allocation") {
+		test.Fatalf("want unpublished-pair refusal, got %v", lowerWithOptionsError)
 	}
 }
 
-func programLowerSource(t *testing.T, source string) (*ir.Program, error) {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "main.a")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+func programLowerSource(test *testing.T, source string) (*ir.Program, error) {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "main.a")
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	return LowerWithOptions(context.Background(), loaded, Options{ProgramRegion: true})
 }
 
-func TestProgramRegionAcyclicLayoutsStayCounted(t *testing.T) {
-	t.Parallel()
-	p, err := programLowerSource(t, `interface Leaf {text:string;} interface Branch {left:Leaf;right:Leaf;}
+func TestProgramRegionAcyclicLayoutsStayCounted(test *testing.T) {
+	test.Parallel()
+	program, programLowerSourceError := programLowerSource(
+		test,
+		`interface Leaf {text:string;} interface Branch {left:Leaf;right:Leaf;}
  interface Graph {text:string;next:Graph|undefined;} function run():void {
  const leaf:Leaf={text:'leaf'};const tree:Branch={left:leaf,right:leaf};
  const graph:Graph={text:'graph',next:undefined};graph.next=graph;
- console.log(tree.left.text+graph.text); }run();`)
-	if err != nil {
-		t.Fatal(err)
+ console.log(tree.left.text+graph.text); }run();`,
+	)
+	if programLowerSourceError != nil {
+		test.Fatal(programLowerSourceError)
 	}
 	marked := 0
-	for _, f := range p.Functions {
-		walk(f.Body, func(n any) bool {
-			if n, ok := n.(ir.ObjectLiteral); ok {
-				for _, field := range n.Fields {
+	for _, function := range program.Functions {
+		walk(function.Body, func(node any) bool {
+			if literal, ok := node.(ir.ObjectLiteral); ok {
+				for _, field := range literal.Fields {
 					if field.Name == "next" {
-						if !n.ProgramRegion {
-							t.Fatal("cyclic static type left counted")
+						if !literal.ProgramRegion {
+							test.Fatal("cyclic static type left counted")
 						}
 						marked++
 					}
-					if field.Name == "left" && n.ProgramRegion {
-						t.Fatal("acyclic tree admitted through a structural view")
+					if field.Name == "left" && literal.ProgramRegion {
+						test.Fatal("acyclic tree admitted through a structural view")
 					}
 
 				}
@@ -232,45 +249,57 @@ func TestProgramRegionAcyclicLayoutsStayCounted(t *testing.T) {
 		})
 	}
 	if marked != 1 {
-		t.Fatalf("cyclic allocations %d, want 1", marked)
+		test.Fatalf("cyclic allocations %d, want 1", marked)
 	}
 }
 
-func TestProgramRegionAsyncBoundary(t *testing.T) {
-	t.Parallel()
-	_, err := programLowerSource(t, `async function work():Promise<number>{return 1;} console.log(String(await work()));`)
-	if err == nil || !strings.Contains(err.Error(), "Program region with async work") {
-		t.Fatalf("async boundary: %v", err)
+func TestProgramRegionAsyncBoundary(test *testing.T) {
+	test.Parallel()
+	_, programLowerSourceError := programLowerSource(
+		test,
+		`async function work():Promise<number>{return 1;} console.log(String(await work()));`,
+	)
+	if programLowerSourceError == nil ||
+		!strings.Contains(programLowerSourceError.Error(), "Program region with async work") {
+		test.Fatalf("async boundary: %v", programLowerSourceError)
 	}
 }
 
-func TestProgramCanonicalConstructorBoundary(t *testing.T) {
-	t.Parallel()
-	program, err := programLowerSource(t, "// a-check: refused adamic/cycle-capable\nclass Reader {\n next: Reader | undefined = undefined;\n read: () => string;\n constructor(label: string) {\n  let saved: typeof read | undefined = undefined;\n  this.read = read;\n  const owner: Reader = this;\n  function read(): string { return saved === read && owner.next === owner ? label : \"broken\"; }\n  saved = read;\n  this.next = this;\n  console.log(String(read === read));\n }\n}\nconst first = new Reader(`node${1}`);\nconst held = first.read;\nconsole.log(String(held === first.read));\nconsole.log(held());\nconst second = new Reader(`node${2}`);\nconsole.log(String(held === second.read));\nconsole.log(held());\nconsole.log(second.read());\n")
-	if err != nil {
-		t.Fatal(err)
+func TestProgramCanonicalConstructorBoundary(test *testing.T) {
+	test.Parallel()
+	program, programLowerSourceError := programLowerSource(
+		test,
+		"// a-check: refused adamic/cycle-capable\nclass Reader {\n next: Reader | undefined = undefined;\n read: () => string;\n constructor(label: string) {\n  let saved: typeof read | undefined = undefined;\n  this.read = read;\n  const owner: Reader = this;\n  function read(): string { return saved === read && owner.next === owner ? label : \"broken\"; }\n  saved = read;\n  this.next = this;\n  console.log(String(read === read));\n }\n}\nconst first = new Reader(`node${1}`);\nconst held = first.read;\nconsole.log(String(held === first.read));\nconsole.log(held());\nconst second = new Reader(`node${2}`);\nconsole.log(String(held === second.read));\nconsole.log(held());\nconsole.log(second.read());\n",
+	)
+	if programLowerSourceError != nil {
+		test.Fatal(programLowerSourceError)
 	}
 	if len(program.ProgramTypes) != 0 || len(program.GraphTypes) == 0 {
-		t.Fatal("canonical closures must retain the accepted graph fallback before caching")
+		test.Fatal("canonical closures must retain the accepted graph fallback before caching")
 	}
 }
 
-func TestProgramCanonicalCountedConstructorBoundary(t *testing.T) {
-	t.Parallel()
-	program, err := programLowerSource(t, "// a-check: refused adamic/cycle-capable\nclass Reader {\n next: Reader | undefined = undefined;\n read: (suffix?: string) => string;\n constructor(label: string) {\n  let saved: typeof read | undefined = undefined;\n  this.read = read;\n  const owner: Reader = this;\n  function read(suffix?: string): string {\n   return `${label}:${arguments.length}:${saved === read && owner.next === owner}:${suffix === undefined}`;\n  }\n  saved = read;\n  this.next = this;\n  console.log(String(read === read));\n }\n}\nconst first = new Reader(`node${1}`);\nconst held = first.read;\nconsole.log(String(held === first.read));\nconsole.log(held());\nconsole.log(held(\"!\"));\nconst second = new Reader(`node${2}`);\nconsole.log(String(held === second.read));\nconsole.log(held());\nconsole.log(second.read());\n")
-	if err != nil {
-		t.Fatal(err)
+func TestProgramCanonicalCountedConstructorBoundary(test *testing.T) {
+	test.Parallel()
+	program, programLowerSourceError := programLowerSource(
+		test,
+		"// a-check: refused adamic/cycle-capable\nclass Reader {\n next: Reader | undefined = undefined;\n read: (suffix?: string) => string;\n constructor(label: string) {\n  let saved: typeof read | undefined = undefined;\n  this.read = read;\n  const owner: Reader = this;\n  function read(suffix?: string): string {\n   return `${label}:${arguments.length}:${saved === read && owner.next === owner}:${suffix === undefined}`;\n  }\n  saved = read;\n  this.next = this;\n  console.log(String(read === read));\n }\n}\nconst first = new Reader(`node${1}`);\nconst held = first.read;\nconsole.log(String(held === first.read));\nconsole.log(held());\nconsole.log(held(\"!\"));\nconst second = new Reader(`node${2}`);\nconsole.log(String(held === second.read));\nconsole.log(held());\nconsole.log(second.read());\n",
+	)
+	if programLowerSourceError != nil {
+		test.Fatal(programLowerSourceError)
 	}
 	if len(program.ProgramTypes) != 0 || len(program.GraphTypes) == 0 {
-		t.Fatal("canonical closures must retain the accepted graph fallback before caching")
+		test.Fatal("canonical closures must retain the accepted graph fallback before caching")
 	}
 }
 
 // Independent acyclic analogues of the K60 and K144 shapes, tested alongside a
 // recursive object with overlapping fields. These labels never enter selection.
-func TestProgramRegionAcyclicContainerLayouts(t *testing.T) {
-	t.Parallel()
-	p, err := programLowerSource(t, `interface Project {path:string;originalPath?:string;prepend?:boolean;}
+func TestProgramRegionAcyclicContainerLayouts(test *testing.T) {
+	test.Parallel()
+	program, programLowerSourceError := programLowerSource(
+		test,
+		`interface Project {path:string;originalPath?:string;prepend?:boolean;}
  interface Recursive {path:string;next:Recursive|undefined;}
  type Pending = number | readonly [number,number];
  function run():void {
@@ -278,25 +307,26 @@ func TestProgramRegionAcyclicContainerLayouts(t *testing.T) {
  const pending:Pending[]=[1,[2,3]];
  const recursive:Recursive={path:'r',next:undefined};recursive.next=recursive;
  console.log(String(projects.length)+String(pending.length)+recursive.path);
- }run();`)
-	if err != nil {
-		t.Fatal(err)
+ }run();`,
+	)
+	if programLowerSourceError != nil {
+		test.Fatal(programLowerSourceError)
 	}
 	counted := 0
-	for _, f := range p.Functions {
-		walk(f.Body, func(n any) bool {
-			if object, ok := n.(ir.ObjectLiteral); ok {
+	for _, function := range program.Functions {
+		walk(function.Body, func(node any) bool {
+			if object, ok := node.(ir.ObjectLiteral); ok {
 				recursive := false
 				for _, field := range object.Fields {
 					recursive = recursive || field.Name == "next"
 				}
 				if !recursive && object.ProgramRegion {
-					t.Fatal("acyclic container element was selected")
+					test.Fatal("acyclic container element was selected")
 				}
 			}
-			if n, ok := n.(ir.ArrayLiteral); ok {
-				if n.ProgramRegion {
-					t.Fatal("acyclic container joined Program region")
+			if literal, ok := node.(ir.ArrayLiteral); ok {
+				if literal.ProgramRegion {
+					test.Fatal("acyclic container joined Program region")
 				}
 				counted++
 			}
@@ -304,6 +334,6 @@ func TestProgramRegionAcyclicContainerLayouts(t *testing.T) {
 		})
 	}
 	if counted != 2 {
-		t.Fatalf("counted containers %d, want 2", counted)
+		test.Fatalf("counted containers %d, want 2", counted)
 	}
 }

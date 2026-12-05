@@ -8,7 +8,7 @@ array as any[]. The other cache has the same shape. Give each array a
 readonly tuple element type matching the links and cached value its
 push supplies. This keeps the inferred any element away from
 internal/lower/object.go:481. The declaration follows
-99-seats-build22-83-typed-candidates and docs/rulings.md:39.
+99-seats-build22-83-typed-candidates and documentation/rulings.md:39.
 TypeScript erases both annotations. The adapter sorts immediately
 after 99-seats-build22-98-links-classes, which asserts the original
 signature cache declaration and leaves the imported NodeLinksShape
@@ -22,7 +22,7 @@ splice(0) between the two fills and discards its result. The array's
 identity and element order in each pass are preserved. The reset keeps
 reorderCandidates' empty-array assertion true on the second pass.
 The Node witness checks initial lengths 0, 1 and 3, including deleted
-indices. This is the JavaScript-changing shape in docs/rulings.md:332,
+indices. This is the JavaScript-changing shape in documentation/rulings.md:332,
 99-correctness-tracing-length and 47-host-errors.
 
 This adaptation assumes unmodified standard library intrinsics. A getter

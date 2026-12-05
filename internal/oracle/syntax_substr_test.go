@@ -16,18 +16,28 @@ func init() {
 }
 
 // Each mutant remains valid IR and finishes cleanly. Source Node alone supplies the answers.
-func TestSyntaxSubstrMutants(t *testing.T) {
-	t.Parallel()
-	for _, name := range []string{"relative-start", "truncate", "NaN", "undefined-length", "length-not-end", "length-clamp", "evaluation-order"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/syntax_substr.a"))
-			if err != nil {
-				t.Fatal(err)
+func TestSyntaxSubstrMutants(test *testing.T) {
+	test.Parallel()
+	for _, name := range []string{
+		"relative-start",
+		"truncate",
+		"NaN",
+		"undefined-length",
+		"length-not-end",
+		"length-clamp",
+		"evaluation-order",
+	} {
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/syntax_substr.a"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			changed := false
 			for index := range program.Functions {
@@ -35,7 +45,9 @@ func TestSyntaxSubstrMutants(t *testing.T) {
 				if function.Name != "library_string_substr" {
 					continue
 				}
-				mutateStringExpressions(reflect.ValueOf(&function.Body).Elem(), func(value ir.Expression) ir.Expression {
+				mutateStringExpressions(reflect.ValueOf(
+					&function.Body,
+				).Elem(), func(value ir.Expression) ir.Expression {
 					switch node := value.(type) {
 					case ir.Binary:
 						if name == "relative-start" && node.Operator == ir.Less {
@@ -51,7 +63,10 @@ func TestSyntaxSubstrMutants(t *testing.T) {
 						}
 						if name == "length-clamp" && node.Function == "min" && len(node.Arguments) == 2 {
 							if _, remainder := node.Arguments[1].(ir.Binary); remainder {
-								maximum := node.Arguments[0].(ir.MathCall)
+								maximum, isMathCall := node.Arguments[0].(ir.MathCall)
+								if !isMathCall {
+									test.Fatalf("want a Math call first in Math.min, got %#v", node.Arguments[0])
+								}
 								changed = true
 								return maximum.Arguments[0]
 							}
@@ -71,17 +86,25 @@ func TestSyntaxSubstrMutants(t *testing.T) {
 						}
 					case ir.StringCall:
 						if name == "length-not-end" && node.Method == "slice" {
-							node.Arguments[1] = node.Arguments[1].(ir.Binary).Right
+							end, isBinary := node.Arguments[1].(ir.Binary)
+							if !isBinary {
+								test.Fatalf("want slice's end a binary expression, got %#v", node.Arguments[1])
+							}
+							node.Arguments[1] = end.Right
 							changed = true
 							return node
 						}
+					default:
+						// Every other expression is no target of these mutants, so it stays as it is.
 					}
 					return value
 				})
 			}
 			if name == "evaluation-order" {
 				mutate := func(value ir.Expression) ir.Expression {
-					if node, call := value.(ir.Call); call && program.Functions[node.Function].Name == "library_string_substr" && len(node.Arguments) == 3 {
+					if node, call := value.(ir.Call); call &&
+						program.Functions[node.Function].Name == "library_string_substr" &&
+						len(node.Arguments) == 3 {
 						if _, effect := node.Arguments[1].(ir.Call); effect {
 							node.Arguments[1], node.Arguments[2] = node.Arguments[2], node.Arguments[1]
 							changed = true
@@ -94,24 +117,28 @@ func TestSyntaxSubstrMutants(t *testing.T) {
 				mutateStringExpressions(reflect.ValueOf(&program.Functions).Elem(), mutate)
 			}
 			if !changed {
-				t.Fatal("mutant changed no expression")
+				test.Fatal("mutant changed no expression")
 			}
-			truth := onNode(t, path)
-			generated := onJavaScriptBackend(t, program)
+			truth := onNode(test, path)
+			generated := onJavaScriptBackend(test, program)
 			if difference := disagreement(truth, generated); difference != "stdout differs" {
-				t.Fatalf("JavaScript mutant must fail only output comparison, got %q: %s", difference, generated.stderr)
+				test.Fatalf(
+					"JavaScript mutant must fail only output comparison, got %q: %s",
+					difference,
+					generated.stderr,
+				)
 			}
-			result, binary := natively(t, program)
+			result, binary := natively(test, program)
 			if result.exitCode != 0 {
-				t.Fatalf("mutant must finish: %s", result.stderr)
+				test.Fatalf("mutant must finish: %s", result.stderr)
 			}
 			if difference := disagreement(truth, result); difference != "stdout differs" {
-				t.Fatalf("native mutant must fail only output comparison, got %q", difference)
+				test.Fatalf("native mutant must fail only output comparison, got %q", difference)
 			}
-			if report := leaks(t, program, binary); report != "" {
-				t.Fatal(report)
+			if report := leaks(test, program, binary); report != "" {
+				test.Fatal(report)
 			}
-			t.Log("caught in both backends by stdout comparison with source Node")
+			test.Log("caught in both backends by stdout comparison with source Node")
 		})
 	}
 }

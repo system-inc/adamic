@@ -17,12 +17,12 @@ edit the walk and the gate certificate A shares, so they are A's mutants 2 and 1
 
 ## 1. The identity proof skipped: any default stands for the identity
 
-File: internal/lower/overload_certificate_map.go
+File: internal/lower/lowering_overload_certificate_map.go
 
 Old:
 
 ```go
-		if initializer == nil || !l.overloadIdentityDefault(initializer) {
+		if initializer == nil || !lowering.overloadIdentityDefault(initializer) {
 ```
 
 New:
@@ -39,12 +39,12 @@ implementation's Map<string, string | number> in another representation than Map
 
 ## 2. The mapped overload's default exclusion dropped: a present mapper means the default can't run
 
-File: internal/lower/overload_certificate_map.go
+File: internal/lower/lowering_overload_certificate_map.go
 
 Old:
 
 ```go
-		defaults = ast.HasQuestionToken(declared[shape.mapper]) || l.censusHasUndefined(mapper)
+		defaults = ast.HasQuestionToken(declared[shape.mapper]) || lowering.censusHasUndefined(mapper)
 ```
 
 New: the line deleted, so a mapper the overload declares is never taken to run the default.
@@ -62,7 +62,9 @@ File: internal/lower/overload_certificate_array.go
 Old:
 
 ```go
-		return false // Any other read is an alias or a mutator no certificate judged, writing what nothing proved (array-alias, map-alias, map-wrong-set).
+		// Any other read is an alias or a mutator no certificate judged, writing what nothing proved (array-alias,
+		// map-alias, map-wrong-set).
+		return false
 ```
 
 New: the line deleted.
@@ -80,13 +82,13 @@ File: internal/lower/overload_certificate_array.go
 Old:
 
 ```go
-func (l *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
+func (lowering *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
 ```
 
 New:
 
 ```go
-func (l *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
+func (lowering *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
 	if node != nil && (node.Kind == ast.KindCallExpression || node.Kind == ast.KindNewExpression || node.Kind == ast.KindTaggedTemplateExpression) {
 		return true
 	}
@@ -98,12 +100,12 @@ pins and the negatives stay green. A's comma, spread and tagged template rows re
 
 ## 5. The remainder read dropped: overload 4's V2 is bottom again
 
-File: internal/lower/census_small.go
+File: internal/lower/lowering_census_small.go
 
 Old:
 
 ```go
-				l.censusInferRemainder(pair[0], pair[1], served, inferred)
+				lowering.censusInferRemainder(pair[0], pair[1], served, inferred)
 ```
 
 New:
@@ -128,7 +130,7 @@ File: internal/lower/overload_certificate_array.go
 Old:
 
 ```go
-		return l.overloadCertificateStorage(node, overload, resolved)
+		return lowering.overloadCertificateStorage(node, overload, resolved)
 ```
 
 New:

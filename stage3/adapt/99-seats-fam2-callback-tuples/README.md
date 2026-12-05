@@ -6,10 +6,10 @@ Compiler routed this type-only head on #bbssdcy on Nov 30, 2026 at
 array element slot when the contextual view can write a value wider than
 the slot's own type.
 
-| Family | Applied checker.ts position | Owner | Result |
-| --- | --- | --- | --- |
-| 2 | 32670:21 | discriminateContextualTypeByObjectMembers | Built |
-| 2 | 32694:21 | discriminateContextualTypeByJSXAttributes | Built |
+| Family | Applied checker.ts position | Owner                                     | Result |
+| ------ | --------------------------- | ----------------------------------------- | ------ |
+| 2      | 32670:21                    | discriminateContextualTypeByObjectMembers | Built  |
+| 2      | 32694:21                    | discriminateContextualTypeByJSXAttributes | Built  |
 
 Both were refused as a value of type
 `(readonly [() => IntrinsicType, __String])[]` seen as

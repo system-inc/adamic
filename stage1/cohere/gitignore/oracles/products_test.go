@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-func TestMain(m *testing.M) {
-	if err := os.Chdir(".."); err != nil {
-		panic(err)
+func TestMain(suite *testing.M) {
+	if chdirError := os.Chdir(".."); chdirError != nil {
+		panic(chdirError)
 	}
 	EnableProduction()
-	os.Exit(m.Run())
+	os.Exit(suite.Run())
 }
-func TestProduct_GitignoreOracle(t *testing.T) { t.Parallel(); Binary(t) }
+func TestProduct_GitignoreOracle(test *testing.T) { test.Parallel(); Binary(test) }

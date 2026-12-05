@@ -1,11 +1,15 @@
 // Comparator parameters belong to the array, even when a spread makes them look consumable.
-interface Item { readonly label: string; }
+interface Item {
+    readonly label: string;
+}
 type Compare = (left: Item, right: Item) => number;
 function compare(left: Item, right: Item): number {
     const copy = { ...left, label: `${left.label}!` };
     return copy.label.length - right.label.length;
 }
-function returned(): Compare { return (left, right) => compare(left, right); }
+function returned(): Compare {
+    return (left, right) => compare(left, right);
+}
 function run(action: Compare, index: number): void {
     const items: Item[] = [{ label: `long${index}` }, { label: `x${index}` }];
     items.sort(action);

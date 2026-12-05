@@ -4,9 +4,8 @@
 package main
 
 import (
-	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/core"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/core"
 )
 
 func oracleNoEmptyStaticBlock(options any) rule.Bound {
@@ -18,9 +17,7 @@ func oracleNoEmptyStaticBlock(options any) rule.Bound {
 func oracleNoEmptyStaticBlockOptions(fields []string) any {
 	var decoded struct{}
 	if len(fields) > 5 && fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-			panic(err)
-		}
+		decodeOptionsCell(rules.NoEmptyStaticBlock.Name, fields, &decoded)
 	}
 	return decoded
 }

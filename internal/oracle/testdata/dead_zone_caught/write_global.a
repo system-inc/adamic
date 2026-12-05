@@ -3,16 +3,17 @@
 // 3 once later is declared.
 let trace = '';
 function mark(): number {
-	trace += 'm';
-	return 3;
+    trace += 'm';
+    return 3;
 }
 function setLater(): void {
-	later = mark();
+    later = mark();
 }
 try {
-	setLater();
-} catch (error) {
-	if (error instanceof Error) console.log(`${error.name}|${error.message}`);
+    setLater();
+}
+catch(error) {
+    if(error instanceof Error) console.log(`${error.name}|${error.message}`);
 }
 console.log(trace);
 let later = 1;

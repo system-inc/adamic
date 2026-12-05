@@ -23,7 +23,7 @@ function closureRead(change: boolean): void {
     const items: Item[] = [{ label: `closure${2}` }];
     const first = items[0] ?? { label: `fallback${items.length}` };
     let action = (values: Item[]): number => values.length;
-    if (change) {
+    if(change) {
         action = (values: Item[]): number => {
             values[0] = { label: `written${values.length}` };
             return values.length;

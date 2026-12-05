@@ -20,7 +20,7 @@ function tick(): number {
 const held = isS;
 const statement: Node = { kind: 'S', s: 'x' };
 function f(n: Node): number {
-    if (isS(n) === false) {
+    if(isS(n) === false) {
         return n.e;
     }
     return 0;

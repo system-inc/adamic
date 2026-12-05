@@ -19,4 +19,4 @@ No ruling row governs an object binding on an array item. Rows 205 and 206
 concern the iteration protocol. This edit uses ordinary named reads in the
 existing checked read path. Row 395 states the applicable meaning:
 
-> - **Every Adamic program prints exactly what it prints when JavaScript runs it; the listed divergences are the exceptions (Weak, panics inside `try`, typed-array writes, the enum initialization ReferenceError, WASI).** Meaning. Undated, docs; source: README.md:62, docs/memory.md:316-319,450, docs/typed-arrays.md:33-39, docs/verification/enum-init-reach.md:25-30. Spec: Semantics that differ from JavaScript.
+> - **Every Adamic program prints exactly what it prints when JavaScript runs it; the listed divergences are the exceptions (Weak, panics inside `try`, typed-array writes, the enum initialization ReferenceError, WASI).** Meaning. Undated, docs; source: README.md:62, documentation/memory.md:316-319,450, documentation/typed-arrays.md:33-39, documentation/verification/enum-init-reach.md:25-30. Spec: Semantics that differ from JavaScript.

@@ -1,15 +1,19 @@
-interface B { readonly n: number }
-interface Holder { value: B | null | void }
+interface B {
+    readonly n: number;
+}
+interface Holder {
+    value: B | null | void;
+}
 function report(holder: Holder): void {
-  const value = holder.value;
-  let n = 'none';
-  if (value !== null && value !== undefined) {
-    n = String(value.n);
-  }
-  console.log(String(value === null) + ' ' + String(value === undefined) + ' ' + typeof value + ' ' + n);
+    const value = holder.value;
+    let n = 'none';
+    if(value !== null && value !== undefined) {
+        n = String(value.n);
+    }
+    console.log(String(value === null) + ' ' + String(value === undefined) + ' ' + typeof value + ' ' + n);
 }
 function reportInPlace(holder: Holder): void {
-  console.log(String(holder.value === null) + ' ' + String(holder.value === undefined) + ' ' + typeof holder.value);
+    console.log(String(holder.value === null) + ' ' + String(holder.value === undefined) + ' ' + typeof holder.value);
 }
 const holder: Holder = { value: undefined };
 report(holder);

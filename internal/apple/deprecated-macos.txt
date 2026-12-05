@@ -1,5 +1,5 @@
 # Declarations the bindings leave out because they're deprecated on macOS: Apple's "don't use"
-# (docs/apple.md). Generated with the leaf table; TestLeafTableIsTheSDKs holds it to the SDK.
+# (documentation/apple.md). Generated with the leaf table; TestLeafTableIsTheSdks holds it to the SDK.
 +[NSAlert alertWithMessageText:defaultButton:alternateButton:otherButton:informativeTextWithFormat:]: deprecated on macos. (appkit/alert)
 +[NSAttributedString textFileTypes]: deprecated on macos. (foundation/attributed-string)
 +[NSAttributedString textPasteboardTypes]: deprecated on macos. (foundation/attributed-string)

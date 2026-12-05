@@ -32,11 +32,11 @@ Acceptance receipts are recorded in PROOF.md; no evidence files belong here.
 
 ## Touched directories
 
-| Directory | Why |
-|---|---|
-| 93-builtin-imports | Construction belongs to its whole getNodeSystem pin. |
-| 99-wasm-crypto-import | Compose its whole getNodeSystem pin with construction and retain 1533. |
-| 99-correctness-write-file-view | Its whole helper pin owns deleting the sys.ts declaration. |
+| Directory                           | Why                                                                     |
+| ----------------------------------- | ----------------------------------------------------------------------- |
+| 93-builtin-imports                  | Construction belongs to its whole getNodeSystem pin.                    |
+| 99-wasm-crypto-import               | Compose its whole getNodeSystem pin with construction and retain 1533.  |
+| 99-correctness-write-file-view      | Its whole helper pin owns deleting the sys.ts declaration.              |
 | 99-correctness-write-file-construct | Own the unpinned initializer/import/local helper edits and ledger line. |
 
 Fresh acceptance: [PROOF.md](PROOF.md). Evidence: [`6b362fe55551e862c3d8775047e0e2dc41317a45`](https://github.com/system-inc/adamic/tree/6b362fe55551e862c3d8775047e0e2dc41317a45/stage3/census/write-file-slot-scout/construct-1).

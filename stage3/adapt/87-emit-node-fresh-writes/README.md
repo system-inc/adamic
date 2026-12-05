@@ -10,12 +10,12 @@ node nothing ever reads. Every edit is internal, so no line of the published
 
 ## The edits
 
-| File | Owner | Upstream | Adapted |
-|---|---|---|---|
-| factory/emitHelpers.ts | createAsyncGeneratorHelper | `(generatorFunc.emitNode \|\| (generatorFunc.emitNode = {} as EmitNode)).flags \|= ...` | `getOrCreateEmitNode(generatorFunc).flags \|= ...` |
-| factory/emitHelpers.ts | createAwaiterHelper | the same write | the same call |
-| factory/emitHelpers.ts | the import list | `EmitNode` | `getOrCreateEmitNode`, in its place |
-| expressionToTypeNode.ts | typeFromArrayLiteral | `const tupleType = factory.createTupleTypeNode(elementTypesInfo);` and `tupleType.emitNode = { ... };` | `factory.createTupleTypeNode(elementTypesInfo);` |
+| File                    | Owner                      | Upstream                                                                                               | Adapted                                            |
+| ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| factory/emitHelpers.ts  | createAsyncGeneratorHelper | `(generatorFunc.emitNode \|\| (generatorFunc.emitNode = {} as EmitNode)).flags \|= ...`                | `getOrCreateEmitNode(generatorFunc).flags \|= ...` |
+| factory/emitHelpers.ts  | createAwaiterHelper        | the same write                                                                                         | the same call                                      |
+| factory/emitHelpers.ts  | the import list            | `EmitNode`                                                                                             | `getOrCreateEmitNode`, in its place                |
+| expressionToTypeNode.ts | typeFromArrayLiteral       | `const tupleType = factory.createTupleTypeNode(elementTypesInfo);` and `tupleType.emitNode = { ... };` | `factory.createTupleTypeNode(elementTypesInfo);`   |
 
 Each is found by its owner and its exact upstream text, refused before any
 write if it has moved, and left as it is on a second run. Nothing is written
@@ -60,13 +60,13 @@ Measured at main 150b7b5e.
   road 3 for family 4's `emitNode` (99-cli-generated-name-emit-node) leaves
   `Node.emitNode` writable and doesn't rest on it. Adamic kept it (item 3)
   so that tsc writes `emitNode` in only two kinds of place:
-  - emitNode.ts's own setters and setOriginalNode;
-  - the code making a node: the Node, Token and Identifier constructors and
-    the two source-file clones.
+    - emitNode.ts's own setters and setOriginalNode;
+    - the code making a node: the Node, Token and Identifier constructors and
+      the two source-file clones.
 
-  The emitHelpers writes and the dead tuple's were the only hand writes
-  outside both. Any later ruling about who writes `emitNode` reads that set
-  whole.
+    The emitHelpers writes and the dead tuple's were the only hand writes
+    outside both. Any later ruling about who writes `emitNode` reads that set
+    whole.
 
 ## Re-running
 

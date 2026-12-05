@@ -5,8 +5,8 @@ interface Link {
     readonly payload: readonly (string | undefined)[];
 }
 let chain: Link | undefined = undefined;
-for (const count of [100000, 0, 1000]) {
-    for (let index = 0; index < count; index++) {
+for(const count of [100000, 0, 1000]) {
+    for(let index = 0; index < count; index++) {
         const label = `link${index}`;
         chain = { next: chain, label, payload: [label, label, undefined, 'literal'] };
     }
@@ -17,7 +17,7 @@ for (const count of [100000, 0, 1000]) {
 // A wide last-owner array queues more children than the drain's initial capacity.
 function forest(): void {
     const roots: Link[] = [];
-    for (let index = 0; index < 256; index++) {
+    for(let index = 0; index < 256; index++) {
         const label = `root${index}`;
         roots.push({ next: undefined, label, payload: [label, undefined] });
     }

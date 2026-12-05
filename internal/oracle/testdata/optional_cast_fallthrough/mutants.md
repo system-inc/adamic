@@ -27,30 +27,30 @@ M1 in `optionalAtSite` in `internal/lower/optional_widening.go`
 +site = nil
 ```
 
-M2 in `viewWriteReceiverTypeID` in `internal/lower/view_optional_writes.go`
+M2 in `viewWriteReceiverTypeId` in `internal/lower/lowering_view_optional_writes.go`
 
 ```diff
--id := l.viewReceiverTypeID(l.checker.GetTypeAtLocation(receiver))
+-id := lowering.viewReceiverTypeId(lowering.checker.GetTypeAtLocation(receiver))
 +id := 0
 ```
 
-M3 in `optionalOnlyRelationFailure` in `internal/lower/proven_relations.go`
+M3 in `optionalOnlyRelationFailure` in `internal/lower/lowering_proven_relations.go`
 
 ```diff
--return (l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target)) &&
-+return false && (l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target)) &&
+-return (lowering.checker.IsTypeAssignableTo(source, target) ||
++return false && (lowering.checker.IsTypeAssignableTo(source, target) ||
 ```
 
-M4 in `checkedAssertionSource` in `internal/lower/non_null.go`
+M4 in `checkedAssertionSource` in `internal/lower/lowering_non_null.go`
 
 ```diff
--return strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".ts")
-+return strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), "")
+-return strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".ts")
++return strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), "")
 ```
 
-M5 in `requireOptionalCastView` in `internal/lower/relation_views.go`
+M5 in `requireOptionalCastView` in `internal/lower/lowering_relation_views.go`
 
 ```diff
--if l.castHasRelationView(node, concreteTarget) {
-+if l.optionalOnlyRelationFailure(expression, target) {
+-if lowering.castHasRelationView(node, concreteTarget) {
++if lowering.optionalOnlyRelationFailure(expression, target) {
 ```

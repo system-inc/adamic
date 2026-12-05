@@ -7,7 +7,9 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -20,7 +22,7 @@ import (
 type mirror struct {
 	Path         string `json:"path"`
 	Kind         string `json:"kind"`
-	RuleID       string `json:"rule_id,omitempty"`
+	RuleId       string `json:"rule_id,omitempty"`
 	Counterpart  string `json:"counterpart"`
 	Decision     string `json:"decision"`
 	Reason       string `json:"reason"`
@@ -28,8 +30,8 @@ type mirror struct {
 	Evidence     string `json:"evidence,omitempty"`
 }
 
-func TestCohereMirrors(t *testing.T) {
-	t.Parallel()
+func TestCohereMirrors(test *testing.T) {
+	test.Parallel()
 	// Reads: cohere
 	// Reads: *.go
 	// Reads: *.a
@@ -40,27 +42,28 @@ func TestCohereMirrors(t *testing.T) {
 	// Reads: *.mjs
 	// Reads: *.py
 	// Reads: *.sh
-	problems, err := checkMirrors("../..")
-	if err != nil {
-		t.Fatal(err)
+	problems, checkMirrorsError := checkMirrors("../..")
+	if checkMirrorsError != nil {
+		test.Fatal(checkMirrorsError)
 	}
 	for _, problem := range problems {
-		t.Error(problem)
+		test.Error(problem)
 	}
 }
 
-func parseGo(path string) (*ast.File, error) {
-	return parser.ParseFile(token.NewFileSet(), path, nil, parser.ParseComments)
-}
-
-// goFiles includes scratch files, generated files and tests, regardless of build tags.
-func goFiles(root string, visit func(string, *ast.File) error) error {
-	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+// goFiles includes scratch files, generated files and tests, regardless of build tags. visit gets each file's
+// declared values with it, so an identifier in the file can be followed to the string it names.
+func goFiles(root string, visit func(string, *ast.File, fileValues) error) error {
+	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() {
-			if path == filepath.Join(root, "cohere") || path == filepath.Join(root, "stage1") || entry.Name() == ".git" || entry.Name() == "review" || entry.Name() == "node_modules" {
+			if path == filepath.Join(root, "cohere") ||
+				path == filepath.Join(root, "stage1") ||
+				entry.Name() == ".git" ||
+				entry.Name() == "review" ||
+				entry.Name() == "node_modules" {
 				return filepath.SkipDir
 			}
 			return nil
@@ -68,38 +71,39 @@ func goFiles(root string, visit func(string, *ast.File) error) error {
 		if filepath.Ext(path) != ".go" {
 			return nil
 		}
-		file, err := parseGo(path)
-		if err != nil {
-			return fmt.Errorf("%s: parse Go before checking mirrors: %w", path, err)
+		fileSet := token.NewFileSet()
+		file, parseGoError := parser.ParseFile(fileSet, path, nil, parser.ParseComments)
+		if parseGoError != nil {
+			return fmt.Errorf("%s: parse Go before checking mirrors: %w", path, parseGoError)
 		}
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
+		relative, relativePathError := filepath.Rel(root, path)
+		if relativePathError != nil {
+			return relativePathError
 		}
-		return visit(filepath.ToSlash(relative), file)
+		return visit(filepath.ToSlash(relative), file, declaredValues(fileSet, file))
 	})
 }
 
 // Registration and definition are joined by package directory and variable name. An id
 // merely mentioned in a cohere test or policy message is not a registered rule.
-func cohereIDs(root string) (map[string]bool, error) {
-	data, err := os.ReadFile(filepath.Join(root, "cohere/internal/lint/configuration/sets/adamic.json"))
-	if err != nil {
-		return nil, fmt.Errorf("read cohere adamic set (initialize submodules): %w", err)
+func cohereIds(root string) (map[string]bool, error) {
+	data, readError := os.ReadFile(filepath.Join(root, "cohere/internal/settings/sets/adamic.json"))
+	if readError != nil {
+		return nil, fmt.Errorf("read cohere adamic set (initialize submodules): %w", readError)
 	}
 	var set struct {
 		Rules map[string]json.RawMessage `json:"rules"`
 	}
-	if err := json.Unmarshal(data, &set); err != nil {
-		return nil, err
+	if decodeError := json.Unmarshal(data, &set); decodeError != nil {
+		return nil, decodeError
 	}
 	if len(set.Rules) == 0 {
 		return nil, fmt.Errorf("cohere adamic set has no rules")
 	}
 	definitions := map[string]string{}
 	registrations := map[string]bool{}
-	rulesRoot := filepath.Join(root, "cohere/internal/lint/rules")
-	err = goFiles(rulesRoot, func(path string, file *ast.File) error {
+	rulesRoot := filepath.Join(root, "cohere/internal/typescript_language/rules")
+	goFilesError := goFiles(rulesRoot, func(path string, file *ast.File, values fileValues) error {
 		if strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
@@ -114,11 +118,11 @@ func cohereIDs(root string) (map[string]bool, error) {
 				if !ok {
 					continue
 				}
-				for index, expr := range value.Values {
+				for index, expression := range value.Values {
 					if index >= len(value.Names) {
 						continue
 					}
-					literal, ok := expr.(*ast.CompositeLit)
+					literal, ok := expression.(*ast.CompositeLit)
 					if !ok {
 						continue
 					}
@@ -144,7 +148,7 @@ func cohereIDs(root string) (map[string]bool, error) {
 						if !ok || key.Name != "Name" {
 							continue
 						}
-						if name, ok := stringValue(pair.Value); ok {
+						if name, ok := stringValue(pair.Value, values); ok {
 							definitions[directory+"/"+value.Names[index].Name] = name
 						}
 					}
@@ -160,8 +164,8 @@ func cohereIDs(root string) (map[string]bool, error) {
 			if !ok || selector.Sel.Name != "Register" {
 				return true
 			}
-			for _, arg := range call.Args {
-				literal, ok := arg.(*ast.CompositeLit)
+			for _, argument := range call.Args {
+				literal, ok := argument.(*ast.CompositeLit)
 				if !ok {
 					continue
 				}
@@ -183,8 +187,8 @@ func cohereIDs(root string) (map[string]bool, error) {
 		})
 		return nil
 	})
-	if err != nil {
-		return nil, err
+	if goFilesError != nil {
+		return nil, goFilesError
 	}
 	registered := map[string]bool{}
 	for key := range registrations {
@@ -194,7 +198,10 @@ func cohereIDs(root string) (map[string]bool, error) {
 	}
 	for id := range set.Rules {
 		if !registered[id] {
-			return nil, fmt.Errorf("cohere adamic set rule %s has no parsed registration; update the guard's registration parser", id)
+			return nil, fmt.Errorf(
+				"cohere adamic set rule %s has no parsed registration; update the guard's registration parser",
+				id,
+			)
 		}
 	}
 	// The soundness set alone misses ordinary registered cohere rules.
@@ -204,40 +211,81 @@ func cohereIDs(root string) (map[string]bool, error) {
 	return registered, nil
 }
 
-func stringValue(expr ast.Expr) (string, bool) {
-	return resolvedString(expr, map[*ast.Object]bool{})
+// fileValues is what one file's identifiers name: objects maps each identifier to the object it declares or uses,
+// and initializers maps each object a var or const declaration in the file gives a value to that value.
+type fileValues struct {
+	objects      *types.Info
+	initializers map[types.Object]ast.Expr
 }
 
-func resolvedString(expr ast.Expr, visiting map[*ast.Object]bool) (string, bool) {
-	switch value := expr.(type) {
+// declaredValues type-checks file alone, so an identifier declared in it, at top level or inside a function, resolves
+// to its own declaration under Go's scoping, and one declared in another file of the package or in an import stays
+// unresolved.
+func declaredValues(fileSet *token.FileSet, file *ast.File) fileValues {
+	values := fileValues{
+		objects: &types.Info{
+			Defs: map[*ast.Ident]types.Object{},
+			Uses: map[*ast.Ident]types.Object{},
+		},
+		initializers: map[types.Object]ast.Expr{},
+	}
+	configuration := types.Config{
+		Error: func(error) {
+			// A file checked without its package and imports meets undefined names. Taking each one here, rather
+			// than stopping at the first, keeps the check going, so every identifier the file declares resolves.
+		},
+	}
+	// Ignored: a file checked alone always has an undefined name, which Error above already took, and what this
+	// reads is the identifiers recorded in objects, which the check fills whatever it reports.
+	configuration.Check(file.Name.Name, fileSet, []*ast.File{file}, values.objects)
+	ast.Inspect(file, func(node ast.Node) bool {
+		declaration, ok := node.(*ast.ValueSpec)
+		if !ok {
+			return true
+		}
+		for index, name := range declaration.Names {
+			if object := values.objects.Defs[name]; object != nil && index < len(declaration.Values) {
+				values.initializers[object] = declaration.Values[index]
+			}
+		}
+		return true
+	})
+	return values
+}
+
+func stringValue(expression ast.Expr, values fileValues) (string, bool) {
+	return resolvedString(expression, values, map[types.Object]bool{})
+}
+
+// resolvedString follows an identifier to the value its declaration gives it. visiting is the identifiers already
+// being followed, which a cycle would reach again; each step passes on its own copy, so the caller's stays as it was.
+func resolvedString(expression ast.Expr, values fileValues, visiting map[types.Object]bool) (string, bool) {
+	switch typed := expression.(type) {
 	case *ast.Ident:
-		if value.Obj == nil || visiting[value.Obj] {
+		object := values.objects.ObjectOf(typed)
+		if object == nil || visiting[object] {
 			return "", false
 		}
-		declaration, ok := value.Obj.Decl.(*ast.ValueSpec)
+		initializer, ok := values.initializers[object]
 		if !ok {
 			return "", false
 		}
-		visiting[value.Obj] = true
-		defer delete(visiting, value.Obj)
-		for index, name := range declaration.Names {
-			if name.Name == value.Name && index < len(declaration.Values) {
-				return resolvedString(declaration.Values[index], visiting)
-			}
-		}
+		followed := maps.Clone(visiting)
+		followed[object] = true
+		return resolvedString(initializer, values, followed)
 	case *ast.BasicLit:
-		if value.Kind == token.STRING {
-			text, err := strconv.Unquote(value.Value)
-			return text, err == nil
+		if typed.Kind == token.STRING {
+			text, unquoteError := strconv.Unquote(typed.Value)
+			return text, unquoteError == nil
 		}
 	case *ast.BinaryExpr:
-		if value.Op == token.ADD {
-			left, lok := resolvedString(value.X, visiting)
-			right, rok := resolvedString(value.Y, visiting)
+		if typed.Op == token.ADD {
+			left, lok := resolvedString(typed.X, values, visiting)
+			right, rok := resolvedString(typed.Y, values, visiting)
 			return left + right, lok && rok
 		}
 	case *ast.ParenExpr:
-		return resolvedString(value.X, visiting)
+		return resolvedString(typed.X, values, visiting)
 	}
 	return "", false
 }
@@ -258,12 +306,16 @@ func hasProvenance(file *ast.File) bool {
 // documents and string literals are not source provenance headers.
 func sourceHeaders(root string) (map[string]bool, error) {
 	headers := map[string]bool{}
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() {
-			if entry.Name() == ".git" || entry.Name() == "cohere" || entry.Name() == "review" || entry.Name() == "node_modules" || entry.Name() == ".cache" {
+			if entry.Name() == ".git" ||
+				entry.Name() == "cohere" ||
+				entry.Name() == "review" ||
+				entry.Name() == "node_modules" ||
+				entry.Name() == ".cache" {
 				return filepath.SkipDir
 			}
 			return nil
@@ -273,9 +325,9 @@ func sourceHeaders(root string) (map[string]bool, error) {
 		default:
 			return nil
 		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		data, readError := os.ReadFile(path)
+		if readError != nil {
+			return readError
 		}
 		var comments []string
 		block := false
@@ -296,15 +348,15 @@ func sourceHeaders(root string) (map[string]bool, error) {
 			}
 		}
 		if provenance.MatchString(strings.Join(comments, "\n")) {
-			relative, err := filepath.Rel(root, path)
-			if err != nil {
-				return err
+			relative, relativePathError := filepath.Rel(root, path)
+			if relativePathError != nil {
+				return relativePathError
 			}
 			headers[filepath.ToSlash(relative)] = true
 		}
 		return nil
 	})
-	return headers, err
+	return headers, walkError
 }
 
 func ruleMention(text, id string) bool {
@@ -313,7 +365,10 @@ func ruleMention(text, id string) bool {
 	if !strings.Contains(id, "/") {
 		return strings.Contains(text, "("+id+")") || strings.Contains(text, "["+id+"]")
 	}
-	if strings.HasPrefix(id, "@typescript-eslint/") && (strings.Contains(text, "("+strings.TrimPrefix(id, "@typescript-eslint/")+")") || strings.Contains(text, "["+strings.TrimPrefix(id, "@typescript-eslint/")+"]")) {
+	if strings.HasPrefix(id, "@typescript-eslint/") && (strings.Contains(
+		text,
+		"("+strings.TrimPrefix(id, "@typescript-eslint/")+")",
+	) || strings.Contains(text, "["+strings.TrimPrefix(id, "@typescript-eslint/")+"]")) {
 		return true
 	}
 
@@ -324,8 +379,13 @@ func ruleMention(text, id string) bool {
 		}
 		index += offset
 		end := index + len(id)
-		word := func(b byte) bool {
-			return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == '-' || b == '_' || b == '/'
+		word := func(character byte) bool {
+			return character >= 'a' && character <= 'z' ||
+				character >= 'A' && character <= 'Z' ||
+				character >= '0' && character <= '9' ||
+				character == '-' ||
+				character == '_' ||
+				character == '/'
 		}
 		if (index == 0 || !word(text[index-1])) && (end == len(text) || !word(text[end])) {
 			return true
@@ -336,47 +396,56 @@ func ruleMention(text, id string) bool {
 }
 
 func checkMirrors(root string) ([]string, error) {
-	headers, err := sourceHeaders(root)
-	if err != nil {
-		return nil, err
+	headers, sourceHeadersError := sourceHeaders(root)
+	if sourceHeadersError != nil {
+		return nil, sourceHeadersError
 	}
-	ids, err := cohereIDs(root)
-	if err != nil {
-		return nil, err
+	ids, cohereIdsError := cohereIds(root)
+	if cohereIdsError != nil {
+		return nil, cohereIdsError
 	}
-	data, err := os.ReadFile(filepath.Join(root, "internal/dry/testdata/cohere-mirrors.json"))
-	if err != nil {
-		return nil, err
+	data, readError := os.ReadFile(filepath.Join(root, "internal/dry/testdata/cohere-mirrors.json"))
+	if readError != nil {
+		return nil, readError
 	}
 	var entries []mirror
 	decoder := json.NewDecoder(strings.NewReader(string(data)))
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&entries); err != nil {
-		return nil, err
+	if decodeError := decoder.Decode(&entries); decodeError != nil {
+		return nil, decodeError
 	}
 	byPath := map[string][]int{}
 	var problems []string
 	seen := map[string]bool{}
 	for index, entry := range entries {
-		key := entry.Path + ":" + entry.Kind + ":" + entry.RuleID
+		key := entry.Path + ":" + entry.Kind + ":" + entry.RuleId
 		if seen[key] {
-			problems = append(problems, fmt.Sprintf("%s: duplicate mirror %s; remove the duplicate entry", entry.Path, entry.RuleID))
+			problems = append(
+				problems,
+				fmt.Sprintf("%s: duplicate mirror %s; remove the duplicate entry", entry.Path, entry.RuleId),
+			)
 		}
 		seen[key] = true
-		if filepath.ToSlash(filepath.Clean(entry.Path)) != entry.Path || filepath.IsAbs(entry.Path) || strings.HasPrefix(entry.Path, "../") || entry.Path == "." {
+		if filepath.ToSlash(filepath.Clean(entry.Path)) != entry.Path ||
+			filepath.IsAbs(entry.Path) ||
+			strings.HasPrefix(entry.Path, "../") ||
+			entry.Path == "." {
 			return nil, fmt.Errorf("invalid mirror path %q", entry.Path)
 		}
-		if entry.Kind != "lift" && entry.Kind != "rule" || entry.Decision != "keep" && entry.Decision != "delete" || entry.Reason == "" || entry.RetiringTask == "" {
+		if entry.Kind != "lift" && entry.Kind != "rule" ||
+			entry.Decision != "keep" && entry.Decision != "delete" ||
+			entry.Reason == "" ||
+			entry.RetiringTask == "" {
 			return nil, fmt.Errorf("%s: mirror needs kind, decision, reason and retiring task", entry.Path)
 		}
-		if entry.Kind == "rule" && !ids[entry.RuleID] {
+		if entry.Kind == "rule" && !ids[entry.RuleId] {
 			return nil, fmt.Errorf("%s: rule mirror needs a registered cohere rule_id", entry.Path)
 		}
 		if !strings.HasPrefix(entry.Counterpart, "cohere/") || strings.Contains(entry.Counterpart, "..") {
 			return nil, fmt.Errorf("%s: counterpart must name a cohere path", entry.Path)
 		}
-		if _, err := os.Stat(filepath.Join(root, entry.Counterpart)); err != nil {
-			return nil, fmt.Errorf("%s: cohere counterpart %s: %w", entry.Path, entry.Counterpart, err)
+		if _, statError := os.Stat(filepath.Join(root, entry.Counterpart)); statError != nil {
+			return nil, fmt.Errorf("%s: cohere counterpart %s: %w", entry.Path, entry.Counterpart, statError)
 		}
 		byPath[entry.Path] = append(byPath[entry.Path], index)
 	}
@@ -387,7 +456,7 @@ func checkMirrors(root string) ([]string, error) {
 			delete(headers, entry.Path)
 		}
 	}
-	err = goFiles(root, func(path string, file *ast.File) error {
+	goFilesError := goFiles(root, func(path string, file *ast.File, values fileValues) error {
 		lifted := hasProvenance(file)
 		literals := []string{}
 		// Imports identify dependencies, not diagnostics. Comments likewise do not emit ids.
@@ -412,8 +481,8 @@ func checkMirrors(root string) ([]string, error) {
 				}
 				if name == "Rule" || name == "Refused" {
 					ast.Inspect(literal, func(node ast.Node) bool {
-						if expr, ok := node.(ast.Expr); ok {
-							if value, ok := stringValue(expr); ok {
+						if expression, ok := node.(ast.Expr); ok {
+							if value, ok := stringValue(expression, values); ok {
 								literals = append(literals, value)
 							}
 						}
@@ -430,8 +499,8 @@ func checkMirrors(root string) ([]string, error) {
 			if literal, ok := node.(*ast.BasicLit); ok && imports[literal] {
 				return false
 			}
-			if expr, ok := node.(ast.Expr); ok {
-				if value, ok := stringValue(expr); ok {
+			if expression, ok := node.(ast.Expr); ok {
+				if value, ok := stringValue(expression, values); ok {
 					literals = append(literals, value)
 				}
 			}
@@ -453,12 +522,12 @@ func checkMirrors(root string) ([]string, error) {
 				continue
 			}
 			for _, literal := range literals {
-				if ruleMention(literal, entry.RuleID) || entry.Evidence != "" && literal == entry.Evidence {
+				if ruleMention(literal, entry.RuleId) || entry.Evidence != "" && literal == entry.Evidence {
 					matched[index] = true
 				}
 			}
 			if matched[index] {
-				covered[entry.RuleID] = true
+				covered[entry.RuleId] = true
 			}
 		}
 		coveredLift := false
@@ -468,27 +537,42 @@ func checkMirrors(root string) ([]string, error) {
 			}
 		}
 		if lifted && !coveredLift {
-			problems = append(problems, fmt.Sprintf("%s: cohere source provenance is unlisted; consume cohere by reference, or record the existing mirror's decision and retiring task in cohere-mirrors.json", path))
+			problems = append(problems, fmt.Sprintf(
+				"%s: cohere source provenance is unlisted; consume cohere by reference, or record the existing mirror's decision and retiring task in cohere-mirrors.json",
+				path,
+			))
 		}
 		for id := range used {
 			if !covered[id] {
-				problems = append(problems, fmt.Sprintf("%s: emits cohere rule %s without a mirror entry; consume the rule by reference or add this file/id with its decision and retiring task to cohere-mirrors.json", path, id))
+				problems = append(problems, fmt.Sprintf(
+					"%s: emits cohere rule %s without a mirror entry; consume the rule by reference or add this file/id with its decision and retiring task to cohere-mirrors.json",
+					path,
+					id,
+				))
 			}
 		}
 		return nil
 	})
-	if err != nil {
-		return nil, err
+	if goFilesError != nil {
+		return nil, goFilesError
 	}
 	for path := range headers {
 		// Go comment groups have already produced their detailed diagnostic.
 		if !strings.HasSuffix(path, ".go") || strings.HasPrefix(path, "stage1/") {
-			problems = append(problems, path+": cohere source provenance is unlisted; record its decision in cohere-mirrors.json")
+			problems = append(
+				problems,
+				path+": cohere source provenance is unlisted; record its decision in cohere-mirrors.json",
+			)
 		}
 	}
 	for index, entry := range entries {
 		if !matched[index] {
-			problems = append(problems, fmt.Sprintf("%s: stale %s mirror %s; remove its cohere-mirrors.json entry because its provenance or diagnostic no longer exists", entry.Path, entry.Kind, entry.RuleID))
+			problems = append(problems, fmt.Sprintf(
+				"%s: stale %s mirror %s; remove its cohere-mirrors.json entry because its provenance or diagnostic no longer exists",
+				entry.Path,
+				entry.Kind,
+				entry.RuleId,
+			))
 		}
 	}
 	sort.Strings(problems)
@@ -497,46 +581,46 @@ func checkMirrors(root string) ([]string, error) {
 
 // Each mutant changes real guard input in its own directory. No repository source
 // is mutated, so these leaves can run in parallel with the repository guard.
-func mirrorMutant(t *testing.T, mutation string) {
-	t.Helper()
-	root := t.TempDir()
-	cohere, err := filepath.Abs("../../cohere")
-	if err != nil {
-		t.Fatal(err)
+func mirrorMutant(test *testing.T, mutation string) {
+	test.Helper()
+	root := test.TempDir()
+	cohere, absolutePathError := filepath.Abs("../../cohere")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	if err := os.Symlink(cohere, filepath.Join(root, "cohere")); err != nil {
-		t.Fatal(err)
+	if symlinkError := os.Symlink(cohere, filepath.Join(root, "cohere")); symlinkError != nil {
+		test.Fatal(symlinkError)
 	}
 	write := func(path string, data []byte) {
-		t.Helper()
+		test.Helper()
 		target := filepath.Join(root, path)
-		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(target), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(target, data, 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(target, data, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	inventory := "internal/dry/testdata/cohere-mirrors.json"
-	data, err := os.ReadFile("testdata/cohere-mirrors.json")
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile("testdata/cohere-mirrors.json")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var entries []mirror
-	if err := json.Unmarshal(data, &entries); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(data, &entries); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	for _, entry := range entries {
-		source, err := os.ReadFile(filepath.Join("../..", entry.Path))
-		if err != nil {
-			t.Fatal(err)
+		source, readError := os.ReadFile(filepath.Join("../..", entry.Path))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		write(entry.Path, source)
 	}
 	write(inventory, data)
-	baseline, err := checkMirrors(root)
-	if err != nil || len(baseline) != 0 {
-		t.Fatalf("baseline: %v, %v", baseline, err)
+	baseline, checkMirrorsError := checkMirrors(root)
+	if checkMirrorsError != nil || len(baseline) != 0 {
+		test.Fatalf("baseline: %v, %v", baseline, checkMirrorsError)
 	}
 	expected := "scratch.go:"
 	action := "unlisted"
@@ -555,13 +639,18 @@ func mirrorMutant(t *testing.T, mutation string) {
 	case "test rule":
 		expected = "scratch_test.go:"
 		action = "emits cohere rule adamic/invariant-mutable"
-		write("scratch_test.go", []byte("package scratch\ntype Rule struct { Name string }\nvar localRule = Rule{Name: \"adamic/invariant-mutable\"}\n"))
+		write("scratch_test.go", []byte(
+			"package scratch\ntype Rule struct { Name string }\nvar localRule = Rule{Name: \"adamic/invariant-mutable\"}\n",
+		))
 	case "core rule":
 		action = "emits cohere rule no-debugger"
 		write("scratch.go", []byte("package scratch\nconst diagnostic = \"refused (no-debugger)\"\n"))
 	case "assembled rule":
 		action = "emits cohere rule adamic/invariant-mutable"
-		write("scratch.go", []byte("package scratch\nconst prefix = \"adamic/\"\nconst diagnostic = prefix + \"invariant-mutable\"\n"))
+		write(
+			"scratch.go",
+			[]byte("package scratch\nconst prefix = \"adamic/\"\nconst diagnostic = prefix + \"invariant-mutable\"\n"),
+		)
 	case "stale header":
 		expected = entries[0].Path + ":"
 		action = "stale lift"
@@ -569,44 +658,53 @@ func mirrorMutant(t *testing.T, mutation string) {
 	case "missing file":
 		expected = entries[0].Path + ":"
 		action = "stale lift"
-		if err := os.Remove(filepath.Join(root, entries[0].Path)); err != nil {
-			t.Fatal(err)
+		if removeError := os.Remove(filepath.Join(root, entries[0].Path)); removeError != nil {
+			test.Fatal(removeError)
 		}
 	case "stale evidence":
-		expected = "internal/lower/refusals.go:"
+		expected = "internal/lower/lowering_refusals.go:"
 		action = "stale rule mirror @typescript-eslint/ban-ts-comment"
-		write("internal/lower/refusals.go", []byte("package retired\n"))
+		write("internal/lower/lowering_refusals.go", []byte("package retired\n"))
 	case "stale rule":
-		expected = "internal/lower/cast_proof.go:"
+		expected = "internal/lower/lowering.go:"
 		action = "stale rule mirror adamic/no-unchecked-cast"
-		write("internal/lower/cast_proof.go", []byte("package retired\n"))
+		write("internal/lower/lowering.go", []byte("package retired\n"))
 	default:
-		t.Fatalf("unknown mutant %s", mutation)
+		test.Fatalf("unknown mutant %s", mutation)
 	}
-	problems, err := checkMirrors(root)
-	if err != nil {
-		t.Fatal(err)
+	problems, checkMirrorsError := checkMirrors(root)
+	if checkMirrorsError != nil {
+		test.Fatal(checkMirrorsError)
 	}
 	for _, problem := range problems {
 		if strings.Contains(problem, expected) && strings.Contains(problem, action) {
-			t.Logf("caught %s: %s", mutation, problem)
+			test.Logf("caught %s: %s", mutation, problem)
 			return
 		}
 	}
-	t.Fatalf("mutant %s survived: %v", mutation, problems)
+	test.Fatalf("mutant %s survived: %v", mutation, problems)
 }
 
-func TestUnlistedMirrorHeader(t *testing.T)     { t.Parallel(); mirrorMutant(t, "header") }
-func TestUnlistedTestMirrorHeader(t *testing.T) { t.Parallel(); mirrorMutant(t, "test header") }
-func TestUnlistedMirrorRule(t *testing.T)       { t.Parallel(); mirrorMutant(t, "rule") }
-func TestAssembledMirrorRule(t *testing.T)      { t.Parallel(); mirrorMutant(t, "assembled rule") }
-func TestStaleMirrorHeader(t *testing.T)        { t.Parallel(); mirrorMutant(t, "stale header") }
-func TestMissingMirrorFile(t *testing.T)        { t.Parallel(); mirrorMutant(t, "missing file") }
-func TestStaleMirrorRule(t *testing.T)          { t.Parallel(); mirrorMutant(t, "stale rule") }
+func TestUnlistedMirrorHeader(test *testing.T) { test.Parallel(); mirrorMutant(test, "header") }
+func TestUnlistedTestMirrorHeader(test *testing.T) {
+	test.Parallel()
+	mirrorMutant(test, "test header")
+}
+func TestUnlistedMirrorRule(test *testing.T)  { test.Parallel(); mirrorMutant(test, "rule") }
+func TestAssembledMirrorRule(test *testing.T) { test.Parallel(); mirrorMutant(test, "assembled rule") }
+func TestStaleMirrorHeader(test *testing.T)   { test.Parallel(); mirrorMutant(test, "stale header") }
+func TestMissingMirrorFile(test *testing.T)   { test.Parallel(); mirrorMutant(test, "missing file") }
+func TestStaleMirrorRule(test *testing.T)     { test.Parallel(); mirrorMutant(test, "stale rule") }
 
-func TestUnlistedAdamicMirrorHeader(t *testing.T) { t.Parallel(); mirrorMutant(t, "adamic header") }
+func TestUnlistedAdamicMirrorHeader(test *testing.T) {
+	test.Parallel()
+	mirrorMutant(test, "adamic header")
+}
 
-func TestUnlistedTestMirrorRule(t *testing.T) { t.Parallel(); mirrorMutant(t, "test rule") }
-func TestUnlistedCoreMirrorRule(t *testing.T) { t.Parallel(); mirrorMutant(t, "core rule") }
+func TestUnlistedTestMirrorRule(test *testing.T) { test.Parallel(); mirrorMutant(test, "test rule") }
+func TestUnlistedCoreMirrorRule(test *testing.T) { test.Parallel(); mirrorMutant(test, "core rule") }
 
-func TestStaleEvidenceMirrorRule(t *testing.T) { t.Parallel(); mirrorMutant(t, "stale evidence") }
+func TestStaleEvidenceMirrorRule(test *testing.T) {
+	test.Parallel()
+	mirrorMutant(test, "stale evidence")
+}

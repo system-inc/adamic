@@ -5,19 +5,33 @@ import { messageNoAmbiguousE, messageNoSingleLetter } from './messages.a';
 const name = 'nexus/consistency-no-ambiguous-identifier';
 export class Rule {
     readonly context: RuleContext;
-    constructor(context: RuleContext) { this.context = context; }
+    constructor(context: RuleContext) {
+        this.context = context;
+    }
     visit(node: ParseNode, index: number): void {
-        const text = node.text;
-        if(!singleLowercaseLetter.test(text)) { return; }
-        if(!ambiguousDeclarationName(this.context, index)) { return; }
-        if(foreignName(this.context, index, node)) { return; }
-        if(text === 'x' || text === 'y' || text === 'z') { return; }
-        if(text === 'e') { this.report(node, 'noAmbiguousE', messageNoAmbiguousE(eventContext(this.context, index))); return; }
-        this.report(node, 'noSingleLetter', messageNoSingleLetter(text));
+        if(!singleLowercaseLetter.test(node.text)) {
+            return;
+        }
+        if(!ambiguousDeclarationName(this.context, index)) {
+            return;
+        }
+        if(foreignName(this.context, index, node)) {
+            return;
+        }
+        if(node.text === 'x' || node.text === 'y' || node.text === 'z') {
+            return;
+        }
+        if(node.text === 'e') {
+            this.report(node, 'noAmbiguousE', messageNoAmbiguousE(eventContext(this.context, index)));
+            return;
+        }
+        this.report(node, 'noSingleLetter', messageNoSingleLetter(node.text));
     }
     report(node: ParseNode, id: string, message: string): void {
         this.context.scanAt(node.pos);
         this.context.reportRange(this.context.scanStart(), node.end, name, id, message);
     }
 }
-export function create(context: RuleContext): Rule { return new Rule(context); }
+export function create(context: RuleContext): Rule {
+    return new Rule(context);
+}

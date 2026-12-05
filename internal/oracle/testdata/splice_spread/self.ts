@@ -1,7 +1,7 @@
 // The array spread into itself: JavaScript expands the spread before splice removes or inserts anything, so the
 // items are the array as it was (#p1qw4kf).
 function show(label: string, removed: number[], left: number[]): void {
-	console.log(`${label}: [${removed.join(',')}] [${left.join(',')}]`);
+    console.log(`${label}: [${removed.join(',')}] [${left.join(',')}]`);
 }
 
 let values = [1, 2, 3];

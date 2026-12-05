@@ -15,42 +15,53 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestSplitSelfCompareAgreesWithNode(t *testing.T) {
-	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 55*time.Second)
+func TestSplitSelfCompareAgreesWithNode(test *testing.T) {
+	test.Parallel()
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 55*time.Second)
 	defer cancel()
-	fixture, err := os.ReadFile("../../stage3/fixtures/self-compare/sweep.a")
-	if err != nil {
-		t.Fatal(err)
+	fixture, readError := os.ReadFile("../../stage3/fixtures/self-compare/sweep.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	// Cross the splitter's sixteen-function group boundary, as large products do.
 	for index := 0; index < 16; index++ {
-		fixture = append(fixture, []byte(fmt.Sprintf("\nfunction splitCompare%d(value: number) { console.log(String(value === value)); }\nsplitCompare%d(Number.parseFloat(\"not a number\"));\n", index, index))...)
+		fixture = append(fixture, []byte(fmt.Sprintf(
+			"\nfunction splitCompare%d(value: number) { console.log(String(value === value)); }\nsplitCompare%d(Number.parseFloat(\"not a number\"));\n",
+			index,
+			index,
+		))...)
 	}
-	path := filepath.Join(t.TempDir(), "sweep.a")
-	if err := os.WriteFile(path, fixture, 0644); err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), "sweep.a")
+	if writeError := os.WriteFile(path, fixture, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	// Node executes the source fixture with its TypeScript syntax stripped.
-	want, err := exec.CommandContext(ctx, "node", "--input-type=module", "--eval", `import {readFileSync} from 'node:fs'; import {stripTypeScriptTypes} from 'node:module'; eval(stripTypeScriptTypes(readFileSync(process.argv[1], 'utf8')));`, path).Output()
-	if err != nil {
-		t.Fatalf("Node: %v", err)
+	want, outputError := exec.CommandContext(
+		timeoutContext,
+		"node",
+		"--input-type=module",
+		"--eval",
+		`import {readFileSync} from 'node:fs'; import {stripTypeScriptTypes} from 'node:module'; eval(stripTypeScriptTypes(readFileSync(process.argv[1], 'utf8')));`,
+		path,
+	).Output()
+	if outputError != nil {
+		test.Fatalf("Node: %v", outputError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	lowered, err := lower.Lower(ctx, program)
-	if err != nil {
-		t.Fatal(err)
+	lowered, lowerError := lower.Lower(timeoutContext, program)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
-	binary := filepath.Join(t.TempDir(), "program")
+	binary := filepath.Join(test.TempDir(), "program")
 	// Build uses -Werror, including C's inline definition diagnostic.
-	if err := Build(C(lowered), binary, native_runtime.Options{Split: true, Jobs: 2}); err != nil {
-		t.Fatal(err)
+	if buildError := Build(C(lowered), binary, native_runtime.Options{Split: true, Jobs: 2}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	got, err := exec.CommandContext(ctx, binary).CombinedOutput()
-	if err != nil || !bytes.Equal(got, want) {
-		t.Fatalf("native: %v\ngot %q\nNode %q", err, got, want)
+	got, combinedOutputError := exec.CommandContext(timeoutContext, binary).CombinedOutput()
+	if combinedOutputError != nil || !bytes.Equal(got, want) {
+		test.Fatalf("native: %v\ngot %q\nNode %q", combinedOutputError, got, want)
 	}
 }

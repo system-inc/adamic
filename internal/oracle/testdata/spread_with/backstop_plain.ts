@@ -5,4 +5,4 @@ function copy(source: { readonly tag: number }): void {
     console.log(String(JSON.stringify(made)));
 }
 copy({ tag: 2 });
-console.log("end");
+console.log('end');

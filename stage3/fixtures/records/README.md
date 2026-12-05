@@ -7,7 +7,7 @@ ef3d907ecdc4c771b016f7d9c52372def057a340.
 This bucket answers the census reason `an index signature`: 11 declarations in
 7 files, 5 explicit Record<string, T> references in 4 files, and 68 element
 accesses on receivers with a string index type. Those 68 are accesses, not reads
-alone. The ruled representation is preserved in ../../../docs/index-signatures.md.
+alone. The ruled representation is preserved in ../../../documentation/index-signatures.md.
 
 Each upstream function body is preserved. MapLike is copied from corePublic.ts.
 Support declarations are reduced to the exercised types. The four option fixtures
@@ -16,24 +16,24 @@ validateJsonOptionValue returns the supplied primitive; unexercised diagnostic,
 list and custom-option paths have simplified helpers. They do not test validation
 or diagnostics. No adapter or compiler implementation is changed.
 
-| Fixture | Upstream use and driver coverage |
-| --- | --- |
-| 01_has_property | hasProperty, own membership versus inherited prototype names |
-| 02_get_property | getProperty, own toString, missing key and guarded constructor |
-| 03_own_keys | getOwnKeys, for-in, post-creation writes and present-undefined |
-| 04_own_values | getOwnValues, guarded for-in indexed reads |
-| 05_integer_order | getOwnKeys across literal and later keys, canonical indices, 01 and 2^32-1 |
-| 06_delete_readd | commandLineParser's delete statement, followed by re-add and enumeration |
-| 07_optional_view | getProperty plus a design boundary driver: Record viewed as an all-optional named alias, with writes visible through both views |
-| 08_option_boolean | complete parseOptionValue, strict written dynamically and read by name |
-| 09_option_undefined | complete parseOptionValue, null argument materializes an own undefined field |
-| 10_option_wrong_type | complete parseOptionValue, deliberately inconsistent metadata writes string into strict |
-| 11_option_string | complete parseOptionValue, locale string written dynamically and read by name |
-| 12_nested_entries | complete nested getScriptTargetFeatures literal table, Object.entries into nested Maps |
-| 13_strict_option | getStrictOptionValue, finite string key and strict-default fallback |
-| 14_group_by | groupBy implementation, Record<string, T[]>, read/write through ??= |
-| 15_inherited_read | same groupBy, deliberate constructor boundary input |
-| 16_built_strings | getProperty, dictionary keys and string values built at runtime for future sanitizer work |
+| Fixture              | Upstream use and driver coverage                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 01_has_property      | hasProperty, own membership versus inherited prototype names                                                                    |
+| 02_get_property      | getProperty, own toString, missing key and guarded constructor                                                                  |
+| 03_own_keys          | getOwnKeys, for-in, post-creation writes and present-undefined                                                                  |
+| 04_own_values        | getOwnValues, guarded for-in indexed reads                                                                                      |
+| 05_integer_order     | getOwnKeys across literal and later keys, canonical indices, 01 and 2^32-1                                                      |
+| 06_delete_readd      | commandLineParser's delete statement, followed by re-add and enumeration                                                        |
+| 07_optional_view     | getProperty plus a design boundary driver: Record viewed as an all-optional named alias, with writes visible through both views |
+| 08_option_boolean    | complete parseOptionValue, strict written dynamically and read by name                                                          |
+| 09_option_undefined  | complete parseOptionValue, null argument materializes an own undefined field                                                    |
+| 10_option_wrong_type | complete parseOptionValue, deliberately inconsistent metadata writes string into strict                                         |
+| 11_option_string     | complete parseOptionValue, locale string written dynamically and read by name                                                   |
+| 12_nested_entries    | complete nested getScriptTargetFeatures literal table, Object.entries into nested Maps                                          |
+| 13_strict_option     | getStrictOptionValue, finite string key and strict-default fallback                                                             |
+| 14_group_by          | groupBy implementation, Record<string, T[]>, read/write through ??=                                                             |
+| 15_inherited_read    | same groupBy, deliberate constructor boundary input                                                                             |
+| 16_built_strings     | getProperty, dictionary keys and string values built at runtime for future sanitizer work                                       |
 
 The optional alias and wrong metadata drivers are explicitly design probes,
 not copied upstream call sites. The delete fixture copies the actual delete
@@ -137,7 +137,7 @@ Logs are committed in logs/global-*.log.
 
 ## Limits
 
-The standalone native fixtures do not cover JSON.parse/fromEntries, null-prototype construction, __proto__ writes,
+The standalone native fixtures do not cover JSON.parse/fromEntries, null-prototype construction, `__proto__` writes,
 prototype mutation, record spread/freeze, number index signatures, or cycle
 ownership probes. JSON/unknown and runtime mutation need their feature owners;
 this bucket prioritizes the requested original compiler operations. No compiler
@@ -171,7 +171,7 @@ limitation and all 79 ownership-row IDs.
 
 Run both probes and verify.py with output redirected to logs. The new mutants
 replace each missing key with an own key, add the missing equality ownership
-check, replace __proto__ in a real path mapping with constructor, and omit one
+check, replace `__proto__` in a real path mapping with constructor, and omit one
 ownership-review row. The compiler/runtime was not changed. Three unknown reads
 have no established real CLI/config counterexample, and no full watch-mode
 wrong result from compareDataObjects is claimed. UPSTREAM_CANDIDATES.md gives

@@ -1,3 +1,8 @@
-interface Maybe { test?: (text: string) => boolean }
-function read<T extends Maybe>(v: T): void { const f = v.test; console.log(f === undefined ? 'missing' : 'function'); }
+interface Maybe {
+    test?: (text: string) => boolean;
+}
+function read<T extends Maybe>(v: T): void {
+    const f = v.test;
+    console.log(f === undefined ? 'missing' : 'function');
+}
 read(/a/);

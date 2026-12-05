@@ -22,37 +22,62 @@ import (
 //     until the amendment admitted its arm, and its refused twin there now holds unknown values
 //     (TestNarrowedUnionObjectTagRefusal).
 //
-// Mutant (array_predicate_index_record.mutants.md, M2): the brand answering false at a site whose arm is index-only, the
-// array read as the record. Each row goes red on its array line (a record printing 2 keys, a test printing true).
+// Mutant (array_predicate_index_record.mutants.md, M2): the brand answering false at a site whose arm is index-only,
+// the array read as the record. Each row goes red on its array line (a record printing 2 keys, a test printing true).
 //
 // The fixtures sit outside testdata's top level, so the flow and fresh corpora don't take them as their own.
-func TestArrayPredicateIndexArmAgrees(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateIndexArmAgrees(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, output string }{
-		{"json_record", "object 1 number\narray 0 absent\nstring 0 absent\nnumber 0 absent\nboolean 0 absent\nnull 0 absent\nundefined 0 absent\n"},
-		{"json_record_test", "object true\narray false\nstring false\nnumber false\nboolean false\nnull false\nundefined false\n"},
-		{"json_recovery_record", "object 1 number\narray 0 absent\nstring 0 absent\nnumber 0 absent\nboolean 0 absent\nnull 0 absent\nundefined 0 absent\n"},
+		{
+			"json_record",
+			"object 1 number\narray 0 absent\nstring 0 absent\nnumber 0 absent\nboolean 0 absent\nnull 0 absent\nundefined 0 absent\n",
+		},
+		{
+			"json_record_test",
+			"object true\narray false\nstring false\nnumber false\nboolean false\nnull false\nundefined false\n",
+		},
+		{
+			"json_recovery_record",
+			"object 1 number\narray 0 absent\nstring 0 absent\nnumber 0 absent\nboolean 0 absent\nnull 0 absent\nundefined 0 absent\n",
+		},
 		{"narrowed_union_object_tag", "1\n"},
-		{"json_recovery_record_test", "object true\narray false\nstring false\nnumber false\nboolean false\nnull false\nundefined false\n"},
+		{
+			"json_recovery_record_test",
+			"object true\narray false\nstring false\nnumber false\nboolean false\nnull false\nundefined false\n",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/array_predicate_index_arm", row.name+".a"))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/array_predicate_index_arm", row.name+".a"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			want := onNode(t, path)
+			want := onNode(test, path)
 			if disagreement(run{stdout: []byte(row.output)}, want) != "" {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", want.exitCode, want.stdout, want.stderr)
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", want.exitCode, want.stdout, want.stderr)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
-			machine, _ := natively(t, program)
-			for backend, got := range map[string]run{"native": machine, "release": released(t, program), "javascript": onJavaScriptBackend(t, program)} {
+			machine, _ := natively(test, program)
+			for backend, got := range map[string]run{
+				"native":     machine,
+				"release":    released(test, program),
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(want, got); difference != "" {
-					t.Errorf("%s: %s: exit %d, stdout %q, stderr %q", backend, difference, got.exitCode, got.stdout, got.stderr)
+					test.Errorf(
+						"%s: %s: exit %d, stdout %q, stderr %q",
+						backend,
+						difference,
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
 		})

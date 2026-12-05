@@ -7,11 +7,11 @@ import (
 )
 
 // Updating the count golden must not hide loss of the statement-region optimization.
-func TestStatementRegionsAreUsed(t *testing.T) {
-	t.Parallel()
-	recorded, err := recordedCounts()
-	if err != nil {
-		t.Fatal(err)
+func TestStatementRegionsAreUsed(test *testing.T) {
+	test.Parallel()
+	recorded, recordedCountsError := recordedCounts()
+	if recordedCountsError != nil {
+		test.Fatal(recordedCountsError)
 	}
 	rows := make(map[string][]string)
 	for key, row := range recorded {
@@ -25,26 +25,33 @@ func TestStatementRegionsAreUsed(t *testing.T) {
 		"devirtualize_factory.a",        // A factory's fresh return flows through devirtualized methods.
 		"call_targets_region.a",         // Resolved call targets feed fresh values to region-safe consumers.
 	} {
-		t.Run(fixture, func(t *testing.T) {
+		test.Run(fixture, func(test *testing.T) {
+			test.Parallel()
 			path := "internal/oracle/testdata/" + fixture
 			fields, ok := rows[path]
 			if !ok {
-				t.Fatalf("%s missing from %s", path, countFile("runtime", path))
+				test.Fatalf("%s missing from %s", path, countFile("runtime", path))
 			}
 			read := func(column int) int64 {
-				t.Helper()
-				value, err := strconv.ParseInt(strings.TrimSpace(fields[column]), 10, 64)
-				if err != nil || value < 0 {
-					t.Fatalf("%s: invalid count in column %d: %q", path, column, fields[column])
+				test.Helper()
+				value, parseError := strconv.ParseInt(strings.TrimSpace(fields[column]), 10, 64)
+				if parseError != nil || value < 0 {
+					test.Fatalf("%s: invalid count in column %d: %q", path, column, fields[column])
 				}
 				return value
 			}
 			allocations, frees, regions := read(2), read(3), read(7)
 			if regions < 1 {
-				t.Errorf("%s: In regions = %d, want at least 1", path, regions)
+				test.Errorf("%s: In regions = %d, want at least 1", path, regions)
 			}
 			if allocations != frees+regions {
-				t.Errorf("%s: Allocations = %d, want Frees (%d) + In regions (%d)", path, allocations, frees, regions)
+				test.Errorf(
+					"%s: Allocations = %d, want Frees (%d) + In regions (%d)",
+					path,
+					allocations,
+					frees,
+					regions,
+				)
 			}
 		})
 	}

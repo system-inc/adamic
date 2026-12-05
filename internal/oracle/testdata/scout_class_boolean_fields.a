@@ -3,9 +3,16 @@ class Flags {
     initialized: boolean | undefined = false;
     readonly quoted: boolean | undefined;
     #privateFlag: boolean | undefined = undefined;
-    constructor(quoted: boolean | undefined) { this.quoted = quoted; }
-    set(value: boolean | undefined): void { this.flag = value; this.#privateFlag = value; }
-    privateValue(): boolean | undefined { return this.#privateFlag; }
+    constructor(quoted: boolean | undefined) {
+        this.quoted = quoted;
+    }
+    set(value: boolean | undefined): void {
+        this.flag = value;
+        this.#privateFlag = value;
+    }
+    privateValue(): boolean | undefined {
+        return this.#privateFlag;
+    }
 }
 class Derived extends Flags {
     other: boolean | undefined = true;

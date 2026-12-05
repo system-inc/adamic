@@ -9,46 +9,6 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// TestNormalizeLongMeasurements is the integration performance probe, not an oracle fixture.
-// Opt in with ADAMIC_NORMALIZE_BENCH_LOG=/absolute/path/results.jsonl. It measures normalization
-// after constructing and flattening the input, serially, best of five against Node. The Python
-// driver records wait4 peak RSS and load. Oversized K forms have a ten-second time limit, and
-// native processes a twelve-GiB address-space limit. The ordinary gate skips this heavy program.
-// Not parallel: timing and peak RSS need an otherwise idle worker.
-func TestNormalizeLongMeasurements(t *testing.T) {
-	destination := os.Getenv("ADAMIC_NORMALIZE_BENCH_LOG")
-	if destination == "" {
-		t.Skip("set ADAMIC_NORMALIZE_BENCH_LOG to run the long-string measurements")
-	}
-	destination, err := filepath.Abs(destination)
-	if err != nil {
-		t.Fatal(err)
-	}
-	directory := t.TempDir()
-	binary := filepath.Join(directory, "probe")
-	if err := Build(normalizeLongProbe, binary, native_runtime.Options{}); err != nil {
-		t.Fatal(err)
-	}
-	oracle := filepath.Join(directory, "oracle.js")
-	driver := filepath.Join(directory, "measure.py")
-	for path, content := range map[string]string{oracle: normalizeLongOracle, driver: normalizeLongDriver} {
-		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// The driver runs node by the path toolchain resolves, never by its name on python3's PATH.
-	node, err := toolchain.Path("node")
-	if err != nil {
-		t.Fatal(err)
-	}
-	command := toolchain.Command("python3", driver, binary, node, oracle, destination)
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("measurements: %v\n%s", err, output)
-	} else {
-		t.Logf("%s", output)
-	}
-}
-
 const normalizeLongProbe = `#define _POSIX_C_SOURCE 200809L
 #include "adamic.h"
 #include <stdio.h>
@@ -106,3 +66,43 @@ for n in [100000,10000000,100000000,29826160]:
 print('610 measurements written to',destination)
 sys.exit(1 if failed else 0)
 `
+
+// TestNormalizeLongMeasurements is the integration performance probe, not an oracle fixture.
+// Opt in with ADAMIC_NORMALIZE_BENCH_LOG=/absolute/path/results.jsonl. It measures normalization
+// after constructing and flattening the input, serially, best of five against Node. The Python
+// driver records wait4 peak RSS and load. Oversized K forms have a ten-second time limit, and
+// native processes a twelve-GiB address-space limit. The ordinary gate skips this heavy program.
+// Not parallel: timing and peak RSS need an otherwise idle worker.
+func TestNormalizeLongMeasurements(test *testing.T) {
+	destination := os.Getenv("ADAMIC_NORMALIZE_BENCH_LOG")
+	if destination == "" {
+		test.Skip("set ADAMIC_NORMALIZE_BENCH_LOG to run the long-string measurements")
+	}
+	destination, absolutePathError := filepath.Abs(destination)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	directory := test.TempDir()
+	binary := filepath.Join(directory, "probe")
+	if buildError := Build(normalizeLongProbe, binary, native_runtime.Options{}); buildError != nil {
+		test.Fatal(buildError)
+	}
+	oracle := filepath.Join(directory, "oracle.js")
+	driver := filepath.Join(directory, "measure.py")
+	for path, content := range map[string]string{oracle: normalizeLongOracle, driver: normalizeLongDriver} {
+		if writeError := os.WriteFile(path, []byte(content), 0o600); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	// The driver runs node by the path toolchain resolves, never by its name on python3's PATH.
+	node, pathError := toolchain.Path("node")
+	if pathError != nil {
+		test.Fatal(pathError)
+	}
+	command := toolchain.Command("python3", driver, binary, node, oracle, destination)
+	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("measurements: %v\n%s", combinedOutputError, output)
+	} else {
+		test.Logf("%s", output)
+	}
+}

@@ -17,13 +17,13 @@ function createFactory(offset: number): Factory {
             reads = reads + 1;
             return adder(offset + reads);
         },
-        label: "factory",
+        label: 'factory',
     };
     return factory;
 }
 
 const factory = createFactory(10);
-const view: { readonly make: (typeof factory)["make"] } = factory;
+const view: { readonly make: (typeof factory)['make'] } = factory;
 const first = view.make;
 console.log(String(first(1)));
 console.log(String(view.make(1)));

@@ -1,7 +1,13 @@
 // ||= through the same view, over a count of 0: the write is taken, and boxed into the union slot.
-interface Root { readonly kind: 'Holder'; }
-interface View extends Root { count: number; }
-function initial(): string | number { return 0; }
+interface Root {
+    readonly kind: 'Holder';
+}
+interface View extends Root {
+    count: number;
+}
+function initial(): string | number {
+    return 0;
+}
 const raw = { kind: 'Holder' as const, count: initial() };
 const base: Root = raw;
 const viewed = base as View;

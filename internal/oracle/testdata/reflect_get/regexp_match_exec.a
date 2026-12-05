@@ -1,12 +1,12 @@
 import { propertyOf } from './hostErrors.ts';
 
 const match = /(?<word>b)/d.exec('abc');
-if (match !== null) {
-	console.log(String(propertyOf(match, 'index')));
-	console.log(String(propertyOf(match, 'input')));
-	console.log(typeof propertyOf(match, 'groups'));
-	console.log(String(propertyOf(match, 'groups') === match.groups));
-	const pair = propertyOf(propertyOf(match, 'indices'), '0');
-	console.log(String(propertyOf(pair, '0')));
-	console.log(String(propertyOf(pair, '1')));
+if(match !== null) {
+    console.log(String(propertyOf(match, 'index')));
+    console.log(String(propertyOf(match, 'input')));
+    console.log(typeof propertyOf(match, 'groups'));
+    console.log(String(propertyOf(match, 'groups') === match.groups));
+    const pair = propertyOf(propertyOf(match, 'indices'), '0');
+    console.log(String(propertyOf(pair, '0')));
+    console.log(String(propertyOf(pair, '1')));
 }

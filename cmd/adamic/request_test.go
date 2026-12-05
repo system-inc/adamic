@@ -14,158 +14,234 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func requestSource(t *testing.T, source string) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "program.a")
-	if err := os.WriteFile(path, []byte(source), 0644); err != nil {
-		t.Fatal(err)
+func requestSource(test *testing.T, source string) string {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "program.a")
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path
 }
 
 // Not parallel: the command and checker use process-wide diagnostics and environment.
-func TestWASIRequestSelection(t *testing.T) {
-	for _, test := range []struct {
+func TestWasiRequestSelection(test *testing.T) {
+	for _, testCase := range []struct {
 		name, source     string
 		handler, refused bool
 	}{
 		{"exported", "export function handleRequest(request: string): string { return request; }", true, false},
-		{"alias", "function serve(request: string): string { return request; } export { serve as handleRequest };", true, false},
-		{"alias wrong parameter", "function serve(request: number): string { return `${request}`; } export { serve as handleRequest };", false, true},
-		{"alias wrong result", "function serve(request: string): number { return request.length; } export { serve as handleRequest };", false, true},
+		{
+			"alias",
+			"function serve(request: string): string { return request; } export { serve as handleRequest };",
+			true,
+			false,
+		},
+		{
+			"alias wrong parameter",
+			"function serve(request: number): string { return `${request}`; } export { serve as handleRequest };",
+			false,
+			true,
+		},
+		{
+			"alias wrong result",
+			"function serve(request: string): number { return request.length; } export { serve as handleRequest };",
+			false,
+			true,
+		},
 		{"private", "function handleRequest(request: string): string { return request; }", false, false},
-		{"wrong parameter", "export function handleRequest(request: number): string { return `${request}`; }", false, true},
-		{"wrong result", "export function handleRequest(request: string): number { return request.length; }", false, true},
-		{"literal parameter", "export function handleRequest(request: 'only'): string { return request; }", false, true},
-		{"optional parameter", "export function handleRequest(request?: string): string { return request ?? ''; }", false, true},
-		{"default parameter", "export function handleRequest(request: string = ''): string { return request; }", false, true},
-		{"two parameters", "export function handleRequest(request: string, other: string): string { return request + other; }", false, true},
+		{
+			"wrong parameter",
+			"export function handleRequest(request: number): string { return `${request}`; }",
+			false,
+			true,
+		},
+		{
+			"wrong result",
+			"export function handleRequest(request: string): number { return request.length; }",
+			false,
+			true,
+		},
+		{
+			"literal parameter",
+			"export function handleRequest(request: 'only'): string { return request; }",
+			false,
+			true,
+		},
+		{
+			"optional parameter",
+			"export function handleRequest(request?: string): string { return request ?? ''; }",
+			false,
+			true,
+		},
+		{
+			"default parameter",
+			"export function handleRequest(request: string = ''): string { return request; }",
+			false,
+			true,
+		},
+		{
+			"two parameters",
+			"export function handleRequest(request: string, other: string): string { return request + other; }",
+			false,
+			true,
+		},
 		{"generic", "export function handleRequest<T>(request: string): string { return request; }", false, true},
 		{"function value", "export const handleRequest = (request: string): string => request;", false, true},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			path := requestSource(t, test.source)
+		// Not parallel: check and compileWasi share the command's process-wide diagnostics and environment.
+		test.Run(testCase.name, func(test *testing.T) {
+			path := requestSource(test, testCase.source)
 			checked, checkCode := check([]string{path})
 			if checked == nil || checkCode != 0 {
-				t.Fatalf("checker refused handler fixture, code %d", checkCode)
+				test.Fatalf("checker refused handler fixture, code %d", checkCode)
 			}
-			name, err := requestFunction(checked)
-			invalidSignature := test.refused
-			if (err != nil) != invalidSignature {
-				t.Fatalf("signature selection returned %q, %v, want refused %t", name, err, invalidSignature)
+			name, requestFunctionError := requestFunction(checked)
+			invalidSignature := testCase.refused
+			if (requestFunctionError != nil) != invalidSignature {
+				test.Fatalf(
+					"signature selection returned %q, %v, want refused %t",
+					name,
+					requestFunctionError,
+					invalidSignature,
+				)
 			}
-			if test.name == "alias" && name != "serve" {
-				t.Fatalf("alias selected %q, want serve", name)
+			if testCase.name == "alias" && name != "serve" {
+				test.Fatalf("alias selected %q, want serve", name)
 			}
-			program, handler, code := compileWASI(path, lower.ModuleFormatEcmaScript)
-			if test.refused {
+			program, handler, code := compileWasi(path, lower.ModuleFormatEcmaScript)
+			if testCase.refused {
 				if code != 1 || program != nil {
-					t.Fatalf("accepted invalid handler, code %d", code)
+					test.Fatalf("accepted invalid handler, code %d", code)
 				}
 				return
 			}
 			if program == nil || code != 0 {
-				t.Fatalf("compile failed, code %d", code)
+				test.Fatalf("compile failed, code %d", code)
 			}
-			if (handler >= 0) != test.handler {
-				t.Fatalf("handler = %d, want present %t", handler, test.handler)
+			if (handler >= 0) != testCase.handler {
+				test.Fatalf("handler = %d, want present %t", handler, testCase.handler)
 			}
 		})
 	}
 }
 
 // Not parallel: this calls the command in-process, whose checker and diagnostics are shared.
-func TestWASIRequest(t *testing.T) {
+func TestWasiRequest(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
-		t.Skip("set ADAMIC_ORACLE_WASI=1")
+		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
 	for _, fixture := range []string{"request.a", "request_alias.a"} {
-		t.Run(fixture, func(t *testing.T) {
-			output := filepath.Join(t.TempDir(), "request.wasm")
-			source, err := filepath.Abs(filepath.Join("testdata/wasi", fixture))
-			if err != nil {
-				t.Fatal(err)
+		// Not parallel: run builds through the command in-process, whose checker and diagnostics are shared.
+		test.Run(fixture, func(test *testing.T) {
+			output := filepath.Join(test.TempDir(), "request.wasm")
+			source, absolutePathError := filepath.Abs(filepath.Join("testdata/wasi", fixture))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if code := run([]string{"build", "--target", "wasm32-wasi", source, "-o", output, "--count"}); code != 0 {
-				t.Fatalf("build returned %d", code)
+				test.Fatalf("build returned %d", code)
 			}
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			command := exec.CommandContext(ctx, "node", "--disable-warning=ExperimentalWarning", "testdata/wasi/request-host.mjs", output, source, filepath.Join(t.TempDir(), "stdout"))
-			if result, err := command.CombinedOutput(); err != nil {
-				t.Fatalf("request host: %v\n%s", err, result)
+			command := exec.CommandContext(
+				timeoutContext,
+				"node",
+				"--disable-warning=ExperimentalWarning",
+				"testdata/wasi/request-host.mjs",
+				output,
+				source,
+				filepath.Join(test.TempDir(), "stdout"),
+			)
+			if result, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+				test.Fatalf("request host: %v\n%s", combinedOutputError, result)
 			} else {
-				t.Log(string(result))
+				test.Log(string(result))
 			}
 		})
 	}
 }
 
 // Not parallel: native.Build writes native.runtimeBuilds and the shared os.UserCacheDir()/adamic/runtime cache.
-func TestRequestNativeStaysCommand(t *testing.T) {
+func TestRequestNativeStaysCommand(test *testing.T) {
 	program, code := compile("testdata/wasi/request.a")
 	if code != 0 {
-		t.Fatalf("compile returned %d", code)
+		test.Fatalf("compile returned %d", code)
 	}
 	source := native.C(program)
 	if strings.Contains(source, "adamic_request(") {
-		t.Fatal("native C acquired request ABI")
+		test.Fatal("native C acquired request ABI")
 	}
-	binary := filepath.Join(t.TempDir(), "program")
-	if err := native.Build(source, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "program")
+	if buildError := native.Build(source, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	result, err := exec.Command(binary).CombinedOutput()
-	if err != nil || string(result) != "dependency initialized\nentry initialized\n" {
-		t.Fatalf("native command: %v, %q", err, result)
+	result, combinedOutputError := exec.Command(binary).CombinedOutput()
+	if combinedOutputError != nil || string(result) != "dependency initialized\nentry initialized\n" {
+		test.Fatalf("native command: %v, %q", combinedOutputError, result)
 	}
 }
 
 // Not parallel: uses the command's shared checker and diagnostics.
-func TestWASIRequestModuleSelection(t *testing.T) {
-	dir := t.TempDir()
+func TestWasiRequestModuleSelection(test *testing.T) {
+	dir := test.TempDir()
 	dependency := filepath.Join(dir, "dependency.a")
-	if err := os.WriteFile(dependency, []byte("export function handleRequest(request: string): string { return request; }"), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(
+		dependency,
+		[]byte("export function handleRequest(request: string): string { return request; }"),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	path := filepath.Join(dir, "program.a")
-	for _, test := range []struct {
+	for _, testCase := range []struct {
 		source  string
 		refused bool
 	}{
 		{"import { handleRequest } from './dependency.a'; console.log(handleRequest('dependency'));", false},
-		{"import { handleRequest as dependency } from './dependency.a'; export function handleRequest(request: string): string { return dependency(request); }", true},
+		{
+			"import { handleRequest as dependency } from './dependency.a'; export function handleRequest(request: string): string { return dependency(request); }",
+			true,
+		},
 	} {
-		if err := os.WriteFile(path, []byte(test.source), 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(testCase.source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		program, handler, code := compileWASI(path, lower.ModuleFormatEcmaScript)
-		if test.refused {
+		program, handler, code := compileWasi(path, lower.ModuleFormatEcmaScript)
+		if testCase.refused {
 			if code != 1 || program != nil {
-				t.Fatal("accepted ambiguous IR function names")
+				test.Fatal("accepted ambiguous IR function names")
 			}
 		} else if code != 0 || program == nil || handler != -1 {
-			t.Fatalf("dependency selected as handler: code %d, handler %d", code, handler)
+			test.Fatalf("dependency selected as handler: code %d, handler %d", code, handler)
 		}
 	}
 }
 
 // Not parallel: uses the command's shared checker and diagnostics.
-func TestWASIRequestThrows(t *testing.T) {
+func TestWasiRequestThrows(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
-		t.Skip("set ADAMIC_ORACLE_WASI=1")
+		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
-	output := filepath.Join(t.TempDir(), "request.wasm")
-	source := requestSource(t, "export function handleRequest(request: string): string { throw new Error(request); }")
+	output := filepath.Join(test.TempDir(), "request.wasm")
+	source := requestSource(
+		test,
+		"export function handleRequest(request: string): string { throw new Error(request); }",
+	)
 	if code := run([]string{"build", "--target", "wasm32-wasi", source, "-o", output}); code != 0 {
-		t.Fatalf("build returned %d", code)
+		test.Fatalf("build returned %d", code)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, "node", "--disable-warning=ExperimentalWarning", "testdata/wasi/throw-host.mjs", output)
-	result, err := command.CombinedOutput()
-	exit, ok := err.(*exec.ExitError)
+	command := exec.CommandContext(
+		timeoutContext,
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		"testdata/wasi/throw-host.mjs",
+		output,
+	)
+	result, combinedOutputError := command.CombinedOutput()
+	exit, ok := combinedOutputError.(*exec.ExitError)
 	if !ok || exit.ExitCode() != 70 || string(result) != "adamic: panic: Error: boundary\n" {
-		t.Fatalf("uncaught handler exception: %v, %q", err, result)
+		test.Fatalf("uncaught handler exception: %v, %q", combinedOutputError, result)
 	}
 }

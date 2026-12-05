@@ -3,7 +3,7 @@ console.log(`literal: ${typeof null}`);
 const value: RegExpMatchArray | null = null;
 console.log(`variable: ${typeof value}`);
 function missing(): RegExpMatchArray | null {
-	return null;
+    return null;
 }
 console.log(`function: ${typeof missing()}`);
 const text = 'text';

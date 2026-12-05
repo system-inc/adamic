@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/speculative/evidence/pieces/.
+
 The main port's controls and their mutants pass; the whole-project census remains bounded and resumable.
 Compiler base: 946a8f095a7fa419a92117406314b7b3d44630f0; original corpus bytes are preserved.
 Every measurement and build has an outer timeout; focused Go tests use -timeout 90s.

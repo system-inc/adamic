@@ -7,16 +7,16 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // The two products compile inputs only: corpus observations always run fresh.
-func workerdComputeProduct(t *testing.T, wasm, build bool) string {
-	t.Helper()
-	inputs, err := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
-	if err != nil {
-		t.Fatal(err)
+func workerdComputeProduct(test *testing.T, wasm, build bool) string {
+	test.Helper()
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
 	}
 	inputs.Files = slices.Clone(inputs.Files)
 	inputs.Flags = slices.Clone(inputs.Flags)
@@ -25,31 +25,37 @@ func workerdComputeProduct(t *testing.T, wasm, build bool) string {
 	inputs.Files = append(inputs.Files, "internal/worker/workerd_products_test.go", "workers/compute/handler.a")
 	inputs.Flags = append(inputs.Flags, fmt.Sprintf("wasm=%t", wasm))
 	if wasm {
-		requireWasm(t)
-		request, err := native_runtime.RuntimeRequestFor(native_runtime.Options{Release: true, Target: "wasm32-wasi"})
-		if err != nil {
-			t.Fatal(err)
+		requireWasm(test)
+		request, runtimeRequestForError := native_runtime.RuntimeRequestFor(
+			native_runtime.Options{Release: true, Target: "wasm32-wasi"},
+		)
+		if runtimeRequestForError != nil {
+			test.Fatal(runtimeRequestForError)
 		}
 		inputs.Flags = append(inputs.Flags, request.Portable...)
-		inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"), buildcache.Tool(request.Archiver, "--version"))
+		inputs.Toolchain = append(
+			inputs.Toolchain,
+			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+			build_cache.Tool(request.Archiver, "--version"),
+		)
 	}
 	if !build {
-		return filepath.Join(findWorkerProduct(t, inputs), "worker")
+		return filepath.Join(findWorkerProduct(test, inputs), "worker")
 	}
-	compiler := workerCompilerProduct(t, nil, false)
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		t.Fatal(err)
+	compiler := workerCompilerProduct(test, nil, false)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	directory := buildcache.Product(t, inputs, func(directory string) error {
-		args := []string{"worker", "workers/compute/handler.a", "--out", filepath.Join(directory, "worker")}
+	directory := build_cache.Product(test, inputs, func(directory string) error {
+		commandArguments := []string{"worker", "workers/compute/handler.a", "--out", filepath.Join(directory, "worker")}
 		if wasm {
-			args = append(args, "--wasm", "primes,summarize")
+			commandArguments = append(commandArguments, "--wasm", "primes,summarize")
 		}
-		command := exec.CommandContext(t.Context(), compiler, args...)
+		command := exec.CommandContext(test.Context(), compiler, commandArguments...)
 		command.Dir = root
-		if output, err := command.CombinedOutput(); err != nil {
-			return fmt.Errorf("compute build: %w\n%s", err, output)
+		if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+			return fmt.Errorf("compute build: %w\n%s", combinedOutputError, output)
 		}
 		return nil
 	})
@@ -57,13 +63,13 @@ func workerdComputeProduct(t *testing.T, wasm, build bool) string {
 }
 
 // Not parallel: compiles a shared corpus input ahead of all replay units.
-func TestProduct_WorkerdJavaScript(t *testing.T) {
-	requireWorkerd(t)
-	workerdComputeProduct(t, false, true)
+func TestProduct_WorkerdJavaScript(test *testing.T) {
+	requireWorkerd(test)
+	workerdComputeProduct(test, false, true)
 }
 
 // Not parallel: compiles the shared Wasm corpus input ahead of all replay units.
-func TestProduct_WorkerdWebAssembly(t *testing.T) {
-	requireWorkerd(t)
-	workerdComputeProduct(t, true, true)
+func TestProduct_WorkerdWebAssembly(test *testing.T) {
+	requireWorkerd(test)
+	workerdComputeProduct(test, true, true)
 }

@@ -26,10 +26,10 @@ const narrowedArmRead = "console.log(String(flow.v.length));\n"
 // A let a function other than its own writes, read narrowed across a call that may run that write (rule 3350,
 // #h9tz4xe). Where every member of the arm is stored as an object the floor takes it (#qjcwp8v): .a refuses it at
 // the read, and .ts reads through a checked view of the declared type, so each stale read here stops on release
-// native, sanitized native and the JavaScript backend (STOP), or the view's own not yet stands where it can't hold
+// native, sanitized native and the JavaScript backend (`STOP`), or the view's own not yet stands where it can't hold
 // a mutable array field (map-as-array). A scalar arm, an enum member or a literal key, keeps 3350's not yet in both.
-func TestNarrowedArmReadOfACallWrittenLetIsNotYet(t *testing.T) {
-	t.Parallel()
+func TestNarrowedArmReadOfACallWrittenLetIsNotYet(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, where, what, want string }{
 		{
 			"number-as-string",
@@ -55,7 +55,9 @@ replace();
 		},
 		{
 			"three-arms-to-one",
-			narrowedArmTagged + "let flow: U | L | undefined = makeL();\nfunction replace(): void { flow = makeU(); }\nreplace();\n" + narrowedArmRead,
+			narrowedArmTagged +
+				"let flow: U | L | undefined = makeL();\nfunction replace(): void { flow = makeU(); }\nreplace();\n" +
+				narrowedArmRead,
 			":9:20",
 			"a read of flow narrowed to L where a call may have rewritten it (flow is assigned inside replace)",
 			"STOP",
@@ -81,7 +83,9 @@ console.log(String(run(makeL())));
 		},
 		{
 			"call-after-assignment",
-			narrowedArmTagged + "let flow: N;\nfunction replace(): void { flow = makeU(); }\nflow = makeL();\nreplace();\n" + narrowedArmRead,
+			narrowedArmTagged +
+				"let flow: N;\nfunction replace(): void { flow = makeU(); }\nflow = makeL();\nreplace();\n" +
+				narrowedArmRead,
 			":10:20",
 			"a read of flow narrowed to L where a call may have rewritten it (flow is assigned inside replace)",
 			"STOP",
@@ -129,24 +133,35 @@ console.log(values[key]);
 			"NotYet",
 		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			for _, extension := range []string{".a", ".ts"} {
-				t.Run(extension[1:], func(t *testing.T) {
-					t.Parallel()
+				test.Run(extension[1:], func(test *testing.T) {
+					test.Parallel()
 					switch {
 					case probe.want != "NotYet" && extension == ".a":
-						_, err := lowerSourceAs(t, probe.source, extension)
-						want := "main.a" + probe.where + ": Adamic 0.1 refuses " + probe.what + ": the narrowing is kept across the call, which nothing proves leaves it holding; " + narrowedArmBindingFix
+						_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
+						want := "main.a" +
+							probe.where +
+							": Adamic 0.1 refuses " +
+							probe.what +
+							": the narrowing is kept across the call, which nothing proves leaves it holding; " +
+							narrowedArmBindingFix
 						var refused *Refused
-						if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-							t.Fatalf("got %v, want a refusal ending %q", err, want)
+						if !errors.As(lowerSourceAsError, &refused) ||
+							!strings.HasSuffix(lowerSourceAsError.Error(), want) {
+							test.Fatalf("got %v, want a refusal ending %q", lowerSourceAsError, want)
 						}
 					case probe.want == "STOP":
-						classes, observed := narrowedArmLetClasses(t, probe.source)
+						classes, observed := narrowedArmLetClasses(test, probe.source)
 						for backend, class := range classes {
 							if class != "STOP" {
-								t.Fatalf("want the checked read to stop on every backend, got %s on %s; %s", class, backend, observed)
+								test.Fatalf(
+									"want the checked read to stop on every backend, got %s on %s; %s",
+									class,
+									backend,
+									observed,
+								)
 							}
 						}
 					default:
@@ -154,10 +169,18 @@ console.log(values[key]);
 						if probe.want == "ViewNotYet" {
 							what = "a checked view of mutable array field v"
 						}
-						_, err := lowerSourceAs(t, probe.source, extension)
+						_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 						var notYet *NotYet
-						if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, "main"+extension+probe.where) || notYet.What != what {
-							t.Fatalf("got %v, want main%s%s: stage 0 can't lower %s yet", err, extension, probe.where, what)
+						if !errors.As(lowerSourceAsError, &notYet) ||
+							!strings.HasSuffix(notYet.Where, "main"+extension+probe.where) ||
+							notYet.What != what {
+							test.Fatalf(
+								"got %v, want main%s%s: stage 0 can't lower %s yet",
+								lowerSourceAsError,
+								extension,
+								probe.where,
+								what,
+							)
 						}
 					}
 				})
@@ -166,21 +189,25 @@ console.log(values[key]);
 	}
 }
 
-func TestNarrowedArmReadOfAnUnwrittenLetLowers(t *testing.T) {
-	t.Parallel()
+func TestNarrowedArmReadOfAnUnwrittenLetLowers(test *testing.T) {
+	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension[1:], func(t *testing.T) {
-			t.Parallel()
-			if _, err := lowerSourceAs(t, narrowedArmString+"makeU();\n"+narrowedArmRead, extension); err != nil {
-				t.Fatalf("want the narrowed read to lower, got %v", err)
+		test.Run(extension[1:], func(test *testing.T) {
+			test.Parallel()
+			if _, lowerSourceAsError := lowerSourceAs(
+				test,
+				narrowedArmString+"makeU();\n"+narrowedArmRead,
+				extension,
+			); lowerSourceAsError != nil {
+				test.Fatalf("want the narrowed read to lower, got %v", lowerSourceAsError)
 			}
 		})
 	}
 }
 
-func TestNarrowedArmReadOfCallWrittenScalarAgrees(t *testing.T) {
-	t.Parallel()
-	lowersAndAgreesWithNode(t, `enum E { A, B }
+func TestNarrowedArmReadOfCallWrittenScalarAgrees(test *testing.T) {
+	test.Parallel()
+	lowersAndAgreesWithNode(test, `enum E { A, B }
 let value: E = E.A;
 function replace(): void { value = E.B; }
 replace();
@@ -188,8 +215,8 @@ console.log(String(value));
 `)
 }
 
-func TestNarrowedArmReadWithNoInterveningCallLowers(t *testing.T) {
-	t.Parallel()
+func TestNarrowedArmReadWithNoInterveningCallLowers(test *testing.T) {
+	test.Parallel()
 	const source = narrowedArmTagged + `function run(start: N): number {
 	let flow: N = start;
 	const replace = (): void => { flow = makeU(); };
@@ -199,40 +226,40 @@ func TestNarrowedArmReadWithNoInterveningCallLowers(t *testing.T) {
 console.log(String(run(makeL())));
 `
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension[1:], func(t *testing.T) {
-			t.Parallel()
-			lowersAndAgreesWithNodeAs(t, source, extension)
+		test.Run(extension[1:], func(test *testing.T) {
+			test.Parallel()
+			lowersAndAgreesWithNodeAs(test, source, extension)
 		})
 	}
 }
 
 // The former over-refusal lowers because makeL completes before it writes flow.
 // The writer's call to makeU stays in the uncalled closure.
-func TestNarrowedArmReadWithUncalledClosureLowers(t *testing.T) {
-	t.Parallel()
+func TestNarrowedArmReadWithUncalledClosureLowers(test *testing.T) {
+	test.Parallel()
 	const source = narrowedArmString + "const replace = (): void => { flow = makeU(); };\n" + narrowedArmRead
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension[1:], func(t *testing.T) {
-			t.Parallel()
-			lowersAndAgreesWithNodeAs(t, source, extension)
+		test.Run(extension[1:], func(test *testing.T) {
+			test.Parallel()
+			lowersAndAgreesWithNodeAs(test, source, extension)
 		})
 	}
 }
 
-func TestNarrowedArmScalarBooleanBranchAgrees(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNode(t, `let seen: boolean = true;
+func TestNarrowedArmScalarBooleanBranchAgrees(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNode(test, `let seen: boolean = true;
 function clear(): void { seen = false; }
 clear();
 if (!seen) console.log("no"); else console.log("yes");
 `)
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "no\n" || stderr != "" {
-		t.Fatalf("native exit %d, stdout %q, stderr %q; want stdout no", code, stdout, stderr)
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "no\n" || stderr != "" {
+		test.Fatalf("native exit %d, stdout %q, stderr %q; want stdout no", code, stdout, stderr)
 	}
 }
 
-func TestNarrowedArmReadThatOnlyStripsUndefinedAgrees(t *testing.T) {
-	t.Parallel()
+func TestNarrowedArmReadThatOnlyStripsUndefinedAgrees(test *testing.T) {
+	test.Parallel()
 	const source = `class Box { n: number = 1; }
 let x: Box | undefined = new Box();
 function clear(): void { x = undefined; }
@@ -241,26 +268,32 @@ console.log(String(x.n));
 `
 	const typeError = "TypeError: Cannot read properties of undefined (reading 'n')"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension[1:], func(t *testing.T) {
-			t.Parallel()
-			path := writeAgreementSource(t, "main"+extension, source)
-			truth := runAgreementNode(t, path)
+		test.Run(extension[1:], func(test *testing.T) {
+			test.Parallel()
+			path := writeAgreementSource(test, "main"+extension, source)
+			truth := runAgreementNode(test, path)
 			if truth.code == 0 || len(truth.stdout) != 0 || !strings.Contains(string(truth.stderr), typeError) {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q; want %s", truth.code, truth.stdout, truth.stderr, typeError)
+				test.Fatalf(
+					"source Node: exit %d, stdout %q, stderr %q; want %s",
+					truth.code,
+					truth.stdout,
+					truth.stderr,
+					typeError,
+				)
 			}
-			brandedStopsProgram(t, lowerAgreementEntry(t, path), "adamic: panic: "+typeError+"\n")
+			brandedStopsProgram(test, lowerAgreementEntry(test, path), "adamic: panic: "+typeError+"\n")
 		})
 	}
 }
 
-func TestNarrowedArmScalarPresenceQuestionAgrees(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNode(t, `let flag: boolean | undefined = true;
+func TestNarrowedArmScalarPresenceQuestionAgrees(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNode(test, `let flag: boolean | undefined = true;
 function drop(): void { flag = undefined; }
 drop();
 console.log(String(flag === undefined));
 `)
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "true\n" || stderr != "" {
-		t.Fatalf("native exit %d, stdout %q, stderr %q; want stdout true", code, stdout, stderr)
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "true\n" || stderr != "" {
+		test.Fatalf("native exit %d, stdout %q, stderr %q; want stdout true", code, stdout, stderr)
 	}
 }

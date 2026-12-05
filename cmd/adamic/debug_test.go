@@ -12,131 +12,164 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache/location"
+	"github.com/system-inc/adamic/internal/build_cache/location"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestBuildDebugFlag(t *testing.T) {
-	t.Parallel()
-	path := requestSource(t, "function f(n: number): number { return n + 1; }\nconsole.log((f(3)).toString());\n")
+func TestBuildDebugFlag(test *testing.T) {
+	test.Parallel()
+	path := requestSource(test, "function f(n: number): number { return n + 1; }\nconsole.log((f(3)).toString());\n")
 	for _, arguments := range [][]string{{"--debug"}, {"--sanitize"}, nil} {
 		calls := 0
-		code := buildWithNative(path, filepath.Join(t.TempDir(), "program"), arguments, func(source, output string, options native_runtime.Options) error {
+		code := buildWithNative(path, filepath.Join(
+			test.TempDir(),
+			"program",
+		), arguments, func(source, output string, options native_runtime.Options) error {
 			calls++
 			debug := slices.Contains(arguments, "--debug")
 			if options.Debug != debug || strings.Contains(source, "#line") != debug {
-				t.Fatalf("%v: options=%+v markers=%t", arguments, options, strings.Contains(source, "#line"))
+				test.Fatalf("%v: options=%+v markers=%t", arguments, options, strings.Contains(source, "#line"))
 			}
 			wantDirectory := ""
 			if debug {
-				entry, err := filepath.Abs(path)
-				if err != nil {
-					t.Fatal(err)
+				entry, absolutePathError := filepath.Abs(path)
+				if absolutePathError != nil {
+					test.Fatal(absolutePathError)
 				}
 				wantDirectory = filepath.Dir(entry)
 			}
 			if options.DebugDirectory != wantDirectory {
-				t.Fatalf("debug directory=%q, want %q", options.DebugDirectory, wantDirectory)
+				test.Fatalf("debug directory=%q, want %q", options.DebugDirectory, wantDirectory)
 			}
 			if debug && !slices.Contains(native_runtime.Flags(options), "-g") {
-				t.Fatal("--debug lost -g")
+				test.Fatal("--debug lost -g")
 			}
 			return nil
 		})
 		if code != 0 || calls != 1 {
-			t.Fatalf("%v: code=%d builds=%d", arguments, code, calls)
+			test.Fatalf("%v: code=%d builds=%d", arguments, code, calls)
 		}
 	}
 }
 
-func debugDriverEnvironment(t *testing.T) []string {
-	t.Helper()
+func debugDriverEnvironment(test *testing.T) []string {
+	test.Helper()
 	if os.Getenv("ADAMIC_BUILD_CACHE_DIR") == "" {
-		t.Fatal("debug command tests require the unit's ADAMIC_BUILD_CACHE_DIR; refusing the home cache (#phzhe68)")
+		test.Fatal("debug command tests require the unit's ADAMIC_BUILD_CACHE_DIR; refusing the home cache (#phzhe68)")
 	}
-	cache, err := location.BuildCache()
-	if err != nil {
-		t.Fatal(err)
+	cache, buildCacheError := location.BuildCache()
+	if buildCacheError != nil {
+		test.Fatal(buildCacheError)
 	}
-	output, err := location.Output()
-	if err != nil {
-		t.Fatal(err)
+	output, outputError := location.Output()
+	if outputError != nil {
+		test.Fatal(outputError)
 	}
-	return append(os.Environ(), "ADAMIC_BUILD_DEBUG_DRIVER=1", "ADAMIC_BUILD_CACHE_DIR="+cache, "ADAMIC_BUILD_OUTPUT_DIR="+output)
+	return append(
+		os.Environ(),
+		"ADAMIC_BUILD_DEBUG_DRIVER=1",
+		"ADAMIC_BUILD_CACHE_DIR="+cache,
+		"ADAMIC_BUILD_OUTPUT_DIR="+output,
+	)
 }
 
 // Re-exec the linked command, as the compiler-bug driver does. Its runtime
 // supplier finds the archive built ahead; this unit never starts the Go compiler.
-func TestBuildDebugBinary(t *testing.T) {
-	t.Parallel()
-	path := requestSource(t, "function f(n: number): number { return n + 1; }\nconsole.log((f(3)).toString());\n")
-	binary := filepath.Join(t.TempDir(), "program")
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+func TestBuildDebugBinary(test *testing.T) {
+	test.Parallel()
+	path := requestSource(test, "function f(n: number): number { return n + 1; }\nconsole.log((f(3)).toString());\n")
+	binary := filepath.Join(test.TempDir(), "program")
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestBuildDebugDriver$", "--", "build", path, "-o", binary, "--debug")
-	command.Env = debugDriverEnvironment(t)
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("build --debug: %v: %s", err, output)
+	command := exec.CommandContext(
+		timeoutContext,
+		os.Args[0],
+		"-test.run=^TestBuildDebugDriver$",
+		"--",
+		"build",
+		path,
+		"-o",
+		binary,
+		"--debug",
+	)
+	command.Env = debugDriverEnvironment(test)
+	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("build --debug: %v: %s", combinedOutputError, output)
 	}
-	if object, err := elf.Open(binary); err == nil {
-		defer object.Close()
-		if _, err := object.DWARF(); err != nil {
-			t.Fatal(err)
+	if object, openError := elf.Open(binary); openError == nil {
+		defer func() {
+			if closeError := object.Close(); closeError != nil {
+				test.Error(closeError)
+			}
+		}()
+		if _, dwarfError := object.DWARF(); dwarfError != nil {
+			test.Fatal(dwarfError)
 		}
 	} else {
-		object, err := macho.Open(binary)
-		if err != nil {
-			t.Fatal(err)
+		object, openError := macho.Open(binary)
+		if openError != nil {
+			test.Fatal(openError)
 		}
-		defer object.Close()
-		if _, err := object.DWARF(); err != nil {
-			t.Fatal(err)
+		defer func() {
+			if closeError := object.Close(); closeError != nil {
+				test.Error(closeError)
+			}
+		}()
+		if _, dwarfError := object.DWARF(); dwarfError != nil {
+			test.Fatal(dwarfError)
 		}
 	}
-	output, err := exec.CommandContext(ctx, binary).CombinedOutput()
-	if err != nil || string(output) != "4\n" {
-		t.Fatalf("run: %v: %q", err, output)
+	output, combinedOutputError := exec.CommandContext(timeoutContext, binary).CombinedOutput()
+	if combinedOutputError != nil || string(output) != "4\n" {
+		test.Fatalf("run: %v: %q", combinedOutputError, output)
 	}
 }
 
 // Not parallel: the driver exits its own process through the real command.
-func TestBuildDebugDriver(t *testing.T) {
+func TestBuildDebugDriver(test *testing.T) {
 	if os.Getenv("ADAMIC_BUILD_DEBUG_DRIVER") != "1" {
 		return
 	}
-	debugDriverEnvironment(t)
+	debugDriverEnvironment(test)
 	for index, argument := range os.Args {
 		if argument == "--" {
 			os.Exit(run(os.Args[index+1:]))
 		}
 	}
-	t.Fatal("missing driver arguments")
+	test.Fatal("missing driver arguments")
 }
 
 // The child removes its own cwd so filepath.Abs sees a machine failure, without
 // changing the working directory of parallel tests in this process.
-func TestBuildDebugDirectoryFailure(t *testing.T) {
-	t.Parallel()
+func TestBuildDebugDirectoryFailure(test *testing.T) {
+	test.Parallel()
 	if os.Getenv("ADAMIC_TEST_DEBUG_DIRECTORY_FAILURE") == "1" {
-		directory, err := os.MkdirTemp("", "adamic-debug-cwd-")
-		if err != nil {
-			t.Fatal(err)
+		directory, temporaryDirectoryError := os.MkdirTemp("", "adamic-debug-cwd-")
+		if temporaryDirectoryError != nil {
+			test.Fatal(temporaryDirectoryError)
 		}
-		if err := os.Chdir(directory); err != nil {
-			t.Fatal(err)
+		if chdirError := os.Chdir(directory); chdirError != nil {
+			test.Fatal(chdirError)
 		}
-		if err := os.Remove(directory); err != nil {
-			t.Fatal(err)
+		if removeError := os.Remove(directory); removeError != nil {
+			test.Fatal(removeError)
 		}
-		os.Exit(buildWithNative("fixture.a", "program", []string{"--debug"}, func(string, string, native_runtime.Options) error { panic("compile reached after cwd failure") }))
+		os.Exit(buildWithNative(
+			"fixture.a",
+			"program",
+			[]string{"--debug"},
+			func(string, string, native_runtime.Options) error { panic("compile reached after cwd failure") },
+		))
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestBuildDebugDirectoryFailure$")
+	command := exec.CommandContext(timeoutContext, os.Args[0], "-test.run=^TestBuildDebugDirectoryFailure$")
 	command.Env = append(command.Environ(), "ADAMIC_TEST_DEBUG_DIRECTORY_FAILURE=1")
-	output, err := command.CombinedOutput()
-	if command.ProcessState == nil || command.ProcessState.ExitCode() != 3 || !strings.Contains(string(output), "getwd") {
-		t.Fatalf("unreadable cwd: error=%v output=%s, want exit 3 and getwd error", err, output)
+	output, combinedOutputError := command.CombinedOutput()
+	if command.ProcessState == nil ||
+		command.ProcessState.ExitCode() != 3 ||
+		!strings.Contains(string(output), "getwd") {
+		test.Fatalf("unreadable cwd: error=%v output=%s, want exit 3 and getwd error", combinedOutputError, output)
 	}
-	t.Log("unreadable cwd reports getwd failure and exits 3")
+	test.Log("unreadable cwd reports getwd failure and exits 3")
 }

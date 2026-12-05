@@ -1,9 +1,14 @@
 async function result(fail: boolean): Promise<number> {
     try {
-        if (fail) { return await Promise.reject<number>(new Error(`failure${4}`)); }
+        if(fail) {
+            return await Promise.reject<number>(new Error(`failure${4}`));
+        }
         return await Promise.resolve(12);
-    } catch (error) {
-        if (error instanceof Error) { console.log(error.message); }
+    }
+    catch(error) {
+        if(error instanceof Error) {
+            console.log(error.message);
+        }
         return 9;
     }
 }

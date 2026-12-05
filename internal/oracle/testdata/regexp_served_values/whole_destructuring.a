@@ -1,4 +1,6 @@
-interface Maybe { readonly test?: (text: string) => boolean }
+interface Maybe {
+    readonly test?: (text: string) => boolean;
+}
 const trigger: Maybe = /a/;
 const unrelated = { test: (_text: string): boolean => true };
 const { test } = unrelated;

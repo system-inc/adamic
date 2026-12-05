@@ -4,9 +4,8 @@
 package main
 
 import (
-	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	typescript "github.com/system-inc/cohere/internal/lint/rules/typescript"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	"github.com/system-inc/cohere/internal/typescript_language/rules/typescript"
 )
 
 func oracleMethodSignatureStyle(options any) rule.Bound {
@@ -20,8 +19,6 @@ func oracleMethodSignatureStyleOptions(fields []string) any {
 		return nil
 	}
 	var decoded typescript.MethodSignatureStyleOptions
-	if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-		panic(err)
-	}
+	decodeOptionsCell(typescript.MethodSignatureStyle.Name, fields, &decoded)
 	return decoded
 }

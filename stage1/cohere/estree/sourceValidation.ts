@@ -2,6 +2,37 @@ import { leftHandSide } from './sourceLookahead.ts';
 import { reservedKinds } from './sourceGrammar.ts';
 import type { ParseNode } from '../../typescript/parser/nodes.ts';
 
+// validAssignmentTarget is upstream's isValidAssignmentTarget, node-utils.js, as cohere's estree ports it: an
+// identifier, or a member access that is not part of an optional chain, under any parentheses, type assertions and
+// non-null assertions.
+function validAssignmentTarget(nodes: readonly ParseNode[], id: number): boolean {
+    const node = nodes[id];
+    if(node === undefined) {
+        return false;
+    }
+    if(node.kind === 'Identifier') {
+        return true;
+    }
+    if(node.kind === 'PropertyAccessExpression' || node.kind === 'ElementAccessExpression') {
+        return !node.optional;
+    }
+    if(node.kind === 'TypeAssertionExpression') {
+        return validAssignmentTarget(nodes, node.children[1] ?? -1);
+    }
+    if(
+        [
+            'ParenthesizedExpression',
+            'AsExpression',
+            'SatisfiesExpression',
+            'ExpressionWithTypeArguments',
+            'NonNullExpression',
+        ].includes(node.kind)
+    ) {
+        return validAssignmentTarget(nodes, node.children[0] ?? -1);
+    }
+    return false;
+}
+
 export function syntaxError(nodes: readonly ParseNode[]): string {
     const parents: number[] = [];
     for(let remaining = nodes.length; remaining > 0; remaining--) {
@@ -55,6 +86,15 @@ export function syntaxError(nodes: readonly ParseNode[]): string {
             !leftHandSide(first?.kind ?? '')
         ) {
             return 'update operand must be a left hand side expression';
+        }
+        // Prettier refuses `1++`, which TypeScript's parser accepts and leaves to the checker: cohere's
+        // Converter.checkSyntaxError, upstream's check-syntax-errors.js for an update.
+        if(
+            ['PrefixUnaryExpression', 'PostfixUnaryExpression'].includes(node.kind) &&
+            ['PlusPlusToken', 'MinusMinusToken'].includes(node.operator) &&
+            !validAssignmentTarget(nodes, node.children[0] ?? -1)
+        ) {
+            return 'Invalid left-hand side expression in unary operation';
         }
         if(
             node.kind === 'BinaryExpression' &&

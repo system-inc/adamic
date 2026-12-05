@@ -3,35 +3,39 @@
 // token's kind is read as the class's own.
 type TokenKind = 'Name' | 'Brace';
 class Token {
-  readonly kind: TokenKind;
-  readonly value: string | undefined;
-  constructor(kind: TokenKind, value: string | undefined) {
-    this.kind = kind;
-    this.value = value;
-  }
+    readonly kind: TokenKind;
+    readonly value: string | undefined;
+    constructor(kind: TokenKind, value: string | undefined) {
+        this.kind = kind;
+        this.value = value;
+    }
 }
 type Text = { readonly kind: 'text'; readonly text: string };
 type List = { readonly kind: 'list'; readonly nodes: readonly number[] };
 type Value = Text | List;
-interface Field { value: Value }
+interface Field {
+    value: Value;
+}
 const list: List = { kind: 'list', nodes: [1, 2, 3] };
-function keep(field: Field): void { field.value = field.value; }
+function keep(field: Field): void {
+    field.value = field.value;
+}
 function outline(field: Field): string {
-  const parts: string[] = [];
-  switch (field.value.kind) {
-    case 'text':
-      keep(field);
-      parts.push(field.value.text);
-      break;
-    case 'list':
-      keep(field);
-      parts.push(String(field.value.nodes.length));
-      break;
-  }
-  return parts.join(',');
+    const parts: string[] = [];
+    switch(field.value.kind) {
+        case 'text':
+            keep(field);
+            parts.push(field.value.text);
+            break;
+        case 'list':
+            keep(field);
+            parts.push(String(field.value.nodes.length));
+            break;
+    }
+    return parts.join(',');
 }
 function describe(token: Token): string {
-  return token.kind + (token.value !== undefined ? ` "${token.value}"` : '');
+    return token.kind + (token.value !== undefined ? ` "${token.value}"` : '');
 }
 console.log(outline({ value: list }));
 console.log(describe(new Token('Name', 'x')));

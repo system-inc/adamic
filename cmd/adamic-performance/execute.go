@@ -92,25 +92,33 @@ type executeTarget struct {
 // and Node through benchmark.NodeCommand. Every run's output must be Node's first run's, or the measure is an error: a
 // native time for another answer is no time at all.
 func measureExecute(request executeRequest, build runner, measure timer) (execute, []string, error) {
-	if err := os.MkdirAll(filepath.Join(request.compile.work, "logs"), 0o755); err != nil {
-		return execute{}, nil, err
+	if createDirectoryError := os.MkdirAll(
+		filepath.Join(request.compile.work, "logs"),
+		0o755,
+	); createDirectoryError != nil {
+		return execute{}, nil, createDirectoryError
 	}
 	targets := []executeTarget{}
 	archivesBuilt := []string{}
 	for _, source := range executeSources {
 		path := filepath.Join(request.compile.root, filepath.FromSlash(source.path))
-		contents, err := os.ReadFile(path)
-		if err != nil {
-			return execute{}, nil, err
+		contents, readError := os.ReadFile(path)
+		if readError != nil {
+			return execute{}, nil, readError
 		}
-		target := executeTarget{source: source, path: path, binary: request.compile.output(source.name), importsAdamic: benchmark.ImportsAdamic(string(contents))}
+		target := executeTarget{
+			source:        source,
+			path:          path,
+			binary:        request.compile.output(source.name),
+			importsAdamic: benchmark.ImportsAdamic(string(contents)),
+		}
 		compiled := slices.IndexFunc(sources, func(built programSource) bool { return built.path == source.path })
 		if compiled >= 0 {
 			target.binary = request.compile.output(sources[compiled].name)
 		} else {
-			built, err := buildForExecute(request.compile, target, build)
-			if err != nil {
-				return execute{}, nil, err
+			built, buildForExecuteError := buildForExecute(request.compile, target, build)
+			if buildForExecuteError != nil {
+				return execute{}, nil, buildForExecuteError
 			}
 			if built {
 				archivesBuilt = append(archivesBuilt, source.name)
@@ -125,18 +133,33 @@ func measureExecute(request executeRequest, build runner, measure timer) (execut
 		programOrder, sideOrder := executeOrder(len(targets), round)
 		for _, index := range programOrder {
 			target := targets[index]
-			commands := [2][]string{{target.binary}, benchmark.NodeCommand(target.path, target.importsAdamic, request.compile.root)}
+			commands := [2][]string{
+				{target.binary},
+				benchmark.NodeCommand(target.path, target.importsAdamic, request.compile.root),
+			}
 			for _, side := range sideOrder {
 				result := measure(commands[side])
 				if result.Failure != "" {
-					return execute{}, nil, fmt.Errorf("%s: %s's run in round %d %s", target.source.name, sideNames[side], round+1, result.Failure)
+					return execute{}, nil, fmt.Errorf(
+						"%s: %s's run in round %d %s",
+						target.source.name,
+						sideNames[side],
+						round+1,
+						result.Failure,
+					)
 				}
 				runs[index][side] = append(runs[index][side], result)
 			}
 			answer := runs[index][nodeSide][0].Stdout
 			for _, side := range sideOrder {
 				if printed := runs[index][side][round].Stdout; printed != answer {
-					return execute{}, nil, fmt.Errorf("%s: %s's run in round %d printed another answer than Node's in round 1, at %s", target.source.name, sideNames[side], round+1, firstDifference(printed, answer))
+					return execute{}, nil, fmt.Errorf(
+						"%s: %s's run in round %d printed another answer than Node's in round 1, at %s",
+						target.source.name,
+						sideNames[side],
+						round+1,
+						firstDifference(printed, answer),
+					)
 				}
 			}
 		}
@@ -144,10 +167,19 @@ func measureExecute(request executeRequest, build runner, measure timer) (execut
 
 	measured := execute{Rounds: request.rounds, Programs: executions{}}
 	for index, target := range targets {
-		entry := execution{Judge: target.source.judge, Native: runtimeNumbersOf(runs[index][nativeSide]), Node: runtimeNumbersOf(runs[index][nodeSide])}
+		entry := execution{
+			Judge:  target.source.judge,
+			Native: runtimeNumbersOf(runs[index][nativeSide]),
+			Node:   runtimeNumbersOf(runs[index][nodeSide]),
+		}
 		node := entry.Node.judged(entry.Judge).Median
 		if node <= 0 {
-			return execute{}, nil, fmt.Errorf("%s: Node's %s time read %d ms, so there is no ratio to it", target.source.name, entry.Judge, node)
+			return execute{}, nil, fmt.Errorf(
+				"%s: Node's %s time read %d ms, so there is no ratio to it",
+				target.source.name,
+				entry.Judge,
+				node,
+			)
 		}
 		entry.Ratio = ratioOf(entry.Native.judged(entry.Judge).Median, node)
 		measured.Programs = append(measured.Programs, namedExecution{Name: target.source.name, Execution: entry})
@@ -162,23 +194,26 @@ func measureExecute(request executeRequest, build runner, measure timer) (execut
 // cArchive line at all never reached the archive, and is an error.
 func buildForExecute(request compileRequest, target executeTarget, build runner) (bool, error) {
 	logPath := filepath.Join(request.work, "logs", target.source.name+"-execute.log")
-	if _, err := build(child{
+	if _, buildError := build(child{
 		directory:   filepath.Dir(target.path),
 		arguments:   []string{"build", filepath.Base(target.path), "-o", target.binary},
 		environment: append(request.cacheSettings(), "ADAMIC_BUILD_LOG="+logPath),
-	}); err != nil {
-		return false, fmt.Errorf("%s: %w", target.source.name, err)
+	}); buildError != nil {
+		return false, fmt.Errorf("%s: %w", target.source.name, buildError)
 	}
-	text, err := os.ReadFile(logPath)
-	if err != nil {
-		return false, fmt.Errorf("%s: its build's log: %w", target.source.name, err)
+	text, readError := os.ReadFile(logPath)
+	if readError != nil {
+		return false, fmt.Errorf("%s: its build's log: %w", target.source.name, readError)
 	}
-	log, err := parseBuildLog(string(text))
-	if err != nil {
-		return false, fmt.Errorf("%s: its build's log: %w", target.source.name, err)
+	log, parseBuildLogError := parseBuildLog(string(text))
+	if parseBuildLogError != nil {
+		return false, fmt.Errorf("%s: its build's log: %w", target.source.name, parseBuildLogError)
 	}
 	if log.archives == 0 {
-		return false, fmt.Errorf("%s: its build logged no cArchive line, so it never reached the runtime archive", target.source.name)
+		return false, fmt.Errorf(
+			"%s: its build logged no cArchive line, so it never reached the runtime archive",
+			target.source.name,
+		)
 	}
 	return !log.archiveHit, nil
 }
@@ -190,7 +225,11 @@ func archivesLine(programs []string) string {
 	if len(programs) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("adamic-performance: execute builds: %d runtime archives built (their feature sets differ from hello's): %s\n", len(programs), strings.Join(programs, ", "))
+	return fmt.Sprintf(
+		"adamic-performance: execute builds: %d runtime archives built (their feature sets differ from hello's): %s\n",
+		len(programs),
+		strings.Join(programs, ", "),
+	)
 }
 
 // executeOrder is a round's order: the programs by their index in executeSources, and the two sides, native before

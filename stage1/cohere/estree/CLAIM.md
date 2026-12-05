@@ -29,17 +29,17 @@ package (1,628), options (540), native dispatch (391), comparison (133) and aren
 (154). This ranks complete independent package boundaries rather than taking
 unimplemented functions out of another worker's active formatter unit.
 
-| Upstream file | Non-test physical lines |
-| --- | ---: |
-| convert.go | 2337 |
-| visitor_keys_generated.go | 347 |
-| node.go | 274 |
-| postprocess.go | 259 |
-| comments.go | 190 |
-| location.go | 101 |
-| parse.go | 97 |
-| arena.go | 69 |
-| Total excluding parse_json.go | 3674 |
+| Upstream file                 | Non-test physical lines |
+| ----------------------------- | ----------------------: |
+| convert.go                    |                    2337 |
+| visitor_keys_generated.go     |                     347 |
+| node.go                       |                     274 |
+| postprocess.go                |                     259 |
+| comments.go                   |                     190 |
+| location.go                   |                     101 |
+| parse.go                      |                      97 |
+| arena.go                      |                      69 |
+| Total excluding parse_json.go |                    3674 |
 
 ## Validation contract
 

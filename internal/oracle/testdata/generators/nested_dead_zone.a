@@ -8,15 +8,16 @@ function host(): string {
     }
     let result = 'none';
     try {
-        for (const value of labelled()) {
+        for(const value of labelled()) {
             result = value;
         }
-    } catch (error) {
-        if (error instanceof Error) result = `${error.name}|${error.message}`;
+    }
+    catch(error) {
+        if(error instanceof Error) result = `${error.name}|${error.message}`;
     }
     console.log(result);
     let label = `ready${String(1)}`;
-    for (const value of labelled()) {
+    for(const value of labelled()) {
         result = value;
     }
     return result;

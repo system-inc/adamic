@@ -1,5 +1,9 @@
-interface Root { readonly kind: 'Holder'; }
-interface View extends Root { readonly value: readonly [string, number]; }
+interface Root {
+    readonly kind: 'Holder';
+}
+interface View extends Root {
+    readonly value: readonly [string, number];
+}
 const triple: [string, number, boolean] = ['first'.repeat(1), 1, true];
 const raw = { kind: 'Holder' as const, value: triple };
 const base: Root = raw;

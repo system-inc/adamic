@@ -27,7 +27,13 @@ func confinedFunction(between ...ir.Statement) *ir.Program {
 		Functions: []ir.Function{
 			{Name: "outline", Body: body},
 			{Name: "keep", Parameters: []int{4}, Body: []ir.Statement{ir.Return{}}},
-			{Name: "callback", Closure: true, Parameters: []int{5}, Returns: ir.Number, Body: []ir.Statement{ir.Return{Value: ir.NumberConstant{Value: 1}}}},
+			{
+				Name:       "callback",
+				Closure:    true,
+				Parameters: []int{5},
+				Returns:    ir.Number,
+				Body:       []ir.Statement{ir.Return{Value: ir.NumberConstant{Value: 1}}},
+			},
 		},
 	}
 }
@@ -41,8 +47,8 @@ func confinedFunction(between ...ir.Statement) *ir.Program {
 // returned. And a view made over anything that holds it hands it off (Adamic's ruling (a) on #ga8cxre): a view of
 // the array itself, or of a local array holding it, read where the view's value reads that local; a view of a local
 // that never holds it leaves it the function's own.
-func TestConfined(t *testing.T) {
-	t.Parallel()
+func TestConfined(test *testing.T) {
+	test.Parallel()
 	parts := ir.Read{Local: 0, Of: ir.Array}
 	callback := ir.MakeClosure{Function: 2}
 	evaluate := func(value ir.Expression) ir.Statement { return ir.Evaluate{Value: value} }
@@ -54,30 +60,170 @@ func TestConfined(t *testing.T) {
 		confined bool
 	}{
 		{"nothing", nil, nil, nil, true},
-		{"slice", []ir.Statement{evaluate(ir.ArraySlice{Array: parts, Arguments: []ir.Expression{ir.NumberConstant{Value: 0}}, Element: ir.Number})}, nil, nil, true},
-		{"push", []ir.Statement{evaluate(ir.ArrayPush{Array: parts, Value: ir.NumberConstant{Value: 1}, Element: ir.Number})}, nil, nil, true},
-		{"join", []ir.Statement{evaluate(ir.ArrayJoin{Array: parts, Separator: ir.StringConstant{Index: 0}, Element: ir.Number})}, nil, nil, true},
+		{
+			"slice",
+			[]ir.Statement{
+				evaluate(ir.ArraySlice{
+					Array:     parts,
+					Arguments: []ir.Expression{ir.NumberConstant{Value: 0}},
+					Element:   ir.Number,
+				}),
+			},
+			nil,
+			nil,
+			true,
+		},
+		{
+			"push",
+			[]ir.Statement{
+				evaluate(ir.ArrayPush{Array: parts, Value: ir.NumberConstant{Value: 1}, Element: ir.Number}),
+			},
+			nil,
+			nil,
+			true,
+		},
+		{
+			"join",
+			[]ir.Statement{
+				evaluate(ir.ArrayJoin{Array: parts, Separator: ir.StringConstant{Index: 0}, Element: ir.Number}),
+			},
+			nil,
+			nil,
+			true,
+		},
 		{"length", []ir.Statement{evaluate(ir.Length{Array: parts})}, nil, nil, true},
-		{"index read", []ir.Statement{evaluate(ir.ArrayIndex{Array: parts, Index: ir.NumberConstant{Value: 0}, Element: ir.Number})}, nil, nil, true},
-		{"map", []ir.Statement{evaluate(ir.ArrayMap{Array: parts, Callback: callback, Element: ir.Number, Result: ir.Number})}, nil, nil, false},
-		{"filter", []ir.Statement{evaluate(ir.ArrayVisit{Method: "filter", Array: parts, Callback: callback, Element: ir.Number, Returns: ir.Boolean})}, nil, nil, false},
-		{"forEach", []ir.Statement{evaluate(ir.ArrayVisit{Method: "forEach", Array: parts, Callback: callback, Element: ir.Number})}, nil, nil, false},
-		{"reduce", []ir.Statement{evaluate(ir.ArrayReduce{Array: parts, Callback: callback, Initial: ir.NumberConstant{Value: 0}, Element: ir.Number, Result: ir.Number})}, nil, nil, false},
-		{"sort", []ir.Statement{evaluate(ir.ArraySort{Array: parts, Callback: callback, Element: ir.Number})}, nil, nil, false},
-		{"handed to a call", []ir.Statement{evaluate(ir.Call{Function: 1, Arguments: []ir.Expression{parts}})}, nil, nil, false},
-		{"an alias handed to a call", []ir.Statement{ir.Declare{Local: 3, Value: parts}, evaluate(ir.Call{Function: 1, Arguments: []ir.Expression{ir.Read{Local: 3, Of: ir.Array}}})}, nil, nil, false},
+		{
+			"index read",
+			[]ir.Statement{
+				evaluate(ir.ArrayIndex{Array: parts, Index: ir.NumberConstant{Value: 0}, Element: ir.Number}),
+			},
+			nil,
+			nil,
+			true,
+		},
+		{
+			"map",
+			[]ir.Statement{
+				evaluate(ir.ArrayMap{Array: parts, Callback: callback, Element: ir.Number, Result: ir.Number}),
+			},
+			nil,
+			nil,
+			false,
+		},
+		{
+			"filter",
+			[]ir.Statement{
+				evaluate(ir.ArrayVisit{
+					Method:   "filter",
+					Array:    parts,
+					Callback: callback,
+					Element:  ir.Number,
+					Returns:  ir.Boolean,
+				}),
+			},
+			nil,
+			nil,
+			false,
+		},
+		{
+			"forEach",
+			[]ir.Statement{
+				evaluate(ir.ArrayVisit{Method: "forEach", Array: parts, Callback: callback, Element: ir.Number}),
+			},
+			nil,
+			nil,
+			false,
+		},
+		{
+			"reduce",
+			[]ir.Statement{
+				evaluate(ir.ArrayReduce{
+					Array:    parts,
+					Callback: callback,
+					Initial:  ir.NumberConstant{Value: 0},
+					Element:  ir.Number,
+					Result:   ir.Number,
+				}),
+			},
+			nil,
+			nil,
+			false,
+		},
+		{
+			"sort",
+			[]ir.Statement{evaluate(ir.ArraySort{Array: parts, Callback: callback, Element: ir.Number})},
+			nil,
+			nil,
+			false,
+		},
+		{
+			"handed to a call",
+			[]ir.Statement{evaluate(ir.Call{Function: 1, Arguments: []ir.Expression{parts}})},
+			nil,
+			nil,
+			false,
+		},
+		{
+			"an alias handed to a call",
+			[]ir.Statement{
+				ir.Declare{Local: 3, Value: parts},
+				evaluate(ir.Call{Function: 1, Arguments: []ir.Expression{ir.Read{Local: 3, Of: ir.Array}}}),
+			},
+			nil,
+			nil,
+			false,
+		},
 		{"stored in a global", []ir.Statement{ir.Assign{Local: 1, Value: parts}}, nil, nil, false},
 		{"captured by a closure", []ir.Statement{ir.Declare{Local: 2, Value: parts}}, nil, nil, false},
-		{"inside an object handed to a call", []ir.Statement{ir.Declare{Local: 6, Value: ir.ObjectLiteral{Fields: []ir.Field{{Name: "parts", Value: parts}}}}, evaluate(ir.Call{Function: 1, Arguments: []ir.Expression{ir.Read{Local: 6, Of: ir.Object}}})}, nil, nil, false},
+		{
+			"inside an object handed to a call",
+			[]ir.Statement{
+				ir.Declare{Local: 6, Value: ir.ObjectLiteral{Fields: []ir.Field{{Name: "parts", Value: parts}}}},
+				evaluate(ir.Call{Function: 1, Arguments: []ir.Expression{ir.Read{Local: 6, Of: ir.Object}}}),
+			},
+			nil,
+			nil,
+			false,
+		},
 		{"thrown", []ir.Statement{ir.Throw{Value: parts}}, nil, nil, false},
 		{"returned", nil, parts, nil, false},
-		{"returned inside an object", nil, ir.ObjectLiteral{Fields: []ir.Field{{Name: "parts", Value: parts}}}, nil, false},
-		{"viewed", []ir.Statement{ir.Declare{Local: 3, Value: parts}}, nil, []ir.Expression{ir.CheckedCast{Value: parts}}, false},
-		{"held by a viewed local", []ir.Statement{ir.Declare{Local: 3, Value: ir.ArrayLiteral{Elements: []ir.Expression{parts}}}, ir.Evaluate{Value: ir.Length{Array: ir.Read{Local: 3, Of: ir.Array}}}}, nil, []ir.Expression{ir.ArraySlice{Array: ir.Read{Local: 3, Of: ir.Array}}}, false},
-		{"beside a viewed local that never holds it", []ir.Statement{ir.Declare{Local: 3, Value: ir.ArrayLiteral{}}, ir.Evaluate{Value: ir.Length{Array: ir.Read{Local: 3, Of: ir.Array}}}}, nil, []ir.Expression{ir.Read{Local: 3, Of: ir.Array}}, true},
+		{
+			"returned inside an object",
+			nil,
+			ir.ObjectLiteral{Fields: []ir.Field{{Name: "parts", Value: parts}}},
+			nil,
+			false,
+		},
+		{
+			"viewed",
+			[]ir.Statement{ir.Declare{Local: 3, Value: parts}},
+			nil,
+			[]ir.Expression{ir.CheckedCast{Value: parts}},
+			false,
+		},
+		{
+			"held by a viewed local",
+			[]ir.Statement{
+				ir.Declare{Local: 3, Value: ir.ArrayLiteral{Elements: []ir.Expression{parts}}},
+				ir.Evaluate{Value: ir.Length{Array: ir.Read{Local: 3, Of: ir.Array}}},
+			},
+			nil,
+			[]ir.Expression{ir.ArraySlice{Array: ir.Read{Local: 3, Of: ir.Array}}},
+			false,
+		},
+		{
+			"beside a viewed local that never holds it",
+			[]ir.Statement{
+				ir.Declare{Local: 3, Value: ir.ArrayLiteral{}},
+				ir.Evaluate{Value: ir.Length{Array: ir.Read{Local: 3, Of: ir.Array}}},
+			},
+			nil,
+			[]ir.Expression{ir.Read{Local: 3, Of: ir.Array}},
+			true,
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			program := confinedFunction(row.between...)
 			if row.returns != nil {
 				function := &program.Functions[0]
@@ -85,7 +231,7 @@ func TestConfined(t *testing.T) {
 				function.Body[len(function.Body)-1] = ir.Return{Value: row.returns}
 			}
 			if got := fresh.Confined(program, 0, &program.Functions[0].Body[0], row.views); got != row.confined {
-				t.Errorf("Confined = %v, want %v", got, row.confined)
+				test.Errorf("Confined = %v, want %v", got, row.confined)
 			}
 		})
 	}
@@ -93,15 +239,15 @@ func TestConfined(t *testing.T) {
 
 // What the walk can't judge answers that the object may escape: a statement that isn't the allocation, and an
 // allocation into a global, which escapes as it's made.
-func TestConfinedFailsClosed(t *testing.T) {
-	t.Parallel()
+func TestConfinedFailsClosed(test *testing.T) {
+	test.Parallel()
 	program := confinedFunction(ir.Evaluate{Value: ir.Length{Array: ir.Read{Local: 0, Of: ir.Array}}})
 	if fresh.Confined(program, 0, &program.Functions[0].Body[1], nil) {
-		t.Error("a statement that isn't the allocation: Confined = true, want false")
+		test.Error("a statement that isn't the allocation: Confined = true, want false")
 	}
 	program = confinedFunction()
 	program.Functions[0].Body[0] = ir.Declare{Local: 1, Value: ir.ArrayLiteral{}}
 	if fresh.Confined(program, 0, &program.Functions[0].Body[0], nil) {
-		t.Error("an allocation into a global: Confined = true, want false")
+		test.Error("an allocation into a global: Confined = true, want false")
 	}
 }

@@ -11,7 +11,7 @@ function host(first: string, second: string): string {
         yield `${pair}<2`;
     }
     let joined = '';
-    for (const value of both()) {
+    for(const value of both()) {
         joined += value;
     }
     return joined;

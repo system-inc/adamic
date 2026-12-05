@@ -1,13 +1,14 @@
---- a/internal/lower/cast_kind_union.go
-+++ b/internal/lower/cast_kind_union.go
-@@ -79,8 +79,8 @@
+diff --git a/internal/lower/lowering_cast_kind_union.go b/internal/lower/lowering_cast_kind_union.go
+--- a/internal/lower/lowering_cast_kind_union.go
++++ b/internal/lower/lowering_cast_kind_union.go
+@@ -87,8 +87,8 @@
  					valid = false
  					break
  				}
--				literal := l.fieldLiteral(member, cast.field)
--				if literal == nil || l.tagHoldsAnyNumber(literal) {
-+				declared := l.checker.GetTypeOfSymbol(tag)
-+				if l.tagHoldsAnyNumber(declared) {
+-				literal := lowering.fieldLiteral(member, cast.field)
+-				if literal == nil || lowering.tagHoldsAnyNumber(literal) {
++				declared := lowering.checker.GetTypeOfSymbol(tag)
++				if lowering.tagHoldsAnyNumber(declared) {
  					valid = false
  					break
  				}

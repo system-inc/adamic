@@ -12,30 +12,39 @@ import (
 // (Language's y04: the view's checks travel with the value), and a write to a field the value lacks (Language's
 // y13). Mutant: untaggedUnionCast returning the value without its view, and the first lie reads the missing slot
 // raw, native no longer stopping in the view's words.
-func TestUntaggedUnionViewStopsAtTheRead(t *testing.T) {
-	t.Parallel()
+func TestUntaggedUnionViewStopsAtTheRead(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ file, stdout, node string }{
 		{"cast_untagged_union_lie.ts", "casting\n", "casting\nundefined\n"},
 		{"cast_untagged_union_callee_lie.ts", "string\n", "string\nnumber\n"},
 		{"cast_untagged_union_missing_write.ts", "", "nb\n"},
 	} {
-		t.Run(probe.file, func(t *testing.T) {
-			t.Parallel()
-			program, path := castFixture(t, probe.file)
-			native, _ := natively(t, program)
-			javaScript := onJavaScriptBackend(t, program)
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
+			program, path := castFixture(test, probe.file)
+			native, _ := natively(test, program)
+			javaScript := onJavaScriptBackend(test, program)
 			for backend, result := range map[string]run{"native": native, "JavaScript": javaScript} {
-				if result.exitCode != 70 || string(result.stdout) != probe.stdout || !strings.HasPrefix(string(result.stderr), "adamic: panic: field read failed:") || strings.Contains(string(result.stderr), "cast failed") {
-					t.Errorf("%s: exit %d, stdout %q, stderr %q; want 70 at the read or write, never at the cast", backend, result.exitCode, result.stdout, result.stderr)
+				if result.exitCode != 70 ||
+					string(result.stdout) != probe.stdout ||
+					!strings.HasPrefix(string(result.stderr), "adamic: panic: field read failed:") ||
+					strings.Contains(string(result.stderr), "cast failed") {
+					test.Errorf(
+						"%s: exit %d, stdout %q, stderr %q; want 70 at the read or write, never at the cast",
+						backend,
+						result.exitCode,
+						result.stdout,
+						result.stderr,
+					)
 				}
 			}
 			if string(native.stderr) != string(javaScript.stderr) {
-				t.Errorf("the backends stop differently: native %q, JavaScript %q", native.stderr, javaScript.stderr)
+				test.Errorf("the backends stop differently: native %q, JavaScript %q", native.stderr, javaScript.stderr)
 			}
 			// The stop's words, for its negative witness (cloud/admission-corpus/negative-witnesses.json).
-			t.Logf("stderr %q", native.stderr)
-			if node := onNode(t, path); node.exitCode != 0 || string(node.stdout) != probe.node {
-				t.Fatalf("source on Node must run on: exit %d stdout %q", node.exitCode, node.stdout)
+			test.Logf("stderr %q", native.stderr)
+			if node := onNode(test, path); node.exitCode != 0 || string(node.stdout) != probe.node {
+				test.Fatalf("source on Node must run on: exit %d stdout %q", node.exitCode, node.stdout)
 			}
 		})
 	}

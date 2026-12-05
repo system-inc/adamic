@@ -19,8 +19,8 @@ import (
 // judged by a field name the view would check, so a class's own kind beside it lowers too, as the port's Token's
 // does. A cast to the same arm still makes its own view, so its array stays demanded, and a record slot's origin
 // still demands what it reaches.
-func TestNarrowingTagCheckStopsOrAgrees(t *testing.T) {
-	t.Parallel()
+func TestNarrowingTagCheckStopsOrAgrees(test *testing.T) {
+	test.Parallel()
 	const slice = "a checked view's array read through slice (not checked yet)"
 	for _, row := range []struct {
 		// stopped is what a stopping row prints before its stop, stop the stop itself, and refused the words of a
@@ -32,51 +32,105 @@ func TestNarrowingTagCheckStopsOrAgrees(t *testing.T) {
 		{"type_parameter.ts", "3\n", "", "", ""},
 		{"readonly_beside_writable.ts", "1,2\nnone\n", "", "", ""},
 		{"upcast_mutable.ts", "x1\n", "", "adamic: panic: narrowing failed: d is no longer kind 'A'\n", ""},
-		{"upcast_readonly.ts", "before\nx1\n", "before\n", "adamic: panic: narrowing failed: d is no longer kind 'A'\n", ""},
-		{"upcast_subclass.ts", "before\nx1\n", "before\n", "adamic: panic: narrowing failed: d is no longer kind 'A'\n", ""},
-		{"wide_build_site.ts", "before\nx1\n", "before\n", "adamic: panic: narrowing failed: d is no longer kind Kind.A\n", ""},
-		{"two_element_types.ts", "before\na1\n", "before\n", "adamic: panic: narrowing failed: field.value is no longer kind 'numbers'\n", ""},
-		{"writable_beside_readonly.ts", "3\n3\n", "", "adamic: panic: narrowing failed: field.value is no longer kind 'open'\n", ""},
+		{
+			"upcast_readonly.ts",
+			"before\nx1\n",
+			"before\n",
+			"adamic: panic: narrowing failed: d is no longer kind 'A'\n",
+			"",
+		},
+		{
+			"upcast_subclass.ts",
+			"before\nx1\n",
+			"before\n",
+			"adamic: panic: narrowing failed: d is no longer kind 'A'\n",
+			"",
+		},
+		{
+			"wide_build_site.ts",
+			"before\nx1\n",
+			"before\n",
+			"adamic: panic: narrowing failed: d is no longer kind Kind.A\n",
+			"",
+		},
+		{
+			"two_element_types.ts",
+			"before\na1\n",
+			"before\n",
+			"adamic: panic: narrowing failed: field.value is no longer kind 'numbers'\n",
+			"",
+		},
+		{
+			"writable_beside_readonly.ts",
+			"3\n3\n",
+			"",
+			"adamic: panic: narrowing failed: field.value is no longer kind 'open'\n",
+			"",
+		},
 		{"cast_view.ts", "3\n2,3\n", "", "", slice},
-		{"record_slot.ts", "2\nbefore\nafter\n", "2\nbefore\n", "adamic: panic: element read failed: opts.lib[1] is not a string; expected string, found number\n", ""},
+		{
+			"record_slot.ts",
+			"2\nbefore\nafter\n",
+			"2\nbefore\n",
+			"adamic: panic: element read failed: opts.lib[1] is not a string; expected string, found number\n",
+			"",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/narrowing_tag_check", row.name))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/narrowing_tag_check", row.name),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if difference := disagreement(run{stdout: []byte(row.node)}, node); difference != "" {
-				t.Fatalf("Node: %s: exit %d, stdout %q, stderr %q", difference, node.exitCode, node.stdout, node.stderr)
+				test.Fatalf(
+					"Node: %s: exit %d, stdout %q, stderr %q",
+					difference,
+					node.exitCode,
+					node.stdout,
+					node.stderr,
+				)
 			}
-			program, err := lowered(t, path)
+			program, loweredError := lowered(test, path)
 			if row.refused != "" {
-				if err == nil || !strings.Contains(err.Error(), row.refused) {
-					t.Fatalf("want a compile-time stop with %q, got %v", row.refused, err)
+				if loweredError == nil || !strings.Contains(loweredError.Error(), row.refused) {
+					test.Fatalf("want a compile-time stop with %q, got %v", row.refused, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			want := node
 			if row.stop != "" {
 				want = run{stdout: []byte(row.stopped), stderr: []byte(row.stop), exitCode: 70}
 			}
-			sanitized, binary := nativelyUncached(t, program)
+			sanitized, binary := nativelyUncached(test, program)
 			var failures []string
-			for index, got := range []run{sanitized, onJavaScriptBackend(t, program)} {
+			for index, got := range []run{sanitized, onJavaScriptBackend(test, program)} {
 				if difference := disagreement(want, got); difference != "" {
-					failures = append(failures, fmt.Sprintf("%s on %s: exit %d, stdout %q, stderr %.2000q", difference, []string{"sanitized native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr))
+					failures = append(
+						failures,
+						fmt.Sprintf(
+							"%s on %s: exit %d, stdout %q, stderr %.2000q",
+							difference,
+							[]string{"sanitized native", "the JavaScript backend"}[index],
+							got.exitCode,
+							got.stdout,
+							got.stderr,
+						),
+					)
 				}
 			}
 			if len(failures) > 0 {
-				t.Fatal(strings.Join(failures, "; "))
+				test.Fatal(strings.Join(failures, "; "))
 			}
 			if row.stop == "" {
-				if report := leaksUncached(t, program, binary); report != "" {
-					t.Fatal(report)
+				if report := leaksUncached(test, program, binary); report != "" {
+					test.Fatal(report)
 				}
 			}
 		})

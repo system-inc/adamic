@@ -1,5 +1,7 @@
 # Reproduction and evidence
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-compare/COUNT-REUSE.json, stage3/adapt/99-correctness-core-compare/SHA256SUMS.
+
 Source /workspace/adamic-tools/env.sh, run bash cloud/setup.sh and npm ci --prefix stage3/api, and export ADAMIC_TYPESCRIPT_SOURCE=/workspace/typescript-source at 050880ce59e30b356b686bd3144efe24f875ebc8. The API parser is stock TypeScript 6.0.3.
 
 The retained scripts use /workspace/adamic and /workspace/scratch/core-compare. prepare.sh records the baseline full apply; instrument.cjs changes only the scratch owner to compute both results while returning the original. count.py runs every lane unit through the unchanged shard.py. reconcile.py independently decodes the canonical archives. control.py runs the unchanged whole lane and compares exact identities, counts and baseline bytes. construct.cjs refuses to construct the adapter until all three gates pass.

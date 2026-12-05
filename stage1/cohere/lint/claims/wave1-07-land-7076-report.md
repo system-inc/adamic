@@ -10,16 +10,17 @@ Command sourced /workspace/adamic-tools/env.sh, exported GOPROXY=https://proxy.g
 ADAMIC_TYPESCRIPT_SOURCE=/tmp/wave07-typescript go test ./stage1/cohere/lint -run '^(TestOwnedWitnesses|TestRulesAgree|TestCompilerAndStage1Agree|TestMutants)$/^(constructor-property-name-ignored|ordering-relations-ignored|and-left-undefined-ignored|parenthesized alias lost)$' -count=1 -v -timeout 20m
 
     lint_test.go:445: Go, Node, emitted JavaScript, native identical: 13160434 bytes
+
 --- PASS: TestRulesAgree (59.21s)
-    lint_test.go:521: compiler and stage1: 403 files
-    lint_test.go:522: Go, Node, emitted JavaScript, native identical: 20627031 bytes
+lint_test.go:521: compiler and stage1: 403 files
+lint_test.go:522: Go, Node, emitted JavaScript, native identical: 20627031 bytes
 --- PASS: TestCompilerAndStage1Agree (71.36s)
 --- PASS: TestMutants (113.10s)
-    --- PASS: TestMutants/parenthesized_alias_lost (27.50s)
-    --- PASS: TestMutants/constructor-property-name-ignored (26.87s)
-    --- PASS: TestMutants/ordering-relations-ignored (26.99s)
-    --- PASS: TestMutants/and-left-undefined-ignored (29.12s)
-    registration_test.go:45: Go, Node, emitted JavaScript, native identical: 126981 bytes
+--- PASS: TestMutants/parenthesized_alias_lost (27.50s)
+--- PASS: TestMutants/constructor-property-name-ignored (26.87s)
+--- PASS: TestMutants/ordering-relations-ignored (26.99s)
+--- PASS: TestMutants/and-left-undefined-ignored (29.12s)
+registration_test.go:45: Go, Node, emitted JavaScript, native identical: 126981 bytes
 --- PASS: TestOwnedWitnesses (31.79s)
 
 Every mutation executes successfully and differs from independent Go on all three runtimes. Option-bearing witnesses retain the previously repaired branches, and no anchors or guards were weakened. Inherited explicit parser-recovery exclusions remain outside parity coverage. The required 403-file input was supplied, with no missing-input skip. Original codex/lint-wave1-07 at f18c002f and this landing branch have identical stage1/cmd/internal executable trees excluding claim reports; this fresh run covers both. Only the four finished winning rule directories are carried on the landing branch. Other required-input packages were not run.

@@ -4,7 +4,6 @@ Base: efe887763f26e96653546fae904d57539139f7ae, origin/main at setup.
 TypeScript: 050880ce59e30b356b686bd3144efe24f875ebc8, version 6.0.3.
 Node: v24.19.0, Linux x64.
 
-
 ## Ownership
 
 40 and 41 retain these reads because the fields belong to Type subtypes; their
@@ -18,13 +17,13 @@ before and after and changes its two subtype reads together.
 
 The objectFlags local has exactly five later reads. Every read applies a mask:
 
-| Original adapted line | Mask | Effect on the written descriptor |
-| --- | --- | --- |
-| 237 | Anonymous | Enables display computation, together with TypeFlags.Literal |
-| 256 | Reference | instantiatedType, typeArguments and referenceLocation |
-| 286 | ReverseMapped | reverseMappedSourceType, reverseMappedMappedType and reverseMappedConstraintType |
-| 296 | EvolvingArray | evolvingArrayElementType and evolvingArrayFinalType |
-| 321 | Tuple | isTuple |
+| Original adapted line | Mask          | Effect on the written descriptor                                                 |
+| --------------------- | ------------- | -------------------------------------------------------------------------------- |
+| 237                   | Anonymous     | Enables display computation, together with TypeFlags.Literal                     |
+| 256                   | Reference     | instantiatedType, typeArguments and referenceLocation                            |
+| 286                   | ReverseMapped | reverseMappedSourceType, reverseMappedMappedType and reverseMappedConstraintType |
+| 296                   | EvolvingArray | evolvingArrayElementType and evolvingArrayFinalType                              |
+| 321                   | Tuple         | isTuple                                                                          |
 
 The raw objectFlags value is never serialized. descriptor.intrinsicName has no
 later property read: JSON.stringify(descriptor) consumes it in the existing
@@ -95,16 +94,16 @@ new helper or compiler change is introduced. Only tracing.ts changes among all
 747 source files: two imports and the two owned expressions. All 747 source
 files from the fresh full pipeline match the normally built candidate exactly.
 
-| Check | Result |
-| --- | --- |
-| Whole-owner/import contract | 15 cases: 4 accepted with zero-write replay, 11 refusals before any write |
-| LF/CRLF and unrelated text/imports | Preserved |
-| Baseline and fresh complete apply | Both child exits 0 |
-| Normal builds before and after | Both child exits 0 |
-| All 79 roots, baseline and fresh candidate | Both child exits 0, zero diagnostics |
-| Normal emitted JavaScript | 10 files checked; 3 changed files, 6 hunks, all inside dumpTypes |
-| Emitted declarations | All 716 files byte-identical |
-| Runtime export keys | All 2,256 own string keys identical; 0 symbol keys on each side |
+| Check                                      | Result                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------- |
+| Whole-owner/import contract                | 15 cases: 4 accepted with zero-write replay, 11 refusals before any write |
+| LF/CRLF and unrelated text/imports         | Preserved                                                                 |
+| Baseline and fresh complete apply          | Both child exits 0                                                        |
+| Normal builds before and after             | Both child exits 0                                                        |
+| All 79 roots, baseline and fresh candidate | Both child exits 0, zero diagnostics                                      |
+| Normal emitted JavaScript                  | 10 files checked; 3 changed files, 6 hunks, all inside dumpTypes          |
+| Emitted declarations                       | All 716 files byte-identical                                              |
+| Runtime export keys                        | All 2,256 own string keys identical; 0 symbol keys on each side           |
 
 The changed bundles are _tsc.js, run.js and typescript.js. Each complete file
 matches baseline outside dumpTypes, and its entire changed owner equals the
@@ -125,10 +124,10 @@ only one original cast expression in tracing.ts. All 23 tracing census units
 run in each case with zero checker diagnostics. The two imports account for
 the two-line coordinate shift:
 
-| Restored original site | Mutant finding | Phases |
-| --- | --- | --- |
-| 232:34 objectFlags | 234:34 | refusal_scan |
-| 318:33 intrinsicName | 320:33 | refusal_scan and lowering |
+| Restored original site | Mutant finding | Phases                    |
+| ---------------------- | -------------- | ------------------------- |
+| 232:34 objectFlags     | 234:34         | refusal_scan              |
+| 318:33 intrinsicName   | 320:33         | refusal_scan and lowering |
 
 The candidate has zero unchecked-cast findings in the complete tracing census.
 The baseline has three such events at these two sites; the object mutant
@@ -139,7 +138,6 @@ binary; production loader and lowering code are unchanged.
 The adapter code and pins stay frozen throughout full apply, builds and final
 source verification. Their retained hashes are in frozen-adapter.json. This
 final prose was added after those checks and changes no generated source.
-
 
 ## Evidence and operational corrections
 

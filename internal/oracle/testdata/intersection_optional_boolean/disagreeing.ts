@@ -3,7 +3,7 @@
 // boolean | undefined. Node prints: false, then undefined.
 type Entry = { valid?: boolean } & { valid?: boolean | string } & { name: string };
 function probe(value: Entry): void {
-	console.log(String(value.valid));
+    console.log(String(value.valid));
 }
-probe({ name: "entry", valid: false });
-probe({ name: "entry" });
+probe({ name: 'entry', valid: false });
+probe({ name: 'entry' });

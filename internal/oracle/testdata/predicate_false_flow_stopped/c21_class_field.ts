@@ -18,7 +18,7 @@ const statement: Node = { kind: 'S', s: 'x' };
 class C21 {
     constructor(readonly test: Test) {}
     run(n: Node): number {
-        if (!this.test(n)) {
+        if(!this.test(n)) {
             return n.e;
         }
         return 0;

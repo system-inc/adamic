@@ -42,6 +42,12 @@ func wholeCases() []string {
 		"type T = { -readonly [K in keyof T as `get${K & string}`]+?: T[K] }; type T = `a${string}b${number}`;",
 		`type T = "x" | 1 | -1 | true | false | null | 1n | -1n; type T = typeof import("x", {with: {type: "json"}}).N.T<string>; type T = import("x");`,
 		`type T = *; type T = ?T; type T = !T; type T = T!; type T = T?;`,
+		// An escaped keyword on a new line ends the initializer before it and names the next member.
+		"class A {\n\ta = 1\n\t\\u0069n\n\tb = 2\n\t\\u{69}nstanceof\n}\nclass B {\n\ta = 1\n\t\\u{69}n\n\tb = 2\n\t\\u0069nstanceof\n}",
+		// `immediate` is an identifier, not a keyword, so it can be a label and a break target. The scanner's
+		// agreement shards read the stage1 tree and refuse one that differs from `HEAD`, so a keyword planted in
+		// tokens.ts shows here.
+		`immediate: while (immediate) { break immediate; }`,
 	}
 	// Shift every position across UTF-8/UTF-16 boundaries and exercise CRLF trivia.
 	original := append([]string(nil), cases...)
@@ -51,43 +57,51 @@ func wholeCases() []string {
 	return cases
 
 }
-func TestWholeGeneratedAgrees(t *testing.T) {
-	t.Parallel()
+func TestWholeGeneratedAgrees(test *testing.T) {
+	test.Parallel()
 	cases := wholeCases()
-	manifest := wholeManifest(t, cases)
-	oracle := goOracle(t)
-	want := execute(t, "", oracle, "--manifest", manifest, "--whole")
-	directory, err := filepath.Abs(".")
-	if err != nil {
-		t.Fatal(err)
+	manifest := wholeManifest(test, cases)
+	oracle := goOracle(test)
+	want := execute(test, "", oracle, "--manifest", manifest, "--whole")
+	directory, absolutePathError := filepath.Abs(".")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	got := wholeNode(t, directory, manifest, false)
+	got := wholeNode(test, directory, manifest, false)
 	if diff := difference(got.output, want.output); diff != "" {
-		t.Fatalf("Node: %s", diff)
+		test.Fatalf("Node: %s", diff)
 	}
-	got = execute(t, "", buildPort(t, directory, true), "--manifest", manifest, "--whole")
+	got = execute(test, "", buildPort(test, directory, true), "--manifest", manifest, "--whole")
 	if diff := difference(got.output, want.output); diff != "" {
-		t.Fatalf("native: %s", diff)
+		test.Fatalf("native: %s", diff)
 	}
-	t.Logf("%d generated whole files, %d identical bytes", len(cases), len(want.output))
+	test.Logf("%d generated whole files, %d identical bytes", len(cases), len(want.output))
 }
 
-func TestObsoleteImportAttributesAgrees(t *testing.T) {
-	t.Parallel()
-	manifest := wholeManifest(t, []string{`import X from "x" assert {type: "json"}; export * from "x" assert {type: "json"}; type T = import("x", {assert: {type: "json"}});`})
-	oracle := goOracle(t)
-	want := execute(t, "", oracle, "--manifest", manifest, "--whole", "--allow-obsolete-assert")
-	directory, err := filepath.Abs(".")
-	if err != nil {
-		t.Fatal(err)
+func TestObsoleteImportAttributesAgrees(test *testing.T) {
+	test.Parallel()
+	manifest := wholeManifest(test, []string{
+		`import X from "x" assert {type: "json"}; export * from "x" assert {type: "json"}; type T = import("x", {assert: {type: "json"}});`,
+	})
+	oracle := goOracle(test)
+	want := execute(test, "", oracle, "--manifest", manifest, "--whole", "--allow-obsolete-assert")
+	directory, absolutePathError := filepath.Abs(".")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for _, side := range []struct {
 		name string
 		got  execution
-	}{{"Node", wholeNode(t, directory, manifest, false)}, {"native", execute(t, "", buildPort(t, directory, true), "--manifest", manifest, "--whole")}} {
+	}{
+		{"Node", wholeNode(test, directory, manifest, false)},
+		{"native", execute(test, "", buildPort(test, directory, true), "--manifest", manifest, "--whole")},
+	} {
 		if diff := difference(side.got.output, want.output); diff != "" {
-			t.Fatalf("%s: %s", side.name, diff)
+			test.Fatalf("%s: %s", side.name, diff)
 		}
 	}
-	t.Logf("obsolete assert forms: Go required to emit only diagnostic 2880; %d identical tree bytes", len(want.output))
+	test.Logf(
+		"obsolete assert forms: Go required to emit only diagnostic 2880; %d identical tree bytes",
+		len(want.output),
+	)
 }

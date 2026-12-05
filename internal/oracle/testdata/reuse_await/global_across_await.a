@@ -16,9 +16,10 @@ async function later(): Promise<string> {
 }
 async function grow(): Promise<string> {
     try {
-        g = g + await later();
+        g = g + (await later());
         return g;
-    } catch {
+    }
+    catch {
         return 'never';
     }
 }
@@ -27,7 +28,8 @@ async function swap(): Promise<string> {
         await Promise.resolve();
         g = `b${String(3)}`;
         return g;
-    } catch {
+    }
+    catch {
         return 'never';
     }
 }

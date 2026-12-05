@@ -1,13 +1,11 @@
 {
-  "name": "no-octal-escape",
-  "order": 6,
-  "kinds": [
-    "StringLiteral"
-  ],
-  "visit": "visit",
-  "oracle": "oracleNoOctalEscape",
-  "upstreamPackage": "core",
-  "upstreamTest": "TestNoOctalEscape",
-  "factory": "create",
-  "class": "Rule"
+    "name": "no-octal-escape",
+    "order": 6,
+    "kinds": ["StringLiteral"],
+    "visit": "visit",
+    "oracle": "oracleNoOctalEscape",
+    "upstreamPackage": "core",
+    "upstreamTest": "TestNoOctalEscape",
+    "factory": "create",
+    "class": "Rule"
 }

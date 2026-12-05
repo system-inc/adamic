@@ -6,7 +6,7 @@ The checker parses `jsxFactory` and `jsxFragmentFactory` options and the `@jsx` 
 
 The lane's Node witness, which lives with the head's review on #5ebsa16 and #bbssdcy and not in this directory, compared each incoming escaped value with the new identifier's value using `===`. Every reach matched. Emitted JavaScript and diagnostics matched for all 26 JSX programs across the stock and edited compiler copies. The corpus includes two and three leading underscores, a Unicode escape, keywords, and the synthesized default and custom namespace fallback.
 
-Rulings [96](../../../docs/rulings.md#L96) and [265](../../../docs/rulings.md#L265) apply to the refusal of writable views of readonly fields and unproven writes through `Mutable<T>` respectively.
+Rulings [96](../../../documentation/rulings.md#L96) and [265](../../../documentation/rulings.md#L265) apply to the refusal of writable views of readonly fields and unproven writes through `Mutable<T>` respectively.
 
 Run `test.cjs` with the locked API packages on the tree produced by `stage3/apply.sh`. It reads the adapter's own before and after snapshot refs and compares the name chain, printer output, and factory call sequence.
 

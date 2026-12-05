@@ -1,5 +1,5 @@
 {
-  "name": "directive prefix ignored",
-  "from": "let prefix = !staticBlock;",
-  "to": "let prefix = false;"
+    "name": "directive prefix ignored",
+    "from": "let prefix = !staticBlock;",
+    "to": "let prefix = false;"
 }
