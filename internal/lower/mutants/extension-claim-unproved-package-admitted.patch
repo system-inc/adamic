@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index bb9e7f44e6..0241eba190 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -219,7 +219,7 @@ func (l *lowering) moduleClaimBreak(specifier *ast.Node) importBreak {
+ 	if symbol == nil || len(symbol.Declarations) == 0 {
+ 		return importHost
+ 	}
+-	broken := importTypeScript
++	broken := importKept
+ 	for _, declaration := range symbol.Declarations {
+ 		file := ast.GetSourceFileOfNode(declaration)
+ 		switch {

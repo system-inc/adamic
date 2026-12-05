@@ -333,7 +333,7 @@ func TestEnumerationReachUnknownKeepsProgramScan(t *testing.T) {
 // red.
 func TestEnumerationReachDowncastRefused(t *testing.T) {
 	t.Parallel()
-	enumerationReachRefusedAs(t, "downcast", ".ts", "export class Meter { a = 1; get g(): number { return 2; } }\n", "import { Meter } from './held';\nconst narrow: { a: number } = new Meter();\nconst wide = narrow as { a: number; readonly g: number; c: number };\nconsole.log(Object.values(wide).join(','));\n")
+	enumerationReachRefusedAs(t, "downcast", ".ts", "export class Meter { a = 1; get g(): number { return 2; } }\n", "import { Meter } from './held.ts';\nconst narrow: { a: number } = new Meter();\nconst wide = narrow as { a: number; readonly g: number; c: number };\nconsole.log(Object.values(wide).join(','));\n")
 }
 
 // enumerationReachShared is a getter-bearing literal held as Shared, a type it's assignable to, which
@@ -361,9 +361,9 @@ func TestEnumerationReachAssertedLiteralRefused(t *testing.T) {
 	t.Parallel()
 	const upcast = "export const asserted = { b: 1, get a(): number { return 2; } } as { b: number };\n"
 	for _, row := range []struct{ name, held, main string }{
-		{"asserted literal", "export type View = { b: number; d: 4; e?: number };\nexport const asserted = { b: 1, d: 4, get a(): number { return 1; } } as View;\n", "import { type View, asserted } from './held';\nfunction read(view: View): number[] { return Object.values(view); }\nconsole.log(read(asserted).join(','));\n"},
-		{"upcast values", upcast, "import { asserted } from './held';\nfunction read(view: { b: number }): number[] { return Object.values(view); }\nconsole.log(read(asserted).join(','));\n"},
-		{"upcast entries", upcast, "import { asserted } from './held';\nfunction show(view: { b: number }): void { for (const [key, value] of Object.entries(view)) console.log(key + '=' + String(value)); }\nshow(asserted);\n"},
+		{"asserted literal", "export type View = { b: number; d: 4; e?: number };\nexport const asserted = { b: 1, d: 4, get a(): number { return 1; } } as View;\n", "import { type View, asserted } from './held.ts';\nfunction read(view: View): number[] { return Object.values(view); }\nconsole.log(read(asserted).join(','));\n"},
+		{"upcast values", upcast, "import { asserted } from './held.ts';\nfunction read(view: { b: number }): number[] { return Object.values(view); }\nconsole.log(read(asserted).join(','));\n"},
+		{"upcast entries", upcast, "import { asserted } from './held.ts';\nfunction show(view: { b: number }): void { for (const [key, value] of Object.entries(view)) console.log(key + '=' + String(value)); }\nshow(asserted);\n"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -376,9 +376,9 @@ func TestEnumerationReachViewRefused(t *testing.T) {
 	t.Parallel()
 	const read = "function read(view: Other): number[] { return Object.values(view); }\nconsole.log(read(other).join(','));\n"
 	for _, row := range []struct{ name, main string }{
-		{"sibling", "import { shared } from './held';\ntype Other = { b: number; d: 4 };\nconst other = shared as Other;\n" + read},
-		{"absent field", "import { shared } from './held';\ntype Other = { b: number; c: number };\nconst other = shared as Other;\n" + read},
-		{"chain", "import { shared } from './held';\ntype Middle = { b: number; m: number };\ntype Other = { b: number; m: number; c: number };\nconst middle = shared as Middle;\nconst other = middle as Other;\n" + read},
+		{"sibling", "import { shared } from './held.ts';\ntype Other = { b: number; d: 4 };\nconst other = shared as Other;\n" + read},
+		{"absent field", "import { shared } from './held.ts';\ntype Other = { b: number; c: number };\nconst other = shared as Other;\n" + read},
+		{"chain", "import { shared } from './held.ts';\ntype Middle = { b: number; m: number };\ntype Other = { b: number; m: number; c: number };\nconst middle = shared as Middle;\nconst other = middle as Other;\n" + read},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()

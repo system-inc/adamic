@@ -1,0 +1,15 @@
+diff --git a/internal/lower/extension_claim_copies.go b/internal/lower/extension_claim_copies.go
+--- a/internal/lower/extension_claim_copies.go
++++ b/internal/lower/extension_claim_copies.go
+@@ -147,9 +147,9 @@ func importKeys(file *ast.SourceFile, directory string, remap func(resolved stri
+ func importKey(specifier, directory string, remap func(resolved string) string) string {
+ 	switch {
+ 	case strings.HasPrefix(specifier, "/"):
+-		return "file:" + remap(path.Clean(specifier))
++		return "file:" + path.Base(specifier)
+ 	case specifier == "." || specifier == ".." || strings.HasPrefix(specifier, "./") || strings.HasPrefix(specifier, "../"):
+-		return "file:" + remap(path.Join(directory, specifier))
++		return "file:" + path.Base(specifier)
+ 	}
+ 	return "module:" + specifier
+ }

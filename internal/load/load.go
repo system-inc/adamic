@@ -45,6 +45,9 @@ type Program struct {
 
 	// files is the program's own source, in the order Load was given it: no prelude, no lib.
 	files []*ast.SourceFile
+
+	// copies are the directories a test says hold copies of other directories' files (CopiedFrom).
+	copies []CopyRoot
 }
 
 // CheckError is a program the checker rejected, with every diagnostic it gave.
