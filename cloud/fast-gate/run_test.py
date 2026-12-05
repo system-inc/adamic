@@ -4845,6 +4845,15 @@ class CensusLaunchers(unittest.TestCase):
             "executors.txt:3, allow-launch tool/launch internal/quiet.Build: no file of tool/launch names it",
             "executors.txt:4, allow-launch tool/other internal/helper.Build: tool/other isn't a declared launcher"])
 
+    def test_an_allow_for_a_package_the_tree_lacks_is_no_dead_line(self):
+        # The tools line holds a renamed package's allow lines under both names while a branch renaming it is in flight; the
+        # old name's lines name a package the branch's tree doesn't hold, which allows nothing and is nobody's dead line.
+        # Mutant: the check for the package's directory dropped (the old name's line is read dead, the change's).
+        allows = self.allowLine("Build") + self.allowLine("Build", package="internal/gone")
+        source = self.houseLauncher % ("", "helper", "helper.Build()")
+        result = self.census(source, self.declared, self.helper, allows)
+        self.assertNotIn("launch_allows_dead_on_base", result)
+
     def test_a_comment_or_a_definition_is_no_launch(self):
         source = self.launcher % 'exec.Command("node")' + '\n// exec.Command(name) is what it would be\n/* exec.Command(other) */\nfunc CommandIn(directory, name string) {}\nfunc command() *exec.Cmd {\n\treturn nil\n}\nvar text = "exec.Command(name)"\n'
         self.census(source, self.declared)
