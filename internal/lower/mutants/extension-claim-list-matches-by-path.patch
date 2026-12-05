@@ -1,0 +1,21 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -57,7 +57,7 @@
+ 			continue
+ 		}
+ 		if fields := strings.Split(line, "\t"); len(fields) == 3 {
+-			hashes[fields[1]] = true
++			hashes[fields[0]] = true
+ 		}
+ 	}
+ 	return hashes
+@@ -130,7 +130,7 @@
+ 	}
+ 	// A grandfathered .a is judged as a .ts is, so rule 1 passes over it and rule 2 still holds. So is a copy of a
+ 	// listed one that a test named (extension_claim_copies.go).
+-	claimed := strings.HasSuffix(l.program.FileName(module), ".a") && !grandfathered[claimTextHash(module.Text())] && !l.copyOfListed(module, lines)
++	claimed := strings.HasSuffix(l.program.FileName(module), ".a") && !grandfathered[l.program.FileName(module)] && !l.copyOfListed(module, lines)
+ 	var found error
+ 	var visit ast.Visitor
+ 	visit = func(node *ast.Node) bool {

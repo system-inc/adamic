@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -70,7 +69,7 @@ func buildNative(t *testing.T, entry string, sanitize bool) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lowered, err := lower.Lower(context.Background(), program)
+	lowered, err := lowerPort(context.Background(), program)
 	if err != nil {
 		t.Fatal(err)
 	}

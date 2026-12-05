@@ -37,7 +37,7 @@ func timerOperations(program *ir.Program) (map[string]int, [][]ir.Type) {
 // number | undefined goes is packed as one.
 func TestNodeTimersTscShapes(t *testing.T) {
 	t.Parallel()
-	program, err := lowerSource(t, `import 'node:timers';
+	program, err := lowerSourceAs(t, `import 'node:timers';
 interface Queue { names: string[] }
 function poll(label: string, queue: Queue): void { console.log(label + queue.names.join()); }
 function pollQueue(_label: string): void { console.log('poll'); }
@@ -49,7 +49,7 @@ if (scheduled) { console.log('held'); }
 if (timer) { clearTimeout(timer); }
 timer = setTimeout(pollQueue, 1000, 'timerToUpdateChildWatches');
 setTimeout(counted, 1, 4);
-setTimeout(() => { console.log('none'); });`)
+setTimeout(() => { console.log('none'); });`, ".ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestNodeTimersStayLoud(t *testing.T) {
 	} {
 		t.Run(source, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, "import 'node:timers';\n"+source)
+			_, err := lowerSourceAs(t, "import 'node:timers';\n"+source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
 				t.Fatalf("want NotYet %q, got %v", want, err)
@@ -112,7 +112,7 @@ func TestNodeTimerValuesAreOneClosureEach(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			program, err := lowerSource(t, `import 'node:timers';
+			program, err := lowerSourceAs(t, `import 'node:timers';
 interface Host {
     `+methods+`
 }
@@ -120,7 +120,7 @@ type SetTimeoutView = (callback: (label?: unknown) => void, ms: number, label?: 
 const host: Host = { setTimeout, clearTimeout };
 const again: Host = { setTimeout, clearTimeout };
 const view: SetTimeoutView = setTimeout;
-console.log(String(view === setTimeout) + ' ' + String(clearTimeout === clearTimeout) + ' ' + String([host, again].length));`)
+console.log(String(view === setTimeout) + ' ' + String(clearTimeout === clearTimeout) + ' ' + String([host, again].length));`, ".ts")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -192,7 +192,7 @@ func TestNodeTimerValuesNeedTheirView(t *testing.T) {
 	} {
 		t.Run(source, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, "import 'node:timers';\n"+source)
+			_, err := lowerSourceAs(t, "import 'node:timers';\n"+source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
 				t.Fatalf("want NotYet %q, got %v", want, err)
@@ -205,7 +205,7 @@ func TestNodeTimerValuesNeedTheirView(t *testing.T) {
 // tsc relates a method's parameters both ways.
 func TestNodeTimerValueOptionalCallbackIsRefused(t *testing.T) {
 	t.Parallel()
-	_, err := lowerSource(t, "import 'node:timers';\ninterface Host { setTimeout(callback?: () => void, ms?: number): unknown; }\nconst host: Host = { setTimeout };")
+	_, err := lowerSourceAs(t, "import 'node:timers';\ninterface Host { setTimeout(callback?: () => void, ms?: number): unknown; }\nconst host: Host = { setTimeout };", ".ts")
 	var refused *Refused
 	if !errors.As(err, &refused) || !strings.Contains(refused.What, "a function taking () => void seen as one taking (() => void) | undefined") {
 		t.Fatalf("want 0.1's refusal of the optional callback, got %v", err)
@@ -227,7 +227,7 @@ func TestNodeTimerValueViewsNotYet(t *testing.T) {
 	} {
 		t.Run(source, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, "import 'node:timers';\n"+source)
+			_, err := lowerSourceAs(t, "import 'node:timers';\n"+source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
 				t.Fatalf("want NotYet %q, got %v", want, err)

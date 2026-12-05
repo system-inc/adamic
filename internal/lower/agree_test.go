@@ -61,6 +61,12 @@ func lowersAndAgreesWithNodeAs(t *testing.T, source, extension string) *ir.Progr
 	return agreeEntry(t, writeAgreementSource(t, "main"+extension, source), nil, 0, nil, nil)
 }
 
+// lowersAndAgreesWithNodeExitAs is lowersAndAgreesWithNodeExit for a source lowered as main<extension>.
+func lowersAndAgreesWithNodeExitAs(t *testing.T, source string, exit int, extension string) *ir.Program {
+	t.Helper()
+	return agreeEntry(t, writeAgreementSource(t, "main"+extension, source), nil, exit, nil, nil)
+}
+
 // lowersAndAgreesWithNodeNative adds an unsanitized native observation to the
 // source and JavaScript agreement. Each opting-in row names what only native shows,
 // and runs a program from agreementproducts' programs by its name.

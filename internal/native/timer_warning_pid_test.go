@@ -24,7 +24,7 @@ func TestTimerWarningNamesItsOwnProcess(t *testing.T) {
 	t.Parallel()
 	const source = "import 'node:timers';\nconsole.log('before');\nsetTimeout(() => { console.log('fired'); }, Number('not a number'));\nconsole.log('scheduled');\n"
 	directory := t.TempDir()
-	path := filepath.Join(directory, "delay_nan.a")
+	path := filepath.Join(directory, "delay_nan.ts")
 	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
 		t.Fatal(err)
 	}

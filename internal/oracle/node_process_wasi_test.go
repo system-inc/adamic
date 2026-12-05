@@ -91,7 +91,9 @@ func TestNodeProcessFreshRemovedCwdWASIRefusal(t *testing.T) {
 	}
 	text := strings.Replace(string(source), "const first = process.cwd();", "process.chdir('.');", 1)
 	text = strings.Replace(text, "process.cwd() === first", "process.cwd().length > 0", 1)
-	path := filepath.Join(t.TempDir(), "main.a")
+	// The text is derived from the fixture, so it is no listed file's bytes: a `.a` of it would meet the
+	// extension claim at its `node:process` import. It is a `.ts` program, which may import Node.
+	path := filepath.Join(t.TempDir(), "main.ts")
 	if err := os.WriteFile(path, []byte(text), 0600); err != nil {
 		t.Fatal(err)
 	}

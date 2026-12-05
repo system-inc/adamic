@@ -24,7 +24,6 @@ import (
 	"github.com/system-inc/adamic/internal/childguard"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 )
 
@@ -181,7 +180,7 @@ func rulesAgreeLowered(t *testing.T) string {
 			}
 			t.Logf("rules load: %.3fs", time.Since(phase).Seconds())
 			phase = time.Now()
-			result, err := lower.Lower(context.Background(), program)
+			result, err := lowerPort(context.Background(), program)
 			if err != nil {
 				return err
 			}

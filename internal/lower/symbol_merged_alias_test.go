@@ -39,7 +39,7 @@ func checkSymbolAliasConstructor(t *testing.T, interfaceName, functionName, cast
     this.end = end;
 }
 `
-	source := strings.Replace(functionConstructorProgram(constructor, "", ""), "interface Nd"+members, "import type { Nd } from './types';\n", 1)
+	source := strings.Replace(functionConstructorProgram(constructor, "", ""), "interface Nd"+members, "import type { Nd } from './types.ts';\n", 1)
 	source = strings.Replace(source, "NodeObject as any", cast, 1)
 	source = strings.NewReplacer("Nd", interfaceName, "NodeObject", functionName).Replace(source)
 	path := writeAgreementSource(t, "main.ts", source)
@@ -83,8 +83,8 @@ func TestSymbolMergedAliasGenericTypeStaysOpen(t *testing.T) {
 	for _, functionName := range []string{"Box", "BoxObject"} {
 		t.Run(functionName, func(t *testing.T) {
 			t.Parallel()
-			main := `import type { Box } from "./types";
-import { chain, enumerate } from "./types";
+			main := `import type { Box } from "./types.ts";
+import { chain, enumerate } from "./types.ts";
 function ` + functionName + `(this: Box<number>): void {}
 function measure<T extends string>(tag: T): number {
     const box: Box<number> = { value: 4, get size(): number { return 8; }, tag, link: chain };

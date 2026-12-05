@@ -17,7 +17,7 @@ func TestProcessPlatformReadIsAHostRead(t *testing.T) {
 	} {
 		t.Run(one.name, func(t *testing.T) {
 			t.Parallel()
-			program, err := lowerSource(t, one.source)
+			program, err := lowerSourceAs(t, one.source, ".ts")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -44,7 +44,7 @@ func TestProcessPlatformRejectsNonReadUses(t *testing.T) {
 	} {
 		t.Run(one.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, `import process from 'node:process'; `+one.source)
+			_, err := lowerSourceAs(t, `import process from 'node:process'; `+one.source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, one.want) {
 				t.Fatalf("want platform NotYet %s, got %v", one.want, err)
