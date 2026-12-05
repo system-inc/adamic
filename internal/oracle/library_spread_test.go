@@ -28,7 +28,7 @@ func TestRegExpViewSpreadIsRefused(test *testing.T) {
 		test.Fatalf("want library spread refusal, got %v", loweredError)
 	}
 	want := path +
-		":3:19: Adamic 0.1 refuses an object spread through a view that may hold library class RegExp (its internal fields are not own enumerable properties); copy the fields you mean by name"
+		":5:22: Adamic 0.1 refuses an object spread through a view that may hold library class RegExp (its internal fields are not own enumerable properties); copy the fields you mean by name"
 	if refused.Error() != want {
 		test.Fatalf("got %q, want %q", refused.Error(), want)
 	}

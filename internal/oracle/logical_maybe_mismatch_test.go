@@ -32,7 +32,7 @@ func TestLogicalMaybeMismatchStops(test *testing.T) {
 		)
 	}
 	program, loweredError := lowered(test, path)
-	want := "narrowed_number.ts:9:9: stage 0 can't lower a logical operand held as number | undefined where its result is held as boolean | undefined yet"
+	want := "narrowed_number.ts:14:8: stage 0 can't lower a logical operand held as number | undefined where its result is held as boolean | undefined yet"
 	if loweredError == nil {
 		// Built anyway, so a lost stop says what native makes of the program, clang's refusal at main.
 		got := releasedUncached(test, program)

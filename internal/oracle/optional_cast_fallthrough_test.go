@@ -18,12 +18,12 @@ func TestOptionalCastFallthrough(test *testing.T) {
 		{
 			name:    "no_view.ts",
 			stdout:  "1\n",
-			refusal: ":6:25: stage 0 can't lower a cast from Source to Target whose only failure is an optional field the source lacks, which no relation view checks: inner.y yet",
+			refusal: ":14:25: stage 0 can't lower a cast from Source to Target whose only failure is an optional field the source lacks, which no relation view checks: inner.y yet",
 		},
 		{
 			name:    "write_hidden.ts",
 			stdout:  "2\n",
-			refusal: ":6:5: stage 0 can't lower a write to optional field y through a checked view, where a value reaching it is built as Base without y yet",
+			refusal: ":10:5: stage 0 can't lower a write to optional field y through a checked view, where a value reaching it is built as Base without y yet",
 		},
 		{name: "write_declared.ts", stdout: "2\n"},
 		{
@@ -34,17 +34,17 @@ func TestOptionalCastFallthrough(test *testing.T) {
 		{
 			name:    "flags.a",
 			stdout:  "true\nfalse\n",
-			refusal: ":6:29: Adamic 0.1 refuses an unproven relation from Type to TypeParameter: optional field constraint has no proven compatible presence/type; keep compatible optional fields in both views, or construct an object with explicitly compatible fields (adamic/no-optional-widening); use a proven upcast, narrow a discriminated union by its tag (`if (shape.kind !== 'Circle') panic('why')`), downcast along nominal class ancestry, or move the file to `.ts`, where a member cast is checked (adamic/no-unchecked-cast)",
+			refusal: ":11:29: Adamic 0.1 refuses an unproven relation from Type to TypeParameter: optional field constraint has no proven compatible presence/type; keep compatible optional fields in both views, or construct an object with explicitly compatible fields (adamic/no-optional-widening); use a proven upcast, narrow a discriminated union by its tag (`if (shape.kind !== 'Circle') panic('why')`), downcast along nominal class ancestry, or move the file to `.ts`, where a member cast is checked (adamic/no-unchecked-cast)",
 		},
 		{
 			name:    "widening.ts",
 			stdout:  "false\n",
-			refusal: ":5:25: Adamic 0.1 refuses a value of type Type seen as TypeParameter, which can write string | number where number is read; make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable); use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast)",
+			refusal: ":10:25: Adamic 0.1 refuses a value of type Type seen as TypeParameter, which can write string | number where number is read; make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable); use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast)",
 		},
 		{
 			name:    "required.ts",
 			stdout:  "false\n",
-			refusal: ":5:25: stage 0 can't lower a checked view of TypeParameter over Type, which TypeParameter doesn't extend yet",
+			refusal: ":11:25: stage 0 can't lower a checked view of TypeParameter over Type, which TypeParameter doesn't extend yet",
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {

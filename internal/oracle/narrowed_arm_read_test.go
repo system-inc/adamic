@@ -115,10 +115,10 @@ func TestNarrowedArmReadInAisRefused(test *testing.T) {
 	test.Parallel()
 	const refused = ": Adamic 0.1 refuses a read of property n narrowed to A where a call may have rewritten it: the narrowing is kept across the call, which nothing proves leaves it holding; test the property again after the call, or read it into a const before the call and narrow that"
 	for _, probe := range []struct{ name, where string }{
-		{"out_of_bounds.a", "out_of_bounds.a:21:17"},
-		{"string_tags.a", "string_tags.a:15:17"},
-		{"string_tags_handed_on.a", "string_tags_handed_on.a:18:14"},
-		{"enum_tags.a", "enum_tags.a:19:17"},
+		{"out_of_bounds.a", "out_of_bounds.a:21:23"},
+		{"string_tags.a", "string_tags.a:15:23"},
+		{"string_tags_handed_on.a", "string_tags_handed_on.a:18:20"},
+		{"enum_tags.a", "enum_tags.a:19:23"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()

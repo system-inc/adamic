@@ -77,10 +77,10 @@ func weakDifferential(test *testing.T, name, output, shape string) {
 	program, loweredError := lowered(test, path)
 	if shape != "weak" && shape != "control" {
 		diagnostic := "a StrongTaker seen as a WeakTaker (one keeps something weakly that the other keeps strongly)"
-		location := ":19:27:"
+		location := ":19:30:"
 		if name == "9984394_view_method" {
 			diagnostic = "a StrongGetter seen as a WeakGetter (one keeps something weakly that the other keeps strongly)"
-			location = ":19:29:"
+			location = ":19:32:"
 		}
 		if shape == "callback" {
 			method := map[string]string{
@@ -94,12 +94,12 @@ func weakDifferential(test *testing.T, name, output, shape string) {
 			diagnostic = method +
 				" callback over narrowed Weak elements whose parameter needs handle-to-target conversion; use a loop with an explicit narrowed copy"
 			location = map[string]string{
-				"9984394_narrowed_each":   ":10:2:",
-				"9984394_narrowed_find":   ":10:16:",
-				"9984394_narrowed_map":    ":10:14:",
-				"9984394_narrowed_reduce": ":10:16:",
-				"9984394_narrowed_some":   ":10:15:",
-				"9984394_narrowed_sort":   ":10:2:",
+				"9984394_narrowed_each":   ":10:5:",
+				"9984394_narrowed_find":   ":10:19:",
+				"9984394_narrowed_map":    ":10:17:",
+				"9984394_narrowed_reduce": ":10:19:",
+				"9984394_narrowed_some":   ":10:18:",
+				"9984394_narrowed_sort":   ":10:5:",
 			}[name]
 		}
 		if loweredError != nil {

@@ -146,7 +146,7 @@ func TestNeverEnumArgumentStops(test *testing.T) {
 	test.Parallel()
 	const condition = "a call whose argument for a never parameter isn't a rulings.md:76 never read"
 	for name, location := range map[string]string{
-		"write_between": "20:21",
+		"write_between": "20:24",
 		"not_a_read":    "9:13",
 	} {
 		test.Run(name, func(test *testing.T) {

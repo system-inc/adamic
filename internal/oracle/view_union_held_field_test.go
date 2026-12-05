@@ -27,9 +27,9 @@ func TestViewFieldHeldAsUnionStopsAtTheRead(test *testing.T) {
 	_, loweredError := lowered(test, reviewed)
 	var refused *lower.Refused
 	if !errors.As(loweredError, &refused) ||
-		refused.Where != reviewed+":8:16" ||
+		refused.Where != reviewed+":14:16" ||
 		refused.What != `a downcast to View whose tag test is vacuous: every Root has kind "Holder"` {
-		test.Fatalf("want the cast's vacuous downcast refusal at %s:8:16, got %v", reviewed, loweredError)
+		test.Fatalf("want the cast's vacuous downcast refusal at %s:14:16, got %v", reviewed, loweredError)
 	}
 	twin := typeScriptTwin(test, reviewed)
 	direct := filepath.Join(test.TempDir(), "direct.ts")
@@ -49,7 +49,7 @@ console.log(` + "`${viewed.kind}`" + `);
 		test.Fatal(writeError)
 	}
 	for _, probe := range []struct{ path, stdout, where string }{
-		{twin, "2\n", twin + ":9:15"},
+		{twin, "2\n", twin + ":15:15"},
 		{direct, "3\nHolder\n", direct + ":9:15"},
 	} {
 		node := onNode(test, probe.path)

@@ -116,7 +116,7 @@ func TestJsonEncodeRefusals(test *testing.T) {
 				if readError != nil {
 					test.Fatal(readError)
 				}
-				testCase.source = strings.TrimPrefix(string(data), "import {encodeJson} from 'adamic';\n")
+				testCase.source = strings.TrimPrefix(string(data), "import { encodeJson } from 'adamic';\n")
 			}
 			path := filepath.Join(test.TempDir(), "probe.a")
 			if writeError := os.WriteFile(
@@ -245,7 +245,7 @@ function witnessEncodeJson(value,schema) {
 }
 process.on('beforeExit',()=>{const key='`+key+`';if(key==='runtime_order') assert.ok(reorderedSeen);`+
 		`if(key==='hidden_field') assert.ok(hiddenSeen)});`, func(source string) string {
-		start := strings.Index(source, "for (const value of [reordered, hidden])")
+		start := strings.Index(source, "for(const value of [reordered, hidden])")
 		numeric := strings.Index(source, "// Numeric keys")
 		if start < 0 || numeric < start {
 			test.Fatal("pinned fixture split targets changed")

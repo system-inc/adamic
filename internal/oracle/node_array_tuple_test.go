@@ -27,7 +27,7 @@ func nodeArrayTuplePath(test *testing.T, name string) string {
 // Language's t01, formatted (776 bytes, sha256 c3a3c64a7702ed50b9caf0cfe6f522a29a21af9d576b43b3a9dea731da044cc8)
 // can't reach its read. Its NodeArray declares pos and end, two of the four fields the NodeArray layout requires
 // (internal/lower/node_array_layout.go:33 to :36, refused at :58: hasTrailingComma and transformFlags are missing),
-// so `const list = makeArray(raw)` stops at the plain NodeArray<Node> binding, at t01.ts:13:7, before any
+// so `const list = makeArray(raw)` stops at the plain NodeArray<Node> binding, at t01.ts:23:7, before any
 // intersection or position read, the same with head 1 as before it. Both backends lower the one IR, so the stop
 // in lowering is each backend's decline. t01-alias.ts is the program that reaches the read.
 func TestNodeArrayTupleExactT01Declines(test *testing.T) {
@@ -37,7 +37,7 @@ func TestNodeArrayTupleExactT01Declines(test *testing.T) {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
 	_, loweredError := lowered(test, path)
-	want := "t01.ts:13:7: stage 0 can't lower a value of type NodeArray<Node>, an array type with its own member pos, held as neither an array nor an object"
+	want := "t01.ts:23:7: stage 0 can't lower a value of type NodeArray<Node>, an array type with its own member pos, held as neither an array nor an object"
 	if loweredError == nil || !strings.Contains(loweredError.Error(), want) {
 		test.Fatalf("got %v, want a stop saying %q", loweredError, want)
 	}
@@ -58,10 +58,10 @@ func TestNodeArrayTupleExactT01Declines(test *testing.T) {
 func TestNodeArrayTupleAliasStops(test *testing.T) {
 	test.Parallel()
 	for _, stop := range []struct{ name, stderr string }{
-		{"t01-alias.ts", "element read failed: list[0] at {path}:25:32 is not a Ident; expected Ident, found object"},
+		{"t01-alias.ts", "element read failed: list[0] at {path}:42:38 is not a Ident; expected Ident, found object"},
 		{
 			"t01-alias-direct-write.ts",
-			"element read failed: list[0] at {path}:25:32 is not a Ident; expected Ident, found object",
+			"element read failed: list[0] at {path}:42:38 is not a Ident; expected Ident, found object",
 		},
 		{"t01-kind-lie.ts", "field read failed: list[0].text is not initialized; expected string, found missing"},
 	} {
@@ -201,7 +201,7 @@ func TestNodeArrayTupleStaticBlockStops(test *testing.T) {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
 	_, loweredError := lowered(test, path)
-	want := "static-block.ts:7:11: Adamic 0.1 refuses a function taking (value: Statement, index: number, array: readonly Statement[]) => value is S"
+	want := "static-block.ts:26:14: Adamic 0.1 refuses a function taking (value: Statement, index: number, array: readonly Statement[]) => value is S"
 	if loweredError == nil ||
 		!strings.Contains(loweredError.Error(), want) ||
 		!strings.Contains(loweredError.Error(), "(method-signature-style)") {
@@ -220,9 +220,9 @@ func TestNodeArrayTupleStaticBlockStops(test *testing.T) {
 func TestNodeArrayTupleImpliedMemberStops(test *testing.T) {
 	test.Parallel()
 	for _, stop := range []struct{ name, node, at string }{
-		{"implied-extra-field.ts", "define name value 3 4 9 3\n", ":17:1: "},
-		{"implied-writable.ts", "define name value 3 4 9 3\n", ":16:1: "},
-		{"implied-string-pos.ts", "define name value 3 9 3\n", ":17:1: "},
+		{"implied-extra-field.ts", "define name value 3 4 9 3\n", ":43:1: "},
+		{"implied-writable.ts", "define name value 3 4 9 3\n", ":38:1: "},
+		{"implied-string-pos.ts", "define name value 3 9 3\n", ":42:1: "},
 	} {
 		test.Run(stop.name, func(test *testing.T) {
 			test.Parallel()
@@ -251,7 +251,7 @@ func TestNodeArrayTupleImpliedMemberParameterStops(test *testing.T) {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
 	_, loweredError := lowered(test, path)
-	want := "implied-extra-field-param.ts:25:21: stage 0 can't lower a value of type NodeArray<Node> & readonly [Ident, Ident | Literal, Shape] & FlaggedRange, an intersection whose member NodeArray<Node> isn't a plain object shape"
+	want := "implied-extra-field-param.ts:51:21: stage 0 can't lower a value of type NodeArray<Node> & readonly [Ident, Ident | Literal, Shape] & FlaggedRange, an intersection whose member NodeArray<Node> isn't a plain object shape"
 	if loweredError == nil || !strings.Contains(loweredError.Error(), want) {
 		test.Fatalf("got %v, want a stop saying %q", loweredError, want)
 	}

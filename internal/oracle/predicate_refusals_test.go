@@ -37,7 +37,7 @@ var predicateMiscompileCases = []struct {
 		"p14_overload_optional_chain_container",
 		"claimed box: box a\ndirect: box\nclaimed box: undefined\ndirect: undefined\n",
 		"an unproven type predicate; the overload implementation does not prove both directions",
-		"2:41",
+		"4:41",
 		false,
 	},
 	{"p21_find_inferred_number", "found 2\na|bc\n", "find predicate result representation", "", true},

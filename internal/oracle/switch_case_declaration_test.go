@@ -171,7 +171,7 @@ func TestSwitchCaseOverloadIsNotYet(test *testing.T) {
 	}
 	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	want := path + ":3:1: stage 0 can't lower a function without a body yet"
+	want := path + ":3:9: stage 0 can't lower a function without a body yet"
 	if !errors.As(loweredError, &notYet) || loweredError.Error() != want {
 		test.Fatalf("got %v; want %s", loweredError, want)
 	}

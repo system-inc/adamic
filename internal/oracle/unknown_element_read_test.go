@@ -66,17 +66,17 @@ func TestUnknownElementReadKeptStops(test *testing.T) {
 		where  string
 		stop   string
 	}{
-		{"nullable", "object\n", ":6:6", nullStop},
+		{"nullable", "object\n", ":8:6", nullStop},
 		{
 			"nested-array",
 			strings.Repeat(
 				"string text\nnumber 7\nboolean true\nobject null\nundefined undefined\nobject [object Object]\nobject left,right\n",
 				5,
 			),
-			":13:51",
+			":25:5",
 			"the elements or entries of (string | number | boolean | object | null | undefined)[], of type string | number | boolean | object | null | undefined, initialized with a value of type string[] that can reach back to the (string | number | boolean | object | null | undefined)[] holding it through what a value held as unknown or object can be: a cycle the cycle finder can't follow through unknown or object (#yeep0sx links these slots)",
 		},
-		{"nullable-field", "object\n", ":6:68", nullStop},
+		{"nullable-field", "object\n", ":8:68", nullStop},
 		{
 			"write",
 			"2\n",
@@ -99,11 +99,11 @@ func TestUnknownElementReadKeptStops(test *testing.T) {
 		// the array by the view's reference layout, and native faulted on the JSON (Language's must 1).
 		{"numbers", "number 7\nnumber -2.5\n", ":8:6", "a number[] where readonly unknown[] goes"},
 		{"booleans", "boolean true\nboolean false\n", ":8:6", "a boolean[] where readonly unknown[] goes"},
-		{"json-scalar", "[3,1,2]\n[true,false]\n", ":4:6", "a number[] where readonly unknown[] goes"},
+		{"json-scalar", "[3,1,2]\n[true,false]\n", ":6:6", "a number[] where readonly unknown[] goes"},
 		// A tuple in an element's reach stops at the handoff (unknownElementView): read out as unknown, natively a
 		// tuple can't answer Array.isArray, length or JSON.stringify as Node does (Language's must 2).
 		{"tuple-brand", "object\ntrue\n2\n", ":9:6", tupleStop},
-		{"tuple-field", "{\"pair\":[1,\"a\"]}\n", ":4:6", tupleStop},
+		{"tuple-field", "{\"pair\":[1,\"a\"]}\n", ":8:6", tupleStop},
 	} {
 		test.Run(fixture.name, func(test *testing.T) {
 			test.Parallel()

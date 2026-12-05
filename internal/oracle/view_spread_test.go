@@ -23,12 +23,12 @@ import (
 func TestViewSpreadNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, at, what string }{
-		{"view_spread.ts", "3:84", "a whole-object copy of a value of checked view type Lit"},
-		{"view_spread_parameter.ts", "3:34", "a whole-object copy of a value of checked view type Lit"},
-		{"view_spread_predicate.ts", "4:60", "a whole-object copy of a value of checked view type Lit"},
+		{"view_spread.ts", "12:21", "a whole-object copy of a value of checked view type Lit"},
+		{"view_spread_parameter.ts", "10:14", "a whole-object copy of a value of checked view type Lit"},
+		{"view_spread_predicate.ts", "14:21", "a whole-object copy of a value of checked view type Lit"},
 		{
 			"view_spread_supertype.ts",
-			"4:106",
+			"16:21",
 			"a whole-object copy of a value of type HasText that may hold a checked view's value",
 		},
 	} {
@@ -82,10 +82,10 @@ func TestViewCopyVariantsRefused(test *testing.T) {
 	for _, probe := range []struct{ file, at, what string }{
 		{
 			"view_spread_assign.ts",
-			"3:122",
+			"13:9",
 			"each source must have its complete shape proven by a literal or const binding",
 		},
-		{"view_spread_rest.ts", "3:86", "a rest element in destructuring"},
+		{"view_spread_rest.ts", "12:23", "a rest element in destructuring"},
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()

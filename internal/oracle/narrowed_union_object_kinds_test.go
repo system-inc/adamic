@@ -54,7 +54,7 @@ func TestNarrowedUnionTypedArrayTag(test *testing.T) {
 		}
 		return
 	}
-	refusedAtNarrowing(test, loweredError, "narrowed_union_typed_array_tag.ts:4:5")
+	refusedAtNarrowing(test, loweredError, "narrowed_union_typed_array_tag.ts:8:4")
 }
 
 // A promise and another class are each typeof object too, so each stops at the narrowing. On main, release native
@@ -62,8 +62,8 @@ func TestNarrowedUnionTypedArrayTag(test *testing.T) {
 func TestNarrowedUnionObjectKindTags(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, at string }{
-		{"narrowed_union_promise_tag.ts", "4:5"},
-		{"narrowed_union_class_tag.ts", "5:5"},
+		{"narrowed_union_promise_tag.ts", "8:4"},
+		{"narrowed_union_class_tag.ts", "12:4"},
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()

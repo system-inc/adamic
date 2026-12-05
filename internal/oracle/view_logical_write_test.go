@@ -196,7 +196,7 @@ func TestViewLogicalWriteTwinIsRefused(test *testing.T) {
 	if !errors.As(loweredError, &refused) {
 		test.Fatalf("want a refusal, got %v", loweredError)
 	}
-	want := "computed.ts:10:1: Adamic 0.1 refuses a logical assignment through a checked view; write the field through the object's own type, or read it, decide, then assign with ="
+	want := "computed.ts:16:1: Adamic 0.1 refuses a logical assignment through a checked view; write the field through the object's own type, or read it, decide, then assign with ="
 	if got := strings.ReplaceAll(refused.Error(), filepath.Dir(twin)+string(filepath.Separator), ""); got != want {
 		test.Fatalf("diagnostic: got %q, want %q", got, want)
 	}
@@ -220,7 +220,7 @@ func TestNodeArrayLogicalWritesAreNotYet(test *testing.T) {
 	}
 	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	want := path + ":18:1: stage 0 can't lower a logical assignment to a node array's field yet"
+	want := path + ":26:1: stage 0 can't lower a logical assignment to a node array's field yet"
 	if !errors.As(loweredError, &notYet) || loweredError.Error() != want {
 		test.Fatalf("got %v; want %s", loweredError, want)
 	}

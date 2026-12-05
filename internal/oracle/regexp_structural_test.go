@@ -109,7 +109,7 @@ func TestRegExpStructuralRequiredDetachIsRefused(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	_, loweredError := lowered(test, path)
-	want := ":3:11: Adamic 0.1 refuses a method read as a value (test would lose its object, and this with it); call it in an arrow that keeps the object: (text) => t.test(text) (unbound-method)"
+	want := ":5:11: Adamic 0.1 refuses a method read as a value (test would lose its object, and this with it); call it in an arrow that keeps the object: (text) => t.test(text) (unbound-method)"
 	if loweredError == nil || !strings.HasSuffix(loweredError.Error(), want) {
 		test.Fatalf("want %q, got %v", want, loweredError)
 	}

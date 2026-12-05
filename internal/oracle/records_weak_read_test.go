@@ -134,8 +134,8 @@ func TestWeakReadStaysNotYetInA(test *testing.T) {
 	path := weakReadPath(test, "weak_read.a")
 	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(loweredError, &notYet) || notYet.What != recordGuardedReason || notYet.Where != path+":10:16" {
-		test.Fatalf("want NotYet %q at :10:16, got %v", recordGuardedReason, loweredError)
+	if !errors.As(loweredError, &notYet) || notYet.What != recordGuardedReason || notYet.Where != path+":16:19" {
+		test.Fatalf("want NotYet %q at :16:19, got %v", recordGuardedReason, loweredError)
 	}
 }
 
@@ -450,24 +450,24 @@ func TestWeakReadTestOnlyKeepsOtherConsumersNotYet(test *testing.T) {
 		path := weakReadPath(test, "test_refused_loose_null.ts")
 		_, loweredError := lowered(test, path)
 		var refused *lower.Refused
-		want := path + ":7:34: Adamic 0.1 refuses ==; use ===, which doesn't coerce"
+		want := path + ":12:34: Adamic 0.1 refuses ==; use ===, which doesn't coerce"
 		if !errors.As(loweredError, &refused) || refused.Error() != want {
 			test.Fatalf("want %q, got %v", want, loweredError)
 		}
 	})
 	for name, position := range map[string]string{
-		"kept":               ":7:15",
-		"returned":           ":7:12",
-		"argument":           ":8:10",
-		"typeof":             ":7:24",
-		"or":                 ":7:15",
-		"coalesce":           ":7:15",
-		"kept_and":           ":7:15",
-		"number_equality":    ":7:24",
-		"void_zero":          ":8:24",
-		"alias_undefined":    ":9:24",
-		"self_compare":       ":8:24",
-		"shadowed_undefined": ":7:24",
+		"kept":               ":12:15",
+		"returned":           ":12:12",
+		"argument":           ":15:10",
+		"typeof":             ":12:24",
+		"or":                 ":12:15",
+		"coalesce":           ":12:15",
+		"kept_and":           ":12:15",
+		"number_equality":    ":12:24",
+		"void_zero":          ":13:24",
+		"alias_undefined":    ":14:24",
+		"self_compare":       ":13:24",
+		"shadowed_undefined": ":12:24",
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
@@ -488,8 +488,8 @@ func TestWeakReadObjectFixedShapeStaysNotYet(test *testing.T) {
 	path := weakReadPath(test, "object_fixed_shape.ts")
 	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(loweredError, &notYet) || notYet.What != recordGuardedReason || notYet.Where != path+":5:19" {
-		test.Fatalf("want NotYet %q at :5:19, got %v", recordGuardedReason, loweredError)
+	if !errors.As(loweredError, &notYet) || notYet.What != recordGuardedReason || notYet.Where != path+":10:19" {
+		test.Fatalf("want NotYet %q at :10:19, got %v", recordGuardedReason, loweredError)
 	}
 }
 

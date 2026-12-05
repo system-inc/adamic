@@ -21,13 +21,13 @@ import (
 func TestEnumTagDecomposedIsRefused(test *testing.T) {
 	test.Parallel()
 	for name, position := range map[string]string{
-		"literal":   "13:26",
-		"shorthand": "12:20",
-		"nested":    "13:35",
-		"variable":  "14:18",
-		"optional":  "13:20",
-		"excluded":  "12:22",
-		"array":     "12:37",
+		"literal":   "24:26",
+		"shorthand": "23:20",
+		"nested":    "26:35",
+		"variable":  "25:18",
+		"optional":  "24:20",
+		"excluded":  "22:25",
+		"array":     "23:37",
 	} {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(name+extension, func(test *testing.T) {

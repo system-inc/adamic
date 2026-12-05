@@ -93,8 +93,8 @@ func TestOptionsBaseWrittenReadsStop(test *testing.T) {
 	const written = "written outDir,strict\n"
 	for name, stop := range map[string]struct{ read, notYet, at string }{
 		"written_plain.ts":       {read: "options.strict"},
-		"written_destructure.ts": {notYet: "destructuring a value", at: ":23:7"},
-		"written_coalesce.ts":    {notYet: "record ??= with a tagged optional value", at: ":23:1"},
+		"written_destructure.ts": {notYet: "destructuring a value", at: ":24:7"},
+		"written_coalesce.ts":    {notYet: "record ??= with a tagged optional value", at: ":24:1"},
 		"written_chain.ts":       {read: "maybe?.strict"},
 		"written_parameter.ts":   {read: "compilerOptions.strict"},
 	} {
@@ -151,8 +151,8 @@ func TestOptionsBaseBackCastStops(test *testing.T) {
 	_, loweredError := lowered(test, path)
 	const want = "a cast from OptionsBase to CompilerOptions whose only failure is an optional field the source lacks, which no relation view checks: strict"
 	var notYet *lower.NotYet
-	if !errors.As(loweredError, &notYet) || notYet.What != want || notYet.Where != path+":22:17" {
-		test.Fatalf("want NotYet %q at :22:17, got %v", want, loweredError)
+	if !errors.As(loweredError, &notYet) || notYet.What != want || notYet.Where != path+":23:17" {
+		test.Fatalf("want NotYet %q at :23:17, got %v", want, loweredError)
 	}
 }
 
@@ -445,11 +445,11 @@ func TestOptionsBaseArrayMemberRoadsStop(test *testing.T) {
 	for road, stop := range map[string]struct{ node, notYet, refused, at, stderr string }{
 		"literal_key":           {stderr: elementStop},
 		"spread":                {stderr: elementStop},
-		"destructure":           {notYet: "destructuring a value", at: ":26:7"},
-		"destructure_parameter": {notYet: "destructuring a value", at: ":26:17"},
+		"destructure":           {notYet: "destructuring a value", at: ":27:7"},
+		"destructure_parameter": {notYet: "destructuring a value", at: ":27:17"},
 		"optional_chain":        {stderr: elementStop},
-		"for_in":                {refused: castRefused, at: ":29:21"},
-		"entries":               {refused: castRefused, at: ":28:21"},
+		"for_in":                {refused: castRefused, at: ":30:21"},
+		"entries":               {refused: castRefused, at: ":29:21"},
 		"join": {
 			node:   "before\ndom,1\n",
 			notYet: "a checked view's array read through join (not checked yet)",
@@ -523,12 +523,12 @@ func TestOptionsBaseParameterViewStops(test *testing.T) {
 	test.Parallel()
 	const function = "a (o: CompilerOptions) => string seen as (o: OptionsBase) => string (fixed objects and records have different storage; copy explicitly)"
 	for name, stop := range map[string]struct{ what, at string }{
-		"parameter_function.ts":   {function, ":20:7"},
-		"parameter_bivariance.ts": {function, ":23:27"},
-		"parameter_argument.ts":   {function, ":26:25"},
+		"parameter_function.ts":   {function, ":21:7"},
+		"parameter_bivariance.ts": {function, ":24:27"},
+		"parameter_argument.ts":   {function, ":27:25"},
 		"parameter_implements.ts": {
 			"a StrictReader seen as Reader (fixed objects and records have different storage; copy explicitly)",
-			":28:7",
+			":29:7",
 		},
 	} {
 		test.Run(name, func(test *testing.T) {

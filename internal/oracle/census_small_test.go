@@ -65,7 +65,7 @@ func TestCensusSmallDynamicReceiverRefusalPin(test *testing.T) {
 	}
 	_, loweredError := lowered(test, absolute)
 	const reason = "a function expression with a this parameter (dynamic receivers are not implemented)"
-	const location = "census_small_optional_stopped.a:11:"
+	const location = "census_small_optional_stopped.a:14:"
 	var notYet *lower.NotYet
 	if !errors.As(loweredError, &notYet) ||
 		!strings.Contains(loweredError.Error(), reason) ||

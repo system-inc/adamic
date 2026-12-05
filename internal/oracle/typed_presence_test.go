@@ -86,7 +86,7 @@ func TestTypedPresenceStops(test *testing.T) {
 	test.Parallel()
 	const family = "stage 0 can't lower in when a possibly absent spread has no property presence descriptors yet"
 	for _, pin := range []struct{ file, node, at, words string }{
-		{"typed_presence/65-unknown-presence.ts", "false\ntrue\n", `"code" in value`, family},
+		{"typed_presence/65-unknown-presence.ts", "false\ntrue\n", `'code' in value`, family},
 	} {
 		test.Run(pin.file, func(test *testing.T) {
 			test.Parallel()

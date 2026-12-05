@@ -103,7 +103,7 @@ var capturedMaybeBooleanStops = []struct{ name, where, what, want string }{
 		"async slots holding boolean or undefined are not yet proven",
 		"before undefined true\nafter true true\nlast undefined true\nbefore undefined false\nafter false false\nlast undefined false\nbefore undefined undefined\nafter undefined undefined\nlast undefined undefined\n",
 	},
-	{"early", "6:32", "reading seen", "early undefined\nearly true\n"},
+	{"early", "6:35", "reading seen", "early undefined\nearly true\n"},
 }
 
 // Each stop is lowered as .ts and as .a, and must stop where and with the words its row says.

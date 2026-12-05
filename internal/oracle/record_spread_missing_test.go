@@ -65,7 +65,7 @@ func recordSpreadFromMissingStopsAtJson(test *testing.T, relative string) {
 	// The stop's position and wall are what show the spread lowered. Its words are JSON.stringify's own,
 	// which change as that wall's stops are reordered (main's moved from object references to recursive
 	// array types at 28:37 while #bzrdem0 was in line), so only the position and the wall are pinned.
-	const want = "tracing_write_stack_event.ts:28:37: stage 0 can't lower JSON.stringify "
+	const want = "tracing_write_stack_event.ts:42:43: stage 0 can't lower JSON.stringify "
 	var notYet *lower.NotYet
 	if !errors.As(loweredError, &notYet) || !strings.Contains(loweredError.Error(), want) {
 		test.Errorf("got %v, want the spread lowered and JSON.stringify to stop at %s", loweredError, want)

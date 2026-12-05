@@ -54,7 +54,7 @@ func TestNarrowedUnionRecordTag(test *testing.T) {
 	}
 	var notYet *lower.NotYet
 	if !errors.As(loweredError, &notYet) ||
-		!strings.Contains(loweredError.Error(), "narrowed_union_record_tag.ts:4:5") ||
+		!strings.Contains(loweredError.Error(), "narrowed_union_record_tag.ts:10:4") ||
 		!strings.Contains(
 			loweredError.Error(),
 			"stage 0 can't lower a narrowed union member whose object tag cannot be checked with typeof; keep differently held object kinds in separately typed variables yet",

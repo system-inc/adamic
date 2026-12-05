@@ -33,7 +33,7 @@ func TestRestThroughFixedView(test *testing.T) {
 	// agrees, or "loud" where it lowers and natively stops at run time, exit 70 with no sanitizer report.
 	stops := map[string]string{
 		"r1_unknown_rest":                    ":2:49",
-		"r2_union_rest":                      ":2:49",
+		"r2_union_rest":                      ":3:49",
 		"r3_same_rest_control":               ":2:49",
 		"r4_unknown_tail_after_head":         ":2:61",
 		"r5_fixed_unknown_through_string":    "",
@@ -42,13 +42,13 @@ func TestRestThroughFixedView(test *testing.T) {
 		// The other roads to the same relation, each measured with the fix (J-1zw6v14): an argument, a
 		// return, a field, an element, and a view with a rest of its own, alone and after a fixed head (r12
 		// and r13 reached clang on main too). A cast stops earlier, at the cast rule.
-		"r7_road_argument":         ":3:19",
-		"r8_road_return":           ":2:60",
-		"r9_road_field":            ":2:62",
-		"r10_road_element":         ":2:57",
-		"r11_road_cast":            ":2:15",
-		"r12_view_rest":            ":2:49",
-		"r13_view_rest_after_head": ":2:60",
+		"r7_road_argument":         ":6:19",
+		"r8_road_return":           ":4:12",
+		"r9_road_field":            ":3:62",
+		"r10_road_element":         ":3:57",
+		"r11_road_cast":            ":3:15",
+		"r12_view_rest":            ":3:49",
+		"r13_view_rest_after_head": ":3:60",
 
 		// Language's attack on the first cut: a fixed view hides the rest, and the next view widens it
 		// by arity, a relation of two fixed types that no longer shows the rest. Each stops at the
@@ -70,8 +70,8 @@ func TestRestThroughFixedView(test *testing.T) {
 		"r16_hidden_argument":             ":2:36",
 		"r17_hidden_zero_hop":             ":2:28",
 		"r18_fixed_widened_control":       "",
-		"r19_library_callback_union_rest": ":2:28",
-		"r20_hidden_class_method":         ":2:42",
+		"r19_library_callback_union_rest": ":3:28",
+		"r20_hidden_class_method":         ":6:42",
 		"r21_host_rest_widened":           "loud",
 		"r22_hidden_union_slot":           ":2:65",
 		"r23_program_tuple_rest":          ":1:18",

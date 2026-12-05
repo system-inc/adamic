@@ -27,7 +27,7 @@ func TestHiddenClassSpreadMember(test *testing.T) {
 		{
 			"interface_call.ts",
 			"threw\n",
-			"interface_call.ts:18:21: " + hiddenClassSpreadStop("a read", "weigh", "Scale", "method"),
+			"interface_call.ts:18:24: " + hiddenClassSpreadStop("a read", "weigh", "Scale", "method"),
 		},
 		{"interface_truthy.ts", "true\n", hiddenClassSpreadStop("a read", "weigh", "Scale", "method")},
 		{

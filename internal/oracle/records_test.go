@@ -311,7 +311,7 @@ func TestRecordR24StringConversionRefusalPin(test *testing.T) {
 	}
 	_, loweredError := lowered(test, absolute)
 	const reason = "String conversion of an object, array, map or function (ToPrimitive is not lowered)"
-	const location = "r24.a:4:"
+	const location = "r24.a:6:"
 	var notYet *lower.NotYet
 	if !errors.As(loweredError, &notYet) ||
 		!strings.Contains(loweredError.Error(), reason) ||

@@ -88,7 +88,7 @@ func TestSpreadPackUnlikeStops(test *testing.T) {
 	for _, row := range []struct{ name, where, what string }{
 		// After the empty spread, 7 lands in first or in rest, which read it differently, so there's no one
 		// type to make it; it's boxed for rest, which first would read as a number's bits.
-		{"o16-number-after-spread-into-two-slot-types", "3:13", "a call with a spread passing a " +
+		{"o16-number-after-spread-into-two-slot-types", "5:13", "a call with a spread passing a " +
 			union +
 			" where the callee's slots read as a number | undefined and a " +
 			union},
@@ -96,7 +96,7 @@ func TestSpreadPackUnlikeStops(test *testing.T) {
 		// After the spread, where 7 lands is known only at run time, and a fixed slot converts nothing.
 		{
 			"o17-function-value-number-after-spread-into-layout-fixed-slot",
-			"5:13",
+			"9:13",
 			"a call with a spread through a function value whose layout reads a " +
 				union +
 				" where the call packs a number",

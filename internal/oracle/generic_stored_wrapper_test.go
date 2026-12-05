@@ -28,7 +28,7 @@ func TestGenericStoredWrapperAgrees(test *testing.T) {
 // widened is the generic-body-rigid twin (documentation/rulings.md, the generic body): T read from the call
 // must not loosen T's rigidity inside the body, so host seen as { create: () => string | number } and
 // written a concrete arrow through that view stays refused at compile time, as the invariant-mutable widening
-// at the view's declaration (2:50).
+// at the view's declaration (2:53).
 func TestGenericStoredWrapperWidenedIsRefused(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(
@@ -42,10 +42,10 @@ func TestGenericStoredWrapperWidenedIsRefused(test *testing.T) {
 	if !errors.As(loweredError, &refused) {
 		test.Fatalf("widened.ts: got %v, want a *lower.Refused", loweredError)
 	}
-	if !strings.HasSuffix(refused.Where, "widened.ts:2:50") || !strings.HasPrefix(
+	if !strings.HasSuffix(refused.Where, "widened.ts:2:53") || !strings.HasPrefix(
 		refused.What,
 		"a value of type { create: () => T; } seen as { create: () => string | number; }",
 	) {
-		test.Fatalf("widened.ts: Refused at %s: %q, want the widening at 2:50", refused.Where, refused.What)
+		test.Fatalf("widened.ts: Refused at %s: %q, want the widening at 2:53", refused.Where, refused.What)
 	}
 }

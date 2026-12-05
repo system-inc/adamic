@@ -110,7 +110,7 @@ func TestFunctionBindRefusals(test *testing.T) {
 		_, loweredError := lowered(test, path)
 		if loweredError == nil ||
 			!strings.Contains(loweredError.Error(), "a dynamic-shape object in a graph program") ||
-			!strings.Contains(loweredError.Error(), "opaque_metadata.ts:4:") {
+			!strings.Contains(loweredError.Error(), "opaque_metadata.ts:7:") {
 			test.Fatalf("want the existing graph/dynamic refusal at its source read, got %v", loweredError)
 		}
 	})
@@ -236,7 +236,7 @@ func TestMethodBindRecordBivarianceRefusal(test *testing.T) {
 	}
 	_, loweredError := lowered(test, path)
 	want := path +
-		":4:3: Adamic 0.1 refuses a function taking Dictionary seen as one taking Record<string, " +
+		":9:5: Adamic 0.1 refuses a function taking Dictionary seen as one taking Record<string, " +
 		"string | (() => void)> " +
 		"(tsc relates a method's parameters both ways), so it can be handed what it can't take; " +
 		"write the method as a property holding a function (handle: (animal: Animal) => void), which " +

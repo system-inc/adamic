@@ -17,10 +17,10 @@ func init() {
 	}{"internal/oracle/testdata/notyet_element_access/fields.a", false, false})
 }
 
-// fields.a writes a fixed object's fields by a finite key, value[key] at line 12, which lowers since
-// #13p3y0c (finiteElementWrite), so the witness now stops at its next construct: line 26's object literal
+// fields.a writes a fixed object's fields by a finite key, value[key] at line 15, which lowers since
+// #13p3y0c (finiteElementWrite), so the witness now stops at its next construct: line 40's object literal
 // whose field names are numbers, which methodName doesn't name yet. Without setIndex's fixed-object arm
-// it stops at 12 again, "assigning an element of a value" (finite_keyed_write/mutants.md, (a)).
+// it stops at 15 again, "assigning an element of a value" (finite_keyed_write/mutants.md, (a)).
 func TestComputedFieldsWriteRefusalPin(test *testing.T) {
 	test.Parallel()
 	path := "internal/oracle/testdata/notyet_element_access/fields.a"
@@ -30,7 +30,7 @@ func TestComputedFieldsWriteRefusalPin(test *testing.T) {
 	}
 	_, loweredError := lowered(test, absolute)
 	const reason = "a computed field name"
-	const location = "fields.a:26:"
+	const location = "fields.a:40:"
 	var notYet *lower.NotYet
 	if !errors.As(loweredError, &notYet) ||
 		!strings.Contains(loweredError.Error(), reason) ||

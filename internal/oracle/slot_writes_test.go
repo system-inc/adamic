@@ -116,7 +116,7 @@ func TestSlotWriteLieIsRefusedAtTheWrite(test *testing.T) {
 		test.Fatalf("want NotYet at the write, got %v", loweredError)
 	}
 	want := "a write to optional field name through a checked view, where a value reaching it is built as { kind: number; pos: number; name: number; }, whose name is number, not string | undefined"
-	if notYet.What != want || !strings.HasSuffix(notYet.Where, "lie.ts:8:78") {
-		test.Fatalf("want NotYet at lie.ts:8:78, %q, got %v", want, loweredError)
+	if notYet.What != want || !strings.HasSuffix(notYet.Where, "lie.ts:22:9") {
+		test.Fatalf("want NotYet at lie.ts:22:9, %q, got %v", want, loweredError)
 	}
 }

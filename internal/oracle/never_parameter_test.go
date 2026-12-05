@@ -21,20 +21,20 @@ func TestNeverParameterRuling(test *testing.T) {
 		name, stdout, location, reason string
 		refused                        bool
 	}{
-		{"n01", "empty string", "7:2", abi, false},
-		{"n02", "literal string", "5:2", bivariant, true},
+		{"n01", "empty string", "7:5", abi, false},
+		{"n02", "literal string", "5:5", bivariant, true},
 		{"n03", "never1 string", "7:26", bivariant, true},
 		{"n04", "sn", "", "", false},
 		{"n05", "never1 string", "4:20", "adamic/no-unchecked-cast", true},
-		{"n07", "dead string", "8:2", abi, false},
-		{"n08", "empty", "7:2", variance, true},
-		{"n09", "empty number", "7:2", variance, true},
+		{"n07", "dead string", "8:5", abi, false},
+		{"n08", "empty", "7:5", variance, true},
+		{"n09", "empty number", "7:5", variance, true},
 		{"n10", "dead", "9:18", bivariant, true},
-		{"n11", "dead", "8:2", variance, true},
-		{"n12", "empty", "7:2", variance, true},
+		{"n11", "dead", "8:5", variance, true},
+		{"n12", "empty", "7:5", variance, true},
 		{"callback", "received", "1:17", storage, false},
 		{"dot-call", "sn", "1:17", storage, false},
-		{"never-result", "fail", "8:21", condition, false},
+		{"never-result", "fail", "8:24", condition, false},
 		{"self-reference", "sn", "1:15", storage, false},
 		{"stored", "sn", "1:17", storage, false},
 		{"switch", "string number", "", "", false},
@@ -47,8 +47,8 @@ func TestNeverParameterRuling(test *testing.T) {
 		{"r_for_of", "sn", "1:15", storage, false},
 		{"r_nested_decrement", "sn", "1:15", storage, false},
 		{"r_second", "sn", "", "", false},
-		{"r_second_unchecked", "sn", "10:18", condition, false},
-		{"c01", "caught assertNever reached with object", "3:52", "adamic/no-unchecked-cast", true},
+		{"r_second_unchecked", "sn", "10:21", condition, false},
+		{"c01", "caught assertNever reached with object", "3:57", "adamic/no-unchecked-cast", true},
 		{
 			"c02",
 			"caught assertNever reached with object",
@@ -147,8 +147,8 @@ func TestNeverParameterRuling(test *testing.T) {
 				var bodyTrap bool
 				var callerTrap bool
 				for _, message := range program.Strings {
-					bodyTrap = bodyTrap || strings.Contains(message, "unreachable read of x at "+path+":2:28")
-					callerTrap = callerTrap || strings.Contains(message, "unreachable read of v at "+path+":7:16")
+					bodyTrap = bodyTrap || strings.Contains(message, "unreachable read of x at "+path+":2:31")
+					callerTrap = callerTrap || strings.Contains(message, "unreachable read of v at "+path+":7:19")
 				}
 				if !bodyTrap || !callerTrap {
 					test.Fatalf(

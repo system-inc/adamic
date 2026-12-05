@@ -181,7 +181,7 @@ func TestSpreadPrototypeField(test *testing.T) {
 		{
 			"c13.ts",
 			"number\ntarget undefined undefined\n",
-			"c13.ts:14:2: stage 0 can't lower a getter in a checked field contract yet",
+			"c13.ts:14:5: stage 0 can't lower a getter in a checked field contract yet",
 			"",
 		},
 		{"c13b.ts", "number\nundefined undefined\n", spreadCopyReadStop, ""},
@@ -299,7 +299,7 @@ func TestSpreadPrototypeField(test *testing.T) {
 		{
 			"s01_a.a",
 			"undefined\n",
-			"s01_a.a:11:20: stage 0 can't lower a presence test of a method whose presence the receiver's construction doesn't prove; a view or host value has to read it yet",
+			"s01_a.a:16:20: stage 0 can't lower a presence test of a method whose presence the receiver's construction doesn't prove; a view or host value has to read it yet",
 			"",
 		},
 		{

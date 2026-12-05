@@ -33,7 +33,7 @@ func TestImportedNonliteralConstCaseIsNotYet(test *testing.T) {
 	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
 	want := path +
-		":3:7: stage 0 can't lower a case label using const WIDE with type number (not a number or string literal type) yet"
+		":3:10: stage 0 can't lower a case label using const WIDE with type number (not a number or string literal type) yet"
 	if !errors.As(loweredError, &notYet) || loweredError.Error() != want {
 		test.Fatalf("got %v; want %s", loweredError, want)
 	}

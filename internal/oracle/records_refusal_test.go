@@ -60,29 +60,29 @@ func recordRefusalPin(name string) [3]string {
 	scalarFix := "snapshot the value before the call, or read and recheck its type after the call"
 	switch name {
 	case "prototype_read":
-		return [3]string{":3:54", "record read of toString: the record's prototype chain isn't modeled", readFix}
+		return [3]string{":4:24", "record read of toString: the record's prototype chain isn't modeled", readFix}
 	case "prototype_in":
 		return [3]string{
-			":3:53",
+			":4:24",
 			"record membership for constructor: the record's prototype chain isn't modeled",
 			"use Object.hasOwn(record, key) for own membership, or a Map",
 		}
 	case "prototype_set":
 		return [3]string{
-			":3:34",
+			":4:5",
 			"record assignment to __proto__: its inherited setter isn't modeled",
 			"define an explicit computed own __proto__ data entry before assigning, or use a Map",
 		}
 	case "compare_properties_left":
-		return [3]string{":10:9", "record read of toString: the record's prototype chain isn't modeled", readFix}
+		return [3]string{":11:9", "record read of toString: the record's prototype chain isn't modeled", readFix}
 	case "compare_properties_right":
-		return [3]string{":10:20", "record read of constructor: the record's prototype chain isn't modeled", readFix}
+		return [3]string{":11:20", "record read of constructor: the record's prototype chain isn't modeled", readFix}
 	case "environment_boundary":
 		return [3]string{":4:12", "record read of toString: the record's prototype chain isn't modeled", readFix}
 	case "named_invalidated":
-		return [3]string{":10:20", scalar, scalarFix}
+		return [3]string{":12:20", scalar, scalarFix}
 	case "narrowed_number":
-		return [3]string{":4:58", scalar, scalarFix}
+		return [3]string{":8:24", scalar, scalarFix}
 	}
 	panic("unknown record refusal fixture")
 }

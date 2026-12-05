@@ -13,7 +13,7 @@ func TestNonNullAdamicRefusal(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range []struct{ path, position string }{
 		{"stage3/census/repro/r05/main.a", ":2:59"},
-		{"internal/oracle/testdata/non_null_refused/initialized.a", ":47:16"},
+		{"internal/oracle/testdata/non_null_refused/initialized.a", ":73:16"},
 	} {
 		test.Run(fixture.path, func(test *testing.T) {
 			test.Parallel()

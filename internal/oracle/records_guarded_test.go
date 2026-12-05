@@ -46,10 +46,10 @@ func TestRecordGuardedReadAdmitted(test *testing.T) {
 func TestRecordGuardedReadRefused(test *testing.T) {
 	test.Parallel()
 	for name, where := range map[string]string{
-		"reached_assignable": ":7:16",
-		"reached_generic":    ":6:16",
-		"reached_own":        ":9:15",
-		"reached_narrowed":   ":8:6",
+		"reached_assignable": ":12:19",
+		"reached_generic":    ":9:19",
+		"reached_own":        ":14:15",
+		"reached_narrowed":   ":15:8",
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
@@ -75,7 +75,7 @@ func TestRecordGuardedReadRefused(test *testing.T) {
 func TestRecordGuardedReadStopsEarlier(test *testing.T) {
 	test.Parallel()
 	for name, want := range map[string]struct{ where, what string }{
-		"early_predicate": {":7:41", "a type predicate whose return is not proven"},
+		"early_predicate": {":13:5", "a type predicate whose return is not proven"},
 		"early_any":       {":5:7", "a value of type any: any has no proven type"},
 	} {
 		test.Run(name, func(test *testing.T) {

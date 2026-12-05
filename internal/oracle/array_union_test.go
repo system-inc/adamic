@@ -200,8 +200,8 @@ func TestArrayUnionClassNarrowingInvalidated(test *testing.T) {
 func TestArrayUnionNarrowingRefused(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, where string }{
-		{"tuple_member", ":5:19"},
-		{"node_array_member", ":6:19"},
+		{"tuple_member", ":9:18"},
+		{"node_array_member", ":13:18"},
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()

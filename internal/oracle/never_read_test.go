@@ -75,7 +75,7 @@ func neverReadAgreesWithNode(test *testing.T, name, stdout string) {
 
 // The same switch handed a shape whose numeric enum tag lies (never_read/lie.ts): since #egmxf20, the lie
 // never reaches the switch. `{ kind }` with kind a whole open Kind goes into a Shape only by tsc
-// decomposing the union, and that's refused at the value written into the tag slot, at 20:30, before
+// decomposing the union, and that's refused at the value written into the tag slot, at 33:30, before
 // anything runs. Every other road a probe tried for a lying tag into the union stops too (a cast to the
 // union or to a member, a generic wrapper, a spread, a conditional, a return, a parameter, an array's
 // element: #egmxf20's comments), so the never read's trap is defense in depth with no lowerable lie in
@@ -91,7 +91,7 @@ func TestNeverReadLieIsRefusedAtTheSlot(test *testing.T) {
 	var refused *lower.Refused
 	if !errors.As(loweredError, &refused) ||
 		!strings.Contains(loweredError.Error(), "enum member slot") ||
-		!strings.Contains(loweredError.Error(), "lie.ts:20:30:") {
-		test.Fatalf("want an enum member slot refused at lie.ts:20:30, got %v", loweredError)
+		!strings.Contains(loweredError.Error(), "lie.ts:33:30:") {
+		test.Fatalf("want an enum member slot refused at lie.ts:33:30, got %v", loweredError)
 	}
 }

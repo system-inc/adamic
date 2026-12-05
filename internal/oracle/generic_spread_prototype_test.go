@@ -30,7 +30,7 @@ func TestGenericSpreadPrototypeMember(test *testing.T) {
 		{
 			"generic_method_call.ts",
 			"threw\n",
-			"generic_method_call.ts:16:21: " + genericSpreadReadStop("weigh", "Scale", "method"),
+			"generic_method_call.ts:16:24: " + genericSpreadReadStop("weigh", "Scale", "method"),
 		},
 		{
 			"generic_method_typeof.ts",
@@ -47,7 +47,7 @@ func TestGenericSpreadPrototypeMember(test *testing.T) {
 			"undefined undefined\n",
 			"generic_getter.ts:15:20: " + genericSpreadReadStop("weight", "Sized", "getter"),
 		},
-		{"private_read.ts", "threw\n", "private_read.ts:18:21: " + genericSpreadReadStop("weigh", "Scale", "method")},
+		{"private_read.ts", "threw\n", "private_read.ts:18:24: " + genericSpreadReadStop("weigh", "Scale", "method")},
 		{"generic_same.ts", "20\n", ""},
 		{"generic_plain_source.ts", "x 5\n", ""},
 		{"class_parameter_call.ts", "40\n", ""},

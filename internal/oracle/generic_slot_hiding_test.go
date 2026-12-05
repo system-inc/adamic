@@ -38,19 +38,19 @@ const invariantMutableFix = "make the wider type readonly (readonly T[], Readonl
 
 var genericSlotHidingRows = map[string]genericSlotHidingRow{
 	"append_lie.ts": {kind: "stops", detail: genericSlotHidingDirectory +
-		"/append_lie.ts:26:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, which can " +
+		"/append_lie.ts:31:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, which can " +
 		"write Source where Target is read; " +
 		invariantMutableFix},
 	"append_lie.a": {kind: "stops", detail: genericSlotHidingDirectory +
-		"/append_lie.a:22:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, which can " +
+		"/append_lie.a:27:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, which can " +
 		"write Source where Target is read; " +
 		invariantMutableFix},
 	"append_honest_source.ts": {kind: "stops", detail: genericSlotHidingDirectory +
-		"/append_honest_source.ts:26:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, " +
+		"/append_honest_source.ts:31:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, " +
 		"which can write Source where Target is read; " +
 		invariantMutableFix},
 	"field_lie.ts": {kind: "stops", detail: genericSlotHidingDirectory +
-		"/field_lie.ts:14:22: Adamic 0.1 refuses a value of type Holder seen as Loose, which can write Source " +
+		"/field_lie.ts:23:22: Adamic 0.1 refuses a value of type Holder seen as Loose, which can write Source " +
 		"where Target is read; " +
 		invariantMutableFix},
 	"append_honest.ts": {kind: "agrees"},

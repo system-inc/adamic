@@ -82,7 +82,7 @@ func TestCheckedNamesStructuralLiteralRefused(test *testing.T) {
 	test.Parallel()
 	path := checkedNamesPath(test, "structural_literal.ts")
 	_, loweredError := lowered(test, path)
-	const want = ":16:27: Adamic 0.1 refuses a value without nominal ancestry seen as Settings; construct that class or a subclass; use an interface for structural values (adamic/nominal-class)"
+	const want = ":22:27: Adamic 0.1 refuses a value without nominal ancestry seen as Settings; construct that class or a subclass; use an interface for structural values (adamic/nominal-class)"
 	var refused *lower.Refused
 	if !errors.As(loweredError, &refused) || loweredError.Error() != path+want {
 		test.Fatalf("want the literal refused, %q, got %v", want, loweredError)

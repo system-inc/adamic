@@ -77,7 +77,7 @@ func TestYieldResultUnwrapRefused(test *testing.T) {
 	_, loweredError := lowered(test, path)
 	var gap *lower.NotYet
 	want := path +
-		":22:16: stage 0 can't lower a Map or Set interface implemented by a value that isn't a Map or Set yet"
+		":35:9: stage 0 can't lower a Map or Set interface implemented by a value that isn't a Map or Set yet"
 	if !errors.As(loweredError, &gap) || loweredError.Error() != want {
 		test.Fatalf("want %s, got %v", want, loweredError)
 	}

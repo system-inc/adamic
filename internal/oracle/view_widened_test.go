@@ -54,7 +54,7 @@ func TestViewWidenedReadIsChecked(test *testing.T) {
 			"view_widened_method.ts",
 			"",
 			"",
-			"5:103: stage 0 can't lower a read of method say through type Says, which may hold a checked view's value",
+			"17:21: stage 0 can't lower a read of method say through type Says, which may hold a checked view's value",
 		},
 		// A type written inline at the widening: no view covers it, so only this rule sees the read.
 		{"view_widened_anonymous.ts", "5\n", "r.text", ""},
@@ -226,16 +226,16 @@ func TestViewWidenedRoadsHeld(test *testing.T) {
 		})
 	}
 	for _, probe := range []struct{ file, at, what string }{
-		{"view_widened_held_values.ts", "5:113", "refuses Object.values"},
-		{"view_widened_held_entries.ts", "5:115", "refuses Object.entries"},
-		{"view_widened_held_string.ts", "5:91", "String conversion of an object"},
-		{"view_widened_held_template_object.ts", "5:89", "a template interpolating an object"},
-		{"view_widened_held_element.ts", "5:106", "view member read by element access is not yet checked"},
-		{"view_widened_held_for_in.ts", "5:125", "view member read by element access is not yet checked"},
-		{"view_widened_held_has_own.ts", "5:127", "Object.hasOwn on a shape not proven by a plain literal"},
+		{"view_widened_held_values.ts", "17:28", "refuses Object.values"},
+		{"view_widened_held_entries.ts", "17:29", "refuses Object.entries"},
+		{"view_widened_held_string.ts", "16:28", "String conversion of an object"},
+		{"view_widened_held_template_object.ts", "16:26", "a template interpolating an object"},
+		{"view_widened_held_element.ts", "17:21", "view member read by element access is not yet checked"},
+		{"view_widened_held_for_in.ts", "17:39", "view member read by element access is not yet checked"},
+		{"view_widened_held_has_own.ts", "17:42", "Object.hasOwn on a shape not proven by a plain literal"},
 		{
 			"view_widened_held_getter.ts",
-			"6:109",
+			"20:21",
 			"a read of field text through type TextGetter, which may hold a checked view's value, where a getter named text may answer it",
 		},
 	} {
@@ -454,8 +454,8 @@ console.log(textOf({ text: "fresh" }, "s"));
 func TestViewWholeValueReadNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, at, through, node string }{
-		{"view_widened_encode.ts", "6:126", "HasText", "{\"text\":5}\n"},
-		{"view_widened_encode_lit.ts", "6:100", "Lit", "{\"kind\":9,\"text\":5,\"pos\":1}\n"},
+		{"view_widened_encode.ts", "18:41", "HasText", "{\"text\":5}\n"},
+		{"view_widened_encode_lit.ts", "17:37", "Lit", "{\"kind\":9,\"text\":5,\"pos\":1}\n"},
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()

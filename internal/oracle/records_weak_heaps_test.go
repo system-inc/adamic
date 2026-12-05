@@ -74,16 +74,16 @@ func TestWeakReadHeapsAgreeWithNode(test *testing.T) {
 func TestWeakReadHeapStaysNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, at, reason, nodeStdout string }{
-		{"method", ":8:17", "a weak field read of prototype method f as a value", ""},
+		{"method", ":19:17", "a weak field read of prototype method f as a value", ""},
 		{
 			"null_loss",
-			":8:17",
+			":17:17",
 			"a weak field read of f with no value-preserving conversion from value to union of differently held members",
 			"",
 		},
 		{
 			"proto",
-			":6:53",
+			":12:24",
 			"a union or optional field read in a program with record storage",
 			"total\nextra\n[object Object]\n",
 		},
@@ -93,7 +93,7 @@ func TestWeakReadHeapStaysNotYet(test *testing.T) {
 			"object spread of Error storage with non-enumerable properties; copy the desired fields explicitly",
 			"0\n",
 		},
-		{"stack", ":3:46", "a weak field read of stack on an Error", ""},
+		{"stack", ":9:17", "a weak field read of stack on an Error", ""},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()

@@ -27,8 +27,8 @@ func TestKindUnionWriteLieIsRefusedAtTheWrite(test *testing.T) {
 		test.Fatalf("want NotYet at the write, got %v", loweredError)
 	}
 	want := "a write of flags through a kind-checked cast's union, where a value reaching it is built as Node without flags"
-	if notYet.What != want || !strings.HasSuffix(notYet.Where, "cast_kind_union_write_lie.ts:9:2") {
-		test.Fatalf("want NotYet at cast_kind_union_write_lie.ts:9:2, %q, got %v", want, loweredError)
+	if notYet.What != want || !strings.HasSuffix(notYet.Where, "cast_kind_union_write_lie.ts:22:5") {
+		test.Fatalf("want NotYet at cast_kind_union_write_lie.ts:22:5, %q, got %v", want, loweredError)
 	}
 	if node := onNode(test, path); node.exitCode != 0 || string(node.stdout) != "writing\nafter\n" {
 		test.Fatalf("source on Node must run on: exit %d stdout %q", node.exitCode, node.stdout)

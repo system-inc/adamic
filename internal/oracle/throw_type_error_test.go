@@ -90,7 +90,7 @@ func TestCaughtInstanceOfTypeErrorNotYet(test *testing.T) {
 	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
 	if !errors.As(loweredError, &notYet) ||
-		!strings.Contains(loweredError.Error(), "instanceof.a:6:17") ||
+		!strings.Contains(loweredError.Error(), "instanceof.a:7:20") ||
 		!strings.Contains(loweredError.Error(), "instanceof against a value that isn't a declared class") {
 		test.Fatalf("want instanceof TypeError NotYet at the test, got %v", loweredError)
 	}
@@ -106,8 +106,8 @@ func TestErrorKeysNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, at string }{
 		{"keys.a", "keys.a:4:16"},
-		{"keys_caught.a", "keys_caught.a:7:18"},
-		{"keys_view.a", "keys_view.a:5:17"},
+		{"keys_caught.a", "keys_caught.a:8:24"},
+		{"keys_view.a", "keys_view.a:5:20"},
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()

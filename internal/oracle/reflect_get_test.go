@@ -835,21 +835,21 @@ func TestReflectGetOtherShapesNotYet(test *testing.T) {
 	for _, probe := range []struct{ file, at, what string }{
 		{
 			"notyet_two_arguments.a",
-			"notyet_two_arguments.a:3:9",
+			"notyet_two_arguments.a:3:12",
 			"Reflect.get other than Reflect.get(Object(value), key, value)",
 		},
 		{
 			"notyet_distinct_instance.a",
-			"notyet_distinct_instance.a:8:9",
+			"notyet_distinct_instance.a:12:12",
 			"Reflect.get other than Reflect.get(Object(value), key, value)",
 		},
 		{
 			"notyet_readonly_delegating_getter.a",
-			"notyet_readonly_delegating_getter.a:14:16",
+			"notyet_readonly_delegating_getter.a:16:16",
 			"a readonly view read by a run-time key in a program with a class getter",
 		},
-		{"notyet_receiver.a", "notyet_receiver.a:4:9", "Reflect.get other than Reflect.get(Object(value), key, value)"},
-		{"notyet_unguarded.a", "notyet_unguarded.a:4:28", "Reflect.get of a value that may be null or undefined"},
+		{"notyet_receiver.a", "notyet_receiver.a:4:12", "Reflect.get other than Reflect.get(Object(value), key, value)"},
+		{"notyet_unguarded.a", "notyet_unguarded.a:4:31", "Reflect.get of a value that may be null or undefined"},
 		// A key that runs code could rebind the value between the target and the receiver, so the
 		// getter would run on another instance than the read's (#m26ebzy: Node prints 42, main
 		// printed 1 on both backends). Only an identifier or a string literal is admitted (Adamic's
@@ -868,37 +868,37 @@ func TestReflectGetOtherShapesNotYet(test *testing.T) {
 		},
 		{
 			"notyet_getter_writes_field.a",
-			"notyet_getter_writes_field.a:7:9",
+			"notyet_getter_writes_field.a:10:12",
 			"a class getter that does more than return its fields and literals joined by operators",
 		},
 		{
 			"notyet_getter_reads_writing_getter.a",
-			"notyet_getter_reads_writing_getter.a:8:9",
+			"notyet_getter_reads_writing_getter.a:13:12",
 			"a class getter that does more than return its fields and literals joined by operators",
 		},
 		{
 			"notyet_getter_throw_concatenation.a",
-			"notyet_getter_throw_concatenation.a:7:9",
+			"notyet_getter_throw_concatenation.a:9:12",
 			"a class getter that does more than return its fields and literals joined by operators",
 		},
 		{
 			"notyet_getter_throw_stored_error.a",
-			"notyet_getter_throw_stored_error.a:6:9",
+			"notyet_getter_throw_stored_error.a:9:12",
 			"a class getter that does more than return its fields and literals joined by operators",
 		},
 		{
 			"notyet_getter_returns_allocated_message.a",
-			"notyet_getter_returns_allocated_message.a:7:9",
+			"notyet_getter_returns_allocated_message.a:10:12",
 			"a class getter that does more than return its fields and literals joined by operators",
 		},
 		{
 			"notyet_getter_allocates.a",
-			"notyet_getter_allocates.a:7:9",
+			"notyet_getter_allocates.a:9:12",
 			"a class getter that does more than return its fields and literals joined by operators",
 		},
 		{
 			"notyet_getter_calls_writing_method.a",
-			"notyet_getter_calls_writing_method.a:8:9",
+			"notyet_getter_calls_writing_method.a:13:12",
 			"a class getter that does more than return its fields and literals joined by operators",
 		},
 		{
@@ -923,7 +923,7 @@ func TestReflectGetOtherShapesNotYet(test *testing.T) {
 		},
 		{
 			"notyet_literal_getter_method.a",
-			"notyet_literal_getter_method.a:10:2",
+			"notyet_literal_getter_method.a:10:5",
 			"a non-accessor method in an accessor literal",
 		},
 		{"error_subclass.a", "error_subclass.a:5:17", "a computed class base; name the base class directly"},
@@ -947,7 +947,7 @@ func TestReflectGetOtherShapesNotYet(test *testing.T) {
 		// so the null row lowers and natively reads null as undefined.
 		{
 			"refuse_tuple_optional.a",
-			"refuse_tuple_optional.a:11:39",
+			"refuse_tuple_optional.a:11:42",
 			"a tuple with optional or rest elements viewed as unknown or object (tuple length)",
 		},
 		{"refuse_tuple_null.a", "refuse_tuple_null.a:11:37", nullableArrayRefusal},
@@ -1036,7 +1036,7 @@ func TestReflectGetRefusesMaskedGetter(test *testing.T) {
 	_, loweredError := lowered(test, reflectGetFixture(test, "refused_setter_masks_getter.a"))
 	var refused *lower.Refused
 	if !errors.As(loweredError, &refused) ||
-		!strings.Contains(loweredError.Error(), "refused_setter_masks_getter.a:7:2") ||
+		!strings.Contains(loweredError.Error(), "refused_setter_masks_getter.a:9:5") ||
 		!strings.Contains(loweredError.Error(), "an accessor override that hides the inherited getter or setter") {
 		test.Fatalf("expected the half-descriptor refusal at the class, got %v", loweredError)
 	}

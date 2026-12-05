@@ -114,17 +114,17 @@ var relationViewRows = map[string]relationViewRow{
 	"road1_getter.ts":  {kind: "stops", detail: "stage 0 can't lower a getter in a checked field contract yet"},
 	// Waits on :73 (#x0nd1mh): the wider alias's optional label can't be written until its certificate covers it.
 	"road2_wider_alias.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/road2_wider_alias.ts:15:23: stage 0 can't lower writing a possibly absent optional own field yet"},
+		"/road2_wider_alias.ts:24:5: stage 0 can't lower writing a possibly absent optional own field yet"},
 	"road4_undefined_lie.ts": {
 		kind:   "stops",
 		detail: "Adamic 0.1 refuses a value of type Holder seen as LooseHolder, which can write",
 	},
 	"shorthand.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/shorthand.ts:14:20: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
+		"/shorthand.ts:21:20: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
 	"never_lowered.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/never_lowered.ts:9:28: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
+		"/never_lowered.ts:14:28: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
 	"adamic_twin.a": {kind: "stops", detail: relationViewsDirectory +
-		"/adamic_twin.a:12:22: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
+		"/adamic_twin.a:17:22: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
 	// The second slice (internal/lower/relation_views.mutants.md, mutants (h) to (j)). Containers: an array
 	// going into a readonly array is viewed by its element pair, and a whole-object reader of an element stops.
 	"container_readonly.ts": {kind: "agrees"},
@@ -148,7 +148,7 @@ var relationViewRows = map[string]relationViewRow{
 		detail: "stage 0 can't lower a checked view's array read through Object.keys (not checked yet) yet",
 	},
 	"container_mutable.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/container_mutable.ts:11:26: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
+		"/container_mutable.ts:16:26: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
 	// A generic call's argument, judged at the call's resolved slot.
 	"generic_explicit_lie.ts": {
 		kind:   "panics",
@@ -162,9 +162,9 @@ var relationViewRows = map[string]relationViewRow{
 	},
 	"generic_inferred_alone.ts": {kind: "agrees"},
 	"generic_called.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/generic_called.ts:13:17: Adamic 0.1 refuses optional property label in Box<Tag> absent from structural source Plain<Tag>, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
+		"/generic_called.ts:20:17: Adamic 0.1 refuses optional property label in Box<Tag> absent from structural source Plain<Tag>, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
 	"generic_deferred.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/generic_deferred.ts:12:17: Adamic 0.1 refuses optional property label in Box<Tag> absent from structural source Plain<Tag>, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
+		"/generic_deferred.ts:19:17: Adamic 0.1 refuses optional property label in Box<Tag> absent from structural source Plain<Tag>, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
 	// Nullable on both sides, each held as one nullable pointer.
 	"nullable_both.ts": {kind: "agrees"},
 	"nullable_both_lie.ts": {
@@ -173,20 +173,20 @@ var relationViewRows = map[string]relationViewRow{
 		detail: "adamic: panic: field read failed: target.label",
 	},
 	"nullable_control.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/nullable_control.ts:17:18: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
+		"/nullable_control.ts:22:18: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
 	// Lower's condition 2, the rest of the whole-object readers of an element of a relation-viewed array
 	// (relation_views.mutants.md's table): each stops, but the in operator and hasOwnProperty, which read
 	// the element's own presence and no field's value, so they print what Node prints, the lie included.
 	"element_template.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/element_template.ts:13:20: stage 0 can't lower a template interpolating an object, an array, a map, a function or undefined yet"},
+		"/element_template.ts:18:20: stage 0 can't lower a template interpolating an object, an array, a map, a function or undefined yet"},
 	"element_string.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/element_string.ts:13:24: stage 0 can't lower String conversion of an object, array, map or function (ToPrimitive is not lowered) yet"},
+		"/element_string.ts:18:24: stage 0 can't lower String conversion of an object, array, map or function (ToPrimitive is not lowered) yet"},
 	"element_for_in.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/element_for_in.ts:13:23: stage 0 can't lower for...in without a proven fixed plain-object origin (arrays, prototypes and absent synthetic fields cannot be enumerated soundly) yet"},
+		"/element_for_in.ts:18:22: stage 0 can't lower for...in without a proven fixed plain-object origin (arrays, prototypes and absent synthetic fields cannot be enumerated soundly) yet"},
 	"element_values.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/element_values.ts:13:24: Adamic 0.1 refuses Object.values; tsc's result must have one homogeneous number, string or boolean value type; any and widened field views are unsound"},
+		"/element_values.ts:18:24: Adamic 0.1 refuses Object.values; tsc's result must have one homogeneous number, string or boolean value type; any and widened field views are unsound"},
 	"element_entries.ts": {kind: "stops", detail: relationViewsDirectory +
-		"/element_entries.ts:13:24: Adamic 0.1 refuses Object.entries; tsc's result must have one homogeneous number, string or boolean value type; any and widened field views are unsound"},
+		"/element_entries.ts:18:24: Adamic 0.1 refuses Object.entries; tsc's result must have one homogeneous number, string or boolean value type; any and widened field views are unsound"},
 	"element_in.ts":      {kind: "agrees"},
 	"element_has_own.ts": {kind: "agrees"},
 }

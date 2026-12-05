@@ -14,12 +14,12 @@ import (
 func TestFunctionBindLengthFunctionSlot(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, stdout, line string }{
-		{"length_function_slot.ts", "1\n", ":1:"},
-		{"length_returned.ts", "1\n", ":4:"},
-		{"length_field.ts", "2\n", ":3:"},
-		{"length_array.ts", "2\n3\n", ":3:"},
-		{"length_method.ts", "2 1\n", ":5:"},
-		{"length_typed_arrow.ts", "1 0\n", ":2:"},
+		{"length_function_slot.ts", "1\n", ":2:"},
+		{"length_returned.ts", "1\n", ":8:"},
+		{"length_field.ts", "2\n", ":5:"},
+		{"length_array.ts", "2\n3\n", ":5:"},
+		{"length_method.ts", "2 1\n", ":9:"},
+		{"length_typed_arrow.ts", "1 0\n", ":3:"},
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()

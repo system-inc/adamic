@@ -28,12 +28,12 @@ import (
 func TestPredicateFalseRead(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, nodeOut, where, checkedOut, source, stop string }{
-		{"no_read", "1.2.3\n1.2.3+build.5\n", "32:7", "", "", ""},
-		{"false_read", "some\nobject\n", "23:7", "some\n", "readonly string[] | undefined", ""},
-		{"else_read", "some 1\nnone object\n", "23:6", "some 1\n", "readonly string[] | undefined", ""},
-		{"early_exit", "1\nobject\n0\n", "23:6", "1\n", "readonly string[] | undefined", ""},
-		{"capture", "some\nobject\n", "23:7", "some\n", "readonly string[] | undefined", ""},
-		{"renarrowed", "0\n", "6:6", "", "readonly string[] | undefined", ""},
+		{"no_read", "1.2.3\n1.2.3+build.5\n", "32:12", "", "", ""},
+		{"false_read", "some\nobject\n", "23:9", "some\n", "readonly string[] | undefined", ""},
+		{"else_read", "some 1\nnone object\n", "23:8", "some 1\n", "readonly string[] | undefined", ""},
+		{"early_exit", "1\nobject\n0\n", "23:8", "1\n", "readonly string[] | undefined", ""},
+		{"capture", "some\nobject\n", "23:9", "some\n", "readonly string[] | undefined", ""},
+		{"renarrowed", "0\n", "8:5", "", "readonly string[] | undefined", ""},
 		// The stop main 16429a30 and this head's first cut both measured (proof/lower-39w-1-report), at
 		// 37:17 before getter.ts's comment grew by a line.
 		{
@@ -42,15 +42,15 @@ func TestPredicateFalseRead(test *testing.T) {
 			"",
 			"",
 			"",
-			"38:17: stage 0 can't lower a read narrowed to undefined of a property a call may write yet",
+			"38:23: stage 0 can't lower a read narrowed to undefined of a property a call may write yet",
 		},
-		{"getter_capture", "some\nobject\n", "38:7", "some\n", "readonly string[] | undefined", ""},
-		{"spread", "some\n0\n", "25:7", "some\n", "readonly string[] | undefined", ""},
-		{"again", "some\nnone\n", "26:7", "some\n", "readonly string[] | undefined", ""},
+		{"getter_capture", "some\nobject\n", "38:9", "some\n", "readonly string[] | undefined", ""},
+		{"spread", "some\n0\n", "25:9", "some\n", "readonly string[] | undefined", ""},
+		{"again", "some\nnone\n", "26:9", "some\n", "readonly string[] | undefined", ""},
 		// A shorthand property's name is a declaration name and a read of items at once (Compiler's must),
 		// and ??= reads items before it writes (Language's pin): each keeps the false check.
-		{"shorthand", "some\nobject\n", "23:7", "some\n", "readonly string[] | undefined", ""},
-		{"logical_assignment", "some\nobject\n", "23:7", "some\n", "readonly string[] | undefined", ""},
+		{"shorthand", "some\nobject\n", "23:9", "some\n", "readonly string[] | undefined", ""},
+		{"logical_assignment", "some\nobject\n", "23:9", "some\n", "readonly string[] | undefined", ""},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
