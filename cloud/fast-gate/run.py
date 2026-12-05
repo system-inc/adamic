@@ -3555,6 +3555,11 @@ class Gate:
         # a map edit elsewhere, is never a change's to answer for.
         dead = []
         for (launcher, imported), functions in sorted(allows.items()):
+            # A line naming a package the tree doesn't hold allows nothing, and is no dead line of this change's: the tools
+            # line carries a renamed package's lines under both names while a branch that renames it is in flight (#fb3707e,
+            # cohere zero's rename of stage3/lane/adaptedtree), and the branch's own lines stand beside the old ones.
+            if not os.path.isdir(os.path.join(self.arguments.tree, imported)):
+                continue
             for function, number in sorted(functions.items()):
                 if function in references.get((launcher, imported), ()):
                     continue
