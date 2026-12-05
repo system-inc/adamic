@@ -640,7 +640,7 @@
         {
             "path": "internal/oracle/testdata/predicate_qualified/each_lie/main.ts",
             "stderr": "adamic: panic: predicate assertEachNode at {root}/internal/oracle/testdata/predicate_qualified/each_lie/main.ts:21:5 asserts branch: source readonly Value[], target readonly NumberNode[]\n",
-            "hatch": "predicate, line 5: export function assertEachNode(values: readonly Value[], test: (value: Value) => value is NumberNode): asserts values is readonly NumberNode[];",
+            "hatch": "predicate, line 14: ): asserts values is readonly NumberNode[];",
             "test": "internal/oracle/predicates_qualified_test.go: TestQualifiedPredicateArrayAssertions"
         },
         {
@@ -730,7 +730,7 @@
         {
             "path": "internal/oracle/testdata/records_checked_names/merged_field.ts",
             "stderr": "adamic: panic: field read failed: box.label is not initialized; expected string, found missing\n",
-            "hatch": "language (documentation/rulings.md:126, \"Declaration merging that adds members to a class\"), line 4: interface Box { readonly label: string }",
+            "hatch": "language (documentation/rulings.md:126, \"Declaration merging that adds members to a class\"), line 4: interface Box {",
             "test": "internal/oracle/records_checked_names_test.go: TestCheckedNamesMergedField"
         },
         {
@@ -796,7 +796,7 @@
         {
             "path": "internal/oracle/testdata/records_options_base/method_parameter.ts",
             "stderr": "adamic: panic: field read failed: o.strict is not a boolean; expected boolean, found string, which a computed-key or index-signature write may have stored\n",
-            "hatch": "relation-lie (method parameter bivariance), line 23: const r: Reader = { read(o: CompilerOptions): string { return o.strict ? \"on\" : \"off\"; } };",
+            "hatch": "relation-lie (method parameter bivariance), line 25: read(o: CompilerOptions): string {",
             "test": "internal/oracle/records_options_base_test.go: TestOptionsBaseLiteralMethodStopsAtRead"
         },
         {
