@@ -174,7 +174,7 @@ func TestAnyMemberRelationCountsAProgramDeclarationFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	main := filepath.Join(directory, "main.ts")
-	if err := os.WriteFile(main, []byte(`import { load } from "./loader";
+	if err := os.WriteFile(main, []byte(`import { load } from "./loader.js";
 interface HasText { readonly text: string; }
 const h: HasText = load();
 console.log(h.text);

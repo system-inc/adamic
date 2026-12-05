@@ -622,7 +622,7 @@ func TestReachSystemIsItsLiteral(t *testing.T) {
 	t.Parallel()
 	program := reachModules(t, map[string]string{
 		"sys.ts":  reachSystem,
-		"main.ts": "import { sys } from './sys';\nconsole.log(sys.tag);\n",
+		"main.ts": "import { sys } from './sys.ts';\nconsole.log(sys.tag);\n",
 	})
 	wantKnownClosureCalls(t, program)
 	wantSites(t, reachOfGlobal(t, program, "sys"), literalSite(t, program, "node"))
@@ -637,8 +637,8 @@ func TestReachSystemThroughANamespaceBarrelIsItsLiteral(t *testing.T) {
 	t.Parallel()
 	program := reachModules(t, map[string]string{
 		"sys.ts":  reachSystem,
-		"ts.ts":   "export * from './sys';\n",
-		"main.ts": "import * as ts from './ts';\nconsole.log(ts.sys.tag);\n",
+		"ts.ts":   "export * from './sys.ts';\n",
+		"main.ts": "import * as ts from './ts.ts';\nconsole.log(ts.sys.tag);\n",
 	})
 	wantKnownClosureCalls(t, program)
 	wantSites(t, reachOfTagRead(t, program), literalSite(t, program, "node"))
@@ -649,7 +649,7 @@ func TestReachSystemSetOnceIsBothLiterals(t *testing.T) {
 	t.Parallel()
 	program := reachModules(t, map[string]string{
 		"sys.ts":  reachSystem,
-		"main.ts": "import { setSys, sys } from './sys';\nsetSys({ tag: 'other' });\nconsole.log(sys.tag);\n",
+		"main.ts": "import { setSys, sys } from './sys.ts';\nsetSys({ tag: 'other' });\nconsole.log(sys.tag);\n",
 	})
 	wantSites(t, reachOfGlobal(t, program, "sys"), literalSite(t, program, "node"), literalSite(t, program, "other"))
 	wantSites(t, reachOfTagRead(t, program), literalSite(t, program, "node"), literalSite(t, program, "other"))
