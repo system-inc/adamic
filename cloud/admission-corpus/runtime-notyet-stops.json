@@ -1,7 +1,7 @@
 {
     "_comment": "Adding an entry is a ruling-dependent action. A new form is routed to @system_adamic alone. A head may add a program entry under an already ruled form (documentation/rulings.md:412). A run-time NotYet (#zhgxzjg, Adamic, Nov 2) is an honest stop where a key or a receiver can't be known before the read; it is never a type lie, so it is never listed in negative-witnesses.json, and a program can't sit in both. Schema: stops maps SHA-256 of exact source bytes to path (where the program lives, documentary and for scheduling), ruling_task, lifting_task (the task that lifts the stop; an entry without either is refused), and stderr (exact bytes: adamic: panic: <form> (reading '<key>'), with the form one of the tool's allowlisted forms, each naming its ruling, never a compiler bug). A listed program passes only when both backends exit 70 with exactly that stderr, their stdout is byte for byte Node's first bytes, and Node runs the source to the end, exit 0, printing more. One that now runs to the end and agrees with Node fails the gate as stale, so its entry leaves. No name lookup; an edit falls out of the list and demands Node agreement.",
     "stops": {
-        "0dab161a02796edef8759dd99b6321a4c29b1774b06cb395f25305456ebf7e4f": {
+        "57a77acda68c23f890f38b32b24302d7c9a444dc7504093f1e482e76278e0ee3": {
             "path": "internal/oracle/testdata/sort_optional_comparator/absent.ts",
             "ruling_task": "#v48gxes",
             "lifting_task": "#t73360z",
@@ -25,13 +25,13 @@
             "lifting_task": "#nw1kfem",
             "stderr": "adamic: panic: an Error's own property isn't represented yet\n"
         },
-        "2715b4ac1d6d363d8db4ba8b78293de04cf6561d8ff8cb142a637de1d289bd08": {
+        "b4e8ca2f9dc9cc594950c31850884806701e5ea674501bb1357c5f8f952fc289": {
             "path": "internal/oracle/testdata/error_own_intrinsic/unknown-key.ts",
             "ruling_task": "#hh1cezv",
             "lifting_task": "#nw1kfem",
             "stderr": "adamic: panic: an Error's own property isn't represented yet\n"
         },
-        "61a75d38d1a7b7a8d51c71c929c5fad79a8755cca1ef1ff6895fa6c13593073b": {
+        "87fb3481403cf21ec0ac9c35e5b394b1c216947bcae2fa68eeae4de9e5408dd4": {
             "path": "internal/oracle/testdata/error_own_intrinsic/stack-value.ts",
             "ruling_task": "#zhgxzjg",
             "lifting_task": "#xf4n18n",
@@ -169,13 +169,13 @@
             "lifting_task": "#zhrjf2t",
             "stderr": "adamic: panic: this runtime value's own keys aren't enumerated yet\n"
         },
-        "52d247f51dbecd80396018b218cf9901674de0f8527b6fa57931cbbedde7b4c6": {
+        "06a0660f7115efc8d5b310f8ecb144b2dcef50b5a925ed4738e2c36ccf09b1be": {
             "path": "internal/oracle/testdata/reflect_get/stop_literal_getter.a",
             "ruling_task": "#zhgxzjg",
             "lifting_task": "#80kf7th",
             "stderr": "adamic: panic: an object literal's getter isn't read by a run-time key yet (reading 'value')\n"
         },
-        "d936d4e28a60b2a9b68c2ea4d0c74dd286e7b661b074b96ed3ab2d865fa99011": {
+        "5f18971f1a33d9bd56ccd29009e4a096235c6e222325f509dc2a9964b27f1416": {
             "path": "internal/oracle/testdata/reflect_get/stop_method.a",
             "ruling_task": "#zhgxzjg",
             "lifting_task": "#abn11yw",
@@ -187,43 +187,43 @@
             "lifting_task": "#2ear8zk",
             "stderr": "adamic: panic: a primitive receiver's properties aren't read yet (reading 'length')\n"
         },
-        "9a3a00037ca3cc8ba10e69863a34b7ab8da3e3095b2257e2fcac3d37f312fca6": {
+        "94f703eca7252f6d7b8ac3766da90722b6f75d3e84a14054044d0a3d436442c6": {
             "path": "internal/oracle/testdata/reflect_get/stop_private.a",
             "ruling_task": "#zhgxzjg",
             "lifting_task": "#jgtzxh6",
             "stderr": "adamic: panic: a name beginning with # isn't read by a run-time key yet (reading '#x')\n"
         },
-        "0ea13db1aebc123d0e4e0c4e1c9494e52ff8dc571a0bf9fdfdb7b4a685c25d58": {
+        "a59285e31e88ca4ab31484fc55cfebd8218b336d10ef36816b978cd4afa9080f": {
             "path": "internal/oracle/testdata/to_primitive/stop_boolean_array.a",
             "ruling_task": "#09dvwny",
             "lifting_task": "#0cmbkgt",
             "stderr": "adamic: panic: converting an array of only numbers, booleans, null or undefined to a string is not yet lowered\n"
         },
-        "d973403c9f1c49e9ac92e203f0dacf03f0bfdb47ca7253ea84033d87ad28d0e7": {
+        "309a4e7ad3a02a816fd1cee1484db16d8db654966fc9d03da3a6de2b9c85f09a": {
             "path": "internal/oracle/testdata/to_primitive/stop_record_function.a",
             "ruling_task": "#09dvwny",
             "lifting_task": "#5k0tfr2",
             "stderr": "adamic: panic: converting an object whose own toString is a function this program can't name to a string is not yet lowered\n"
         },
-        "d81d33f7b1e353b862e4e67fa5789abc0a3c581de529c752eab5e4943df46883": {
+        "827793bb5b4deffc2c085f7adb7a5621cfbdffbbafec0237bcacd6908957c628": {
             "path": "internal/oracle/testdata/to_primitive/stop_scalar_array.a",
             "ruling_task": "#09dvwny",
             "lifting_task": "#0cmbkgt",
             "stderr": "adamic: panic: converting an array of only numbers, booleans, null or undefined to a string is not yet lowered\n"
         },
-        "42b291fb686148ceeddaa70593d3b49f3b31f13e3d9293dabf7b673912a9ed49": {
+        "b4716691403f9ca793783dd58b97927b488e78d29208cbe5ba5ec0d907d84282": {
             "path": "internal/oracle/testdata/to_primitive/stop_static_class.a",
             "ruling_task": "#09dvwny",
             "lifting_task": "#vwsqqt3",
             "stderr": "adamic: panic: converting a class object to a string is not yet lowered\n"
         },
-        "87ee5791f1bc60d3e5fbf419dc35ff3b0060d05e4d694d1e9bdbbc3de8256e51": {
+        "0952f181c63dcb3c693ef41ba81303c95417f97ab13c157e247e24d172e9728d": {
             "path": "internal/oracle/testdata/to_primitive/stop_undefined_array.a",
             "ruling_task": "#09dvwny",
             "lifting_task": "#0cmbkgt",
             "stderr": "adamic: panic: converting an array of only numbers, booleans, null or undefined to a string is not yet lowered\n"
         },
-        "fdf3e71b7278bca26b6acae346a9a37d901dfbf8b30609f8762698c13de83f80": {
+        "fd3604df36baeac3a0cf4d3bc61278388df7441cf9c4a9b1d13c7e83014fa788": {
             "path": "internal/oracle/testdata/to_primitive/stop_union_numbers.a",
             "ruling_task": "#09dvwny",
             "lifting_task": "#0cmbkgt",
@@ -235,7 +235,7 @@
             "lifting_task": "#fzv1zwa",
             "stderr": "adamic: panic: __proto__ isn't read by a run-time key yet (reading '__proto__')\n"
         },
-        "9c3d828b571883e7ae08c3a2feb58d92e6cc952f6159605736b93603f3d332d1": {
+        "599f72c59333de491af37126ef576e900cc53c15af260db350f53e7beffc406f": {
             "path": "internal/oracle/testdata/reflect_get/stop_prototype_class.a",
             "ruling_task": "#0sps03r",
             "lifting_task": "#tr1zpbv",
@@ -253,25 +253,25 @@
             "lifting_task": "#xdcec18",
             "stderr": "adamic: panic: a function's properties aren't read by a run-time key yet (reading 'name')\n"
         },
-        "3de8221b6596d0df1ee1ec7237073e7135aea33b6aebf57fac7e6c9e2d714063": {
+        "b20cb9d4e160713d978f7befee031dac92d3b5a2db0363c57ac0654a858a7d4c": {
             "path": "internal/oracle/testdata/intl_collator/tsc_shape.a",
             "ruling_task": "#zjndrx5",
             "lifting_task": "#s82g5nx",
             "stderr": "adamic: panic: Intl.Collator's compare isn't built yet\n"
         },
-        "4ad19072fad5b631cc77a9441d180f8b753d57ae53e827ffa24d80b2a347751f": {
+        "2131d84b155cac0c1b2b079a07ed750ee695453660d19a9b1ff4ee3034468c5d": {
             "path": "internal/oracle/testdata/intl_collator/user_and_host.a",
             "ruling_task": "#zjndrx5",
             "lifting_task": "#s82g5nx",
             "stderr": "adamic: panic: Intl.Collator's compare isn't built yet\n"
         },
-        "e0d7ea000bb002aaa349f2a833e79f4b2a725f2a006d8c892ca88bbc40369ce7": {
+        "1c489bb363f3188f8ed92408a5a77cc8c4c8883904dd0988e5ab1de626745ee4": {
             "path": "internal/oracle/testdata/intl_collator_compare_value/p01_tsc_shape.a",
             "ruling_task": "#zjndrx5",
             "lifting_task": "#s82g5nx",
             "stderr": "adamic: panic: Intl.Collator's compare isn't built yet\n"
         },
-        "17ba03b974e625b0e971ceedd1a4e1a642e216b3b76ed9636b3012f9d3f70864": {
+        "6f60f9b004c6f12868adaf5e112f2acbbb8005ac016ec8ccf99c4afb14fce97c": {
             "path": "internal/oracle/testdata/intl_collator_compare_value/p01_tsc_shape.ts",
             "ruling_task": "#zjndrx5",
             "lifting_task": "#s82g5nx",
@@ -283,13 +283,13 @@
             "lifting_task": "#s82g5nx",
             "stderr": "adamic: panic: Intl.Collator with a defined locale isn't built yet\n"
         },
-        "10018d18712ebe91d646415dd9ca8deec7298f874f4e3c0e2bb15816cf9c37b7": {
+        "bb7220f6be186e6b0d900993cb304b457dbafbe172ff3cb64e2e9e1d4b0e2cdc": {
             "path": "internal/oracle/testdata/intl_collator/locale_malformed.a",
             "ruling_task": "#zjndrx5",
             "lifting_task": "#s82g5nx",
             "stderr": "adamic: panic: Intl.Collator with a defined locale isn't built yet\n"
         },
-        "13aecd56bdab1dcd792efc118e16c9090682f63b05427c021b15b8190266ca0f": {
+        "1a372186768ba133159c8f534a6e73c3a0cebcefc4d5d9558dc5bbcd4d02e0ef": {
             "path": "internal/oracle/testdata/intl_collator/locale_variable.a",
             "ruling_task": "#zjndrx5",
             "lifting_task": "#s82g5nx",
@@ -391,19 +391,19 @@
             "lifting_task": "#zhrjf2t",
             "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'fd')\n"
         },
-        "6aaf7da68a35e63d14018ca84e544aaa5e76dbfb3da0df87758f495c5f3a6e66": {
+        "b8292675b7b3226bcd9b25c7470b3d9c753715dfc145559e947890626245c3a1": {
             "path": "internal/oracle/testdata/enum_views/stop_literal_getter.a",
             "ruling_task": "#zhgxzjg",
             "lifting_task": "#80kf7th",
             "stderr": "adamic: panic: an object literal's getter isn't read by a run-time key yet (reading 'a')\n"
         },
-        "6fa57d9165ea9938657b730800803b198b7acb0c3739ac7d6f76c98e86f8f33e": {
+        "89522cc060cd29723ba0abef789642067cd058de90580e3cffe91c54cc81875c": {
             "path": "internal/oracle/testdata/json_errors_named/named.a",
             "ruling_task": "#z4a9p9e",
             "lifting_task": "#ejcaz75",
             "stderr": "adamic: panic: JSON.stringify of an Error whose name, or a message it was made without, was written isn't built yet\n"
         },
-        "9971402ead5718a67a672267a4661d4141f57ca0ac7b299c25db01fee7ba86a3": {
+        "9b4e90db791f04e12e89251c4f6c4a936313ad0c498cedea8131506a3c2e41c3": {
             "path": "internal/oracle/testdata/regexp_structural/in.a",
             "ruling_task": "#0sps03r",
             "lifting_task": "#zhrjf2t",
@@ -415,7 +415,7 @@
             "lifting_task": "#zhrjf2t",
             "stderr": "adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'next')\n"
         },
-        "ad58ca58e0c53fe29c5bcbc23e8e548bcdf0bb0ebd9fd46df007f4fd9f809987": {
+        "35fc7ad3fba39c4ecd2d4dd88ef29bc63aa690ae8705be26953ac38d276ddf81": {
             "path": "internal/oracle/testdata/enum_views/stop_proto.a",
             "ruling_task": "#0sps03r",
             "lifting_task": "#fzv1zwa",
@@ -433,37 +433,37 @@
             "lifting_task": "#8q1pjsp",
             "stderr": "adamic: panic: a host function called with more arguments than it forwards isn't built yet\n"
         },
-        "16ceb663a34e1ed2dc4809531fceb82f04428bc8be933883ea0bd989919a76c4": {
+        "0a049719851b08e5fd6545e490401083aaebe39222e50e3112f05be92d76158d": {
             "path": "internal/oracle/testdata/spread_with/backstop_tuple.ts",
             "ruling_task": "#k7g6f9h",
             "lifting_task": "#n0744ek",
             "stderr": "adamic: panic: a spread of a value not stored as a plain object into an object literal isn't built yet (#k7g6f9h)\n"
         },
-        "02667d0017c9c4c274a0f6869e464d34b0c36c915e88392f9d986cb3025ef717": {
+        "10d9ae2f4cff34ca36a9f284cf4c2c884e77cccaddab0b6cc6122a42f3a18d62": {
             "path": "internal/oracle/testdata/records_dictionary_view/array_proto.ts",
             "ruling_task": "#0sps03r",
             "lifting_task": "#fzv1zwa",
             "stderr": "adamic: panic: __proto__ isn't read by a run-time key yet (reading '__proto__')\n"
         },
-        "4bdabb8c232c201b414b8e0f490016e714d5c3373047d083aec61677b29dae55": {
+        "71ea25117b465892b8426d819a7ba2c8cd62b8e9b9bc67b9c00b70cf1e03eb1f": {
             "path": "internal/oracle/testdata/records_dictionary_view/class_instance.ts",
             "ruling_task": "#2v3xtgm",
             "lifting_task": "#28ryata",
             "stderr": "adamic: panic: a cast to an index-signature type of a value not held as a record isn't built yet\n"
         },
-        "67469442ef585ee29cf002612c3fdbc028da0e1ca14620a5a1677d2a8e850357": {
+        "14b4c331b986e567415845bc06ce6211ea4a9f072ae7109f952b8b848f5a7bf4": {
             "path": "internal/oracle/testdata/records_dictionary_view/fixed_literal.ts",
             "ruling_task": "#2v3xtgm",
             "lifting_task": "#28ryata",
             "stderr": "adamic: panic: a cast to an index-signature type of a value not held as a record isn't built yet\n"
         },
-        "6f721c4a6dcbe73f9ff212bef1ac0d3f1fc1cc6bcccc62ad740cfb7169fcdc9a": {
+        "f4a1cb2c7a59719cefd0fb897565ff431d197df0b91a8024db3cb99806a53825": {
             "path": "internal/oracle/testdata/records_dictionary_view/boolean_record.ts",
             "ruling_task": "#2v3xtgm",
             "lifting_task": "#28ryata",
             "stderr": "adamic: panic: a cast to an index-signature type of a record whose values aren't held as references isn't built yet\n"
         },
-        "9cd93fcc043afde8340ca9821c50e7f8e3083c9ed88714ae4f964e9bbe6db3b2": {
+        "0979fd1e69c815ba7510760490bc5097b2eb6d4044c8275913d69adc6dfa8850": {
             "path": "internal/oracle/testdata/records_dictionary_view/number_record.ts",
             "ruling_task": "#2v3xtgm",
             "lifting_task": "#28ryata",
