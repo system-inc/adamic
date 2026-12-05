@@ -170,3 +170,38 @@ That needs the program and the checker, and without them Go answers false, so
 untyped Go still judges everything else. The rule stays in every agreement set and
 agrees with untyped Go. Typed cohere would exempt such a member, and the port would
 not.
+
+## 7. Rules cohere judges from TypeScript's lib files
+
+Stage 1 reads no lib file: it has TypeScript's parser and no `lib.*.d.ts`. Cohere
+d03b73ee gave one ported rule a judgment it reads from the compiler's embedded lib
+files, with no program and no checker, so the untyped Go oracle makes it too, and
+the port cannot.
+
+**`nexus/consistency-require-type-suffix`: a restated lib interface.** Cohere leaves
+alone a global interface restating one of TypeScript's own lib interfaces, at a
+script's top level or directly inside `declare global`, whose name a bundled lib
+file declares and whose members that lib interface all names
+(`rule.RestatesBundledLibraryInterface`, cohere 02ab7657987, #1pk0xy5). It parses
+every bundled lib file once per process for those names. The port has no such table,
+so it reports these interfaces, and Go does not. Cohere's two silent cases, lib's
+`ReadonlySetLike<T>` restated in `Prelude.d.ts` and inside `declare global` in
+`Globals.ts`, are the whole disagreement: the module's own interface, the global with
+a member lib does not name, and the global no lib declares still report on both
+sides, and TestRulesAgree compares them.
+
+TestRulesAgree passes over the two silent cases alone (`libraryFileGapSources`,
+library_file_gaps_test.go), and `TestRequireTypeSuffixWaitsForLibraryFiles` holds
+them in place:
+
+- it fails unless cohere's capture holds each case exactly once;
+- it fails if Go reports either case;
+- it fails if the port, emitted JavaScript or native, leaves either case alone, which
+  is when the gap closes;
+- it fails if this entry goes missing;
+- otherwise it skips, by this entry's name, so the census counts the gap.
+
+The gap closes when the port can read the bundled lib interfaces' names and members:
+a table generated from cohere's embedded libs, as `unicode.ts` is generated from
+Go's tables, or the lib files a type checker (#45rq89s) loads. The libs are 116 files
+and about 4 MB, so the table is not small.

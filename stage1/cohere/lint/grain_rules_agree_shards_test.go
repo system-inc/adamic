@@ -408,6 +408,10 @@ func rulesAgreeRunShard(test *testing.T, shard int) {
 		row := products.rows[index]
 		if strings.HasSuffix(row, "\tunsupported-recovery") {
 			checkRecoveryRefusal(test, products.oracle, products.binary, products.directory, row)
+		} else if libraryFileGapRow(test, row) {
+			// `GAPS.md` 7: Go decides this case from TypeScript's lib files, which the port cannot read, and
+			// TestRequireTypeSuffixWaitsForLibraryFiles holds it to the gap.
+			test.Logf("GAPS.md 7: passing over %s", row)
 		} else {
 			rows = append(rows, row)
 		}
@@ -506,7 +510,7 @@ func TestRulesAgreePlantedFailure(test *testing.T) {
 	defer func() { test.Logf("planted failure (own work): %.3fs", time.Since(started).Seconds()) }()
 	planted := -1
 	for index, row := range products.rows {
-		if !strings.HasSuffix(row, "\tunsupported-recovery") {
+		if !strings.HasSuffix(row, "\tunsupported-recovery") && !libraryFileGapRow(test, row) {
 			planted = index
 			break
 		}

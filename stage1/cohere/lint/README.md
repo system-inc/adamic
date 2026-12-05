@@ -25,7 +25,7 @@ parser and scanner:
 | `no-warning-comments`                           | comments, terms/location/decoration and self-directives                | none                                                                        |
 | `no-unneeded-ternary`                           | boolean branches, precedence, source-preserving inversion/default      | rewrite whole expression                                                    |
 | `base/consistency-no-console`                   | unwrapped member receiver                                              | none                                                                        |
-| `nexus/consistency-require-type-suffix`         | declarations and const-enum-shaped objects                             | none                                                                        |
+| `nexus/consistency-require-type-suffix`         | declarations and const-enum objects; lib restatements wait (GAPS.md 7) | none                                                                        |
 | `adamic/no-type-predicate`                      | type predicate                                                         | none                                                                        |
 | `no-plusplus`                                   | update operators and optional for-incrementor exemption                | none                                                                        |
 | `@typescript-eslint/method-signature-style`     | type-member signatures, overload groups, module ancestry               | rewrite member, merge overloads, readonly suggestion; valid-source coverage |
