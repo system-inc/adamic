@@ -222,8 +222,8 @@ var mutants = []mutant{
 	{
 		name: "entering from below the root forgetting the files above",
 		file: "matcher.ts",
-		from: "const entered = new Matcher(this.#tree, this.#directory, this.#files.slice(), this.#exclude, this.#excludedBy);",
-		to:   "const entered = new Matcher(this.#tree, this.#directory, this.#files.slice(0, 1), this.#exclude, this.#excludedBy);",
+		from: "            this.#files.slice(),\n",
+		to:   "            this.#files.slice(0, 1),\n",
 	},
 	// The deepest ignore file no longer goes first: the root's decides before a subdirectory's.
 	{
