@@ -60,10 +60,10 @@ func (lowering *lowering) narrowingTagOf(declared, observed *checker.Type) *narr
 	}
 	literalKinds := checker.TypeFlagsStringLiteral | checker.TypeFlagsNumberLiteral | checker.TypeFlagsBooleanLiteral
 	for _, property := range lowering.checker.GetPropertiesOfType(members[0]) {
-		tag := &narrowingTag{field: property.Name, plain: true}
+		tag := &narrowingTag{field: property.Name(), plain: true}
 		kind := checker.TypeFlags(0)
 		for _, member := range members {
-			literal := lowering.fieldLiteral(member, property.Name)
+			literal := lowering.fieldLiteral(member, property.Name())
 			if literal == nil || kind != 0 && literal.Flags()&literalKinds != kind {
 				tag = nil
 				break
@@ -80,7 +80,7 @@ func (lowering *lowering) narrowingTagOf(declared, observed *checker.Type) *narr
 			if other.Flags()&checker.TypeFlagsObject == 0 {
 				return nil
 			}
-			literal := lowering.fieldLiteral(other, property.Name)
+			literal := lowering.fieldLiteral(other, property.Name())
 			if literal == nil || slices.Contains(tag.literals, literal) {
 				tag = nil
 				break
@@ -95,7 +95,7 @@ func (lowering *lowering) narrowingTagOf(declared, observed *checker.Type) *narr
 				break
 			}
 			if field := lowering.checker.GetPropertyOfType(member, tag.field); field == nil ||
-				field.Flags&ast.SymbolFlagsAccessor != 0 {
+				field.Flags()&ast.SymbolFlagsAccessor != 0 {
 				tag = nil
 			} else if isClassInstance(member) {
 				tag.plain = false
