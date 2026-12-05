@@ -27,7 +27,7 @@ written. Run that contract on its own after snapshot instead: extract
 `refs/stage3/99-correctness-polling-no-enum-write-after` into a directory
 and pass the directory.
 
-The second-spread refusal is `docs/rulings.md` row 81, "An object literal
+The second-spread refusal is `documentation/rulings.md` row 81, "An object literal
 holds at most one spread, leading, followed by fields", and row 470,
 "Refuse: `adamic/single-spread` in stage 0". This adapter pins the
 producer, the relevant defaults, callers and consumer, and the exact merge

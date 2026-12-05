@@ -8,7 +8,7 @@ Adamic, task b5w3ycg, Nov 7 03:20Z: established-shape adaptations, Compiler acce
 The user's continuation clarifies the scope: the same values on every input tsc
 gives, established by a complete lane count. The accepted sparse-hole witness
 is outside that counted input class, with frequency 0. The ledger records both
-the ruling and this difference. docs/0.1.md:137 describes native array append
+the ruling and this difference. documentation/0.1.md:137 describes native array append
 and existing-index writes; native arrays cannot represent a hole this way.
 
 ## Change and ownership
@@ -43,20 +43,20 @@ There are 106,366 passes, one expected API failure, and zero skips. Twenty
 pieces have at most 20 units, four concurrent units, and the runner-supported
 90-second deadline; the largest canonical piece was 33.583 seconds.
 
-| Input class | Calls |
-| --- | ---: |
-| Undefined array | 0 |
-| Empty array | 0 |
-| All accepted | 0 |
-| None accepted | 215 |
-| Rejection after an accepted prefix | 5 |
-| Accepted range contains a hole | 0 |
-| Total | 220 |
+| Input class                        | Calls |
+| ---------------------------------- | ----: |
+| Undefined array                    |     0 |
+| Empty array                        |     0 |
+| All accepted                       |     0 |
+| None accepted                      |   215 |
+| Rejection after an accepted prefix |     5 |
+| Accepted range contains a hole     |     0 |
+| Total                              |   220 |
 
-| Caller in the complete adapted source | Predicate | Calls |
-| --- | --- | ---: |
-| compiler/transformers/ts.ts:1086 | isExportOrDefaultModifier | 88 |
-| services/refactors/moveToFile.ts:252 | isPrologueDirective | 132 |
+| Caller in the complete adapted source | Predicate                 | Calls |
+| ------------------------------------- | ------------------------- | ----: |
+| compiler/transformers/ts.ts:1086      | isExportOrDefaultModifier |    88 |
+| services/refactors/moveToFile.ts:252  | isPrologueDirective       |   132 |
 
 Every call records the input slots, predicate argument order and answers,
 accepted indices missing under `i in array`, and both results. The scratch
@@ -65,8 +65,7 @@ replays the original predicate answers against an input snapshot, checking
 actual Object.is argument identities without calling tsc's predicate twice.
 Both bodies run in the same VM realm. Input slots remain unchanged in every
 call. Result length, prototype, own keys, slot presence and element identity
-match on all 220 calls. Result differences: 0. Predicate-sequence differences:
-0. Accepted-range-hole calls: 0. Input-slot mutations: 0.
+match on all 220 calls. Result differences: 0. Predicate-sequence differences: 0. Accepted-range-hole calls: 0. Input-slot mutations: 0.
 
 Independent reconciliation reopens every archive, verifies both checksum
 layers, reconstructs raw call classes and identities, and checks every report
@@ -98,21 +97,21 @@ retains the superseded stop before the user's scope clarification.
 
 See PROOF.json, comparison.json, JAVASCRIPT.md and CENSUS.md.
 
-| Proof | Result |
-| --- | --- |
-| Complete main and main-plus-ours applies | Both exit 0 |
-| Owner contract | 10 no-write refusals; foreign text and line endings preserved |
-| Own replay | Zero edits and writes; bytes and mtime preserved |
-| Every adapter's paired replay | All other outcomes identical; only ours applies versus no-op |
-| Final replay source comparison | Byte-identical on both sides |
-| Adamic types, all 79 sorted roots together | Exit 0, zero diagnostics, before and after |
-| Source comparison | Only pinned takeWhile owner changes across all 746 src files |
-| Full-core JavaScript, comments kept and removed | Only takeWhile changes |
-| All nine emitted compiler JavaScript files | Only _tsc.js and typescript.js differ, only at takeWhile |
-| typescript.d.ts and tsserverlibrary.d.ts | Both byte-identical |
-| Full core.ts census | 59 to 58 sites; F42 gone; no new site anywhere |
-| Original-owner mutant | F42 and the complete original site set return |
-| Complete built adapted lane | 398 units pass normal guards; identities and baseline match count |
+| Proof                                           | Result                                                            |
+| ----------------------------------------------- | ----------------------------------------------------------------- |
+| Complete main and main-plus-ours applies        | Both exit 0                                                       |
+| Owner contract                                  | 10 no-write refusals; foreign text and line endings preserved     |
+| Own replay                                      | Zero edits and writes; bytes and mtime preserved                  |
+| Every adapter's paired replay                   | All other outcomes identical; only ours applies versus no-op      |
+| Final replay source comparison                  | Byte-identical on both sides                                      |
+| Adamic types, all 79 sorted roots together      | Exit 0, zero diagnostics, before and after                        |
+| Source comparison                               | Only pinned takeWhile owner changes across all 746 src files      |
+| Full-core JavaScript, comments kept and removed | Only takeWhile changes                                            |
+| All nine emitted compiler JavaScript files      | Only _tsc.js and typescript.js differ, only at takeWhile          |
+| typescript.d.ts and tsserverlibrary.d.ts        | Both byte-identical                                               |
+| Full core.ts census                             | 59 to 58 sites; F42 gone; no new site anywhere                    |
+| Original-owner mutant                           | F42 and the complete original site set return                     |
+| Complete built adapted lane                     | 398 units pass normal guards; identities and baseline match count |
 
 Paired replay records ordinary main's existing adapter refusals on both sides;
 it does not pretend every older adapter is independently replayable. Their

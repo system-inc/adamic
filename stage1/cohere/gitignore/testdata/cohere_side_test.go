@@ -1,7 +1,8 @@
 // This file is not built here. gitignore_test.go lays it into cohere's own package,
 // cohere/internal/gitignore, with `go test -overlay`, so that it can call cohere's matcher and cohere's
-// test helpers (generateTree, buildCheckIgnoreFixture, checkIgnoreExpectations, matchLines) exactly as
-// cohere's tests do, without a byte of the submodule changing.
+// test helper writeTree exactly as cohere's tests do, without a byte of the submodule changing. The
+// generator and git corpus readers cohere's tests held at 5360753e are copied in below, since cohere
+// has since replaced its live differentials with recordings.
 //
 // It has two jobs, chosen by the request ADAMIC_PORT_REQUEST names:
 //
@@ -15,6 +16,9 @@
 package gitignore
 
 import (
+	"crypto/sha1"
+	"crypto/sha256"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -23,7 +27,9 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -41,17 +47,25 @@ type adamicRequest struct {
 	Output    string   `json:"output"`
 
 	// Git is the git a generate request makes its trees repositories with, and GitEnvironment what it runs under:
-	// adamic's internal/toolchain's git and GitEnv, which this side of the module boundary can't import, so a tree is
-	// never made by whatever git is first on PATH.
+	// adamic's internal/toolchain's git and GitEnvironment, which this side of the module boundary can't import, so a
+	// tree is never made by whatever git is first on PATH.
 	Git            string   `json:"git"`
 	GitEnvironment []string `json:"gitEnvironment"`
 }
 
-// adamicCases is every tree and glob the port is asked about.
+// adamicCases is every tree and glob the port is asked about, and every message it sums.
 type adamicCases struct {
 	Trees    []adamicTree     `json:"trees"`
 	Patterns []adamicPatterns `json:"patterns"`
 	Globs    []adamicGlob     `json:"globs"`
+	Digests  []adamicDigest   `json:"digests"`
+}
+
+// adamicDigest is one message the port sums as its index reader sums an index's body, by Format, "sha1" or
+// "sha256", held to crypto/sha1 and crypto/sha256.
+type adamicDigest struct {
+	Format string `json:"format"`
+	Text   string `json:"text"`
 }
 
 // adamicPatterns is a list of lines for CompilePatterns, and the paths to decide by it. git has no word
@@ -159,6 +173,12 @@ func adamicAnswer(cases adamicCases) string {
 			fmt.Fprintf(&output, "error %s\n", shown(err))
 			continue
 		}
+		// The index the matcher read or looked for, and why it read no tracked path from it, "" when it did.
+		fallback := ""
+		if matcher.IndexFallback() != nil {
+			fallback = strings.ReplaceAll(matcher.IndexFallback().Error(), root, adamicRoot)
+		}
+		fmt.Fprintf(&output, "index\t%s\t%s\n", strings.ReplaceAll(matcher.IndexFile(), root, adamicRoot), fallback)
 		for _, query := range tree.Queries {
 			ignored, source, err := matcher.IgnoredPath(query.Path, query.IsDirectory)
 			if err != nil {
@@ -215,6 +235,13 @@ func adamicAnswer(cases adamicCases) string {
 	for index, glob := range cases.Globs {
 		compiled := compileGlob(glob.Pattern, glob.Path)
 		fmt.Fprintf(&output, "glob %d %s\n", index, adamicBit(compiled.matches(glob.Text, glob.Path)))
+	}
+	for index, digest := range cases.Digests {
+		if digest.Format == "sha256" {
+			fmt.Fprintf(&output, "digest %d %x\n", index, sha256.Sum256([]byte(digest.Text)))
+		} else {
+			fmt.Fprintf(&output, "digest %d %x\n", index, sha1.Sum([]byte(digest.Text)))
+		}
 	}
 	return output.String()
 }
@@ -359,13 +386,137 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 	writeTree(t, nested, map[string]string{"nested/.git/HEAD": "ref: refs/heads/main\n", ".gitignore": "*.o\n"})
 	cases.Trees = append(cases.Trees, adamicDescribe(t, "a nested repository", nested, []adamicQuery{{"x.o", false}, {"nested/x.o", false}}, ""))
 
-	// cohere's TestTheMatcherAgreesWithGitOnGeneratedTrees, with its generator and a fixed seed.
+	// A `.git` file's git directory (cohere 337697b3c): a worktree's names its own git directory in the main
+	// checkout, whose commondir leads to the main checkout's, and the info/exclude the two share is read from
+	// there, named by its absolute path as git check-ignore names it. One worktree's `.git` is git's own, with
+	// the absolute path git writes, and the other's names the same kind of directory relative to the file.
+	mainCheckout := filepath.Join(scratch, "main-checkout")
+	writeTree(t, mainCheckout, map[string]string{".gitignore": "*.log\n", "main.go": "package main\n"})
+	adamicGitInit(t, request, mainCheckout, "")
+	adamicGitIn(t, request, mainCheckout, "add", ".gitignore", "main.go")
+	adamicGitIn(t, request, mainCheckout, "commit", "--quiet", "-m", "first")
+	writeTree(t, mainCheckout, map[string]string{ExcludeFile: "# shared by every worktree\nsecret.go\n*.tmp\n!keep.tmp\n"})
+	worktreeFiles := map[string]string{"secret.go": "", "a.tmp": "", "keep.tmp": "", "x.log": "", "sub/secret.go": "", "sub/b.tmp": ""}
+	worktree := filepath.Join(scratch, "worktree")
+	adamicGitIn(t, request, mainCheckout, "worktree", "add", "--quiet", worktree)
+	writeTree(t, worktree, worktreeFiles)
+	// Two files the shared exclude names, tracked in the worktree's own index, as `git add -f` tracks them.
+	adamicGitIn(t, request, worktree, "add", "--force", "secret.go", "sub/b.tmp")
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a worktree", worktree, adamicWalk(t, worktree), "run"))
+	relativeWorktree := filepath.Join(scratch, "relative-worktree")
+	adamicGitIn(t, request, mainCheckout, "worktree", "add", "--quiet", relativeWorktree)
+	writeTree(t, relativeWorktree, worktreeFiles)
+	writeTree(t, relativeWorktree, map[string]string{".git": "gitdir: ../main-checkout/.git/worktrees/relative-worktree\n"})
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a worktree whose .git names its git directory relatively", relativeWorktree, adamicWalk(t, relativeWorktree), "run"))
+
+	// A `.git` file naming a git directory with no commondir, as a submodule's or a separated clone's does:
+	// its own info/exclude is the one read.
+	separated := filepath.Join(scratch, "separated")
+	writeTree(t, separated, map[string]string{".gitignore": "*.log\n", "a.log": "", "b.tmp": "", "c.go": ""})
+	adamicGitIn(t, request, scratch, "init", "--quiet", "--separate-git-dir", filepath.Join(scratch, "separated-git-directory"), separated)
+	writeTree(t, filepath.Join(scratch, "separated-git-directory"), map[string]string{"info/exclude": "*.tmp\n"})
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a separate git directory", separated, adamicWalk(t, separated), "run"))
+
+	// A `.git` file that names no git directory, which git refuses and cohere reads as no exclude file and no
+	// index.
+	pointerless := filepath.Join(scratch, "pointerless")
+	writeTree(t, pointerless, map[string]string{".git": "not a pointer\n", ".gitignore": "*.log\n", "a.log": "", "b.go": ""})
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a .git file naming no git directory", pointerless, adamicWalk(t, pointerless), ""))
+
+	// Indexes git wrote, read in process (cohere 37c35a174): at versions 2, 3 and 4, in a SHA-1 and a SHA-256
+	// repository, and with index.skipHash's checksum of zeros. adamicIndexedRepository says what each tracks.
+	for _, plan := range []struct {
+		name, directory, objectFormat, configuration string
+		version                                      int
+		skipHash                                     bool
+	}{
+		{name: "an index at version 2", directory: "version-2", objectFormat: "sha1", version: 2},
+		{name: "an index at version 3", directory: "version-3", objectFormat: "sha1", version: 3},
+		{name: "an index at version 4", directory: "version-4", objectFormat: "sha1", version: 4},
+		{name: "a SHA-256 index at version 2", directory: "sha256-version-2", objectFormat: "sha256", version: 2},
+		// The object format in a config git reads as cohere does, though no git writes it so: a section in
+		// capitals with its key on the same line, and a quoted value before a comment.
+		{name: "a SHA-256 index at version 4", directory: "sha256-version-4", objectFormat: "sha256", version: 4, configuration: "[core]\n\trepositoryformatversion = 1\n[EXTENSIONS] objectFormat = \"sha256\" ; set by hand\n"},
+		{name: "an index with no checksum", directory: "skip-hash", objectFormat: "sha1", version: 2, skipHash: true},
+	} {
+		root := filepath.Join(scratch, "index", plan.directory)
+		adamicIndexedRepository(t, request, root, plan.objectFormat, plan.version, plan.skipHash)
+		if plan.configuration != "" {
+			writeTree(t, root, map[string]string{".git/config": plan.configuration})
+		}
+		cases.Trees = append(cases.Trees, adamicDescribe(t, plan.name, root, adamicEveryPath(t, root), "run"))
+	}
+
+	// Indexes cohere's reader falls back from, deciding by the ignore files alone and saying why: a split index, a
+	// sparse one, and three git never writes, a checksum cut short, a required extension git does not know, and a
+	// version past 4, the last two with their checksums made again, so each holds the one fault. git is asked
+	// without its index, which is how cohere reads them.
+	split := filepath.Join(scratch, "index", "split")
+	adamicIndexedRepository(t, request, split, "sha1", 2, false)
+	adamicGitIn(t, request, split, "update-index", "--split-index")
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a split index", split, adamicEveryPath(t, split), "no-index"))
+
+	// Every file tracked, so the sparse checkout leaves nothing of its own outside the cone.
+	sparse := filepath.Join(scratch, "index", "sparse")
+	writeTree(t, sparse, map[string]string{".gitignore": "*.log\n", "inside/a.log": "", "inside/b.go": "", "outside/c.log": "", "outside/d.go": ""})
+	adamicGitIn(t, request, sparse, "init", "--quiet")
+	adamicGitIn(t, request, sparse, "update-index", "--add", "--", ".gitignore", "inside/a.log", "inside/b.go", "outside/c.log", "outside/d.go")
+	adamicGitIn(t, request, sparse, "commit", "--quiet", "-m", "first")
+	adamicGitIn(t, request, sparse, "sparse-checkout", "init", "--cone", "--sparse-index")
+	adamicGitIn(t, request, sparse, "sparse-checkout", "set", "inside")
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "a sparse index", sparse, adamicEveryPath(t, sparse), "no-index"))
+
+	for _, fault := range []struct {
+		name, directory string
+		damage          func(contents []byte) []byte
+	}{
+		{name: "an index whose checksum does not match", directory: "checksum", damage: func(contents []byte) []byte {
+			contents[len(contents)-1] ^= 0xff
+			return contents
+		}},
+		{name: "an index holding a required extension git does not know", directory: "extension", damage: func(contents []byte) []byte {
+			end := len(contents) - sha1.Size
+			body := contents[:end:end]
+			return adamicChecksummed(append(body, "abcd\x00\x00\x00\x00"...))
+		}},
+		{name: "an index at version 5", directory: "version-5", damage: func(contents []byte) []byte {
+			binary.BigEndian.PutUint32(contents[4:8], 5)
+			end := len(contents) - sha1.Size
+			return adamicChecksummed(contents[:end:end])
+		}},
+	} {
+		root := filepath.Join(scratch, "index", fault.directory)
+		adamicIndexedRepository(t, request, root, "sha1", 2, false)
+		indexPath := filepath.Join(root, ".git", "index")
+		contents, err := os.ReadFile(indexPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(indexPath, fault.damage(contents), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cases.Trees = append(cases.Trees, adamicDescribe(t, fault.name, root, adamicEveryPath(t, root), "no-index"))
+	}
+
+	// An object format git writes no index in, which git refuses to read the repository in.
+	unknownFormat := filepath.Join(scratch, "index", "unknown-format")
+	adamicIndexedRepository(t, request, unknownFormat, "sha1", 2, false)
+	writeTree(t, unknownFormat, map[string]string{".git/config": "[core]\n\trepositoryformatversion = 1\n[extensions]\n\tobjectFormat = sha512\n"})
+	cases.Trees = append(cases.Trees, adamicDescribe(t, "an index in an object format git does not write", unknownFormat, adamicEveryPath(t, unknownFormat), ""))
+
+	// cohere's TestTheMatcherAgreesWithGitOnGeneratedTrees, with its generator (adamicGenerateTree) and a
+	// fixed seed.
+	// Each has a real index, as cohere's recorded generated trees do: about a quarter of its files tracked whatever
+	// the patterns say, drawn from a source of the tree's own so the trees are the ones the seed made before, and
+	// written at version 2, 3 or 4 in turn. Every path below it is asked, those in a directory a rule excludes too,
+	// where a tracked file reads not ignored.
 	random := rand.New(rand.NewSource(request.Seed))
 	for index := 0; index < request.Generated; index++ {
 		root := filepath.Join(scratch, fmt.Sprintf("generated-%d", index))
-		exclude := generateTree(t, random, root)
+		exclude := adamicGenerateTree(t, random, root)
 		adamicGitInit(t, request, root, exclude)
-		cases.Trees = append(cases.Trees, adamicDescribe(t, fmt.Sprintf("generated %d (seed %d)", index, request.Seed), root, adamicWalk(t, root), "run"))
+		adamicTrackSome(t, request, rand.New(rand.NewSource(request.Seed+int64(index))), root, 2+index%3)
+		cases.Trees = append(cases.Trees, adamicDescribe(t, fmt.Sprintf("generated %d (seed %d)", index, request.Seed), root, adamicEveryPath(t, root), "run"))
 	}
 
 	// CompilePatterns, which cohere's tests do not ask about: each generated tree's root ignore file read
@@ -438,13 +589,24 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 		}
 	}
 
+	// The sums the index reader checks a checksum with, on short messages first: the standard's own test
+	// messages, "" and "abc" and the 448-bit one, messages either side of the lengths where the padding takes a
+	// second block (55, 56 and 64 bytes) and of a whole block, one outside ASCII, and one of several blocks.
+	for _, text := range []string{
+		"", "abc", "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", strings.Repeat("a", 55),
+		strings.Repeat("a", 56), strings.Repeat("a", 63), strings.Repeat("a", 64), strings.Repeat("a", 65),
+		"\u540d\u524d \U0001f600", strings.Repeat("0123456789abcdef", 41),
+	} {
+		cases.Digests = append(cases.Digests, adamicDigest{Format: "sha1", Text: text}, adamicDigest{Format: "sha256", Text: text})
+	}
+
 	// cohere's TestGitWildmatchCorpus: t3070's case-sensitive columns, with and without WM_PATHNAME.
 	if request.GitSource != "" {
 		script, err := os.ReadFile(filepath.Join(request.GitSource, "t", "t3070-wildmatch.sh"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, arguments := range matchLines(t, string(script)) {
+		for _, arguments := range adamicMatchLines(t, string(script)) {
 			text, pattern := arguments[len(arguments)-2], arguments[len(arguments)-1]
 			cases.Globs = append(cases.Globs,
 				adamicGlob{Pattern: pattern, Text: text, Path: true, Expected: arguments[0]},
@@ -470,6 +632,126 @@ func adamicGitInit(t *testing.T, request adamicRequest, root string, exclude str
 	if exclude != "" {
 		writeTree(t, root, map[string]string{ExcludeFile: exclude})
 	}
+}
+
+// adamicGitIn runs the request's git in directory, under the request's environment and directory as its home, with
+// an author of its own, so a commit needs nothing of the machine's configuration. It fails the test with git's words
+// when git fails.
+func adamicGitIn(t *testing.T, request adamicRequest, directory string, arguments ...string) string {
+	t.Helper()
+	command := exec.Command(request.Git, append([]string{
+		"-c", "user.name=adamic", "-c", "user.email=adamic@example.invalid", "-c", "commit.gpgsign=false",
+		"-c", "init.defaultBranch=main",
+	}, arguments...)...)
+	command.Dir = directory
+	command.Env = append(append([]string(nil), request.GitEnvironment...), "HOME="+directory)
+	output, err := command.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %s in %s: %v\n%s", strings.Join(arguments, " "), directory, err, output)
+	}
+	return string(output)
+}
+
+// adamicGitInput is adamicGitIn with input on git's standard input.
+func adamicGitInput(t *testing.T, request adamicRequest, directory string, input string, arguments ...string) string {
+	t.Helper()
+	command := exec.Command(request.Git, arguments...)
+	command.Dir = directory
+	command.Env = append(append([]string(nil), request.GitEnvironment...), "HOME="+directory)
+	command.Stdin = strings.NewReader(input)
+	output, err := command.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %s in %s: %v\n%s", strings.Join(arguments, " "), directory, err, output)
+	}
+	return string(output)
+}
+
+// adamicIndexedFiles is the tree an indexed repository holds, and adamicIndexedTracked the paths its index tracks:
+// files a pattern excludes, as `git add -f` tracks them, beside their untracked neighbors; a file inside a directory
+// a pattern excludes, beside one that isn't tracked and a directory holding nothing tracked; a path with a space and
+// one outside ASCII; and four paths under one long directory, whose shared prefix is what version 4 compresses.
+var adamicIndexedFiles = map[string]string{
+	".gitignore": "*.log\nbuild/\n!keep.log\n", "main.go": "package main\n", "debug.log": "", "forced.log": "",
+	"keep.log": "", "build/kept.go": "", "build/loose.go": "", "build/deep/inner.go": "", "build/deep/loose.go": "",
+	"build/cache/blob": "", "path with space.log": "", "\u540d\u524d.log": "", "intended.log": "", "conflicted.log": "",
+	"shared/prefix/with/a/long/directory/name/alpha.log": "", "shared/prefix/with/a/long/directory/name/beta.log": "",
+	"shared/prefix/with/a/long/directory/name/gamma.go": "", "shared/prefix/with/a/long/directory/other.log": "",
+}
+
+var adamicIndexedTracked = []string{
+	".gitignore", "main.go", "forced.log", "keep.log", "build/kept.go", "build/deep/inner.go", "path with space.log",
+	"\u540d\u524d.log", "shared/prefix/with/a/long/directory/name/alpha.log", "shared/prefix/with/a/long/directory/name/gamma.go",
+	"shared/prefix/with/a/long/directory/other.log",
+}
+
+// adamicIndexedRepository writes adamicIndexedFiles into root, makes it a repository in objectFormat, tracks
+// adamicIndexedTracked with git update-index, which reads each path literally, and writes the index at version.
+// From version 3 the index also holds what makes git write that version, the extended flags of an intent-to-add
+// entry and a skip-worktree one, and a path in conflict at three stages, which is tracked once. skipHash writes the
+// index with index.skipHash, whose checksum is zeros.
+func adamicIndexedRepository(t *testing.T, request adamicRequest, root string, objectFormat string, version int, skipHash bool) {
+	t.Helper()
+	writeTree(t, root, adamicIndexedFiles)
+	adamicGitIn(t, request, root, "init", "--quiet", "--object-format="+objectFormat)
+	var writing []string
+	if skipHash {
+		writing = []string{"-c", "index.skipHash=true"}
+	}
+	adamicGitIn(t, request, root, append(append(append([]string(nil), writing...), "update-index", "--add", "--"), adamicIndexedTracked...)...)
+	if version >= 3 {
+		blob := strings.TrimSpace(adamicGitIn(t, request, root, "hash-object", "-w", "main.go"))
+		var stages strings.Builder
+		for stage := 1; stage <= 3; stage++ {
+			fmt.Fprintf(&stages, "100644 %s %d\tconflicted.log\n", blob, stage)
+		}
+		adamicGitInput(t, request, root, stages.String(), "update-index", "--index-info")
+		adamicGitIn(t, request, root, "add", "--intent-to-add", "--force", "intended.log")
+		adamicGitIn(t, request, root, "update-index", "--skip-worktree", "build/kept.go")
+	}
+	adamicGitIn(t, request, root, append(append([]string(nil), writing...), "update-index", "--index-version", strconv.Itoa(version))...)
+}
+
+// adamicTrackSome tracks about a quarter of the files below root, ignored or not, each read literally by git
+// update-index, so `star*` is the file of that name, and writes the index at version. At version 3 the first is
+// marked skip-worktree, whose extended flag is what makes git write that version. A tree whose draw tracks nothing
+// keeps having no index, which cohere reads as nothing tracked yet.
+func adamicTrackSome(t *testing.T, request adamicRequest, random *rand.Rand, root string, version int) {
+	t.Helper()
+	var paths []string
+	err := filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() && entry.Name() == ".git" {
+			return filepath.SkipDir
+		}
+		if !entry.Type().IsRegular() || random.Intn(4) != 0 {
+			return nil
+		}
+		relative, err := filepath.Rel(root, full)
+		if err != nil {
+			return err
+		}
+		paths = append(paths, filepath.ToSlash(relative))
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(paths) == 0 {
+		return
+	}
+	adamicGitInput(t, request, root, strings.Join(paths, "\x00")+"\x00", "update-index", "--add", "-z", "--stdin")
+	if version == 3 {
+		adamicGitIn(t, request, root, "update-index", "--skip-worktree", "--", paths[0])
+	}
+	adamicGitIn(t, request, root, "update-index", "--index-version", strconv.Itoa(version))
+}
+
+// adamicChecksummed is an index's body with the SHA-1 checksum git writes after it.
+func adamicChecksummed(body []byte) []byte {
+	sum := sha1.Sum(body)
+	return append(body, sum[:]...)
 }
 
 // adamicMakeQueries makes each queried path that is not there yet, a directory or an empty file, so
@@ -553,6 +835,39 @@ func adamicWalk(t *testing.T, root string) []adamicQuery {
 	return queries
 }
 
+// adamicEveryPath is every path below root, in the walk's order, outside `.git` and any repository nested in it:
+// adamicWalk's paths, and those below a directory a rule excludes, where the index may track a path the walk would
+// not ask about.
+func adamicEveryPath(t *testing.T, root string) []adamicQuery {
+	t.Helper()
+	var queries []adamicQuery
+	err := filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
+		if err != nil || full == root {
+			return err
+		}
+		if entry.Name() == ".git" {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		relative, err := filepath.Rel(root, full)
+		if err != nil {
+			return err
+		}
+		isDirectory := entry.Type()&fs.ModeType == fs.ModeDir
+		if isDirectory && adamicNestedRepository(full) {
+			return filepath.SkipDir
+		}
+		queries = append(queries, adamicQuery{filepath.ToSlash(relative), isDirectory})
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("%s: %v", root, err)
+	}
+	return queries
+}
+
 // adamicDescribe is one tree as the port reads it: every `.gitignore` and `.git` entry in every
 // directory below root, not entering `.git` itself, and info/exclude when `.git` is a directory.
 func adamicDescribe(t *testing.T, name string, root string, queries []adamicQuery, git string) adamicTree {
@@ -621,12 +936,12 @@ func adamicCheckIgnoreCorpus(t *testing.T, source string, root string) adamicTre
 		t.Fatal(err)
 	}
 	script := strings.Split(string(contents), "\n")
-	buildCheckIgnoreFixture(t, root, script)
+	adamicBuildCheckIgnoreFixture(t, root, script)
 
 	var queries []adamicQuery
 	var expected []string
 	seen := map[string]bool{}
-	for _, expectation := range checkIgnoreExpectations(t, script) {
+	for _, expectation := range adamicCheckIgnoreExpectations(t, script) {
 		switch {
 		case strings.Contains(expectation.file, "global_excludes"):
 			continue
@@ -650,4 +965,429 @@ func adamicCheckIgnoreCorpus(t *testing.T, source string, root string) adamicTre
 	tree := adamicDescribe(t, "t0008", root, queries, "script")
 	tree.Expected = expected
 	return tree
+}
+
+// What follows is cohere 5360753e's own, copied byte for byte but for the adamic prefix on each name, so
+// that the cases stay the ones cohere's tests asked: generateTree, writeTreeTolerant, generatePatterns and
+// escapeName from internal/gitignore/differential_test.go; matchLines and shellWords from glob_test.go;
+// and checkIgnoreExpectation, its expressions, checkIgnoreExpectations and buildCheckIgnoreFixture from
+// check_ignore_corpus_test.go. cohere has since replaced the live differentials and git's corpora with
+// recorded trees and cases of its own (a23026e0, 91380dc6): five generated trees at seeds of their own,
+// where 40 are generated here at the request's seed, and none of git's t0008 or t3070.
+
+// adamicGenerateTree writes a random tree with random ignore files under root, and returns patterns for its
+// info/exclude, written once git has made the repository, or "" for none.
+func adamicGenerateTree(test *testing.T, random *rand.Rand, root string) string {
+	test.Helper()
+	names := []string{"a", "b", "ab", "abc", "x.log", "y.tmp", "build", "out", "node_modules", "keep",
+		"#hash", "!bang", "sp ace", "trail ", "star*", "q?", "br[ack]et", "back\\slash", "deep", "Dot.go", ".hidden"}
+	var directories = []string{""}
+	files := map[string]string{}
+	for count := 0; count < 12+random.Intn(20); count++ {
+		parent := directories[random.Intn(len(directories))]
+		name := names[random.Intn(len(names))]
+		if random.Intn(3) == 0 && strings.Count(parent, "/") < 4 {
+			directory := joinRelative(parent, name)
+			files[directory+"/"] = ""
+			directories = append(directories, directory)
+			continue
+		}
+		files[joinRelative(parent, name)] = ""
+	}
+	for _, directory := range directories {
+		if random.Intn(2) == 0 {
+			files[joinRelative(directory, IgnoreFileName)] = adamicGeneratePatterns(random, names)
+		}
+	}
+	adamicWriteTreeTolerant(test, root, files)
+	if random.Intn(2) == 0 {
+		return adamicGeneratePatterns(random, names)
+	}
+	return ""
+}
+
+// adamicWriteTreeTolerant writes a generated tree, skipping a file whose name a directory already took.
+func adamicWriteTreeTolerant(test *testing.T, root string, files map[string]string) {
+	test.Helper()
+	keys := make([]string, 0, len(files))
+	for name := range files {
+		keys = append(keys, name)
+	}
+	sort.Strings(keys)
+	for _, name := range keys {
+		full := filepath.Join(root, filepath.FromSlash(name))
+		if strings.HasSuffix(name, "/") {
+			// Ignored: a file that already took this name keeps it, the tolerance this writer exists for.
+			_ = os.MkdirAll(full, 0o755)
+			continue
+		}
+		if createDirectoryError := os.MkdirAll(filepath.Dir(full), 0o755); createDirectoryError != nil {
+			continue
+		}
+		if info, statError := os.Stat(full); statError == nil && info.IsDir() {
+			continue
+		}
+		if writeError := os.WriteFile(full, []byte(files[name]), 0o644); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+}
+
+// adamicGeneratePatterns writes an ignore file's worth of lines from every construct: literals, `*`, `?`, sets,
+// `**` in each position, anchoring, trailing slashes, negation, escapes, comments, blank lines and
+// trailing spaces.
+func adamicGeneratePatterns(random *rand.Rand, names []string) string {
+	pieces := []string{"*", "?", "**", "[ab]", "[!a]", "[a-c]", "[[:alpha:]]", "\\*", "\\?", "*.log", "*.tmp"}
+	var lines []string
+	for count := 0; count < 1+random.Intn(8); count++ {
+		var segments []string
+		for segment := 0; segment < 1+random.Intn(3); segment++ {
+			if random.Intn(2) == 0 {
+				segments = append(segments, pieces[random.Intn(len(pieces))])
+			} else {
+				segments = append(segments, adamicEscapeName(names[random.Intn(len(names))]))
+			}
+		}
+		line := strings.Join(segments, "/")
+		switch random.Intn(10) {
+		case 0:
+			line = "/" + line
+		case 1:
+			line += "/"
+		case 2:
+			line = "!" + line
+		case 3:
+			line = "# " + line
+		case 4:
+			line += "   "
+		case 5:
+			line += "\\ "
+		case 6:
+			line = ""
+		case 7:
+			line += "\r"
+		}
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "\n") + "\n"
+}
+
+// adamicEscapeName writes a file name as a pattern that matches it literally. Live glob characters come from
+// the pieces adamicGeneratePatterns mixes in.
+func adamicEscapeName(name string) string {
+	var escaped strings.Builder
+	for index := 0; index < len(name); index++ {
+		character := name[index]
+		if strings.IndexByte(`*?[]\!#`, character) >= 0 {
+			escaped.WriteByte('\\')
+		}
+		escaped.WriteByte(character)
+	}
+	return escaped.String()
+}
+
+// adamicMatchLines returns the arguments of every `match` call in t3070 after its function definitions, shell
+// quoting undone and continued lines joined.
+func adamicMatchLines(test *testing.T, script string) [][]string {
+	test.Helper()
+	var calls [][]string
+	lines := strings.Split(script, "\n")
+	for index := 0; index < len(lines); index++ {
+		line := lines[index]
+		if !strings.HasPrefix(line, "match ") {
+			continue
+		}
+		for strings.HasSuffix(line, `\`) && index+1 < len(lines) {
+			index++
+			line = line[:len(line)-1] + " " + lines[index]
+		}
+		words := adamicShellWords(test, strings.TrimPrefix(line, "match "))
+		if len(words) != 6 && len(words) != 10 {
+			test.Fatalf("t3070 line %d has %d arguments: %q", index+1, len(words), line)
+		}
+		calls = append(calls, words)
+	}
+	return calls
+}
+
+// adamicShellWords splits a line the way sh does for the quoting t3070 uses: single quotes, double quotes with
+// backslash escapes, and unquoted backslashes.
+func adamicShellWords(test *testing.T, line string) []string {
+	test.Helper()
+	var words []string
+	var word strings.Builder
+	inWord := false
+	for index := 0; index < len(line); index++ {
+		character := line[index]
+		switch {
+		case character == ' ' || character == '\t':
+			if inWord {
+				words = append(words, word.String())
+				word.Reset()
+				inWord = false
+			}
+		case character == '\'':
+			closing := strings.IndexByte(line[index+1:], '\'')
+			if closing < 0 {
+				test.Fatalf("unclosed single quote in %q", line)
+			}
+			word.WriteString(line[index+1 : index+1+closing])
+			index += closing + 1
+			inWord = true
+		case character == '"':
+			index++
+			for ; index < len(line) && line[index] != '"'; index++ {
+				if line[index] == '\\' && index+1 < len(line) && strings.IndexByte("$`\"\\", line[index+1]) >= 0 {
+					index++
+				}
+				word.WriteByte(line[index])
+			}
+			if index >= len(line) {
+				test.Fatalf("unclosed double quote in %q", line)
+			}
+			inWord = true
+		case character == '\\' && index+1 < len(line):
+			index++
+			word.WriteByte(line[index])
+			inWord = true
+		default:
+			word.WriteByte(character)
+			inWord = true
+		}
+	}
+	if inWord {
+		words = append(words, word.String())
+	}
+	return words
+}
+
+// adamicCheckIgnoreExpectation is one verbose line t0008 expects check-ignore to print.
+type adamicCheckIgnoreExpectation struct {
+	file, line, pattern, path string
+	directory                 string
+	indexMode                 bool
+	scriptLine                int
+}
+
+var (
+	adamicTestStart       = regexp.MustCompile(`^\s*test_expect_success(_multi|_no_index_multi)?\b`)
+	adamicChangeDirectory = regexp.MustCompile(`^\s*\(?\s*cd ([^ &)]+) &&`)
+	adamicTopLevelHeredoc = regexp.MustCompile(`^cat <<-(\\?)EOF >(\S+)$`)
+	adamicReadsFile       = regexp.MustCompile(`<(?:\.\./)?(expected-[a-z]+)\b`)
+	adamicVerboseLine     = regexp.MustCompile(`^(::|([^\s:]+):(\d+):([^\t]*))\t(.+)$`)
+)
+
+// adamicCheckIgnoreExpectations finds every verbose expectation in the script, with the directory its paths are
+// relative to and whether the test runs against the index.
+func adamicCheckIgnoreExpectations(test *testing.T, script []string) []adamicCheckIgnoreExpectation {
+	test.Helper()
+	// Each test's span, the directory it changes into, and whether it reads the index.
+	type testSpan struct {
+		start, end int
+		directory  string
+		indexMode  bool
+	}
+	var tests []testSpan
+	for index, line := range script {
+		if !adamicTestStart.MatchString(line) || strings.Contains(line, "()") {
+			continue
+		}
+		if len(tests) > 0 {
+			tests[len(tests)-1].end = index
+		}
+		tests = append(tests, testSpan{start: index, end: len(script), indexMode: !strings.Contains(line, "no_index")})
+	}
+	for index := range tests {
+		for _, line := range script[tests[index].start:tests[index].end] {
+			if match := adamicChangeDirectory.FindStringSubmatch(line); match != nil {
+				tests[index].directory = match[1]
+				break
+			}
+		}
+	}
+	enclosing := func(line int) *testSpan {
+		for index := range tests {
+			if line >= tests[index].start && line < tests[index].end {
+				return &tests[index]
+			}
+		}
+		return nil
+	}
+
+	// A heredoc written at the top level is read by tests after it, until it is written again; its lines
+	// are relative to the directory those tests run in.
+	heredocDirectory := func(name string, after int) (string, bool, bool) {
+		directories := map[string]bool{}
+		indexMode := false
+		for index := after + 1; index < len(script); index++ {
+			if match := adamicTopLevelHeredoc.FindStringSubmatch(script[index]); match != nil && match[2] == name {
+				break
+			}
+			for _, match := range adamicReadsFile.FindAllStringSubmatch(script[index], -1) {
+				if match[1] == name {
+					if test := enclosing(index); test != nil {
+						directories[test.directory] = true
+						indexMode = indexMode || test.indexMode
+					}
+				}
+			}
+		}
+		if len(directories) != 1 {
+			return "", false, false
+		}
+		for directory := range directories {
+			return directory, indexMode, true
+		}
+		return "", false, false
+	}
+
+	var expectations []adamicCheckIgnoreExpectation
+	heredocEnd, heredocName, heredocUnquoted := -1, "", false
+	for index, raw := range script {
+		if match := adamicTopLevelHeredoc.FindStringSubmatch(raw); match != nil {
+			heredocName, heredocUnquoted = match[2], match[1] == ""
+			heredocEnd = index + 1
+			for heredocEnd < len(script) && strings.TrimLeft(script[heredocEnd], "\t") != "EOF" {
+				heredocEnd++
+			}
+			continue
+		}
+		insideHeredoc := index < heredocEnd
+		line := strings.TrimSpace(raw)
+		if insideHeredoc {
+			// A heredoc line is the output itself, quotes and all; an unquoted heredoc undoes `\\` first.
+			if heredocUnquoted {
+				line = strings.ReplaceAll(line, `\\`, `\`)
+			}
+		} else {
+			// Outside one, an expectation is part of a shell string: drop the quoting around it.
+			line = strings.TrimSuffix(strings.TrimSuffix(line, `\`), " ")
+			line = strings.TrimSuffix(strings.TrimSuffix(line, " '"), " &&")
+			line = strings.TrimPrefix(line, "expect ")
+			line = strings.Trim(line, `"'`)
+		}
+		match := adamicVerboseLine.FindStringSubmatch(line)
+		if match == nil {
+			continue
+		}
+
+		var directory string
+		var indexMode bool
+		if insideHeredoc {
+			var ok bool
+			directory, indexMode, ok = heredocDirectory(heredocName, index)
+			if !ok {
+				continue
+			}
+		} else if test := enclosing(index); test != nil {
+			directory, indexMode = test.directory, test.indexMode
+		} else {
+			continue
+		}
+
+		paths := []string{match[5]}
+		if strings.Contains(match[5], "${subdir}") {
+			paths = []string{
+				strings.ReplaceAll(match[5], "${subdir}", ""),
+				strings.ReplaceAll(match[5], "${subdir}", "a/"),
+			}
+		}
+		for _, expectedPath := range paths {
+			if strings.HasPrefix(expectedPath, `"`) {
+				unquoted, unquoteError := strconv.Unquote(expectedPath)
+				if unquoteError != nil {
+					test.Fatalf("t0008 line %d: path %s does not unquote: %v", index+1, expectedPath, unquoteError)
+				}
+				expectedPath = unquoted
+			}
+			expectation := adamicCheckIgnoreExpectation{
+				path:       expectedPath,
+				directory:  directory,
+				indexMode:  indexMode,
+				scriptLine: index + 1,
+			}
+			if match[1] != "::" {
+				expectation.file, expectation.line, expectation.pattern = match[2], match[3], match[4]
+				if strings.HasPrefix(expectation.file, "$") {
+					expectation.file = "global_excludes"
+				}
+			}
+			expectations = append(expectations, expectation)
+		}
+	}
+	return expectations
+}
+
+// adamicBuildCheckIgnoreFixture rebuilds what t0008's setup test makes: its directories, its link, its nested
+// repository and its ignore files. The files it creates only so they exist are not needed: a path's
+// answer depends on whether it is a directory, not on whether it exists.
+func adamicBuildCheckIgnoreFixture(test *testing.T, root string, script []string) {
+	test.Helper()
+	start, end := -1, -1
+	for index, line := range script {
+		if strings.HasPrefix(line, "test_expect_success 'setup'") {
+			start = index
+		} else if start >= 0 && line == "'" {
+			end = index
+			break
+		}
+	}
+	if start < 0 || end < 0 {
+		test.Fatal("t0008 has no setup test to rebuild the fixture from")
+	}
+
+	mustMkdir := func(relative string) {
+		if createDirectoryError := os.MkdirAll(
+			filepath.Join(root, filepath.FromSlash(relative)),
+			0o755,
+		); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
+	}
+	mustMkdir(".git/info")
+	heredoc := regexp.MustCompile(`cat <<-\\EOF >(\S+)`)
+	echo := regexp.MustCompile(`echo "([^"]*)" >(\S+)`)
+	ignoreFiles := 0
+	currentDirectory := ""
+	for index := start; index < end; index++ {
+		line := strings.TrimSpace(script[index])
+		switch {
+		case strings.HasPrefix(line, "mkdir -p "):
+			for _, directory := range strings.Fields(strings.TrimSuffix(strings.TrimPrefix(line, "mkdir -p "), " &&")) {
+				mustMkdir(directory)
+			}
+		case strings.HasPrefix(line, "ln -s "):
+			fields := strings.Fields(line)
+			if symlinkError := os.Symlink(
+				fields[2],
+				filepath.Join(root, filepath.FromSlash(fields[3])),
+			); symlinkError != nil {
+				test.Fatal(symlinkError)
+			}
+		case strings.HasPrefix(line, "cd "):
+			currentDirectory = strings.TrimSuffix(strings.TrimPrefix(line, "cd "), " &&")
+		case strings.HasPrefix(line, "git init"):
+			mustMkdir(path.Join(currentDirectory, ".git"))
+		case strings.HasPrefix(line, ")"):
+			currentDirectory = ""
+		case heredoc.MatchString(line):
+			target := heredoc.FindStringSubmatch(line)[1]
+			var body []string
+			for index++; strings.TrimLeft(script[index], "\t") != "EOF"; index++ {
+				body = append(body, strings.TrimLeft(script[index], "\t"))
+			}
+			if strings.Contains(target, "$") {
+				continue
+			}
+			writeTree(test, root, map[string]string{target: strings.Join(body, "\n") + "\n"})
+			ignoreFiles++
+		case echo.MatchString(line):
+			match := echo.FindStringSubmatch(line)
+			writeTree(test, root, map[string]string{match[2]: match[1] + "\n"})
+			ignoreFiles++
+		}
+	}
+	if ignoreFiles < 4 {
+		test.Fatalf("rebuilt only %d ignore files from t0008's setup", ignoreFiles)
+	}
 }

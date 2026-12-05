@@ -105,9 +105,10 @@ The mutant merge uses those 16 executed results together with the 135 unchanged
 executed file/API results. Its full identity union still matches the reference,
 but 106365 passing and two failures reject the verdict, including exactly the
 planted watcher failure. This does not claim the other 135 commands were rerun
-with the watcher-only mutation. See [proof.json](evidence/case-shards/proof.json),
-[merged-mutant.json](evidence/case-shards/merged-mutant.json) and
-[watcher-mutant.diff](evidence/case-shards/watcher-mutant.diff). The mutated
+with the watcher-only mutation. See
+[watcher-mutant.diff](evidence/case-shards/watcher-mutant.diff); proof.json and
+merged-mutant.json were removed Dec 3, in git history at
+stage3/lane/evidence/case-shards/. The mutated
 runner SHA-256 is
 `d6c18a5abbfe1563019a24770bef4aa39758c42054b77f03cdb58643efde0f41`.
 
@@ -159,20 +160,20 @@ in 1.066790 seconds. No new Adamic fixture is added; lane counts.md is refreshed
 to 68. The original combined attempt and final per-file logs and timing ledger
 are retained in evidence/case-shards/fixtures/.
 
-| New guard mutant actually run | Isolated catch |
-|---|---|
-| Remove the anchors from the watcher grep | extra suffixed case matches and the exact-selection assertion fails |
-| Ignore the unit's 30-second budget | over-budget observation with every other predicate green is accepted, failing the fixture |
-| Ignore selected case identity | a substituted case with unchanged counts escapes and fails the fixture |
-| Ignore the unit inputs hash | changed harness bytes are accepted, failing the required rejection |
-| Ignore stock parser corruption | changed API parser bytes are accepted, failing the required rejection |
-| Ignore a failed producer phase | build exit 7 is accepted, failing the required rejection |
-| Ignore changed ready input metadata | inconsistent input identity is accepted, failing the required rejection |
-| Ignore prepared compiler payload corruption | modified compiler bytes are accepted, failing the required rejection |
-| Ignore exact raw diff bytes | newline-only tampering is accepted despite every other check being green, failing the fixture |
-| Ignore the executed union comparison | a swapped test with identical counts escapes; the isolated union fixture fails |
-| Drop a selected-case Mocha event | original event observation is missing and the Node fixture fails |
-| Drop NODE_ENV=development from native workers | the original assertion environment is absent and the Node fixture fails |
+| New guard mutant actually run                 | Isolated catch                                                                                |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Remove the anchors from the watcher grep      | extra suffixed case matches and the exact-selection assertion fails                           |
+| Ignore the unit's 30-second budget            | over-budget observation with every other predicate green is accepted, failing the fixture     |
+| Ignore selected case identity                 | a substituted case with unchanged counts escapes and fails the fixture                        |
+| Ignore the unit inputs hash                   | changed harness bytes are accepted, failing the required rejection                            |
+| Ignore stock parser corruption                | changed API parser bytes are accepted, failing the required rejection                         |
+| Ignore a failed producer phase                | build exit 7 is accepted, failing the required rejection                                      |
+| Ignore changed ready input metadata           | inconsistent input identity is accepted, failing the required rejection                       |
+| Ignore prepared compiler payload corruption   | modified compiler bytes are accepted, failing the required rejection                          |
+| Ignore exact raw diff bytes                   | newline-only tampering is accepted despite every other check being green, failing the fixture |
+| Ignore the executed union comparison          | a swapped test with identical counts escapes; the isolated union fixture fails                |
+| Drop a selected-case Mocha event              | original event observation is missing and the Node fixture fails                              |
+| Drop NODE_ENV=development from native workers | the original assertion environment is absent and the Node fixture fails                       |
 
 All five existing artifact guard mutants and three file-plan guard mutants were
 rerun and caught. The existing dropped-IPC and dropped-error-text mutants remain

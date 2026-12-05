@@ -14,13 +14,13 @@ function* counted(prefix: string, count: number): Generator<number, void, undefi
 }
 function firstThenAsk(items: Iterable<number> | undefined): string {
     let found = -1;
-    if (items !== undefined) {
-        for (const value of items) {
+    if(items !== undefined) {
+        for(const value of items) {
             found = value;
             break;
         }
     }
-    if (undefined === items) {
+    if(undefined === items) {
         return 'missing';
     }
     return `found ${String(found)}`;
@@ -28,8 +28,8 @@ function firstThenAsk(items: Iterable<number> | undefined): string {
 function firstWhilePresent(items: Iterable<number> | undefined): number {
     let total = 0;
     let passes = 0;
-    while (items !== undefined && passes < 2) {
-        for (const value of items) {
+    while(items !== undefined && passes < 2) {
+        for(const value of items) {
             total += value;
             break;
         }

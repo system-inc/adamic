@@ -46,105 +46,14 @@
 import { panic, programArguments, readTextFile } from 'adamic';
 import { construct } from './construct.ts';
 import { markEvaluationOrder, markPredecessors, reversePostorder } from './graph.ts';
-import type {
-    BlockIdType,
-    DeclarationIdType,
-    EdgeType,
-    EvaluationOrderType,
-    GraphInterface,
-    IdentifierIdType,
-    PhiInterface,
-    PlaceVisitorType,
-} from './static_single_assignment.ts';
+import { OracleBlock } from './oracle_block.ts';
+import { OracleFunction } from './oracle_function.ts';
+import { OracleInstruction, type OraclePlaceInterface } from './oracle_instruction.ts';
+import type { EdgeType, GraphInterface } from './static_single_assignment.ts';
 import { collectSingleAssignmentStats, computeDominance, verifySingleAssignment } from './verify.ts';
-
-interface OraclePlaceInterface {
-    readonly id: IdentifierIdType;
-    readonly tag: string;
-}
-
-class OracleInstruction {
-    readonly uses: OraclePlaceInterface[] = [];
-    readonly defines: OraclePlaceInterface[] = [];
-    contextStore = false;
-    // result is the definition a context store's own result is, the one the verifier counts.
-    readonly result: IdentifierIdType;
-    order: EvaluationOrderType = 0;
-
-    constructor(result: IdentifierIdType) {
-        this.result = result;
-    }
-}
-
-interface OracleEdgeInterface {
-    readonly to: BlockIdType;
-    readonly kind: EdgeType;
-}
-
-class OracleBlock {
-    readonly id: BlockIdType;
-    readonly instructions: OracleInstruction[] = [];
-    readonly edges: OracleEdgeInterface[] = [];
-    returns = false;
-    predecessors: readonly BlockIdType[] = [];
-    phis: readonly PhiInterface<OraclePlaceInterface>[] = [];
-    readonly terminalUses: OraclePlaceInterface[] = [];
-    readonly terminalDefines: OraclePlaceInterface[] = [];
-    terminalOrder: EvaluationOrderType = 0;
-    readonly placeholder: boolean;
-
-    constructor(id: BlockIdType, placeholder: boolean) {
-        this.id = id;
-        this.placeholder = placeholder;
-    }
-}
-
-interface OracleIdentifierInterface {
-    readonly declaration: DeclarationIdType;
-    readonly name: string;
-}
-
-class OracleFunction {
-    readonly name: string;
-    entry: BlockIdType = 0;
-    bound = 0;
-    blocks: readonly OracleBlock[] = [];
-    readonly table = new Map<BlockIdType, OracleBlock>();
-    readonly identifiers: OracleIdentifierInterface[] = [];
-    readonly params: OraclePlaceInterface[] = [];
-    returns: OraclePlaceInterface | undefined = undefined;
-    readonly contextual = new Map<DeclarationIdType, boolean>();
-
-    constructor(name: string) {
-        this.name = name;
-    }
-}
-
-function identifierOf(fn: OracleFunction, id: IdentifierIdType): OracleIdentifierInterface {
-    return fn.identifiers[id] ?? panic(`no identifier ${id} in ${fn.name}`);
-}
 
 function instructionOf(block: OracleBlock, index: number): OracleInstruction {
     return block.instructions[index] ?? panic(`no instruction ${index} in bb${block.id}`);
-}
-
-// visitAll visits every place in places, in order, and writes back what each visit returns.
-function visitAll(
-    places: OraclePlaceInterface[],
-    role: 'Use' | 'Define',
-    visit: PlaceVisitorType<OraclePlaceInterface>,
-): void {
-    for(let index = 0; index < places.length; index++) {
-        places[index] = visit(places[index] ?? panic('a place index past its end'), role);
-    }
-}
-
-// placeholderOf is the empty unreachable block the adapter's placeholder puts in place of one.
-function placeholderOf(fn: OracleFunction, block: OracleBlock): OracleBlock {
-    const placeholder = new OracleBlock(block.id, true);
-    placeholder.predecessors = [...block.predecessors];
-    fn.table.set(block.id, placeholder);
-    return placeholder;
 }
 
 const oracleGraph: GraphInterface<OracleFunction, OracleBlock, OraclePlaceInterface> = {
@@ -153,25 +62,21 @@ const oracleGraph: GraphInterface<OracleFunction, OracleBlock, OraclePlaceInterf
     block: (fn, id) => fn.table.get(id),
     blocks: (fn) => fn.blocks,
     setBlocks: function(fn, blocks) {
-        fn.blocks = blocks;
+        fn.setBlocks(blocks);
     },
     retain: function(fn, keep) {
-        for(const id of [...fn.table.keys()]) {
-            if(!keep(id)) {
-                fn.table.delete(id);
-            }
-        }
+        fn.retain(keep);
     },
-    // A named function, since stage 0 refuses an arrow with a block body returning a class (gap 1).
-    placeholder: (fn, block) => placeholderOf(fn, block),
+    // A method, since stage 0 refuses an arrow with a block body returning a class (gap 1).
+    placeholder: (fn, block) => fn.placeholderFor(block),
     id: (block) => block.id,
     predecessors: (block) => block.predecessors,
     setPredecessors: function(block, predecessors) {
-        block.predecessors = predecessors;
+        block.setPredecessors(predecessors);
     },
     phis: (block) => block.phis,
     setPhis: function(block, phis) {
-        block.phis = phis;
+        block.setPhis(phis);
     },
     eachEdge: function(block, visit) {
         for(const edge of block.edges) {
@@ -181,9 +86,7 @@ const oracleGraph: GraphInterface<OracleFunction, OracleBlock, OraclePlaceInterf
     endsInReturn: (block) => block.returns,
     instructionCount: (_fn, block) => block.instructions.length,
     eachInstructionPlace: function(_fn, block, index, visit) {
-        const instruction = instructionOf(block, index);
-        visitAll(instruction.uses, 'Use', visit);
-        visitAll(instruction.defines, 'Define', visit);
+        instructionOf(block, index).visitPlaces(visit);
     },
     isContextStore: (_fn, block, index) => instructionOf(block, index).contextStore,
     contextStoreDefines: (_fn, block, index, place) => place.id === instructionOf(block, index).result,
@@ -191,26 +94,21 @@ const oracleGraph: GraphInterface<OracleFunction, OracleBlock, OraclePlaceInterf
         instructionOf(block, index).order = order;
     },
     eachTerminalPlace: function(block, visit) {
-        visitAll(block.terminalUses, 'Use', visit);
-        visitAll(block.terminalDefines, 'Define', visit);
+        block.visitTerminalPlaces(visit);
     },
     setTerminalOrder: function(block, order) {
-        block.terminalOrder = order;
+        block.setTerminalOrder(order);
     },
     params: (fn) => fn.params,
     returns: (fn) => fn.returns,
     setReturns: function(fn, place) {
-        fn.returns = place;
+        fn.setReturns(place);
     },
-    declaration: (fn, id) => identifierOf(fn, id).declaration,
+    declaration: (fn, id) => fn.identifierAt(id).declaration,
     contextual: (fn, declaration) => fn.contextual.get(declaration) === true,
-    mint: function(fn, original) {
-        const id = fn.identifiers.length;
-        fn.identifiers.push(identifierOf(fn, original));
-        return id;
-    },
-    named: (fn, id) => identifierOf(fn, id).name !== '',
-    placeString: (fn, id) => `${identifierOf(fn, id).name}$${id}`,
+    mint: (fn, original) => fn.mint(original),
+    named: (fn, id) => fn.identifierAt(id).name !== '',
+    placeString: (fn, id) => `${fn.identifierAt(id).name}$${id}`,
     identifierOf: (place) => place.id,
     withIdentifier: (place, id) => ({ id, tag: place.tag }),
 };

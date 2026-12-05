@@ -7,17 +7,21 @@ function escape(word: string, items: string[], map: Map<string, string>, object:
     object.text = parent.substring(3, 8);
     throw new Error(outer.slice(2, 6));
 }
-for (const word of ['abc', 'é世', '🌍x']) {
+for(const word of ['abc', 'é世', '🌍x']) {
     const items: string[] = [];
     const map = new Map<string, string>();
     const object = { text: '' };
     try {
         escape(word, items, map, object);
-    } catch (error) {
+    }
+    catch(error) {
         console.log(error instanceof Error ? error.message : 'unknown');
         console.log(`${items.join('|')} ${object.text}`);
-        for (const [key, value] of map) { console.log(`${key}:${value}`); }
-    } finally {
+        for(const [key, value] of map) {
+            console.log(`${key}:${value}`);
+        }
+    }
+    finally {
         console.log(`${items.length} ${object.text.charCodeAt(0)}`);
     }
 }

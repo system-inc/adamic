@@ -10,7 +10,7 @@ for limit in (2, 8):
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     started = time.perf_counter()
     with (root / f'{name}.log').open('w') as log:
-        result = subprocess.run([str(root / f'{variant}.test'), '-test.run=^TestCSSPrinterAgreesWithGo$', f'-test.parallel={limit}', '-test.timeout=0', '-test.v'], stdout=log, stderr=subprocess.STDOUT, env=env)
+        result = subprocess.run([str(root / f'{variant}.test'), '-test.run=^TestCssPrinterAgreesWithGo$', f'-test.parallel={limit}', '-test.timeout=0', '-test.v'], stdout=log, stderr=subprocess.STDOUT, env=env)
     elapsed = time.perf_counter() - started
     after = resource.getrusage(resource.RUSAGE_CHILDREN)
     report = dict(wall=elapsed, user=after.ru_utime-before.ru_utime, system=after.ru_stime-before.ru_stime, exit=result.returncode, parallel=limit)

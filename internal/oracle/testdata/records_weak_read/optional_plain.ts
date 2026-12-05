@@ -3,17 +3,24 @@
 // far as the types say a record may be the receiver, and the read tests its storage as it runs. No
 // program hands it one (Adamic refuses a record seen as the weak type at the relation), so only fixed
 // objects are read here; TestWeakReadRecordPath proves the record path below the language.
-interface Table { [key: string]: number | string; total: number }
+interface Table {
+    [key: string]: number | string;
+    total: number;
+}
 const table: Table = { total: 2 };
-table["overrideImportMode"] = 1;
-interface Options { readonly total?: number; readonly overrideImportMode?: 1 | 99; readonly preference?: number }
+table['overrideImportMode'] = 1;
+interface Options {
+    readonly total?: number;
+    readonly overrideImportMode?: 1 | 99;
+    readonly preference?: number;
+}
 function mode(options: Options): string {
-	return String(options.overrideImportMode);
+    return String(options.overrideImportMode);
 }
 function preference(options: Options): string {
-	return String(options.preference);
+    return String(options.preference);
 }
-for (const key of Object.keys(table)) console.log(key);
+for(const key of Object.keys(table)) console.log(key);
 console.log(mode({ total: 1, overrideImportMode: 99 }));
 console.log(mode({ total: 1 }));
 console.log(preference({ preference: 4 }));

@@ -1,1 +1,1 @@
-internal/oracle/testdata/named_container_layout/c10_destructured_non_null_maybe_arms.a:5:28: Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case
+internal/oracle/testdata/named_container_layout/c10_destructured_non_null_maybe_arms.a:5:31: Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case

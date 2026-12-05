@@ -1,13 +1,11 @@
 {
-  "name": "no-div-regex",
-  "kinds": [
-    "RegularExpressionLiteral"
-  ],
-  "visit": "visit",
-  "node": true,
-  "oracle": "oracleNoDivRegex",
-  "upstreamPackage": "core",
-  "upstreamTest": "TestNoDivRegex",
-  "factory": "create",
-  "class": "Rule"
+    "name": "no-div-regex",
+    "kinds": ["RegularExpressionLiteral"],
+    "visit": "visit",
+    "node": true,
+    "oracle": "oracleNoDivRegex",
+    "upstreamPackage": "core",
+    "upstreamTest": "TestNoDivRegex",
+    "factory": "create",
+    "class": "Rule"
 }

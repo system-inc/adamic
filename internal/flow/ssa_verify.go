@@ -5,14 +5,14 @@
 // property is checked directly, over whatever function is handed in:
 //
 //  1. Every value is defined at most once.
-//  2. EVERY USE IS DOMINATED BY ITS DEFINITION.
+//  2. Every use is dominated by its definition.
 //
 // The second is the real one. It is what makes SSA worth having: a pass that sees a use can reach
 // the single definition and know it has already executed. A construction that places a phi at the
 // wrong block, or renames a use to a definition sitting on a sibling branch, breaks exactly this
 // and breaks nothing that a structural well-formedness check would notice.
 //
-// # Phi operands are checked against the PREDECESSOR, not the phi's own block
+// # Phi operands are checked against the predecessor, not the phi's own block
 //
 // A phi is not an ordinary instruction. Its operand for predecessor P is read on the edge from P,
 // so the definition must dominate P's exit, not the block holding the phi. Checking it the naive
@@ -37,43 +37,29 @@ package flow
 
 import "fmt"
 
-// SSAViolation is one broken invariant.
-type SSAViolation struct {
-	// Kind is which invariant broke.
-	Kind SSAViolationKind
-	// Identifier is the value involved.
-	Identifier IdentifierId
-	// Block is where the violating use or duplicate definition sits.
-	Block BlockId
-	// Detail is a human-readable explanation naming both ends.
-	Detail string
-}
-
-func (v SSAViolation) String() string { return v.Detail }
-
-// SSAViolationKind is which of the two invariants a violation breaks.
-type SSAViolationKind uint8
+// SsaViolationKind is which of the two invariants a violation breaks.
+type SsaViolationKind uint8
 
 const (
-	// SSAViolationMultipleDefinitions is a value written more than once.
-	SSAViolationMultipleDefinitions SSAViolationKind = iota
-	// SSAViolationUseNotDominated is a use the definition does not dominate.
-	SSAViolationUseNotDominated
+	// SsaViolationMultipleDefinitions is a value written more than once.
+	SsaViolationMultipleDefinitions SsaViolationKind = iota
+	// SsaViolationUseNotDominated is a use the definition does not dominate.
+	SsaViolationUseNotDominated
 )
 
-// VerifySSA checks that a function is in single static assignment form and returns every violation.
+// VerifySsa checks that a function is in single static assignment form and returns every violation.
 //
-// An empty result means the property holds. It does NOT mean the function was worth checking: a
+// An empty result means the property holds. It does not mean the function was worth checking: a
 // function whose variables are all globals or captured has almost nothing in the graph and
 // passes trivially. `SSAStats` is how a caller tells a real pass from a vacuous one.
 //
 // Nested functions are not descended into; call it per function.
-func VerifySSA(function *Function) []SSAViolation {
+func VerifySsa(function *Function) []SsaViolation {
 	if function == nil || len(function.Blocks) == 0 {
 		return nil
 	}
 
-	var violations []SSAViolation
+	var violations []SsaViolation
 	dominance := computeDominance(function)
 
 	// Where each value is defined. A parameter is defined at the entry block.
@@ -83,8 +69,8 @@ func VerifySSA(function *Function) []SSAViolation {
 
 	recordDefinition := func(id IdentifierId, blockId BlockId, position int) {
 		if previous, exists := definedIn[id]; exists {
-			violations = append(violations, SSAViolation{
-				Kind:       SSAViolationMultipleDefinitions,
+			violations = append(violations, SsaViolation{
+				Kind:       SsaViolationMultipleDefinitions,
 				Identifier: id,
 				Block:      blockId,
 				Detail: fmt.Sprintf("value %s is defined in bb%d and again in bb%d",
@@ -96,8 +82,8 @@ func VerifySSA(function *Function) []SSAViolation {
 		definedAt[id] = position
 	}
 
-	for index := range function.Params {
-		recordDefinition(function.Params[index].Identifier, function.Entry, -1)
+	for index := range function.Parameters {
+		recordDefinition(function.Parameters[index].Identifier, function.Entry, -1)
 	}
 
 	for _, block := range function.Blocks {
@@ -139,8 +125,8 @@ func VerifySSA(function *Function) []SSAViolation {
 		}
 		if definitionBlock == useBlock {
 			if definedAt[id] > usePosition {
-				violations = append(violations, SSAViolation{
-					Kind:       SSAViolationUseNotDominated,
+				violations = append(violations, SsaViolation{
+					Kind:       SsaViolationUseNotDominated,
 					Identifier: id,
 					Block:      useBlock,
 					Detail: fmt.Sprintf("%s in bb%d reads %s before it is defined in the same block",
@@ -150,8 +136,8 @@ func VerifySSA(function *Function) []SSAViolation {
 			return
 		}
 		if !dominance.dominates(definitionBlock, useBlock) {
-			violations = append(violations, SSAViolation{
-				Kind:       SSAViolationUseNotDominated,
+			violations = append(violations, SsaViolation{
+				Kind:       SsaViolationUseNotDominated,
 				Identifier: id,
 				Block:      useBlock,
 				Detail: fmt.Sprintf("%s in bb%d reads %s defined in bb%d, which does not dominate bb%d",
@@ -162,7 +148,7 @@ func VerifySSA(function *Function) []SSAViolation {
 
 	for _, block := range function.Blocks {
 		// A phi operand is read on the edge from its predecessor, so it must be dominated by the
-		// PREDECESSOR's exit rather than by the phi's own block. See the file comment.
+		// predecessor's exit rather than by the phi's own block. See the file comment.
 		for _, phi := range block.Phis {
 			for _, predecessorId := range PhiOperandsInOrder(phi) {
 				operand := phi.Operands[predecessorId]
@@ -192,13 +178,13 @@ func VerifySSA(function *Function) []SSAViolation {
 	return violations
 }
 
-// SSAStats counts what a verification actually had to look at.
+// SsaStats counts what a verification actually had to look at.
 //
 // This exists because an empty violation list is exactly what a vacuous check returns. A function
 // with no phis and no renamed values passes `VerifySSA` perfectly while proving nothing, and that
 // is the failure mode this whole package has been bitten by twice. A caller reporting a clean run
 // should report these numbers alongside it.
-type SSAStats struct {
+type SsaStats struct {
 	// Phis is how many merge points were placed.
 	Phis int
 	// NamedValues is how many defined values carry a source name rather than being a temporary.
@@ -208,9 +194,9 @@ type SSAStats struct {
 	Uses int
 }
 
-// CollectSSAStats measures one function.
-func CollectSSAStats(function *Function) SSAStats {
-	var stats SSAStats
+// CollectSsaStats measures one function.
+func CollectSsaStats(function *Function) SsaStats {
+	var stats SsaStats
 	if function == nil {
 		return stats
 	}
@@ -247,14 +233,6 @@ func CollectSSAStats(function *Function) SSAStats {
 	return stats
 }
 
-// dominanceTree is the immediate-dominator array over Function.Blocks, by position in that slice.
-type dominanceTree struct {
-	// position maps a block id to its index in Function.Blocks, which is reverse postorder.
-	position map[BlockId]int
-	// immediate[i] is the index of block i's immediate dominator; the entry is its own.
-	immediate []int
-}
-
 // computeDominance runs Cooper-Harvey-Kennedy over the function's blocks.
 //
 // Function.Blocks is already in reverse postorder with unreachable blocks removed, which is the
@@ -273,16 +251,18 @@ func computeDominance(function *Function) *dominanceTree {
 	}
 	tree.immediate[0] = 0
 
-	intersect := func(a, b int) int {
-		for a != b {
-			for a > b {
-				a = tree.immediate[a]
+	intersect := func(left, right int) int {
+		leftFinger := left
+		rightFinger := right
+		for leftFinger != rightFinger {
+			for leftFinger > rightFinger {
+				leftFinger = tree.immediate[leftFinger]
 			}
-			for b > a {
-				b = tree.immediate[b]
+			for rightFinger > leftFinger {
+				rightFinger = tree.immediate[rightFinger]
 			}
 		}
-		return a
+		return leftFinger
 	}
 
 	for changed := true; changed; {
@@ -307,27 +287,4 @@ func computeDominance(function *Function) *dominanceTree {
 		}
 	}
 	return tree
-}
-
-// dominates reports whether every path from the entry to block passes through dominator.
-//
-// A block dominates itself, the standard convention.
-func (t *dominanceTree) dominates(dominator, block BlockId) bool {
-	target, ok := t.position[dominator]
-	if !ok {
-		return false
-	}
-	index, ok := t.position[block]
-	if !ok {
-		return false
-	}
-	for {
-		if index == target {
-			return true
-		}
-		if index == 0 || t.immediate[index] == -1 {
-			return false
-		}
-		index = t.immediate[index]
-	}
 }

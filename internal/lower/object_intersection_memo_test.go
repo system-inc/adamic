@@ -18,7 +18,13 @@ func objectIntersectionChain(levels int) string {
 	var source strings.Builder
 	source.WriteString("interface P { readonly p: number; }\ninterface Q { readonly q: string; }\n")
 	for level := 0; level < levels; level++ {
-		fmt.Fprintf(&source, "interface L%d { readonly a?: L%d & P; readonly b?: L%d & Q; readonly n: number; }\n", level, level+1, level+1)
+		fmt.Fprintf(
+			&source,
+			"interface L%d { readonly a?: L%d & P; readonly b?: L%d & Q; readonly n: number; }\n",
+			level,
+			level+1,
+			level+1,
+		)
 	}
 	fmt.Fprintf(&source, "interface L%d { readonly n: number; }\n", levels)
 	source.WriteString("function count(x: L0 & P): number { return x.n + x.p; }\n")
@@ -29,25 +35,27 @@ func objectIntersectionChain(levels int) string {
 // An intersection reached by many paths is proven once: objectIntersection keeps each settled answer, so a
 // chain whose paths double at every level lowers in time (#vp9f4yd). Mutant: the kept answer never read,
 // and the 40-level row runs past its bound.
-func TestObjectIntersectionSettlesEachIntersectionOnce(t *testing.T) {
-	t.Parallel()
+func TestObjectIntersectionSettlesEachIntersectionOnce(test *testing.T) {
+	test.Parallel()
 	for _, levels := range []int{4, 40} {
-		t.Run(fmt.Sprintf("levels_%d", levels), func(t *testing.T) {
-			t.Parallel()
-			program, err := load.Load([]string{writeAgreementSource(t, "main.ts", objectIntersectionChain(levels))})
-			if err != nil {
-				t.Fatalf("Load: %v", err)
+		test.Run(fmt.Sprintf("levels_%d", levels), func(test *testing.T) {
+			test.Parallel()
+			program, loadError := load.Load(
+				[]string{writeAgreementSource(test, "main.ts", objectIntersectionChain(levels))},
+			)
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
 			done := make(chan error, 1)
 			go func() {
-				_, err := Lower(context.Background(), program)
-				done <- err
+				_, lowerError := Lower(context.Background(), program)
+				done <- lowerError
 			}()
 			select {
-			case err := <-done:
-				t.Logf("%d levels: %v", levels, err)
+			case lowerError := <-done:
+				test.Logf("%d levels: %v", levels, lowerError)
 			case <-time.After(60 * time.Second):
-				t.Fatalf("%d levels: lowering still running after 60 s", levels)
+				test.Fatalf("%d levels: lowering still running after 60 s", levels)
 			}
 		})
 	}

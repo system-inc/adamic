@@ -1,18 +1,20 @@
 # Remaining checker contracts and TS2345 value origins
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/triage/evidence/.
+
 This ledger was measured on the tree with adaptations 10 (779f303) and 20 (e3535e7) applied. This branch packages only stage3/triage/ on origin/main; neither adaptation is merged here.
 
 All 921 candidate diagnostics retain their full chains and locations. The original 434 pending TS2345 arguments now have value-origin classifications and source traces. No source edits were made. Classification does not establish a safe edit. The other diagnostic buckets retain the earlier incomplete contract review.
 
 ## Original 434 TS2345 origin counts
 
-| Class | Count |
-|---|---:|
-| undefined from an indexed read | 377 |
-| an optional field passed to a required parameter | 1 |
-| a union without a discriminant | 0 |
-| a generic inference shape | 43 |
-| other | 13 |
+| Class                                            | Count |
+| ------------------------------------------------ | ----: |
+| undefined from an indexed read                   |   377 |
+| an optional field passed to a required parameter |     1 |
+| a union without a discriminant                   |     0 |
+| a generic inference shape                        |    43 |
+| other                                            |    13 |
 
 The 377 indexed origins route to adaptation 30, alongside the previously identified 298 direct indexed arguments. The 43 generic inference shapes are collection iterator/key/value and callback element shapes, not proven generic factory specializations. Optional fields written inside whole object arguments belong to other; the optional-field class is reserved for an actual field read passed as an argument. Existing discriminants are recorded rather than counted as missing. No new edits are proposed. The two previous proposals remain unaccepted, requiring consumer/checker review; whole-file TypeScript 6.0.3 ES2024/ESNext transpilation produced byte-identical JavaScript for both in-memory proposals (evidence/erasure.log). This excludes source maps and does not prove checker acceptance or consumer contracts.
 
@@ -446,13 +448,10 @@ Argument of type 'Path | undefined' is not assignable to parameter of type 'Path
 ```
 
 ```typescript
-        for (const key of arrayFrom(state.emitDiagnosticsPerFile.keys()).sort(compareStringsCaseSensitive)) {
-            const value = state.emitDiagnosticsPerFile.get(key)!;
-            result = append(result, [
-                toFileId(key),
-                toReusableDiagnostic(value, key),
-            ]);
-        }
+for(const key of arrayFrom(state.emitDiagnosticsPerFile.keys()).sort(compareStringsCaseSensitive)) {
+    const value = state.emitDiagnosticsPerFile.get(key)!;
+    result = append(result, [toFileId(key), toReusableDiagnostic(value, key)]);
+}
 ```
 
 Cause: Value is inferred through collection keys/values, iterable-to-array conversion, or its callback/filtered/merged result, as recorded in the source trace. The expanded chain carries undefined in the inferred element/key type. This is an iterator/generic shape boundary, not an unchecked numeric indexed argument. Correct element-contract ownership remains unresolved.
@@ -518,13 +517,13 @@ Argument of type 'Path | undefined' is not assignable to parameter of type 'Path
 ```
 
 ```typescript
-        let changeFileSet: IncrementalBuildInfoFileId[] | undefined;
-        if (state.changedFilesSet.size) {
-            for (const path of arrayFrom(state.changedFilesSet.keys()).sort(compareStringsCaseSensitive)) {
-                changeFileSet = append(changeFileSet, toFileId(path));
-            }
-        }
-        return changeFileSet;
+let changeFileSet: IncrementalBuildInfoFileId[] | undefined;
+if(state.changedFilesSet.size) {
+    for(const path of arrayFrom(state.changedFilesSet.keys()).sort(compareStringsCaseSensitive)) {
+        changeFileSet = append(changeFileSet, toFileId(path));
+    }
+}
+return changeFileSet;
 ```
 
 Cause: Value is inferred through collection keys/values, iterable-to-array conversion, or its callback/filtered/merged result, as recorded in the source trace. The expanded chain carries undefined in the inferred element/key type. This is an iterator/generic shape boundary, not an unchecked numeric indexed argument. Correct element-contract ownership remains unresolved.
@@ -917,13 +916,18 @@ Argument of type 'Symbol | undefined' is not assignable to parameter of type 'Sy
 ```
 
 ```typescript
-                            const localName = getInternalSymbolName(s, name);
-                            const aliasDecl = s.declarations && getDeclarationOfAliasSymbol(s);
-                            if (containingFile && (aliasDecl ? containingFile !== getSourceFileOfNode(aliasDecl) : !some(s.declarations, d => getSourceFileOfNode(d) === containingFile))) {
-                                context.tracker?.reportNonlocalAugmentation?.(containingFile, symbol, s);
-                                return undefined;
-                            }
-                            const target = aliasDecl && getTargetOfAliasDeclaration(aliasDecl, /*dontRecursivelyResolve*/ true);
+const localName = getInternalSymbolName(s, name);
+const aliasDecl = s.declarations && getDeclarationOfAliasSymbol(s);
+if(
+    containingFile &&
+    (aliasDecl
+        ? containingFile !== getSourceFileOfNode(aliasDecl)
+        : !some(s.declarations, (d) => getSourceFileOfNode(d) === containingFile))
+) {
+    context.tracker?.reportNonlocalAugmentation?.(containingFile, symbol, s);
+    return undefined;
+}
+const target = aliasDecl && getTargetOfAliasDeclaration(aliasDecl, /*dontRecursivelyResolve*/ true);
 ```
 
 Cause: Value is inferred through collection keys/values, iterable-to-array conversion, or its callback/filtered/merged result, as recorded in the source trace. The expanded chain carries undefined in the inferred element/key type. This is an iterator/generic shape boundary, not an unchecked numeric indexed argument. Correct element-contract ownership remains unresolved.
@@ -1557,13 +1561,14 @@ Argument of type '(Symbol | undefined)[]' is not assignable to parameter of type
 ```
 
 ```typescript
+function getIndexInfosOfSymbol(symbol: Symbol): IndexInfo[] {
+    const indexSymbol = getIndexSymbol(symbol);
+    return indexSymbol
+        ? getIndexInfosOfIndexSymbol(indexSymbol, arrayFrom(getMembersOfSymbol(symbol).values()))
+        : emptyArray;
+}
 
-    function getIndexInfosOfSymbol(symbol: Symbol): IndexInfo[] {
-        const indexSymbol = getIndexSymbol(symbol);
-        return indexSymbol ? getIndexInfosOfIndexSymbol(indexSymbol, arrayFrom(getMembersOfSymbol(symbol).values())) : emptyArray;
-    }
-
-    // note intentional similarities to index signature building in `checkObjectLiteral` for parity
+// note intentional similarities to index signature building in `checkObjectLiteral` for parity
 ```
 
 Cause: Value is inferred through collection keys/values, iterable-to-array conversion, or its callback/filtered/merged result, as recorded in the source trace. The expanded chain carries undefined in the inferred element/key type. This is an iterator/generic shape boundary, not an unchecked numeric indexed argument. Correct element-contract ownership remains unresolved.
@@ -1783,13 +1788,16 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-
-function createDiagnosticForInvalidCustomType(opt: CommandLineOptionOfCustomType, createDiagnostic: (message: DiagnosticMessage, ...args: DiagnosticArguments) => Diagnostic): Diagnostic {
+function createDiagnosticForInvalidCustomType(
+    opt: CommandLineOptionOfCustomType,
+    createDiagnostic: (message: DiagnosticMessage, ...args: DiagnosticArguments) => Diagnostic,
+): Diagnostic {
     const namesOfType = arrayFrom(opt.type.keys());
-    const stringNames = (opt.deprecatedKeys ? namesOfType.filter(k => !opt.deprecatedKeys!.has(k)) : namesOfType).map(key => `'${key}'`).join(", ");
+    const stringNames = (opt.deprecatedKeys ? namesOfType.filter((k) => !opt.deprecatedKeys!.has(k)) : namesOfType)
+        .map((key) => `'${key}'`)
+        .join(', ');
     return createDiagnostic(Diagnostics.Argument_for_0_option_must_be_Colon_1, `--${opt.name}`, stringNames);
 }
-
 ```
 
 Cause: Value is inferred through collection keys/values, iterable-to-array conversion, or its callback/filtered/merged result, as recorded in the source trace. The expanded chain carries undefined in the inferred element/key type. This is an iterator/generic shape boundary, not an unchecked numeric indexed argument. Correct element-contract ownership remains unresolved.
@@ -2073,13 +2081,13 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-    const packageJsonLookups = state.lastCachedPackageJsonLookups.get(resolvedPath);
-    const dependentPackageFileStatus = packageJsonLookups && forEachKey(
-        packageJsonLookups,
-        path => checkConfigFileUpToDateStatus(state, path, oldestOutputFileTime, oldestOutputFileName),
+const packageJsonLookups = state.lastCachedPackageJsonLookups.get(resolvedPath);
+const dependentPackageFileStatus =
+    packageJsonLookups &&
+    forEachKey(packageJsonLookups, (path) =>
+        checkConfigFileUpToDateStatus(state, path, oldestOutputFileTime, oldestOutputFileName),
     );
-    if (dependentPackageFileStatus) return dependentPackageFileStatus;
-
+if(dependentPackageFileStatus) return dependentPackageFileStatus;
 ```
 
 Cause: Value is inferred through collection keys/values, iterable-to-array conversion, or its callback/filtered/merged result, as recorded in the source trace. The expanded chain carries undefined in the inferred element/key type. This is an iterator/generic shape boundary, not an unchecked numeric indexed argument. Correct element-contract ownership remains unresolved.
@@ -2216,13 +2224,13 @@ Type '[string, string | number] | undefined' must have a '[Symbol.iterator]()' m
 ```
 
 ```typescript
-        return defaultValue !== undefined && typeof type === "object"
-            // e.g. ScriptTarget.ES2015 -> "es6/es2015"
-            ? arrayFrom(type.entries())
-                .filter(([, value]) => value === defaultValue)
-                .map(([name]) => name)
-                .join("/")
-            : String(defaultValue);
+return defaultValue !== undefined && typeof type === 'object'
+    ? // e.g. ScriptTarget.ES2015 -> "es6/es2015"
+      arrayFrom(type.entries())
+          .filter(([, value]) => value === defaultValue)
+          .map(([name]) => name)
+          .join('/')
+    : String(defaultValue);
 ```
 
 Cause: The destructured iterator-derived value includes undefined; the tuple itself is iterable.
@@ -2398,13 +2406,11 @@ Type '[string, CommentDirective] | undefined' must have a '[Symbol.iterator]()' 
 ```
 
 ```typescript
-
-    function getUnusedExpectations() {
-        return arrayFrom(directivesByLine.entries())
-            .filter(([line, directive]) => directive.type === CommentDirectiveType.ExpectError && !usedLines.get(line))
-            .map(([_, directive]) => directive);
-    }
-
+function getUnusedExpectations() {
+    return arrayFrom(directivesByLine.entries())
+        .filter(([line, directive]) => directive.type === CommentDirectiveType.ExpectError && !usedLines.get(line))
+        .map(([_, directive]) => directive);
+}
 ```
 
 Cause: The destructured iterator-derived value includes undefined; the tuple itself is iterable.
@@ -3233,13 +3239,13 @@ Argument of type 'Symbol | undefined' is not assignable to parameter of type 'Sy
 ```
 
 ```typescript
-        if (signatures.length === 1) {
-            const s = signatures[0];
-            if (!s.typeParameters && s.parameters.length === 1 && signatureHasRestParameter(s)) {
-                const paramType = getTypeOfParameter(s.parameters[0]);
-                return isTypeAny(paramType) || getElementTypeOfArrayType(paramType) === anyType;
-            }
-        }
+if(signatures.length === 1) {
+    const s = signatures[0];
+    if(!s.typeParameters && s.parameters.length === 1 && signatureHasRestParameter(s)) {
+        const paramType = getTypeOfParameter(s.parameters[0]);
+        return isTypeAny(paramType) || getElementTypeOfArrayType(paramType) === anyType;
+    }
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -3422,13 +3428,26 @@ Argument of type 'readonly Signature[] | undefined' is not assignable to paramet
 ```
 
 ```typescript
-            const match = i === listIndex
-                ? signature
-                : findMatchingSignature(signatureLists[i], signature, /*partialMatch*/ false, /*ignoreThisTypes*/ false, /*ignoreReturnTypes*/ true)
-                    || findMatchingSignature(signatureLists[i], signature, /*partialMatch*/ true, /*ignoreThisTypes*/ false, /*ignoreReturnTypes*/ true);
-            if (!match) {
-                return undefined;
-            }
+const match =
+    i === listIndex
+        ? signature
+        : findMatchingSignature(
+              signatureLists[i],
+              signature,
+              /*partialMatch*/ false,
+              /*ignoreThisTypes*/ false,
+              /*ignoreReturnTypes*/ true,
+          ) ||
+          findMatchingSignature(
+              signatureLists[i],
+              signature,
+              /*partialMatch*/ true,
+              /*ignoreThisTypes*/ false,
+              /*ignoreReturnTypes*/ true,
+          );
+if(!match) {
+    return undefined;
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -3585,13 +3604,32 @@ Argument of type 'TypeParameter | undefined' is not assignable to parameter of t
 ```
 
 ```typescript
-            let memberName: __String;
-            if (everyType(type, t => !!t.symbol?.parent && isArrayOrTupleSymbol(t.symbol.parent) && (!memberName ? (memberName = t.symbol.escapedName, true) : memberName === t.symbol.escapedName))) {
-                // Transform the type from `(A[] | B[])["member"]` to `(A | B)[]["member"]` (since we pretend array is covariant anyway)
-                const arrayArg = mapType(type, t => getMappedType((isReadonlyArraySymbol(t.symbol.parent) ? globalReadonlyArrayType : globalArrayType).typeParameters![0], (t as AnonymousType).mapper!));
-                const arrayType = createArrayType(arrayArg, someType(type, t => isReadonlyArraySymbol(t.symbol.parent)));
-                return (type as UnionType).arrayFallbackSignatures = getSignaturesOfType(getTypeOfPropertyOfType(arrayType, memberName!)!, kind);
-            }
+let memberName: __String;
+if(
+    everyType(
+        type,
+        (t) =>
+            !!t.symbol?.parent &&
+            isArrayOrTupleSymbol(t.symbol.parent) &&
+            (!memberName ? ((memberName = t.symbol.escapedName), true) : memberName === t.symbol.escapedName),
+    )
+) {
+    // Transform the type from `(A[] | B[])["member"]` to `(A | B)[]["member"]` (since we pretend array is covariant anyway)
+    const arrayArg = mapType(type, (t) =>
+        getMappedType(
+            (isReadonlyArraySymbol(t.symbol.parent) ? globalReadonlyArrayType : globalArrayType).typeParameters![0],
+            (t as AnonymousType).mapper!,
+        ),
+    );
+    const arrayType = createArrayType(
+        arrayArg,
+        someType(type, (t) => isReadonlyArraySymbol(t.symbol.parent)),
+    );
+    return ((type as UnionType).arrayFallbackSignatures = getSignaturesOfType(
+        getTypeOfPropertyOfType(arrayType, memberName!)!,
+        kind,
+    ));
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -3782,13 +3820,15 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-        if (type === intrinsicMarkerType) {
-            const typeKind = intrinsicTypeKinds.get(symbol.escapedName as string);
-            if (typeKind !== undefined && typeArguments && typeArguments.length === 1) {
-                return typeKind === IntrinsicTypeKind.NoInfer ? getNoInferType(typeArguments[0]) : getStringMappingType(symbol, typeArguments[0]);
-            }
-        }
-        const links = getSymbolLinks(symbol);
+if(type === intrinsicMarkerType) {
+    const typeKind = intrinsicTypeKinds.get(symbol.escapedName as string);
+    if(typeKind !== undefined && typeArguments && typeArguments.length === 1) {
+        return typeKind === IntrinsicTypeKind.NoInfer
+            ? getNoInferType(typeArguments[0])
+            : getStringMappingType(symbol, typeArguments[0]);
+    }
+}
+const links = getSymbolLinks(symbol);
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -3809,13 +3849,15 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-        if (type === intrinsicMarkerType) {
-            const typeKind = intrinsicTypeKinds.get(symbol.escapedName as string);
-            if (typeKind !== undefined && typeArguments && typeArguments.length === 1) {
-                return typeKind === IntrinsicTypeKind.NoInfer ? getNoInferType(typeArguments[0]) : getStringMappingType(symbol, typeArguments[0]);
-            }
-        }
-        const links = getSymbolLinks(symbol);
+if(type === intrinsicMarkerType) {
+    const typeKind = intrinsicTypeKinds.get(symbol.escapedName as string);
+    if(typeKind !== undefined && typeArguments && typeArguments.length === 1) {
+        return typeKind === IntrinsicTypeKind.NoInfer
+            ? getNoInferType(typeArguments[0])
+            : getStringMappingType(symbol, typeArguments[0]);
+    }
+}
+const links = getSymbolLinks(symbol);
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -4000,13 +4042,16 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-                    const type = types[i];
-                    if (type.flags & TypeFlags.Intersection && getObjectFlags(type) & ObjectFlags.IsConstrainedTypeVariable) {
-                        const index = (type as IntersectionType).types[0].flags & TypeFlags.TypeVariable ? 0 : 1;
-                        if ((type as IntersectionType).types[index] === typeVariable && containsType(primitives, (type as IntersectionType).types[1 - index])) {
-                            orderedRemoveItemAt(types, i);
-                        }
-                    }
+const type = types[i];
+if(type.flags & TypeFlags.Intersection && getObjectFlags(type) & ObjectFlags.IsConstrainedTypeVariable) {
+    const index = (type as IntersectionType).types[0].flags & TypeFlags.TypeVariable ? 0 : 1;
+    if(
+        (type as IntersectionType).types[index] === typeVariable &&
+        containsType(primitives, (type as IntersectionType).types[1 - index])
+    ) {
+        orderedRemoveItemAt(types, i);
+    }
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -4108,13 +4153,11 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-
-    function removeFromEach(types: Type[], flag: TypeFlags) {
-        for (let i = 0; i < types.length; i++) {
-            types[i] = filterType(types[i], t => !(t.flags & flag));
-        }
+function removeFromEach(types: Type[], flag: TypeFlags) {
+    for(let i = 0; i < types.length; i++) {
+        types[i] = filterType(types[i], (t) => !(t.flags & flag));
     }
-
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -4433,13 +4476,13 @@ Type 'Type | undefined' is not assignable to type 'Type'.
 ```
 
 ```typescript
-                const targets = mapper.targets;
-                for (let i = 0; i < sources.length; i++) {
-                    if (type === sources[i]) {
-                        return targets ? targets[i] : anyType;
-                    }
-                }
-                return type;
+const targets = mapper.targets;
+for(let i = 0; i < sources.length; i++) {
+    if(type === sources[i]) {
+        return targets ? targets[i] : anyType;
+    }
+}
+return type;
 ```
 
 Cause: Not established.
@@ -4487,13 +4530,13 @@ Argument of type 'Declaration | undefined' is not assignable to parameter of typ
 ```
 
 ```typescript
-                    addRelatedInfo(
-                        resultObj.errors[resultObj.errors.length - 1],
-                        createDiagnosticForNode(
-                            target.symbol.declarations![0],
-                            Diagnostics.The_expected_type_comes_from_the_return_type_of_this_signature,
-                        ),
-                    );
+addRelatedInfo(
+    resultObj.errors[resultObj.errors.length - 1],
+    createDiagnosticForNode(
+        target.symbol.declarations![0],
+        Diagnostics.The_expected_type_comes_from_the_return_type_of_this_signature,
+    ),
+);
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -4595,13 +4638,19 @@ Argument of type 'Signature | undefined' is not assignable to parameter of type 
 ```
 
 ```typescript
-                        const constructs = getSignaturesOfType(source, SignatureKind.Construct);
-                        if (
-                            calls.length > 0 && isRelatedTo(getReturnTypeOfSignature(calls[0]), target, RecursionFlags.Source, /*reportErrors*/ false) ||
-                            constructs.length > 0 && isRelatedTo(getReturnTypeOfSignature(constructs[0]), target, RecursionFlags.Source, /*reportErrors*/ false)
-                        ) {
-                            reportError(Diagnostics.Value_of_type_0_has_no_properties_in_common_with_type_1_Did_you_mean_to_call_it, sourceString, targetString);
-                        }
+const constructs = getSignaturesOfType(source, SignatureKind.Construct);
+if(
+    (calls.length > 0 &&
+        isRelatedTo(getReturnTypeOfSignature(calls[0]), target, RecursionFlags.Source, /*reportErrors*/ false)) ||
+    (constructs.length > 0 &&
+        isRelatedTo(getReturnTypeOfSignature(constructs[0]), target, RecursionFlags.Source, /*reportErrors*/ false))
+) {
+    reportError(
+        Diagnostics.Value_of_type_0_has_no_properties_in_common_with_type_1_Did_you_mean_to_call_it,
+        sourceString,
+        targetString,
+    );
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -4676,13 +4725,13 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-                for (let i = maybeStart; i < maybeCount; i++) {
-                    maybeKeysSet.delete(maybeKeys[i]);
-                    if (markAllAsSucceeded) {
-                        relation.set(maybeKeys[i], RelationComparisonResult.Succeeded | propagatingVarianceFlags);
-                        relationCount--;
-                    }
-                }
+for(let i = maybeStart; i < maybeCount; i++) {
+    maybeKeysSet.delete(maybeKeys[i]);
+    if(markAllAsSucceeded) {
+        relation.set(maybeKeys[i], RelationComparisonResult.Succeeded | propagatingVarianceFlags);
+        relationCount--;
+    }
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -4703,13 +4752,13 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-                        const targetTypes = (target as TemplateLiteralType).types;
-                        result = Ternary.True;
-                        for (let i = 0; i < sourceTypes.length; i++) {
-                            if (!(result &= isRelatedTo(sourceTypes[i], targetTypes[i], RecursionFlags.Both, /*reportErrors*/ false))) {
-                                break;
-                            }
-                        }
+const targetTypes = (target as TemplateLiteralType).types;
+result = Ternary.True;
+for(let i = 0; i < sourceTypes.length; i++) {
+    if(!(result &= isRelatedTo(sourceTypes[i], targetTypes[i], RecursionFlags.Both, /*reportErrors*/ false))) {
+        break;
+    }
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -4757,13 +4806,17 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-            // and U is assignable to [...T] when U is constrained to a mutable array or tuple type.
-            if (
-                isSingleElementGenericTupleType(source) && !source.target.readonly && (result = isRelatedTo(getTypeArguments(source)[0], target, RecursionFlags.Source)) ||
-                isSingleElementGenericTupleType(target) && (target.target.readonly || isMutableArrayOrTuple(getBaseConstraintOfType(source) || source)) && (result = isRelatedTo(source, getTypeArguments(target)[0], RecursionFlags.Target))
-            ) {
-                return result;
-            }
+// and U is assignable to [...T] when U is constrained to a mutable array or tuple type.
+if(
+    (isSingleElementGenericTupleType(source) &&
+        !source.target.readonly &&
+        (result = isRelatedTo(getTypeArguments(source)[0], target, RecursionFlags.Source))) ||
+    (isSingleElementGenericTupleType(target) &&
+        (target.target.readonly || isMutableArrayOrTuple(getBaseConstraintOfType(source) || source)) &&
+        (result = isRelatedTo(source, getTypeArguments(target)[0], RecursionFlags.Target)))
+) {
+    return result;
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -5136,13 +5189,21 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-        return source.flags & TypeFlags.StringLiteral ? inferFromLiteralPartsToTemplateLiteral([(source as StringLiteralType).value], emptyArray, target) :
-            source.flags & TypeFlags.TemplateLiteral ?
-            arrayIsEqualTo((source as TemplateLiteralType).texts, target.texts) ? map((source as TemplateLiteralType).types, (s, i) => {
-                return isTypeAssignableTo(getBaseConstraintOrType(s), getBaseConstraintOrType(target.types[i])) ? s : getStringLikeTypeForType(s);
-            }) :
-                inferFromLiteralPartsToTemplateLiteral((source as TemplateLiteralType).texts, (source as TemplateLiteralType).types, target) :
-            undefined;
+return source.flags & TypeFlags.StringLiteral
+    ? inferFromLiteralPartsToTemplateLiteral([(source as StringLiteralType).value], emptyArray, target)
+    : source.flags & TypeFlags.TemplateLiteral
+      ? arrayIsEqualTo((source as TemplateLiteralType).texts, target.texts)
+          ? map((source as TemplateLiteralType).types, (s, i) => {
+                return isTypeAssignableTo(getBaseConstraintOrType(s), getBaseConstraintOrType(target.types[i]))
+                    ? s
+                    : getStringLikeTypeForType(s);
+            })
+          : inferFromLiteralPartsToTemplateLiteral(
+                (source as TemplateLiteralType).texts,
+                (source as TemplateLiteralType).types,
+                target,
+            )
+      : undefined;
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -5298,13 +5359,13 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-                        // to the same kind in each position), simply infer between the element types.
-                        if (isTupleType(source) && isTupleTypeStructureMatching(source, target)) {
-                            for (let i = 0; i < targetArity; i++) {
-                                inferFromTypes(getTypeArguments(source)[i], elementTypes[i]);
-                            }
-                            return;
-                        }
+// to the same kind in each position), simply infer between the element types.
+if(isTupleType(source) && isTupleTypeStructureMatching(source, target)) {
+    for(let i = 0; i < targetArity; i++) {
+        inferFromTypes(getTypeArguments(source)[i], elementTypes[i]);
+    }
+    return;
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -5730,13 +5791,13 @@ Type 'Type | undefined' is not assignable to type 'Type'.
 ```
 
 ```typescript
-                const originFiltered = filter(originTypes, t => !!(t.flags & TypeFlags.Union) || f(t));
-                if (originTypes.length - originFiltered.length === types.length - filtered.length) {
-                    if (originFiltered.length === 1) {
-                        return originFiltered[0];
-                    }
-                    newOrigin = createOriginUnionOrIntersectionType(TypeFlags.Union, originFiltered);
-                }
+const originFiltered = filter(originTypes, (t) => !!(t.flags & TypeFlags.Union) || f(t));
+if(originTypes.length - originFiltered.length === types.length - filtered.length) {
+    if(originFiltered.length === 1) {
+        return originFiltered[0];
+    }
+    newOrigin = createOriginUnionOrIntersectionType(TypeFlags.Union, originFiltered);
+}
 ```
 
 Cause: Not established.
@@ -5811,13 +5872,13 @@ Type 'FlowType | undefined' is not assignable to type 'FlowType'.
 ```
 
 ```typescript
-                    for (let i = sharedFlowStart; i < sharedFlowCount; i++) {
-                        if (sharedFlowNodes[i] === flow) {
-                            flowDepth--;
-                            return sharedFlowTypes[i];
-                        }
-                    }
-                    sharedFlow = flow;
+for(let i = sharedFlowStart; i < sharedFlowCount; i++) {
+    if(sharedFlowNodes[i] === flow) {
+        flowDepth--;
+        return sharedFlowTypes[i];
+    }
+}
+sharedFlow = flow;
 ```
 
 Cause: Not established.
@@ -5892,13 +5953,16 @@ Argument of type 'Type[] | undefined' is not assignable to parameter of type 'Ty
 ```
 
 ```typescript
-            // path that leads to the top.
-            for (let i = flowLoopStart; i < flowLoopCount; i++) {
-                if (flowLoopNodes[i] === flow && flowLoopKeys[i] === key && flowLoopTypes[i].length) {
-                    return createFlowType(getUnionOrEvolvingArrayType(flowLoopTypes[i], UnionReduction.Literal), /*incomplete*/ true);
-                }
-            }
-            // Add the flow loop junction and reference to the in-process stack and analyze
+// path that leads to the top.
+for(let i = flowLoopStart; i < flowLoopCount; i++) {
+    if(flowLoopNodes[i] === flow && flowLoopKeys[i] === key && flowLoopTypes[i].length) {
+        return createFlowType(
+            getUnionOrEvolvingArrayType(flowLoopTypes[i], UnionReduction.Literal),
+            /*incomplete*/ true,
+        );
+    }
+}
+// Add the flow loop junction and reference to the in-process stack and analyze
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -5919,13 +5983,12 @@ Property 'expression' does not exist on type 'CaseOrDefaultClause'.
 ```
 
 ```typescript
-            for (let i = 0; i < clauseStart; i++) {
-                const clause = switchStatement.caseBlock.clauses[i];
-                if (clause.kind === SyntaxKind.CaseClause) {
-                    type = narrowType(type, clause.expression, /*assumeTrue*/ false);
-                }
-            }
-
+for(let i = 0; i < clauseStart; i++) {
+    const clause = switchStatement.caseBlock.clauses[i];
+    if(clause.kind === SyntaxKind.CaseClause) {
+        type = narrowType(type, clause.expression, /*assumeTrue*/ false);
+    }
+}
 ```
 
 Cause: The receiver remains a union at the property read. Several of these sites already test kind; indexed absence can prevent narrowing. Discriminant absence is not established.
@@ -5946,13 +6009,13 @@ Property 'expression' does not exist on type 'CaseOrDefaultClause'.
 ```
 
 ```typescript
-                for (let i = clauseEnd; i < switchStatement.caseBlock.clauses.length; i++) {
-                    const clause = switchStatement.caseBlock.clauses[i];
-                    if (clause.kind === SyntaxKind.CaseClause) {
-                        type = narrowType(type, clause.expression, /*assumeTrue*/ false);
-                    }
-                }
-                return type;
+for(let i = clauseEnd; i < switchStatement.caseBlock.clauses.length; i++) {
+    const clause = switchStatement.caseBlock.clauses[i];
+    if(clause.kind === SyntaxKind.CaseClause) {
+        type = narrowType(type, clause.expression, /*assumeTrue*/ false);
+    }
+}
+return type;
 ```
 
 Cause: The receiver remains a union at the property read. Several of these sites already test kind; indexed absence can prevent narrowing. Discriminant absence is not established.
@@ -6027,13 +6090,16 @@ Argument of type 'Expression | undefined' is not assignable to parameter of type
 ```
 
 ```typescript
-            const cached = links.resolvedSignature;
-            links.resolvedSignature = anySignature;
-            const type = indexOfParameter < args.length ?
-                getWidenedLiteralType(checkExpression(args[indexOfParameter])) :
-                parameter.initializer ? undefined : undefinedWideningType;
-            links.resolvedSignature = cached;
-            return type;
+const cached = links.resolvedSignature;
+links.resolvedSignature = anySignature;
+const type =
+    indexOfParameter < args.length
+        ? getWidenedLiteralType(checkExpression(args[indexOfParameter]))
+        : parameter.initializer
+          ? undefined
+          : undefinedWideningType;
+links.resolvedSignature = cached;
+return type;
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -6108,13 +6174,13 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-                // If index is before any spread element and within the fixed part of the contextual tuple type, return
-                // the type of the contextual tuple element.
-                if ((firstSpreadIndex === undefined || index < firstSpreadIndex) && index < t.target.fixedLength) {
-                    return removeMissingType(getTypeArguments(t)[index], !!(t.target.elementFlags[index] && ElementFlags.Optional));
-                }
-                // When the length is known and the index is after all spread elements we compute the offset from the element
-                // to the end and the number of ending fixed elements in the contextual tuple type.
+// If index is before any spread element and within the fixed part of the contextual tuple type, return
+// the type of the contextual tuple element.
+if((firstSpreadIndex === undefined || index < firstSpreadIndex) && index < t.target.fixedLength) {
+    return removeMissingType(getTypeArguments(t)[index], !!(t.target.elementFlags[index] && ElementFlags.Optional));
+}
+// When the length is known and the index is after all spread elements we compute the offset from the element
+// to the end and the number of ending fixed elements in the contextual tuple type.
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -6270,13 +6336,13 @@ Argument of type 'BaseType | undefined' is not assignable to parameter of type '
 ```
 
 ```typescript
-        if (prop.parent && prop.parent.flags & SymbolFlags.Class) {
-            const baseTypes = getBaseTypes(getDeclaredTypeOfSymbol(prop.parent) as InterfaceType);
-            if (baseTypes.length) {
-                const superProperty = getPropertyOfType(baseTypes[0], prop.escapedName);
-                return !!(superProperty && superProperty.valueDeclaration);
-            }
-        }
+if(prop.parent && prop.parent.flags & SymbolFlags.Class) {
+    const baseTypes = getBaseTypes(getDeclaredTypeOfSymbol(prop.parent) as InterfaceType);
+    if(baseTypes.length) {
+        const superProperty = getPropertyOfType(baseTypes[0], prop.escapedName);
+        return !!(superProperty && superProperty.valueDeclaration);
+    }
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -6563,13 +6629,16 @@ Property 'typeParameters' does not exist on type 'Signature | undefined'.
 ```
 
 ```typescript
-        //     f<Foo>("
-        const bestIndex = getLongestCandidateIndex(candidates, apparentArgumentCount === undefined ? args.length : apparentArgumentCount);
-        const candidate = candidates[bestIndex];
-        const { typeParameters } = candidate;
-        if (!typeParameters) {
-            return candidate;
-        }
+//     f<Foo>("
+const bestIndex = getLongestCandidateIndex(
+    candidates,
+    apparentArgumentCount === undefined ? args.length : apparentArgumentCount,
+);
+const candidate = candidates[bestIndex];
+const { typeParameters } = candidate;
+if(!typeParameters) {
+    return candidate;
+}
 ```
 
 Cause: A possibly absent value is destructured or accessed. This is not evidence of a union missing a discriminant.
@@ -6590,13 +6659,15 @@ Type 'Signature | undefined' is not assignable to type 'Signature'.
 ```
 
 ```typescript
-        const candidate = candidates[bestIndex];
-        const { typeParameters } = candidate;
-        if (!typeParameters) {
-            return candidate;
-        }
+const candidate = candidates[bestIndex];
+const { typeParameters } = candidate;
+if(!typeParameters) {
+    return candidate;
+}
 
-        const typeArgumentNodes: readonly TypeNode[] | undefined = callLikeExpressionMayHaveTypeArguments(node) ? node.typeArguments : undefined;
+const typeArgumentNodes: readonly TypeNode[] | undefined = callLikeExpressionMayHaveTypeArguments(node)
+    ? node.typeArguments
+    : undefined;
 ```
 
 Cause: Not established.
@@ -7157,13 +7228,13 @@ Type 'InferenceInfo | undefined' is not assignable to type 'InferenceInfo'.
 ```
 
 ```typescript
-    function mergeInferences(target: InferenceInfo[], source: InferenceInfo[]) {
-        for (let i = 0; i < target.length; i++) {
-            if (!hasInferenceCandidates(target[i]) && hasInferenceCandidates(source[i])) {
-                target[i] = source[i];
-            }
+function mergeInferences(target: InferenceInfo[], source: InferenceInfo[]) {
+    for(let i = 0; i < target.length; i++) {
+        if(!hasInferenceCandidates(target[i]) && hasInferenceCandidates(source[i])) {
+            target[i] = source[i];
         }
     }
+}
 ```
 
 Cause: Not established.
@@ -7211,13 +7282,16 @@ Argument of type 'TypeNode | undefined' is not assignable to parameter of type '
 ```
 
 ```typescript
-
-    function getEffectiveTypeArgumentAtIndex(node: TypeReferenceNode | ExpressionWithTypeArguments, typeParameters: readonly TypeParameter[], index: number): Type {
-        if (node.typeArguments && index < node.typeArguments.length) {
-            return getTypeFromTypeNode(node.typeArguments[index]);
-        }
-        return getEffectiveTypeArguments(node, typeParameters)[index];
+function getEffectiveTypeArgumentAtIndex(
+    node: TypeReferenceNode | ExpressionWithTypeArguments,
+    typeParameters: readonly TypeParameter[],
+    index: number,
+): Type {
+    if(node.typeArguments && index < node.typeArguments.length) {
+        return getTypeFromTypeNode(node.typeArguments[index]);
     }
+    return getEffectiveTypeArguments(node, typeParameters)[index];
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -7319,13 +7393,11 @@ Argument of type 'TypeElement | undefined' is not assignable to parameter of typ
 ```
 
 ```typescript
-
-    function checkGrammarMappedType(node: MappedTypeNode) {
-        if (node.members?.length) {
-            return grammarErrorOnNode(node.members[0], Diagnostics.A_mapped_type_may_not_declare_properties_or_methods);
-        }
+function checkGrammarMappedType(node: MappedTypeNode) {
+    if(node.members?.length) {
+        return grammarErrorOnNode(node.members[0], Diagnostics.A_mapped_type_may_not_declare_properties_or_methods);
     }
-
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -7373,13 +7445,13 @@ Type 'Type | undefined' is not assignable to type 'Type'.
 ```
 
 ```typescript
-        if (awaitedSymbol) {
-            // Unwrap unions that may contain `Awaited<T>`, otherwise its possible to manufacture an `Awaited<Awaited<T> | U>` where
-            // an `Awaited<T | U>` would suffice.
-            return getTypeAliasInstantiation(awaitedSymbol, [unwrapAwaitedType(type)]);
-        }
+if(awaitedSymbol) {
+    // Unwrap unions that may contain `Awaited<T>`, otherwise its possible to manufacture an `Awaited<Awaited<T> | U>` where
+    // an `Awaited<T | U>` would suffice.
+    return getTypeAliasInstantiation(awaitedSymbol, [unwrapAwaitedType(type)]);
+}
 
-        return undefined;
+return undefined;
 ```
 
 Cause: Not established.
@@ -7400,13 +7472,13 @@ Argument of type 'TypeParameter | undefined' is not assignable to parameter of t
 ```
 
 ```typescript
-                const globalType = isGeneratorMethod ? globalGeneratorType : globalIteratorType;
-                const { mapper } = methodType as AnonymousType;
-                return createIterationTypes(
-                    getMappedType(globalType.typeParameters![0], mapper!),
-                    getMappedType(globalType.typeParameters![1], mapper!),
-                    methodName === "next" ? getMappedType(globalType.typeParameters![2], mapper!) : undefined,
-                );
+const globalType = isGeneratorMethod ? globalGeneratorType : globalIteratorType;
+const { mapper } = methodType as AnonymousType;
+return createIterationTypes(
+    getMappedType(globalType.typeParameters![0], mapper!),
+    getMappedType(globalType.typeParameters![1], mapper!),
+    methodName === 'next' ? getMappedType(globalType.typeParameters![2], mapper!) : undefined,
+);
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -7589,13 +7661,15 @@ Argument of type 'Node | undefined' is not assignable to parameter of type 'Node
 ```
 
 ```typescript
-
-    function checkGrammarForDisallowedTrailingComma(list: NodeArray<Node> | undefined, diag = Diagnostics.Trailing_comma_not_allowed): boolean {
-        if (list && list.hasTrailingComma) {
-            return grammarErrorAtPos(list[0], list.end - ",".length, ",".length, diag);
-        }
-        return false;
+function checkGrammarForDisallowedTrailingComma(
+    list: NodeArray<Node> | undefined,
+    diag = Diagnostics.Trailing_comma_not_allowed,
+): boolean {
+    if(list && list.hasTrailingComma) {
+        return grammarErrorAtPos(list[0], list.end - ','.length, ','.length, diag);
     }
+    return false;
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -7616,13 +7690,17 @@ Argument of type 'TypeParameterDeclaration | undefined' is not assignable to par
 ```
 
 ```typescript
-
-        if (node.typeParameters && !(length(node.typeParameters) > 1 || node.typeParameters.hasTrailingComma || node.typeParameters[0].constraint)) {
-            if (file && fileExtensionIsOneOf(file.fileName, [Extension.Mts, Extension.Cts])) {
-                grammarErrorOnNode(node.typeParameters[0], Diagnostics.This_syntax_is_reserved_in_files_with_the_mts_or_cts_extension_Add_a_trailing_comma_or_explicit_constraint);
-            }
-        }
-
+if(
+    node.typeParameters &&
+    !(length(node.typeParameters) > 1 || node.typeParameters.hasTrailingComma || node.typeParameters[0].constraint)
+) {
+    if(file && fileExtensionIsOneOf(file.fileName, [Extension.Mts, Extension.Cts])) {
+        grammarErrorOnNode(
+            node.typeParameters[0],
+            Diagnostics.This_syntax_is_reserved_in_files_with_the_mts_or_cts_extension_Add_a_trailing_comma_or_explicit_constraint,
+        );
+    }
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -8455,13 +8533,19 @@ Type 'Symbol | undefined' is not assignable to type 'Symbol'.
 ```
 
 ```typescript
-                if (index === 0 || canUsePropertyAccess(symbolName, languageVersion)) {
-                    const identifier = setEmitFlags(factory.createIdentifier(symbolName), EmitFlags.NoAsciiEscaping);
-                    if (typeParameterNodes) setIdentifierTypeArguments(identifier, factory.createNodeArray<TypeNode | TypeParameterDeclaration>(typeParameterNodes));
-                    identifier.symbol = symbol;
-                    context.approximateLength += 1 + symbolName.length; // .symbolName
-                    return index > 0 ? factory.createPropertyAccessExpression(createExpressionFromSymbolChain(chain, index - 1), identifier) : identifier;
-                }
+if(index === 0 || canUsePropertyAccess(symbolName, languageVersion)) {
+    const identifier = setEmitFlags(factory.createIdentifier(symbolName), EmitFlags.NoAsciiEscaping);
+    if(typeParameterNodes)
+        setIdentifierTypeArguments(
+            identifier,
+            factory.createNodeArray<TypeNode | TypeParameterDeclaration>(typeParameterNodes),
+        );
+    identifier.symbol = symbol;
+    context.approximateLength += 1 + symbolName.length; // .symbolName
+    return index > 0
+        ? factory.createPropertyAccessExpression(createExpressionFromSymbolChain(chain, index - 1), identifier)
+        : identifier;
+}
 ```
 
 Cause: Not established.
@@ -8482,13 +8566,17 @@ Type 'Symbol | undefined' is not assignable to type 'Symbol'.
 ```
 
 ```typescript
-                    if (!expression) {
-                        const identifier = setEmitFlags(factory.createIdentifier(symbolName), EmitFlags.NoAsciiEscaping);
-                        if (typeParameterNodes) setIdentifierTypeArguments(identifier, factory.createNodeArray<TypeNode | TypeParameterDeclaration>(typeParameterNodes));
-                        identifier.symbol = symbol;
-                        context.approximateLength += symbolName.length; // symbolName
-                        expression = identifier;
-                    }
+if(!expression) {
+    const identifier = setEmitFlags(factory.createIdentifier(symbolName), EmitFlags.NoAsciiEscaping);
+    if(typeParameterNodes)
+        setIdentifierTypeArguments(
+            identifier,
+            factory.createNodeArray<TypeNode | TypeParameterDeclaration>(typeParameterNodes),
+        );
+    identifier.symbol = symbol;
+    context.approximateLength += symbolName.length; // symbolName
+    expression = identifier;
+}
 ```
 
 Cause: Not established.
@@ -8591,13 +8679,13 @@ Argument of type 'Symbol | undefined' is not assignable to parameter of type 'Sy
 ```
 
 ```typescript
-                    if (checkTruncationLengthIfExpanding(context) && (i + 2 < symbolTable.size - 1)) {
-                        context.out.truncated = true;
-                        results.push(createTruncationStatement(`... (${symbolTable.size - i} more ...)`));
-                        serializeSymbol(symbols[symbols.length - 1], /*isPrivate*/ false, !!propertyAsAlias);
-                        break;
-                    }
-                    serializeSymbol(symbol, /*isPrivate*/ false, !!propertyAsAlias);
+if(checkTruncationLengthIfExpanding(context) && i + 2 < symbolTable.size - 1) {
+    context.out.truncated = true;
+    results.push(createTruncationStatement(`... (${symbolTable.size - i} more ...)`));
+    serializeSymbol(symbols[symbols.length - 1], /*isPrivate*/ false, !!propertyAsAlias);
+    break;
+}
+serializeSymbol(symbol, /*isPrivate*/ false, !!propertyAsAlias);
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -8645,13 +8733,13 @@ Argument of type 'Symbol | undefined' is not assignable to parameter of type 'Sy
 ```
 
 ```typescript
-                        elements.push(placeholder);
-                        const result = isClass ?
-                            serializePropertySymbolForClass(props[props.length - 1], isStatic!, baseType) :
-                            serializePropertySymbolForInterface(props[props.length - 1], baseType);
-                        if (isArray(result)) {
-                            elements.push(...result);
-                        }
+elements.push(placeholder);
+const result = isClass
+    ? serializePropertySymbolForClass(props[props.length - 1], isStatic!, baseType)
+    : serializePropertySymbolForInterface(props[props.length - 1], baseType);
+if(isArray(result)) {
+    elements.push(...result);
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -8729,13 +8817,12 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-    if (allSetOptions.length > 0) {
-        newline();
-        while (allSetOptions.length > 0) {
-            emitOption(allSetOptions[0], options[allSetOptions[0]]);
-        }
+if(allSetOptions.length > 0) {
+    newline();
+    while(allSetOptions.length > 0) {
+        emitOption(allSetOptions[0], options[allSetOptions[0]]);
     }
-
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -8755,13 +8842,12 @@ Type 'undefined' cannot be used as an index type.
 ```
 
 ```typescript
-    if (allSetOptions.length > 0) {
-        newline();
-        while (allSetOptions.length > 0) {
-            emitOption(allSetOptions[0], options[allSetOptions[0]]);
-        }
+if(allSetOptions.length > 0) {
+    newline();
+    while(allSetOptions.length > 0) {
+        emitOption(allSetOptions[0], options[allSetOptions[0]]);
     }
-
+}
 ```
 
 Cause: The lookup key may be undefined; prove its origin and bounds before changing the indexed lookup.
@@ -8948,11 +9034,10 @@ Type 'T | undefined' is not assignable to type 'T'.
 ```typescript
 /** @internal */
 export function* arrayReverseIterator<T>(array: readonly T[]): Generator<T, void, unknown> {
-    for (let i = array.length - 1; i >= 0; i--) {
+    for(let i = array.length - 1; i >= 0; i--) {
         yield array[i];
     }
 }
-
 ```
 
 Cause: Not established.
@@ -9162,13 +9247,12 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'T'.
 ```
 
 ```typescript
-    const values: T[] = [];
-    for (const key in collection) {
-        if (hasOwnProperty.call(collection, key)) {
-            values.push((collection as MapLike<T>)[key]);
-        }
+const values: T[] = [];
+for(const key in collection) {
+    if(hasOwnProperty.call(collection, key)) {
+        values.push((collection as MapLike<T>)[key]);
     }
-
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -9189,13 +9273,12 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'T'.
 ```
 
 ```typescript
-    for (const key in left) {
-        if (hasOwnProperty.call(left, key)) {
-            if (!hasOwnProperty.call(right, key)) return false;
-            if (!equalityComparer(left[key], right[key])) return false;
-        }
+for(const key in left) {
+    if(hasOwnProperty.call(left, key)) {
+        if(!hasOwnProperty.call(right, key)) return false;
+        if(!equalityComparer(left[key], right[key])) return false;
     }
-
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -9299,7 +9382,7 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'T'.
 ```typescript
 /** @internal */
 export function maxBy<T>(arr: readonly T[], init: number, mapper: (x: T) => number): number {
-    for (let i = 0; i < arr.length; i++) {
+    for(let i = 0; i < arr.length; i++) {
         init = Math.max(init, mapper(arr[i]));
     }
     return init;
@@ -9407,7 +9490,7 @@ Type 'T | undefined' is not assignable to type 'T'.
 ```typescript
 export function orderedRemoveItemAt<T>(array: T[], index: number): void {
     // This seems to be faster than either `array.splice(i, 1)` or `array.copyWithin(i, i+ 1)`.
-    for (let i = index; i < array.length - 1; i++) {
+    for(let i = index; i < array.length - 1; i++) {
         array[i] = array[i + 1];
     }
     array.pop();
@@ -9432,13 +9515,11 @@ Type 'T | undefined' is not assignable to type 'T'.
 ```
 
 ```typescript
-
 function unorderedRemoveItemAt<T>(array: T[], index: number): void {
     // Fill in the "hole" left at `index`.
     array[index] = array[array.length - 1];
     array.pop();
 }
-
 ```
 
 Cause: Not established.
@@ -9648,13 +9729,13 @@ Type 'T | undefined' is not assignable to type 'T'.
 ```
 
 ```typescript
-    let outIndex = 0;
-    for (let i = 0; i < array.length; i++) {
-        if (f(array[i], i, array)) {
-            array[outIndex] = array[i];
-            outIndex++;
-        }
+let outIndex = 0;
+for(let i = 0; i < array.length; i++) {
+    if(f(array[i], i, array)) {
+        array[outIndex] = array[i];
+        outIndex++;
     }
+}
 ```
 
 Cause: Not established.
@@ -9675,13 +9756,13 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'T'.
 ```
 
 ```typescript
-    if (array !== undefined) {
-        result = [];
-        for (let i = 0; i < array.length; i++) {
-            result.push(f(array[i], i));
-        }
+if(array !== undefined) {
+    result = [];
+    for(let i = 0; i < array.length; i++) {
+        result.push(f(array[i], i));
     }
-    return result;
+}
+return result;
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -10026,7 +10107,7 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'T'.
 ```typescript
 function deduplicateEquality<T>(array: readonly T[], equalityComparer: EqualityComparer<T>) {
     const result: T[] = [];
-    for (let i = 0; i < array.length; i++) {
+    for(let i = 0; i < array.length; i++) {
         pushIfUnique(result, array[i], equalityComparer);
     }
     return result;
@@ -10052,13 +10133,19 @@ Type '(T | undefined)[]' is not assignable to type 'T[]'.
 ```
 
 ```typescript
-export function deduplicate<T>(array: readonly T[], equalityComparer: EqualityComparer<T>, comparer?: Comparer<T>): T[] {
-    return array.length === 0 ? [] :
-        array.length === 1 ? array.slice() :
-        comparer ? deduplicateRelational(array, equalityComparer, comparer) :
-        deduplicateEquality(array, equalityComparer);
+export function deduplicate<T>(
+    array: readonly T[],
+    equalityComparer: EqualityComparer<T>,
+    comparer?: Comparer<T>,
+): T[] {
+    return array.length === 0
+        ? []
+        : array.length === 1
+          ? array.slice()
+          : comparer
+            ? deduplicateRelational(array, equalityComparer, comparer)
+            : deduplicateEquality(array, equalityComparer);
 }
-
 ```
 
 Cause: Not established.
@@ -10160,13 +10247,13 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'T'.
 ```
 
 ```typescript
-            if (idx > 0 && equalityComparer(insert, array[idx - 1])) {
-                return false;
-            }
-            if (idx < array.length && equalityComparer(insert, array[idx])) {
-                array.splice(idx, 1, insert);
-                return true;
-            }
+if(idx > 0 && equalityComparer(insert, array[idx - 1])) {
+    return false;
+}
+if(idx < array.length && equalityComparer(insert, array[idx])) {
+    array.splice(idx, 1, insert);
+    return true;
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -10322,13 +10409,13 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'T'.
 ```
 
 ```typescript
-    end = end === undefined ? from.length : toOffset(from, end);
-    for (let i = start; i < end && i < from.length; i++) {
-        if (from[i] !== undefined) {
-            to.push(from[i]);
-        }
+end = end === undefined ? from.length : toOffset(from, end);
+for(let i = start; i < end && i < from.length; i++) {
+    if(from[i] !== undefined) {
+        to.push(from[i]);
     }
-    return to;
+}
+return to;
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -10349,13 +10436,13 @@ Argument of type 'number | undefined' is not assignable to parameter of type 'nu
 ```
 
 ```typescript
-        function computeColumnWidths(height: number) {
-            const columns: number[] = fill(Array(height), 0);
-            for (const node of nodes) {
-                columns[node.level] = Math.max(columns[node.level], node.text.length);
-            }
-            return columns;
-        }
+function computeColumnWidths(height: number) {
+    const columns: number[] = fill(Array(height), 0);
+    for(const node of nodes) {
+        columns[node.level] = Math.max(columns[node.level], node.text.length);
+    }
+    return columns;
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -10564,7 +10651,6 @@ Type 'string | undefined' is not assignable to type 'string'.
 ```
 
 ```typescript
-
 /** @internal */
 export function getBuildInfoText(buildInfo: BuildInfo): string {
     return JSON.stringify(buildInfo);
@@ -10753,13 +10839,13 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-        let result = "";
-        for (let i = 0; i < args.length; i++) {
-            result += input[i];
-            result += uniqueName(args[i]);
-        }
-        result += input[input.length - 1];
-        return result;
+let result = '';
+for(let i = 0; i < args.length; i++) {
+    result += input[i];
+    result += uniqueName(args[i]);
+}
+result += input[input.length - 1];
+return result;
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -10862,13 +10948,21 @@ Argument of type 'BinaryExpression | undefined' is not assignable to parameter o
 ```
 
 ```typescript
-    export function enter<TOuterState, TState, TResult>(machine: BinaryExpressionStateMachine<TOuterState, TState, TResult>, stackIndex: number, stateStack: BinaryExpressionState[], nodeStack: BinaryExpression[], userStateStack: TState[], _resultHolder: { value: TResult; }, outerState: TOuterState): number {
-        const prevUserState = stackIndex > 0 ? userStateStack[stackIndex - 1] : undefined;
-        Debug.assertEqual(stateStack[stackIndex], enter);
-        userStateStack[stackIndex] = machine.onEnter(nodeStack[stackIndex], prevUserState, outerState);
-        stateStack[stackIndex] = nextState(machine, enter);
-        return stackIndex;
-    }
+export function enter<TOuterState, TState, TResult>(
+    machine: BinaryExpressionStateMachine<TOuterState, TState, TResult>,
+    stackIndex: number,
+    stateStack: BinaryExpressionState[],
+    nodeStack: BinaryExpression[],
+    userStateStack: TState[],
+    _resultHolder: { value: TResult },
+    outerState: TOuterState,
+): number {
+    const prevUserState = stackIndex > 0 ? userStateStack[stackIndex - 1] : undefined;
+    Debug.assertEqual(stateStack[stackIndex], enter);
+    userStateStack[stackIndex] = machine.onEnter(nodeStack[stackIndex], prevUserState, outerState);
+    stateStack[stackIndex] = nextState(machine, enter);
+    return stackIndex;
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -11497,13 +11591,13 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-    let start: number;
-    for (start = 0; start < fromComponents.length && start < toComponents.length; start++) {
-        const fromComponent = getCanonicalFileName(fromComponents[start]);
-        const toComponent = getCanonicalFileName(toComponents[start]);
-        const comparer = start === 0 ? equateStringsCaseInsensitive : stringEqualityComparer;
-        if (!comparer(fromComponent, toComponent)) break;
-    }
+let start: number;
+for(start = 0; start < fromComponents.length && start < toComponents.length; start++) {
+    const fromComponent = getCanonicalFileName(fromComponents[start]);
+    const toComponent = getCanonicalFileName(toComponents[start]);
+    const comparer = start === 0 ? equateStringsCaseInsensitive : stringEqualityComparer;
+    if(!comparer(fromComponent, toComponent)) break;
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -11579,13 +11673,13 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-    const componentEqualityComparer = ignoreCase ? equateStringsCaseInsensitive : equateStringsCaseSensitive;
-    for (let i = 0; i < parentComponents.length; i++) {
-        const equalityComparer = i === 0 ? equateStringsCaseInsensitive : componentEqualityComparer;
-        if (!equalityComparer(parentComponents[i], childComponents[i])) {
-            return false;
-        }
+const componentEqualityComparer = ignoreCase ? equateStringsCaseInsensitive : equateStringsCaseSensitive;
+for(let i = 0; i < parentComponents.length; i++) {
+    const equalityComparer = i === 0 ? equateStringsCaseInsensitive : componentEqualityComparer;
+    if(!equalityComparer(parentComponents[i], childComponents[i])) {
+        return false;
     }
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -12004,13 +12098,18 @@ Argument of type 'ModifierLike | undefined' is not assignable to parameter of ty
 ```
 
 ```typescript
-                                    const trailingDecoratorIndex = findIndex(parent.modifiers, isDecorator, exportIndex);
-                                    if (trailingDecoratorIndex >= 0) {
-                                        diagnostics.push(addRelatedInfo(
-                                            createDiagnosticForNode(parent.modifiers[trailingDecoratorIndex], Diagnostics.Decorators_may_not_appear_after_export_or_export_default_if_they_also_appear_before_export),
-                                            createDiagnosticForNode(parent.modifiers[decoratorIndex], Diagnostics.Decorator_used_before_export_here),
-                                        ));
-                                    }
+const trailingDecoratorIndex = findIndex(parent.modifiers, isDecorator, exportIndex);
+if(trailingDecoratorIndex >= 0) {
+    diagnostics.push(
+        addRelatedInfo(
+            createDiagnosticForNode(
+                parent.modifiers[trailingDecoratorIndex],
+                Diagnostics.Decorators_may_not_appear_after_export_or_export_default_if_they_also_appear_before_export,
+            ),
+            createDiagnosticForNode(parent.modifiers[decoratorIndex], Diagnostics.Decorator_used_before_export_here),
+        ),
+    );
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -12193,13 +12292,20 @@ Argument of type 'Expression | undefined' is not assignable to parameter of type
 ```
 
 ```typescript
-                forEachPropertyAssignment(pathProp.initializer, key, keyProps => {
-                    const initializer = keyProps.initializer;
-                    if (isArrayLiteralExpression(initializer) && initializer.elements.length > valueIndex) {
-                        programDiagnostics.addConfigDiagnostic(createDiagnosticForNodeInSourceFile(options.configFile!, initializer.elements[valueIndex], message, ...args));
-                        needCompilerDiagnostic = false;
-                    }
-                });
+forEachPropertyAssignment(pathProp.initializer, key, (keyProps) => {
+    const initializer = keyProps.initializer;
+    if(isArrayLiteralExpression(initializer) && initializer.elements.length > valueIndex) {
+        programDiagnostics.addConfigDiagnostic(
+            createDiagnosticForNodeInSourceFile(
+                options.configFile!,
+                initializer.elements[valueIndex],
+                message,
+                ...args,
+            ),
+        );
+        needCompilerDiagnostic = false;
+    }
+});
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -12682,10 +12788,9 @@ Argument of type 'number | undefined' is not assignable to parameter of type 'nu
 export function getLineInfo(text: string, lineStarts: readonly number[]): LineInfo {
     return {
         getLineCount: () => lineStarts.length,
-        getLineText: line => text.substring(lineStarts[line], lineStarts[line + 1]),
+        getLineText: (line) => text.substring(lineStarts[line], lineStarts[line + 1]),
     };
 }
-
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -12969,13 +13074,12 @@ Type 'VariableDeclaration[] | undefined' is not assignable to type 'VariableDecl
 ```
 
 ```typescript
-
-        // Restore the previous lexical environment.
-        lexicalEnvironmentStackOffset--;
-        lexicalEnvironmentVariableDeclarations = lexicalEnvironmentVariableDeclarationsStack[lexicalEnvironmentStackOffset];
-        lexicalEnvironmentFunctionDeclarations = lexicalEnvironmentFunctionDeclarationsStack[lexicalEnvironmentStackOffset];
-        lexicalEnvironmentStatements = lexicalEnvironmentStatementsStack[lexicalEnvironmentStackOffset];
-        lexicalEnvironmentFlags = lexicalEnvironmentFlagsStack[lexicalEnvironmentStackOffset];
+// Restore the previous lexical environment.
+lexicalEnvironmentStackOffset--;
+lexicalEnvironmentVariableDeclarations = lexicalEnvironmentVariableDeclarationsStack[lexicalEnvironmentStackOffset];
+lexicalEnvironmentFunctionDeclarations = lexicalEnvironmentFunctionDeclarationsStack[lexicalEnvironmentStackOffset];
+lexicalEnvironmentStatements = lexicalEnvironmentStatementsStack[lexicalEnvironmentStackOffset];
+lexicalEnvironmentFlags = lexicalEnvironmentFlagsStack[lexicalEnvironmentStackOffset];
 ```
 
 Cause: Not established.
@@ -13184,13 +13288,16 @@ Argument of type 'VariableDeclaration | undefined' is not assignable to paramete
 ```
 
 ```typescript
-    /** Tests whether `node` is VariableStatement like `var _this = ...;` */
-    function isThisCapturingVariableStatement(node: Node): node is ThisCapturingVariableStatement {
-        return isVariableStatement(node) && node.declarationList.declarations.length === 1 &&
-            isThisCapturingVariableDeclaration(node.declarationList.declarations[0]);
-    }
+/** Tests whether `node` is VariableStatement like `var _this = ...;` */
+function isThisCapturingVariableStatement(node: Node): node is ThisCapturingVariableStatement {
+    return (
+        isVariableStatement(node) &&
+        node.declarationList.declarations.length === 1 &&
+        isThisCapturingVariableDeclaration(node.declarationList.declarations[0])
+    );
+}
 
-    /** Tests whether `node` is a VariableDeclaration like in `var _this = ...` */
+/** Tests whether `node` is a VariableDeclaration like in `var _this = ...` */
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -13347,13 +13454,13 @@ Type 'Expression | undefined' is not assignable to type 'Expression'.
 ```
 
 ```typescript
-            let expression: Expression = objects[0];
-            if (objects.length > 1) {
-                for (let i = 1; i < objects.length; i++) {
-                    expression = emitHelpers().createAssignHelper([expression, objects[i]]);
-                }
-                return expression;
-            }
+let expression: Expression = objects[0];
+if(objects.length > 1) {
+    for(let i = 1; i < objects.length; i++) {
+        expression = emitHelpers().createAssignHelper([expression, objects[i]]);
+    }
+    return expression;
+}
 ```
 
 Cause: Not established.
@@ -13649,13 +13756,12 @@ Argument of type 'Statement | undefined' is not assignable to parameter of type 
 ```
 
 ```typescript
-    function transformAndEmitStatements(statements: readonly Statement[], start = 0) {
-        const numStatements = statements.length;
-        for (let i = start; i < numStatements; i++) {
-            transformAndEmitStatement(statements[i]);
-        }
+function transformAndEmitStatements(statements: readonly Statement[], start = 0) {
+    const numStatements = statements.length;
+    for(let i = start; i < numStatements; i++) {
+        transformAndEmitStatement(statements[i]);
     }
-
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -14136,13 +14242,12 @@ Type 'Identifier | undefined' is not assignable to type 'Identifier'.
 ```
 
 ```typescript
-            const id = getOriginalNodeId(node);
-            currentSourceFile = node as SourceFile;
-            moduleInfo = moduleInfoMap[id];
-            exportFunction = exportFunctionsMap[id];
-            noSubstitution = noSubstitutionMap[id];
-            contextObject = contextObjectMap[id];
-
+const id = getOriginalNodeId(node);
+currentSourceFile = node as SourceFile;
+moduleInfo = moduleInfoMap[id];
+exportFunction = exportFunctionsMap[id];
+noSubstitution = noSubstitutionMap[id];
+contextObject = contextObjectMap[id];
 ```
 
 Cause: Not established.
@@ -14302,13 +14407,13 @@ Type 'WriteFileCallback | undefined' is not assignable to type '((path: string, 
 ```
 
 ```typescript
-    host.fileExists = cache.originalFileExists;
-    host.directoryExists = cache.originalDirectoryExists;
-    host.createDirectory = cache.originalCreateDirectory;
-    host.writeFile = cache.originalWriteFile;
-    compilerHost.getSourceFile = cache.originalGetSourceFile;
-    state.readFileWithCache = cache.originalReadFileWithCache;
-    extendedConfigCache.clear();
+host.fileExists = cache.originalFileExists;
+host.directoryExists = cache.originalDirectoryExists;
+host.createDirectory = cache.originalCreateDirectory;
+host.writeFile = cache.originalWriteFile;
+compilerHost.getSourceFile = cache.originalGetSourceFile;
+state.readFileWithCache = cache.originalReadFileWithCache;
+extendedConfigCache.clear();
 ```
 
 Cause: Not established.
@@ -14410,13 +14515,13 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'Node'.
 ```
 
 ```typescript
-    let statementIndex = 0;
-    // skip all prologue directives to insert at the correct position
-    for (; statementIndex < to.length; ++statementIndex) {
-        if (!isPrologueDirective(to[statementIndex])) {
-            break;
-        }
+let statementIndex = 0;
+// skip all prologue directives to insert at the correct position
+for(; statementIndex < to.length; ++statementIndex) {
+    if(!isPrologueDirective(to[statementIndex])) {
+        break;
     }
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -14437,13 +14542,13 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'Node'.
 ```
 
 ```typescript
-    let statementIndex = 0;
-    // skip all prologue directives to insert at the correct position
-    for (; statementIndex < to.length; ++statementIndex) {
-        if (!isPrologueDirective(to[statementIndex])) {
-            break;
-        }
+let statementIndex = 0;
+// skip all prologue directives to insert at the correct position
+for(; statementIndex < to.length; ++statementIndex) {
+    if(!isPrologueDirective(to[statementIndex])) {
+        break;
     }
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -14572,13 +14677,13 @@ Argument of type 'Diagnostic | undefined' is not assignable to parameter of type
 ```
 
 ```typescript
-        if (result >= 0) {
-            return diagnostics[result];
-        }
-        if (~result > 0 && diagnosticsEqualityComparer(diagnostic, diagnostics[~result - 1])) {
-            return diagnostics[~result - 1];
-        }
-        return undefined;
+if(result >= 0) {
+    return diagnostics[result];
+}
+if(~result > 0 && diagnosticsEqualityComparer(diagnostic, diagnostics[~result - 1])) {
+    return diagnostics[~result - 1];
+}
+return undefined;
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -14628,7 +14733,7 @@ Argument of type 'ParameterDeclaration | undefined' is not assignable to paramet
 ```typescript
 /** @internal */
 export function getSetAccessorValueParameter(accessor: SetAccessorDeclaration): ParameterDeclaration | undefined {
-    if (accessor && accessor.parameters.length > 0) {
+    if(accessor && accessor.parameters.length > 0) {
         const hasThis = accessor.parameters.length === 2 && parameterIsThisKeyword(accessor.parameters[0]);
         return accessor.parameters[hasThis ? 1 : 0];
     }
@@ -14761,13 +14866,13 @@ Type 'number | undefined' is not assignable to type 'number'.
 ```
 
 ```typescript
-            while ((nextCode & 0B11000000) === 0B10000000) {
-                value = (value << 6) | (nextCode & 0B00111111);
-                i++;
-                nextCode = codes[i];
-            }
-            // `value` may be greater than 10FFFF (the maximum unicode codepoint) - JS will just make this into an invalid character for us
-            output += String.fromCharCode(value);
+while((nextCode & 0b11000000) === 0b10000000) {
+    value = (value << 6) | (nextCode & 0b00111111);
+    i++;
+    nextCode = codes[i];
+}
+// `value` may be greater than 10FFFF (the maximum unicode codepoint) - JS will just make this into an invalid character for us
+output += String.fromCharCode(value);
 ```
 
 Cause: Not established.
@@ -14842,13 +14947,13 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-        // convert 4 input digits into three characters, ignoring padding characters at the end
-        const ch1 = base64Digits.indexOf(input[i]);
-        const ch2 = base64Digits.indexOf(input[i + 1]);
-        const ch3 = base64Digits.indexOf(input[i + 2]);
-        const ch4 = base64Digits.indexOf(input[i + 3]);
+// convert 4 input digits into three characters, ignoring padding characters at the end
+const ch1 = base64Digits.indexOf(input[i]);
+const ch2 = base64Digits.indexOf(input[i + 1]);
+const ch3 = base64Digits.indexOf(input[i + 2]);
+const ch4 = base64Digits.indexOf(input[i + 3]);
 
-        const code1 = ((ch1 & 0B00111111) << 2) | ((ch2 >> 4) & 0B00000011);
+const code1 = ((ch1 & 0b00111111) << 2) | ((ch2 >> 4) & 0b00000011);
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -14869,13 +14974,13 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-        const ch1 = base64Digits.indexOf(input[i]);
-        const ch2 = base64Digits.indexOf(input[i + 1]);
-        const ch3 = base64Digits.indexOf(input[i + 2]);
-        const ch4 = base64Digits.indexOf(input[i + 3]);
+const ch1 = base64Digits.indexOf(input[i]);
+const ch2 = base64Digits.indexOf(input[i + 1]);
+const ch3 = base64Digits.indexOf(input[i + 2]);
+const ch4 = base64Digits.indexOf(input[i + 3]);
 
-        const code1 = ((ch1 & 0B00111111) << 2) | ((ch2 >> 4) & 0B00000011);
-        const code2 = ((ch2 & 0B00001111) << 4) | ((ch3 >> 2) & 0B00001111);
+const code1 = ((ch1 & 0b00111111) << 2) | ((ch2 >> 4) & 0b00000011);
+const code2 = ((ch2 & 0b00001111) << 4) | ((ch3 >> 2) & 0b00001111);
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -15004,13 +15109,13 @@ Argument of type 'TextSpan | undefined' is not assignable to parameter of type '
 ```
 
 ```typescript
-        let j = i + 1;
-        while (j < spans.length && textSpanIntersectsWithTextSpan(span, spans[j])) {
-            const start = Math.min(span.start, spans[j].start);
-            const end = Math.max(textSpanEnd(span), textSpanEnd(spans[j]));
-            span = createTextSpanFromBounds(start, end);
-            j++;
-        }
+let j = i + 1;
+while(j < spans.length && textSpanIntersectsWithTextSpan(span, spans[j])) {
+    const start = Math.min(span.start, spans[j].start);
+    const end = Math.max(textSpanEnd(span), textSpanEnd(spans[j]));
+    span = createTextSpanFromBounds(start, end);
+    j++;
+}
 ```
 
 Cause: The diagnosed argument is directly an element access, and its expanded mismatch is undefined-from-an-index.
@@ -15213,13 +15318,20 @@ Argument of type 'ErrorOutputContainer | undefined' is not assignable to paramet
 ```
 
 ```typescript
-        const validSignatures = filter(allSignatures, sig => getMinArgumentCount(sig) === 0);
-        if (!some(validSignatures)) {
-            if (errorNode && some(allSignatures)) {
-                checkTypeAssignableTo(type, resolver.getGlobalIterableType(/*reportErrors*/ true), errorNode, /*headMessage*/ undefined, /*containingMessageChain*/ undefined, errorOutputContainer);
-            }
-            return noCache ? noIterationTypes : setCachedIterationTypes(type, resolver.iterableCacheKey, noIterationTypes);
-        }
+const validSignatures = filter(allSignatures, (sig) => getMinArgumentCount(sig) === 0);
+if(!some(validSignatures)) {
+    if(errorNode && some(allSignatures)) {
+        checkTypeAssignableTo(
+            type,
+            resolver.getGlobalIterableType(/*reportErrors*/ true),
+            errorNode,
+            /*headMessage*/ undefined,
+            /*containingMessageChain*/ undefined,
+            errorOutputContainer,
+        );
+    }
+    return noCache ? noIterationTypes : setCachedIterationTypes(type, resolver.iterableCacheKey, noIterationTypes);
+}
 ```
 
 Cause: Declared ErrorOutputContainer parameter is forwarded whole; errors slot permits present undefined while target inline errors?: Diagnostic[] does not. Outer undefined is already accepted.
@@ -15513,13 +15625,17 @@ Argument of type 'ResolvedTypeReferenceDirectiveWithFailedLookupLocations | unde
 ```
 
 ```typescript
-    if (containingDirectory && cache && !cache.isReadonly) {
-        cache.getOrCreateCacheForDirectory(containingDirectory, redirectedReference).set(typeReferenceDirectiveName, /*mode*/ resolutionMode, result);
-        if (!isExternalModuleNameRelative(typeReferenceDirectiveName)) {
-            cache.getOrCreateCacheForNonRelativeName(typeReferenceDirectiveName, resolutionMode, redirectedReference).set(containingDirectory, result);
-        }
+if(containingDirectory && cache && !cache.isReadonly) {
+    cache
+        .getOrCreateCacheForDirectory(containingDirectory, redirectedReference)
+        .set(typeReferenceDirectiveName, /*mode*/ resolutionMode, result);
+    if(!isExternalModuleNameRelative(typeReferenceDirectiveName)) {
+        cache
+            .getOrCreateCacheForNonRelativeName(typeReferenceDirectiveName, resolutionMode, redirectedReference)
+            .set(containingDirectory, result);
     }
-    if (traceEnabled) traceResult(result);
+}
+if(traceEnabled) traceResult(result);
 ```
 
 Cause: result is the resolution object assigned at moduleNameResolver.ts:635, then forwarded to cache.set; unresolved flow/assignment checking retains earlier optional cache-result type.
@@ -15929,13 +16045,15 @@ Argument of type 'Path | undefined' is not assignable to parameter of type 'Path
 ```
 
 ```typescript
-    function toManyToManyPathMap(referenceMap: IncrementalBuildInfoReferencedMap | undefined, options: CompilerOptions): BuilderState.ManyToManyPathMap | undefined {
-        const map = BuilderState.createReferencedMap(options);
-        if (!map || !referenceMap) return map;
-        referenceMap.forEach(([fileId, fileIdListId]) => map.set(toFilePath(fileId), toFilePathsSet(fileIdListId)));
-        return map;
-    }
-
+function toManyToManyPathMap(
+    referenceMap: IncrementalBuildInfoReferencedMap | undefined,
+    options: CompilerOptions,
+): BuilderState.ManyToManyPathMap | undefined {
+    const map = BuilderState.createReferencedMap(options);
+    if(!map || !referenceMap) return map;
+    referenceMap.forEach(([fileId, fileIdListId]) => map.set(toFilePath(fileId), toFilePathsSet(fileIdListId)));
+    return map;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -16106,13 +16224,16 @@ Argument of type 'Declaration | undefined' is not assignable to parameter of typ
 ```
 
 ```typescript
-        Debug.assert(types.length === declarations.length);
-        return types.filter((_, i) => {
-            const declaration = declarations[i];
-            const expression = isBinaryExpression(declaration) ? declaration :
-                isBinaryExpression(declaration.parent) ? declaration.parent : undefined;
-            return expression && isDeclarationInConstructor(expression);
-        });
+Debug.assert(types.length === declarations.length);
+return types.filter((_, i) => {
+    const declaration = declarations[i];
+    const expression = isBinaryExpression(declaration)
+        ? declaration
+        : isBinaryExpression(declaration.parent)
+          ? declaration.parent
+          : undefined;
+    return expression && isDeclarationInConstructor(expression);
+});
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -16281,13 +16402,19 @@ Argument of type 'TypeParameter | undefined' is not assignable to parameter of t
 ```
 
 ```typescript
-            const target = targetParams[i];
-            if (source === target) continue;
-            // We instantiate the target type parameter constraints into the source types so we can recognize `<T, U extends T>` as the same as `<A, B extends A>`
-            if (!isTypeIdenticalTo(getConstraintFromTypeParameter(source) || unknownType, instantiateType(getConstraintFromTypeParameter(target) || unknownType, mapper))) return false;
-            // We don't compare defaults - we just use the type parameter defaults from the first signature that seems to match.
-            // It might make sense to combine these defaults in the future, but doing so intelligently requires knowing
-            // if the parameter is used covariantly or contravariantly (so we intersect if it's used like a parameter or union if used like a return type)
+const target = targetParams[i];
+if(source === target) continue;
+// We instantiate the target type parameter constraints into the source types so we can recognize `<T, U extends T>` as the same as `<A, B extends A>`
+if(
+    !isTypeIdenticalTo(
+        getConstraintFromTypeParameter(source) || unknownType,
+        instantiateType(getConstraintFromTypeParameter(target) || unknownType, mapper),
+    )
+)
+    return false;
+// We don't compare defaults - we just use the type parameter defaults from the first signature that seems to match.
+// It might make sense to combine these defaults in the future, but doing so intelligently requires knowing
+// if the parameter is used covariantly or contravariantly (so we intersect if it's used like a parameter or union if used like a return type)
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -16316,13 +16443,19 @@ Argument of type 'TypeParameter | undefined' is not assignable to parameter of t
 ```
 
 ```typescript
-            const target = targetParams[i];
-            if (source === target) continue;
-            // We instantiate the target type parameter constraints into the source types so we can recognize `<T, U extends T>` as the same as `<A, B extends A>`
-            if (!isTypeIdenticalTo(getConstraintFromTypeParameter(source) || unknownType, instantiateType(getConstraintFromTypeParameter(target) || unknownType, mapper))) return false;
-            // We don't compare defaults - we just use the type parameter defaults from the first signature that seems to match.
-            // It might make sense to combine these defaults in the future, but doing so intelligently requires knowing
-            // if the parameter is used covariantly or contravariantly (so we intersect if it's used like a parameter or union if used like a return type)
+const target = targetParams[i];
+if(source === target) continue;
+// We instantiate the target type parameter constraints into the source types so we can recognize `<T, U extends T>` as the same as `<A, B extends A>`
+if(
+    !isTypeIdenticalTo(
+        getConstraintFromTypeParameter(source) || unknownType,
+        instantiateType(getConstraintFromTypeParameter(target) || unknownType, mapper),
+    )
+)
+    return false;
+// We don't compare defaults - we just use the type parameter defaults from the first signature that seems to match.
+// It might make sense to combine these defaults in the future, but doing so intelligently requires knowing
+// if the parameter is used covariantly or contravariantly (so we intersect if it's used like a parameter or union if used like a return type)
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -16666,13 +16799,13 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-                if (type.flags & TypeFlags.Any) {
-                    addElement(type, ElementFlags.Rest, target.labeledElementDeclarations?.[i]);
-                }
-                else if (type.flags & TypeFlags.InstantiableNonPrimitive || isGenericMappedType(type)) {
-                    // Generic variadic elements stay as they are.
-                    addElement(type, ElementFlags.Variadic, target.labeledElementDeclarations?.[i]);
-                }
+if(type.flags & TypeFlags.Any) {
+    addElement(type, ElementFlags.Rest, target.labeledElementDeclarations?.[i]);
+}
+else if(type.flags & TypeFlags.InstantiableNonPrimitive || isGenericMappedType(type)) {
+    // Generic variadic elements stay as they are.
+    addElement(type, ElementFlags.Variadic, target.labeledElementDeclarations?.[i]);
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -17086,13 +17219,13 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-                flags & TypeFlags.BigIntLiteral && includes & TypeFlags.BigInt ||
-                flags & TypeFlags.UniqueESSymbol && includes & TypeFlags.ESSymbol ||
-                reduceVoidUndefined && flags & TypeFlags.Undefined && includes & TypeFlags.Void ||
-                isFreshLiteralType(t) && containsType(types, (t as LiteralType).regularType);
-            if (remove) {
-                orderedRemoveItemAt(types, i);
-            }
+(flags & TypeFlags.BigIntLiteral && includes & TypeFlags.BigInt) ||
+    (flags & TypeFlags.UniqueESSymbol && includes & TypeFlags.ESSymbol) ||
+    (reduceVoidUndefined && flags & TypeFlags.Undefined && includes & TypeFlags.Void) ||
+    (isFreshLiteralType(t) && containsType(types, (t as LiteralType).regularType));
+if(remove) {
+    orderedRemoveItemAt(types, i);
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -17121,13 +17254,16 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-            while (i > 0) {
-                i--;
-                const t = types[i];
-                if (t.flags & TypeFlags.StringLiteral && some(templates, template => isTypeMatchedByTemplateLiteralOrStringMapping(t, template))) {
-                    orderedRemoveItemAt(types, i);
-                }
-            }
+while(i > 0) {
+    i--;
+    const t = types[i];
+    if(
+        t.flags & TypeFlags.StringLiteral &&
+        some(templates, (template) => isTypeMatchedByTemplateLiteralOrStringMapping(t, template))
+    ) {
+        orderedRemoveItemAt(types, i);
+    }
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -17191,13 +17327,13 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-                t.flags & TypeFlags.BigInt && includes & TypeFlags.BigIntLiteral ||
-                t.flags & TypeFlags.ESSymbol && includes & TypeFlags.UniqueESSymbol ||
-                t.flags & TypeFlags.Void && includes & TypeFlags.Undefined ||
-                isEmptyAnonymousObjectType(t) && includes & TypeFlags.DefinitelyNonNullable;
-            if (remove) {
-                orderedRemoveItemAt(types, i);
-            }
+(t.flags & TypeFlags.BigInt && includes & TypeFlags.BigIntLiteral) ||
+    (t.flags & TypeFlags.ESSymbol && includes & TypeFlags.UniqueESSymbol) ||
+    (t.flags & TypeFlags.Void && includes & TypeFlags.Undefined) ||
+    (isEmptyAnonymousObjectType(t) && includes & TypeFlags.DefinitelyNonNullable);
+if(remove) {
+    orderedRemoveItemAt(types, i);
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -17797,13 +17933,17 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-            if (left.flags & TypeFlags.Intersection) {
-                const types = (left as IntersectionType).types;
-                const lastLeft = types[types.length - 1];
-                if (isNonGenericObjectType(lastLeft) && isNonGenericObjectType(right)) {
-                    return getIntersectionType(concatenate(types.slice(0, types.length - 1), [getSpreadType(lastLeft, right, symbol, objectFlags, readonly)]));
-                }
-            }
+if(left.flags & TypeFlags.Intersection) {
+    const types = (left as IntersectionType).types;
+    const lastLeft = types[types.length - 1];
+    if(isNonGenericObjectType(lastLeft) && isNonGenericObjectType(right)) {
+        return getIntersectionType(
+            concatenate(types.slice(0, types.length - 1), [
+                getSpreadType(lastLeft, right, symbol, objectFlags, readonly),
+            ]),
+        );
+    }
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -17902,13 +18042,20 @@ Argument of type 'ArrayTypeNode | Declaration | NodeWithTypeArguments | TupleTyp
 ```
 
 ```typescript
-        const declaration = type.objectFlags & ObjectFlags.Reference ? (type as TypeReference).node! :
-            type.objectFlags & ObjectFlags.InstantiationExpressionType ? (type as InstantiationExpressionType).node :
-            type.symbol.declarations![0];
-        const links = getNodeLinks(declaration);
-        const target = type.objectFlags & ObjectFlags.Reference ? links.resolvedType! as DeferredTypeReference :
-            type.objectFlags & ObjectFlags.Instantiated ? type.target! : type;
-        let typeParameters = links.outerTypeParameters;
+const declaration =
+    type.objectFlags & ObjectFlags.Reference
+        ? (type as TypeReference).node!
+        : type.objectFlags & ObjectFlags.InstantiationExpressionType
+          ? (type as InstantiationExpressionType).node
+          : type.symbol.declarations![0];
+const links = getNodeLinks(declaration);
+const target =
+    type.objectFlags & ObjectFlags.Reference
+        ? (links.resolvedType! as DeferredTypeReference)
+        : type.objectFlags & ObjectFlags.Instantiated
+          ? type.target!
+          : type;
+let typeParameters = links.outerTypeParameters;
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -18685,13 +18832,13 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-                            // errors. Then, if that doesn't succeed, we compare covariantly with error
-                            // reporting. Thus, error elaboration will be based on the the covariant check,
-                            // which is generally easier to reason about.
-                            related = isRelatedTo(t, s, RecursionFlags.Both, /*reportErrors*/ false);
-                            if (!related) {
-                                related = isRelatedTo(s, t, RecursionFlags.Both, reportErrors, /*headMessage*/ undefined, intersectionState);
-                            }
+// errors. Then, if that doesn't succeed, we compare covariantly with error
+// reporting. Thus, error elaboration will be based on the the covariant check,
+// which is generally easier to reason about.
+related = isRelatedTo(t, s, RecursionFlags.Both, /*reportErrors*/ false);
+if(!related) {
+    related = isRelatedTo(s, t, RecursionFlags.Both, reportErrors, /*headMessage*/ undefined, intersectionState);
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -18755,13 +18902,13 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-                            // In the invariant case we first compare covariantly, and only when that
-                            // succeeds do we proceed to compare contravariantly. Thus, error elaboration
-                            // will typically be based on the covariant check.
-                            related = isRelatedTo(s, t, RecursionFlags.Both, reportErrors, /*headMessage*/ undefined, intersectionState);
-                            if (related) {
-                                related &= isRelatedTo(t, s, RecursionFlags.Both, reportErrors, /*headMessage*/ undefined, intersectionState);
-                            }
+// In the invariant case we first compare covariantly, and only when that
+// succeeds do we proceed to compare contravariantly. Thus, error elaboration
+// will typically be based on the covariant check.
+related = isRelatedTo(s, t, RecursionFlags.Both, reportErrors, /*headMessage*/ undefined, intersectionState);
+if(related) {
+    related &= isRelatedTo(t, s, RecursionFlags.Both, reportErrors, /*headMessage*/ undefined, intersectionState);
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -19070,13 +19217,20 @@ Argument of type 'TypeParameter | undefined' is not assignable to parameter of t
 ```
 
 ```typescript
-                const t = target.typeParameters[i];
-                if (
-                    !(s === t || compareTypes(instantiateType(getConstraintFromTypeParameter(s), mapper) || unknownType, getConstraintFromTypeParameter(t) || unknownType) &&
-                            compareTypes(instantiateType(getDefaultFromTypeParameter(s), mapper) || unknownType, getDefaultFromTypeParameter(t) || unknownType))
-                ) {
-                    return Ternary.False;
-                }
+const t = target.typeParameters[i];
+if(!(
+    s === t ||
+    (compareTypes(
+        instantiateType(getConstraintFromTypeParameter(s), mapper) || unknownType,
+        getConstraintFromTypeParameter(t) || unknownType,
+    ) &&
+        compareTypes(
+            instantiateType(getDefaultFromTypeParameter(s), mapper) || unknownType,
+            getDefaultFromTypeParameter(t) || unknownType,
+        ))
+)) {
+    return Ternary.False;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -19105,13 +19259,20 @@ Argument of type 'TypeParameter | undefined' is not assignable to parameter of t
 ```
 
 ```typescript
-                const t = target.typeParameters[i];
-                if (
-                    !(s === t || compareTypes(instantiateType(getConstraintFromTypeParameter(s), mapper) || unknownType, getConstraintFromTypeParameter(t) || unknownType) &&
-                            compareTypes(instantiateType(getDefaultFromTypeParameter(s), mapper) || unknownType, getDefaultFromTypeParameter(t) || unknownType))
-                ) {
-                    return Ternary.False;
-                }
+const t = target.typeParameters[i];
+if(!(
+    s === t ||
+    (compareTypes(
+        instantiateType(getConstraintFromTypeParameter(s), mapper) || unknownType,
+        getConstraintFromTypeParameter(t) || unknownType,
+    ) &&
+        compareTypes(
+            instantiateType(getDefaultFromTypeParameter(s), mapper) || unknownType,
+            getDefaultFromTypeParameter(t) || unknownType,
+        ))
+)) {
+    return Ternary.False;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -21444,13 +21605,15 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-        const targetEndText = targetTexts[lastTargetIndex];
-        if (
-            lastSourceIndex === 0 && sourceStartText.length < targetStartText.length + targetEndText.length ||
-            !sourceStartText.startsWith(targetStartText) || !sourceEndText.endsWith(targetEndText)
-        ) return undefined;
-        const remainingEndText = sourceEndText.slice(0, sourceEndText.length - targetEndText.length);
-        const matches: Type[] = [];
+const targetEndText = targetTexts[lastTargetIndex];
+if(
+    (lastSourceIndex === 0 && sourceStartText.length < targetStartText.length + targetEndText.length) ||
+    !sourceStartText.startsWith(targetStartText) ||
+    !sourceEndText.endsWith(targetEndText)
+)
+    return undefined;
+const remainingEndText = sourceEndText.slice(0, sourceEndText.length - targetEndText.length);
+const matches: Type[] = [];
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -21479,13 +21642,15 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-        const targetEndText = targetTexts[lastTargetIndex];
-        if (
-            lastSourceIndex === 0 && sourceStartText.length < targetStartText.length + targetEndText.length ||
-            !sourceStartText.startsWith(targetStartText) || !sourceEndText.endsWith(targetEndText)
-        ) return undefined;
-        const remainingEndText = sourceEndText.slice(0, sourceEndText.length - targetEndText.length);
-        const matches: Type[] = [];
+const targetEndText = targetTexts[lastTargetIndex];
+if(
+    (lastSourceIndex === 0 && sourceStartText.length < targetStartText.length + targetEndText.length) ||
+    !sourceStartText.startsWith(targetStartText) ||
+    !sourceEndText.endsWith(targetEndText)
+)
+    return undefined;
+const remainingEndText = sourceEndText.slice(0, sourceEndText.length - targetEndText.length);
+const matches: Type[] = [];
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -21972,13 +22137,13 @@ Argument of type 'ParameterDeclaration | undefined' is not assignable to paramet
 ```
 
 ```typescript
-        let targetParameterCount = 0;
-        for (; targetParameterCount < target.parameters.length; targetParameterCount++) {
-            const param = target.parameters[targetParameterCount];
-            if (param.initializer || param.questionToken || param.dotDotDotToken || isJSDocOptionalParameter(param)) {
-                break;
-            }
-        }
+let targetParameterCount = 0;
+for(; targetParameterCount < target.parameters.length; targetParameterCount++) {
+    const param = target.parameters[targetParameterCount];
+    if(param.initializer || param.questionToken || param.dotDotDotToken || isJSDocOptionalParameter(param)) {
+        break;
+    }
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -22252,13 +22417,13 @@ Argument of type 'Expression | undefined' is not assignable to parameter of type
 ```
 
 ```typescript
-            if (arg.kind !== SyntaxKind.OmittedExpression) {
-                const paramType = getTypeAtPosition(signature, i);
-                if (couldContainTypeVariables(paramType)) {
-                    const argType = checkExpressionWithContextualType(arg, paramType, context, checkMode);
-                    inferTypes(context.inferences, argType, paramType);
-                }
-            }
+if(arg.kind !== SyntaxKind.OmittedExpression) {
+    const paramType = getTypeAtPosition(signature, i);
+    if(couldContainTypeVariables(paramType)) {
+        const argType = checkExpressionWithContextualType(arg, paramType, context, checkMode);
+        inferTypes(context.inferences, argType, paramType);
+    }
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -22286,13 +22451,18 @@ Argument of type 'undefined' is not assignable to parameter of type 'Expression'
 ```
 
 ```typescript
-                const contextualType = isTupleType(restType) ?
-                    getContextualTypeForElementExpression(restType, i - index, argCount - index) || unknownType :
-                    getIndexedAccessType(restType, getNumberLiteralType(i - index), AccessFlags.Contextual);
-                const argType = checkExpressionWithContextualType(arg, contextualType, context, checkMode);
-                const hasPrimitiveContextualType = inConstContext || maybeTypeOfKind(contextualType, TypeFlags.Primitive | TypeFlags.Index | TypeFlags.TemplateLiteral | TypeFlags.StringMapping);
-                types.push(hasPrimitiveContextualType ? getRegularTypeOfLiteralType(argType) : getWidenedLiteralType(argType));
-                flags.push(ElementFlags.Required);
+const contextualType = isTupleType(restType)
+    ? getContextualTypeForElementExpression(restType, i - index, argCount - index) || unknownType
+    : getIndexedAccessType(restType, getNumberLiteralType(i - index), AccessFlags.Contextual);
+const argType = checkExpressionWithContextualType(arg, contextualType, context, checkMode);
+const hasPrimitiveContextualType =
+    inConstContext ||
+    maybeTypeOfKind(
+        contextualType,
+        TypeFlags.Primitive | TypeFlags.Index | TypeFlags.TemplateLiteral | TypeFlags.StringMapping,
+    );
+types.push(hasPrimitiveContextualType ? getRegularTypeOfLiteralType(argType) : getWidenedLiteralType(argType));
+flags.push(ElementFlags.Required);
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -22426,13 +22596,18 @@ Argument of type 'Expression | undefined' is not assignable to parameter of type
 ```
 
 ```typescript
-                if (spreadType && isTupleType(spreadType)) {
-                    forEach(getElementTypes(spreadType), (t, i) => {
-                        const flags = spreadType.target.elementFlags[i];
-                        const syntheticArg = createSyntheticExpression(arg, flags & ElementFlags.Rest ? createArrayType(t) : t, !!(flags & ElementFlags.Variable), spreadType.target.labeledElementDeclarations?.[i]);
-                        effectiveArgs.push(syntheticArg);
-                    });
-                }
+if(spreadType && isTupleType(spreadType)) {
+    forEach(getElementTypes(spreadType), (t, i) => {
+        const flags = spreadType.target.elementFlags[i];
+        const syntheticArg = createSyntheticExpression(
+            arg,
+            flags & ElementFlags.Rest ? createArrayType(t) : t,
+            !!(flags & ElementFlags.Variable),
+            spreadType.target.labeledElementDeclarations?.[i],
+        );
+        effectiveArgs.push(syntheticArg);
+    });
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -22601,13 +22776,23 @@ Argument of type 'Signature | undefined' is not assignable to parameter of type 
 ```
 
 ```typescript
-                if (some(typeArguments) || !hasCorrectArity(node, args, candidate, signatureHelpTrailingComma)) {
-                    return undefined;
-                }
-                if (getSignatureApplicabilityError(node, args, candidate, relation, CheckMode.Normal, /*reportErrors*/ false, /*containingMessageChain*/ undefined)) {
-                    candidatesForArgumentError = [candidate];
-                    return undefined;
-                }
+if(some(typeArguments) || !hasCorrectArity(node, args, candidate, signatureHelpTrailingComma)) {
+    return undefined;
+}
+if(
+    getSignatureApplicabilityError(
+        node,
+        args,
+        candidate,
+        relation,
+        CheckMode.Normal,
+        /*reportErrors*/ false,
+        /*containingMessageChain*/ undefined,
+    )
+) {
+    candidatesForArgumentError = [candidate];
+    return undefined;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -22811,13 +22996,18 @@ Argument of type 'Signature | undefined' is not assignable to parameter of type 
 ```
 
 ```typescript
-                    checkCandidate = getSignatureInstantiation(candidate, typeArgumentTypes, isInJSFile(candidate.declaration), inferenceContext && inferenceContext.inferredTypeParameters);
-                    // If the original signature has a generic rest type, instantiation may produce a
-                    // signature with different arity and we need to perform another arity check.
-                    if (getNonArrayRestType(candidate) && !hasCorrectArity(node, args, checkCandidate, signatureHelpTrailingComma)) {
-                        candidateForArgumentArityError = checkCandidate;
-                        continue;
-                    }
+checkCandidate = getSignatureInstantiation(
+    candidate,
+    typeArgumentTypes,
+    isInJSFile(candidate.declaration),
+    inferenceContext && inferenceContext.inferredTypeParameters,
+);
+// If the original signature has a generic rest type, instantiation may produce a
+// signature with different arity and we need to perform another arity check.
+if(getNonArrayRestType(candidate) && !hasCorrectArity(node, args, checkCandidate, signatureHelpTrailingComma)) {
+    candidateForArgumentArityError = checkCandidate;
+    continue;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -22916,13 +23106,18 @@ Argument of type 'Signature | undefined' is not assignable to parameter of type 
 ```
 
 ```typescript
-                        checkCandidate = getSignatureInstantiation(candidate, typeArgumentTypes, isInJSFile(candidate.declaration), inferenceContext.inferredTypeParameters);
-                        // If the original signature has a generic rest type, instantiation may produce a
-                        // signature with different arity and we need to perform another arity check.
-                        if (getNonArrayRestType(candidate) && !hasCorrectArity(node, args, checkCandidate, signatureHelpTrailingComma)) {
-                            candidateForArgumentArityError = checkCandidate;
-                            continue;
-                        }
+checkCandidate = getSignatureInstantiation(
+    candidate,
+    typeArgumentTypes,
+    isInJSFile(candidate.declaration),
+    inferenceContext.inferredTypeParameters,
+);
+// If the original signature has a generic rest type, instantiation may produce a
+// signature with different arity and we need to perform another arity check.
+if(getNonArrayRestType(candidate) && !hasCorrectArity(node, args, checkCandidate, signatureHelpTrailingComma)) {
+    candidateForArgumentArityError = checkCandidate;
+    continue;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -22951,13 +23146,17 @@ Argument of type 'Signature | undefined' is not assignable to parameter of type 
 ```
 
 ```typescript
-
-        const typeArgumentNodes: readonly TypeNode[] | undefined = callLikeExpressionMayHaveTypeArguments(node) ? node.typeArguments : undefined;
-        const instantiated = typeArgumentNodes
-            ? createSignatureInstantiation(candidate, getTypeArgumentsFromNodes(typeArgumentNodes, typeParameters, isInJSFile(node)))
-            : inferSignatureInstantiationForOverloadFailure(node, typeParameters, candidate, args, checkMode);
-        candidates[bestIndex] = instantiated;
-        return instantiated;
+const typeArgumentNodes: readonly TypeNode[] | undefined = callLikeExpressionMayHaveTypeArguments(node)
+    ? node.typeArguments
+    : undefined;
+const instantiated = typeArgumentNodes
+    ? createSignatureInstantiation(
+          candidate,
+          getTypeArgumentsFromNodes(typeArgumentNodes, typeParameters, isInJSFile(node)),
+      )
+    : inferSignatureInstantiationForOverloadFailure(node, typeParameters, candidate, args, checkMode);
+candidates[bestIndex] = instantiated;
+return instantiated;
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -23196,13 +23395,18 @@ Argument of type 'Expression | undefined' is not assignable to parameter of type
 ```
 
 ```typescript
-            if (esModuleSymbol) {
-                return createPromiseReturnType(
-                    node,
-                    getTypeWithSyntheticDefaultOnly(getTypeOfSymbol(esModuleSymbol), esModuleSymbol, moduleSymbol, specifier) ||
-                        getTypeWithSyntheticDefaultImportType(getTypeOfSymbol(esModuleSymbol), esModuleSymbol, moduleSymbol, specifier),
-                );
-            }
+if(esModuleSymbol) {
+    return createPromiseReturnType(
+        node,
+        getTypeWithSyntheticDefaultOnly(getTypeOfSymbol(esModuleSymbol), esModuleSymbol, moduleSymbol, specifier) ||
+            getTypeWithSyntheticDefaultImportType(
+                getTypeOfSymbol(esModuleSymbol),
+                esModuleSymbol,
+                moduleSymbol,
+                specifier,
+            ),
+    );
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -23266,13 +23470,13 @@ Argument of type 'ArrayBindingElement | undefined' is not assignable to paramete
 ```
 
 ```typescript
-                    const elementCount = elements.length - (lastElement?.dotDotDotToken ? 1 : 0);
-                    if (index < elementCount) {
-                        const element = elements[index];
-                        if (isBindingElement(element)) {
-                            return getTupleElementLabelFromBindingElement(element, index, elementFlags);
-                        }
-                    }
+const elementCount = elements.length - (lastElement?.dotDotDotToken ? 1 : 0);
+if(index < elementCount) {
+    const element = elements[index];
+    if(isBindingElement(element)) {
+        return getTupleElementLabelFromBindingElement(element, index, elementFlags);
+    }
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -23406,13 +23610,12 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-        if (globalPromiseType !== emptyGenericType) {
-            // if the promised type is itself a promise, get the underlying type; otherwise, fallback to the promised type
-            // Unwrap an `Awaited<T>` to `T` to improve inference.
-            promisedType = getAwaitedTypeNoAlias(unwrapAwaitedType(promisedType)) || unknownType;
-            return createTypeReference(globalPromiseType, [promisedType]);
-        }
-
+if(globalPromiseType !== emptyGenericType) {
+    // if the promised type is itself a promise, get the underlying type; otherwise, fallback to the promised type
+    // Unwrap an `Awaited<T>` to `T` to improve inference.
+    promisedType = getAwaitedTypeNoAlias(unwrapAwaitedType(promisedType)) || unknownType;
+    return createTypeReference(globalPromiseType, [promisedType]);
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -23644,13 +23847,12 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-        if (globalPromiseLikeType !== emptyGenericType) {
-            // if the promised type is itself a promise, get the underlying type; otherwise, fallback to the promised type
-            // Unwrap an `Awaited<T>` to `T` to improve inference.
-            promisedType = getAwaitedTypeNoAlias(unwrapAwaitedType(promisedType)) || unknownType;
-            return createTypeReference(globalPromiseLikeType, [promisedType]);
-        }
-
+if(globalPromiseLikeType !== emptyGenericType) {
+    // if the promised type is itself a promise, get the underlying type; otherwise, fallback to the promised type
+    // Unwrap an `Awaited<T>` to `T` to improve inference.
+    promisedType = getAwaitedTypeNoAlias(unwrapAwaitedType(promisedType)) || unknownType;
+    return createTypeReference(globalPromiseLikeType, [promisedType]);
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -24057,13 +24259,19 @@ Argument of type 'Expression | undefined' is not assignable to parameter of type
 ```
 
 ```typescript
-                    // We create a synthetic expression so that getIndexedAccessType doesn't get confused
-                    // when the element is a SyntaxKind.ElementAccessExpression.
-                    const accessFlags = AccessFlags.ExpressionPosition | (hasDefaultValue(element) ? AccessFlags.AllowMissing : 0);
-                    const elementType = getIndexedAccessTypeOrUndefined(sourceType, indexType, accessFlags, createSyntheticExpression(element, indexType)) || errorType;
-                    const assignedType = hasDefaultValue(element) ? getTypeWithFacts(elementType, TypeFacts.NEUndefined) : elementType;
-                    const type = getFlowTypeOfDestructuring(element, assignedType);
-                    return checkDestructuringAssignment(element, type, checkMode);
+// We create a synthetic expression so that getIndexedAccessType doesn't get confused
+// when the element is a SyntaxKind.ElementAccessExpression.
+const accessFlags = AccessFlags.ExpressionPosition | (hasDefaultValue(element) ? AccessFlags.AllowMissing : 0);
+const elementType =
+    getIndexedAccessTypeOrUndefined(
+        sourceType,
+        indexType,
+        accessFlags,
+        createSyntheticExpression(element, indexType),
+    ) || errorType;
+const assignedType = hasDefaultValue(element) ? getTypeWithFacts(elementType, TypeFacts.NEUndefined) : elementType;
+const type = getFlowTypeOfDestructuring(element, assignedType);
+return checkDestructuringAssignment(element, type, checkMode);
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -24337,13 +24545,17 @@ Argument of type 'ArrayBindingElement | undefined' is not assignable to paramete
 ```
 
 ```typescript
-            if (i < patternElements.length - 1 || !(e.kind === SyntaxKind.BindingElement && e.dotDotDotToken)) {
-                elementTypes.push(!isOmittedExpression(e) && hasDefaultValue(e) ? getTypeFromBindingElement(e, /*includePatternInType*/ false, /*reportErrors*/ false) : anyType);
-                elementFlags.push(ElementFlags.Optional);
-                if (!isOmittedExpression(e) && !hasDefaultValue(e)) {
-                    reportImplicitAny(e, anyType);
-                }
-            }
+if(i < patternElements.length - 1 || !(e.kind === SyntaxKind.BindingElement && e.dotDotDotToken)) {
+    elementTypes.push(
+        !isOmittedExpression(e) && hasDefaultValue(e)
+            ? getTypeFromBindingElement(e, /*includePatternInType*/ false, /*reportErrors*/ false)
+            : anyType,
+    );
+    elementFlags.push(ElementFlags.Optional);
+    if(!isOmittedExpression(e) && !hasDefaultValue(e)) {
+        reportImplicitAny(e, anyType);
+    }
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -24372,13 +24584,17 @@ Argument of type 'BindingElement | undefined' is not assignable to parameter of 
 ```
 
 ```typescript
-            if (i < patternElements.length - 1 || !(e.kind === SyntaxKind.BindingElement && e.dotDotDotToken)) {
-                elementTypes.push(!isOmittedExpression(e) && hasDefaultValue(e) ? getTypeFromBindingElement(e, /*includePatternInType*/ false, /*reportErrors*/ false) : anyType);
-                elementFlags.push(ElementFlags.Optional);
-                if (!isOmittedExpression(e) && !hasDefaultValue(e)) {
-                    reportImplicitAny(e, anyType);
-                }
-            }
+if(i < patternElements.length - 1 || !(e.kind === SyntaxKind.BindingElement && e.dotDotDotToken)) {
+    elementTypes.push(
+        !isOmittedExpression(e) && hasDefaultValue(e)
+            ? getTypeFromBindingElement(e, /*includePatternInType*/ false, /*reportErrors*/ false)
+            : anyType,
+    );
+    elementFlags.push(ElementFlags.Optional);
+    if(!isOmittedExpression(e) && !hasDefaultValue(e)) {
+        reportImplicitAny(e, anyType);
+    }
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -24911,13 +25127,12 @@ Argument of type 'TypeParameterDeclaration | undefined' is not assignable to par
 ```
 
 ```typescript
-
-                // If the type parameter node does not have an identical constraint as the resolved
-                // type parameter at this position, we report an error.
-                const constraint = getEffectiveConstraintOfTypeParameter(source);
-                const sourceConstraint = constraint && getTypeFromTypeNode(constraint);
-                const targetConstraint = getConstraintOfTypeParameter(target);
-                // relax check if later interface augmentation has no constraint, it's more broad and is OK to merge with
+// If the type parameter node does not have an identical constraint as the resolved
+// type parameter at this position, we report an error.
+const constraint = getEffectiveConstraintOfTypeParameter(source);
+const sourceConstraint = constraint && getTypeFromTypeNode(constraint);
+const targetConstraint = getConstraintOfTypeParameter(target);
+// relax check if later interface augmentation has no constraint, it's more broad and is OK to merge with
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -24981,13 +25196,13 @@ Argument of type 'TypeParameter | undefined' is not assignable to parameter of t
 ```
 
 ```typescript
-                // If the type parameter node has a default and it is not identical to the default
-                // for the type parameter at this position, we report an error.
-                const sourceDefault = source.default && getTypeFromTypeNode(source.default);
-                const targetDefault = getDefaultFromTypeParameter(target);
-                if (sourceDefault && targetDefault && !isTypeIdenticalTo(sourceDefault, targetDefault)) {
-                    return false;
-                }
+// If the type parameter node has a default and it is not identical to the default
+// for the type parameter at this position, we report an error.
+const sourceDefault = source.default && getTypeFromTypeNode(source.default);
+const targetDefault = getDefaultFromTypeParameter(target);
+if(sourceDefault && targetDefault && !isTypeIdenticalTo(sourceDefault, targetDefault)) {
+    return false;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -25700,13 +25915,16 @@ Argument of type 'Declaration | undefined' is not assignable to parameter of typ
 ```
 
 ```typescript
-        function simplifyModifiers(newDecl: Declaration & HasModifiers, isDeclKind: (d: Declaration) => boolean, symbol: Symbol): Declaration & HasModifiers {
-            const decls = filter(symbol.declarations, isDeclKind);
-            const declWithModifiers = decls && decls.length > 0 ? decls[0] : newDecl;
-            const modifiers = getEffectiveModifierFlags(declWithModifiers) & ~(ModifierFlags.Export | ModifierFlags.Ambient);
-            return factory.replaceModifiers(newDecl, modifiers);
-        }
-
+function simplifyModifiers(
+    newDecl: Declaration & HasModifiers,
+    isDeclKind: (d: Declaration) => boolean,
+    symbol: Symbol,
+): Declaration & HasModifiers {
+    const decls = filter(symbol.declarations, isDeclKind);
+    const declWithModifiers = decls && decls.length > 0 ? decls[0] : newDecl;
+    const modifiers = getEffectiveModifierFlags(declWithModifiers) & ~(ModifierFlags.Export | ModifierFlags.Ambient);
+    return factory.replaceModifiers(newDecl, modifiers);
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -25738,13 +25956,15 @@ Argument of type 'Signature | undefined' is not assignable to parameter of type 
 ```
 
 ```typescript
-
-                    if (resolved.callSignatures.length === 1 && !resolved.constructSignatures.length) {
-                        const signature = resolved.callSignatures[0];
-                        const signatureNode = signatureToSignatureDeclarationHelper(signature, SyntaxKind.FunctionType, context) as FunctionTypeNode;
-                        return signatureNode;
-                    }
-
+if(resolved.callSignatures.length === 1 && !resolved.constructSignatures.length) {
+    const signature = resolved.callSignatures[0];
+    const signatureNode = signatureToSignatureDeclarationHelper(
+        signature,
+        SyntaxKind.FunctionType,
+        context,
+    ) as FunctionTypeNode;
+    return signatureNode;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -25915,13 +26135,13 @@ Argument of type 'Type | undefined' is not assignable to parameter of type 'Type
 ```
 
 ```typescript
-                                        const typeArgument = typeArguments[typeParameterCount - 1];
-                                        const typeParameter = type.target.typeParameters[typeParameterCount - 1];
-                                        const defaultType = getDefaultFromTypeParameter(typeParameter);
-                                        if (!defaultType || !isTypeIdenticalTo(typeArgument, defaultType)) {
-                                            break;
-                                        }
-                                        typeParameterCount--;
+const typeArgument = typeArguments[typeParameterCount - 1];
+const typeParameter = type.target.typeParameters[typeParameterCount - 1];
+const defaultType = getDefaultFromTypeParameter(typeParameter);
+if(!defaultType || !isTypeIdenticalTo(typeArgument, defaultType)) {
+    break;
+}
+typeParameterCount--;
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -26283,13 +26503,13 @@ Argument of type 'Symbol | undefined' is not assignable to parameter of type 'Sy
 ```
 
 ```typescript
-                let symbolName: string | undefined;
-                if (index === 0) {
-                    context.flags |= NodeBuilderFlags.InInitialEntityName;
-                    symbolName = getNameOfSymbolAsWritten(symbol, context);
-                    context.approximateLength += (symbolName ? symbolName.length : 0) + 1;
-                    context.flags ^= NodeBuilderFlags.InInitialEntityName;
-                }
+let symbolName: string | undefined;
+if(index === 0) {
+    context.flags |= NodeBuilderFlags.InInitialEntityName;
+    symbolName = getNameOfSymbolAsWritten(symbol, context);
+    context.approximateLength += (symbolName ? symbolName.length : 0) + 1;
+    context.flags ^= NodeBuilderFlags.InInitialEntityName;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -26423,13 +26643,13 @@ Argument of type 'Symbol | undefined' is not assignable to parameter of type 'Sy
 ```
 
 ```typescript
-                if (index === 0) {
-                    context.flags |= NodeBuilderFlags.InInitialEntityName;
-                }
-                const symbolName = getNameOfSymbolAsWritten(symbol, context);
-                if (index === 0) {
-                    context.flags ^= NodeBuilderFlags.InInitialEntityName;
-                }
+if(index === 0) {
+    context.flags |= NodeBuilderFlags.InInitialEntityName;
+}
+const symbolName = getNameOfSymbolAsWritten(symbol, context);
+if(index === 0) {
+    context.flags ^= NodeBuilderFlags.InInitialEntityName;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -26458,13 +26678,13 @@ Argument of type 'Symbol | undefined' is not assignable to parameter of type 'Sy
 ```
 
 ```typescript
-                if (index === 0) {
-                    context.flags |= NodeBuilderFlags.InInitialEntityName;
-                }
-                let symbolName = getNameOfSymbolAsWritten(symbol, context);
-                if (index === 0) {
-                    context.flags ^= NodeBuilderFlags.InInitialEntityName;
-                }
+if(index === 0) {
+    context.flags |= NodeBuilderFlags.InInitialEntityName;
+}
+let symbolName = getNameOfSymbolAsWritten(symbol, context);
+if(index === 0) {
+    context.flags ^= NodeBuilderFlags.InInitialEntityName;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -26493,13 +26713,13 @@ Argument of type 'Symbol | undefined' is not assignable to parameter of type 'Sy
 ```
 
 ```typescript
-                let firstChar = symbolName.charCodeAt(0);
+let firstChar = symbolName.charCodeAt(0);
 
-                if (isSingleOrDoubleQuote(firstChar) && some(symbol.declarations, hasNonGlobalAugmentationExternalModuleSymbol)) {
-                    const specifier = getSpecifierForModuleSymbol(symbol, context);
-                    context.approximateLength += 2 + specifier.length; // "specifier"
-                    return factory.createStringLiteral(specifier);
-                }
+if(isSingleOrDoubleQuote(firstChar) && some(symbol.declarations, hasNonGlobalAugmentationExternalModuleSymbol)) {
+    const specifier = getSpecifierForModuleSymbol(symbol, context);
+    context.approximateLength += 2 + specifier.length; // "specifier"
+    return factory.createStringLiteral(specifier);
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -26668,13 +26888,13 @@ Argument of type 'V1 | undefined' is not assignable to parameter of type 'V1'.
 ```
 
 ```typescript
-    const result = new Map<K, V1 | V2>();
-    for (let i = 0; i < array.length; i++) {
-        const value = array[i];
-        const key = makeKey(value);
-        if (key !== undefined) result.set(key, makeValue(value));
-    }
-    return result;
+const result = new Map<K, V1 | V2>();
+for(let i = 0; i < array.length; i++) {
+    const value = array[i];
+    const key = makeKey(value);
+    if(key !== undefined) result.set(key, makeValue(value));
+}
+return result;
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -26948,13 +27168,13 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'T'.
 ```
 
 ```typescript
-    if (array === undefined) return undefined;
-    for (let i = startIndex ?? 0; i < array.length; i++) {
-        const value = array[i];
-        if (predicate(value, i)) {
-            return value;
-        }
+if(array === undefined) return undefined;
+for(let i = startIndex ?? 0; i < array.length; i++) {
+    const value = array[i];
+    if(predicate(value, i)) {
+        return value;
     }
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -26983,13 +27203,13 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'T'.
 ```
 
 ```typescript
-    if (array === undefined) return undefined;
-    for (let i = startIndex ?? array.length - 1; i >= 0; i--) {
-        const value = array[i];
-        if (predicate(value, i)) {
-            return value;
-        }
+if(array === undefined) return undefined;
+for(let i = startIndex ?? array.length - 1; i >= 0; i--) {
+    const value = array[i];
+    if(predicate(value, i)) {
+        return value;
     }
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -27123,13 +27343,13 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'T'.
 ```
 
 ```typescript
-        const oldItem = oldItems[oldIndex];
-        const compareResult = comparer(newItem, oldItem);
-        if (compareResult === Comparison.LessThan) {
-            inserted(newItem);
-            newIndex++;
-            hasChanges = true;
-        }
+const oldItem = oldItems[oldIndex];
+const compareResult = comparer(newItem, oldItem);
+if(compareResult === Comparison.LessThan) {
+    inserted(newItem);
+    newIndex++;
+    hasChanges = true;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -27263,13 +27483,13 @@ Argument of type 'T | undefined' is not assignable to parameter of type 'T'.
 ```
 
 ```typescript
-            while (i < len) {
-                const item = array[i];
-                if (f(item)) {
-                    result.push(item);
-                }
-                i++;
-            }
+while(i < len) {
+    const item = array[i];
+    if(f(item)) {
+        result.push(item);
+    }
+    i++;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -29176,13 +29396,13 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-    const version = new Version(
-        isWildcard(major) ? 0 : parseInt(major, 10),
-        isWildcard(major) || isWildcard(minor) ? 0 : parseInt(minor, 10),
-        isWildcard(major) || isWildcard(minor) || isWildcard(patch) ? 0 : parseInt(patch, 10),
-        prerelease,
-        build,
-    );
+const version = new Version(
+    isWildcard(major) ? 0 : parseInt(major, 10),
+    isWildcard(major) || isWildcard(minor) ? 0 : parseInt(minor, 10),
+    isWildcard(major) || isWildcard(minor) || isWildcard(patch) ? 0 : parseInt(patch, 10),
+    prerelease,
+    build,
+);
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -29214,13 +29434,12 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-    const rightResult = parsePartial(right);
-    if (!rightResult) return false;
+const rightResult = parsePartial(right);
+if(!rightResult) return false;
 
-    if (!isWildcard(leftResult.major)) {
-        comparators.push(createComparator(">=", leftResult.version));
-    }
-
+if(!isWildcard(leftResult.major)) {
+    comparators.push(createComparator('>=', leftResult.version));
+}
 ```
 
 Cause: leftResult = parsePartial(left); returned major is destructured capture 1 of partialRegExp.exec (semver.ts:296-311).
@@ -30931,13 +31150,13 @@ Argument of type 'ResolvedConfigFileName | undefined' is not assignable to param
 ```
 
 ```typescript
-        if (updateLevel === ProgramUpdateLevel.Full) {
-            watchConfigFile(state, project, projectPath, config);
-            watchExtendedConfigFiles(state, projectPath, config);
-            watchWildCardDirectories(state, project, projectPath, config);
-            watchInputFiles(state, project, projectPath, config);
-            watchPackageJsonFiles(state, project, projectPath, config);
-        }
+if(updateLevel === ProgramUpdateLevel.Full) {
+    watchConfigFile(state, project, projectPath, config);
+    watchExtendedConfigFiles(state, projectPath, config);
+    watchWildCardDirectories(state, project, projectPath, config);
+    watchInputFiles(state, project, projectPath, config);
+    watchPackageJsonFiles(state, project, projectPath, config);
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -31462,13 +31681,13 @@ Argument of type 'ParameterDeclaration | undefined' is not assignable to paramet
 ```
 
 ```typescript
-    // callback tags do not currently support this parameters
-    if (signature.parameters.length && !isJSDocSignature(signature)) {
-        const thisParameter = signature.parameters[0];
-        if (parameterIsThisKeyword(thisParameter)) {
-            return thisParameter;
-        }
+// callback tags do not currently support this parameters
+if(signature.parameters.length && !isJSDocSignature(signature)) {
+    const thisParameter = signature.parameters[0];
+    if(parameterIsThisKeyword(thisParameter)) {
+        return thisParameter;
     }
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -31641,13 +31860,17 @@ Argument of type 'DiagnosticRelatedInformation | undefined' is not assignable to
 ```
 
 ```typescript
-    if (d1.relatedInformation && d2.relatedInformation) {
-        return compareValues(d2.relatedInformation.length, d1.relatedInformation.length) || forEach(d1.relatedInformation, (d1i, index) => {
+if(d1.relatedInformation && d2.relatedInformation) {
+    return (
+        compareValues(d2.relatedInformation.length, d1.relatedInformation.length) ||
+        forEach(d1.relatedInformation, (d1i, index) => {
             const d2i = d2.relatedInformation![index];
             return compareDiagnostics(d1i, d2i); // EqualTo is 0, so falsy, and will cause the next item to be compared
-        }) || Comparison.EqualTo;
-    }
-    return d1.relatedInformation ? Comparison.LessThan : Comparison.GreaterThan;
+        }) ||
+        Comparison.EqualTo
+    );
+}
+return d1.relatedInformation ? Comparison.LessThan : Comparison.GreaterThan;
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -31751,13 +31974,13 @@ Argument of type 'TextSpan | undefined' is not assignable to parameter of type '
 ```
 
 ```typescript
-        let j = i + 1;
-        while (j < spans.length && textSpanIntersectsWithTextSpan(span, spans[j])) {
-            const start = Math.min(span.start, spans[j].start);
-            const end = Math.max(textSpanEnd(span), textSpanEnd(spans[j]));
-            span = createTextSpanFromBounds(start, end);
-            j++;
-        }
+let j = i + 1;
+while(j < spans.length && textSpanIntersectsWithTextSpan(span, spans[j])) {
+    const start = Math.min(span.start, spans[j].start);
+    const end = Math.max(textSpanEnd(span), textSpanEnd(spans[j]));
+    span = createTextSpanFromBounds(start, end);
+    j++;
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -31831,13 +32054,11 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-
-    // First try the entire locale, then fall back to just language if that's all we have.
-    // Either ways do not fail, and fallback to the English diagnostic strings.
-    if (contains(supportedLocaleDirectories, lowerCaseLocale) && !trySetLanguageAndTerritory(language, territory, errors)) {
-        trySetLanguageAndTerritory(language, /*territory*/ undefined, errors);
-    }
-
+// First try the entire locale, then fall back to just language if that's all we have.
+// Either ways do not fail, and fallback to the English diagnostic strings.
+if(contains(supportedLocaleDirectories, lowerCaseLocale) && !trySetLanguageAndTerritory(language, territory, errors)) {
+    trySetLanguageAndTerritory(language, /*territory*/ undefined, errors);
+}
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.
@@ -31866,13 +32087,13 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 ```
 
 ```typescript
-    // First try the entire locale, then fall back to just language if that's all we have.
-    // Either ways do not fail, and fallback to the English diagnostic strings.
-    if (contains(supportedLocaleDirectories, lowerCaseLocale) && !trySetLanguageAndTerritory(language, territory, errors)) {
-        trySetLanguageAndTerritory(language, /*territory*/ undefined, errors);
-    }
+// First try the entire locale, then fall back to just language if that's all we have.
+// Either ways do not fail, and fallback to the English diagnostic strings.
+if(contains(supportedLocaleDirectories, lowerCaseLocale) && !trySetLanguageAndTerritory(language, territory, errors)) {
+    trySetLanguageAndTerritory(language, /*territory*/ undefined, errors);
+}
 
-    // Set the UI locale for string collation
+// Set the UI locale for string collation
 ```
 
 Cause: Argument follows aliases/destructuring/helper returns to the recorded indexed source; expanded diagnostic requires removing undefined, not choosing another union member.

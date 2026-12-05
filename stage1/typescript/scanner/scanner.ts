@@ -4,6 +4,21 @@ import { panic } from 'adamic';
 import { digit, isIdentifierPart, isIdentifierStart, isLineBreak, isSpace } from './characters.ts';
 import { keywords, punctuators } from './tokens.ts';
 
+// tokenText is a token kind's spelling, as scanner.go's TokenToString gives it to a parser diagnostic.
+export function tokenText(kind: string): string {
+    for(const [text, spelled] of punctuators) {
+        if(spelled === kind) {
+            return text;
+        }
+    }
+    for(const [text, spelled] of keywords) {
+        if(spelled === kind) {
+            return text;
+        }
+    }
+    return kind;
+}
+
 export interface ScanErrorInterface {
     readonly code: number;
     readonly start: number;
@@ -932,9 +947,10 @@ export class Scanner {
         this.kind = 'RegularExpressionLiteral';
     }
 
-    // Extend the already scanned identifier with JSX's dash name parts.
+    // Extend the already scanned identifier with JSX's dash name parts. A private identifier stays as scanned, since
+    // '#' is no JSX name character and the parser refuses it.
     scanJsxIdentifier(): void {
-        if(this.kind !== 'Identifier' && !this.kind.endsWith('Keyword') && this.kind !== 'PrivateIdentifier') {
+        if(this.kind !== 'Identifier' && !this.kind.endsWith('Keyword')) {
             return;
         }
         const start = this.pos;

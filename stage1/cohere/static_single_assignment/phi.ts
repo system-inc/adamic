@@ -37,17 +37,16 @@ export function phiOperand<P>(operands: readonly PhiOperandInterface<P>[], prede
     return operands[position.index]?.place;
 }
 
-// withPhiOperand makes place the operand from predecessor, replacing one already there (Go's Set).
+// withPhiOperand is the operands with place as the operand from predecessor, replacing one already there
+// (Go's Set, which writes the operand in place; this returns a new list and leaves the one it was given).
 export function withPhiOperand<P>(
     operands: PhiOperandInterface<P>[],
     predecessor: BlockIdType,
     place: P,
 ): PhiOperandInterface<P>[] {
     const position = operandIndex(operands, predecessor);
-    const existing = operands[position.index];
-    if(position.found && existing !== undefined) {
-        existing.place = place;
-        return operands;
+    if(position.found && operands[position.index] !== undefined) {
+        return [...operands.slice(0, position.index), { predecessor, place }, ...operands.slice(position.index + 1)];
     }
     return [...operands.slice(0, position.index), { predecessor, place }, ...operands.slice(position.index)];
 }

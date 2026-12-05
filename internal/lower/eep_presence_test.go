@@ -7,58 +7,67 @@ import (
 	"testing"
 )
 
-func checkEEPPresenceRefusal(t *testing.T, name, message string) {
-	t.Helper()
-	source, err := os.ReadFile("testdata/eep_presence/" + name + ".a")
-	if err != nil {
-		t.Fatal(err)
+func checkEepPresenceRefusal(test *testing.T, name, message string) {
+	test.Helper()
+	source, readError := os.ReadFile("testdata/eep_presence/" + name + ".a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	_, err = lowerSource(t, string(source))
+	_, lowerSourceError := lowerSource(test, string(source))
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, message) || !strings.Contains(notYet.Where, "main.a:") {
-		t.Fatalf("want located presence refusal with workaround, got %v", err)
+	if !errors.As(lowerSourceError, &notYet) ||
+		!strings.Contains(notYet.What, message) ||
+		!strings.Contains(notYet.Where, "main.a:") {
+		test.Fatalf("want located presence refusal with workaround, got %v", lowerSourceError)
 	}
 }
 
-func TestEEPPresence0(t *testing.T) {
-	t.Parallel()
-	checkEEPPresenceRefusal(t, "eep1m5z", "union or optional tuple length")
+func TestEepPresence0(test *testing.T) {
+	test.Parallel()
+	checkEepPresenceRefusal(test, "eep1m5z", "union or optional tuple length")
 }
 
-func TestEEPPresence1(t *testing.T) {
-	t.Parallel()
-	checkEEPPresenceRefusal(t, "eep1m5z-93122fa_t_t5", "union or optional tuple length")
+func TestEepPresence1(test *testing.T) {
+	test.Parallel()
+	checkEepPresenceRefusal(test, "eep1m5z-93122fa_t_t5", "union or optional tuple length")
 }
 
-func TestEEPPresence2(t *testing.T) {
-	t.Parallel()
-	checkEEPPresenceRefusal(t, "eep1m5z-93122fa_t_v1", "union or optional tuple length")
+func TestEepPresence2(test *testing.T) {
+	test.Parallel()
+	checkEepPresenceRefusal(test, "eep1m5z-93122fa_t_v1", "union or optional tuple length")
 }
 
-func TestEEPPresence3(t *testing.T) {
-	t.Parallel()
-	checkEEPPresenceRefusal(t, "eep1m5z-93122fa_t_v2", "union or optional tuple length")
+func TestEepPresence3(test *testing.T) {
+	test.Parallel()
+	checkEepPresenceRefusal(test, "eep1m5z-93122fa_t_v2", "union or optional tuple length")
 }
 
-func TestEEPPresence4(t *testing.T) {
-	t.Parallel()
-	checkEEPPresenceRefusal(t, "eep1m5z-93122fa_t_v5", "union or optional tuple length")
+func TestEepPresence4(test *testing.T) {
+	test.Parallel()
+	checkEepPresenceRefusal(test, "eep1m5z-93122fa_t_v5", "union or optional tuple length")
 }
 
-func TestEEPPresence5(t *testing.T) {
-	t.Parallel()
-	checkEEPPresenceRefusal(t, "eep1m5z-classfeat_method_view", "method sharing its name with a getter")
+func TestEepPresence5(test *testing.T) {
+	test.Parallel()
+	checkEepPresenceRefusal(test, "eep1m5z-classfeat_method_view", "method sharing its name with a getter")
 }
 
-func TestEEPPresence6(t *testing.T) {
-	t.Parallel()
-	checkEEPPresenceRefusal(t, "eep1m5z-classfeat_static_virtual", "static field read with an earlier initializer calling this")
+func TestEepPresence6(test *testing.T) {
+	test.Parallel()
+	checkEepPresenceRefusal(
+		test,
+		"eep1m5z-classfeat_static_virtual",
+		"static field read with an earlier initializer calling this",
+	)
 }
 
-func TestEEPPresenceSupported(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSource(t, `const pair: [string, number] = ['a', 1]; console.log(String(pair.length)); const values: number[] = [1,2]; console.log(String(values?.length)); class Safe { static label = 'ok'; static early = this.read(); static read(): string { return this.label; } } console.log(Safe.early);`)
-	if err != nil {
-		t.Fatal(err)
+func TestEepPresenceSupported(test *testing.T) {
+	test.Parallel()
+	_, lowerSourceError := lowerSource(
+		test,
+		`const pair: [string, number] = ['a', 1]; console.log(String(pair.length)); const values: number[] = [1,2]; console.log(String(values?.length)); class Safe { static label = 'ok'; static early = this.read(); static read(): string { return this.label; } } console.log(Safe.early);`,
+	)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 }

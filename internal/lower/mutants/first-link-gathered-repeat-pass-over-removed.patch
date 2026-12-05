@@ -1,11 +1,12 @@
---- a/internal/lower/first_link_passes.go
-+++ b/internal/lower/first_link_passes.go
-@@ -110,7 +110,7 @@
+diff --git a/internal/lower/lowering_first_link_passes.go b/internal/lower/lowering_first_link_passes.go
+--- a/internal/lower/lowering_first_link_passes.go
++++ b/internal/lower/lowering_first_link_passes.go
+@@ -118,7 +118,7 @@
  			// take it away, and taking it as a Gap abandoned the judgment of every unit past it. It's counted, and
  			// every row after it is Suspect (firstLinkRepeatPassedOver). The key is the site and the words both: a
  			// new finding at a recorded site is recorded, as the unit's own row, its unit trapped already.
 -			if isGathered && seen[row.Site] && unit != nil {
 +			if false && isGathered && seen[row.Site] && unit != nil {
  				if recorded[key] {
- 					l.firstLinkRepeatPassedOver(name, row.Site, words)
+ 					lowering.firstLinkRepeatPassedOver(name, row.Site, words)
  					continue

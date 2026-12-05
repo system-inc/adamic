@@ -4,7 +4,8 @@
 interface MapLike<T> {
     [index: string]: T;
 }
-type CompilerOptionsValue = string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
+type CompilerOptionsValue =
+    string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
 interface CompilerOptions {
     strict?: boolean;
     outDir?: string;
@@ -15,9 +16,9 @@ interface OptionsBase {
 }
 
 function substitute(options: OptionsBase, name: string): void {
-    options[name] = ["y", "es"].join("");
+    options[name] = ['y', 'es'].join('');
 }
-const options: CompilerOptions = { outDir: "out" };
-substitute(options, ["str", "ict"].join(""));
-console.log(`written ${Object.keys(options).join(",")}`);
+const options: CompilerOptions = { outDir: 'out' };
+substitute(options, ['str', 'ict'].join(''));
+console.log(`written ${Object.keys(options).join(',')}`);
 console.log(String(options.strict));

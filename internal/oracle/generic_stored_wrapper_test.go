@@ -15,32 +15,37 @@ import (
 // the Seats scout's reduction, #vks2w2y). wrapper is the reduction, wrapper_union the same with T a
 // boxed union, and wrapper_two two instances of one body; each agrees with Node natively, sanitized
 // and on the JavaScript backend, and leaks nothing.
-func TestGenericStoredWrapperAgrees(t *testing.T) {
-	t.Parallel()
+func TestGenericStoredWrapperAgrees(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"wrapper.ts", "wrapper_union.ts", "wrapper_two.ts"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			generatorAgrees(t, "internal/oracle/testdata/generic_stored_wrapper/"+name)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			generatorAgrees(test, "internal/oracle/testdata/generic_stored_wrapper/"+name)
 		})
 	}
 }
 
-// widened is the generic-body-rigid twin (docs/rulings.md, the generic body): T read from the call
+// widened is the generic-body-rigid twin (documentation/rulings.md, the generic body): T read from the call
 // must not loosen T's rigidity inside the body, so host seen as { create: () => string | number } and
 // written a concrete arrow through that view stays refused at compile time, as the invariant-mutable widening
-// at the view's declaration (2:50).
-func TestGenericStoredWrapperWidenedIsRefused(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/generic_stored_wrapper/widened.ts"))
-	if err != nil {
-		t.Fatal(err)
+// at the view's declaration (2:53).
+func TestGenericStoredWrapperWidenedIsRefused(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/generic_stored_wrapper/widened.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	_, err = lowered(t, path)
+	_, loweredError := lowered(test, path)
 	var refused *lower.Refused
-	if !errors.As(err, &refused) {
-		t.Fatalf("widened.ts: got %v, want a *lower.Refused", err)
+	if !errors.As(loweredError, &refused) {
+		test.Fatalf("widened.ts: got %v, want a *lower.Refused", loweredError)
 	}
-	if !strings.HasSuffix(refused.Where, "widened.ts:2:50") || !strings.HasPrefix(refused.What, "a value of type { create: () => T; } seen as { create: () => string | number; }") {
-		t.Fatalf("widened.ts: Refused at %s: %q, want the widening at 2:50", refused.Where, refused.What)
+	if !strings.HasSuffix(refused.Where, "widened.ts:2:53") || !strings.HasPrefix(
+		refused.What,
+		"a value of type { create: () => T; } seen as { create: () => string | number; }",
+	) {
+		test.Fatalf("widened.ts: Refused at %s: %q, want the widening at 2:53", refused.Where, refused.What)
 	}
 }

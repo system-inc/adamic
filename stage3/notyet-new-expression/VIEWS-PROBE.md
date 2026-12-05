@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/notyet-new-expression/evidence/.
+
 Historical isolated probe only. The user clarified that NotYet workers must not merge views-integration, and c41 governs .a refusal. No views merge is present in this branch; the merge had already been aborted. The assertion-policy question below is resolved and is not a current blocker.
 
 Fetched views-integration ffe428ab and replayed all 22 roots in an isolated measurement checkout; the combined merge is blocked by conflicting assertion contracts.

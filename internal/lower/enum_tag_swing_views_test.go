@@ -37,17 +37,20 @@ function use(x: A): string { return String(x.a + 1); }
 // native and the JavaScript backend, where Node prints what reading a missing field gives; a write through
 // the refined type stops at the write. A's a is writable for that row alone. Each lie stops at its own read
 // under the member's checked view, m.n.a, x.a, wide.a or <write>.a (J-svh9wt1). Mutant: enumRefusal returning
-// nil where it registers the swing's views (enums.go's narrowedCheckedViews), under which every lie reads B's
+// nil where it registers the swing's views (lowering_enums.go's narrowedCheckedViews), under which every lie reads B's
 // storage through A's layout natively and the test goes red (J-svh9wt1). Registering the views without narrows
-// changes nothing here, and neither does dropping a narrows view from view_widened.go's unentered fallback:
+// changes nothing here, and neither does dropping a narrows view from lowering_view_widened.go's unentered fallback:
 // a narrowed field read takes that fallback either way, and the reads are checked at the member's own view
 // before any widening (J-k2nxabz, J-ja4ynd3), so neither is a mutant this test can catch.
-func TestEnumTagSwingLiesStopAtEveryRead(t *testing.T) {
-	t.Parallel()
+func TestEnumTagSwingLiesStopAtEveryRead(test *testing.T) {
+	test.Parallel()
 	for _, road := range []struct{ name, read string }{
 		{"direct", "return String(m.n.a + 1);"},
 		{"through a function", "return use(m.n);"},
-		{"stored in an array", "const held: A[] = [m.n]; let out = ''; for (const x of held) { out += String(x.a + 1); } return out;"},
+		{
+			"stored in an array",
+			"const held: A[] = [m.n]; let out = ''; for (const x of held) { out += String(x.a + 1); } return out;",
+		},
 		{"through a wider view", "const wide: { readonly a: number } = m.n; return String(wide.a + 1);"},
 		// Language's r03 on #x2cjvy9: the view checks the receiver's layout before it stores, so no A-layout
 		// store lands in a B.
@@ -57,23 +60,57 @@ func TestEnumTagSwingLiesStopAtEveryRead(t *testing.T) {
 			{"honest", "keep", "AGREE"},
 			{"lie", "reset", "STOP"},
 		} {
-			t.Run(road.name+" "+side.name, func(t *testing.T) {
-				t.Parallel()
-				source := enumTagSwingViewTypes + "function show(m: M): string { if (m.n.kind === K.A) { " + side.call + "(m); " + road.read + " } return 'b'; }\nconsole.log(show({ n: a }));\n"
-				if _, err := lowerSourceAs(t, source, ".a"); err == nil || !strings.Contains(err.Error(), kindPredicateRefusal) {
-					t.Fatalf("want the .a copy refused with %q, so the swing's road is what lowers the .ts copy, got %v", kindPredicateRefusal, err)
+			test.Run(road.name+" "+side.name, func(test *testing.T) {
+				test.Parallel()
+				source := enumTagSwingViewTypes +
+					"function show(m: M): string { if (m.n.kind === K.A) { " +
+					side.call +
+					"(m); " +
+					road.read +
+					" } return 'b'; }\nconsole.log(show({ n: a }));\n"
+				if _, lowerSourceAsError := lowerSourceAs(
+					test,
+					source,
+					".a",
+				); lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), kindPredicateRefusal) {
+					test.Fatalf(
+						"want the .a copy refused with %q, so the swing's road is what lowers the .ts copy, got %v",
+						kindPredicateRefusal,
+						lowerSourceAsError,
+					)
 				}
-				program, err := lowerSourceAs(t, source, ".ts")
-				if err != nil {
-					t.Fatalf("want it lowered, got %v", err)
+				program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+				if lowerSourceAsError != nil {
+					test.Fatalf("want it lowered, got %v", lowerSourceAsError)
 				}
-				node := runAgreementNode(t, writeAgreementSource(t, "main.ts", source))
-				nativeCode, nativeStdout, nativeStderr := brandedNative(t, program)
-				generated := runAgreementNode(t, writeAgreementSource(t, "generated.mjs", javascript.JavaScript(program)))
+				node := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
+				nativeCode, nativeStdout, nativeStderr := brandedNative(test, program)
+				generated := runAgreementNode(
+					test,
+					writeAgreementSource(test, "generated.mjs", javascript.JavaScript(program)),
+				)
 				nativeClass := enumTagSwingClass(nativeCode, nativeStdout, nativeStderr, node)
-				javascriptClass := enumTagSwingClass(generated.code, string(generated.stdout), string(generated.stderr), node)
+				javascriptClass := enumTagSwingClass(
+					generated.code,
+					string(generated.stdout),
+					string(generated.stderr),
+					node,
+				)
 				if nativeClass != side.want || javascriptClass != side.want {
-					t.Fatalf("want %s on both backends, got native %s (exit %d stdout %q stderr %q) and JavaScript %s (exit %d stdout %q stderr %q); Node exit %d stdout %q", side.want, nativeClass, nativeCode, nativeStdout, nativeStderr, javascriptClass, generated.code, generated.stdout, generated.stderr, node.code, node.stdout)
+					test.Fatalf(
+						"want %s on both backends, got native %s (exit %d stdout %q stderr %q) and JavaScript %s (exit %d stdout %q stderr %q); Node exit %d stdout %q",
+						side.want,
+						nativeClass,
+						nativeCode,
+						nativeStdout,
+						nativeStderr,
+						javascriptClass,
+						generated.code,
+						generated.stdout,
+						generated.stderr,
+						node.code,
+						node.stdout,
+					)
 				}
 			})
 		}

@@ -52,9 +52,9 @@ def fetch(prepare=False):
                             ('entry', './stage3/census/latent/tool', entry),
                             ('replay', './stage3/census/latent/replay/worker', overlay)]
                 test_packages = [('fixtures-test', './stage3/fixtures'),
-                                 ('refusalrewrite-test', './stage3/census/latent/refusalrewrite'),
-                                 ('statecopy-test', './stage3/census/latent/statecopy'),
-                                 ('statementrewrite-test', './stage3/census/latent/statementrewrite')]
+                                 ('refusalrewrite-test', './stage3/census/latent/refusal_rewrite'),
+                                 ('statecopy-test', './stage3/census/latent/state_copy'),
+                                 ('statementrewrite-test', './stage3/census/latent/statement_rewrite')]
                 for name, package, source in products:
                     command = ['go', 'build', '-buildvcs=false', '-o', str(scratch / name)]
                     if source: command += ['-overlay=' + str(source / 'overlay.json')]

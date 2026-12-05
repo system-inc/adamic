@@ -5,7 +5,7 @@
 import { propertyOf } from './hostErrors.ts';
 
 class Point {
-	x = 1;
+    x = 1;
 }
 const holder = { pair: [null, 1] as [Point | null, number] };
 const first = propertyOf(propertyOf(holder, 'pair'), '0');

@@ -3,21 +3,21 @@
 // union, each copied out in insertion order.
 function arrayFrom<T>(iterator: Iterable<T>): T[] {
     const result: T[] = [];
-    for (const value of iterator) {
+    for(const value of iterator) {
         result.push(value);
     }
     return result;
 }
 const numbers = new Set<number>();
-for (let index = 5; index > 0; index--) {
+for(let index = 5; index > 0; index--) {
     numbers.add((index * 3) % 7);
 }
 const copied = arrayFrom(numbers);
 copied.push(100);
-console.log(`${copied.join(",")} ${String(numbers.size)}`);
+console.log(`${copied.join(',')} ${String(numbers.size)}`);
 const words = new Set<string>();
-for (const word of `b a b c a`.split(" ")) {
+for(const word of `b a b c a`.split(' ')) {
     words.add(`${word}${word}`);
 }
-console.log(arrayFrom(words).join(" "));
+console.log(arrayFrom(words).join(' '));
 console.log(String(arrayFrom(new Set<string>()).length));

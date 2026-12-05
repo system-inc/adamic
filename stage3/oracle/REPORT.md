@@ -40,10 +40,10 @@ stage3/oracle/run.sh /tmp/stage3-pristine /tmp/stage3-run-pristine-serial > /tmp
 stage3/oracle/run.sh /tmp/stage3-adapted /tmp/stage3-run-adapted-serial > /tmp/stage3-adapted-serial-oracle.log 2>&1
 ```
 
-| Tree | Wall seconds | nproc | Passed | Failed | Baseline diffs | Oracle |
-|---|---:|---:|---:|---:|---:|---|
-| Pristine | 436.375 | 5 | 106,367 | 0 | 0 | pass |
-| Apply, only 00-setup | 354.767 | 5 | 106,367 | 0 | 0 | pass |
+| Tree                 | Wall seconds | nproc |  Passed | Failed | Baseline diffs | Oracle |
+| -------------------- | -----------: | ----: | ------: | -----: | -------------: | ------ |
+| Pristine             |      436.375 |     5 | 106,367 |      0 |              0 | pass   |
+| Apply, only 00-setup |      354.767 |     5 | 106,367 |      0 |              0 | pass   |
 
 Pristine phases: install 6.544s, build 7.436s, tests 422.337s.
 Adapted phases: install 2.496s, build 2.457s, tests 349.774s.
@@ -102,10 +102,10 @@ Regex probes select one worker because upstream's parallel host ignores --tests;
 the one-worker path runs Mocha with its documented grep argument. Both probes
 install locked dependencies and complete the upstream build before testing.
 
-| Tree | Wall seconds | nproc | Passed | Failed | Baseline diffs | Oracle |
-|---|---:|---:|---:|---:|---:|---|
-| Computed diagnostic value | 22.144 | 5 | 5 | 1 | 1 | fail |
-| Comment only | 16.714 | 5 | 6 | 0 | 0 | pass |
+| Tree                      | Wall seconds | nproc | Passed | Failed | Baseline diffs | Oracle |
+| ------------------------- | -----------: | ----: | -----: | -----: | -------------: | ------ |
+| Computed diagnostic value |       22.144 |     5 |      5 |      1 |              1 | fail   |
+| Comment only              |       16.714 |     5 |      6 |      0 |              0 | pass   |
 
 Caught by upstream's baseline comparison:
 `unreachableJavascriptChecked.errors.txt` changes TS7027's message at two sites

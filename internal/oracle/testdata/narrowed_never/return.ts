@@ -3,15 +3,15 @@
 // by its constraint and calls it a string: the function returns a string, and native C once returned the
 // missing object the field is held as, which clang refused.
 interface Box<T> {
-	f: T;
+    f: T;
 }
 
 function read<T extends string | undefined>(o: Box<T>): string {
-	const v = o.f;
-	if (v === undefined) {
-		return 'u';
-	}
-	return v;
+    const v = o.f;
+    if(v === undefined) {
+        return 'u';
+    }
+    return v;
 }
 
 console.log(read<string | undefined>({ f: undefined }));

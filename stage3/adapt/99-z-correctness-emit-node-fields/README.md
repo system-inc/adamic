@@ -12,13 +12,13 @@ harness and test runner. It recorded 113 receiver field accesses (42 write-only)
 27 enclosing-object candidates. It found zero observers of the new own keys
 and zero reads that distinguish the changed numeric values.
 
-| Class | Audited readers, under `src/compiler` unless noted |
-|---|---|
-| (i) Defaults | `utilities.ts:1366` and `:1376` fall back with `\|\| 0`. `emitter.ts:6273` falls back with `\|\| EmitFlags.None`. |
-| (i) Bitwise reads | `factory/emitNode.ts:53`, `:83`, `:104`, `:125`, `:335`; `factory/emitHelpers.ts:425` and `:518`. Bitwise conversion treats undefined and zero alike. |
-| (iii) Value tests | `utilitiesPublic.ts:1604` and `:1609` test `autoGenerate !== undefined`. Both record layouts give undefined until a generated identifier's metadata is written. |
-| (iv) Named copy | `factory/nodeFactory.ts:7507` calls the merge. Its `if (flags)` and `if (internalFlags)` at `:7537` and `:7542` skip undefined and zero. Existing destinations receive the same writes. The immutable mask stays in place, and the merge never copies `autoGenerate`. |
-| (iv) Serialization | `src/harness/harnessUtils.ts:169` serializes the outer AST. Its switch at `:200` skips `emitNode`. |
+| Class              | Audited readers, under `src/compiler` unless noted                                                                                                                                                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (i) Defaults       | `utilities.ts:1366` and `:1376` fall back with `\|\| 0`. `emitter.ts:6273` falls back with `\|\| EmitFlags.None`.                                                                                                                                                     |
+| (i) Bitwise reads  | `factory/emitNode.ts:53`, `:83`, `:104`, `:125`, `:335`; `factory/emitHelpers.ts:425` and `:518`. Bitwise conversion treats undefined and zero alike.                                                                                                                 |
+| (iii) Value tests  | `utilitiesPublic.ts:1604` and `:1609` test `autoGenerate !== undefined`. Both record layouts give undefined until a generated identifier's metadata is written.                                                                                                       |
+| (iv) Named copy    | `factory/nodeFactory.ts:7507` calls the merge. Its `if (flags)` and `if (internalFlags)` at `:7537` and `:7542` skip undefined and zero. Existing destinations receive the same writes. The immutable mask stays in place, and the merge never copies `autoGenerate`. |
+| (iv) Serialization | `src/harness/harnessUtils.ts:169` serializes the outer AST. Its switch at `:200` skips `emitNode`.                                                                                                                                                                    |
 
 The statement that `getOrCreateEmitNode` “writes `{}`” is now out of date in
 `99-truthful-generated-name-emit-node/README.md:21` and

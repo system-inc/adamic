@@ -1,14 +1,15 @@
-diff --git a/internal/lower/cast.go b/internal/lower/cast.go
---- a/internal/lower/cast.go
-+++ b/internal/lower/cast.go
-@@ -206,10 +206,6 @@
+diff --git a/internal/lower/lowering_cast.go b/internal/lower/lowering_cast.go
+--- a/internal/lower/lowering_cast.go
++++ b/internal/lower/lowering_cast.go
+@@ -230,11 +230,7 @@
+ 		}
  		cast.Allowed = append(cast.Allowed, allowed)
  		cast.FieldType = fieldType
- 	}
--	if _, err := l.view(node, value, source, target); err != nil {
--		return nil, err
 -	}
--	l.viewSources[len(l.viewSources)-1].cast = true
+-	if _, viewError := lowering.view(node, value, source, target); viewError != nil {
+-		return nil, viewError
+ 	}
+-	lowering.viewSources[len(lowering.viewSources)-1].cast = true
  	cast.CheckedFields = true
  	return cast, nil
  }

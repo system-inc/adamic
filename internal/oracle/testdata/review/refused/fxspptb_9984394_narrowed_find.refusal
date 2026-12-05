@@ -1,1 +1,1 @@
-10:16: stage 0 can't lower find callback over narrowed Weak elements whose parameter needs handle-to-target conversion; use a loop with an explicit narrowed copy yet
+10:19: stage 0 can't lower find callback over narrowed Weak elements whose parameter needs handle-to-target conversion; use a loop with an explicit narrowed copy yet

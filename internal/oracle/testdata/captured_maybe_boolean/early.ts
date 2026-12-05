@@ -3,11 +3,11 @@
 // (expression.go's "reading seen"), the stop getters_census_lazy_object.a has with an object. Only a
 // function whose body has a nested function declaration has its lets' cells made first (hoisted.ts).
 function early(): void {
-	const show = (): string => `${seen}`;
-	let seen: boolean | undefined;
-	console.log(`early ${show()}`);
-	seen = true;
-	console.log(`early ${show()}`);
+    const show = (): string => `${seen}`;
+    let seen: boolean | undefined;
+    console.log(`early ${show()}`);
+    seen = true;
+    console.log(`early ${show()}`);
 }
 
 early();

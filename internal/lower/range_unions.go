@@ -1,12 +1,9 @@
 package lower
 
-import (
-	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/ir"
-)
+import "github.com/system-inc/adamic/internal/ir"
 
 // rangeUnion is what an IR expression does with an object operand it holds, for a closed range type held as
-// a Union where a NodeArray may stand for it (range_types.go, #hae423v). Such a Union may hold an adamic_array
+// a Union where a NodeArray may stand for it (lowering_range_types.go, #hae423v). Such a Union may hold an adamic_array
 // where its type promises an object, so every road that takes an object operand either asks the kind before
 // it reads a layout or stops (Lower's Must 2 on #hae423v): a classification guard, not a sample.
 // range_unions_test.go finds every expression type in internal/ir's source with an operand and fails on one
@@ -14,7 +11,7 @@ import (
 //
 // Lower's roads, by the IR each lowers to: a spread is an ObjectLiteral's or a RecordLiteral's Spread;
 // Object.keys, values, entries and assign are an ObjectCall or an ObjectKeys, and so is a for-in, whose keys
-// are an ObjectKeys or a record's forInKeys; JSON.stringify is a JSONStringify and encodeJson a JSONEncode; `in`
+// are an ObjectKeys or a record's forInKeys; JSON.stringify is a JsonStringify and encodeJson a JsonEncode; `in`
 // is a HasProperty; === is a Binary; ?. is a Property's Optional or a CallClosure's; a compound write is a
 // Property read and a SetProperty, each classed where it is (checkRangeUnionReads walks SetProperty, a
 // statement, beside the table); a record value is a RecordLiteral's entry or a RecordCall's argument, and a Map
@@ -33,7 +30,7 @@ const (
 	rangeUnionMoves
 	// rangeUnionStops reads its object operand's layout raw, so it's NotYet where that operand is held as a
 	// range type's Union (checkRangeUnionReads). A read or a write of pos or end through a range type never
-	// hands a Property or a SetProperty the Union: lowering makes it a dispatch (range_fields.go), whose arms
+	// hands a Property or a SetProperty the Union: lowering makes it a dispatch (lowering_range_fields.go), whose arms
 	// read and write through checked narrows to an object and to an array, so the field read and write roads
 	// dispatch while the IR's Property and SetProperty, handed such a Union by any other road, still stop.
 	rangeUnionStops
@@ -74,26 +71,29 @@ func rangeUnionOf(expression ir.Expression) rangeUnion {
 		// handles an array. So a NodeArray's in test (node-array-keys.a's 'pos' in nodes) lowers because its
 		// reader asks, never because its boxed operand was followed.
 		return rangeUnionDispatches
+	default:
+		// Every other expression is classed by its kind alone, in the switch below.
 	}
 	switch expression.(type) {
 	case ir.ArrayIsArray, ir.CheckedCast, ir.DynamicKeyedProperty, ir.DynamicProperty, ir.ErrorToString,
-		ir.IsCollectionIterator, ir.IsGenerator, ir.IsMapOrSet, ir.IsRegExpGroups, ir.JSONStringify, ir.ObjectTag, ir.OwnFunction,
-		ir.TypeOf, ir.UnionToString, ir.UnknownKind, ir.ViewElement:
+		ir.IsCollectionIterator, ir.IsGenerator, ir.IsMapOrSet, ir.IsRegExpGroups, ir.JsonStringify, ir.ObjectTag,
+		ir.OwnFunction, ir.TypeOf, ir.UnionToString, ir.UnknownKind, ir.ViewElement:
 		return rangeUnionDispatches
-	case ir.BoundMethod, ir.HasAccessor, ir.HasOwn, ir.InstanceOf, ir.JSONEncode, ir.ObjectKeys,
+	case ir.BoundMethod, ir.HasAccessor, ir.HasOwn, ir.InstanceOf, ir.JsonEncode, ir.ObjectKeys,
 		ir.Property, ir.RecordStorage:
 		return rangeUnionStops
 	case ir.ArrayConcat, ir.ArrayFill, ir.ArrayFrom, ir.ArrayIndex, ir.ArrayJoin, ir.ArrayLiteral, ir.ArrayMap,
 		ir.ArrayOfScalars, ir.ArrayPop, ir.ArrayPush, ir.ArrayReduce, ir.ArrayReverse, ir.ArraySearch, ir.ArraySlice,
 		ir.ArraySort, ir.ArraySplice, ir.ArrayVisit, ir.Await, ir.Binary, ir.BooleanToString, ir.Box, ir.Call,
-		ir.CallClosure, ir.CharCodeAt, ir.Coalesce, ir.CodePoints, ir.CollectionIterator, ir.Comma, ir.Concat,
+		ir.CallClosure, ir.CharacterCodeAt, ir.Coalesce, ir.CodePoints, ir.CollectionIterator, ir.Comma, ir.Concat,
 		ir.Conditional, ir.Defined, ir.Effects, ir.FileStatus, ir.FunctionLength, ir.GeneratorDone, ir.GeneratorNext,
 		ir.IntlCollatorCompareValue, ir.IntlCollatorNew, ir.IsNull, ir.IsUndefined, ir.IterableOf, ir.IteratorNext,
-		ir.JSONDecode, ir.JoinEnter, ir.Length, ir.Logical, ir.LogicalAssignment, ir.MakeError, ir.MapClear,
+		ir.JsonDecode, ir.JoinEnter, ir.Length, ir.Logical, ir.LogicalAssignment, ir.MakeError, ir.MapClear,
 		ir.MapDelete, ir.MapEntries, ir.MapForEach, ir.MapGet, ir.MapHas, ir.MapKeys, ir.MapNew, ir.MapSet,
-		ir.MapSize, ir.MapValues, ir.MathCall, ir.MaybeOf, ir.MaybeToString, ir.NodeBufferCall, ir.NodeFSFile,
+		ir.MapSize, ir.MapValues, ir.MathCall, ir.MaybeOf, ir.MaybeToString, ir.NodeBufferCall, ir.NodeFsFile,
 		ir.NodeHostCall, ir.NumberCall, ir.NumberFormat, ir.NumberToString, ir.ParallelMap, ir.PhantomMember,
-		ir.PlaceholderUse, ir.ProcessCall, ir.PromiseValue, ir.ReadBinaryFile, ir.ReadDirectory, ir.ReadTextFile, ir.RecordCall,
+		ir.PlaceholderUse, ir.ProcessCall, ir.PromiseValue, ir.ReadBinaryFile, ir.ReadDirectory, ir.ReadTextFile,
+		ir.RecordCall,
 		ir.RecordCoalesce, ir.RegExpCall, ir.RegExpGroup, ir.RegExpNew, ir.RegExpProperty, ir.SetAdd, ir.SetNew,
 		ir.SetValues, ir.StringCall, ir.StringFromCodes, ir.StringIndex, ir.StringIterator, ir.StringLength,
 		ir.ToFixed, ir.Trim, ir.Truthy, ir.TypedArrayFill, ir.TypedArrayNew, ir.TypedArraySet, ir.TypedArraySort,
@@ -101,6 +101,8 @@ func rangeUnionOf(expression ir.Expression) rangeUnion {
 		ir.WeakCollectionHas, ir.WeakMapGet, ir.WeakMapSet, ir.WeakOf, ir.WeakSetAdd, ir.WeakTarget, ir.WriteTextFile,
 		ir.Yield:
 		return rangeUnionMoves
+	default:
+		// Every other expression is one nobody has classed, which zero says.
 	}
 	return 0
 }
@@ -111,96 +113,37 @@ func rangeUnionStopped(expression ir.Expression) []ir.Expression {
 	if rangeUnionOf(expression) != rangeUnionStops {
 		return nil
 	}
-	switch value := expression.(type) {
+	switch stopping := expression.(type) {
 	case ir.Narrow:
-		return []ir.Expression{value.Value}
+		return []ir.Expression{stopping.Value}
 	case ir.ObjectLiteral:
-		return []ir.Expression{value.Spread}
+		return []ir.Expression{stopping.Spread}
 	case ir.RecordLiteral:
-		return []ir.Expression{value.Spread}
+		return []ir.Expression{stopping.Spread}
 	case ir.ObjectCall:
-		return value.Arguments
+		return stopping.Arguments
 	case ir.BoundMethod:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.HasAccessor:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.HasOwn:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.HasProperty:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.InstanceOf:
-		return []ir.Expression{value.Value}
-	case ir.JSONEncode:
-		return []ir.Expression{value.Value}
+		return []ir.Expression{stopping.Value}
+	case ir.JsonEncode:
+		return []ir.Expression{stopping.Value}
 	case ir.ObjectKeys:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.Property:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.RecordStorage:
-		return []ir.Expression{value.Value}
+		return []ir.Expression{stopping.Value}
+	default:
+		// Every other expression is one rangeUnionOf never says stops, so it reads no layout.
 	}
 	return nil
-}
-
-// checkRangeUnionReads is the table's pass, once lowering is done: every stopping expression, and every field
-// write (a SetProperty, a statement), whose operand is held as a Union that may be a range type's value, is
-// NotYet, at the function or the statement of Main holding it (stopWhere), since the IR keeps no node for it. A
-// program with no NodeArray layout, or none of whose types was held as a range type's Union, has no such operand,
-// and the pass reads nothing.
-//
-// Any lowering but a first-link one stops at the first finding. A first-link one gathers every finding of the run
-// and goes on past each (firstLinkFindings), so firstLinkPass traps them together and the pass runs once for them all,
-// not once for each, as checkViewWidenedReads does (#wavembw wall 12 A, Compiler's ruling). Trapping only stubs code,
-// so a run again finds nothing new where a trap took its code away, and it runs again once whenever it found
-// anything: a finding in code no trap takes away, a helper a live unit still uses (to_string_hint on tsc), is met
-// there again, and firstLinkPass counts it as a repeat passed over rather than leaving it recorded once and unseen.
-func (l *lowering) checkRangeUnionReads() error {
-	if !l.rangeUnionsHeld || !l.rangeArraysPresent() {
-		return nil
-	}
-	operands := &rangeOperands{l: l}
-	var refused error
-	var gathered firstLinkFindings
-	inspect := func(where string, site stopSite) func(node any) bool {
-		return func(node any) bool {
-			if refused != nil {
-				return false
-			}
-			var stopped []ir.Expression
-			road := ""
-			switch node := node.(type) {
-			case ir.SetProperty:
-				stopped, road = []ir.Expression{node.Object}, "a write of field "+node.Name
-			case ir.Expression:
-				stopped, road = rangeUnionStopped(node), rangeUnionRoad(node)
-			}
-			for _, operand := range stopped {
-				if operand != nil && operand.Type() == ir.Union && operands.held(operand) {
-					stop := &NotYet{Where: l.stopWhere(site), What: road + " in " + where + ", whose operand may be a range type's value held as a union, where a NodeArray may stand for it"}
-					if !l.firstLinkTraps {
-						refused = stop
-						return false
-					}
-					gathered.add(stop)
-					return false
-				}
-			}
-			return true
-		}
-	}
-	for index, statement := range l.result.Main {
-		walk(statement, inspect("the program's body", stopSite{function: -1, statement: index}))
-	}
-	for index, function := range l.result.Functions {
-		walk(function.Body, inspect("function "+function.Name, stopSite{function: index, statement: -1}))
-	}
-	if refused != nil {
-		return refused
-	}
-	if len(gathered.stops) != 0 {
-		gathered.rerun = true
-	}
-	return gathered.err()
 }
 
 // rangeUnionRoad names a stopping expression for its NotYet.
@@ -224,216 +167,14 @@ func rangeUnionRoad(expression ir.Expression) string {
 		return "an accessor test"
 	case ir.InstanceOf:
 		return "an instanceof test"
-	case ir.JSONEncode:
+	case ir.JsonEncode:
 		return "encodeJson"
 	case ir.BoundMethod:
 		return "a bound method"
 	case ir.RecordStorage:
 		return "a record storage test"
+	default:
+		// Every other expression is named generally, since it never stops.
 	}
 	return "an expression"
-}
-
-// rangeOperands answers whether a Union operand may be a range type's value: by the checker's type where the
-// IR keeps one, a local's (localTypes), and otherwise by where the value came from, through the shared flow
-// graph's sources (a parameter's arguments, a local's writes, a helper's returns), failing closed on any it
-// can't place. A call of a function lowered from a declaration is judged by the return type it declares, and a
-// field read by its name (rangeFieldNamed). A box and a literal made in place are their values: a slot's range
-// type is answered where the slot is read, never where a value enters it. The graph is built at the first
-// question that needs it.
-type rangeOperands struct {
-	l     *lowering
-	graph *allocationFlowGraph
-}
-
-func (r *rangeOperands) flow() *allocationFlowGraph {
-	if r.graph == nil {
-		r.graph = r.l.flowGraph(r.l.result)
-	}
-	return r.graph
-}
-
-// held walks back from operand to what made it, and says whether any of it may be a range type's value.
-func (r *rangeOperands) held(operand ir.Expression) bool {
-	queue := []ir.Expression{operand}
-	visited := map[int]bool{}
-	// sources queues a graph node's sources, and says true where the node may hold a value the graph can't
-	// place, or has no source at all.
-	sources := func(node int) bool {
-		if visited[node] {
-			return false
-		}
-		visited[node] = true
-		graph := r.flow()
-		if _, unknown := graph.unknownAt(node); unknown || len(graph.sources[node]) == 0 {
-			return true
-		}
-		queue = append(queue, graph.sources[node]...)
-		return false
-	}
-	for len(queue) != 0 {
-		value := queue[len(queue)-1]
-		queue = queue[:len(queue)-1]
-		switch value := value.(type) {
-		case nil:
-			return true
-		case ir.Read:
-			if proven, typed := r.l.localTypes[value.Local]; typed {
-				if r.l.holdsRangeUnion(proven) {
-					return true
-				}
-				for _, also := range r.l.localAlso[value.Local] {
-					if r.l.holdsRangeUnion(also) {
-						return true
-					}
-				}
-				continue
-			}
-			if sources(value.Local + 1) {
-				return true
-			}
-		case ir.Call:
-			targets := r.l.result.CallTargets(value)
-			if len(targets) == 0 {
-				return true
-			}
-			for _, target := range targets {
-				// A function lowered from a declaration gives back a value of the type it declares, whatever it
-				// returns was held as before (a Box makes no type of its own), so that type answers; a helper
-				// lowering made is followed to what it returns.
-				if declaration := r.l.functionNodes[target]; declaration != nil {
-					if r.l.holdsRangeUnion(r.l.checker.GetReturnTypeOfSignature(r.l.checker.GetSignatureFromDeclaration(declaration))) {
-						return true
-					}
-					continue
-				}
-				if sources(r.flow().resultNode(target)) {
-					return true
-				}
-			}
-		case ir.CallClosure:
-			targets := r.l.result.ClosureTargets(value)
-			if targets.Unknown || len(targets.Functions) == 0 {
-				return true
-			}
-			for _, target := range targets.Functions {
-				if sources(r.flow().resultNode(target)) {
-					return true
-				}
-			}
-		case ir.Box:
-			// A box of an array may be the NodeArray a range type takes, so it counts, failing closed: a reader
-			// that reads a layout raw and is handed a boxed array stops. Lower's condition on #hae423v: following
-			// the box to its value would let a NodeArray-typed local's box past every such reader with no
-			// witness. A reader that asks the kind (an in test, a dynamic read) never asks this. Any other box
-			// holds its value as it was before a union slot took it, so it's followed.
-			if value.Value == nil || value.Value.Type() == ir.Array {
-				return true
-			}
-			queue = append(queue, value.Value)
-		case ir.Conditional:
-			queue = append(queue, value.WhenTrue, value.WhenNot)
-		case ir.Coalesce:
-			queue = append(queue, value.Value)
-			if value.Panic == nil {
-				queue = append(queue, value.Fallback)
-			}
-		case ir.Logical:
-			queue = append(queue, value.Left, value.Right)
-		case ir.Comma:
-			queue = append(queue, value.Right)
-		case ir.Effects:
-			queue = append(queue, value.Result)
-		case ir.Narrow:
-			queue = append(queue, value.Value)
-		case ir.Unwrap:
-			queue = append(queue, value.Value)
-		case ir.Defined:
-			queue = append(queue, value.Value)
-		case ir.CheckedCast:
-			queue = append(queue, value.Value)
-		case ir.Property:
-			if r.l.rangeFieldNamed(value.Name) {
-				return true
-			}
-		case ir.DynamicProperty:
-			if r.l.rangeFieldNamed(value.Name) {
-				return true
-			}
-		case ir.Undefined, ir.Null, ir.NumberConstant, ir.StringConstant, ir.BooleanConstant:
-		case ir.ObjectLiteral, ir.ArrayLiteral:
-			// A value made right here, an object or an array of its own type; a slot that takes it as a range
-			// type is answered where the slot is read, as a box's is.
-		default:
-			// A value read out of storage the IR keeps no type for: an element, a map's or a record's value, a
-			// dynamic key's read, a settled promise.
-			return true
-		}
-	}
-	return false
-}
-
-// noteRangeField adds a field name a range type's value is read from.
-func (l *lowering) noteRangeField(name string) {
-	if l.rangeFields == nil {
-		l.rangeFields = map[string]bool{}
-	}
-	l.rangeFields[name] = true
-}
-
-// rangeFieldNamed is whether a field of this name may hold a range type's value: one some declaration in the
-// program's files gives a type holding a range type, a type parameter's included (holdsRangeUnion), or one
-// property read as one (noteRangeField). Every file the program holds is walked once, never the bundled
-// library or the prelude (load.Program.SourceFiles): a property declared, an object literal's property, a
-// constructor's parameter property, a getter, and each property a concrete mapped type gives. A computed
-// name holding one may be any name, and so may every name in a lowering with no program to walk.
-func (l *lowering) rangeFieldNamed(name string) bool {
-	if !l.rangeFieldsKnown && l.program == nil {
-		l.rangeFieldsKnown, l.rangeFieldsAny = true, true
-	}
-	if !l.rangeFieldsKnown {
-		l.rangeFieldsKnown = true
-		var visit ast.Visitor
-		visit = func(node *ast.Node) bool {
-			switch node.Kind {
-			case ast.KindPropertySignature, ast.KindPropertyDeclaration, ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment, ast.KindGetAccessor:
-				l.noteRangeFieldDeclaration(node)
-			case ast.KindParameter:
-				if parameterProperty(node) {
-					l.noteRangeFieldDeclaration(node)
-				}
-			case ast.KindMappedType:
-				// Its names come from its keys, which no declaration spells. A generic one gives none until
-				// it's instantiated, and a read of an instance's field is noted where property lowers it.
-				for _, property := range l.checker.GetPropertiesOfType(l.checker.GetTypeFromTypeNode(node)) {
-					if l.holdsRangeUnion(l.checker.GetTypeOfSymbol(property)) {
-						l.noteRangeField(property.Name)
-					}
-				}
-			}
-			node.ForEachChild(visit)
-			return false
-		}
-		for _, file := range l.program.SourceFiles() {
-			file.AsNode().ForEachChild(visit)
-		}
-	}
-	return l.rangeFieldsAny || l.rangeFields[name]
-}
-
-// noteRangeFieldDeclaration notes a property declaration's name when its type holds a range type.
-func (l *lowering) noteRangeFieldDeclaration(node *ast.Node) {
-	symbol := l.checker.GetSymbolOfDeclaration(node)
-	if symbol == nil || !l.holdsRangeUnion(l.checker.GetTypeOfSymbol(symbol)) {
-		return
-	}
-	name := node.Name()
-	switch {
-	case name == nil || name.Kind == ast.KindComputedPropertyName:
-		l.rangeFieldsAny = true
-	case name.Kind == ast.KindIdentifier || name.Kind == ast.KindPrivateIdentifier:
-		l.noteRangeField(l.fieldName(name))
-	default:
-		l.noteRangeField(name.Text())
-	}
 }

@@ -11,110 +11,124 @@ import (
 //go:embed testdata/ruling12b/*.ts
 var ruling12BPrograms embed.FS
 
-func ruling12BSource(t *testing.T, name string) string {
-	t.Helper()
-	content, err := ruling12BPrograms.ReadFile("testdata/ruling12b/" + name + ".ts")
-	if err != nil {
-		t.Fatal(err)
+func ruling12BSource(test *testing.T, name string) string {
+	test.Helper()
+	content, readFileError := ruling12BPrograms.ReadFile("testdata/ruling12b/" + name + ".ts")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	return string(content)
 }
 
-func TestClosedIntersectionRemainderAgreesWithNode(t *testing.T) {
-	t.Parallel()
-	for _, test := range []struct{ name, stdout string }{
+func TestClosedIntersectionRemainderAgreesWithNode(test *testing.T) {
+	test.Parallel()
+	for _, testCase := range []struct{ name, stdout string }{
 		{"b1", "name\nliteral\n"},
 		{"b-three-parts", "name\nliteral2\n"},
 		{"b-two-plain", "name\nliteral\nother\n"},
 		{"b-tagless-part", "name\nliteral\n"},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-			program := lowersAndAgreesWithNodeAs(t, ruling12BSource(t, test.name), ".ts")
-			if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != test.stdout || stderr != "" {
-				t.Fatalf("native: exit %d, stdout %q, stderr %q; want exit 0 and %q", code, stdout, stderr, test.stdout)
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			program := lowersAndAgreesWithNodeAs(test, ruling12BSource(test, testCase.name), ".ts")
+			if code, stdout, stderr := brandedNative(
+				test,
+				program,
+			); code != 0 || stdout != testCase.stdout || stderr != "" {
+				test.Fatalf(
+					"native: exit %d, stdout %q, stderr %q; want exit 0 and %q",
+					code,
+					stdout,
+					stderr,
+					testCase.stdout,
+				)
 			}
 		})
 	}
 }
 
-func TestClosedIntersectionRemainderWrongFalseStops(t *testing.T) {
-	t.Parallel()
-	overloadCheckStops(t, ruling12BSource(t, "b4"), "", "predicate isPropertyAccess", "false branch")
+func TestClosedIntersectionRemainderWrongFalseStops(test *testing.T) {
+	test.Parallel()
+	overloadCheckStops(test, ruling12BSource(test, "b4"), "", "predicate isPropertyAccess", "false branch")
 }
 
-func TestClosedIntersectionRemainderRefusesAccessorPart(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, ruling12BSource(t, "b2"), ".ts")
-	if err == nil || !strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-		t.Fatalf("want the open tag domain refusal, got %v", err)
+func TestClosedIntersectionRemainderRefusesAccessorPart(test *testing.T) {
+	test.Parallel()
+	_, lowerSourceAsError := lowerSourceAs(test, ruling12BSource(test, "b2"), ".ts")
+	if lowerSourceAsError == nil ||
+		!strings.Contains(lowerSourceAsError.Error(), "checked predicate membership over an open tag domain") {
+		test.Fatalf("want the open tag domain refusal, got %v", lowerSourceAsError)
 	}
 }
 
-func TestClosedIntersectionRemainderRefusesClassPart(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, ruling12BSource(t, "b3"), ".ts")
-	if err == nil || !strings.Contains(err.Error(), "a class instance") {
-		t.Fatalf("want the class representation refusal, got %v", err)
+func TestClosedIntersectionRemainderRefusesClassPart(test *testing.T) {
+	test.Parallel()
+	_, lowerSourceAsError := lowerSourceAs(test, ruling12BSource(test, "b3"), ".ts")
+	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), "a class instance") {
+		test.Fatalf("want the class representation refusal, got %v", lowerSourceAsError)
 	}
 
 	// That refusal precedes predicate lowering. Pin the member test directly as well.
-	l, types, _ := intersectionViewTypes(t)
-	if l.checkedPredicateRemainderField(types["Nominal"]) {
-		t.Fatal("the remainder member test must refuse the class-instance part")
+	lowering, types, _ := intersectionViewTypes(test)
+	if lowering.checkedPredicateRemainderField(types["Nominal"]) {
+		test.Fatal("the remainder member test must refuse the class-instance part")
 	}
 }
 
 // Ruling 12 B checks each part's declaration. The pinned checker collects
 // available declarations on the merged kind, so b2's accessor is visible
 // there too. A mapped kind with no declaration of its own separates the checks.
-func TestClosedIntersectionRemainderRefusesUndeclaredPart(t *testing.T) {
-	t.Parallel()
-	l, types, _ := intersectionViewTypes(t)
+func TestClosedIntersectionRemainderRefusesUndeclaredPart(test *testing.T) {
+	test.Parallel()
+	lowering, types, _ := intersectionViewTypes(test)
 	member := types["MappedKind"]
-	if member == nil || !l.plainObjectIntersection(member) {
-		t.Fatal("MappedKind must be a plain object intersection")
+	if member == nil || !lowering.plainObjectIntersection(member) {
+		test.Fatal("MappedKind must be a plain object intersection")
 	}
-	merged := l.checker.GetPropertyOfType(member, "kind")
-	if merged == nil || len(merged.Declarations) == 0 {
-		t.Fatal("the merged kind must have a declaration")
+	merged := lowering.checker.GetPropertyOfType(member, "kind")
+	if merged == nil || len(merged.Declarations()) == 0 {
+		test.Fatal("the merged kind must have a declaration")
 	}
-	for _, declaration := range merged.Declarations {
+	for _, declaration := range merged.Declarations() {
 		if declaration.Kind != ast.KindPropertySignature && declaration.Kind != ast.KindPropertyDeclaration {
-			t.Fatalf("the merged kind must have only field declarations, got %v", declaration.Kind)
+			test.Fatalf("the merged kind must have only field declarations, got %v", declaration.Kind)
 		}
 	}
 
 	missing := ""
 	for _, part := range member.Types() {
-		if property := l.checker.GetPropertyOfType(part, "kind"); property != nil && len(property.Declarations) == 0 {
-			missing = l.checker.TypeToString(part)
+		if property := lowering.checker.GetPropertyOfType(
+			part,
+			"kind",
+		); property != nil && len(property.Declarations()) == 0 {
+			missing = lowering.checker.TypeToString(part)
 			break
 		}
 	}
 	if missing == "" {
-		t.Fatal("a part must have a kind with no declaration")
+		test.Fatal("a part must have a kind with no declaration")
 	}
-	if l.checkedPredicateRemainderField(member) {
-		t.Fatalf("admitted %s, whose kind has no declaration", missing)
+	if lowering.checkedPredicateRemainderField(member) {
+		test.Fatalf("admitted %s, whose kind has no declaration", missing)
 	}
 
-	_, err := lowerSourceAs(t, ruling12BSource(t, "b-mapped-kind"), ".ts")
-	if err == nil || !strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-		t.Fatalf("want the open tag domain refusal, got %v", err)
+	_, lowerSourceAsError := lowerSourceAs(test, ruling12BSource(test, "b-mapped-kind"), ".ts")
+	if lowerSourceAsError == nil ||
+		!strings.Contains(lowerSourceAsError.Error(), "checked predicate membership over an open tag domain") {
+		test.Fatalf("want the open tag domain refusal, got %v", lowerSourceAsError)
 	}
 }
 
 // Ruling 12 B accepts plain intersection members in a closed remainder.
 // Main's ruling 12 A never road takes only plain members, so an intersection
 // that passes the per-part field check must still keep main's refusal there.
-func TestClosedIntersectionNeverRemainderKeepsMainsRefusal(t *testing.T) {
-	t.Parallel()
-	source := ruling12BSource(t, "b-empty")
-	withAccessChecker(t, source, func(l *lowering, statements []*ast.Node) {
+func TestClosedIntersectionNeverRemainderKeepsMainsRefusal(test *testing.T) {
+	test.Parallel()
+	source := ruling12BSource(test, "b-empty")
+	withAccessChecker(test, source, func(lowering *lowering, statements []*ast.Node) {
 		read := namedStatement(statements, ast.KindFunctionDeclaration, "read")
 		if read == nil {
-			t.Fatal("missing read function")
+			test.Fatal("missing read function")
 		}
 		var call *ast.CallExpression
 		var visit ast.Visitor
@@ -127,28 +141,39 @@ func TestClosedIntersectionNeverRemainderKeepsMainsRefusal(t *testing.T) {
 		}
 		read.ForEachChild(visit)
 		if call == nil {
-			t.Fatal("missing isLiteralAccess(expr) call")
+			test.Fatal("missing isLiteralAccess(expr) call")
 		}
 		argument := call.Arguments.Nodes[0]
-		incoming := l.checker.GetTypeAtLocation(argument)
-		if incoming.Flags()&checker.TypeFlagsIntersection == 0 || !l.checkedPredicateRemainderField(incoming) {
-			t.Fatalf("want an intersection that passes the per-part field check, got %s", l.checker.TypeToString(incoming))
+		incoming := lowering.checker.GetTypeAtLocation(argument)
+		if incoming.Flags()&checker.TypeFlagsIntersection == 0 || !lowering.checkedPredicateRemainderField(incoming) {
+			test.Fatalf(
+				"want an intersection that passes the per-part field check, got %s",
+				lowering.checker.TypeToString(incoming),
+			)
 		}
-		if tag := l.fieldLiteral(incoming, "kind"); tag == nil || l.tagHoldsAnyNumber(tag) {
-			t.Fatal("want a closed literal kind on LiteralAccess")
+		if tag := lowering.fieldLiteral(incoming, "kind"); tag == nil || lowering.tagHoldsAnyNumber(tag) {
+			test.Fatal("want a closed literal kind on LiteralAccess")
 		}
-		flow := &ast.FlowNode{Flags: ast.FlowFlagsFalseCondition, Node: call.AsNode(), Antecedent: &ast.FlowNode{Flags: ast.FlowFlagsStart}}
-		remainder := l.concrete(predicateFlowType(l.checker, argument, incoming, incoming, nil, flow))
+		flow := &ast.FlowNode{
+			Flags:      ast.FlowFlagsFalseCondition,
+			Node:       call.AsNode(),
+			Antecedent: &ast.FlowNode{Flags: ast.FlowFlagsStart},
+		}
+		remainder := lowering.concrete(predicateFlowType(lowering.checker, argument, incoming, incoming, nil, flow))
 		if remainder.Flags()&checker.TypeFlagsNever == 0 {
-			t.Fatalf("want a never false remainder, got %s", l.checker.TypeToString(remainder))
+			test.Fatalf("want a never false remainder, got %s", lowering.checker.TypeToString(remainder))
 		}
-		if got := l.checkedPredicateClosedRemainder(call, 0); got != nil {
-			t.Errorf("the empty-remainder intersection guard must refuse LiteralAccess, got %s", l.checker.TypeToString(got))
+		if got := lowering.checkedPredicateClosedRemainder(call, 0); got != nil {
+			test.Errorf(
+				"the empty-remainder intersection guard must refuse LiteralAccess, got %s",
+				lowering.checker.TypeToString(got),
+			)
 		}
 	})
 
-	_, err := lowerSourceAs(t, source, ".ts")
-	if err == nil || !strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-		t.Fatalf("want the open tag domain refusal, got %v", err)
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError == nil ||
+		!strings.Contains(lowerSourceAsError.Error(), "checked predicate membership over an open tag domain") {
+		test.Fatalf("want the open tag domain refusal, got %v", lowerSourceAsError)
 	}
 }

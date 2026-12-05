@@ -5,22 +5,22 @@ import (
 	"testing"
 )
 
-func TestMain(m *testing.M) {
-	if err := os.Chdir(".."); err != nil {
-		panic(err)
+func TestMain(suite *testing.M) {
+	if chdirError := os.Chdir(".."); chdirError != nil {
+		panic(chdirError)
 	}
 	producer = true
-	os.Exit(m.Run())
+	os.Exit(suite.Run())
 }
-func TestProduct_RegexOracle(t *testing.T) {
-	t.Parallel()
-	Program(t, "testdata/oracle.go", "regex-oracle")
+func TestProduct_RegexOracle(test *testing.T) {
+	test.Parallel()
+	Program(test, "testdata/oracle.go", "regex-oracle")
 }
-func TestProduct_RegexOptionDialects(t *testing.T) {
-	t.Parallel()
-	Program(t, "testdata/option_dialects.go", "regex-option-dialects")
+func TestProduct_RegexOptionDialects(test *testing.T) {
+	test.Parallel()
+	Program(test, "testdata/option_dialects.go", "regex-option-dialects")
 }
-func TestProduct_RegexInventory(t *testing.T) {
-	t.Parallel()
-	Program(t, "testdata/inventory.go", "regex-inventory")
+func TestProduct_RegexInventory(test *testing.T) {
+	test.Parallel()
+	Program(test, "testdata/inventory.go", "regex-inventory")
 }

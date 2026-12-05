@@ -5,17 +5,20 @@ import (
 	"testing"
 )
 
-func TestLatentPrepassesOmissionMutantSygfnmc(t *testing.T) {
-	t.Parallel()
+func TestLatentPrepassesOmissionMutantSygfnmc(test *testing.T) {
+	test.Parallel()
 	path := "stage3/census/latent/lower.go.txt"
-	source := latentPrepassRead(t, "../../../"+path)
+	source := latentPrepassRead(test, "../../../"+path)
 	mutant := strings.Replace(source, "l.noteOmittedOptionals(modules)", "", 1)
 	if mutant == source {
-		t.Fatal("mutant did not delete noteOmittedOptionals")
+		test.Fatal("mutant did not delete noteOmittedOptionals")
 	}
-	gaps := latentPrepassGaps(latentPrepassRead(t, "../../../internal/lower/lower.go"), map[string]string{path: mutant})
+	gaps := latentPrepassGaps(
+		latentPrepassRead(test, "../../../internal/lower/lower.go"),
+		map[string]string{path: mutant},
+	)
 	if len(gaps) == 0 || !strings.Contains(strings.Join(gaps, "\n"), path+": production prepass noteOmittedOptionals") {
-		t.Fatalf("mutant survived: %v", gaps)
+		test.Fatalf("mutant survived: %v", gaps)
 	}
-	t.Logf("guard red as required: %s", strings.Join(gaps, "\n"))
+	test.Logf("guard red as required: %s", strings.Join(gaps, "\n"))
 }

@@ -10,37 +10,42 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// decodeASCIICorpus is Node's decoder corpus cut into the units' prefix ranges, one file per range, a product built
-// ahead by TestProduct_DecodeASCIICorpus. Node writes all 92014 prefixes in about 20 s, which every unit used to wait
+// decodeAsciiCorpus is Node's decoder corpus cut into the units' prefix ranges, one file per range, a product built
+// ahead by TestProduct_DecodeAsciiCorpus. Node writes all 92014 prefixes in about 20 s, which every unit used to wait
 // on in a cache of its own, under the home directory when ADAMIC_BUILD_CACHE_DIR was unset, the first unit paying
 // for it.
-func decodeASCIICorpus(t *testing.T) string {
-	t.Helper()
-	repository, err := filepath.Abs("../..")
-	if err != nil {
-		t.Fatal(err)
+func decodeAsciiCorpus(test *testing.T) string {
+	test.Helper()
+	repository, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	return buildcache.Product(t, buildcache.Inputs{
-		Name:      "decode-ascii-corpus",
-		Files:     []string{"internal/native/decode_ascii/corpus.mjs", "internal/native/decode_ascii_cache_test.go", "internal/native/split_units_test.go"},
+	return build_cache.Product(test, build_cache.Inputs{
+		Name: "decode-ascii-corpus",
+		Files: []string{
+			"internal/native/decode_ascii/corpus.mjs",
+			"internal/native/decode_ascii_cache_test.go",
+			"internal/native/split_units_test.go",
+			"internal/native/test_shard_test.go",
+		},
 		Flags:     []string{fmt.Sprintf("prefixes=%d", decodePrefixes), fmt.Sprintf("range=%d", decodePrefixUnitSize)},
-		Toolchain: []string{buildcache.Tool("node", "--version")},
+		Toolchain: []string{build_cache.Tool("node", "--version")},
 	}, func(directory string) error {
 		corpus := filepath.Join(directory, "corpus.bin")
 		command := toolchain.CommandIn(repository, "node", "internal/native/decode_ascii/corpus.mjs", corpus)
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("node corpus.mjs: %w\n%s", err, output)
+		output, combinedOutputError := command.CombinedOutput()
+		if combinedOutputError != nil {
+			return fmt.Errorf("node corpus.mjs: %w\n%s", combinedOutputError, output)
 		}
-		t.Log(string(output))
-		data, err := os.ReadFile(corpus)
-		if err != nil {
-			return err
+		test.Log(string(output))
+		data, readError := os.ReadFile(corpus)
+		if readError != nil {
+			return readError
 		}
 		offsets := []int{0}
 		for offset := 0; offset < len(data); {
@@ -59,8 +64,12 @@ func decodeASCIICorpus(t *testing.T) string {
 		}
 		for _, piece := range unitRanges(decodePrefixes, decodePrefixUnitSize) {
 			path := filepath.Join(directory, piece.name()+".bin")
-			if err := os.WriteFile(path, data[offsets[piece.first]:offsets[piece.last]], 0o644); err != nil {
-				return err
+			if writeError := os.WriteFile(
+				path,
+				data[offsets[piece.first]:offsets[piece.last]],
+				0o644,
+			); writeError != nil {
+				return writeError
 			}
 		}
 		// The units read only their ranges, so the whole corpus would double the product.
@@ -68,29 +77,34 @@ func decodeASCIICorpus(t *testing.T) string {
 	})
 }
 
-// decodeASCIIDecoder is the decoder probe for target, native under ASan and UBSan or wasi: the runtime's C with
-// probe.c and baseline.c, a product built ahead by TestProduct_DecodeASCIINative and TestProduct_DecodeASCIIWASI. Every
+// decodeAsciiDecoder is the decoder probe for target, native under ASan and UBSan or wasi: the runtime's C with
+// probe.c and baseline.c, a product built ahead by TestProduct_DecodeAsciiNative and TestProduct_DecodeAsciiWasi. Every
 // unit of a target runs its own range of the corpus through the same binary, which each used to wait on in the same
 // cache as the corpus.
-func decodeASCIIDecoder(t *testing.T, target string) string {
-	t.Helper()
-	repository, err := filepath.Abs("../..")
-	if err != nil {
-		t.Fatal(err)
+func decodeAsciiDecoder(test *testing.T, target string) string {
+	test.Helper()
+	repository, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	// Reads: internal/native_runtime/c/*.c
 	runtimeDirectory := "internal/native_runtime/c"
-	inputs := buildcache.Inputs{
-		Name:  "decode-ascii-" + target,
-		Files: []string{runtimeDirectory, "internal/native/decode_ascii/probe.c", "internal/native/decode_ascii/baseline.c", "internal/native/decode_ascii_cache_test.go"},
+	inputs := build_cache.Inputs{
+		Name: "decode-ascii-" + target,
+		Files: []string{
+			runtimeDirectory,
+			"internal/native/decode_ascii/probe.c",
+			"internal/native/decode_ascii/baseline.c",
+			"internal/native/decode_ascii_cache_test.go",
+		},
 	}
 	// A planted runtime (ADAMIC_DECODE_RUNTIME, as the cache mutants plant one) lies outside the tree, so its content
 	// keys the decoder. It is built for this machine alone.
 	if alternate := os.Getenv("ADAMIC_DECODE_RUNTIME"); alternate != "" {
 		runtimeDirectory = alternate
-		snapshot, err := native_runtime.ReadRuntime(os.DirFS(alternate), ".")
-		if err != nil {
-			t.Fatal(err)
+		snapshot, readRuntimeError := native_runtime.ReadRuntime(os.DirFS(alternate), ".")
+		if readRuntimeError != nil {
+			test.Fatal(readRuntimeError)
 		}
 		for _, file := range snapshot {
 			inputs.Flags = append(inputs.Flags, fmt.Sprintf("runtime %s %x", file.Name, sha256.Sum256(file.Contents)))
@@ -100,47 +114,66 @@ func decodeASCIIDecoder(t *testing.T, target string) string {
 	if !filepath.IsAbs(runtimePath) {
 		runtimePath = filepath.Join(repository, runtimePath)
 	}
-	sources, err := filepath.Glob(filepath.Join(runtimePath, "*.c"))
-	if err != nil {
-		t.Fatal(err)
+	sources, globError := filepath.Glob(filepath.Join(runtimePath, "*.c"))
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	if len(sources) == 0 {
-		t.Fatal("no runtime sources")
+		test.Fatal("no runtime sources")
 	}
 	// clang reads the tree's files by their names in it, so a sanitized binary's globals name no checkout.
 	var files []string
 	for _, source := range sources {
 		if !filepath.IsAbs(runtimeDirectory) {
-			if source, err = filepath.Rel(repository, source); err != nil {
-				t.Fatal(err)
+			var relativePathError error
+			if source, relativePathError = filepath.Rel(repository, source); relativePathError != nil {
+				test.Fatal(relativePathError)
 			}
 		}
 		files = append(files, source)
 	}
 	files = append(files, "internal/native/decode_ascii/probe.c", "internal/native/decode_ascii/baseline.c")
 	compiler := "clang"
-	flags := []string{"-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-O2", "-ffp-contract=off", "-fno-optimize-sibling-calls", "-I", runtimeDirectory}
+	flags := []string{
+		"-std=c11",
+		"-Wall",
+		"-Wextra",
+		"-Werror",
+		"-pedantic",
+		"-O2",
+		"-ffp-contract=off",
+		"-fno-optimize-sibling-calls",
+		"-I",
+		runtimeDirectory,
+	}
 	// The compiler's report is read under the target it compiles for, which picks clang's config files (#5xsd2ha): the
 	// native baseline names none, so it reads clang's default.
 	report := []string{"--version"}
 	if target == "wasi" {
 		sysroot := os.Getenv("WASI_SYSROOT")
 		if sysroot == "" {
-			t.Fatal("WASI_SYSROOT missing")
+			test.Fatal("WASI_SYSROOT missing")
 		}
 		compiler = filepath.Join(filepath.Dir(filepath.Dir(sysroot)), "bin/clang")
-		flags = append(flags, "--target=wasm32-wasi", "--sysroot="+sysroot, "-DADAMIC_TARGET_WASI=1", "-Wl,-z,stack-size=1048576")
+		flags = append(
+			flags,
+			"--target=wasm32-wasi",
+			"--sysroot="+sysroot,
+			"-DADAMIC_TARGET_WASI=1",
+			"-Wl,-z,stack-size=1048576",
+		)
 		report = []string{"--target=wasm32-wasi", "--version"}
 	} else {
 		flags = append(flags, "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=all")
 	}
 	inputs.Flags = append(inputs.Flags, flags...)
-	inputs.Toolchain = []string{buildcache.Tool(compiler, report...)}
-	directory := buildcache.Product(t, inputs, func(directory string) error {
-		objectDirectory, err := os.MkdirTemp("", "adamic-decode-")
-		if err != nil {
-			return err
+	inputs.Toolchain = []string{build_cache.Tool(compiler, report...)}
+	directory := build_cache.Product(test, inputs, func(directory string) error {
+		objectDirectory, temporaryDirectoryError := os.MkdirTemp("", "adamic-decode-")
+		if temporaryDirectoryError != nil {
+			return temporaryDirectoryError
 		}
+		// Ignored: the decoder links into the product's directory, so objects left here cost temporary disk only.
 		defer os.RemoveAll(objectDirectory)
 		// The checkout's directory is mapped out of the debug information, which would otherwise name it.
 		compileFlags := native_runtime.PrefixMaps(repository, "/adamic-decode")
@@ -159,9 +192,13 @@ func decodeASCIIDecoder(t *testing.T, target string) string {
 				defer workers.Done()
 				for index := range jobs {
 					objects[index] = filepath.Join(objectDirectory, filepath.Base(files[index])+".o")
-					command := toolchain.CommandIn(repository, compiler, append(append([]string(nil), compileFlags...), "-c", files[index], "-o", objects[index])...)
-					if output, err := command.CombinedOutput(); err != nil {
-						failures[index] = fmt.Errorf("compile %s: %w\n%s", files[index], err, output)
+					command := toolchain.CommandIn(
+						repository,
+						compiler,
+						append(append([]string(nil), compileFlags...), "-c", files[index], "-o", objects[index])...,
+					)
+					if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+						failures[index] = fmt.Errorf("compile %s: %w\n%s", files[index], combinedOutputError, output)
 					}
 				}
 			}()
@@ -171,42 +208,42 @@ func decodeASCIIDecoder(t *testing.T, target string) string {
 		}
 		close(jobs)
 		workers.Wait()
-		for _, err := range failures {
-			if err != nil {
-				return err
+		for _, failure := range failures {
+			if failure != nil {
+				return failure
 			}
 		}
 		arguments := append(append([]string(nil), flags...), objects...)
 		arguments = append(arguments, "-lm", "-o", filepath.Join(directory, "decode-"+target))
 		command := toolchain.CommandIn(repository, compiler, arguments...)
-		if output, err := command.CombinedOutput(); err != nil {
-			return fmt.Errorf("decoder link: %w\n%s", err, output)
+		if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+			return fmt.Errorf("decoder link: %w\n%s", combinedOutputError, output)
 		}
 		return nil
 	})
 	return filepath.Join(directory, "decode-"+target)
 }
 
-// TestProduct_DecodeASCIICorpus builds the corpus every decode unit runs its range of, so the tree build builds it
+// TestProduct_DecodeAsciiCorpus builds the corpus every decode unit runs its range of, so the tree build builds it
 // ahead.
-func TestProduct_DecodeASCIICorpus(t *testing.T) {
-	t.Parallel()
-	decodeASCIICorpus(t)
+func TestProduct_DecodeAsciiCorpus(test *testing.T) {
+	test.Parallel()
+	decodeAsciiCorpus(test)
 }
 
-// TestProduct_DecodeASCIINative builds the sanitized native decoder the native units run, so the tree build builds it
+// TestProduct_DecodeAsciiNative builds the sanitized native decoder the native units run, so the tree build builds it
 // ahead.
-func TestProduct_DecodeASCIINative(t *testing.T) {
-	t.Parallel()
-	decodeASCIIDecoder(t, "native")
+func TestProduct_DecodeAsciiNative(test *testing.T) {
+	test.Parallel()
+	decodeAsciiDecoder(test, "native")
 }
 
-// TestProduct_DecodeASCIIWASI builds the WASI decoder the WASI units run, where they run, so the tree build builds it
+// TestProduct_DecodeAsciiWasi builds the decoder the `WASI` units run, where they run, so the tree build builds it
 // ahead.
-func TestProduct_DecodeASCIIWASI(t *testing.T) {
-	t.Parallel()
+func TestProduct_DecodeAsciiWasi(test *testing.T) {
+	test.Parallel()
 	if os.Getenv("ADAMIC_TEST_WASI") != "1" {
-		t.Skip("set ADAMIC_TEST_WASI=1")
+		test.Skip("set ADAMIC_TEST_WASI=1")
 	}
-	decodeASCIIDecoder(t, "wasi")
+	decodeAsciiDecoder(test, "wasi")
 }

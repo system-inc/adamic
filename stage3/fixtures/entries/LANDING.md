@@ -10,14 +10,14 @@ Linux, October 17, 2026. All six fixture bodies are byte-for-byte unchanged belo
 
 The imported observation and refreshed observation for each fixture:
 
-| Fixture | Before (October 8 record) | After on the landing compiler | Runtime held to Node |
-| --- | --- | --- | --- |
-| 01_scanner_keywords.a | Refused | Compiles | same raw-source stdout, stderr and exit 0 |
-| 02_hidden_same_type.a | NotYet | Compiles | same raw-source stdout, stderr and exit 0 |
-| 03_hidden_other_type.a | NotYet | CheckedStop | 15 stdout bytes, pinned stderr, exit 70; same generated JavaScript on Node |
-| 04_alias_add_key.a | Refused | Compiles | same raw-source stdout, stderr and exit 0 |
-| 05_getter.a | NotYet | Refused | compile refusal; raw source Node still exit 0 |
-| 06_symbol_key.a | NotYet | Refused | compile refusal; raw source Node still exit 0 |
+| Fixture                | Before (October 8 record) | After on the landing compiler | Runtime held to Node                                                       |
+| ---------------------- | ------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
+| 01_scanner_keywords.a  | Refused                   | Compiles                      | same raw-source stdout, stderr and exit 0                                  |
+| 02_hidden_same_type.a  | NotYet                    | Compiles                      | same raw-source stdout, stderr and exit 0                                  |
+| 03_hidden_other_type.a | NotYet                    | CheckedStop                   | 15 stdout bytes, pinned stderr, exit 70; same generated JavaScript on Node |
+| 04_alias_add_key.a     | Refused                   | Compiles                      | same raw-source stdout, stderr and exit 0                                  |
+| 05_getter.a            | NotYet                    | Refused                       | compile refusal; raw source Node still exit 0                              |
+| 06_symbol_key.a        | NotYet                    | Refused                       | compile refusal; raw source Node still exit 0                              |
 
 Four baselines compile: three finish and one stops at its inserted check. The getter and symbol fixtures refuse by name. Their complete current diagnostics are:
 
@@ -51,38 +51,38 @@ Every named fixture-package test ran separately via /tmp/entries-tests.py. Each 
 go test ./stage3/fixtures -run '^NAME$' -count=1 -timeout 90s -v > /tmp/entries-tests/NAME.log 2>&1
 ```
 
-| Test | Wall seconds | Result |
-| --- | ---: | --- |
-| TestFixturesAssertions | 10.863 | exit 0 |
-| TestFixturesCycles | 11.337 | exit 0 |
-| TestFixturesEntries | 9.386 | exit 0 |
-| TestFixturesEnums | 13.611 | exit 0 |
-| TestFixturesHost | 24.364 | exit 0 |
-| TestFixturesNamespaces | 11.728 | exit 0 |
-| TestFixturesNestedFunctions | 20.414 | exit 0 |
-| TestFixturesObjects | 18.346 | exit 0 |
-| TestFixturesPredicates | 11.016 | exit 0 |
-| TestFixturesReal | 11.742 | exit 0 |
-| TestFixturesRecords | 7.719 | exit 0 |
-| TestFixturesRunner | 9.084 | exit 0 |
-| TestFixturesTaste | 25.912 | exit 0 |
-| TestFixturePaths | 3.356 | exit 0 |
-| TestFixtureShardManifest | 3.283 | exit 0 |
-| TestExecuteGivesChildrenTheToolchainsCompiler | 3.178 | exit 0 |
-| TestProduct_FixtureOracleHook | 6.778 | exit 0 |
-| TestProduct_FixtureRuntimesSanitized0 | 12.645 | exit 0 |
-| TestProduct_FixtureRuntimesSanitized1 | 13.031 | exit 0 |
-| TestProduct_FixtureRuntimesSanitized2 | 10.204 | exit 0 |
-| TestFixtureOracleProductTracksInputs | 6.698 | exit 0 |
-| TestFixtureOracleProductIgnoresGoCacheLocation | 9.295 | exit 0 |
-| TestTheFixtureOracleHookWritesNoBytecode | 3.241 | exit 0 |
-| TestTheFixtureOracleHooksPythonReadsNoSiteDirectory | 3.229 | exit 0 |
-| TestTransformedNodeRunnerGuardHook | 3.535 | exit 0; dormant child hook skips alone |
-| TestTransformedNodeRunnerGuard | 3.396 | exit 0 |
-| TestNodeRunnerModeGuardHook | 3.305 | exit 0 |
-| TestNodeRunnerModeGuardRejectsBothCalls | 3.131 | exit 0 |
-| TestNodeRunnerModeGuardRejectsNeitherCall | 3.244 | exit 0 |
-| TestFixtureDirectoriesHaveTopLevelTests | 3.132 | exit 0 |
+| Test                                                | Wall seconds | Result                                 |
+| --------------------------------------------------- | -----------: | -------------------------------------- |
+| TestFixturesAssertions                              |       10.863 | exit 0                                 |
+| TestFixturesCycles                                  |       11.337 | exit 0                                 |
+| TestFixturesEntries                                 |        9.386 | exit 0                                 |
+| TestFixturesEnums                                   |       13.611 | exit 0                                 |
+| TestFixturesHost                                    |       24.364 | exit 0                                 |
+| TestFixturesNamespaces                              |       11.728 | exit 0                                 |
+| TestFixturesNestedFunctions                         |       20.414 | exit 0                                 |
+| TestFixturesObjects                                 |       18.346 | exit 0                                 |
+| TestFixturesPredicates                              |       11.016 | exit 0                                 |
+| TestFixturesReal                                    |       11.742 | exit 0                                 |
+| TestFixturesRecords                                 |        7.719 | exit 0                                 |
+| TestFixturesRunner                                  |        9.084 | exit 0                                 |
+| TestFixturesTaste                                   |       25.912 | exit 0                                 |
+| TestFixturePaths                                    |        3.356 | exit 0                                 |
+| TestFixtureShardManifest                            |        3.283 | exit 0                                 |
+| TestExecuteGivesChildrenTheToolchainsCompiler       |        3.178 | exit 0                                 |
+| TestProduct_FixtureOracleHook                       |        6.778 | exit 0                                 |
+| TestProduct_FixtureRuntimesSanitized0               |       12.645 | exit 0                                 |
+| TestProduct_FixtureRuntimesSanitized1               |       13.031 | exit 0                                 |
+| TestProduct_FixtureRuntimesSanitized2               |       10.204 | exit 0                                 |
+| TestFixtureOracleProductTracksInputs                |        6.698 | exit 0                                 |
+| TestFixtureOracleProductIgnoresGoCacheLocation      |        9.295 | exit 0                                 |
+| TestTheFixtureOracleHookWritesNoBytecode            |        3.241 | exit 0                                 |
+| TestTheFixtureOracleHooksPythonReadsNoSiteDirectory |        3.229 | exit 0                                 |
+| TestTransformedNodeRunnerGuardHook                  |        3.535 | exit 0; dormant child hook skips alone |
+| TestTransformedNodeRunnerGuard                      |        3.396 | exit 0                                 |
+| TestNodeRunnerModeGuardHook                         |        3.305 | exit 0                                 |
+| TestNodeRunnerModeGuardRejectsBothCalls             |        3.131 | exit 0                                 |
+| TestNodeRunnerModeGuardRejectsNeitherCall           |        3.244 | exit 0                                 |
+| TestFixtureDirectoriesHaveTopLevelTests             |        3.132 | exit 0                                 |
 
 This runs all 13 manifest directory gates, the 189-fixture union, and every test in the changed Go package. The dormant child hook is exercised by TestTransformedNodeRunnerGuard. No real fixture skipped on this Linux run. The slowest directory command was TestFixturesTaste at 25.912s.
 
@@ -95,13 +95,13 @@ ADAMIC_BUILD_STORE=off ADAMIC_BUILD_CACHE_DIR=/tmp/entries-cold-products ADAMIC_
 
 Other commands, each timed with Bash TIMEFORMAT and redirected to its named log:
 
-| Command | Exit and output | Wall seconds | Log |
-| --- | --- | ---: | --- |
-| timeout 120 go test ./internal/oracle -run '^TestEntriesAcceptance$' -count=1 -timeout 90s -v | 0; 12/12 baseline/source-mutant cases pass; package 15.905s | 19.763 | /tmp/entries-oracle.log |
-| timeout 300 python3 stage3/fixtures/entries/check.py --record --scratch /tmp/entries-record | 0; six baselines, six source mutants, all 84 scanner rows | 89.397 | /tmp/entries-record.log |
-| timeout 300 python3 -B stage3/fixtures/entries/check.py --scratch /tmp/entries-verify | 0; same observations verified without recording | 94.427 | /tmp/entries-verify.log |
-| timeout 120 python3 -B stage3/fixtures/entries/check-headers.py /tmp/entries-fast-gate.py --scratch /tmp/entries-headers | 0; six headers accepted, six wrong headers rejected | 4.165 | /tmp/entries-headers.log |
-| timeout 120 go vet ./stage3/fixtures | 0; no diagnostics | 21.886 | /tmp/entries-vet.log |
+| Command                                                                                                                  | Exit and output                                             | Wall seconds | Log                      |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | -----------: | ------------------------ |
+| timeout 120 go test ./internal/oracle -run '^TestEntriesAcceptance$' -count=1 -timeout 90s -v                            | 0; 12/12 baseline/source-mutant cases pass; package 15.905s |       19.763 | /tmp/entries-oracle.log  |
+| timeout 300 python3 stage3/fixtures/entries/check.py --record --scratch /tmp/entries-record                              | 0; six baselines, six source mutants, all 84 scanner rows   |       89.397 | /tmp/entries-record.log  |
+| timeout 300 python3 -B stage3/fixtures/entries/check.py --scratch /tmp/entries-verify                                    | 0; same observations verified without recording             |       94.427 | /tmp/entries-verify.log  |
+| timeout 120 python3 -B stage3/fixtures/entries/check-headers.py /tmp/entries-fast-gate.py --scratch /tmp/entries-headers | 0; six headers accepted, six wrong headers rejected         |        4.165 | /tmp/entries-headers.log |
+| timeout 120 go vet ./stage3/fixtures                                                                                     | 0; no diagnostics                                           |       21.886 | /tmp/entries-vet.log     |
 
 The fetched, unchanged header predicate is from devtools/fast-gate 348ac0ff8936d366936238165e53967af6a4b93e. Its captured observations and individual wrong-header failures are in /tmp/entries-headers/a-check.json and header-mutants.json. One wrong refusal reason was tested for each of the six fixture names above, preserving every body byte.
 
@@ -114,11 +114,11 @@ timeout 420 python3 -B stage3/fixtures/entries/check-runner-mutants.py --scratch
 # verifier exit 0, wall 55.988s; each nested go test has -count=1 -timeout 90s
 ```
 
-| Mutant, each its own run | Test exit | Wall seconds | Catcher |
-| --- | ---: | ---: | --- |
-| different-line | 1 | 24.057 | native stdout "different line\n", exit still 70; native versus checked Node and pinned native byte comparisons fail |
-| missing-line | 1 | 23.282 | native stdout empty, exit still 70; the same two stdout comparisons fail |
-| never-stops | 1 | 8.596 | safe hidden number, source Node golden refreshed only in scratch; native exits 0 and fails the existing pinned native stop and stage0 checks |
+| Mutant, each its own run | Test exit | Wall seconds | Catcher                                                                                                                                      |
+| ------------------------ | --------: | -----------: | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| different-line           |         1 |       24.057 | native stdout "different line\n", exit still 70; native versus checked Node and pinned native byte comparisons fail                          |
+| missing-line             |         1 |       23.282 | native stdout empty, exit still 70; the same two stdout comparisons fail                                                                     |
+| never-stops              |         1 |        8.596 | safe hidden number, source Node golden refreshed only in scratch; native exits 0 and fails the existing pinned native stop and stage0 checks |
 
 The first two use scratch Go overlays of emit_statements.go to change actual emitted C output. They leave source Node and the JavaScript backend unchanged. No repository compiler file is edited, no result is postprocessed, and no mutant is counted on a build error. The verifier requires the intended assertion text. Each complete log and overlay remains under /tmp/entries-runner-mutants/<name>/. The non-stopping fixture retains the CheckedStop promise but changes the hidden value to a valid number, so the raw Node check passes and only the stop promise fails.
 

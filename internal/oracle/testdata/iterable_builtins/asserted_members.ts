@@ -9,10 +9,10 @@ function drain(collection: { forEach?(action: (value: number, key: string) => vo
         seen.push(`${key}=${String(value * 2)}`);
     });
     collection.clear!();
-    return seen.join(" ");
+    return seen.join(' ');
 }
 const counts = new Map<string, number>();
-for (let index = 1; index <= 3; index++) {
+for(let index = 1; index <= 3; index++) {
     counts.set(`k${String(index)}`, index);
 }
 console.log(drain(counts));

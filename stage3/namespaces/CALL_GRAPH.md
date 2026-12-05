@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/namespaces/call-graph-evidence/.
+
 Memoized namespace reachability by complete recursive component; module traversal no longer expands call paths.
 Implementation commits: d27c99ebac77a9ddc8754daaa37760ca2801256b and 585927fceb3fd07361e0d9dfedbde7e890ba60a1; final feature delivery SHA is in the response.
 Final 24-level witness: C in 51.999 ms, native build in 157.599 ms; Node and native print true, exit 0, empty stderr.
@@ -43,10 +45,16 @@ reaches both First and Second, including reads discovered after the back edge.
 The premature-cycle program is exactly:
 
 ```typescript
-function one(n:number):boolean {return n > 0 ? two(n-1) : Debug.ready;}
-function two(n:number):boolean {return n > 0 ? one(n-1) : Debug.ready;}
+function one(n: number): boolean {
+    return n > 0 ? two(n - 1) : Debug.ready;
+}
+function two(n: number): boolean {
+    return n > 0 ? one(n - 1) : Debug.ready;
+}
 console.log(`${two(3)}`);
-namespace Debug {export let ready=true;}
+namespace Debug {
+    export let ready = true;
+}
 ```
 
 Node exits 70, stdout empty, with `adamic: panic: TypeError: Cannot read properties of undefined (reading 'ready')`.
@@ -74,7 +82,15 @@ tracks their declaration evaluation. The standalone namespace preflight test
 bypasses module enum analysis and must still reject:
 
 ```typescript
-namespace N {function read():number{return E.A;} const x=read(); enum E {A}}
+namespace N {
+    function read(): number {
+        return E.A;
+    }
+    const x = read();
+    enum E {
+        A,
+    }
+}
 ```
 
 This preserves the namespace boundary when integration replaces the module-level
@@ -83,14 +99,14 @@ protected compiler orchestration file was changed.
 
 ## Mutants actually run
 
-| Mutant | Catcher |
-| --- | --- |
+| Mutant                                                      | Catcher                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------- |
 | Reuse active functions only, discard completed memo entries | Linear-work pin: 8,191 body walks, expected 13; Go test fails |
-| Give each cycle member only its own direct reads | Cycle-union pin: one reachable namespace, expected two |
-| Drop namespace enum reads from function reach sets | Independent namespace preflight loses the early-enum refusal |
-| Treat known function calls as unresolved | Direct/helper/cycle static refusal pin fails |
-| Remove runtime namespace readiness | Node/native exit mismatch on the unknown-function fixture |
-| Erase the const-enum namespace readiness hook | Node/native exit mismatch on the unknown-enum fixture |
+| Give each cycle member only its own direct reads            | Cycle-union pin: one reachable namespace, expected two        |
+| Drop namespace enum reads from function reach sets          | Independent namespace preflight loses the early-enum refusal  |
+| Treat known function calls as unresolved                    | Direct/helper/cycle static refusal pin fails                  |
+| Remove runtime namespace readiness                          | Node/native exit mismatch on the unknown-function fixture     |
+| Erase the const-enum namespace readiness hook               | Node/native exit mismatch on the unknown-enum fixture         |
 
 The runner is [call-graph-mutant.py](call-graph-mutant.py); the existing reachability
 runner was also rerun. Mutants restore sources in finally blocks and reject Go
@@ -134,7 +150,6 @@ total 44.203 s. nproc=5, CPU quota=4. Go 1.27.1, Node 24.19.0, clang 20.1.8.
 Refreshed origin/main ce0750f28ef3943057f1f852b3ae5d93e6c5d644 is already an
 ancestor; `git merge --no-edit origin/main` reports `Already up to date`.
 Only codex/namespaces-tsc was pushed. No main or area branch was modified.
-
 
 ## Third item: the 55 Debug reads
 
@@ -185,7 +200,6 @@ coverage, body skipping, signature eligibility and same-line ranges, and catches
 the body-scope and misattribution mutants. Compressed raw findings, source hashes,
 audit output and the production build failure are committed with this report.
 No checker option or compiler-source overlay is delivered to production.
-
 
 Final delivery after removing the obsolete module active-path map: the full
 lower package passes in 24.395 s, the uncached namespace oracle passes in

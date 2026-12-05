@@ -32,7 +32,12 @@ func windowFactory(between ...ir.Statement) *ir.Program {
 
 // windowWrite is o.name = 1, a statement.
 func windowWrite(name string) ir.Statement {
-	return ir.SetProperty{Object: ir.Read{Local: 0, Of: ir.Object}, Name: name, Value: ir.NumberConstant{Value: 1}, Site: 1}
+	return ir.SetProperty{
+		Object: ir.Read{Local: 0, Of: ir.Object},
+		Name:   name,
+		Value:  ir.NumberConstant{Value: 1},
+		Site:   1,
+	}
 }
 
 // The predicate over (allocation, field), asked directly of a factory's body (#w8nanzw (B), rulings.md:78 applied):
@@ -43,40 +48,82 @@ func windowWrite(name string) ir.Statement {
 // writes the same fields in one order.
 // Mutant (a): the window ignoring escape (confined answering true once the object is made) writes checker in the
 // global, callback and direct-call rows.
-func TestConstructionWindowWrites(t *testing.T) {
-	t.Parallel()
+func TestConstructionWindowWrites(test *testing.T) {
+	test.Parallel()
 	debugging := ir.Read{Local: 1, Of: ir.Boolean}
 	handed := func(arguments ...ir.Expression) ir.Statement {
 		return ir.Evaluate{Value: ir.CallClosure{Closure: ir.Read{Local: 2, Of: ir.Closure}, Arguments: arguments}}
 	}
-	o := ir.Read{Local: 0, Of: ir.Object}
+	read := ir.Read{Local: 0, Of: ir.Object}
 	for _, row := range []struct {
 		name    string
 		between []ir.Statement
 		writes  map[string]fresh.WindowWrite
 		order   []string // nil where the window isn't settled
 	}{
-		{"every path", []ir.Statement{windowWrite("flags"), windowWrite("checker")}, map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowEveryPath}, []string{"flags", "checker"}},
-		{"one path", []ir.Statement{windowWrite("flags"), ir.If{Condition: debugging, Then: []ir.Statement{windowWrite("checker")}}}, map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowSomePaths}, nil},
-		{"both paths, in two orders", []ir.Statement{ir.If{Condition: debugging, Then: []ir.Statement{windowWrite("flags"), windowWrite("checker")}, Else: []ir.Statement{windowWrite("checker"), windowWrite("flags")}}}, map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowEveryPath}, nil},
-		{"a loop that runs zero times", []ir.Statement{windowWrite("flags"), ir.Loop{Condition: debugging, Body: []ir.Statement{windowWrite("checker")}}}, map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowSomePaths}, nil},
-		{"a short circuit", []ir.Statement{ir.Evaluate{Value: ir.Logical{Left: debugging, Right: ir.Effects{Body: []ir.Statement{windowWrite("checker")}, Result: ir.BooleanConstant{Value: true}}, Of: ir.Boolean}}}, map[string]fresh.WindowWrite{"checker": fresh.WindowSomePaths}, nil},
-		{"after a store in a global", []ir.Statement{windowWrite("flags"), ir.Assign{Local: 3, Value: o}, windowWrite("checker")}, map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowUnwritten}, []string{"flags"}},
-		{"after a callback is handed it", []ir.Statement{windowWrite("flags"), handed(o), windowWrite("checker")}, map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowUnwritten}, []string{"flags"}},
-		{"after a direct call is handed it", []ir.Statement{ir.Evaluate{Value: ir.Call{Function: 1, Arguments: []ir.Expression{o}}}, windowWrite("checker")}, map[string]fresh.WindowWrite{"checker": fresh.WindowUnwritten}, []string{}},
-		{"after a call it isn't handed", []ir.Statement{handed(), windowWrite("checker")}, map[string]fresh.WindowWrite{"checker": fresh.WindowEveryPath}, []string{"checker"}},
+		{
+			"every path",
+			[]ir.Statement{windowWrite("flags"), windowWrite("checker")},
+			map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowEveryPath},
+			[]string{"flags", "checker"},
+		},
+		{"one path", []ir.Statement{
+			windowWrite("flags"),
+			ir.If{Condition: debugging, Then: []ir.Statement{windowWrite("checker")}},
+		}, map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowSomePaths}, nil},
+		{"both paths, in two orders", []ir.Statement{ir.If{
+			Condition: debugging,
+			Then:      []ir.Statement{windowWrite("flags"), windowWrite("checker")},
+			Else:      []ir.Statement{windowWrite("checker"), windowWrite("flags")},
+		}}, map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowEveryPath}, nil},
+		{"a loop that runs zero times", []ir.Statement{
+			windowWrite("flags"),
+			ir.Loop{Condition: debugging, Body: []ir.Statement{windowWrite("checker")}},
+		}, map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowSomePaths}, nil},
+		{"a short circuit", []ir.Statement{ir.Evaluate{Value: ir.Logical{
+			Left:  debugging,
+			Right: ir.Effects{Body: []ir.Statement{windowWrite("checker")}, Result: ir.BooleanConstant{Value: true}},
+			Of:    ir.Boolean,
+		}}}, map[string]fresh.WindowWrite{"checker": fresh.WindowSomePaths}, nil},
+		{
+			"after a store in a global",
+			[]ir.Statement{windowWrite("flags"), ir.Assign{Local: 3, Value: read}, windowWrite("checker")},
+			map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowUnwritten},
+			[]string{"flags"},
+		},
+		{
+			"after a callback is handed it",
+			[]ir.Statement{windowWrite("flags"), handed(read), windowWrite("checker")},
+			map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowUnwritten},
+			[]string{"flags"},
+		},
+		{"after a direct call is handed it", []ir.Statement{
+			ir.Evaluate{Value: ir.Call{Function: 1, Arguments: []ir.Expression{read}}},
+			windowWrite("checker"),
+		}, map[string]fresh.WindowWrite{"checker": fresh.WindowUnwritten}, []string{}},
+		{
+			"after a call it isn't handed",
+			[]ir.Statement{handed(), windowWrite("checker")},
+			map[string]fresh.WindowWrite{"checker": fresh.WindowEveryPath},
+			[]string{"checker"},
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			program := windowFactory(row.between...)
 			window := fresh.ConstructionWindow(program, 0, &program.Functions[0].Body[0])
 			for name, want := range row.writes {
 				if got := window.Writes(name); got != want {
-					t.Errorf("Writes(%q) = %d, want %d (window %+v)", name, got, want, window)
+					test.Errorf("Writes(%q) = %d, want %d (window %+v)", name, got, want, window)
 				}
 			}
 			if window.Settled != (row.order != nil) || row.order != nil && !slices.Equal(window.Order, row.order) {
-				t.Errorf("Settled %v Order %q, want order %q (nil: not settled)", window.Settled, window.Order, row.order)
+				test.Errorf(
+					"Settled %v Order %q, want order %q (nil: not settled)",
+					window.Settled,
+					window.Order,
+					row.order,
+				)
 			}
 		})
 	}
@@ -84,16 +131,25 @@ func TestConstructionWindowWrites(t *testing.T) {
 
 // An allocation the walk sees escape as it's made, into a global, has a window that writes nothing, and one
 // statement that isn't the allocation names no window.
-func TestConstructionWindowOfAnEscapedAllocation(t *testing.T) {
-	t.Parallel()
+func TestConstructionWindowOfAnEscapedAllocation(test *testing.T) {
+	test.Parallel()
 	program := windowFactory(windowWrite("checker"))
 	program.Functions[0].Body[0] = ir.Declare{Local: 3, Value: ir.ObjectLiteral{}}
-	program.Functions[0].Body[1] = ir.SetProperty{Object: ir.Read{Local: 3, Of: ir.Object}, Name: "checker", Value: ir.NumberConstant{Value: 1}, Site: 1}
-	if got := fresh.ConstructionWindow(program, 0, &program.Functions[0].Body[0]).Writes("checker"); got != fresh.WindowUnwritten {
-		t.Errorf("a global's allocation: Writes(checker) = %d, want WindowUnwritten", got)
+	program.Functions[0].Body[1] = ir.SetProperty{
+		Object: ir.Read{Local: 3, Of: ir.Object},
+		Name:   "checker",
+		Value:  ir.NumberConstant{Value: 1},
+		Site:   1,
+	}
+	if got := fresh.ConstructionWindow(program, 0, &program.Functions[0].Body[0]).Writes(
+		"checker",
+	); got != fresh.WindowUnwritten {
+		test.Errorf("a global's allocation: Writes(checker) = %d, want WindowUnwritten", got)
 	}
 	program = windowFactory(windowWrite("checker"))
-	if got := fresh.ConstructionWindow(program, 0, &program.Functions[0].Body[1]).Writes("checker"); got != fresh.WindowUnwritten {
-		t.Errorf("a write named as the allocation: Writes(checker) = %d, want WindowUnwritten", got)
+	if got := fresh.ConstructionWindow(program, 0, &program.Functions[0].Body[1]).Writes(
+		"checker",
+	); got != fresh.WindowUnwritten {
+		test.Errorf("a write named as the allocation: Writes(checker) = %d, want WindowUnwritten", got)
 	}
 }

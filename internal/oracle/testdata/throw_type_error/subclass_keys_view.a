@@ -2,6 +2,6 @@
 // A tripwire: today the class stops at its base, before errorMayHide is asked (TestErrorSubclassStaysNotYet).
 class Bad extends Error {}
 function show(seen: { message: string }): void {
-	console.log(`${Object.keys(seen).length}`);
+    console.log(`${Object.keys(seen).length}`);
 }
 show(new Bad('x'));

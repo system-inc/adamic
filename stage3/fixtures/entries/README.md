@@ -1,5 +1,7 @@
 # Object.entries by allocation provenance
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/fixtures/entries/evidence/.
+
 The October 17 landing refresh and test/mutant timings are in [LANDING.md](LANDING.md).
 The October 8 measurements and saved evidence below describe the original import;
 `status.json` now records the landing compiler.
@@ -10,14 +12,14 @@ These six fixtures hold the October 8, 11:01 ruling for step 12 (#xm3ywyc), comp
 
 ## Cases
 
-| File | Allocation and view | Required Adamic behavior | Source mutant |
-| --- | --- | --- | --- |
-| 01_scanner_keywords.a | Exact scanner keyword allocation and `new Map(Object.entries(textToKeywordObj))`, scanner.ts:136,222 | Proven; all 84 entries in source insertion order, no reflection check | Remove the real await keyword; golden count/order/value output changes |
-| 02_hidden_same_type.a | Const `{ visible: 1, hidden: 2 }` through `interface Visible { readonly visible: number }` | Proven; include the hidden number | Hidden value becomes a string; checked exit 70 |
-| 03_hidden_other_type.a | Same structural view hides a string | Checked; print only `before entries`, then panic with exit 70 | Hidden value becomes a number; proven success |
-| 04_alias_add_key.a | Alias adds `late` before entries; union-valued string-keyed record permits the write | Checked success; include visible and late | Write a string to late; entries must stop with exit 70 |
-| 05_getter.a | Hidden enumerable getter returns a number and increments a counter | Refused for getter/accessor | Replace getter with a data property; proven success, getter count 0 |
-| 06_symbol_key.a | Own symbol key has a number value; view exposes only visible | Refused for symbol key | Replace symbol with string key; proven success includes hidden |
+| File                   | Allocation and view                                                                                  | Required Adamic behavior                                              | Source mutant                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 01_scanner_keywords.a  | Exact scanner keyword allocation and `new Map(Object.entries(textToKeywordObj))`, scanner.ts:136,222 | Proven; all 84 entries in source insertion order, no reflection check | Remove the real await keyword; golden count/order/value output changes |
+| 02_hidden_same_type.a  | Const `{ visible: 1, hidden: 2 }` through `interface Visible { readonly visible: number }`           | Proven; include the hidden number                                     | Hidden value becomes a string; checked exit 70                         |
+| 03_hidden_other_type.a | Same structural view hides a string                                                                  | Checked; print only `before entries`, then panic with exit 70         | Hidden value becomes a number; proven success                          |
+| 04_alias_add_key.a     | Alias adds `late` before entries; union-valued string-keyed record permits the write                 | Checked success; include visible and late                             | Write a string to late; entries must stop with exit 70                 |
+| 05_getter.a            | Hidden enumerable getter returns a number and increments a counter                                   | Refused for getter/accessor                                           | Replace getter with a data property; proven success, getter count 0    |
+| 06_symbol_key.a        | Own symbol key has a number value; view exposes only visible                                         | Refused for symbol key                                                | Replace symbol with string key; proven success includes hidden         |
 
 Only 01 quotes upstream declarations and statements. The other five are authored witnesses motivated by scanner.ts:222; their status.json `tsc` location is that motivating operation, not a claim that these synthetic allocations occur verbatim upstream. `origin` in expectations.json distinguishes them.
 

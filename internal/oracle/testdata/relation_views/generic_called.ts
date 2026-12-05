@@ -3,11 +3,18 @@
 // show's resolved slot at the call is Box<Tag>, admit's own type parameter still in it. So it refuses in its
 // own words rather than view the argument as Box<number> under the type mapper (Lower's hook 2). Its values
 // are honest: without that condition (mutant (k)) it lowers and prints what Node prints.
-interface Plain<Tag> { readonly tag: Tag; readonly kind: number; }
-interface Box<Tag> { readonly tag: Tag; readonly kind: number; readonly label?: string; }
+interface Plain<Tag> {
+    readonly tag: Tag;
+    readonly kind: number;
+}
+interface Box<Tag> {
+    readonly tag: Tag;
+    readonly kind: number;
+    readonly label?: string;
+}
 
 function show<Tag>(box: Box<Tag>): string {
-    return box.label ?? "absent";
+    return box.label ?? 'absent';
 }
 function admit<Tag>(plain: Plain<Tag>): string {
     return show(plain);

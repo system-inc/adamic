@@ -91,16 +91,16 @@ Loom's line at the start, so `3a370737` is cherry-picked as prerequisite
 Searches covered literal latent-stream filenames, `census_records`, unit-field
 access and whole-lowering claims across stage3. Active consumers fall into:
 
-* `stage3/meter/report.py`: reads the one Go table through the shared
+- `stage3/meter/report.py`: reads the one Go table through the shared
   `pass_ledger.py` reader, adds body/whole coverage and restricts whole claims.
-* `stage3/census/pair/pair.py`: accepts a new or legacy ledger without calling
+- `stage3/census/pair/pair.py`: accepts a new or legacy ledger without calling
   metadata a change in body eligibility. Actual first-stop comparisons retain
   their existing definitions.
-* `stream_records.py`, `unit_status.py`, census summarizers/recounts,
+- `stream_records.py`, `unit_status.py`, census summarizers/recounts,
   `rerun2.py`, and replay readers: preserve extra fields or select named fields.
   The two corpus/report audits now omit only `pass_ledger` when comparing body
   eligibility; they retain it in complete records.
-* Lane/shard and adaptation census readers: use named unit fields, source
+- Lane/shard and adaptation census readers: use named unit fields, source
   identities or counts; no closed unit-key schema rejects the new field.
   Historical evidence and frozen meter validation snapshots are unchanged.
 

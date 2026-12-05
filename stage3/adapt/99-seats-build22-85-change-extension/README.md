@@ -15,22 +15,22 @@ It applies rulings 12, 14,
 The public and generic declarations stay byte-identical in source. The twin is
 internal. The following positions are in the fully adapted baseline.
 
-| Call | Stock TypeScript 6.0.3 resolved signature | Disposition |
-| --- | --- | --- |
-| `src/compiler/commandLineParser.ts:4243:46` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/compiler/commandLineParser.ts:4274:45` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/compiler/emitter.ts:575:12` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/compiler/emitter.ts:592:12` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/compiler/program.ts:1774:57` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/compiler/program.ts:4059:26` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| Call                                            | Stock TypeScript 6.0.3 resolved signature      | Disposition                 |
+| ----------------------------------------------- | ---------------------------------------------- | --------------------------- |
+| `src/compiler/commandLineParser.ts:4243:46`     | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/compiler/commandLineParser.ts:4274:45`     | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/compiler/emitter.ts:575:12`                | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/compiler/emitter.ts:592:12`                | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/compiler/program.ts:1774:57`               | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/compiler/program.ts:4059:26`               | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
 | `src/compiler/transformers/utilities.ts:886:25` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/harness/compilerImpl.ts:111:34` | `(path: string, ext: string): string` | Left (other declaration) |
-| `src/harness/compilerImpl.ts:225:16` | `(path: string, ext: string): string` | Left (other declaration) |
-| `src/harness/fourslashImpl.ts:4698:27` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/server/project.ts:2657:25` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/services/stringCompletions.ts:891:23` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/services/stringCompletions.ts:905:19` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/services/stringCompletions.ts:1226:33` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/services/stringCompletions.ts:1227:56` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/testRunner/transpileRunner.ts:106:42` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
-| `src/testRunner/transpileRunner.ts:112:46` | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/harness/compilerImpl.ts:111:34`            | `(path: string, ext: string): string`          | Left (other declaration)    |
+| `src/harness/compilerImpl.ts:225:16`            | `(path: string, ext: string): string`          | Left (other declaration)    |
+| `src/harness/fourslashImpl.ts:4698:27`          | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/server/project.ts:2657:25`                 | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/services/stringCompletions.ts:891:23`      | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/services/stringCompletions.ts:905:19`      | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/services/stringCompletions.ts:1226:33`     | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/services/stringCompletions.ts:1227:56`     | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/testRunner/transpileRunner.ts:106:42`      | `(path: string, newExtension: string): string` | Moved (T is exactly string) |
+| `src/testRunner/transpileRunner.ts:112:46`      | `(path: string, newExtension: string): string` | Moved (T is exactly string) |

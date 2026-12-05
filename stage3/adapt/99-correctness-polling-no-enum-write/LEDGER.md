@@ -7,6 +7,6 @@
   keeps the enum immutable: defaults are scheduled and default callers throw
   nothing. Chunk-size and unchanged-threshold customization retain their existing
   computation and assignments. Adamic ruled road (1), task baobab, November 13;
-  docs/rulings.md:249 refuses writes into enum objects. Whole owner:
+  documentation/rulings.md:249 refuses writes into enum objects. Whole owner:
   99-correctness-polling-no-enum-write. Evidence and unfiled upstream issue draft:
   typescript/polling-no-enum-write-evidence, stage3/census/polling-no-enum-write.

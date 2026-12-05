@@ -14,7 +14,7 @@ Observed 1,000-finding rates, best of five with startup included:
 - THROUGHPUT native 130404.82 findings/s best of 5 including startup
 - THROUGHPUT Node 5449.64 findings/s best of 5 including startup
 
-The registry, touched packages, upstream core tests and filtered uncached input oracle pass. Full repository gate not run. Setup initially failed while a descriptor preceded its witness; after the owned witnesses were added, setup succeeded in 20s, nproc 5. See evidence/setup.txt. `docs/parallel-work.md` is absent on this checkout; CLAUDE.md and docs/lint-registration.md supply the existing ownership/registration contract.
+The registry, touched packages, upstream core tests and filtered uncached input oracle pass. Full repository gate not run. Setup initially failed while a descriptor preceded its witness; after the owned witnesses were added, setup succeeded in 20s, nproc 5. See evidence/setup.txt. `documentation/parallel-work.md` is absent on this checkout; CLAUDE.md and documentation/lint-registration.md supply the existing ownership/registration contract.
 
 All nine option effects, default-true flags, private names, exact this.constructor exemption, nested destructuring and repeated declarator spans are covered. A whole compiler corpus run with enforceInMethodNames=true triggers an upstream Go panic (`Unhandled case in Node.Text: *ast.ComputedPropertyName`), since Go reads Text before its name-kind guard. Corpus parity therefore uses defaults; option variants remain covered in upstream literals. Go's panic is not silently repaired by this port and is not counted as a pass.
 

@@ -8,12 +8,21 @@ import (
 
 // optionalScalarResultPrograms are TestOptionalScalarResults' programs, counted rows of their own, since
 // they're .ts, outside the oracle's fixtures.
-var optionalScalarResultPrograms = []string{"array_local.ts", "map_value.ts", "record_graph.ts", "record_missing.ts", "string_receiver.ts"}
+var optionalScalarResultPrograms = []string{
+	"array_local.ts",
+	"map_value.ts",
+	"record_graph.ts",
+	"record_missing.ts",
+	"string_receiver.ts",
+}
 
 func init() {
 	for _, name := range optionalScalarResultPrograms {
 		path := "internal/oracle/testdata/optional_scalar_result/" + name
-		additionalFixtureCounts = append(additionalFixtureCounts, countCase{path, func(t *testing.T) (string, func() string) { return counted(t, path, false, nil, false, false) }})
+		additionalFixtureCounts = append(additionalFixtureCounts, countCase{
+			path,
+			func(test *testing.T) (string, func() string) { return counted(test, path, false, nil, false, false) },
+		})
 	}
 }
 
@@ -27,12 +36,12 @@ func init() {
 // receivers the checker proves present: a local array, a string and a Map's asserted value. Each
 // runs against Node natively, sanitized with the leak check, on the JavaScript backend and by the
 // counted build.
-func TestOptionalScalarResults(t *testing.T) {
-	t.Parallel()
+func TestOptionalScalarResults(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/optional_scalar_result"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -40,13 +49,18 @@ func TestOptionalScalarResults(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
-			graphOracleWitness(t, filepath.Join(directory, entry.Name()))
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
+			graphOracleWitness(test, filepath.Join(directory, entry.Name()))
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != len(optionalScalarResultPrograms) {
-		t.Fatalf("%d programs in %s, want the %d optionalScalarResultPrograms counts", programs, directory, len(optionalScalarResultPrograms))
+		test.Fatalf(
+			"%d programs in %s, want the %d optionalScalarResultPrograms counts",
+			programs,
+			directory,
+			len(optionalScalarResultPrograms),
+		)
 	}
 }

@@ -1,5 +1,7 @@
 // a-check: refused a void-returning function at the initializer site through <Result> seen as () => unknown
-interface Holder<Result> { readonly read: () => Result; }
+interface Holder<Result> {
+    readonly read: () => Result;
+}
 const make: () => void = () => 42;
 const holder: Holder<() => void> = { read: () => make };
 const wide: Holder<() => unknown> = holder;

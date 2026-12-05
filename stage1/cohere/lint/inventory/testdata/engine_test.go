@@ -2,7 +2,7 @@ package main
 
 import (
 	"encoding/json"
-	"github.com/system-inc/cohere/internal/types/program"
+	"github.com/system-inc/cohere/internal/typescript_language/program"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -16,7 +16,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/core"
 	tsparser "github.com/microsoft/TypeScript/tsc/shim/parser"
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
-	"github.com/system-inc/cohere/internal/lint/rule"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
 	"golang.org/x/tools/go/packages"
 )
 

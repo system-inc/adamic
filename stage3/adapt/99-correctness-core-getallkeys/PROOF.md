@@ -1,23 +1,25 @@
 # getAllKeys proof
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-getallkeys/provenance.json.
+
 Base: origin/main e8fc6350f0378eeadb866c4a41ef8eaf9638f8e9. TypeScript 6.0.3: 050880ce59e30b356b686bd3144efe24f875ebc8. Checkpoint 0988e806b was plainly pushed to typescript/core-getallkeys-checkpoint-20261107 after both full applies passed; the requested final branch retains one commit on main, with no force push.
 
-| Proof item | Result |
-| --- | --- |
-| Both fresh full applies, including product packaging | PASS, child exit 0, 94 baseline adapters and 95 adapted adapters |
-| Paired replay of every adapter | PASS, all 94 shared outcomes identical after validated source-coordinate mapping; new adapter zero edits and zero writes |
-| Owner contracts | PASS, 26 checks, including half trees, complete-owner drift, orphaned comments, no-write replay, LF and CRLF |
-| Adamic types | PASS before and after, all 79 sorted compiler roots together, child exit 0 and zero diagnostics |
-| Ordinary compiler and harness builds | PASS before and after, child exit 0 |
-| typescript.d.ts and tsserverlibrary.d.ts | Byte-identical |
-| typescript.internal.d.ts | Only getAllKeys and its internal JSDoc removed; declaration-hunk.diff shows the entire hunk |
-| All emitted JavaScript | All 10 files checked; only run.js and typescript.js differ; every changed hunk is in javascript-hunks.diff, 6 and 4 respectively |
-| Source and emitted function body | Byte-identical move from core to the module-local harness function |
-| Complete source scope | All 746 files checked; exactly core.ts and fourslashImpl.ts differ by the isolated adapter's transformation |
-| Whole lane in pieces | PASS, all 398 units in 10 bounded pieces; 106,366 passing, 1 sanctioned API failure, 0 skips |
-| Exact unit guards | All selected test identities, multiplicities, counts, failure titles and baseline guards pass; source, build and oracle input hashes unchanged |
-| Full core.ts site census | 24 before, 23 after; exactly F10 removed, zero new sites; zero checker diagnostics |
-| Original-core mutant | Restoring only the core owner restores F10 and the complete original 24-site set |
+| Proof item                                           | Result                                                                                                                                         |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Both fresh full applies, including product packaging | PASS, child exit 0, 94 baseline adapters and 95 adapted adapters                                                                               |
+| Paired replay of every adapter                       | PASS, all 94 shared outcomes identical after validated source-coordinate mapping; new adapter zero edits and zero writes                       |
+| Owner contracts                                      | PASS, 26 checks, including half trees, complete-owner drift, orphaned comments, no-write replay, LF and CRLF                                   |
+| Adamic types                                         | PASS before and after, all 79 sorted compiler roots together, child exit 0 and zero diagnostics                                                |
+| Ordinary compiler and harness builds                 | PASS before and after, child exit 0                                                                                                            |
+| typescript.d.ts and tsserverlibrary.d.ts             | Byte-identical                                                                                                                                 |
+| typescript.internal.d.ts                             | Only getAllKeys and its internal JSDoc removed; declaration-hunk.diff shows the entire hunk                                                    |
+| All emitted JavaScript                               | All 10 files checked; only run.js and typescript.js differ; every changed hunk is in javascript-hunks.diff, 6 and 4 respectively               |
+| Source and emitted function body                     | Byte-identical move from core to the module-local harness function                                                                             |
+| Complete source scope                                | All 746 files checked; exactly core.ts and fourslashImpl.ts differ by the isolated adapter's transformation                                    |
+| Whole lane in pieces                                 | PASS, all 398 units in 10 bounded pieces; 106,366 passing, 1 sanctioned API failure, 0 skips                                                   |
+| Exact unit guards                                    | All selected test identities, multiplicities, counts, failure titles and baseline guards pass; source, build and oracle input hashes unchanged |
+| Full core.ts site census                             | 24 before, 23 after; exactly F10 removed, zero new sites; zero checker diagnostics                                                             |
+| Original-core mutant                                 | Restoring only the core owner restores F10 and the complete original 24-site set                                                               |
 
 The named pushIfUnique import preserves the original function body. Esbuild emits one extra adjacent init_ts8() call in the harness initializer for this second import. compare.cjs pins the complete once-only __esm helper, verifies the owning initializer and both adjacent calls, and accounts for exactly that added call. It also removes only the complete getAllKeys declaration, its exact export entries and its dead module.exports annotation entry before comparing every remaining parser-derived runtime token. No identifier renaming or blanket hunk normalization is used. The helper leaves all compiler bundles and remains local in run.js.
 

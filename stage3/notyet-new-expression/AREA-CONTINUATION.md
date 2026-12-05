@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/notyet-new-expression/evidence/.
+
 Kept c41 .a refusal and no views integration; merged current area/compiler b68b2fe1 and built exact class-constructor || caches.
 Area merge is 1133c74bd52c4a00051d8ddfdb2bf8263bb5dbd1; this group SHA is reported with the push.
 Node differential fixture passed 0.723s; lower 51.370s and oracle 188.823s; counts refresh passed 57.144s.

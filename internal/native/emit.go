@@ -2,13 +2,22 @@ package native
 
 import (
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildlog"
+	"github.com/system-inc/adamic/internal/build_log"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/native_runtime"
-	"sort"
 	"strings"
 	"time"
 )
+
+// mainLines is about the most lines of C main's top-level code is given in one function. clang -O2
+// spends time superlinear in a function's size once it passes about 12,500 lines, and every module's
+// top-level code runs in main, so a long main is cut into parts that main calls in order
+// (documentation/tsc-generated-c.md). A part can be longer only by holding one statement that is.
+const mainLines = 4000
+
+// longestLiteral is the longest string literal C11 promises to compile (5.2.4.1: 4,095 characters),
+// which clang holds a program to under -pedantic. A longer string is written as bytes (cBytes).
+const longestLiteral = 4095
 
 // C is a program as one C translation unit, to be compiled with the runtime.
 //
@@ -32,7 +41,7 @@ type EmitOptions struct {
 	Options native_runtime.Options
 
 	// LadderEveryStatement, for tests, writes a statement's throw checks as one ladder whenever it
-	// has any, not only where the ladder is shorter than the checks in place (exceptions.go), so the
+	// has any, not only where the ladder is shorter than the checks in place (emitter_exceptions.go), so the
 	// ladder's releases run on programs whose checks would otherwise be written in place. Only
 	// CWithOptions reads it.
 	LadderEveryStatement bool
@@ -43,16 +52,22 @@ func CWithOptions(program *ir.Program, options EmitOptions) string {
 	return cProgram(program, -1, mainLines, options)
 }
 
-// cProgram is every road from an ir.Program to C: C, CWithOptions, WASI, WASIExports and TSGoC through C. It panics on
-// a program lowered in first-link trap mode unless its options set FirstLinkTraps, which only CWithOptions can, so
-// such a program builds only through cmd/adamic-firstlink.
+// cProgram is every road from an ir.Program to C: C, CWithOptions, Wasi, WasiExports and TsGoC through C. It
+// panics on a program lowered in first-link trap mode unless its options set FirstLinkTraps, which only CWithOptions
+// can, so such a program builds only through cmd/adamic-firstlink.
 func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) string {
 	if len(program.Traps) > 0 && (len(options) == 0 || !options[0].Options.FirstLinkTraps) {
-		panic(fmt.Sprintf("native: compiler bug: a first-link program, lowered in trap mode, builds only through cmd/adamic-firstlink (first trap: %s %s)", program.Traps[0].Site, program.Traps[0].Reason))
+		// Invariant: only cmd/adamic-firstlink lowers in trap mode (lower's Options.FirstLinkTraps), and it emits
+		// through CWithOptions with FirstLinkTraps set.
+		panic(fmt.Sprintf(
+			"native: compiler bug: a first-link program, lowered in trap mode, builds only through cmd/adamic-firstlink (first trap: %s %s)",
+			program.Traps[0].Site,
+			program.Traps[0].Reason,
+		))
 	}
 	// The emit phase's line on $ADAMIC_BUILD_LOG, once a program: a split build divides this one translation unit after
 	// it's emitted (splitC), so a program in units still emits here once.
-	defer buildlog.Phase("emit", time.Now())
+	defer build_log.Phase("emit", time.Now())
 	emitter := &emitter{program: program}
 	if len(options) > 0 {
 		emitter.debug = options[0].Options.Debug
@@ -75,11 +90,16 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		switch call := expression.(type) {
 		case ir.RegExpCall:
 			regexCallbacks = regexCallbacks || call.Replacement != nil
-		case ir.NodeFSFile:
-			nodeHost = nodeHost || strings.HasPrefix(call.Operation, "host_") || call.Operation == "mkdtemp" || call.Operation == "rm"
+		case ir.NodeFsFile:
+			nodeHost = nodeHost ||
+				strings.HasPrefix(call.Operation, "host_") ||
+				call.Operation == "mkdtemp" ||
+				call.Operation == "rm"
 			if call.Operation == "set_timeout" {
 				// The provider calls a timeout's callback through its thunk as a void call.
-				flaggedDiscard = flaggedDiscard || program.ClosureDiscard(ir.CallClosure{Closure: call.Arguments[0], FunctionType: call.CallbackType}) == ir.DiscardFlagged
+				flaggedDiscard = flaggedDiscard || program.ClosureDiscard(
+					ir.CallClosure{Closure: call.Arguments[0], FunctionType: call.CallbackType},
+				) == ir.DiscardFlagged
 			}
 			if call.Operation == "host_watch" {
 				// The runtime calls a watcher's listener as a void call whose target it can't know, and the
@@ -89,7 +109,8 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		case ir.CallClosure:
 			flaggedDiscard = flaggedDiscard || call.Returns == 0 && program.ClosureDiscard(call) == ir.DiscardFlagged
 		case ir.ArrayVisit:
-			flaggedDiscard = flaggedDiscard || call.Method == "forEach" && call.Returns == 0 && program.ClosureDiscard(call) == ir.DiscardFlagged
+			flaggedDiscard = flaggedDiscard ||
+				call.Method == "forEach" && call.Returns == 0 && program.ClosureDiscard(call) == ir.DiscardFlagged
 		case ir.MapForEach:
 			flaggedDiscard = flaggedDiscard || call.Returns == 0 && program.ClosureDiscard(call) == ir.DiscardFlagged
 		case ir.BoundClosure:
@@ -99,6 +120,8 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		case ir.CollectionIterator:
 			// Its next is a closure the runtime makes, whose IteratorResult comes back owned (map_set.c).
 			referenceClosure = true
+		default:
+			// Every other expression needs no regexp callback, node host or closure discard support.
 		}
 	})
 	emitter.closureDiscards = flaggedDiscard && referenceClosure
@@ -120,7 +143,11 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 	if emitter.closureDiscards {
 		builder.WriteString("#define ADAMIC_CLOSURE_DISCARDS 1\n")
 	}
-	fmt.Fprintf(&builder, "// Generated by adamic from %s. Do not edit.\n\n#include \"adamic.h\"\n\n#include <math.h>\n#include <stdbool.h>\n\n", program.Source)
+	fmt.Fprintf(
+		&builder,
+		"// Generated by adamic from %s. Do not edit.\n\n#include \"adamic.h\"\n\n#include <math.h>\n#include <stdbool.h>\n\n",
+		program.Source,
+	)
 	if program.HasPromises() {
 		builder.WriteString("#include \"async.h\"\n#include <string.h>\n")
 	}
@@ -135,12 +162,31 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		}
 		seenStrings[value] = true
 		if len(value) <= longestLiteral {
-			fmt.Fprintf(&builder, "static adamic_string %s = ADAMIC_STRING_UNITS(%s, %d);\n", stringName(value), cLiteral(value), utf16Units(value))
+			fmt.Fprintf(
+				&builder,
+				"static adamic_string %s = ADAMIC_STRING_UNITS(%s, %d);\n",
+				stringName(value),
+				cLiteral(value),
+				utf16Units(value),
+			)
 			continue
 		}
 		// Longer than a C string literal may be under -pedantic: its bytes as an array instead.
-		fmt.Fprintf(&builder, "static const unsigned char %s_bytes[%d] = {%s};\n", stringName(value), len(value), cBytes(value))
-		fmt.Fprintf(&builder, "static adamic_string %s = ADAMIC_STRING_BYTES_UNITS(%s_bytes, %d, %d);\n", stringName(value), stringName(value), len(value), utf16Units(value))
+		fmt.Fprintf(
+			&builder,
+			"static const unsigned char %s_bytes[%d] = {%s};\n",
+			stringName(value),
+			len(value),
+			cBytes(value),
+		)
+		fmt.Fprintf(
+			&builder,
+			"static adamic_string %s = ADAMIC_STRING_BYTES_UNITS(%s_bytes, %d, %d);\n",
+			stringName(value),
+			stringName(value),
+			len(value),
+			utf16Units(value),
+		)
 	}
 	if len(program.Strings) > 0 {
 		builder.WriteString("\n")
@@ -160,7 +206,13 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 			continue
 		}
 		globals = true
-		fmt.Fprintf(&builder, "static %s %s = %s;\n", cType(local.Type), emitter.localName(index), zeroInitializer(local.Type))
+		fmt.Fprintf(
+			&builder,
+			"static %s %s = %s;\n",
+			cType(local.Type),
+			emitter.localName(index),
+			zeroInitializer(local.Type),
+		)
 		fmt.Fprintf(&builder, "static bool %s = false;\n", emitter.readyName(index))
 		if local.Uninitialized {
 			fmt.Fprintf(&builder, "static bool %s_declared = false;\n", emitter.readyName(index))
@@ -208,6 +260,8 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 			definition := "static " + signature + " {\n" + body + "}\n\n"
 			if previous, found := emittedBodies[name]; found {
 				if previous != definition {
+					// Invariant: a stable symbol names one source declaration, and functionBody's stack panic names
+					// the declaration, not the instance, so every instance sharing the symbol emits one body.
 					panic("native: conflicting definitions for stable symbol " + name)
 				}
 			} else {
@@ -275,7 +329,7 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 	}
 	bodies.WriteString("\treturn adamic_host_exit_status();\n}\n")
 	if handler >= 0 {
-		bodies.WriteString(emitter.requestABI(handler))
+		bodies.WriteString(emitter.requestAbi(handler))
 	}
 
 	// One prototype per C name, as the bodies above are written once per name: the library helpers a
@@ -285,7 +339,8 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 	for index := range program.Functions {
 		for _, inRegion := range emitter.regionVariants(index) {
 			emitter.inRegion = inRegion
-			var name, prototype string
+			var name string
+			var prototype string
 			if program.Functions[index].Closure {
 				shape := "adamic_code_function"
 				if program.PackedCountNeeded(index) {
@@ -302,6 +357,10 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 			}
 			if previous, found := prototypes[name]; found {
 				if previous != prototype {
+					// Invariant: a prototype says only what its signature says (a closure's shape follows
+					// PackedCountNeeded, as its signature's count does). The bodies loop above has already held
+					// every definition, signature included, to one per stable symbol, except an async or generator
+					// function's, whose symbol names one source declaration and so one signature.
 					panic("native: conflicting prototypes for stable symbol " + name)
 				}
 				continue
@@ -324,15 +383,14 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		builder.WriteString("\n")
 	}
 	emitter.classDeclarations(&builder)
-	builder.WriteString(strings.Replace(bodies.String(), "\tadamic_start(argc, argv);\n", "\tadamic_start(argc, argv);\n"+emitter.shapeChecks(), 1))
+	builder.WriteString(strings.Replace(
+		bodies.String(),
+		"\tadamic_start(argc, argv);\n",
+		"\tadamic_start(argc, argv);\n"+emitter.shapeChecks(),
+		1,
+	))
 	return unmarked(resolveSourceLines(builder.String(), "main.c"))
 }
-
-// mainLines is about the most lines of C main's top-level code is given in one function. clang -O2
-// spends time superlinear in a function's size once it passes about 12,500 lines, and every module's
-// top-level code runs in main, so a long main is cut into parts that main calls in order
-// (docs/tsc-generated-c.md). A part can be longer only by holding one statement that is.
-const mainLines = 4000
 
 // mainParts groups main's statements, each one top-level statement's C (the last what main's scope
 // releases at its end), into parts of about lines lines, in order. A cut falls only between two
@@ -354,8 +412,8 @@ func mainParts(statements []string, lines int) []string {
 	declared, first, last := map[string]int{}, map[string]int{}, map[string]int{}
 	for index, statement := range statements {
 		for _, line := range strings.Split(statement, "\n") {
-			tokens, err := cTokens(line)
-			if err != nil {
+			tokens, cTokensError := cTokens(line)
+			if cTokensError != nil {
 				// A literal or comment that spans lines isn't what the emitter writes: no cut.
 				return []string{strings.Join(statements, "")}
 			}
@@ -459,10 +517,6 @@ func declaredName(line string, tokens []cToken) string {
 	return ""
 }
 
-// longestLiteral is the longest string literal C11 promises to compile (5.2.4.1: 4,095 characters),
-// which clang holds a program to under -pedantic. A longer string is written as bytes (cBytes).
-const longestLiteral = 4095
-
 // cBytes is a string's bytes as an array initializer, as many as it has, with no terminator.
 func cBytes(value string) string {
 	var builder strings.Builder
@@ -476,144 +530,6 @@ func cBytes(value string) string {
 		fmt.Fprintf(&builder, "%d", value[index])
 	}
 	return builder.String()
-}
-
-type emitter struct {
-	debug             bool
-	counterModes      map[int]bool
-	doubleCounterPath bool
-	// objectMetadata holds program-wide facts for this emission, never another program.
-	objectMetadata *objectMetadataNeeds
-	program        *ir.Program
-	out            strings.Builder
-	indent         int
-
-	// closureDiscards is ADAMIC_CLOSURE_DISCARDS: every closure made says how a void call lets go of
-	// its result, for the calls whose targets are Unknown (discard).
-	closureDiscards bool
-
-	// reuse is where objects are reused in place (reuse.go), at names the statement being emitted,
-	// where it stands in its slice, and taking is the spread whose replaced fields are being
-	// evaluated, if any.
-	reuse  *reusePlan
-	at     *ir.Statement
-	taking *taking
-
-	// regions is where values are allocated in a statement's region (region.go). functionIndex is
-	// the function being emitted, inRegion whether it's the version of a fresh function that makes
-	// its result in a region, regionValues the C names of values known to be in one, statementRegion the C name of the region of the statement being
-	// emitted, if it has one, regionCallDepth and regionCallArgument the depth of the call a parent
-	// hands a region and that region, and regionLiteralDepth the depth of the object literal a fresh
-	// function's return allocates in its region.
-	regions            *regionPlan
-	elementBorrows     map[*ir.Statement]bool
-	mostlyNull         map[string]bool
-	functionIndex      int
-	inRegion           bool
-	regionValues       map[string]bool
-	statementRegion    string
-	regionCallDepth    int
-	regionCallArgument string
-	regionLiteralDepth int
-
-	// depth is how deep value is in the expression being emitted, lendAt the depth whose reads a
-	// consumer lends without a count, lendable whether the expression being evaluated is one of
-	// them, self whether its own value was lent, and lent whether one of the current expression's
-	// operands was (borrow.go).
-	depth    int
-	lendAt   int
-	lendable bool
-	self     bool
-	lent     bool
-
-	// temporaries counts the C temporaries made so far, for unique names.
-	temporaries int
-	caches      int
-	mainModule  string
-
-	// owned is the string temporaries the statement being emitted releases when it ends.
-	owned []string
-
-	// scopes holds, innermost last, the references (C names) each open scope releases when it ends.
-	scopes [][]string
-
-	// loops holds, innermost last, each open loop's scope depth and continue label, and whether
-	// anything jumps to that label.
-	loops []*loop
-
-	// breakables holds, innermost last, each open loop or switch and its cleanup depth.
-	breakables []*breakable
-
-	// declarations are file-scope lines the bodies need: object shapes and field caches.
-	declarations          []string
-	generatedDeclarations map[string]bool
-	functionNames         map[int]string
-	localNames            map[int]string
-
-	// shapes names each object layout already declared, by its fields.
-	shapes map[string]string
-	// thunks are the methods whose adamic_method is declared (methodThunk).
-	thunks map[string]bool
-
-	// fieldOffsets proves uniform named slots across the program (fields.go), and uniformShapes holds, by
-	// name, the literal layouts a uniform slot's shape guard compares with (literalShapesHolding).
-	fieldOffsets  map[string]int
-	uniformShapes map[string][]string
-
-	// initialized is every global main declares, in the order their declarations run: modules in
-	// ECMAScript's order, and each module's from the top.
-	initialized []int
-
-	// handlers are the tries open in the function being emitted, innermost last, and outerOwned what
-	// the statement owned outside each aside being emitted (exceptions.go).
-	handlers   []*handler
-	outerOwned [][]string
-
-	// asides is each aside being emitted's scope, innermost last (asideWith).
-	asides []asideScope
-
-	// ladder is the checks of the statement being emitted, which may share one way out
-	// (exceptions.go), or nil where a check is written in place.
-	ladder *ladder
-	// ladders counts the ladders opened, each one's serial.
-	ladders int
-	// ladderEveryStatement is EmitOptions.LadderEveryStatement.
-	ladderEveryStatement bool
-
-	// function is the function being emitted, and functionDepth the scope depth its body starts at.
-	asyncSlots    map[int]int
-	asyncBorrows  map[int]bool
-	asyncHandler  string
-	function      *ir.Function
-	functionDepth int
-
-	// closes are the C names of the locals an iterable view's dispatch holds (ir.Block's Closes):
-	// releaseScopes closes each before letting go of it, at every way out of its block.
-	closes            map[string]bool
-	foreignPrototypes map[string]string
-	blockTypes        map[string]string
-	delegateClasses   map[string]bool
-}
-
-func (e *emitter) line(format string, arguments ...any) {
-	e.out.WriteString(strings.Repeat("\t", e.indent))
-	fmt.Fprintf(&e.out, format, arguments...)
-	e.out.WriteString("\n")
-}
-
-func (e *emitter) temporary() string {
-	e.temporaries++
-	if e.function != nil {
-		owner := e.functionName(e.functionIndex)
-		if e.inRegion {
-			owner = e.regionFunctionName(e.functionIndex)
-		}
-		return fmt.Sprintf("adamic_temporary_%s_%d", stableName("body", "", owner), e.temporaries)
-	}
-	if e.mainModule != "" {
-		return fmt.Sprintf("adamic_temporary_%s_%d", e.mainModule, e.temporaries)
-	}
-	return fmt.Sprintf("adamic_temporary_%d", e.temporaries)
 }
 
 // utf16Units is a literal's length in UTF-16 units, counted as the runtime counts it
@@ -639,75 +555,4 @@ func utf16Units(value string) int {
 		offset += size
 	}
 	return units
-}
-
-// Iterate actual declared names: later identity work may give shapes nonnumeric names.
-func (e *emitter) shapeChecks() string {
-	names := e.regexpShapeNames()
-	for _, name := range e.shapes {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	var checks strings.Builder
-	checks.WriteString("#ifdef ADAMIC_COUNT\n")
-	for _, name := range names {
-		fmt.Fprintf(&checks, "\tadamic_shape_check(&%s);\n", name)
-	}
-	checks.WriteString("#endif\n")
-	return checks.String()
-}
-
-// unoutlinedModuleMain retains one scope and the original initialization order. Module
-// boundaries only change the source of printed names, never cleanup behavior.
-func (e *emitter) unoutlinedModuleMain() []string {
-	var statements []string
-	prefix := len(e.program.Main)
-	for _, module := range e.program.MainModules {
-		prefix -= module.Statements
-	}
-	starts := map[int]string{}
-	if len(e.program.MainModules) > 0 {
-		starts[0] = ""
-	}
-	offset := prefix
-	for _, module := range e.program.MainModules {
-		if module.Statements > 0 {
-			starts[offset] = module.Module
-		}
-		offset += module.Statements
-	}
-	e.scopes = append(e.scopes, nil)
-	for index := range e.program.Main {
-		if module, ok := starts[index]; ok {
-			e.resetCounters()
-			readable := module
-			if len(readable) > 40 {
-				readable = readable[:40]
-			}
-			e.mainModule = stableName("module", readable, module)
-			e.line("// adamic-module %q", module)
-		}
-		e.statementAt(&e.program.Main[index])
-		if e.debug {
-			if _, marker := e.program.Main[index].(ir.SourceLine); marker {
-				continue
-			}
-		}
-		statements = append(statements, e.out.String())
-		e.out.Reset()
-	}
-	e.releaseScopes(len(e.scopes) - 1)
-	e.scopes = e.scopes[:len(e.scopes)-1]
-	e.mainModule = ""
-	statements = append(statements, e.out.String())
-	e.out.Reset()
-	return statements
-}
-
-// Printed temporary names belong to one emitted body, including region variants.
-// Region facts use those names, so they must end with the same body.
-func (e *emitter) resetCounters() {
-	e.temporaries = 0
-	e.caches = 0
-	e.regionValues = map[string]bool{}
 }

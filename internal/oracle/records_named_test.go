@@ -18,125 +18,132 @@ func init() {
 	}
 }
 
-func TestNamedRecordTypeGuardMutant(t *testing.T) {
-	t.Parallel()
-	if !recordRefusalMutant(t, "named_invalidated") {
+func TestNamedRecordTypeGuardMutant(test *testing.T) {
+	test.Parallel()
+	if !recordRefusalMutant(test, "named_invalidated") {
 		return
 	}
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/records_refused/records_named_invalidated.a"))
-	if err != nil {
-		t.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/records_refused/records_named_invalidated.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	p, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	want := onJavaScriptBackend(t, p)
+	want := onJavaScriptBackend(test, program)
 	if want.exitCode != 70 {
-		t.Fatalf("declared type check did not fire: %+v", want)
+		test.Fatalf("declared type check did not fire: %+v", want)
 	}
 	changed := false
-	for i, f := range p.Functions {
-		if f.Name != "record_declared_member" {
+	for index, function := range program.Functions {
+		if function.Name != "record_declared_member" {
 			continue
 		}
 		body := []ir.Statement{}
-		for _, s := range f.Body {
-			if check, ok := s.(ir.If); ok && len(check.Then) == 1 {
+		for _, statement := range function.Body {
+			if check, ok := statement.(ir.If); ok && len(check.Then) == 1 {
 				if _, ok := check.Then[0].(ir.Panic); ok {
 					changed = true
 					continue
 				}
 			}
-			body = append(body, s)
+			body = append(body, statement)
 		}
-		p.Functions[i].Body = body
+		program.Functions[index].Body = body
 	}
 	if !changed {
-		t.Fatal("mutant removed no type check")
+		test.Fatal("mutant removed no type check")
 	}
-	got := onJavaScriptBackend(t, p)
-	if got.exitCode != 0 || disagreement(onNode(t, path), got) != "" {
-		t.Fatalf("guard-removal mutant did not run on as Node does: %+v", got)
+	got := onJavaScriptBackend(test, program)
+	if got.exitCode != 0 || disagreement(onNode(test, path), got) != "" {
+		test.Fatalf("guard-removal mutant did not run on as Node does: %+v", got)
 	}
-	t.Log("removed member-kind guard caught by exit 70 pin; mutant runs on exactly as Node")
+	test.Log("removed member-kind guard caught by exit 70 pin; mutant runs on exactly as Node")
 }
 
-func TestNamedRecordAliasReadinessMutant(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/records_named_alias_unready.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestNamedRecordAliasReadinessMutant(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/records_named_alias_unready.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	p, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	changed := false
-	for i, f := range p.Functions {
-		for j, s := range f.Body {
-			d, ok := s.(ir.Declare)
+	for functionIndex, function := range program.Functions {
+		for statementIndex, statement := range function.Body {
+			declare, ok := statement.(ir.Declare)
 			if !ok {
 				continue
 			}
-			r, ok := d.Value.(ir.Read)
-			if !ok || !r.Checked {
+			read, ok := declare.Value.(ir.Read)
+			if !ok || !read.Checked {
 				continue
 			}
-			r.Checked = false
-			d.Value = r
-			p.Functions[i].Body[j] = d
+			read.Checked = false
+			declare.Value = read
+			program.Functions[functionIndex].Body[statementIndex] = declare
 			changed = true
 		}
 	}
 	if !changed {
-		t.Fatal("mutant removed no alias-copy readiness check")
+		test.Fatal("mutant removed no alias-copy readiness check")
 	}
-	want := onNode(t, path)
+	want := onNode(test, path)
 	if want.exitCode != 70 || !strings.Contains(string(want.stderr), "ReferenceError") {
-		t.Fatalf("Node did not stop in the dead zone: %+v", want)
+		test.Fatalf("Node did not stop in the dead zone: %+v", want)
 	}
-	native, _ := nativelyUncached(t, p)
-	for name, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(t, p)} {
+	native, _ := nativelyUncached(test, program)
+	for name, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(test, program)} {
 		if got.exitCode != 0 || disagreement(want, got) != "exit codes differ" {
-			t.Fatalf("%s alias-copy readiness mutant survived: %+v", name, got)
+			test.Fatalf("%s alias-copy readiness mutant survived: %+v", name, got)
 		}
-		t.Logf("%s alias-copy readiness mutant caught by main's normalized ReferenceError exit 70", name)
+		test.Logf("%s alias-copy readiness mutant caught by main's normalized ReferenceError exit 70", name)
 	}
 }
 
-func TestNamedRecordJavaScriptAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestNamedRecordJavaScriptAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"options", "operations", "union", "intrinsics", "alias_unready"} {
-		t.Run(name, func(t *testing.T) {
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/records_named_"+name+".a"))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/records_named_"+name+".a"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			p, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			want, got := onNode(t, path), onJavaScriptBackend(t, p)
+			want, got := onNode(test, path), onJavaScriptBackend(test, program)
 			if diff := disagreement(want, got); diff != "" {
-				t.Fatalf("%s: Node %+v; backend %+v", diff, want, got)
+				test.Fatalf("%s: Node %+v; backend %+v", diff, want, got)
 			}
 		})
 	}
 }
 
-func TestNamedRecordAbsentEntryMutant(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/records_named_union.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestNamedRecordAbsentEntryMutant(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/records_named_union.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	p, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	changed := false
-	for i, statement := range p.Main {
+	for index, statement := range program.Main {
 		declaration, ok := statement.(ir.Declare)
 		if !ok {
 			continue
@@ -145,22 +152,25 @@ func TestNamedRecordAbsentEntryMutant(t *testing.T) {
 		if !ok {
 			continue
 		}
-		key := len(p.Strings)
-		p.Strings = append(p.Strings, "target")
-		literal.Entries = append(literal.Entries, ir.RecordEntry{Key: ir.StringConstant{Index: key}, Value: ir.Box{Value: ir.Undefined{}}})
+		key := len(program.Strings)
+		program.Strings = append(program.Strings, "target")
+		literal.Entries = append(
+			literal.Entries,
+			ir.RecordEntry{Key: ir.StringConstant{Index: key}, Value: ir.Box{Value: ir.Undefined{}}},
+		)
 		declaration.Value = literal
-		p.Main[i] = declaration
+		program.Main[index] = declaration
 		changed = true
 	}
 	if !changed {
-		t.Fatal("mutant changed no dictionary literal")
+		test.Fatal("mutant changed no dictionary literal")
 	}
-	want := onNode(t, path)
-	native, _ := nativelyUncached(t, p)
-	for name, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(t, p)} {
+	want := onNode(test, path)
+	native, _ := nativelyUncached(test, program)
+	for name, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(test, program)} {
 		if got.exitCode != 0 || disagreement(want, got) != "stdout differs" {
-			t.Fatalf("%s absent-as-present mutant survived: Node %+v; mutant %+v", name, want, got)
+			test.Fatalf("%s absent-as-present mutant survived: Node %+v; mutant %+v", name, want, got)
 		}
-		t.Logf("%s absent-as-present mutant caught by Node stdout", name)
+		test.Logf("%s absent-as-present mutant caught by Node stdout", name)
 	}
 }

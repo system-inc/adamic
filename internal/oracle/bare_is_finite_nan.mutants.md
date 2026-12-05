@@ -13,6 +13,6 @@ Each row below is in the machine form `cloud/gates/mutants-red.sh` runs by its n
 `internal/oracle/bare_is_finite_nan.mutants.md:<row>`: its patch is the planted text above, applied at the head, and
 its Red test goes red.
 
-| Mutant | Patch | Red | Run |
-|---|---|---|---|
+| Mutant                                          | Patch                                                                | Red                                  | Run                                                                                                                                                                                                                                |
+| ----------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | M1, the global isNaN lowered as Number.isFinite | `internal/oracle/mutants/bare-is-finite-nan/isnan-as-isfinite.patch` | `TestBareIsFiniteAndIsNaN/numbers.a` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./internal/oracle; go test ./internal/oracle/ -count=1 -run '^TestBareIsFiniteAndIsNaN$/^numbers\.a$'` |

@@ -2,9 +2,9 @@
 
 `internal/acheck`'s `darwin` lets a program outside a package go unchecked on a box without Apple's SDK only when both
 keys agree: `adamic c` stopped with `platform.MissingExitCode`, and the program's own import graph, parsed by
-`internal/appleimports`, reaches an `apple/` module (Adamic's ruling on #w16eq99, applying the admission delta's
+`internal/apple_imports`, reaches an `apple/` module (Adamic's ruling on #w16eq99, applying the admission delta's
 rules 5 and 6 from #an8zcp1). `TestADarwinProgramIsKnownByBothKeys` goes red under each mutant below, each planted
-alone at `darwin` or `appleimports.Graph.Reaches`:
+alone at `darwin` or `apple_imports.Graph.Reaches`:
 
 1. **The import key dropped:** `darwin` returns `code == platform.MissingExitCode` without asking the graph. Red on
    "the platform stop without an apple/ import".

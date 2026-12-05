@@ -1,2 +1,4 @@
 import { first } from './a.a';
-export function second(): number { return first(); }
+export function second(): number {
+    return first();
+}

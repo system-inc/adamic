@@ -4,16 +4,16 @@
 //   b read x
 //   a read y
 interface Host {
-	readonly label: string;
-	read(suffix: string): string;
+    readonly label: string;
+    read(suffix: string): string;
 }
 function make(label: string): Host {
-	return {
-		label: label,
-		read(suffix: string): string {
-			return this.label + ' read ' + suffix;
-		},
-	};
+    return {
+        label: label,
+        read(suffix: string): string {
+            return this.label + ' read ' + suffix;
+        },
+    };
 }
 const a = make('a');
 const b = make('b');

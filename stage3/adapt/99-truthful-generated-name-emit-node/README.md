@@ -37,15 +37,15 @@ could write the narrower slot.
   `Debug.checkDefined(getIdentifierAutoGenerate(x))`. That's tsc's own getter
   beside setIdentifierAutoGenerate, with a stop that fails loudly.
 
-| File | Reads |
-|---|---|
-| emitter.ts | generateName, makeName |
-| utilitiesPublic.ts | 1 |
-| transformers/classFields.ts | 1, which writes `autoGenerate.flags` through the checked read |
-| transformers/utilities.ts | 1 |
-| transformers/module/module.ts | 1 |
-| factory/utilities.ts | getNodeForGeneratedName |
-| factory/nodeFactory.ts | cloneGeneratedIdentifier, cloneGeneratedPrivateIdentifier |
+| File                          | Reads                                                         |
+| ----------------------------- | ------------------------------------------------------------- |
+| emitter.ts                    | generateName, makeName                                        |
+| utilitiesPublic.ts            | 1                                                             |
+| transformers/classFields.ts   | 1, which writes `autoGenerate.flags` through the checked read |
+| transformers/utilities.ts     | 1                                                             |
+| transformers/module/module.ts | 1                                                             |
+| factory/utilities.ts          | getNodeForGeneratedName                                       |
+| factory/nodeFactory.ts        | cloneGeneratedIdentifier, cloneGeneratedPrivateIdentifier     |
 
 Each file's import from `_namespaces/ts.js` gains `Debug` and
 `getIdentifierAutoGenerate` where it lacks them.
@@ -56,6 +56,7 @@ second run. A read off anything but a plain name is refused, so `x` is
 evaluated once either way.
 
 The directory sorts after every adaptation whose pin holds text it edits:
+
 - 91-patcher-discard pins createNodeFactory's whole text, where the clones'
   two reads are;
 - 99-correctness-binding-views pins utilitiesPublic.ts's namespace import;
@@ -110,21 +111,22 @@ held out) and after, at the same commit.
 - **What appears, 2 sites, both on one line of IdentifierNameMap.toKey**
   (transformers/utilities.ts:428, upstream's 426,
   `isMemberName(node) && node !== name`):
-  - :128 is "an object refinement using an open numeric enum as a literal
-    tag". That column held a family-4 refusal before, so the census now reaches
-    the next check there.
-  - :34 is new, and the brand is its cause: "checked predicate membership over
-    an open tag domain", a NotYet. `isMemberName` narrows a union that holds
-    the branded generated types, and a phantom brand can't be checked at run
-    time, so the narrowing stops rather than being trusted. **This is the
-    brand's known cost**, read as expected, beside rulings.md:71's rule that a
-    spread never establishes a brand. It sits on a line that already held a
-    family refusal, so no unit that lowered whole is lost. It's also what
-    stops a forged brand's false branch loudly, short of `never` (Language's
-    g04).
+    - :128 is "an object refinement using an open numeric enum as a literal
+      tag". That column held a family-4 refusal before, so the census now reaches
+      the next check there.
+    - :34 is new, and the brand is its cause: "checked predicate membership over
+      an open tag domain", a NotYet. `isMemberName` narrows a union that holds
+      the branded generated types, and a phantom brand can't be checked at run
+      time, so the narrowing stops rather than being trusted. **This is the
+      brand's known cost**, read as expected, beside rulings.md:71's rule that a
+      spread never establishes a brand. It sits on a line that already held a
+      family refusal, so no unit that lowered whole is lost. It's also what
+      stops a forged brand's false branch loudly, short of `never` (Language's
+      g04).
 
-  The census in full mode on that file shows the same line, with the
-  function's later reads of its result after it (J-28zxhwx).
+    The census in full mode on that file shows the same line, with the
+    function's later reads of its result after it (J-28zxhwx).
+
 - **The mutant.** Both brands back to the narrower redeclaration, with the
   checked reads kept, bring the family back at 67. That's the 58, plus 9 at the
   checked reads, where a generated name is handed to getIdentifierAutoGenerate's

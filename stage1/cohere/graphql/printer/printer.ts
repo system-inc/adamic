@@ -1,10 +1,11 @@
 // Port of cohere/internal/format/graphql/print.go and print_helpers.go, composed
 // with the existing parser. The reachable shared comment core is below too.
 import { panic } from 'adamic';
-import { parse, type Document, type GraphNode, type Value, type Comment } from '../parser.ts';
+import type { GraphNode, ValueType } from '../graph_node.ts';
+import { parse, type DocumentInterface, type CommentInterface } from '../parser.ts';
 import { Documents, defaults, type SettingsOptions } from './doc.ts';
-const absent: Value = { kind: 'Undefined' };
-function field(node: GraphNode, key: string): Value {
+const absent: ValueType = { kind: 'Undefined' };
+function field(node: GraphNode, key: string): ValueType {
     for(const property of node.fields) {
         if(property.key === key) return property.value;
     }
@@ -121,21 +122,20 @@ interface NeighboursInterface {
     readonly following: number;
 }
 class Printer {
-    readonly ast: Document;
+    readonly ast: DocumentInterface;
     readonly source: string;
     readonly docs: Documents;
     readonly attachments: AttachmentInterface[] = [];
     readonly printed: number[] = [];
-    // Gap 1: the caller constructs Documents before this constructor runs.
-    constructor(ast: Document, source: string, docs: Documents) {
+    constructor(ast: DocumentInterface, source: string, settings: SettingsOptions) {
         this.ast = ast;
         this.source = source;
-        this.docs = docs;
+        this.docs = new Documents(settings);
     }
     node(index: number): GraphNode {
         return this.ast.nodes[index] ?? panic(`missing AST node ${index}`);
     }
-    neighbours(index: number, comment: Comment, enclosing: number): NeighboursInterface {
+    neighbours(index: number, comment: CommentInterface, enclosing: number): NeighboursInterface {
         const children: number[] = [];
         for(const property of this.node(index).fields) {
             if(property.value.kind === 'Node') children.push(property.value.node);
@@ -648,6 +648,6 @@ export function format(source: string, settings: SettingsOptions = defaults): Re
     const text = (bom ? source.slice(1) : source).split('\r\n').join('\n').split('\r').join('\n');
     const result = parse(text);
     if(result.kind === 'Refused') return { kind: 'Error', message: decoded(result.message) };
-    const printer = new Printer(result.document, text, new Documents(settings));
+    const printer = new Printer(result.document, text, settings);
     return { kind: 'Ok', text: (bom ? '\ufeff' : '') + printer.finish() };
 }

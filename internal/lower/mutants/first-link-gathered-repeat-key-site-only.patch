@@ -1,6 +1,7 @@
---- a/internal/lower/first_link_passes.go
-+++ b/internal/lower/first_link_passes.go
-@@ -103,7 +103,7 @@
+diff --git a/internal/lower/lowering_first_link_passes.go b/internal/lower/lowering_first_link_passes.go
+--- a/internal/lower/lowering_first_link_passes.go
++++ b/internal/lower/lowering_first_link_passes.go
+@@ -111,7 +111,7 @@
  				continue
  			}
  			words := row.Kind + ": " + row.Reason

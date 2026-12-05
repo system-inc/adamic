@@ -1,5 +1,5 @@
 {
-  "name": "empty function body reported",
-  "from": "!functionBody &&",
-  "to": "(functionBody || !functionBody) &&"
+    "name": "empty function body reported",
+    "from": "!functionBody &&",
+    "to": "(functionBody || !functionBody) &&"
 }

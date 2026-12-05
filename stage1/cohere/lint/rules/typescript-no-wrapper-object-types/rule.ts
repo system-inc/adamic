@@ -4,39 +4,24 @@ import { messageBannedWrapperObjectType } from './messages.ts';
 
 export class Rule {
     readonly context: RuleContext;
-    // declaredTypes holds the file's own type names, which shadow a wrapper of the same name.
-    readonly declaredTypes = new Set<string>();
     constructor(context: RuleContext) {
         this.context = context;
     }
-    prepare(index: number): void {
-        const kind = this.context.node(index).kind;
-        if(
-            kind === 'InterfaceDeclaration' ||
-            kind === 'TypeAliasDeclaration' ||
-            kind === 'ClassDeclaration' ||
-            kind === 'EnumDeclaration'
-        ) {
-            const name = this.context.name(index);
-            if(name >= 0 && this.context.node(name).kind === 'Identifier') {
-                this.declaredTypes.add(this.context.node(name).text);
-            }
-        }
-        for(const child of this.context.node(index).children) {
-            this.prepare(child);
-        }
-    }
     // A wrapper is fixed to its primitive, except in an implements clause, where only an object type fits.
     visit(node: ParseNode, index: number): void {
+        // Go's rule returns no listeners without a type checker (no_wrapper_object_types.go), and stage 1 has
+        // none, so the rule reports nothing here (`GAPS.md`, gap 6). Below is what Go does with a checker, except its
+        // shadow test: Go asks scope.IsGlobalName whether the name is the global wrapper, which needs the
+        // checker and is not ported yet: it has to be ported before this branch is ever taken.
+        if(!this.context.hasTypeChecker) {
+            return;
+        }
         const name = node.children[0] ?? -1;
         if(name < 0 || this.context.node(name).kind !== 'Identifier') {
             return;
         }
         const text = this.context.node(name).text;
-        if(
-            !['BigInt', 'Boolean', 'Number', 'Object', 'String', 'Symbol'].includes(text) ||
-            this.declaredTypes.has(text)
-        ) {
+        if(!['BigInt', 'Boolean', 'Number', 'Object', 'String', 'Symbol'].includes(text)) {
             return;
         }
         let parent = this.context.parent(index);

@@ -1,6 +1,8 @@
 function start(seed: number): Promise<string> {
     const text = `seed${seed}`;
-    function read(): string { return text; }
+    function read(): string {
+        return text;
+    }
     async function later(): Promise<string> {
         await Promise.resolve();
         return read();
@@ -13,7 +15,9 @@ async function use(read: () => string): Promise<string> {
 }
 function forward(seed: number): Promise<string> {
     const text = `forward${seed}`;
-    function read(): string { return text; }
+    function read(): string {
+        return text;
+    }
     return use(read);
 }
 console.log(await start(3));

@@ -24,9 +24,12 @@ func init() {
 	// void views are exact refusal pins; internal/native holds the runtime harness.
 	for _, fixture := range unhandledRejectionFixtures {
 		path := unhandledRejectionPath(fixture.name)
-		additionalFixtureCounts = append(additionalFixtureCounts, countCase{path, func(t *testing.T) (string, func() string) {
-			return counted(t, path, false, nil, false, false)
-		}})
+		additionalFixtureCounts = append(
+			additionalFixtureCounts,
+			countCase{path, func(test *testing.T) (string, func() string) {
+				return counted(test, path, false, nil, false, false)
+			}},
+		)
 	}
 }
 
@@ -35,47 +38,54 @@ func init() {
 // and retain mutants now red internal/native's TestAsyncUnhandledRejections
 // unhandled/sanitized and chained/sanitized cases, with a sanitizer failure for
 // the dropped retain in unhandled/sanitized.
-func TestUnhandledRejectionAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestUnhandledRejectionAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range unhandledRejectionFixtures {
-		t.Run(fixture.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, unhandledRejectionPath(fixture.name)))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(fixture.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, unhandledRejectionPath(fixture.name)))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			want := run{stdout: []byte(fixture.stdout)}
 			if fixture.message != "" {
 				want.exitCode = 70
 				want.stderr = []byte("adamic: panic: Error: " + fixture.message + "\n")
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if difference := disagreement(want, truth); difference != "" {
-				t.Fatalf("source Node: %s: exit %d stdout %q stderr %q", difference, truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf(
+					"source Node: %s: exit %d stdout %q stderr %q",
+					difference,
+					truth.exitCode,
+					truth.stdout,
+					truth.stderr,
+				)
 			}
 			for _, backend := range []string{"sanitized", "release", "javascript"} {
-				t.Run(backend, func(t *testing.T) {
+				test.Run(backend, func(test *testing.T) {
+					test.Parallel()
 					var got run
 					switch backend {
 					case "sanitized":
 						var binary string
-						got, binary = natively(t, program)
+						got, binary = natively(test, program)
 						if want.exitCode == 0 {
-							if report := leaks(t, program, binary); report != "" {
-								t.Fatal(report)
+							if report := leaks(test, program, binary); report != "" {
+								test.Fatal(report)
 							}
 						}
 					case "release":
-						got = released(t, program)
+						got = released(test, program)
 					case "javascript":
-						got = onJavaScriptBackend(t, program)
+						got = onJavaScriptBackend(test, program)
 					}
 					if difference := disagreement(truth, got); difference != "" {
-						t.Fatalf("%s: exit %d stdout %q stderr %q", difference, got.exitCode, got.stdout, got.stderr)
+						test.Fatalf("%s: exit %d stdout %q stderr %q", difference, got.exitCode, got.stdout, got.stderr)
 					}
 				})
 			}
@@ -107,28 +117,37 @@ func init() {
 
 // Preserve the original source programs and Node's outputs after :355 refuses
 // their promise-returning function seen through a void view (#8j8ecw0).
-func TestUnhandledRejectionRefused(t *testing.T) {
-	t.Parallel()
+func TestUnhandledRejectionRefused(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range unhandledRejectionRefusals {
-		t.Run(fixture.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, unhandledRejectionRefusedPath(fixture.name)))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(fixture.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, unhandledRejectionRefusedPath(fixture.name)),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			truth := onNode(t, path)
-			want := run{stdout: []byte(fixture.stdout), stderr: []byte("adamic: panic: Error: " + fixture.message + "\n"), exitCode: 70}
+			truth := onNode(test, path)
+			want := run{
+				stdout:   []byte(fixture.stdout),
+				stderr:   []byte("adamic: panic: Error: " + fixture.message + "\n"),
+				exitCode: 70,
+			}
 			if difference := disagreement(want, truth); difference != "" {
-				t.Fatalf("Node witness: %s: %+v", difference, truth)
+				test.Fatalf("Node witness: %s: %+v", difference, truth)
 			}
-			_, err = lowered(t, path)
+			_, loweredError := lowered(test, path)
 			var refused *lower.Refused
 			const what = "an unawaited async task: a Promise<void> at the initializer site through () seen as void, a type that names no Promise, so whoever holds it drops the task"
 			const fix = "await the task inside a function that returns void, or keep the Promise in the type it's seen as"
-			if !errors.As(err, &refused) || refused.What != what || refused.Fix != fix || !strings.HasSuffix(refused.Where, fixture.location) {
-				t.Fatalf("want exact :355 refusal at %s: %v", fixture.location, err)
+			if !errors.As(loweredError, &refused) ||
+				refused.What != what ||
+				refused.Fix != fix ||
+				!strings.HasSuffix(refused.Where, fixture.location) {
+				test.Fatalf("want exact :355 refusal at %s: %v", fixture.location, loweredError)
 			}
-			t.Log(err)
+			test.Log(loweredError)
 		})
 	}
 }

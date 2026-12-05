@@ -1,5 +1,7 @@
 # Phantom brand members become undefined
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/brands-undefined/, stage3/adapt/40-explicit-any/evidence/brands-undefined-2/, stage3/adapt/40-explicit-any/evidence/brands-undefined-3/, stage3/adapt/40-explicit-any/evidence/brands-void/.
+
 @system_adamic, October 29, #p7t8tmh: fix the brand types, not the void classifier. A missing brand reads as undefined; void permits a discarded value and therefore makes Node, Symbol and Program appear to hold void through parent and emitNode. Use undefined rather than never, because never properties can reduce unions and change TypeScript's own checking.
 
 History: the October 7 ruling (#bw3xg7c) changed these 36 any-to-undefined replacements to void, using TypeScript's __escapedIdentifier precedent; today's ruling supersedes it.
@@ -136,7 +138,6 @@ The current `phantomField` predicate in internal/lower/view_unions_primitive_bra
 ## Latent census
 
 Both binaries use the same scratch compiler worktree, with 55c1c38fbb0840fbd4c2b93579c8722d4c1df35b cherry-picked only there. Each uses the meter's overlay generation, gofmt and Go build command, with LATENT_FULL=0 and LATENT_ASSERT_NO_OUTPUT=1. See provenance.json for exact pins, commands and binary hashes. The comparison counts unique (kind, where, reason, text) sites, as the meter does.
-
 
 The first-error census completes on all 79 files: **12,826 → 3,273 distinct NotYet/Refused sites** (NotYet 811 → 840; Refused 12,015 → 2,433). Void-container element reads fall **9,610 → 0**; generic instantiations at void fall **76 → 0**. Both loads retain 144 checker diagnostics. The meter's existing lowering_summary validator accepts both complete ledgers. Error and panic sites remain zero; checker-diagnosed dependency skips grow 1 → 2, with the added skip at watch.ts:843:1 from executeCommandLine.ts:1011:1.
 

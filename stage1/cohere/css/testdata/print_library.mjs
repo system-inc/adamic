@@ -1,4 +1,5 @@
-// Independent full-formatting oracle, pinned npm Prettier or cohere's embedded fork.
+// Independent full-formatting oracle: pinned npm Prettier, or with variant fork the bundles of the Prettier fork cohere
+// 5360753e held, which TestCssPrinterAgreesWithTheFork asks only when it records the fork's answers.
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const require = createRequire(import.meta.url);
@@ -11,6 +12,7 @@ if(variant === 'fork') {
   prettier = require(`${library}/node_modules/prettier`);
   if(prettier.version !== '3.9.6') throw new Error(`expected Prettier 3.9.6, got ${prettier.version}`);
 }
+// cssPrinterForkQuestion spells these options in the key of every answer the fork's recording keeps: change both.
 const options = mode === 'narrow' ? {printWidth:24,tabWidth:4,useTabs:true,singleQuote:true,trailingComma:'none'} : {printWidth:80,tabWidth:2,useTabs:false,singleQuote:false,trailingComma:'all'};
 const unescape = s => s.replace(/\\([\\nrt])/g,(_,c)=>({n:'\n',r:'\r',t:'\t','\\':'\\'}[c]));
 let index = 0; let formattedCount = 0; let units = 0;

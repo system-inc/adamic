@@ -4,7 +4,7 @@
 // sibling, and a Set's values() at a third call.
 function measure(scale: number, label: string): string {
     function* steps(count: number): Generator<number, void, undefined> {
-        for (let index = 1; index <= count; index++) {
+        for(let index = 1; index <= count; index++) {
             yield index * scale;
         }
     }
@@ -12,7 +12,7 @@ function measure(scale: number, label: string): string {
     function fold(values: Iterable<number>, mode: 'max'): number;
     function fold(values: Iterable<number>, mode: 'sum' | 'max'): number {
         let result = 0;
-        for (const value of values) {
+        for(const value of values) {
             result = mode === 'sum' ? result + value : value > result ? value : result;
         }
         return result;

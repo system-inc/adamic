@@ -7,7 +7,7 @@
 #   ahra loom job 'bash cloud/meter-daily/job.sh' --kind meter --task 6pgqq4m --at adamic@<sha>
 #
 # What the door doesn't do yet (release-0.8.1235, Jobs on #6pgqq4m), the job does for itself: it lays cohere and
-# cohere/TypeScript from the machine's own stores, sources the box's toolchain, keeps TMPDIR in a directory beside the
+# cohere's TypeScript from the machine's own stores, sources the box's toolchain, keeps TMPDIR in a directory beside the
 # worktree that a trap removes, and keeps the run's record outside the worktree, which the keeper removes at the end.
 # The record stays at $HOME/scratch/<asker>/meter-runs/<stamp>, and the job's last lines name it with its sha256, for
 # the poster to fetch, until --keep (#z9n1zvs) carries it. The checked line goes to the log until the voice

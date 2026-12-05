@@ -7,11 +7,11 @@ The ordinary compiler binary is separate and unchanged. All three streams have
 zero checker diagnostics. The meter's historical label "measured on a
 checker-rejected program" remains unchanged despite those empty diagnostics.
 
-| Measure | Before | After | Original-owner mutant |
-| --- | ---: | ---: | ---: |
-| Unique non-Boundary sites across all core.ts | 59 | 58 | 59 |
-| takeWhile cast, core.ts:2595:16, refusal_scan | Refused | absent | Refused |
-| New sites after the adaptation | - | 0 | - |
+| Measure                                       |  Before |  After | Original-owner mutant |
+| --------------------------------------------- | ------: | -----: | --------------------: |
+| Unique non-Boundary sites across all core.ts  |      59 |     58 |                    59 |
+| takeWhile cast, core.ts:2595:16, refusal_scan | Refused | absent |               Refused |
+| New sites after the adaptation                |       - |      0 |                     - |
 
 The exact removed reason is "a cast the runtime can't check", constructed by
 internal/lower/cast_proof.go:188. The comparison checks the complete site sets,

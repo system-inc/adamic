@@ -57,29 +57,31 @@ func pidRouted(program *ir.Program) bool {
 // finds core.ts's row, the first process row, for tracing.ts's declaration, whose type text isn't
 // core.ts's, so tracing.ts's declaration is refused as an ambient value declaration and both rows here go
 // red.
-func TestHostBindingTracingProcessIsItsOwnRow(t *testing.T) {
-	t.Parallel()
-	t.Run("tracing.ts's process", func(t *testing.T) {
-		t.Parallel()
-		program, err := lowerModules(t, tracingModules("tracing.ts"))
-		if err != nil {
-			t.Fatalf("want tracing.ts's process to lower by its row, got %v", err)
+func TestHostBindingTracingProcessIsItsOwnRow(test *testing.T) {
+	test.Parallel()
+	test.Run("tracing.ts's process", func(test *testing.T) {
+		test.Parallel()
+		program, lowerModulesError := lowerModules(test, tracingModules("tracing.ts"))
+		if lowerModulesError != nil {
+			test.Fatalf("want tracing.ts's process to lower by its row, got %v", lowerModulesError)
 		}
 		if !pidRouted(program) {
-			t.Error("process.pid didn't lower to the host's pid")
+			test.Error("process.pid didn't lower to the host's pid")
 		}
 	})
-	t.Run("core.ts's process beside tracing.ts's", func(t *testing.T) {
-		t.Parallel()
+	test.Run("core.ts's process beside tracing.ts's", func(test *testing.T) {
+		test.Parallel()
 		modules := tracingModules("tracing.ts")
-		modules["core.ts"] = processDeclaration + "export function nodeLike(): boolean {\n\treturn typeof process !== \"undefined\" && !!process.nextTick;\n}\n"
-		modules["main.ts"] = "import 'node:process';\nimport { nodeLike } from './core.ts';\nimport { traceName } from './tracing.ts';\nconsole.log(String(nodeLike()));\nconsole.log(traceName());\n"
-		program, err := lowerModules(t, modules)
-		if err != nil {
-			t.Fatalf("want each process to lower by its own file's row, got %v", err)
+		modules["core.ts"] = processDeclaration +
+			"export function nodeLike(): boolean {\n\treturn typeof process !== \"undefined\" && !!process.nextTick;\n}\n"
+		modules["main.ts"] = "import 'node:process';\nimport { nodeLike } from './core.ts';\n" +
+			"import { traceName } from './tracing.ts';\nconsole.log(String(nodeLike()));\nconsole.log(traceName());\n"
+		program, lowerModulesError := lowerModules(test, modules)
+		if lowerModulesError != nil {
+			test.Fatalf("want each process to lower by its own file's row, got %v", lowerModulesError)
 		}
 		if !pidRouted(program) {
-			t.Error("tracing.ts's process.pid didn't lower to the host's pid")
+			test.Error("tracing.ts's process.pid didn't lower to the host's pid")
 		}
 	})
 }
@@ -90,44 +92,52 @@ func TestHostBindingTracingProcessIsItsOwnRow(t *testing.T) {
 // the model directly, as TestHostBindingProcessModel judges core.ts's, it stops on that field, the stop
 // performanceCore.ts's writable timeOrigin met (host_binding_route_test.go's a2 and b2). Mutant (m2) of
 // host_binding_route_test.go, hostBindingModelRefusal's widened check dropped, admits it there.
-func TestHostBindingTracingWritablePidStops(t *testing.T) {
-	t.Parallel()
+func TestHostBindingTracingWritablePidStops(test *testing.T) {
+	test.Parallel()
 	const writable = "declare const process: { pid: number };\n"
-	t.Run("the row's text", func(t *testing.T) {
-		t.Parallel()
+	test.Run("the row's text", func(test *testing.T) {
+		test.Parallel()
 		modules := tracingModules("tracing.ts")
 		modules["tracing.ts"] = tracingPid + writable
-		_, err := lowerModules(t, modules)
+		_, lowerModulesError := lowerModules(test, modules)
 		const want = "tracing.ts:4:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values"
 		var refused *Refused
-		if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-			t.Errorf("got %v, want %s", err, want)
+		if !errors.As(lowerModulesError, &refused) || !strings.HasSuffix(lowerModulesError.Error(), want) {
+			test.Errorf("got %v, want %s", lowerModulesError, want)
 		}
 	})
-	t.Run("the model's read only pid", func(t *testing.T) {
-		t.Parallel()
-		directory := t.TempDir()
+	test.Run("the model's read only pid", func(test *testing.T) {
+		test.Parallel()
+		directory := test.TempDir()
 		file := filepath.Join(directory, "tracing.ts")
-		if err := os.WriteFile(file, []byte("import 'node:process';\n"+writable+"console.log(typeof process);\n"), 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(
+			file,
+			[]byte("import 'node:process';\n"+writable+"console.log(typeof process);\n"),
+			0o644,
+		); writeError != nil {
+			test.Fatal(writeError)
 		}
-		program, err := load.Load([]string{file})
-		if err != nil {
-			t.Fatal(err)
+		program, loadError := load.Load([]string{file})
+		if loadError != nil {
+			test.Fatal(loadError)
 		}
 		tracing := program.Files()[0]
-		checked, release := program.Checker(t.Context(), tracing)
+		checked, release := program.Checker(test.Context(), tracing)
 		defer release()
-		l := &lowering{program: program, checker: checked}
-		declaration := tracing.Statements.Nodes[1].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0]
+		lowering := &lowering{program: program, checker: checked}
+		declaration := tracing.Statements.Nodes[1].AsVariableStatement().DeclarationList.AsVariableDeclarationList().
+			Declarations.Nodes[0]
 		row := hostBindingNamed("process", "tracing.ts")
 		if row == nil {
-			t.Fatal("no tracing.ts process row")
+			test.Fatal("no tracing.ts process row")
 		}
 		const want = "whose field pid is writable where its model export node:process.process's is read only,"
 		var notYet *NotYet
-		if err := l.hostBindingModelRefusal(declaration, *row); !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
-			t.Errorf("got %v, want a stop containing %q", err, want)
+		if hostBindingModelRefusalError := lowering.hostBindingModelRefusal(
+			declaration,
+			*row,
+		); !errors.As(hostBindingModelRefusalError, &notYet) || !strings.Contains(notYet.What, want) {
+			test.Errorf("got %v, want a stop containing %q", hostBindingModelRefusalError, want)
 		}
 	})
 }

@@ -17,11 +17,7 @@ const relative = 'src/compiler/commandLineParser.ts';
 const adapter = path.join(__dirname, 'adapt.cjs');
 // The guard on each side, read by node in the shape rows, as the adapter writes it (adapt.cjs:19 to :32).
 const guards = {
-    before: [
-        'if (!rootExpression) {',
-        '        return returnValue ? {} : undefined;',
-        '    }',
-    ].join('\r\n'),
+    before: ['if (!rootExpression) {', '        return returnValue ? {} : undefined;', '    }'].join('\r\n'),
     after: [
         'if (!rootExpression) {',
         '        if (returnValue) {',
@@ -56,8 +52,11 @@ function adapt(root) {
 function checkAdapter() {
     const before = show('before', relative);
     const after = show('after', relative);
-    const changed = execFileSync('git', ['-C', tree, 'diff', '--name-only', ref + '-before', ref + '-after'],
-        { encoding: 'utf8' }).split('\n').filter(Boolean);
+    const changed = execFileSync('git', ['-C', tree, 'diff', '--name-only', ref + '-before', ref + '-after'], {
+        encoding: 'utf8',
+    })
+        .split('\n')
+        .filter(Boolean);
     assert.deepEqual(changed, [relative], '-before and -after differ in commandLineParser.ts alone');
     pass('-before and -after differ in commandLineParser.ts alone');
 
@@ -68,7 +67,10 @@ function checkAdapter() {
     const first = adapt(root);
     assert.equal(first.status, 0, 'the first application exits 0: ' + first.stderr);
     assert.equal(JSON.parse(first.stdout).edits[0].edited, true, 'the first application edits the guard');
-    assert.ok(fs.readFileSync(file).equals(after), 'the first application writes commandLineParser.ts as -after holds it');
+    assert.ok(
+        fs.readFileSync(file).equals(after),
+        'the first application writes commandLineParser.ts as -after holds it',
+    );
     pass('the first application writes -after byte for byte');
     const written = fs.statSync(file, { bigint: true }).mtimeNs;
     const second = adapt(root);
@@ -81,20 +83,44 @@ function checkAdapter() {
     const text = before.toString('utf8');
     const eol = '\r\n';
     const drifts = [
-        ['the owner renamed', 'function convertToJson(', 'function driftedConvertToJson(',
-            /expected one convertToJson function body, found 0/],
-        ['a second guard', guards.before, guards.before + eol + '    ' + guards.before,
-            /expected one !rootExpression guard in convertToJson, found 2/],
-        ['a statement before the guard', guards.before, 'rootExpression;' + eol + '    ' + guards.before,
-            /!rootExpression is no longer the first statement in convertToJson/],
-        ['a changed initializer', guards.before, guards.before.replace('{}', '{ changed: true }'),
-            /unexpected !rootExpression guard in convertToJson: "if \(!rootExpression\) \{\\r\\n {8}return returnValue \? \{ changed/],
-        ['another edited spelling', guards.before, guards.after.replace(': AdamicJsonRecoveryObject', ''),
-            /unexpected !rootExpression guard in convertToJson: "if \(!rootExpression\) \{\\r\\n {8}if \(returnValue\)/],
-        ['emptyRoot already bound', guards.before, guards.before + eol + '    const emptyRoot = 0;',
-            /emptyRoot already occurs in convertToJson/],
+        [
+            'the owner renamed',
+            'function convertToJson(',
+            'function driftedConvertToJson(',
+            /expected one convertToJson function body, found 0/,
+        ],
+        [
+            'a second guard',
+            guards.before,
+            guards.before + eol + '    ' + guards.before,
+            /expected one !rootExpression guard in convertToJson, found 2/,
+        ],
+        [
+            'a statement before the guard',
+            guards.before,
+            'rootExpression;' + eol + '    ' + guards.before,
+            /!rootExpression is no longer the first statement in convertToJson/,
+        ],
+        [
+            'a changed initializer',
+            guards.before,
+            guards.before.replace('{}', '{ changed: true }'),
+            /unexpected !rootExpression guard in convertToJson: "if \(!rootExpression\) \{\\r\\n {8}return returnValue \? \{ changed/,
+        ],
+        [
+            'another edited spelling',
+            guards.before,
+            guards.after.replace(': AdamicJsonRecoveryObject', ''),
+            /unexpected !rootExpression guard in convertToJson: "if \(!rootExpression\) \{\\r\\n {8}if \(returnValue\)/,
+        ],
+        [
+            'emptyRoot already bound',
+            guards.before,
+            guards.before + eol + '    const emptyRoot = 0;',
+            /emptyRoot already occurs in convertToJson/,
+        ],
     ];
-    for (const [label, from, to, refusal] of drifts) {
+    for(const [label, from, to, refusal] of drifts) {
         assert.equal(text.split(from).length, 2, 'the drift text occurs once in -before commandLineParser.ts');
         const input = Buffer.from(text.replace(from, () => to));
         const drift = fs.mkdtempSync(path.join(temp, 'drift-'));
@@ -114,14 +140,19 @@ function checkAdapter() {
 function guardOf(source, label) {
     const owners = [];
     function visit(node) {
-        if (ts.isFunctionDeclaration(node) && node.name?.text === 'convertToJson' && node.body) owners.push(node);
+        if(ts.isFunctionDeclaration(node) && node.name?.text === 'convertToJson' && node.body) owners.push(node);
         ts.forEachChild(node, visit);
     }
     visit(source);
     assert.equal(owners.length, 1, label + ': one convertToJson with a body');
     const guard = owners[0].body.statements[0];
-    assert.ok(guard && ts.isIfStatement(guard) && ts.isBlock(guard.thenStatement) &&
-        guard.expression.getText(source) === '!rootExpression', label + ': convertToJson opens on its guard block');
+    assert.ok(
+        guard &&
+            ts.isIfStatement(guard) &&
+            ts.isBlock(guard.thenStatement) &&
+            guard.expression.getText(source) === '!rootExpression',
+        label + ': convertToJson opens on its guard block',
+    );
     return guard;
 }
 
@@ -133,9 +164,11 @@ function instrument(directory) {
     const text = fs.readFileSync(name, 'utf8');
     const source = ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
     const guard = guardOf(source, 'built commandLineParser.js');
-    const edits = [{ at: guard.thenStatement.getStart(source) + 1, text: ' globalThis.__jsonEmptyRootReach(returnValue);' }];
+    const edits = [
+        { at: guard.thenStatement.getStart(source) + 1, text: ' globalThis.__jsonEmptyRootReach(returnValue);' },
+    ];
     function literals(node) {
-        if (ts.isObjectLiteralExpression(node)) {
+        if(ts.isObjectLiteralExpression(node)) {
             edits.push({ at: node.getStart(source), text: 'globalThis.__jsonEmptyRootAllocate(' });
             edits.push({ at: node.end, text: ')' });
         }
@@ -144,7 +177,7 @@ function instrument(directory) {
     literals(guard);
     assert.ok(edits.length >= 3, 'built commandLineParser.js: the guard makes an object literal');
     let output = text;
-    for (const edit of edits.sort((left, right) => right.at - left.at)) {
+    for(const edit of edits.sort((left, right) => right.at - left.at)) {
         output = output.slice(0, edit.at) + edit.text + output.slice(edit.at);
     }
     fs.writeFileSync(name, output);
@@ -153,14 +186,25 @@ function instrument(directory) {
 function build(side) {
     const root = path.join(temp, side);
     fs.mkdirSync(root);
-    const archive = execFileSync('git', ['-C', tree, 'archive', ref + '-' + side, 'src', 'package.json'],
-        { maxBuffer: 256 * 1024 * 1024 });
+    const archive = execFileSync('git', ['-C', tree, 'archive', ref + '-' + side, 'src', 'package.json'], {
+        maxBuffer: 256 * 1024 * 1024,
+    });
     execFileSync('tar', ['-xf', '-', '-C', root], { input: archive });
     const api = path.dirname(path.dirname(require.resolve('typescript/package.json')));
     fs.symlinkSync(api, path.join(root, 'node_modules'), 'dir');
-    execFileSync(process.execPath, [require.resolve('typescript/lib/tsc.js'),
-        '-b', 'src/compiler', '--pretty', 'false', '--emitDeclarationOnly', 'false'],
-    { cwd: root, stdio: 'inherit' });
+    execFileSync(
+        process.execPath,
+        [
+            require.resolve('typescript/lib/tsc.js'),
+            '-b',
+            'src/compiler',
+            '--pretty',
+            'false',
+            '--emitDeclarationOnly',
+            'false',
+        ],
+        { cwd: root, stdio: 'inherit' },
+    );
     const plain = path.join(root, 'built/local/compiler');
     const observed = path.join(root, 'built/observed/compiler');
     fs.cpSync(plain, observed, { recursive: true });
@@ -176,12 +220,12 @@ function build(side) {
 // inside it by the arm that made them.
 let counting;
 let arm;
-globalThis.__jsonEmptyRootReach = returnValue => {
+globalThis.__jsonEmptyRootReach = (returnValue) => {
     arm = returnValue ? 'True' : 'False';
-    if (counting) counting['reached' + arm] += 1;
+    if(counting) counting['reached' + arm] += 1;
 };
-globalThis.__jsonEmptyRootAllocate = value => {
-    if (counting) counting['allocated' + arm] += 1;
+globalThis.__jsonEmptyRootAllocate = (value) => {
+    if(counting) counting['allocated' + arm] += 1;
     return value;
 };
 
@@ -189,13 +233,19 @@ globalThis.__jsonEmptyRootAllocate = value => {
 // JSON, prototype, own keys and whether it is extensible or frozen, so a shared, frozen or foreign object differs from a
 // fresh literal even where its JSON does not.
 function describe(value) {
-    if (value === undefined) return { undefined: true };
-    if (value === null || typeof value !== 'object') return { value };
+    if(value === undefined) return { undefined: true };
+    if(value === null || typeof value !== 'object') return { value };
     const prototype = Object.getPrototypeOf(value);
     return {
         json: JSON.stringify(value),
-        prototype: prototype === Object.prototype ? 'Object.prototype' :
-            prototype === Array.prototype ? 'Array.prototype' : prototype === null ? 'null' : 'other',
+        prototype:
+            prototype === Object.prototype
+                ? 'Object.prototype'
+                : prototype === Array.prototype
+                  ? 'Array.prototype'
+                  : prototype === null
+                    ? 'null'
+                    : 'other',
         ownKeys: Reflect.ownKeys(value).map(String),
         extensible: Object.isExtensible(value),
         frozen: Object.isFrozen(value),
@@ -205,8 +255,8 @@ function describe(value) {
 // A row's output as text. A diagnostic's file is a source file, whose diagnostics point back at it: it is kept by name.
 function serialize(output) {
     return JSON.stringify(output, (key, value) => {
-        if (value === undefined) return { undefined: true };
-        if (key === 'file' && value && typeof value === 'object') return { fileName: value.fileName };
+        if(value === undefined) return { undefined: true };
+        if(key === 'file' && value && typeof value === 'object') return { fileName: value.fileName };
         return value;
     });
 }
@@ -216,7 +266,7 @@ function identity(call) {
     const first = call();
     const second = call();
     const shapes = { first: describe(first), second: describe(second), distinct: first !== second };
-    if (first && typeof first === 'object') first.written = true;
+    if(first && typeof first === 'object') first.written = true;
     return { ...shapes, thirdAfterWrite: describe(call()) };
 }
 
@@ -257,19 +307,32 @@ const methods = {
     },
     createSourceFile: (api, input) => {
         const file = api.createSourceFile('a.json', input, api.ScriptTarget.JSON);
-        return { statements: file.statements.length, scriptKind: file.scriptKind, parseDiagnostics: file.parseDiagnostics };
+        return {
+            statements: file.statements.length,
+            scriptKind: file.scriptKind,
+            parseDiagnostics: file.parseDiagnostics,
+        };
     },
     'createSourceFile ScriptKind.JSON': (api, input) => {
         const file = api.createSourceFile('a.config', input, api.ScriptTarget.Latest, true, api.ScriptKind.JSON);
-        return { statements: file.statements.length, scriptKind: file.scriptKind, parseDiagnostics: file.parseDiagnostics };
+        return {
+            statements: file.statements.length,
+            scriptKind: file.scriptKind,
+            parseDiagnostics: file.parseDiagnostics,
+        };
     },
 };
 
 function direct(api, returnValue) {
     const file = api.parseJsonText('a.json', '');
     const diagnostics = [];
-    const value = api.convertToJson(file, file.statements[0]?.expression, diagnostic => diagnostics.push(diagnostic),
-        returnValue, undefined);
+    const value = api.convertToJson(
+        file,
+        file.statements[0]?.expression,
+        (diagnostic) => diagnostics.push(diagnostic),
+        returnValue,
+        undefined,
+    );
     return { value: describe(value), diagnostics };
 }
 
@@ -277,29 +340,42 @@ function direct(api, returnValue) {
 // with no root on each arm, and four identity rows. They hold the lane's 12 witness rows.
 function valueRows() {
     const rows = [];
-    for (const [method, run] of Object.entries(methods)) {
-        for (const [label, input] of Object.entries(inputs)) {
-            rows.push({ name: method + '/' + label, run: api => run(api, input) });
+    for(const [method, run] of Object.entries(methods)) {
+        for(const [label, input] of Object.entries(inputs)) {
+            rows.push({ name: method + '/' + label, run: (api) => run(api, input) });
         }
     }
-    rows.push({ name: 'readConfigFile/unreadable', run: api => {
-        const result = api.readConfigFile('tsconfig.json', () => undefined);
-        return { config: describe(result.config), error: result.error };
-    } });
-    rows.push({ name: 'convertToJson/returnValue=false', run: api => direct(api, false) });
-    rows.push({ name: 'convertToJson/returnValue=true', run: api => direct(api, true) });
-    rows.push({ name: 'identity/convertToObject', run: api => {
-        const file = api.parseJsonText('a.json', '');
-        return identity(() => api.convertToObject(file, []));
-    } });
-    rows.push({ name: 'identity/parseConfigFileTextToJson',
-        run: api => identity(() => api.parseConfigFileTextToJson('tsconfig.json', '').config) });
-    rows.push({ name: 'identity/readConfigFile',
-        run: api => identity(() => api.readConfigFile('tsconfig.json', () => '').config) });
-    rows.push({ name: 'identity/convertToJson', run: api => {
-        const file = api.parseJsonText('a.json', '');
-        return identity(() => api.convertToJson(file, undefined, () => {}, true, undefined));
-    } });
+    rows.push({
+        name: 'readConfigFile/unreadable',
+        run: (api) => {
+            const result = api.readConfigFile('tsconfig.json', () => undefined);
+            return { config: describe(result.config), error: result.error };
+        },
+    });
+    rows.push({ name: 'convertToJson/returnValue=false', run: (api) => direct(api, false) });
+    rows.push({ name: 'convertToJson/returnValue=true', run: (api) => direct(api, true) });
+    rows.push({
+        name: 'identity/convertToObject',
+        run: (api) => {
+            const file = api.parseJsonText('a.json', '');
+            return identity(() => api.convertToObject(file, []));
+        },
+    });
+    rows.push({
+        name: 'identity/parseConfigFileTextToJson',
+        run: (api) => identity(() => api.parseConfigFileTextToJson('tsconfig.json', '').config),
+    });
+    rows.push({
+        name: 'identity/readConfigFile',
+        run: (api) => identity(() => api.readConfigFile('tsconfig.json', () => '').config),
+    });
+    rows.push({
+        name: 'identity/convertToJson',
+        run: (api) => {
+            const file = api.parseJsonText('a.json', '');
+            return identity(() => api.convertToJson(file, undefined, () => {}, true, undefined));
+        },
+    });
     return rows;
 }
 
@@ -307,7 +383,7 @@ function checkValues(before, after) {
     const rows = valueRows();
     assert.equal(rows.length, 67, 'the value rows number 67');
     const outputs = [];
-    for (const row of rows) {
+    for(const row of rows) {
         const base = serialize(row.run(before.plain));
         const head = serialize(row.run(after.plain));
         assert.equal(head, base, 'value row ' + row.name + ': -after differs from -before');
@@ -323,49 +399,79 @@ function checkValues(before, after) {
 function checkCounts(before, after, values) {
     const counts = { before: [], after: [] };
     values.rows.forEach((row, index) => {
-        for (const [side, build] of [['before', before], ['after', after]]) {
+        for(const [side, build] of [
+            ['before', before],
+            ['after', after],
+        ]) {
             counting = { reachedTrue: 0, reachedFalse: 0, allocatedTrue: 0, allocatedFalse: 0 };
             const output = serialize(row.run(build.observed));
             counts[side].push(counting);
             counting = undefined;
-            assert.equal(output, values.outputs[index], 'counted row ' + row.name + ': the observed -' + side +
-                ' build differs');
+            assert.equal(
+                output,
+                values.outputs[index],
+                'counted row ' + row.name + ': the observed -' + side + ' build differs',
+            );
         }
     });
     const totals = {};
-    for (const side of ['before', 'after']) {
+    for(const side of ['before', 'after']) {
         totals[side] = { reachedTrue: 0, reachedFalse: 0, allocatedTrue: 0, allocatedFalse: 0 };
-        for (const record of counts[side]) {
-            for (const key of Object.keys(record)) totals[side][key] += record[key];
+        for(const record of counts[side]) {
+            for(const key of Object.keys(record)) totals[side][key] += record[key];
         }
     }
     console.log(JSON.stringify({ counts: totals }));
     assert.ok(totals.before.reachedTrue > 0, 'convertToJson: the true arm is reached on -before');
     assert.ok(totals.before.reachedFalse > 0, 'convertToJson: the false arm is reached on -before');
     counts.before.forEach((record, index) => {
-        assert.equal(record.allocatedTrue, record.reachedTrue,
-            'count row ' + values.rows[index].name + ': -before makes one object per true reach');
-        assert.equal(record.allocatedFalse, 0, 'count row ' + values.rows[index].name + ': -before makes none on false');
+        assert.equal(
+            record.allocatedTrue,
+            record.reachedTrue,
+            'count row ' + values.rows[index].name + ': -before makes one object per true reach',
+        );
+        assert.equal(
+            record.allocatedFalse,
+            0,
+            'count row ' + values.rows[index].name + ': -before makes none on false',
+        );
     });
     values.rows.forEach((row, index) => {
-        assert.deepEqual(counts.after[index], counts.before[index], 'count row ' + row.name + ': -after differs from -before');
+        assert.deepEqual(
+            counts.after[index],
+            counts.before[index],
+            'count row ' + row.name + ': -after differs from -before',
+        );
     });
-    pass('the changed branch reached: returnValue true ' + totals.after.reachedTrue + ' and false ' +
-        totals.after.reachedFalse + ' times on each side, row by row, one fresh object per true reach and none on false');
+    pass(
+        'the changed branch reached: returnValue true ' +
+            totals.after.reachedTrue +
+            ' and false ' +
+            totals.after.reachedFalse +
+            ' times on each side, row by row, one fresh object per true reach and none on false',
+    );
 }
 
 // The output's shape, read from both snapshots by node: the guard's declarations, then its whole text.
 function checkShape() {
     const found = {};
-    for (const side of ['before', 'after']) {
-        const source = ts.createSourceFile(relative, show(side, relative).toString('utf8'), ts.ScriptTarget.Latest, true);
+    for(const side of ['before', 'after']) {
+        const source = ts.createSourceFile(
+            relative,
+            show(side, relative).toString('utf8'),
+            ts.ScriptTarget.Latest,
+            true,
+        );
         assert.deepEqual(source.parseDiagnostics, [], relative + ' parses on ' + side);
         const guard = guardOf(source, side);
         const declared = [];
         function visit(node) {
-            if (ts.isVariableDeclaration(node)) {
-                declared.push([node.name.getText(source), node.type ? node.type.getText(source) : null,
-                    node.initializer ? node.initializer.getText(source) : null]);
+            if(ts.isVariableDeclaration(node)) {
+                declared.push([
+                    node.name.getText(source),
+                    node.type ? node.type.getText(source) : null,
+                    node.initializer ? node.initializer.getText(source) : null,
+                ]);
             }
             ts.forEachChild(node, visit);
         }
@@ -374,7 +480,7 @@ function checkShape() {
         found[side] = { source, guard };
     }
     pass('the guard declares `const emptyRoot: AdamicJsonRecoveryObject = {}` on -after and nothing on -before');
-    for (const side of ['before', 'after']) {
+    for(const side of ['before', 'after']) {
         assert.equal(found[side].guard.getText(found[side].source), guards[side], 'convertToJson guard on ' + side);
     }
     pass('convertToJson opens on `return returnValue ? {} : undefined;` on -before and the annotated branch on -after');

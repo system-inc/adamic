@@ -1,11 +1,11 @@
 interface Labeled {
-	readonly label: string;
+    readonly label: string;
 }
 class Sized {
-	readonly label = "t";
-	get weight(): number {
-		return 20;
-	}
+    readonly label = 't';
+    get weight(): number {
+        return 20;
+    }
 }
 const built: Labeled = new Sized();
 const value: Labeled = { ...built };

@@ -10,21 +10,21 @@ The entire stage3 Git tree is byte-identical between those main tips; the final
 main update changes only the native runtime and its validation. See
 debug-display-final-main-input-identity.json.
 
-| Gate | Result |
-| --- | --- |
-| Owner audit | Amendment in 99t because enableDebugInfo has an active whole-owner pin |
-| Complete baseline lane | 398 accepted units; guarded counts flow / array / enable = 0 / 0 / 0 |
-| Forced-debug control | 6801 / 45429 / 1; ordinary control 0 / 0 / 0; both exit 0 |
-| Paired Node CLI witness | 200 cases, raw stdout/stderr/exit byte-identical with and without inspector options |
-| Counted witness replays | Identical output; 1312455 / 9088154 / 200 executions |
-| Emitted hunk classification | 3204 class (a), 2 class (b), 0 class (c) |
-| Runtime exports | Sorted module keys 2258, separate ts/CommonJS keys 2256; byte-identical |
-| Normal candidate build | Exit 0; both public declaration files byte-identical |
-| Full amended apply | Exit 0 |
-| Applied source equivalence | All 746 source files byte-identical to the normal, classified candidate |
-| Final adapter replay | Exit 0; zero files and edits |
-| Complete final lane | All 398 ordinary guards pass; 106366 passes, one sanctioned API failure, zero skips; controller exit 0 |
-| FlowGraphNode | Entire formatControlFlowGraph owner byte-identical to baseline |
+| Gate                        | Result                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Owner audit                 | Amendment in 99t because enableDebugInfo has an active whole-owner pin                                 |
+| Complete baseline lane      | 398 accepted units; guarded counts flow / array / enable = 0 / 0 / 0                                   |
+| Forced-debug control        | 6801 / 45429 / 1; ordinary control 0 / 0 / 0; both exit 0                                              |
+| Paired Node CLI witness     | 200 cases, raw stdout/stderr/exit byte-identical with and without inspector options                    |
+| Counted witness replays     | Identical output; 1312455 / 9088154 / 200 executions                                                   |
+| Emitted hunk classification | 3204 class (a), 2 class (b), 0 class (c)                                                               |
+| Runtime exports             | Sorted module keys 2258, separate ts/CommonJS keys 2256; byte-identical                                |
+| Normal candidate build      | Exit 0; both public declaration files byte-identical                                                   |
+| Full amended apply          | Exit 0                                                                                                 |
+| Applied source equivalence  | All 746 source files byte-identical to the normal, classified candidate                                |
+| Final adapter replay        | Exit 0; zero files and edits                                                                           |
+| Complete final lane         | All 398 ordinary guards pass; 106366 passes, one sanctioned API failure, zero skips; controller exit 0 |
+| FlowGraphNode               | Entire formatControlFlowGraph owner byte-identical to baseline                                         |
 
 The restoring mutant changes exactly one line and reproduces Refused at
 debug.ts:525:37: a cast the runtime can't check. Without it, binder.ts and

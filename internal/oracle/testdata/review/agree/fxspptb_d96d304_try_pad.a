@@ -1,7 +1,8 @@
 const short = 'a'.repeat(2);
 try {
-	console.log(`${short.padStart(536870889, 'xy').length}`);
-} catch {
-	console.log('caught the long pad');
+    console.log(`${short.padStart(536870889, 'xy').length}`);
+}
+catch {
+    console.log('caught the long pad');
 }
 console.log('after');

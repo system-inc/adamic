@@ -1,0 +1,4 @@
+// The LAN reaches the NYSE feed, and the OLED panel shows it.
+// WASI and CGO are read letter by letter, so AsciiWasi and CgoCppFlags split at them.
+// This line still shouts NEVER.
+export const Value = 1;

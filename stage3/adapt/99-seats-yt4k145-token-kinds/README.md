@@ -1,7 +1,6 @@
 # Assert token kind parser reads
 
-Assert-token-kind (#yt4k145) covers eleven sites in families 96 and 189 to
-197. The checker adapter takes C1 to C5. This adapter takes P1, P2, P3 and
+Assert-token-kind (#yt4k145) covers eleven sites in families 96 and 189 to 197. The checker adapter takes C1 to C5. This adapter takes P1, P2, P3 and
 P5. P4 stops on Adamic's narrowed modifier value. P6 stops on a published
 recovery token type.
 
@@ -10,7 +9,7 @@ restores the tested minus token. P2 and P3 retain the read in a local
 binding, with the postfix line-break test in place. P5 annotates the
 existing JSDoc binding, so its line emits the same JavaScript. All these
 edits stay in parser.ts. The first three change JavaScript through the
-bindings and unary parameter. See docs/rulings.md:10 and :11 and the
+bindings and unary parameter. See documentation/rulings.md:10 and :11 and the
 type-only precedent 99-seats-casts-primitive-retypes.
 
 The adapter pins parsePrefixUnaryExpression, parseSimpleUnaryExpression,
@@ -26,11 +25,12 @@ read of currentToken, getNodePos's scanner read, and lookAhead's
 restoration of currentToken through speculationHelper.
 
 The adapter pins two properties whole in src/compiler/scanner.ts:
+
 - scanner.ts:1070, `getTokenFullStart: () => fullStartPos`
 - scanner.ts:1081, the text below.
 
 ```ts
-hasPrecedingLineBreak: () => (tokenFlags & TokenFlags.PrecedingLineBreak) !== 0
+hasPrecedingLineBreak: () => (tokenFlags & TokenFlags.PrecedingLineBreak) !== 0;
 ```
 
 A write into the live scanner object from another function would break P3.

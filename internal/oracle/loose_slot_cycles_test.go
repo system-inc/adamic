@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -29,30 +29,30 @@ var looseSlotStops = []struct {
 	name, at string
 	other    bool
 }{
-	{name: "g01_field_unknown", at: ":4:1"},
-	{name: "g02_field_object", at: ":4:1"},
-	{name: "g06_array_of_unknown", at: ":4:1"},
-	{name: "g11_unknown_plain_cycle", at: ":4:1"},
-	{name: "g12_object_plain_cycle", at: ":4:1"},
-	{name: "g13_self_unknown", at: ":3:1"},
-	{name: "k01_generic_t", at: ":3:1"},
-	{name: "k03_union_string_object", at: ":3:1"},
-	{name: "k04_record_unknown", at: ":3:1"},
-	{name: "k06_set_object", at: ":3:1"},
-	{name: "k10_index_signature", at: ":3:1"},
-	{name: "k11_object_array", at: ":3:1"},
-	{name: "k14_default_parameter", at: ":3:5"},
-	{name: "k17_captured_unknown", at: ":3:11"},
-	{name: "k18_entry_then_declared", at: ":6:"},
-	{name: "l01_upcast_value", at: ":5:1"},
-	{name: "l02_upcast_entry", at: ":7:1"},
-	{name: "l03_two_hops", at: ":5:1"},
+	{name: "g01_field_unknown", at: ":7:1"},
+	{name: "g02_field_object", at: ":7:1"},
+	{name: "g06_array_of_unknown", at: ":7:1"},
+	{name: "g11_unknown_plain_cycle", at: ":7:1"},
+	{name: "g12_object_plain_cycle", at: ":7:1"},
+	{name: "g13_self_unknown", at: ":6:1"},
+	{name: "k01_generic_t", at: ":6:1"},
+	{name: "k03_union_string_object", at: ":6:1"},
+	{name: "k04_record_unknown", at: ":6:1"},
+	{name: "k06_set_object", at: ":6:1"},
+	{name: "k10_index_signature", at: ":6:1"},
+	{name: "k11_object_array", at: ":6:1"},
+	{name: "k14_default_parameter", at: ":6:5"},
+	{name: "k17_captured_unknown", at: ":6:11"},
+	{name: "k18_entry_then_declared", at: ":9:"},
+	{name: "l01_upcast_value", at: ":8:1"},
+	{name: "l02_upcast_entry", at: ":13:1"},
+	{name: "l03_two_hops", at: ":11:1"},
 	{name: "l04_set_unknown_add", other: true},
-	{name: "l05_push_unknown", at: ":4:1"},
+	{name: "l05_push_unknown", at: ":7:1"},
 	{name: "l06_push_call", other: true},
 	{name: "l07_object_assign", other: true},
-	{name: "l08_generic_t", at: ":3:5"},
-	{name: "l09_three_hops", at: ":7:1"},
+	{name: "l08_generic_t", at: ":6:5"},
+	{name: "l09_three_hops", at: ":16:1"},
 }
 
 // looseSlotControls must lower and let go of everything: the controls of #t5q4prw and #kaz4pk8 (g07,
@@ -84,47 +84,55 @@ var looseSlotControls = []struct {
 }
 
 // looseSlotSource writes a pin's committed text into a file of its own.
-func looseSlotSource(t *testing.T, name string) string {
-	t.Helper()
-	source, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/loose_slot_cycles", name+".ts"))
-	if err != nil {
-		t.Fatal(err)
+func looseSlotSource(test *testing.T, name string) string {
+	test.Helper()
+	source, readError := os.ReadFile(
+		filepath.Join(repository, "internal/oracle/testdata/loose_slot_cycles", name+".ts"),
+	)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	path := filepath.Join(t.TempDir(), name+".ts")
-	if err := os.WriteFile(path, source, 0o644); err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), name+".ts")
+	if writeError := os.WriteFile(path, source, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path
 }
 
 // TestLooseSlotCyclesStop holds each road to its stop, a NotYet. A road that lowers instead is run on the
 // counted build, so the failure says what the cycle leaked (g13's 1 allocation and 0 frees without the stop).
-func TestLooseSlotCyclesStop(t *testing.T) {
-	t.Parallel()
+func TestLooseSlotCyclesStop(test *testing.T) {
+	test.Parallel()
 	for _, pin := range looseSlotStops {
-		t.Run(pin.name, func(t *testing.T) {
-			t.Parallel()
-			path := looseSlotSource(t, pin.name)
-			program, err := lowered(t, path)
-			if err == nil {
-				binary := filepath.Join(t.TempDir(), "counted")
-				if buildErr := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); buildErr != nil {
-					t.Fatalf("lowered, want a stop; the counted build failed: %v", buildErr)
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
+			path := looseSlotSource(test, pin.name)
+			program, loweredError := lowered(test, path)
+			if loweredError == nil {
+				binary := filepath.Join(test.TempDir(), "counted")
+				if buildError := native.Build(
+					native.C(program),
+					binary,
+					native_runtime.Options{Count: true},
+				); buildError != nil {
+					test.Fatalf("lowered, want a stop; the counted build failed: %v", buildError)
 				}
-				got := execute(t, binary)
+				got := execute(test, binary)
 				counts := "no counts line"
-				if match := leakcheck.CountsLine.FindSubmatch(got.stderr); match != nil {
+				if match := leak_check.CountsLine.FindSubmatch(got.stderr); match != nil {
 					counts = "allocations " + string(match[1]) + " frees " + string(match[2])
 				}
-				t.Fatalf("lowered, want a stop; counted: %s, stdout %q", counts, got.stdout)
+				test.Fatalf("lowered, want a stop; counted: %s, stdout %q", counts, got.stdout)
 			}
-			t.Logf("stop: %v", err)
+			test.Logf("stop: %v", loweredError)
 			if pin.other {
 				return
 			}
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.What, looseSlotWords) || !strings.Contains(notYet.Where, pin.name+".ts"+pin.at) {
-				t.Fatalf("got %v, want the loose-slot stop, a NotYet, at %s.ts%s", err, pin.name, pin.at)
+			if !errors.As(loweredError, &notYet) ||
+				!strings.HasSuffix(notYet.What, looseSlotWords) ||
+				!strings.Contains(notYet.Where, pin.name+".ts"+pin.at) {
+				test.Fatalf("got %v, want the loose-slot stop, a NotYet, at %s.ts%s", loweredError, pin.name, pin.at)
 			}
 		})
 	}
@@ -132,20 +140,20 @@ func TestLooseSlotCyclesStop(t *testing.T) {
 
 // TestLooseSlotControlsBalance holds each control to Node and to its want, natively, sanitized with the
 // leak check, on the counted build with allocations equal to frees, and on JavaScript (capturedUnionRuns).
-func TestLooseSlotControlsBalance(t *testing.T) {
-	t.Parallel()
+func TestLooseSlotControlsBalance(test *testing.T) {
+	test.Parallel()
 	for _, pin := range looseSlotControls {
-		t.Run(pin.name, func(t *testing.T) {
-			t.Parallel()
-			path := looseSlotSource(t, pin.name)
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
+			path := looseSlotSource(test, pin.name)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			if pin.region && len(program.GraphTypes) == 0 {
-				t.Fatalf("no graph types, so %s no longer forms its region", pin.name)
+				test.Fatalf("no graph types, so %s no longer forms its region", pin.name)
 			}
-			capturedUnionRuns(t, path, program, pin.want)
+			capturedUnionRuns(test, path, program, pin.want)
 		})
 	}
 }

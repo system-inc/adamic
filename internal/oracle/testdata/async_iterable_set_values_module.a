@@ -1,1 +1,5 @@
-const s = new Set<number>([2,4,6]); for (const v of s) { await Promise.resolve(); console.log(`${v}`); }
+const s = new Set<number>([2, 4, 6]);
+for(const v of s) {
+    await Promise.resolve();
+    console.log(`${v}`);
+}

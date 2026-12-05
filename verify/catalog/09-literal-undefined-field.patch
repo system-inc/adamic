@@ -1,33 +1,42 @@
---- a/internal/lower/object.go
-+++ b/internal/lower/object.go
-@@ -103,7 +103,7 @@
- 			if l.placeholderOrigin(property.Name()) != "" {
+diff --git a/internal/lower/lowering_object.go b/internal/lower/lowering_object.go
+--- a/internal/lower/lowering_object.go
++++ b/internal/lower/lowering_object.go
+@@ -223,7 +223,7 @@
+ 			if lowering.placeholderOrigin(property.Name()) != "" {
  				value = fit(value, placeholderStorage(value.Type()))
  			}
--			if declared := l.declaredField(node, fieldName); declared != 0 && !censusFieldSlotless(declared) {
-+			if declared := l.declaredField(node, fieldName); declared == ir.MaybeNumber || declared == ir.MaybeBoolean || declared == ir.Weak {
+-			if declared := lowering.declaredField(node, fieldName); declared != 0 && !censusFieldSlotless(declared) {
++			if declared := lowering.declaredField(node, fieldName); declared == ir.MaybeNumber || declared == ir.MaybeBoolean || declared == ir.Weak {
  				// Store the value as the member's slot holds it, rather than the initializer's type.
  				value = fit(value, declared)
  			}
-@@ -213,27 +213,6 @@
- 	contextual := l.slotType(literal)
+@@ -367,35 +367,6 @@
+ 	contextual := lowering.slotType(literal)
  	if contextual == nil {
  		return 0
 -	}
 -	if contextual.Flags()&checker.TypeFlagsUnion != 0 {
 -		// The union's combined property can hold unrelated types. The literal belongs to a
 -		// member, whose fields are what reads after discriminant narrowing expect.
--		made := l.checker.GetTypeAtLocation(literal)
+-		made := lowering.checker.GetTypeAtLocation(literal)
 -		var shared ir.Type
 -		for _, member := range contextual.Types() {
--			if !l.checker.IsTypeAssignableTo(made, member) {
+-			if !lowering.checker.IsTypeAssignableTo(made, member) {
 -				continue
 -			}
--			field := l.checker.GetPropertyOfType(member, name)
+-			field := lowering.checker.GetPropertyOfType(member, name)
 -			if field == nil {
 -				continue
 -			}
--			declared, _ := l.typeOfSymbol(literal, field)
+-			declared, typeOfSymbolError := lowering.typeOfSymbol(literal, field)
+-			if typeOfSymbolError != nil {
+-				// A member field whose type has no representation declares none: it disagrees with a member
+-				// that does, and leaves the others to say.
+-				if shared != 0 {
+-					return 0
+-				}
+-				continue
+-			}
 -			if shared != 0 && shared != declared {
 -				return 0
 -			}
@@ -35,15 +44,21 @@
 -		}
 -		return shared
  	}
- 	field := l.checker.GetPropertyOfType(contextual, name)
+ 	field := lowering.checker.GetPropertyOfType(contextual, name)
  	if field == nil {
---- a/internal/native/emit_expressions.go
-+++ b/internal/native/emit_expressions.go
-@@ -166,7 +166,6 @@
+diff --git a/internal/native/emitter.go b/internal/native/emitter.go
+--- a/internal/native/emitter.go
++++ b/internal/native/emitter.go
+@@ -722,12 +722,6 @@
  			if expression.Readiness != "" && !expression.Absent {
- 				e.line("(void)%s;", slot)
+ 				nativeEmitter.line("(void)%s;", slot)
  			}
--			field = fmt.Sprintf("adamic_object_maybe_number(%s, %s, &%s)", object, cString(expression.Name), e.cache())
+-			field = fmt.Sprintf(
+-				"adamic_object_maybe_number(%s, %s, &%s)",
+-				object,
+-				cString(expression.Name),
+-				nativeEmitter.cache(),
+-			)
  			if expression.Of == ir.MaybeBoolean {
- 				field = fmt.Sprintf("adamic_object_maybe_boolean(%s, %s, &%s)", object, cString(expression.Name), e.cache())
- 			}
+ 				field = fmt.Sprintf(
+ 					"adamic_object_maybe_boolean(%s, %s, &%s)",

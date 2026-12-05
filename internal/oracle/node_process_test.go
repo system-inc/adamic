@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
@@ -18,9 +18,12 @@ import (
 
 func init() {
 	const terminal = "internal/oracle/testdata/node_process_terminal.a"
-	additionalFixtureCounts = append(additionalFixtureCounts, countCase{terminal, func(t *testing.T) (string, func() string) {
-		return counted(t, terminal, false, nil, false, false)
-	}})
+	additionalFixtureCounts = append(
+		additionalFixtureCounts,
+		countCase{terminal, func(test *testing.T) (string, func() string) {
+			return counted(test, terminal, false, nil, false, false)
+		}},
+	)
 	for _, name := range []string{"host", "performance", "performance_core"} {
 		var arguments []string
 		if name == "host" {
@@ -36,48 +39,65 @@ func init() {
 	}
 }
 
-func nodeProcessTerminal(t *testing.T, destination string, command ...string) run {
-	t.Helper()
-	result := execute(t, "python3", append([]string{filepath.Join(repository, "internal/oracle/testdata/node_process_terminal.py"), destination}, command...)...)
+func nodeProcessTerminal(test *testing.T, destination string, command ...string) run {
+	test.Helper()
+	result := execute(test, "python3", append(
+		[]string{filepath.Join(repository, "internal/oracle/testdata/node_process_terminal.py"), destination},
+		command...,
+	)...)
 	if result.exitCode != 0 {
-		t.Fatalf("terminal driver: %s", result.stderr)
+		test.Fatalf("terminal driver: %s", result.stderr)
 	}
 	var observed struct {
 		Stdout, Stderr []byte
 		ExitCode       int
 	}
-	if err := json.Unmarshal(result.stdout, &observed); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(result.stdout, &observed); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	return run{stdout: observed.Stdout, stderr: observed.Stderr, exitCode: observed.ExitCode}
 }
 
-func TestNodeProcessTerminal(t *testing.T) {
-	t.Parallel()
-	path, binary, script := sanitized(t, "internal/oracle/testdata/node_process_terminal.a")
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+func TestNodeProcessTerminal(test *testing.T) {
+	test.Parallel()
+	path, binary, script := sanitized(test, "internal/oracle/testdata/node_process_terminal.a")
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	if !strings.Contains(native.C(program), "adamic_node_stdout_handle()") {
-		t.Fatal("sys.ts optional initializer must emit adamic_node_stdout_handle()")
+		test.Fatal("sys.ts optional initializer must emit adamic_node_stdout_handle()")
 	}
 	runner := filepath.Join(repository, "oracle/node.mjs")
 	for _, destination := range []string{"file", "pipe", "tty"} {
-		truth := nodeProcessTerminal(t, destination, "node", "--disable-warning=ExperimentalWarning", runner, path)
+		truth := nodeProcessTerminal(test, destination, "node", "--disable-warning=ExperimentalWarning", runner, path)
 		for _, backend := range []struct {
 			name    string
 			command []string
-		}{{"native", []string{binary}}, {"javascript", []string{"node", "--disable-warning=ExperimentalWarning", runner, script}}} {
-			got := nodeProcessTerminal(t, destination, backend.command...)
+		}{
+			{"native", []string{binary}},
+			{"javascript", []string{"node", "--disable-warning=ExperimentalWarning", runner, script}},
+		} {
+			got := nodeProcessTerminal(test, destination, backend.command...)
 			// #qa1g5f3's JavaScript guard-and-call agrees with Node on every destination: sys.ts's guarded
 			// handle.setBlocking(true) is a narrowed method call, which keeps its object (#6na4x1b).
 			want := truth
 			if difference := disagreement(want, got); difference != "" {
-				t.Fatalf("%s %s: %s\nwant %d %q %q\ngot %d %q %q", destination, backend.name, difference, want.exitCode, want.stdout, want.stderr, got.exitCode, got.stdout, got.stderr)
+				test.Fatalf(
+					"%s %s: %s\nwant %d %q %q\ngot %d %q %q",
+					destination,
+					backend.name,
+					difference,
+					want.exitCode,
+					want.stdout,
+					want.stderr,
+					got.exitCode,
+					got.stdout,
+					got.stderr,
+				)
 			}
 		}
-		t.Logf("%s: Node %q", destination, truth.stdout)
+		test.Logf("%s: Node %q", destination, truth.stdout)
 	}
 }
 
@@ -98,8 +118,8 @@ func TestNodeProcessTerminal(t *testing.T) {
 // where the plain road reached the throwing closure. node_process_handle_optional.a calls it off the
 // handle through ?., which the JavaScript backend's optional call reaches without adamicCallee, and
 // blocks.
-func TestNodeProcessHandleView(t *testing.T) {
-	t.Parallel()
+func TestNodeProcessHandleView(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []struct {
 		name          string
 		file, present string
@@ -116,16 +136,20 @@ func TestNodeProcessHandleView(t *testing.T) {
 		{"node_process_handle_optional.a", "no handle\n", "blocked\n"},
 		{"node_process_handle_asserted.ts", "no handle\n", "blocked\n"},
 	} {
-		t.Run(fixture.name, func(t *testing.T) {
-			t.Parallel()
-			path, binary, script := sanitized(t, "internal/oracle/testdata/"+fixture.name)
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+		test.Run(fixture.name, func(test *testing.T) {
+			test.Parallel()
+			path, binary, script := sanitized(test, "internal/oracle/testdata/"+fixture.name)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			release := filepath.Join(t.TempDir(), "release")
-			if err := native.Build(native.C(program), release, native_runtime.Options{Release: true}); err != nil {
-				t.Fatal(err)
+			release := filepath.Join(test.TempDir(), "release")
+			if buildError := native.Build(
+				native.C(program),
+				release,
+				native_runtime.Options{Release: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			runner := filepath.Join(repository, "oracle/node.mjs")
 			for _, destination := range []string{"file", "pipe", "tty"} {
@@ -133,14 +157,39 @@ func TestNodeProcessHandleView(t *testing.T) {
 				if destination == "file" {
 					expected = fixture.file
 				}
-				truth := nodeProcessTerminal(t, destination, "node", "--disable-warning=ExperimentalWarning", runner, path)
+				truth := nodeProcessTerminal(
+					test,
+					destination,
+					"node",
+					"--disable-warning=ExperimentalWarning",
+					runner,
+					path,
+				)
 				if truth.exitCode != 0 || string(truth.stdout) != expected || len(truth.stderr) != 0 {
-					t.Fatalf("%s: unexpected Node result %d %q %q", destination, truth.exitCode, truth.stdout, truth.stderr)
+					test.Fatalf(
+						"%s: unexpected Node result %d %q %q",
+						destination,
+						truth.exitCode,
+						truth.stdout,
+						truth.stderr,
+					)
 				}
-				for _, command := range [][]string{{binary}, {release}, {"node", "--disable-warning=ExperimentalWarning", runner, script}} {
-					got := nodeProcessTerminal(t, destination, command...)
+				for _, command := range [][]string{
+					{binary},
+					{release},
+					{"node", "--disable-warning=ExperimentalWarning", runner, script},
+				} {
+					got := nodeProcessTerminal(test, destination, command...)
 					if difference := disagreement(truth, got); difference != "" {
-						t.Fatalf("%s %s: %s\nNode %q\ngot %q %q", destination, filepath.Base(command[len(command)-1]), difference, truth.stdout, got.stdout, got.stderr)
+						test.Fatalf(
+							"%s %s: %s\nNode %q\ngot %q %q",
+							destination,
+							filepath.Base(command[len(command)-1]),
+							difference,
+							truth.stdout,
+							got.stdout,
+							got.stderr,
+						)
 					}
 				}
 			}
@@ -154,22 +203,34 @@ func TestNodeProcessHandleView(t *testing.T) {
 // printed after (#5abf5v8); it throws now, as Node's does (#0bxc4jh), and the read still stops
 // before either backend, by name, where it's made. The fixture keeps a directory of its own, since
 // flow's and fresh's corpora lower every program at the top of testdata.
-func TestNodeProcessHandleDetachedStops(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/node_process_handle_refused/node_process_handle_detached.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestNodeProcessHandleDetachedStops(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(filepath.Join(
+		repository,
+		"internal/oracle/testdata/node_process_handle_refused/node_process_handle_detached.a",
+	))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	truth := nodeProcessTerminal(t, "pipe", "node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/node.mjs"), path)
+	truth := nodeProcessTerminal(
+		test,
+		"pipe",
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		filepath.Join(repository, "oracle/node.mjs"),
+		path,
+	)
 	if truth.exitCode == 0 || len(truth.stdout) != 0 || !strings.Contains(string(truth.stderr), "Illegal invocation") {
-		t.Fatalf("unexpected Node result %d %q %q", truth.exitCode, truth.stdout, truth.stderr)
+		test.Fatalf("unexpected Node result %d %q %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	_, err = lowered(t, path)
+	_, loweredError := lowered(test, path)
 	var missing *lower.NotYet
-	if !errors.As(err, &missing) || !strings.Contains(missing.Where, "node_process_handle_detached.a:3:13") || !strings.Contains(missing.What, "process.stdout._handle's setBlocking as a value") {
-		t.Fatalf("want a stop at the read of setBlocking, got %v", err)
+	if !errors.As(loweredError, &missing) ||
+		!strings.Contains(missing.Where, "node_process_handle_detached.a:3:13") ||
+		!strings.Contains(missing.What, "process.stdout._handle's setBlocking as a value") {
+		test.Fatalf("want a stop at the read of setBlocking, got %v", loweredError)
 	}
-	t.Logf("Node on a pipe exits %d with %q; stop: %v", truth.exitCode, truth.stderr, err)
+	test.Logf("Node on a pipe exits %d with %q; stop: %v", truth.exitCode, truth.stderr, loweredError)
 }
 
 // The calls that would reach the handle's setBlocking without its object, through a computed key or a
@@ -186,8 +247,8 @@ func TestNodeProcessHandleDetachedStops(t *testing.T) {
 // the constraint arm dropped, and only the generic one stops elsewhere; readsStdoutHandle's element arm
 // dropped, and only the element-read fixture lowers; load's Files() scanned in moduleOrder's place, and
 // only the two-module fixture lowers.
-func TestNodeProcessHandleUnheldCallsStop(t *testing.T) {
-	t.Parallel()
+func TestNodeProcessHandleUnheldCallsStop(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []struct{ name, where, what string }{
 		{"node_process_handle_computed_literal.a", ":7:", "a call through a computed key naming setBlocking"},
 		{"node_process_handle_computed_key.a", ":10:", "a call through a computed key naming setBlocking"},
@@ -197,48 +258,59 @@ func TestNodeProcessHandleUnheldCallsStop(t *testing.T) {
 		{"node_process_handle_element_read.a", ":7:", "a call through a computed key naming setBlocking"},
 		{"node_process_handle_module.a", ":7:", "a call through a computed key naming setBlocking"},
 	} {
-		t.Run(fixture.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/node_process_handle_refused", fixture.name))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(fixture.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/node_process_handle_refused", fixture.name),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			truth := nodeProcessTerminal(t, "pipe", "node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/node.mjs"), path)
+			truth := nodeProcessTerminal(
+				test,
+				"pipe",
+				"node",
+				"--disable-warning=ExperimentalWarning",
+				filepath.Join(repository, "oracle/node.mjs"),
+				path,
+			)
 			if truth.exitCode != 0 || string(truth.stdout) != "blocked\n" {
-				t.Fatalf("unexpected Node result %d %q %q", truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf("unexpected Node result %d %q %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			_, err = lowered(t, path)
+			_, loweredError := lowered(test, path)
 			var missing *lower.NotYet
-			if !errors.As(err, &missing) || !strings.Contains(missing.Where, fixture.name+fixture.where) || !strings.Contains(missing.What, fixture.what) {
-				t.Fatalf("want a stop at the call, got %v", err)
+			if !errors.As(loweredError, &missing) ||
+				!strings.Contains(missing.Where, fixture.name+fixture.where) ||
+				!strings.Contains(missing.What, fixture.what) {
+				test.Fatalf("want a stop at the call, got %v", loweredError)
 			}
 		})
 	}
-	t.Run("no handle", func(t *testing.T) {
-		t.Parallel()
-		path := filepath.Join(t.TempDir(), "no_handle.a")
+	test.Run("no handle", func(test *testing.T) {
+		test.Parallel()
+		path := filepath.Join(test.TempDir(), "no_handle.a")
 		source := "const o = { setBlocking: (value: boolean): void => { console.log(String(value)); } };\no['setBlocking'](true);\n"
-		if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		_, err := lowered(t, path)
+		_, loweredError := lowered(test, path)
 		var missing *lower.NotYet
-		if errors.As(err, &missing) && strings.Contains(missing.What, "naming setBlocking") {
-			t.Fatalf("a program that doesn't read the handle stopped: %v", err)
+		if errors.As(loweredError, &missing) && strings.Contains(missing.What, "naming setBlocking") {
+			test.Fatalf("a program that doesn't read the handle stopped: %v", loweredError)
 		}
 	})
 }
 
-func TestNodeProcessMissingMark(t *testing.T) {
-	t.Parallel()
-	path, binary, script := sanitized(t, "internal/oracle/testdata/node_process_missing_mark.a")
-	truth := onNode(t, path)
+func TestNodeProcessMissingMark(test *testing.T) {
+	test.Parallel()
+	path, binary, script := sanitized(test, "internal/oracle/testdata/node_process_missing_mark.a")
+	truth := onNode(test, path)
 	if truth.exitCode != 70 || !strings.Contains(string(truth.stderr), `The "drop" performance mark has not been set`) {
-		t.Fatalf("unexpected Node result %d %s", truth.exitCode, truth.stderr)
+		test.Fatalf("unexpected Node result %d %s", truth.exitCode, truth.stderr)
 	}
-	for _, got := range []run{execute(t, binary), onNode(t, script)} {
+	for _, got := range []run{execute(test, binary), onNode(test, script)} {
 		if difference := disagreement(truth, got); difference != "" {
-			t.Fatalf("%s: %s", difference, got.stderr)
+			test.Fatalf("%s: %s", difference, got.stderr)
 		}
 	}
 }
@@ -253,20 +325,20 @@ func nodeProcessMutantNames(source, prefix string) string {
 
 // Renaming the unit's exported symbols makes a second runtime in this translation unit.
 // Each mutant compiles and runs under sanitizers; only its Node comparison may reject it.
-func nodeProcessMutant(t *testing.T, fixture, before, after string) (string, string) {
-	t.Helper()
+func nodeProcessMutant(test *testing.T, fixture, before, after string) (string, string) {
+	test.Helper()
 	path := filepath.Join(repository, "internal/oracle/testdata", fixture)
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	data, err := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/node_process.c"))
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/node_process.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	source := string(data)
 	if strings.Count(source, before) != 1 {
-		t.Fatalf("mutant anchor %q occurs %d times", before, strings.Count(source, before))
+		test.Fatalf("mutant anchor %q occurs %d times", before, strings.Count(source, before))
 	}
 	source = strings.Replace(source, before, after, 1)
 	source = nodeProcessMutantNames(source, "mutant_node_")
@@ -275,57 +347,144 @@ func nodeProcessMutant(t *testing.T, fixture, before, after string) (string, str
 		// Main lowers raw output directly; keep this mutant on that emitted route.
 		code = strings.ReplaceAll(code, "adamic_write_raw(adamic_stdout, ", "mutant_node_stdout_write(")
 	}
-	code = strings.Replace(code, "adamic_start(argc, argv);", "adamic_start(argc, argv); mutant_node_process_start(argc, argv);", 1)
-	binary := filepath.Join(t.TempDir(), "mutant")
-	if err := native.Build(source+"\n"+code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	code = strings.Replace(
+		code,
+		"adamic_start(argc, argv);",
+		"adamic_start(argc, argv); mutant_node_process_start(argc, argv);",
+		1,
+	)
+	binary := filepath.Join(test.TempDir(), "mutant")
+	if buildError := native.Build(source+"\n"+code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	return path, binary
 }
 
-func TestNodeProcessMutants(t *testing.T) {
-	t.Parallel()
+func TestNodeProcessMutants(test *testing.T) {
+	test.Parallel()
 	for _, mutant := range []struct{ name, fixture, before, after string }{
-		{"cwd", "node_process_host.a", "current_directory = result;\n    return adamic_retain(result);", "adamic_release(result);\n    return adamic_node_platform();"},
+		{
+			"cwd",
+			"node_process_host.a",
+			"current_directory = result;\n    return adamic_retain(result);",
+			"adamic_release(result);\n    return adamic_node_platform();",
+		},
 		{"platform", "node_process_host.a", `ADAMIC_STRING("linux")`, `ADAMIC_STRING("wrong")`},
-		{"EOL", "node_process_host.a", "return adamic_host_eol();", "static adamic_string newline = ADAMIC_STRING(\"\\r\\n\"); return &newline;"},
-		{"nextTick feature", "node_process_host.a", "bool adamic_node_next_tick_feature(void) { return true; }", "bool adamic_node_next_tick_feature(void) { return false; }"},
+		{
+			"EOL",
+			"node_process_host.a",
+			"return adamic_host_eol();",
+			"static adamic_string newline = ADAMIC_STRING(\"\\r\\n\"); return &newline;",
+		},
+		{
+			"nextTick feature",
+			"node_process_host.a",
+			"bool adamic_node_next_tick_feature(void) { return true; }",
+			"bool adamic_node_next_tick_feature(void) { return false; }",
+		},
 		{"pid range", "node_process_host.a", "return (double)getpid();", "return 0;"},
 		{"argv", "node_process_host.a", "arguments = adamic_host_argv();", "arguments = adamic_host_exec_argv();"},
-		{"execArgv", "node_process_host.a", "execution_arguments = adamic_host_exec_argv();", "execution_arguments = adamic_host_exec_argv(); static adamic_string flag = ADAMIC_STRING(\"--prof\"); adamic_array_push(execution_arguments, (adamic_value){.reference = &flag});"},
+		{
+			"execArgv",
+			"node_process_host.a",
+			"execution_arguments = adamic_host_exec_argv();",
+			"execution_arguments = adamic_host_exec_argv(); static adamic_string flag = ADAMIC_STRING(\"--prof\"); adamic_array_push(execution_arguments, (adamic_value){.reference = &flag});",
+		},
 		{"handle feature", "node_process_terminal.a", " || S_ISREG(info.st_mode)", " || !S_ISREG(info.st_mode)"},
-		{"write", "node_process_host.a", "return adamic_write_raw(adamic_stdout, text);", "adamic_write_line(adamic_stdout, text); return true;"},
-		{"memory range", "node_process_host.a", "result->slots[0].number = observations.heapUsed;", "result->slots[0].number = observations.heapUsed - observations.heapUsed - 1;"},
-		{"monotonic now", "node_process_performance.a", "return adamic_host_performance_now();", "return -adamic_host_performance_now();"},
-		{"time origin range", "node_process_performance.a", "return adamic_host_time_origin();", "return -adamic_host_time_origin();"},
-		{"performance hooks", "node_process_performance_core.a", "performance_object->slots[0].number = adamic_host_time_origin();", "performance_object->slots[0].number = 0;"},
-		{"mark", "node_process_performance.a", "return entry(name, false, now, 0);", "return entry(name, false, now, 1);"},
+		{
+			"write",
+			"node_process_host.a",
+			"return adamic_write_raw(adamic_stdout, text);",
+			"adamic_write_line(adamic_stdout, text); return true;",
+		},
+		{
+			"memory range",
+			"node_process_host.a",
+			"result->slots[0].number = observations.heapUsed;",
+			"result->slots[0].number = observations.heapUsed - observations.heapUsed - 1;",
+		},
+		{
+			"monotonic now",
+			"node_process_performance.a",
+			"return adamic_host_performance_now();",
+			"return -adamic_host_performance_now();",
+		},
+		{
+			"time origin range",
+			"node_process_performance.a",
+			"return adamic_host_time_origin();",
+			"return -adamic_host_time_origin();",
+		},
+		{
+			"performance hooks",
+			"node_process_performance_core.a",
+			"performance_object->slots[0].number = adamic_host_time_origin();",
+			"performance_object->slots[0].number = 0;",
+		},
+		{
+			"mark",
+			"node_process_performance.a",
+			"return entry(name, false, now, 0);",
+			"return entry(name, false, now, 1);",
+		},
 		{"measure", "node_process_performance.a", "finish - begin", "begin - finish"},
-		{"clear all marks", "node_process_cleared_marks.a", "name == NULL || (record->length", "name != NULL && (record->length"},
-		{"clear named marks", "node_process_missing_mark.a", "void adamic_node_clear_marks(const adamic_string *name) { clear_marks(name); }", "void adamic_node_clear_marks(const adamic_string *name) { (void)name; }"},
-		{"clear measures", "node_process_performance.a", "void adamic_node_clear_measures(const adamic_string *name) { (void)name; }", "void adamic_node_clear_measures(const adamic_string *name) { clear_marks(name); }"},
-		{"stack trace limit", "node_error_stack_trace_limit.a", "return atomic_load_explicit(&stack_trace_limit, memory_order_relaxed);", "return 10;"},
+		{
+			"clear all marks",
+			"node_process_cleared_marks.a",
+			"name == NULL || (record->length",
+			"name != NULL && (record->length",
+		},
+		{
+			"clear named marks",
+			"node_process_missing_mark.a",
+			"void adamic_node_clear_marks(const adamic_string *name) { clear_marks(name); }",
+			"void adamic_node_clear_marks(const adamic_string *name) { (void)name; }",
+		},
+		{
+			"clear measures",
+			"node_process_performance.a",
+			"void adamic_node_clear_measures(const adamic_string *name) { (void)name; }",
+			"void adamic_node_clear_measures(const adamic_string *name) { clear_marks(name); }",
+		},
+		{
+			"stack trace limit",
+			"node_error_stack_trace_limit.a",
+			"return atomic_load_explicit(&stack_trace_limit, memory_order_relaxed);",
+			"return 10;",
+		},
 	} {
-		t.Run(mutant.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			if mutant.name == "platform" && runtime.GOOS == "darwin" {
 				mutant.before = `ADAMIC_STRING("darwin")`
 			}
-			path, binary := nodeProcessMutant(t, mutant.fixture, mutant.before, mutant.after)
+			path, binary := nodeProcessMutant(test, mutant.fixture, mutant.before, mutant.after)
 			if mutant.fixture == "node_process_terminal.a" {
-				truth := nodeProcessTerminal(t, "tty", "node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/node.mjs"), path)
-				bad := nodeProcessTerminal(t, "tty", binary)
-				if bad.exitCode != truth.exitCode || string(bad.stderr) != string(truth.stderr) || disagreement(truth, bad) != "stdout differs" {
-					t.Fatalf("mutant not caught only by stdout: %d %q %q", bad.exitCode, bad.stdout, bad.stderr)
+				truth := nodeProcessTerminal(
+					test,
+					"tty",
+					"node",
+					"--disable-warning=ExperimentalWarning",
+					filepath.Join(repository, "oracle/node.mjs"),
+					path,
+				)
+				bad := nodeProcessTerminal(test, "tty", binary)
+				if bad.exitCode != truth.exitCode ||
+					string(bad.stderr) != string(truth.stderr) ||
+					disagreement(truth, bad) != "stdout differs" {
+					test.Fatalf("mutant not caught only by stdout: %d %q %q", bad.exitCode, bad.stdout, bad.stderr)
 				}
 			} else {
-				absolute, err := filepath.Abs(path)
-				if err != nil {
-					t.Fatal(err)
+				absolute, absolutePathError := filepath.Abs(path)
+				if absolutePathError != nil {
+					test.Fatal(absolutePathError)
 				}
-				how := inputRun{directory: filepath.Dir(absolute), arguments: []string{"plain", "", "with space", "héllo 🌍", "--prof", "bad\xff"}}
-				truth := onNodeWith(t, how, absolute)
-				bad := executeInput(t, how, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary, how.arguments...)
+				how := inputRun{
+					directory: filepath.Dir(absolute),
+					arguments: []string{"plain", "", "with space", "héllo 🌍", "--prof", "bad\xff"},
+				}
+				truth := onNodeWith(test, how, absolute)
+				bad := executeInput(test, how, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary, how.arguments...)
 				difference := disagreement(truth, bad)
 				expected := "stdout differs"
 				if mutant.fixture == "node_process_missing_mark.a" {
@@ -335,60 +494,69 @@ func TestNodeProcessMutants(t *testing.T) {
 					expected = "exit codes differ"
 				}
 				if difference != expected || strings.Contains(string(bad.stderr), "Sanitizer") {
-					t.Fatalf("mutant not caught only by Node bytes: %s, exit %d vs %d\nNode %q %q\nbad %q %q", difference, bad.exitCode, truth.exitCode, truth.stdout, truth.stderr, bad.stdout, bad.stderr)
+					test.Fatalf(
+						"mutant not caught only by Node bytes: %s, exit %d vs %d\nNode %q %q\nbad %q %q",
+						difference,
+						bad.exitCode,
+						truth.exitCode,
+						truth.stdout,
+						truth.stderr,
+						bad.stdout,
+						bad.stderr,
+					)
 				}
 			}
-			t.Log("mutant compiled and ran without sanitizer errors; Node comparison caught it")
+			test.Log("mutant compiled and ran without sanitizer errors; Node comparison caught it")
 		})
 	}
 }
 
-func TestNodeProcessUnicodeDirectory(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/node_process_host.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestNodeProcessUnicodeDirectory(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/node_process_host.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	shared := sharedDirectory(t)
+	shared := sharedDirectory(test)
 	directory := filepath.Join(shared, "héllo 🌍")
-	if err := os.Mkdir(directory, 0o755); err != nil {
-		t.Fatal(err)
+	if createDirectoryError := os.Mkdir(directory, 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	how := inputRun{directory: directory, arguments: []string{"real directory", "bad\xff"}}
-	truth := onNodeWith(t, how, path)
-	backend := inputBackend(t, how, program, shared)
-	got, binary := inputNatively(t, how, program, shared)
+	truth := onNodeWith(test, how, path)
+	backend := inputBackend(test, how, program, shared)
+	got, binary := inputNatively(test, how, program, shared)
 	for _, result := range []run{backend, got} {
 		if difference := disagreement(truth, result); difference != "" {
-			t.Fatal(difference)
+			test.Fatal(difference)
 		}
 	}
-	if report := inputLeaks(t, func() inputRun { return how }, program, binary); report != "" {
-		t.Fatal(report)
+	if report := inputLeaks(test, func() inputRun { return how }, program, binary); report != "" {
+		test.Fatal(report)
 	}
 }
 
-func TestNodeProcessBlocking(t *testing.T) {
-	t.Parallel()
+func TestNodeProcessBlocking(test *testing.T) {
+	test.Parallel()
 	if runtime.GOOS != "linux" {
-		t.Skip("Linux F_SETPIPE_SZ and inherited nonblocking pipe semantics")
+		test.Skip("Linux F_SETPIPE_SZ and inherited nonblocking pipe semantics")
 	}
-	path, binary, script := sanitized(t, "internal/oracle/testdata/node_process_blocking.a")
+	path, binary, script := sanitized(test, "internal/oracle/testdata/node_process_blocking.a")
 	runner := filepath.Join(repository, "oracle/node.mjs")
-	truth := nodeProcessTerminal(t, "backpressure", "node", "--disable-warning=ExperimentalWarning", runner, path)
+	truth := nodeProcessTerminal(test, "backpressure", "node", "--disable-warning=ExperimentalWarning", runner, path)
 	if truth.exitCode != 0 || len(truth.stdout) != 200000 || len(truth.stderr) != 0 {
-		t.Fatalf("unexpected Node blocking result %d %d %s", truth.exitCode, len(truth.stdout), truth.stderr)
+		test.Fatalf("unexpected Node blocking result %d %d %s", truth.exitCode, len(truth.stdout), truth.stderr)
 	}
 	for _, command := range [][]string{{binary}, {"node", "--disable-warning=ExperimentalWarning", runner, script}} {
-		if difference := disagreement(truth, nodeProcessTerminal(t, "backpressure", command...)); difference != "" {
-			t.Fatal(difference)
+		if difference := disagreement(truth, nodeProcessTerminal(test, "backpressure", command...)); difference != "" {
+			test.Fatal(difference)
 		}
 	}
-	// Main retries EAGAIN, so both blocking and nonblocking descriptors can drain
+	// Main retries `EAGAIN`, so both blocking and nonblocking descriptors can drain
 	// every byte. Observe the descriptor itself so retrying cannot mask a no-op.
 	flagsSource := `const fs = await import('node:fs');
 function flags() {
@@ -399,9 +567,9 @@ function flags() {
 const before = (flags() & 2048) !== 0;
 process.stdout._handle.setBlocking(true);
 console.log(before + ' ' + ((flags() & 2048) !== 0));`
-	flagsTruth := nodeProcessTerminal(t, "backpressure", "node", "--input-type=module", "-e", flagsSource)
+	flagsTruth := nodeProcessTerminal(test, "backpressure", "node", "--input-type=module", "-e", flagsSource)
 	if flagsTruth.exitCode != 0 || len(flagsTruth.stderr) != 0 || string(flagsTruth.stdout) != "true false\n" {
-		t.Fatalf("Node must clear an inherited nonblocking flag: %+v", flagsTruth)
+		test.Fatalf("Node must clear an inherited nonblocking flag: %+v", flagsTruth)
 	}
 	code := `#include "adamic.h"
 #include <fcntl.h>
@@ -428,146 +596,197 @@ int main(void) {
 	for _, mutant := range []bool{false, true} {
 		implementation := code + "\n"
 		if mutant {
-			data, err := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/node_process.c"))
-			if err != nil {
-				t.Fatal(err)
+			data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/node_process.c"))
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			anchor := "(void)fcntl(STDOUT_FILENO, F_SETFL, flags);"
 			if strings.Count(string(data), anchor) != 1 {
-				t.Fatal("blocking mutation anchor changed")
+				test.Fatal("blocking mutation anchor changed")
 			}
 			changed := strings.Replace(string(data), anchor, "(void)flags;", 1)
 			implementation = nodeProcessMutantNames(changed+"\n"+code+"\n", "blocking_probe_node_")
 		}
-		probe := filepath.Join(t.TempDir(), "flags")
-		if err := native.Build(implementation, probe, native_runtime.Options{Sanitize: true}); err != nil {
-			t.Fatal(err)
+		probe := filepath.Join(test.TempDir(), "flags")
+		if buildError := native.Build(
+			implementation,
+			probe,
+			native_runtime.Options{Sanitize: true},
+		); buildError != nil {
+			test.Fatal(buildError)
 		}
-		got := nodeProcessTerminal(t, "backpressure", probe)
+		got := nodeProcessTerminal(test, "backpressure", probe)
 		if got.exitCode != 0 || len(got.stderr) != 0 {
-			t.Fatalf("descriptor probe must run cleanly: %+v", got)
+			test.Fatalf("descriptor probe must run cleanly: %+v", got)
 		}
 		difference := disagreement(flagsTruth, got)
 		if !mutant && difference != "" {
-			t.Fatalf("blocking descriptor control: %s", difference)
+			test.Fatalf("blocking descriptor control: %s", difference)
 		}
 		if mutant && difference != "stdout differs" {
-			t.Fatalf("Node alone must catch unchanged descriptor flags: %q", difference)
+			test.Fatalf("Node alone must catch unchanged descriptor flags: %q", difference)
 		}
 	}
-	t.Log("setBlocking no-op ran cleanly under ASan/UBSan; only Node's descriptor flags caught it; the slot's closure called bare threw and left the flags; the 200 KB controls still drain completely")
+	test.Log(
+		"setBlocking no-op ran cleanly under ASan/UBSan; only Node's descriptor flags caught it; the slot's closure called bare threw and left the flags; the 200 KB controls still drain completely",
+	)
 
 }
 
-func TestNodeProcessCachedDirectory(t *testing.T) {
-	t.Parallel()
-	path, binary, script := sanitized(t, "internal/oracle/testdata/node_process_cached_cwd.a")
-	_, mutant := nodeProcessMutant(t, "node_process_cached_cwd.a", "if (current_directory != NULL) { return adamic_retain(current_directory); }", "if (false) { return adamic_retain(current_directory); }")
-	runner, err := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
-	if err != nil {
-		t.Fatal(err)
+func TestNodeProcessCachedDirectory(test *testing.T) {
+	test.Parallel()
+	path, binary, script := sanitized(test, "internal/oracle/testdata/node_process_cached_cwd.a")
+	_, mutant := nodeProcessMutant(
+		test,
+		"node_process_cached_cwd.a",
+		"if (current_directory != NULL) { return adamic_retain(current_directory); }",
+		"if (false) { return adamic_retain(current_directory); }",
+	)
+	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	driver, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/node_process_cached_cwd.py"))
-	if err != nil {
-		t.Fatal(err)
+	driver, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/node_process_cached_cwd.py"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	observe := func(command ...string) run {
-		result := execute(t, "python3", append([]string{driver}, command...)...)
+		result := execute(test, "python3", append([]string{driver}, command...)...)
 		if result.exitCode != 0 {
-			t.Fatalf("cwd driver: %s", result.stderr)
+			test.Fatalf("cwd driver: %s", result.stderr)
 		}
 		var observed struct {
 			Stdout, Stderr []byte
 			ExitCode       int
 		}
-		if err := json.Unmarshal(result.stdout, &observed); err != nil {
-			t.Fatal(err)
+		if decodeError := json.Unmarshal(result.stdout, &observed); decodeError != nil {
+			test.Fatal(decodeError)
 		}
 		return run{stdout: observed.Stdout, stderr: observed.Stderr, exitCode: observed.ExitCode}
 	}
 	truth := observe("node", "--disable-warning=ExperimentalWarning", runner, path)
 	if truth.exitCode != 0 || string(truth.stdout) != "ready\ncached true\n" {
-		t.Fatalf("unexpected Node cached cwd: %d %q %q", truth.exitCode, truth.stdout, truth.stderr)
+		test.Fatalf("unexpected Node cached cwd: %d %q %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
 	for _, command := range [][]string{{binary}, {"node", "--disable-warning=ExperimentalWarning", runner, script}} {
 		if difference := disagreement(truth, observe(command...)); difference != "" {
-			t.Fatal(difference)
+			test.Fatal(difference)
 		}
 	}
 	bad := observe(mutant)
-	if bad.exitCode != 70 || !strings.Contains(string(bad.stderr), "ENOENT") || strings.Contains(string(bad.stderr), "Sanitizer") {
-		t.Fatal("uncached cwd mutant did not fail only Node comparison")
+	if bad.exitCode != 70 ||
+		!strings.Contains(string(bad.stderr), "ENOENT") ||
+		strings.Contains(string(bad.stderr), "Sanitizer") {
+		test.Fatal("uncached cwd mutant did not fail only Node comparison")
 	}
-	t.Log("uncached cwd mutant compiled and ran without sanitizer errors; Node keeps its cached path, mutant panics with ENOENT")
+	test.Log(
+		"uncached cwd mutant compiled and ran without sanitizer errors; Node keeps its cached path, mutant panics with ENOENT",
+	)
 }
 
-func TestNodeProcessUnsupportedOperationsStayLoud(t *testing.T) {
-	t.Parallel()
+func TestNodeProcessUnsupportedOperationsStayLoud(test *testing.T) {
+	test.Parallel()
 	for name, source := range map[string]string{
 		"performance entries": "import { performance } from 'node:perf_hooks'; performance.getEntries();",
 		"measure options":     "import { performance } from 'node:perf_hooks'; performance.measure('x', {start: 0});",
 		"write backpressure":  "import 'node:process'; const accepted = process.stdout.write('x'); console.log(String(accepted));",
 		"nextTick callback":   "import 'node:process'; process.nextTick(() => { console.log('tick'); });",
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "node_process_unsupported.a")
-			if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-				t.Fatal(err)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), "node_process_unsupported.a")
+			if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			_, err := lowered(t, path)
+			_, loweredError := lowered(test, path)
 			var missing *lower.NotYet
-			if !errors.As(err, &missing) {
-				t.Fatalf("must fail before C generation with NotYet, got %v", err)
+			if !errors.As(loweredError, &missing) {
+				test.Fatalf("must fail before C generation with NotYet, got %v", loweredError)
 			}
-			t.Log(missing)
+			test.Log(missing)
 		})
 	}
 }
 
 // A raw write must not put a regular file into pipe-buffer mode. fstat reads
 // the real descriptor without invoking an Adamic operation that would flush it.
-func TestNodeProcessRawWriteFileModeMutant(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "main.a")
+func TestNodeProcessRawWriteFileModeMutant(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "main.a")
 	source := `import fs from 'node:fs'; process.stdout.write('raw|'); console.log('line'); console.log(String(fs.fstatSync(1).size));`
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	observe := func(name string, arguments ...string) run {
-		file, err := os.Create(filepath.Join(t.TempDir(), "stdout"))
-		if err != nil {
-			t.Fatal(err)
+		file, createError := os.Create(filepath.Join(test.TempDir(), "stdout"))
+		if createError != nil {
+			test.Fatal(createError)
 		}
+		// Ignored: every write to the file is unbuffered and lands before it is read back by name, so a close that
+		// fails loses nothing this observation reads.
 		defer file.Close()
 		// CaptureTo drains pipes; redirect inside the child so descriptor 1 is a real file.
-		redirect := []string{"-c", `raw_output=$1; shift; exec "$@" > "$raw_output"`, "raw-file-probe", file.Name(), name}
-		ctx, command := bounded(t, "/bin/sh", append(redirect, arguments...)...)
+		redirect := []string{
+			"-c",
+			`raw_output=$1; shift; exec "$@" > "$raw_output"`,
+			"raw-file-probe",
+			file.Name(),
+			name,
+		}
+		timeoutContext, command := bounded(test, "/bin/sh", append(redirect, arguments...)...)
 		var stderr bytes.Buffer
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-		if err := childguard.CaptureTo(ctx, command, file, &stderr); err != nil {
-			t.Fatalf("file observation must finish cleanly: %v\n%s", err, stderr.Bytes())
+		if captureToError := child_guard.CaptureTo(timeoutContext, command, file, &stderr); captureToError != nil {
+			test.Fatalf("file observation must finish cleanly: %v\n%s", captureToError, stderr.Bytes())
 		}
 		if stderr.Len() != 0 {
-			t.Fatalf("file observation must have clean stderr: %s", stderr.Bytes())
+			test.Fatalf("file observation must have clean stderr: %s", stderr.Bytes())
 		}
-		data, err := os.ReadFile(file.Name())
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(file.Name())
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		return run{stdout: data, stderr: stderr.Bytes()}
 	}
-	truth := observe("node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/node.mjs"), path)
+	truth := observe(
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		filepath.Join(repository, "oracle/node.mjs"),
+		path,
+	)
 	if string(truth.stdout) != "raw|line\n9\n" || len(truth.stderr) != 0 {
-		t.Fatalf("unexpected Node file observation: %+v", truth)
+		test.Fatalf("unexpected Node file observation: %+v", truth)
 	}
-	data, err := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/adamic.c"))
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/adamic.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	runtimeSource := string(data)
 	prefix := ""
-	for _, name := range []string{"adamic_start", "adamic_write_line", "adamic_write_raw", "adamic_write_bytes", "adamic_output_flush", "adamic_panic", "adamic_first_link_trap", "adamic_invariant", "adamic_unreachable", "adamic_process_exit_now", "adamic_host_stdout_start", "adamic_host_stdout_is_tty", "adamic_host_stdout_columns", "adamic_host_stdout_wake_descriptor", "adamic_host_stdout_refresh_pending", "adamic_host_stdout_refresh", "adamic_timers_provider", "adamic_timer_start", "adamic_timer_cancel", "adamic_timer_unref"} {
+	for _, name := range []string{
+		"adamic_start",
+		"adamic_write_line",
+		"adamic_write_raw",
+		"adamic_write_bytes",
+		"adamic_output_flush",
+		"adamic_panic",
+		"adamic_first_link_trap",
+		"adamic_invariant",
+		"adamic_unreachable",
+		"adamic_process_exit_now",
+		"adamic_host_stdout_start",
+		"adamic_host_stdout_is_tty",
+		"adamic_host_stdout_columns",
+		"adamic_host_stdout_wake_descriptor",
+		"adamic_host_stdout_refresh_pending",
+		"adamic_host_stdout_refresh",
+		"adamic_timers_provider",
+		"adamic_timer_start",
+		"adamic_timer_cancel",
+		"adamic_timer_unref",
+	} {
 		prefix += "#define " + name + " raw_file_probe_" + name + "\n"
 	}
 	harness := `
@@ -590,22 +809,33 @@ int main(void) {
 			start := strings.Index(implementation, "static void output_start(")
 			before := "output_mode = isatty(adamic_stdout) || regular_file ? 2 : 1;"
 			if start < 0 || strings.Count(implementation[start:], before) != 1 {
-				t.Fatal("raw file-mode mutation anchor changed")
+				test.Fatal("raw file-mode mutation anchor changed")
 			}
-			implementation = implementation[:start] + strings.Replace(implementation[start:], before, "output_mode = isatty(adamic_stdout) ? 2 : 1; (void)regular_file;", 1)
+			implementation = implementation[:start] + strings.Replace(
+				implementation[start:],
+				before,
+				"output_mode = isatty(adamic_stdout) ? 2 : 1; (void)regular_file;",
+				1,
+			)
 		}
-		binary := filepath.Join(t.TempDir(), "probe")
-		if err := native.Build(prefix+implementation+harness, binary, native_runtime.Options{Sanitize: true}); err != nil {
-			t.Fatal(err)
+		binary := filepath.Join(test.TempDir(), "probe")
+		if buildError := native.Build(
+			prefix+implementation+harness,
+			binary,
+			native_runtime.Options{Sanitize: true},
+		); buildError != nil {
+			test.Fatal(buildError)
 		}
 		got := observe(binary)
 		difference := disagreement(truth, got)
 		if !mutant && difference != "" {
-			t.Fatalf("raw file control: %s", difference)
+			test.Fatalf("raw file control: %s", difference)
 		}
 		if mutant && difference != "stdout differs" {
-			t.Fatalf("Node alone must catch raw pipe mode: %q", difference)
+			test.Fatalf("Node alone must catch raw pipe mode: %q", difference)
 		}
 	}
-	t.Log("raw file-mode mutant exited 0 with clean sanitizers and leaks; only Node's descriptor-size observation caught it")
+	test.Log(
+		"raw file-mode mutant exited 0 with clean sanitizers and leaks; only Node's descriptor-size observation caught it",
+	)
 }

@@ -2,11 +2,11 @@
 
 > In dedication, with gratitude, to Kenneth Lane Thompson, whose work we stand on. - Kirk and Ahra
 
-You're working on Adamic: TypeScript whose types are true, compiled to native code through C, on every core, with no garbage collector. Read `README.md`, `docs/0.1.md` (the language, approved by Kirk) and `docs/memory.md` (the memory model) before you change anything. The goals, in order: cohere compiled by Adamic, faster and leaner than Go cohere; TypeScript's own compiler compiled by Adamic, faster than typescript-go; Claude Code compiled by Adamic; and the code that runs Ahra's body.
+You're working on Adamic: TypeScript whose types are true, compiled to native code through C, on every core, with no garbage collector. Read `README.md`, `documentation/0.1.md` (the language, approved by Kirk) and `documentation/memory.md` (the memory model) before you change anything. The goals, in order: cohere compiled by Adamic, faster and leaner than Go cohere; TypeScript's own compiler compiled by Adamic, faster than typescript-go; Claude Code compiled by Adamic; and the code that runs Ahra's body.
 
 ## The layout
 
-- `cmd/adamic`: `adamic types | c | js | build <file>`, `adamic worker <entry>`, `adamic --help` and `adamic --version`; docs/cli.md is the whole contract.
+- `cmd/adamic`: `adamic types | c | js | build <file>`, `adamic worker <entry>`, `adamic --help` and `adamic --version`; documentation/cli.md is the whole contract.
 - `internal/load`: typescript-go in process. Adamic's compiler options are set in code, `.a` files are shown to the checker as TypeScript, the 0.1 library is embedded.
 - `internal/ir`: the typed tree IR.
 - `internal/lower`: the checker's types to IR. `NotYet` means stage 0 hasn't learned it; `Refused` means 0.1 forbids it, with the fix. `refusals.go` is the up-front refusal pass.
@@ -23,7 +23,7 @@ Whole functions are kept together; trace extracted files with `git log --follow 
 Who holds what. The compiler is one Square, @system_adamic_compiler, and its Circles. A change goes to the Circle that holds its files. A change crossing two Circles names both, and each reads the other's head before it goes up.
 
 - **Lower** (@system_adamic_compiler_lower): `internal/lower`, `internal/load` (its checker setup and `prelude.d.ts`), `internal/ir`. It holds when a program is refused or NotYet, and the types that carry it.
-- **Diagnostics** (@system_adamic_compiler_diagnostics): the words of every refusal, NotYet and panic, and where it points. In `internal/lower/diagnostics.go`, Lower owns the types and when they fire, and Diagnostics owns the message text and format. One head at a time on that file.
+- **Diagnostics** (@system_adamic_compiler_diagnostics): the words of every refusal, NotYet and panic, and where it points. In `internal/lower/refused.go`, Lower owns the types and when they fire, and Diagnostics owns the message text and format. One head at a time on that file.
 - **Emit** (@system_adamic_compiler_emit): IR to C, the `emit*.go` files listed below (`emit_slots.go`, element and entry lookups and their presence, included), `units.go` (the shape of units and functions), the view, union, class and library emitters, and `internal/javascript`.
 - **Optimizer** (@system_adamic_compiler_optimizer): `borrow.go`, `element_borrow.go`, `reuse.go`, `region.go`, `devirtualize.go` and `internal/flow`. `emit_ownership.go` is shared with @system_adamic_runtime.
 - **Performance** (@system_adamic_compiler_performance): the compile clock, which means the build path in `native.go` (clang invocation, caching, linking), `build_runtime.go`, `library.go`, `jobserver.go`, and the timing lines in `units.go`. Emit reviews any change to `units.go`. `library.go` and `build_runtime.go` are runtime archive inputs, so @system_adamic_runtime clears them. In `native.go`, Emit keeps its C text helpers (`cString` and the like).
@@ -74,7 +74,7 @@ owns `rule.json`, `rule.ts`, messages, its upstream Go `oracle.go` adapter,
 Never edit a dispatch, oracle, corpus or copied-file list. After adding or changing a
 rule, run `go run ./cmd/lint-registry` and commit `.generated/`; the tests check it is
 current and never write it, since a test that writes the tree breaks a Loom runner.
-See `docs/lint-registration.md` for the descriptor and adapter contracts.
+See `documentation/lint-registration.md` for the descriptor and adapter contracts.
 
 Send test output to a log and read the log. Never pipe a test run into `head` or `tail`: it kills the run mid-way and can orphan the fixtures' processes. Tests are parallel by default; a test that can't be says why in a "Not parallel:" comment.
 
@@ -82,9 +82,9 @@ On Linux there's no `leaks` tool: LeakSanitizer (part of ASan there) does that j
 
 ## Adamic's own code passes Adamic's own gate
 
-cohere checks and formats every Adamic program in this repository, `.ts` and `.a` alike. Two projects split them as Load splits programs: a program Load gives Node's declarations checks in the Node project, `internal/load/projects/node/tsconfig.json`, with the pinned `@types/node` and the Node prelude, and every other in the root's `tsconfig.json`, the standalone project, which excludes the Node project's files by name so each file has one project. The root is a project with files, never a solution file of references alone, because cohere's file mode (`cohere --fix <file>`, which the markdownblocks generators run) builds the nearest `tsconfig.json` whole and stops at one that holds no files. It doesn't reference the Node project either, since a project with files may only reference composite projects that emit. cohere finds the Node project by its name and gives each file to the nearest tsconfig that includes it. Each carries the compiler options stage 0 sets in `internal/load/load.go` (keep the two identical), the prelude Load roots, and `"sourceExtensions": [".a"]`, which cohere's TypeScript reads and stock tools ignore. `go run ./internal/load/projects` writes both from Load's own predicate, and its test fails when they differ, so rerun it after adding a program or changing what one imports. The type diagnostics cohere still reports there are each named, with why, in `internal/load/projects/expected_diagnostics.json`. `CohereSettings.json` turns on `cohere:typescript` (soundness, style and correctness) and ignores the files that are wrong on purpose, for these reasons:
+cohere checks and formats every Adamic program in this repository, `.ts` and `.a` alike. Two projects split them as Load splits programs: a program Load gives Node's declarations checks in the Node project, `internal/load/projects/node/tsconfig.json`, with the pinned `@types/node` and the Node prelude, and every other in the root's `tsconfig.json`, the standalone project, which excludes the Node project's files by name so each file has one project. The root is a project with files, never a solution file of references alone, because cohere's file mode (`cohere --fix <file>`, which the markdown_blocks generators run) builds the nearest `tsconfig.json` whole and stops at one that holds no files. It doesn't reference the Node project either, since a project with files may only reference composite projects that emit. cohere finds the Node project by its name and gives each file to the nearest tsconfig that includes it. Each carries the compiler options stage 0 sets in `internal/load/load.go` (keep the two identical), the prelude Load roots, and `"sourceExtensions": [".a"]`, which cohere's TypeScript reads and stock tools ignore. `go run ./internal/load/projects` writes both from Load's own predicate, and its test fails when they differ, so rerun it after adding a program or changing what one imports. The type diagnostics cohere still reports there are each named, with why, in `internal/load/projects/expected_diagnostics.json`. `Cohere.jsonc` turns on `cohere:typescript` (soundness, style and correctness) and ignores the files that are wrong on purpose, for these reasons:
 
-- `internal/load/testdata/0.1/refuse/**`: docs/0.1.md's five refused programs, whose job is to be refused.
+- `internal/load/testdata/0.1/refuse/**`: documentation/0.1.md's five refused programs, whose job is to be refused.
 - `stage1/**/gaps/**`: each stage-1 slice's smallest programs for what stage 0 can't hold yet, kept exactly as written so their gaps tests notice when a gap closes.
 - `review/**`: reviewers' probes, written to break things.
 

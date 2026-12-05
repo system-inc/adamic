@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-u/provenance.json.
+
 The final Node-parameter amendment and its current evidence are in the last section. Earlier proof sections and artifacts describe the original 99u versions explicitly bound there.
 
 # 99u proofs and commands
@@ -9,32 +11,32 @@ and prose change the keyed product's inputs, not the source transformation.
 Only this new adaptation directory is committed. No other adaptation, compiler
 policy, oracle, lane checker or generation script is edited.
 
-| Proof | Observed result |
-| --- | --- |
-| Kind-pin gate before census/build | Stock 6.0.3, zero diagnostics in each owner |
-| Complete stock before/after checks with pinned Node ambient declarations | 79 roots, zero diagnostics on both sides |
-| Adamic types, ordinary main binary | 79 roots, exit 0 and zero diagnostics before and after |
-| Count-first unmodified full oracle | 106,366 pass, one sanctioned failure, no pending |
-| Count-first identity versus uncounted main | Raw and normalized multisets exact; zero additions/removals |
-| Planted counter controls | Eleven exact-owner paths; each counter fires once and fails once |
-| Shipped case conditions | Ten conditions, each nonzero coverage and zero failures |
-| Rejected default isExpression condition | 26 runs, 12 failures; original cast retained |
-| Final built source full oracle | 106,366 pass, same sanctioned failure, exact title/outcome identity |
-| Shipped assertion negative witness | Ten conditions fail at levels 0, 1, 2 and 3; forty expected failures |
-| Owner/import contract | 43 cases pass; 38 no-write refusals; unrelated edits and LF/CRLF accepted |
-| Full stage3/apply.sh | Exit 0 |
-| Keyed second apply | Exit 0; compared source payload byte-identical |
-| Direct adapter replay | files:0, edits:0; no writes |
-| Four exported internal predicates | Signatures unchanged; both public declarations byte-identical |
-| Complete source scope | 746 files compared; only two files, five pinned owners and required imports change |
-| Syntax audit | Five Debug.type calls removed; no added casts; existing default cast unchanged |
-| Real adaptation sort | 99u is after every 99-correctness-axolotl directory on the base |
-| generate_shards --check | Exit 0 |
-| Stage3/lane Go fixtures | Exit 0, 93.717 seconds on b0efce6d; focused latest-compiler check also passes |
-| Ordinary per-file compiler census | All 79 roots before and after; 73 Refused, four NotYet, two accepted on each side |
-| Meter full-body owner observations | All five complete owners on both sides, all 79 roots loaded, zero checker diagnostics, both no-output guards pass |
-| Kind-pin mutant | Drop only Parameter label; exactly one stock TS2345 diagnostic at the kind pin |
-| Debug.type lowering mutant | Restore one line in first owner; checker-clean; exact failed-call Boundary carries a NotYet dependency cause |
+| Proof                                                                    | Observed result                                                                                                   |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Kind-pin gate before census/build                                        | Stock 6.0.3, zero diagnostics in each owner                                                                       |
+| Complete stock before/after checks with pinned Node ambient declarations | 79 roots, zero diagnostics on both sides                                                                          |
+| Adamic types, ordinary main binary                                       | 79 roots, exit 0 and zero diagnostics before and after                                                            |
+| Count-first unmodified full oracle                                       | 106,366 pass, one sanctioned failure, no pending                                                                  |
+| Count-first identity versus uncounted main                               | Raw and normalized multisets exact; zero additions/removals                                                       |
+| Planted counter controls                                                 | Eleven exact-owner paths; each counter fires once and fails once                                                  |
+| Shipped case conditions                                                  | Ten conditions, each nonzero coverage and zero failures                                                           |
+| Rejected default isExpression condition                                  | 26 runs, 12 failures; original cast retained                                                                      |
+| Final built source full oracle                                           | 106,366 pass, same sanctioned failure, exact title/outcome identity                                               |
+| Shipped assertion negative witness                                       | Ten conditions fail at levels 0, 1, 2 and 3; forty expected failures                                              |
+| Owner/import contract                                                    | 43 cases pass; 38 no-write refusals; unrelated edits and LF/CRLF accepted                                         |
+| Full stage3/apply.sh                                                     | Exit 0                                                                                                            |
+| Keyed second apply                                                       | Exit 0; compared source payload byte-identical                                                                    |
+| Direct adapter replay                                                    | files:0, edits:0; no writes                                                                                       |
+| Four exported internal predicates                                        | Signatures unchanged; both public declarations byte-identical                                                     |
+| Complete source scope                                                    | 746 files compared; only two files, five pinned owners and required imports change                                |
+| Syntax audit                                                             | Five Debug.type calls removed; no added casts; existing default cast unchanged                                    |
+| Real adaptation sort                                                     | 99u is after every 99-correctness-axolotl directory on the base                                                   |
+| generate_shards --check                                                  | Exit 0                                                                                                            |
+| Stage3/lane Go fixtures                                                  | Exit 0, 93.717 seconds on b0efce6d; focused latest-compiler check also passes                                     |
+| Ordinary per-file compiler census                                        | All 79 roots before and after; 73 Refused, four NotYet, two accepted on each side                                 |
+| Meter full-body owner observations                                       | All five complete owners on both sides, all 79 roots loaded, zero checker diagnostics, both no-output guards pass |
+| Kind-pin mutant                                                          | Drop only Parameter label; exactly one stock TS2345 diagnostic at the kind pin                                    |
+| Debug.type lowering mutant                                               | Restore one line in first owner; checker-clean; exact failed-call Boundary carries a NotYet dependency cause      |
 
 ## Concrete commands
 

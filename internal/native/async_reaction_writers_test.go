@@ -62,47 +62,47 @@ func reactionWriterFailures(source string) (writers, failures []string) {
 	return
 }
 
-func TestAsyncReactionWritersMarkHandled(t *testing.T) {
-	t.Parallel()
+func TestAsyncReactionWritersMarkHandled(test *testing.T) {
+	test.Parallel()
 	writers := 0
 	// Reads: internal/native_runtime/c/*
-	err := filepath.WalkDir("../native_runtime/c", func(path string, entry os.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || (filepath.Ext(path) != ".c" && filepath.Ext(path) != ".h") {
-			return err
+	walkError := filepath.WalkDir("../native_runtime/c", func(path string, entry os.DirEntry, pathError error) error {
+		if pathError != nil || entry.IsDir() || (filepath.Ext(path) != ".c" && filepath.Ext(path) != ".h") {
+			return pathError
 		}
-		source, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			return readError
 		}
 		found, failures := reactionWriterFailures(string(source))
 		writers += len(found)
 		for _, writer := range found {
-			t.Logf("%s: %s", path, writer)
+			test.Logf("%s: %s", path, writer)
 		}
 		for _, failure := range failures {
-			t.Errorf("%s: reaction writer does not mark handled before attachment: %s", path, failure)
+			test.Errorf("%s: reaction writer does not mark handled before attachment: %s", path, failure)
 		}
 		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	if writers == 0 {
-		t.Fatal("reaction writer scan found no attachment")
+		test.Fatal("reaction writer scan found no attachment")
 	}
 	// Scan emitted text too. A future emitter that writes reactions must keep
 	// the handled write alongside its attachment rather than bypass this pin.
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
+	files, globError := filepath.Glob("*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	for _, path := range files {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			function, ok := declaration.(*ast.FuncDecl)
@@ -112,9 +112,9 @@ func TestAsyncReactionWritersMarkHandled(t *testing.T) {
 			var text strings.Builder
 			ast.Inspect(function, func(node ast.Node) bool {
 				if literal, ok := node.(*ast.BasicLit); ok && literal.Kind == token.STRING {
-					value, err := strconv.Unquote(literal.Value)
-					if err != nil {
-						t.Fatal(err)
+					value, unquoteError := strconv.Unquote(literal.Value)
+					if unquoteError != nil {
+						test.Fatal(unquoteError)
 					}
 					text.WriteString(value)
 					text.WriteByte('\n')
@@ -123,29 +123,30 @@ func TestAsyncReactionWritersMarkHandled(t *testing.T) {
 			})
 			emitted := text.String()
 			links := regexp.MustCompile(`->(?:first|last)\s*=\s*([^=;][^;]*);`)
-			attaches := strings.Contains(emitted, "adamic_kind_async_reaction") || strings.Contains(emitted, "adamic_async_reaction")
+			attaches := strings.Contains(emitted, "adamic_kind_async_reaction") ||
+				strings.Contains(emitted, "adamic_async_reaction")
 			for _, link := range links.FindAllStringSubmatch(emitted, -1) {
 				attaches = attaches || !strings.Contains(link[1], "NULL")
 			}
 			if attaches {
 				if !strings.Contains(emitted, "->handled = true;") {
-					t.Errorf("%s: %s emits reactions without marking handled", path, function.Name.Name)
+					test.Errorf("%s: %s emits reactions without marking handled", path, function.Name.Name)
 				}
 			}
 		}
 	}
 }
 
-func TestAsyncReactionWriterPinFindsNewAttachment(t *testing.T) {
-	t.Parallel()
+func TestAsyncReactionWriterPinFindsNewAttachment(test *testing.T) {
+	test.Parallel()
 	body := "void attach(adamic_async_promise *other, adamic_async_reaction *entry) {\n other->last = entry;\n}\n"
 	writers, failures := reactionWriterFailures(body)
 	if len(writers) != 1 || len(failures) != 1 {
-		t.Fatalf("unmarked new writer escaped: writers %v failures %v", writers, failures)
+		test.Fatalf("unmarked new writer escaped: writers %v failures %v", writers, failures)
 	}
 	body = strings.Replace(body, "other->last", "other->handled = true;\n other->last", 1)
 	_, failures = reactionWriterFailures(body)
 	if len(failures) != 0 {
-		t.Fatalf("marked attachment rejected: %v", failures)
+		test.Fatalf("marked attachment rejected: %v", failures)
 	}
 }

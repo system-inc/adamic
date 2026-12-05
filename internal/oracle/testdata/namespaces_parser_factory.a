@@ -5,10 +5,7 @@ namespace Parser {
         createNumericLiteral: (value: number): string => `number:${value}`,
         createLiteralLikeNode: (value: number): string => `other:${value}`,
     };
-    var {
-        createNodeArray: factoryCreateNodeArray,
-        createNumericLiteral: factoryCreateNumericLiteral,
-    } = factory;
+    var { createNodeArray: factoryCreateNodeArray, createNumericLiteral: factoryCreateNumericLiteral } = factory;
     export function run(): void {
         console.log(factoryCreateNodeArray([1, 2, 3]).join(','));
         console.log(factoryCreateNumericLiteral(7));

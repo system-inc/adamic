@@ -1,7 +1,13 @@
 // ??= through a view whose count is a number never writes, but still reads count through the view.
-interface Root { readonly kind: 'Holder'; }
-interface View extends Root { count: number; }
-function initial(): string | number { return 5; }
+interface Root {
+    readonly kind: 'Holder';
+}
+interface View extends Root {
+    count: number;
+}
+function initial(): string | number {
+    return 5;
+}
 const raw = { kind: 'Holder' as const, count: initial() };
 const base: Root = raw;
 const viewed = base as View;

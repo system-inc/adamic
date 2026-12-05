@@ -1,5 +1,5 @@
 // swiftui.swift: SwiftUI as Objective-C classes, so Adamic reaches it through the same bridge as
-// AppKit (docs/apple.md). SwiftUI is Swift only: its views are generic value types no C can name.
+// AppKit (documentation/apple.md). SwiftUI is Swift only: its views are generic value types no C can name.
 // Here each view an Adamic program makes is an AdamicSwiftUIView holding an AnyView, made by class
 // methods (text:, button:action:, verticalStack:children:) and changed by modifiers (padding:,
 // font:), and AdamicSwiftUIHost shows one in an NSView and swaps it when the program renders again.

@@ -5,7 +5,7 @@ package oracles
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -17,38 +17,50 @@ var oracleProducer bool
 
 // EnableProduction enables product recipes in the owner test binary's TestMain.
 func EnableProduction() { oracleProducer = true }
-func Parser(t testing.TB) (string, string) {
-	t.Helper()
-	directory := t.TempDir()
-	cohere, err := filepath.Abs(filepath.Join(repository, "cohere"))
-	if err != nil {
-		t.Fatal(err)
+func Parser(test testing.TB) (string, string) {
+	test.Helper()
+	directory := test.TempDir()
+	cohere, absolutePathError := filepath.Abs(filepath.Join(repository, "cohere"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	side, err := filepath.Abs(filepath.Join("testdata", "cohere_side_test.go"))
-	if err != nil {
-		t.Fatal(err)
+	side, absolutePathError := filepath.Abs(filepath.Join("testdata", "cohere_side_test.go"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	packageDirectory := filepath.Join(cohere, "internal", "format", "css", "values")
 	replace := map[string]string{filepath.Join(packageDirectory, "adamic_port_side_test.go"): side}
-	overlay, err := json.Marshal(map[string]any{"Replace": replace})
-	if err != nil {
-		t.Fatal(err)
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": replace})
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	overlayPath := filepath.Join(directory, "overlay.json")
-	if err := os.WriteFile(overlayPath, overlay, 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	const output = "values.test-oracle-owner-v1"
 	arguments := []string{"-overlay=" + overlayPath}
 	var binary string
 	if oracleProducer {
-		binary = buildcache.GoTest(t, "cohere", output, "./internal/format/css/values", arguments)
+		binary = build_cache.GoTest(test, "cohere", output, "./internal/format/css/values", arguments)
 	} else {
-		inputs, err := buildcache.GoTestInputs("cohere", output, "./internal/format/css/values", arguments, nil)
-		if err != nil {
-			t.Fatal(err)
+		inputs, goTestInputsError := build_cache.GoTestInputs(
+			"cohere",
+			output,
+			"./internal/format/css/values",
+			arguments,
+			nil,
+		)
+		if goTestInputsError != nil {
+			test.Fatal(goTestInputsError)
 		}
-		product := buildcache.BuiltElsewhere(t, output, inputs, "stage1/cohere/values/oracles TestProduct_ValuesGoOracle", func(string) error { return fmt.Errorf("settle the Go oracle owner first") })
+		product := build_cache.BuiltElsewhere(
+			test,
+			output,
+			inputs,
+			"stage1/cohere/values/oracles TestProduct_ValuesGoOracle",
+			func(string) error { return fmt.Errorf("settle the Go oracle owner first") },
+		)
 		binary = filepath.Join(product, output)
 	}
 	return binary, packageDirectory

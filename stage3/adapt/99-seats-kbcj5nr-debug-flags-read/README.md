@@ -8,7 +8,7 @@ Adamic placed item 5 in the Nov 29 2026 14:38:57Z batch on #bbssdcy.
 Compiler placed it at 14:39:37Z the same day on #kbcj5nr for Correctness
 to read and Compiler to accept. This extends the debugger-display
 amendment in 99-correctness-axolotl-t, applying Adamic's Nov 10 04:23:16Z
-ruling on #b5w3ycg. The tracked adaptation row is docs/rulings.md:313
+ruling on #b5w3ycg. The tracked adaptation row is documentation/rulings.md:313
 at this pin.
 
 The stock AST finds one occurrence of __debugFlags under the full

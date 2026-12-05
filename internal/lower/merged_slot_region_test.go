@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -19,8 +19,8 @@ import (
 // construction path (emit_objects.go's constructionFields, #837zjkt slice 2), so an instance newed where the
 // caller plans a region, then read and keyed, must stay clean under ASan and agree with Node (Lower's hold on
 // #86cmqrp head (2)).
-func TestMergedSlotRegionConstruction(t *testing.T) {
-	t.Parallel()
+func TestMergedSlotRegionConstruction(test *testing.T) {
+	test.Parallel()
 	const source = `class Merged { a = 1; }
 interface Merged { f?: string; }
 function weigh(m: Merged): number {
@@ -37,40 +37,46 @@ console.log(String(weigh(new Merged())));
 console.log(keys(new Merged()));
 console.log(filled(new Merged()));
 `
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
 	code := native.C(program)
 	version := regexp.MustCompile(`adamic_\w*Merged_allocate_[0-9a-f]{32}_in\b`)
 	called := false
 	for _, line := range strings.Split(code, "\n") {
 		if version.MatchString(line) || strings.Contains(line, "adamic_region") {
-			t.Logf("C: %s", strings.TrimSpace(line))
+			test.Logf("C: %s", strings.TrimSpace(line))
 		}
 		if version.MatchString(line) && !strings.HasPrefix(strings.TrimSpace(line), "static ") {
 			called = true
 		}
 	}
 	if !called {
-		t.Fatal("no caller reaches Merged's region version, so this probe can't see the construction hazard")
+		test.Fatal("no caller reaches Merged's region version, so this probe can't see the construction hazard")
 	}
-	binary := filepath.Join(t.TempDir(), "native")
-	if err := native.Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "native")
+	if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var out, errs bytes.Buffer
+	var out bytes.Buffer
+	var errs bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errs
-	if err := command.Run(); err != nil {
+	if runError := command.Run(); runError != nil {
 		var exit *exec.ExitError
-		if !errors.As(err, &exit) {
-			t.Fatal(err)
+		if !errors.As(runError, &exit) {
+			test.Fatal(runError)
 		}
 	}
 	const want = "11\na\nx:a,f\n"
 	if out.String() != want || errs.Len() != 0 {
-		t.Fatalf("native under the sanitizers: stdout %q stderr %q; want Node's %q", out.String(), errs.String(), want)
+		test.Fatalf(
+			"native under the sanitizers: stdout %q stderr %q; want Node's %q",
+			out.String(),
+			errs.String(),
+			want,
+		)
 	}
-	if report := leakcheck.Report(t, code, binary); report != "" {
-		t.Fatal(report)
+	if report := leak_check.Report(test, code, binary); report != "" {
+		test.Fatal(report)
 	}
 }

@@ -1,10 +1,10 @@
 // A class instance's fields, found where the class's layout puts them, as a named write finds them.
 class Levels {
-	Low = 0;
-	High = 0;
+    Low = 0;
+    High = 0;
 }
 function set(levels: Levels, level: 'Low' | 'High', value: number): void {
-	levels[level] = value;
+    levels[level] = value;
 }
 const levels = new Levels();
 set(levels, 'High', 5);

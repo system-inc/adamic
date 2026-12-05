@@ -32,7 +32,6 @@ export const keywords = new Map<string, string>([
     ['function', 'FunctionKeyword'],
     ['get', 'GetKeyword'],
     ['if', 'IfKeyword'],
-    ['immediate', 'ImmediateKeyword'],
     ['implements', 'ImplementsKeyword'],
     ['import', 'ImportKeyword'],
     ['in', 'InKeyword'],

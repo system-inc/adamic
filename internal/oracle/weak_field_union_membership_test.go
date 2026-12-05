@@ -10,26 +10,29 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-func TestWeakFieldUnionMembership(t *testing.T) {
-	t.Parallel()
+func TestWeakFieldUnionMembership(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"members", "mismatch", "decoder"} {
-		t.Run(name, func(t *testing.T) {
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/weak_field_union_membership", name+".ts"))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/weak_field_union_membership", name+".ts"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			if weakFieldReads(program) != 1 {
-				t.Fatal("expected one weak_field_read")
+				test.Fatal("expected one weak_field_read")
 			}
-			fixed := onNode(t, path)
+			fixed := onNode(test, path)
 			if fixed.exitCode != 0 || len(fixed.stderr) != 0 {
-				t.Fatalf("Node fixed receiver: %s", weakReadShown(fixed))
+				test.Fatalf("Node fixed receiver: %s", weakReadShown(fixed))
 			}
-			assertWeakUnionBackends(t, program, fixed)
+			assertWeakUnionBackends(test, program, fixed)
 			if name == "decoder" {
 				// The decoder's receiver can't be put below the relation: past its first read the signature is
 				// narrowed to string and read as a fixed object's field, which a record there stops loudly as a
@@ -49,7 +52,7 @@ func TestWeakFieldUnionMembership(t *testing.T) {
 				}
 			}
 			if receiver == nil {
-				t.Fatal("missing record local table")
+				test.Fatal("missing record local table")
 			}
 			replaced := 0
 			rewrite := func(expression ir.Expression) ir.Expression {
@@ -66,12 +69,12 @@ func TestWeakFieldUnionMembership(t *testing.T) {
 			}
 			mutateStringExpressions(reflect.ValueOf(&program.Main).Elem(), rewrite)
 			if replaced != map[string]int{"members": 4, "mismatch": 1}[name] {
-				t.Fatalf("replaced %d fixed receivers", replaced)
+				test.Fatalf("replaced %d fixed receivers", replaced)
 			}
 
-			source, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
+			source, readError := os.ReadFile(path)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			lines := strings.Split(string(source), "\n")
 			for index, line := range lines {
@@ -79,39 +82,39 @@ func TestWeakFieldUnionMembership(t *testing.T) {
 					lines[index] = "show(table as unknown as Fields);"
 				}
 			}
-			recordPath := filepath.Join(t.TempDir(), name+".ts")
-			if err := os.WriteFile(recordPath, []byte(strings.Join(lines, "\n")), 0o644); err != nil {
-				t.Fatal(err)
+			recordPath := filepath.Join(test.TempDir(), name+".ts")
+			if writeError := os.WriteFile(recordPath, []byte(strings.Join(lines, "\n")), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			truth := onNode(t, recordPath)
-			t.Logf("Node record receiver: %s", weakReadShown(truth))
+			truth := onNode(test, recordPath)
+			test.Logf("Node record receiver: %s", weakReadShown(truth))
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("Node record receiver: %s", weakReadShown(truth))
+				test.Fatalf("Node record receiver: %s", weakReadShown(truth))
 			}
 			want := truth
 			if name == "mismatch" {
 				if string(truth.stdout) != "true\n" {
-					t.Fatalf("Node must print the indexed write: %s", weakReadShown(truth))
+					test.Fatalf("Node must print the indexed write: %s", weakReadShown(truth))
 				}
 				const message = "adamic: panic: field read failed: fields.value is not a string | number | null | undefined; expected string | number | null | undefined, found boolean, which a computed-key or index-signature write may have stored\n"
 				want = run{exitCode: 70, stderr: []byte(message)}
 			} else if string(truth.stdout) != "entry\n7\nnull\nundefined\nundefined\n" {
-				t.Fatalf("Node changed the record values or absence: %s", weakReadShown(truth))
+				test.Fatalf("Node changed the record values or absence: %s", weakReadShown(truth))
 			}
-			assertWeakUnionBackends(t, program, want)
+			assertWeakUnionBackends(test, program, want)
 		})
 	}
 }
 
-func assertWeakUnionBackends(t *testing.T, program *ir.Program, want run) {
-	t.Helper()
+func assertWeakUnionBackends(test *testing.T, program *ir.Program, want run) {
+	test.Helper()
 	for backend, got := range map[string]run{
-		"JavaScript": onJavaScriptBackend(t, program),
-		"release":    released(t, program),
+		"JavaScript": onJavaScriptBackend(test, program),
+		"release":    released(test, program),
 	} {
-		t.Logf("%s: %s", backend, weakReadShown(got))
+		test.Logf("%s: %s", backend, weakReadShown(got))
 		if difference := disagreement(want, got); difference != "" {
-			t.Fatalf("%s: %s: want %s; got %s", backend, difference, weakReadShown(want), weakReadShown(got))
+			test.Fatalf("%s: %s: want %s; got %s", backend, difference, weakReadShown(want), weakReadShown(got))
 		}
 	}
 }

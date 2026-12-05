@@ -2,7 +2,7 @@ import json, subprocess, pathlib, sys
 # Run after the re-extraction, with Node 24.19.0 and pinned NODE_PATH.
 assert len(sys.argv) in (4, 5), 'usage: python3 error-host-proof.py <repo> <adapted-tree> <logs> [before-observations.json]'
 root=pathlib.Path(sys.argv[1]).resolve()
-sys.path.insert(0, str(root/'internal/hostconfiguration'))
+sys.path.insert(0, str(root/'internal/host_configuration'))
 sys.dont_write_bytecode = True
 from configuration import node_for
 tree=str(pathlib.Path(sys.argv[2]).resolve())

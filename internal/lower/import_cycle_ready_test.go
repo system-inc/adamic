@@ -13,70 +13,144 @@ import (
 
 // A cycle read the module order can't prove keeps its runtime dead-zone check, and one it proves loses it: lowering
 // decides from the order alone, with no lint rule's findings to consult.
-func TestUndecidedCycleReadsUseReadyChecks(t *testing.T) {
-	t.Parallel()
+func TestUndecidedCycleReadsUseReadyChecks(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
-		name, a, b, entry, output string
-		fails                     bool
+		name, aSource, bSource, entry, output string
+		fails                                 bool
 	}{
-		{"early value", "import './b.a'; export const value = 1;", "import { value } from './a.a'; console.log(`${value}`);", "a.a", "adamic: panic: ReferenceError: Cannot access 'value' before initialization\n", true},
-		{"initialized value", "import './b.a'; export const value = 1;", "import { value } from './a.a'; console.log(`${value}`);", "b.a", "1\n", false},
-		{"indirect value", "import { value } from './b.a'; function read(): number { return value; } console.log(`${read()}`);", "import './a.a'; export const value = 2;", "b.a", "adamic: panic: ReferenceError: Cannot access 'value' before initialization\n", true},
-		{"early plain class", "import './b.a'; export class Box { readonly value = 7; } export function make(): number { return new Box().value; }", "import { make } from './a.a'; console.log(`${make()}`);", "a.a", "adamic: panic: ReferenceError: Cannot access 'Box' before initialization\n", true},
-		{"initialized plain class", "import './b.a'; export class Box { readonly value = 7; } export function make(): number { return new Box().value; }", "import { make } from './a.a'; console.log(`${make()}`);", "b.a", "7\n", false},
-		{"early extends", "import './b.a'; export class Base {}", "import { Base } from './a.a'; class Child extends Base {} console.log('child');", "a.a", "adamic: panic: ReferenceError: Cannot access 'Base' before initialization\n", true},
-		{"initialized extends", "import './b.a'; export class Base {}", "import { Base } from './a.a'; class Child extends Base {} console.log('child');", "b.a", "child\n", false},
+		{
+			"early value",
+			"import './b.a'; export const value = 1;",
+			"import { value } from './a.a'; console.log(`${value}`);",
+			"a.a",
+			"adamic: panic: ReferenceError: Cannot access 'value' before initialization\n",
+			true,
+		},
+		{
+			"initialized value",
+			"import './b.a'; export const value = 1;",
+			"import { value } from './a.a'; console.log(`${value}`);",
+			"b.a",
+			"1\n",
+			false,
+		},
+		{
+			"indirect value",
+			"import { value } from './b.a'; function read(): number { return value; } console.log(`${read()}`);",
+			"import './a.a'; export const value = 2;",
+			"b.a",
+			"adamic: panic: ReferenceError: Cannot access 'value' before initialization\n",
+			true,
+		},
+		{
+			"early plain class",
+			"import './b.a'; export class Box { readonly value = 7; } export function make(): number { return new Box().value; }",
+			"import { make } from './a.a'; console.log(`${make()}`);",
+			"a.a",
+			"adamic: panic: ReferenceError: Cannot access 'Box' before initialization\n",
+			true,
+		},
+		{
+			"initialized plain class",
+			"import './b.a'; export class Box { readonly value = 7; } export function make(): number { return new Box().value; }",
+			"import { make } from './a.a'; console.log(`${make()}`);",
+			"b.a",
+			"7\n",
+			false,
+		},
+		{
+			"early extends",
+			"import './b.a'; export class Base {}",
+			"import { Base } from './a.a'; class Child extends Base {} console.log('child');",
+			"a.a",
+			"adamic: panic: ReferenceError: Cannot access 'Base' before initialization\n",
+			true,
+		},
+		{
+			"initialized extends",
+			"import './b.a'; export class Base {}",
+			"import { Base } from './a.a'; class Child extends Base {} console.log('child');",
+			"b.a",
+			"child\n",
+			false,
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			directory := t.TempDir()
-			for name, source := range map[string]string{"a.a": probe.a, "b.a": probe.b} {
-				if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-					t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			directory := test.TempDir()
+			for name, source := range map[string]string{"a.a": probe.aSource, "b.a": probe.bSource} {
+				if writeError := os.WriteFile(
+					filepath.Join(directory, name),
+					[]byte(source),
+					0o644,
+				); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
 			// Observe a computed answer before the cycle can panic, rather than
 			// letting a failing cycle pass the oracle on silence.
-			if err := os.WriteFile(filepath.Join(directory, "probe.a"), []byte("console.log(`${1 + 2}`);"), 0o644); err != nil {
-				t.Fatal(err)
+			if writeError := os.WriteFile(
+				filepath.Join(directory, "probe.a"),
+				[]byte("console.log(`${1 + 2}`);"),
+				0o644,
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
 			entry := filepath.Join(directory, probe.entry)
-			original, err := os.ReadFile(entry)
-			if err != nil {
-				t.Fatal(err)
+			original, readError := os.ReadFile(entry)
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			if err := os.WriteFile(entry, append([]byte("import './probe.a';\n"), original...), 0o644); err != nil {
-				t.Fatal(err)
+			if writeError := os.WriteFile(
+				entry,
+				append([]byte("import './probe.a';\n"), original...),
+				0o644,
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
 			exit := 0
 			if probe.fails {
 				exit = 70
 			}
-			program := agreeEntry(t, entry, nil, exit, nil, nil)
+			program := agreeEntry(test, entry, nil, exit, nil, nil)
 			probe.output = "3\n" + probe.output
 			// Behavior cannot see whether a redundant readiness check was eliminated.
-			if probe.name == "initialized value" && strings.Contains(native.C(program), "ReferenceError: Cannot access 'value'") {
-				t.Error("proven imported read retained a TDZ check")
+			if probe.name == "initialized value" &&
+				strings.Contains(native.C(program), "ReferenceError: Cannot access 'value'") {
+				test.Error("proven imported read retained a TDZ check")
 			}
-			if probe.name == "initialized extends" && strings.Contains(native.C(program), "ReferenceError: Cannot access 'Base'") {
-				t.Error("proven base class read retained a TDZ check")
+			if probe.name == "initialized extends" &&
+				strings.Contains(native.C(program), "ReferenceError: Cannot access 'Base'") {
+				test.Error("proven base class read retained a TDZ check")
 			}
 			binary := filepath.Join(directory, "native")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-				t.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Sanitize: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			run := func(command *exec.Cmd) {
-				t.Helper()
-				output, err := command.CombinedOutput()
+				test.Helper()
+				output, combinedOutputError := command.CombinedOutput()
 				if string(output) != probe.output {
-					t.Errorf("%s: got %q, want %q (error %v)", command.Path, output, probe.output, err)
+					test.Errorf(
+						"%s: got %q, want %q (error %v)",
+						command.Path,
+						output,
+						probe.output,
+						combinedOutputError,
+					)
 				}
 				if probe.fails {
-					exit, ok := err.(*exec.ExitError)
+					exit, ok := combinedOutputError.(*exec.ExitError)
 					if !ok || exit.ExitCode() != 70 {
-						t.Errorf("expected exit 70, got %v", err)
+						test.Errorf("expected exit 70, got %v", combinedOutputError)
 					}
-				} else if err != nil {
-					t.Error(err)
+				} else if combinedOutputError != nil {
+					test.Error(combinedOutputError)
 				}
 			}
 			command := exec.Command(binary)

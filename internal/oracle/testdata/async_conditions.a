@@ -5,11 +5,11 @@ async function allowed(value: number): Promise<boolean> {
 async function run(): Promise<number> {
     let step = 0;
     let total = 0;
-    while (await allowed(step)) {
+    while(await allowed(step)) {
         total += step;
         step++;
     }
-    for (let index = 0; await allowed(index); index += await Promise.resolve(1)) {
+    for(let index = 0; await allowed(index); index += await Promise.resolve(1)) {
         total += index;
     }
     return total;

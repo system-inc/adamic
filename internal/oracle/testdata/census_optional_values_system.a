@@ -6,16 +6,28 @@ interface System {
     exit(exitCode?: number): void;
 }
 const process = {
-    stdout: { write(s: string): void { console.log(s); } },
-    exit(code?: number): void { console.log(`exit:${code}`); }
+    stdout: {
+        write(s: string): void {
+            console.log(s);
+        },
+    },
+    exit(code?: number): void {
+        console.log(`exit:${code}`);
+    },
 };
-function disableCPUProfiler(callback: () => void): void { callback(); }
+function disableCPUProfiler(callback: () => void): void {
+    callback();
+}
 const sys: System = {
-    write(s: string): void { process.stdout.write(s); },
+    write(s: string): void {
+        process.stdout.write(s);
+    },
     readFile(path: string, encoding?: string): string | undefined {
         return path === 'missing' ? undefined : `${path}:${encoding ?? 'utf8'}`;
     },
-    exit(exitCode?: number): void { disableCPUProfiler(() => process.exit(exitCode)); }
+    exit(exitCode?: number): void {
+        disableCPUProfiler(() => process.exit(exitCode));
+    },
 };
 sys.write('written');
 sys.exit();

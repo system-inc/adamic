@@ -2,7 +2,9 @@
 // later from a variable, and from a function value returned out of the method.
 class Base {
     readonly name = `base${1}`;
-    describe(): string { return `B(${this.name})`; }
+    describe(): string {
+        return `B(${this.name})`;
+    }
 }
 class Child extends Base {
     override describe(): string {
@@ -12,12 +14,12 @@ class Child extends Base {
     }
 }
 class Grandchild extends Child {
-	override describe(): string {
-		return `G[${super.describe()}]`;
-	}
-	deferred(): () => string {
-		return (): string => super.describe();
-	}
+    override describe(): string {
+        return `G[${super.describe()}]`;
+    }
+    deferred(): () => string {
+        return (): string => super.describe();
+    }
 }
 const value: Base = new Child();
 console.log(value.describe());

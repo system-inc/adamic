@@ -90,7 +90,7 @@ All ten emitted JavaScript files were compared. Only _tsc.js, typescript.js and 
 --- /workspace/scratch/queue-box/lane-count/adapted-tree/src/compiler/core.ts	2026-11-07 03:46:39.534406098 +0000
 +++ /workspace/scratch/queue-box/after/src/compiler/core.ts	2026-11-07 04:34:10.815393652 +0000
 @@ -1577,23 +1577,23 @@
- 
+
  /** @internal */
  export function createQueue<T>(items?: readonly T[]): Queue<T> {
 -    const elements: (T | undefined)[] = items?.slice() ?? [];
@@ -101,12 +101,12 @@ All ten emitted JavaScript files were compared. Only _tsc.js, typescript.js and 
      function isEmpty() {
          return headIndex === elements.length;
      }
- 
+
      function enqueue(...items: T[]) {
 -        elements.push(...items);
 +        for (const value of items) elements.push({ value });
      }
- 
+
      function dequeue(): T {
          if (isEmpty()) {
              throw new Error("Queue is empty");
@@ -117,15 +117,15 @@ All ten emitted JavaScript files were compared. Only _tsc.js, typescript.js and 
 +        if (box === undefined) throw new Error("Queue invariant violated");
          elements[headIndex] = undefined; // Don't keep referencing dequeued item
          headIndex++;
- 
+
 @@ -1607,7 +1607,7 @@
              headIndex = 0;
          }
- 
+
 -        return result;
 +        return box.value;
      }
- 
+
      return {
 ```
 

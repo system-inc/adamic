@@ -8,8 +8,8 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -22,66 +22,85 @@ import (
 // built one. relative is the program's path in this package; directory, when set, is a directory of the program's own
 // that it imports from, keyed whole. The key is the lowering compiler's files, the program's, this file, the options
 // and what clang reads.
-func gapNative(t *testing.T, relative, directory string, options native_runtime.Options) string {
-	t.Helper()
-	files := append(compilerinputs.Lowering(), "stage1/typescript/parser/"+relative, "stage1/typescript/parser/gap_products_test.go")
+func gapNative(test *testing.T, relative, directory string, options native_runtime.Options) string {
+	test.Helper()
+	files := append(
+		compiler_inputs.Lowering(),
+		"stage1/typescript/parser/"+relative,
+		"stage1/typescript/parser/gap_products_test.go",
+	)
 	if directory != "" {
 		files = append(files, "stage1/typescript/parser/"+directory)
 	}
-	flags := append([]string{"load.Load", "lower.Lower", "native.C", fmt.Sprintf("options=%+v", options)}, native_runtime.Flags(options)...)
-	for _, name := range []string{"ADAMIC_NATIVE_SPLIT", "CPATH", "C_INCLUDE_PATH", "LIBRARY_PATH", "SDKROOT", "MACOSX_DEPLOYMENT_TARGET"} {
+	flags := append(
+		[]string{"load.Load", "lower.Lower", "native.C", fmt.Sprintf("options=%+v", options)},
+		native_runtime.Flags(options)...,
+	)
+	for _, name := range []string{
+		"ADAMIC_NATIVE_SPLIT",
+		"CPATH",
+		"C_INCLUDE_PATH",
+		"LIBRARY_PATH",
+		"SDKROOT",
+		"MACOSX_DEPLOYMENT_TARGET",
+	} {
 		flags = append(flags, name+"="+os.Getenv(name))
 	}
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      fmt.Sprintf("parser gap %s native %+v", relative, options),
 		Files:     files,
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), build_cache.CompilerReport("clang")},
 	}
-	product := buildcache.Product(t, inputs, func(out string) error {
-		path, err := filepath.Abs(relative)
-		if err != nil {
-			return err
+	product := build_cache.Product(test, inputs, func(out string) error {
+		path, absolutePathError := filepath.Abs(relative)
+		if absolutePathError != nil {
+			return absolutePathError
 		}
-		program, err := load.Load([]string{path})
-		if err != nil {
-			return fmt.Errorf("Load: %w", err)
+		program, loadError := load.Load([]string{path})
+		if loadError != nil {
+			return fmt.Errorf("Load: %w", loadError)
 		}
-		lowered, err := lower.Lower(context.Background(), program)
-		if err != nil {
-			return fmt.Errorf("Lower: %w", err)
+		lowered, lowerError := lower.Lower(context.Background(), program)
+		if lowerError != nil {
+			return fmt.Errorf("Lower: %w", lowerError)
 		}
 		return native.Build(native.C(lowered), filepath.Join(out, "native"), options)
 	})
 	return filepath.Join(product, "native")
 }
 
-func TestProduct_GapStrongAstParentSanitized(t *testing.T) {
-	t.Parallel()
-	gapNative(t, "gaps/1_strong_ast_parent.ts", "", native_runtime.Options{Sanitize: true})
+func TestProduct_GapStrongAstParentSanitized(test *testing.T) {
+	test.Parallel()
+	gapNative(test, "gaps/1_strong_ast_parent.ts", "", native_runtime.Options{Sanitize: true})
 }
 
-func TestProduct_GapStrongAstParentCounted(t *testing.T) {
-	t.Parallel()
-	gapNative(t, "gaps/1_strong_ast_parent.ts", "", native_runtime.Options{Count: true})
+func TestProduct_GapStrongAstParentCounted(test *testing.T) {
+	test.Parallel()
+	gapNative(test, "gaps/1_strong_ast_parent.ts", "", native_runtime.Options{Count: true})
 }
 
-func TestProduct_GapPushSpreadSanitized(t *testing.T) {
-	t.Parallel()
-	gapNative(t, "gaps/2_push_spread.ts", "", native_runtime.Options{Sanitize: true})
+func TestProduct_GapPushSpreadSanitized(test *testing.T) {
+	test.Parallel()
+	gapNative(test, "gaps/2_push_spread.ts", "", native_runtime.Options{Sanitize: true})
 }
 
-func TestProduct_GapOptionalFunctionValueSanitized(t *testing.T) {
-	t.Parallel()
-	gapNative(t, "gaps/5_optional_function_value.ts", "", native_runtime.Options{Sanitize: true})
+func TestProduct_GapOptionalFunctionValueSanitized(test *testing.T) {
+	test.Parallel()
+	gapNative(test, "gaps/5_optional_function_value.ts", "", native_runtime.Options{Sanitize: true})
 }
 
-func TestProduct_GapConditionalEmptyArraySanitized(t *testing.T) {
-	t.Parallel()
-	gapNative(t, "gaps/6_conditional_empty_array.ts", "", native_runtime.Options{Sanitize: true})
+func TestProduct_GapConditionalEmptyArraySanitized(test *testing.T) {
+	test.Parallel()
+	gapNative(test, "gaps/6_conditional_empty_array.ts", "", native_runtime.Options{Sanitize: true})
 }
 
-func TestProduct_TypeOnlyImportCycleSanitized(t *testing.T) {
-	t.Parallel()
-	gapNative(t, "testdata/type_import_cycle/entry.a", "testdata/type_import_cycle", native_runtime.Options{Sanitize: true})
+func TestProduct_TypeOnlyImportCycleSanitized(test *testing.T) {
+	test.Parallel()
+	gapNative(
+		test,
+		"testdata/type_import_cycle/entry.a",
+		"testdata/type_import_cycle",
+		native_runtime.Options{Sanitize: true},
+	)
 }

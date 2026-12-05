@@ -34,7 +34,7 @@
 
 import { panic } from 'adamic';
 import { eliminateRedundantPhis } from './eliminate.ts';
-import { edgesOf } from './graph.ts';
+import { edgesOf, type EdgeToInterface } from './graph.ts';
 import { withPhiOperand } from './phi.ts';
 import type {
     BlockIdType,
@@ -68,6 +68,18 @@ interface SingleAssignmentStateInterface<P> {
 // newSingleAssignmentState is a block's view before anything is defined in it.
 function newSingleAssignmentState<P>(): SingleAssignmentStateInterface<P> {
     return { definitions: new Map<DeclarationIdType, IdentifierIdType>(), incompletePhis: [] };
+}
+
+// namedEarlier is whether one of a block's edges before the one at index is a real edge to successor. A
+// block's edges are a terminal's handful, so a scan costs less than the set markPredecessors keeps.
+function namedEarlier(edges: readonly EdgeToInterface[], index: number, successor: BlockIdType): boolean {
+    for(let earlier = 0; earlier < index; earlier++) {
+        const edge = edges[earlier] ?? panic('an edge index past its block');
+        if(edge.edge !== 'Fallthrough' && edge.successor === successor) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // IncompletePhi is a phi awaiting operands: original is the pre-assignment place being merged, the key
@@ -156,9 +168,14 @@ class SingleAssignmentBuilder<F, B, P> {
             this.walking = 'Terminal';
             this.graph.eachTerminalPlace(block, visit);
 
-            // Seal each successor that this block was the last unprocessed predecessor of.
-            for(const edge of edgesOf(this.graph, block)) {
-                if(edge.edge === 'Fallthrough') {
+            // Seal each successor that this block was the last unprocessed predecessor of. A block counts once
+            // toward each successor, however many of its edges name it, as markPredecessors lists it once: a
+            // terminal naming a block twice would otherwise decrement its count past the predecessors still
+            // unwalked and seal it early, so a loop header's phi would miss its latch's value (#mv39hpt).
+            const blockEdges = edgesOf(this.graph, block);
+            for(let index = 0; index < blockEdges.length; index++) {
+                const edge = blockEdges[index] ?? panic('an edge index past its block');
+                if(edge.edge === 'Fallthrough' || namedEarlier(blockEdges, index, edge.successor)) {
                     continue;
                 }
                 const successor = this.graph.block(this.fn, edge.successor);

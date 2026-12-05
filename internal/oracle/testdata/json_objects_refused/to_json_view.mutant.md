@@ -5,7 +5,7 @@ The cycle finder's shape now holds a non-scalar object literal's regular widened
 refusal is the same rule on the same program, so only the type it names moves.
 
 **Red without this row:** Loom job J-25zxw83, at the head before this row (81e15400, proof e324e9c5), went red
-on `TestJSONObjectsRefused/to_json_view.a` alone in internal/oracle:
+on `TestJsonObjectsRefused/to_json_view.a` alone in internal/oracle:
 
     diagnostic: got "...to_json_view.a:12:28: stage 0 can't lower JSON.stringify a value that can reach
     { value: number; toJSON: () => string; }, which has a toJSON member yet", want "...can reach Hooked,

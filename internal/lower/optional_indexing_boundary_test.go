@@ -6,16 +6,16 @@ import (
 	"testing"
 )
 
-func TestOptionalIndexingMapShapeRefused(t *testing.T) {
-	t.Parallel()
-	source, err := os.ReadFile("../../review/optional-indexing/map-shape.a")
-	if err != nil {
-		t.Fatal(err)
+func TestOptionalIndexingMapShapeRefused(test *testing.T) {
+	test.Parallel()
+	source, readError := os.ReadFile("../../review/optional-indexing/map-shape.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	_, err = lowerSource(t, string(source))
-	// The literal stops where it goes into the ReadonlyMap slot (container_fit.go), before any get on it.
+	_, lowerSourceError := lowerSource(test, string(source))
+	// The literal stops where it goes into the ReadonlyMap slot (lowering_container_fit.go), before any get on it.
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != containerFitStop {
-		t.Fatalf("got %v, want the literal stopped where a map is held", err)
+	if !errors.As(lowerSourceError, &notYet) || notYet.What != containerFitStop {
+		test.Fatalf("got %v, want the literal stopped where a map is held", lowerSourceError)
 	}
 }

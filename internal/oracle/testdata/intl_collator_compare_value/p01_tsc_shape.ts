@@ -3,8 +3,12 @@
 // prints every line, a10 after a2 under numeric collation. Both backends print the first two, the
 // second never calling compare, and stop at the third's call in head 1's one ruled form (#zjndrx5),
 // never an ordinal answer.
-function compareWithCallback(a: string | undefined, b: string | undefined, comparer: (a: string, b: string) => number): number {
-	return a === b ? 0 : a === undefined ? -1 : b === undefined ? 1 : comparer(a, b);
+function compareWithCallback(
+    a: string | undefined,
+    b: string | undefined,
+    comparer: (a: string, b: string) => number,
+): number {
+    return a === b ? 0 : a === undefined ? -1 : b === undefined ? 1 : comparer(a, b);
 }
 
 const comparer = new Intl.Collator(undefined, { usage: 'sort', sensitivity: 'variant', numeric: true }).compare;

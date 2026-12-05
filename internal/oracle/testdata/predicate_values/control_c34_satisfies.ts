@@ -16,7 +16,7 @@ function isS(n: Node): n is Statement {
 }
 const statement: Node = { kind: 'S', s: 'x' };
 function f(n: Node, test: Test): string {
-    if (!(test(n) satisfies boolean)) {
+    if(!(test(n) satisfies boolean)) {
         return n.kind;
     }
     return '';
