@@ -848,7 +848,11 @@ func TestReflectGetOtherShapesNotYet(test *testing.T) {
 			"notyet_readonly_delegating_getter.a:16:16",
 			"a readonly view read by a run-time key in a program with a class getter",
 		},
-		{"notyet_receiver.a", "notyet_receiver.a:4:12", "Reflect.get other than Reflect.get(Object(value), key, value)"},
+		{
+			"notyet_receiver.a",
+			"notyet_receiver.a:4:12",
+			"Reflect.get other than Reflect.get(Object(value), key, value)",
+		},
 		{"notyet_unguarded.a", "notyet_unguarded.a:4:31", "Reflect.get of a value that may be null or undefined"},
 		// A key that runs code could rebind the value between the target and the receiver, so the
 		// getter would run on another instance than the read's (#m26ebzy: Node prints 42, main
