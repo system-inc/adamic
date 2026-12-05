@@ -2067,3 +2067,53 @@ reads internal/worker oracle/json_encode.mjs
 reads internal/native_runtime internal/native/*.go
 reads stage3/census/latent/refusal_rewrite internal/lower/*.go
 reads stage3/census/latent/statement_rewrite internal/lower/*.go
+
+# Cohere zero renamed these folders (#fb3707e): a change that deletes a file under an old name touches a path outside every Go
+# package, which the coverage phase judges like any other ("a deleted path is judged as any other", #gw93f6b). Nothing is
+# executed by what was deleted, and the files live on at their new names under the packages and rules above, so each old
+# folder is inert. A ruling of Adamic Loom's, a flag day's: drop these lines once the old names are gone from every branch.
+inert       bridge/tsgo/*
+inert       cmd/adamic-gate/parallelcensus/*
+inert       cmd/adamic/treewalk/*
+inert       docs/*
+inert       internal/adamiclint/parallel/*
+inert       internal/adamiclint/repowalk/*
+inert       internal/adamiclint/waitdelay/*
+inert       internal/appleimports/*
+inert       internal/boundedrun/*
+inert       internal/buildcache/*
+inert       internal/buildlog/*
+inert       internal/ccjobserver/*
+inert       internal/childguard/*
+inert       internal/compilercensus/*
+inert       internal/compilerinputs/*
+inert       internal/corpusfiles/*
+inert       internal/gatesample/*
+inert       internal/hostconfiguration/*
+inert       internal/leakcheck/*
+inert       internal/leancensus/*
+inert       internal/lower/cycleledger/*
+inert       internal/lower/firstlinkphases/*
+inert       internal/native/agreementproducts/*
+inert       internal/native/runtimeproducts/*
+inert       internal/oracle/countproducts/*
+inert       internal/programsource/*
+inert       internal/testguard/*
+inert       internal/unicodeproperties/*
+inert       internal/worker/testtools/*
+inert       stage1/cohere/cssnumbers/*
+inert       stage1/cohere/cssstrings/*
+inert       stage1/cohere/formatfiles/*
+inert       stage1/cohere/markdownblocks/*
+inert       stage1/cohere/markdowninline/*
+inert       stage1/cohere/mediaquery/*
+inert       stage1/cohere/tsprinter/*
+inert       stage1/cohere/typeaware/*
+inert       stage3/census/latent/importclean/*
+inert       stage3/census/latent/overlaytext/*
+inert       stage3/census/latent/refusalrewrite/*
+inert       stage3/census/latent/statecopy/*
+inert       stage3/lane/adaptedtree/*
+# Zero's own root files: cohere's settings, and Claude Code's hooks and settings, which no gate runs.
+cohere      Cohere.jsonc
+inert       .claude/*
