@@ -434,6 +434,7 @@ func TestAReRecordedSetTakesItsIdentityOutOfRetired(t *testing.T) {
 // and its ring check then refuses as it did. previousReadsFile is the struct as it was. No mutant: the test pins that the
 // field is an addition a decoder that doesn't know it takes.
 func TestAnOlderBinarysStructReadsAFileWithRetiredAsAnUnknownField(t *testing.T) {
+	t.Parallel()
 	type previousReadsFile struct {
 		Version string    `json:"version"`
 		Name    string    `json:"name"`
@@ -459,6 +460,7 @@ func TestAnOlderBinarysStructReadsAFileWithRetiredAsAnUnknownField(t *testing.T)
 // another when the key, or an entry's kind, path or value, differs. Mutants: the entries hashed indented, or the key
 // unquoted (the literal moves); Recorded or Pinned hashed in (the same set under another time has another identity).
 func TestSetIDIsPinned(t *testing.T) {
+	t.Parallel()
 	const want = "80aa1eec88e5cb73c8659dbb95528633929bc88dcbb58d6d7df8927c9e0f489d"
 	set := readSet{Key: "k", Entries: []readEntry{{Kind: "content", Path: "a", Value: "v"}}}
 	if got := setID(set); got != want {
