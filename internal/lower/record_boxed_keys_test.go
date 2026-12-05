@@ -112,7 +112,7 @@ func TestRecordBoxedKeyRejectsIntersectionArm(test *testing.T) {
 	var stop *NotYet
 	if !errors.As(lowerSourceAsError, &stop) ||
 		stop.What != "a record key other than string or number" ||
-		!strings.HasSuffix(stop.Where, ":2:78") {
+		!strings.HasSuffix(stop.Where, ":3:31") {
 		test.Fatalf("want the original record key stop at the index expression, got %v", lowerSourceAsError)
 	}
 }

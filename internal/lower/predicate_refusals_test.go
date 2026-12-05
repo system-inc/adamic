@@ -56,7 +56,7 @@ func TestPredicateSummaryParameterIndex(test *testing.T) {
 					provePredicateError.Error(),
 					"pass the tested value at the helper's predicate parameter index",
 				) ||
-				!strings.Contains(provePredicateError.Error(), filepath.Base(path)+":5:10:") {
+				!strings.Contains(provePredicateError.Error(), filepath.Base(path)+":5:12:") {
 				test.Fatalf("want helper call path and parameter-index fix, got %v", provePredicateError)
 			}
 		})

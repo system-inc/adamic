@@ -120,20 +120,20 @@ func TestThisReadingMethodInFunctionPropertyDoesNotLower(test *testing.T) {
 func TestMethodDestructuringProviderRefusals(test *testing.T) {
 	test.Parallel()
 	for _, pin := range []struct{ file, member, location string }{
-		{"literal-method", "f", ":2:17"},
-		{"class-method", "f", ":4:9"},
-		{"function-declaration", "f", ":4:9"},
-		{"function-expression", "f", ":3:9"},
-		{"view", "f", ":3:17"},
-		{"generic-maker", "make", ":4:9"},
-		{"library-to-string-push", "toString", ":2:20"},
-		{"library-push-parameter", "push", ":2:19"},
+		{"literal-method", "f", ":4:17"},
+		{"class-method", "f", ":10:9"},
+		{"function-declaration", "f", ":8:9"},
+		{"function-expression", "f", ":9:9"},
+		{"view", "f", ":5:17"},
+		{"generic-maker", "make", ":11:9"},
+		{"library-to-string-push", "toString", ":5:20"},
+		{"library-push-parameter", "push", ":4:19"},
 		{"sys-forward", "realpath", ":5:59"},
 		{"sys-watch", "realpath", ":5:55"},
-		{"write-through-view", "f", ":7:9"},
-		{"object-assign", "", ":4:15"},
-		{"write-variable-source", "f", ":5:9"},
-		{"write-element-view", "f", ":7:9"},
+		{"write-through-view", "f", ":11:9"},
+		{"object-assign", "", ":8:15"},
+		{"write-variable-source", "f", ":8:9"},
+		{"write-element-view", "f", ":11:9"},
 	} {
 		test.Run(pin.file, func(test *testing.T) {
 			test.Parallel()

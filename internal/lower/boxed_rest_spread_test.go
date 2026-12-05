@@ -153,7 +153,7 @@ func TestBoxedRestSpreadKeepsBrandedStops(test *testing.T) {
 			var gap *NotYet
 			if !errors.As(lowerSourceAsError, &gap) ||
 				gap.What != "a call spreading elements that cannot be packed" ||
-				!strings.HasSuffix(gap.Where, "main.ts:8:8") {
+				!strings.HasSuffix(gap.Where, "main.ts:12:8") {
 				test.Fatalf("got %v, want the existing NotYet at the branded operand", lowerSourceAsError)
 			}
 		})

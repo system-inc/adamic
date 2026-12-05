@@ -276,7 +276,7 @@ func TestMethodPresenceThroughOptionalChainGaps(test *testing.T) {
 			"a required method after an optional step",
 			string(chain),
 			".ts",
-			"main.ts:11:9: stage 0 can't lower a presence test of a method at the end of an optional chain longer than one step yet",
+			"main.ts:22:8: stage 0 can't lower a presence test of a method at the end of an optional chain longer than one step yet",
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {

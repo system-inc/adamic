@@ -15,10 +15,10 @@ import (
 func TestWeakHeapStopsComeFromTheirPass(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, at, reason string }{
-		{"method", ":8:17", "a weak field read of prototype method f as a value"},
+		{"method", ":19:17", "a weak field read of prototype method f as a value"},
 		{
 			"null_loss",
-			":8:17",
+			":17:17",
 			"a weak field read of f with no value-preserving conversion from value to union of differently held members",
 		},
 	} {

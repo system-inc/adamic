@@ -35,11 +35,11 @@ func TestEnumComparedMemberLowers(test *testing.T) {
 func TestEnumComparedMemberStopsAreRefused(test *testing.T) {
 	test.Parallel()
 	for name, want := range map[string]string{
-		"excluded":    "main.a:12:15: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.A | K.B; ",
-		"let":         "main.a:13:15: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.A | K.B; ",
-		"fallthrough": "main.a:19:16: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.A | K.C; ",
-		"arrow":       "main.a:13:35: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.A | K.B; ",
-		"default":     "main.a:15:16: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.B | K.C | K.D; ",
+		"excluded":    "main.a:17:21: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.A | K.B; ",
+		"let":         "main.a:18:21: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.A | K.B; ",
+		"fallthrough": "main.a:24:25: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.A | K.C; ",
+		"arrow":       "main.a:18:41: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.A | K.B; ",
+		"default":     "main.a:20:25: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.B | K.C | K.D; ",
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()

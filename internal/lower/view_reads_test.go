@@ -411,21 +411,21 @@ func irOperandHolders(test *testing.T) map[string]bool {
 // reason says. TestViewReadReasonsArePinned holds them, so the day such a rule loosens, the reason
 // goes red here before a lying layout is read raw natively.
 var viewReadPins = map[string]struct{ at, stops, checked string }{
-	"view_widened_held_join.ts":            {"5:84", "join on an array of objects", ""},
-	"view_widened_held_values.ts":          {"5:113", "refuses Object.values", ""},
-	"view_widened_held_entries.ts":         {"5:115", "refuses Object.entries", ""},
+	"view_widened_held_join.ts":            {"16:21", "join on an array of objects", ""},
+	"view_widened_held_values.ts":          {"17:28", "refuses Object.values", ""},
+	"view_widened_held_entries.ts":         {"17:29", "refuses Object.entries", ""},
 	"view_widened_held_values_checked.ts":  {"", "", "values"},
 	"view_widened_held_entries_checked.ts": {"", "", "entries"},
 	"view_widened_held_record.ts": {
-		"5:118",
+		"17:15",
 		"seen as Record<string, string> (fixed objects and records have different storage",
 		"",
 	},
-	"view_widened_held_record_spread.ts":   {"5:148", "a spread into record storage from a fixed object", ""},
-	"view_widened_held_union_string.ts":    {"5:140", "String conversion of an object", ""},
-	"view_widened_held_union_template.ts":  {"5:138", "a template interpolating a union with an object", ""},
-	"view_widened_held_string.ts":          {"5:91", "String conversion of an object", ""},
-	"view_widened_held_template_object.ts": {"5:89", "a template interpolating an object", ""},
+	"view_widened_held_record_spread.ts":   {"17:45", "a spread into record storage from a fixed object", ""},
+	"view_widened_held_union_string.ts":    {"17:28", "String conversion of an object", ""},
+	"view_widened_held_union_template.ts":  {"17:26", "a template interpolating a union with an object", ""},
+	"view_widened_held_string.ts":          {"16:28", "String conversion of an object", ""},
+	"view_widened_held_template_object.ts": {"16:26", "a template interpolating an object", ""},
 }
 
 func TestViewReadReasonsArePinned(test *testing.T) {
