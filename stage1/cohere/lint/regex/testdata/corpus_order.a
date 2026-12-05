@@ -1,0 +1,4 @@
+import { inputs } from './corpus.a';
+
+// The runner's inputs as JSON, which TestCorpusPartsJoinInOrder compares with corpus.json.
+console.log(JSON.stringify(inputs()));

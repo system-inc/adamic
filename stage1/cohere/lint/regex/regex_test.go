@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"github.com/system-inc/adamic/internal/build_cache"
 	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/javascript"
@@ -84,7 +85,7 @@ func writeTranslationMutant(directory string) error {
 	if createDirectoryError := os.MkdirAll(filepath.Join(directory, "testdata"), 0o755); createDirectoryError != nil {
 		return createDirectoryError
 	}
-	for _, name := range []string{"patterns.a", "testdata/runner.a", "testdata/corpus.a"} {
+	for _, name := range slices.Concat([]string{"patterns.a", "testdata/runner.a"}, corpusFiles) {
 		content, readError := os.ReadFile(name)
 		if readError != nil {
 			return readError
@@ -99,6 +100,24 @@ func writeTranslationMutant(directory string) error {
 	return nil
 }
 
+// corpusFiles are the runner's inputs as generate.py writes them: corpus.a, which joins the parts in corpus.json's
+// order, and the parts.
+var corpusFiles = []string{
+	"testdata/corpus.a",
+	"testdata/corpus_controls.a",
+	"testdata/corpus_identifiers.a",
+	"testdata/corpus_comments.a",
+}
+
+// corpusPaths are corpusFiles named from the repository root, as a product's key names its files.
+func corpusPaths() []string {
+	paths := []string{}
+	for _, name := range corpusFiles {
+		paths = append(paths, "stage1/cohere/lint/regex/"+name)
+	}
+	return paths
+}
+
 // runnerProducts are the real runner's product and the mutant's, each looked up once.
 var runnerProducts [2]struct {
 	once      sync.Once
@@ -107,9 +126,9 @@ var runnerProducts [2]struct {
 
 // runnerProduct is testdata/runner.a lowered once to emitted JS (runner.js) and a sanitized native binary (runner),
 // built ahead so the unit only runs them. With mutant, it is built from writeTranslationMutant's tree, which the
-// product also holds (mutant/) for source Node. Its key is the runner's three sources, every file go list says the
-// lowering and building packages compile (GoInputs: their sources, embedded runtime and modules, Go and C), the
-// mutation, clang and the native flags. Each is looked up once per process.
+// product also holds (mutant/) for source Node. Its key is the runner's sources (patterns.a, runner.a and
+// corpusFiles), every file go list says the lowering and building packages compile (GoInputs: their sources, embedded
+// runtime and modules, Go and C), the mutation, clang and the native flags. Each is looked up once per process.
 func runnerProduct(test *testing.T, mutant bool) string {
 	test.Helper()
 	product := &runnerProducts[0]
@@ -139,8 +158,7 @@ func buildRunnerProduct(test *testing.T, mutant bool) string {
 		Files: slices.Concat([]string{
 			"stage1/cohere/lint/regex/patterns.a",
 			"stage1/cohere/lint/regex/testdata/runner.a",
-			"stage1/cohere/lint/regex/testdata/corpus.a",
-		}, compiler.Files),
+		}, corpusPaths(), compiler.Files),
 		Flags: slices.Concat(
 			compiler.Flags,
 			native_runtime.Flags(native_runtime.Options{Sanitize: true}),
@@ -260,6 +278,73 @@ func TestFixedPatterns(test *testing.T) {
 		)
 	}
 }
+
+// corpusOrderProblem names the first place joined, the runner's inputs, leaves corpus.json's order: an input out of
+// place, which a part dropped from the join or joined twice puts there, or a count that differs. It is empty when the
+// two agree.
+func corpusOrderProblem(joined, corpus []string) string {
+	for index := range min(len(joined), len(corpus)) {
+		if joined[index] != corpus[index] {
+			return fmt.Sprintf("input %d is %q, where corpus.json has %q", index, joined[index], corpus[index])
+		}
+	}
+	if len(joined) != len(corpus) {
+		return fmt.Sprintf("the parts join to %d inputs, where corpus.json has %d", len(joined), len(corpus))
+	}
+	return ""
+}
+
+// TestCorpusPartsJoinInOrder holds corpus.a's join of the generated parts to corpus.json, the inputs the Go oracle
+// reads, so a part dropped from the join or joined twice fails by name here, not only as shifted match records in
+// TestFixedPatterns.
+func TestCorpusPartsJoinInOrder(test *testing.T) {
+	test.Parallel()
+	repository := absolute(test, "../../../..")
+	out := run(
+		test,
+		".",
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		filepath.Join(repository, "oracle/node.mjs"),
+		absolute(test, "testdata/corpus_order.a"),
+	)
+	var joined []string
+	if decodeError := json.Unmarshal(out, &joined); decodeError != nil {
+		test.Fatal(decodeError)
+	}
+	data, readError := os.ReadFile("testdata/corpus.json")
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	var corpus []string
+	if decodeError := json.Unmarshal(data, &corpus); decodeError != nil {
+		test.Fatal(decodeError)
+	}
+	if problem := corpusOrderProblem(joined, corpus); problem != "" {
+		test.Fatal(problem)
+	}
+	test.Logf("%d inputs joined from the parts in corpus.json's order", len(joined))
+}
+
+// TestCorpusOrderCheckCanFail drops the middle part, drops the last, and joins one twice, and requires each to be
+// reported, with the whole join reported as sound.
+func TestCorpusOrderCheckCanFail(test *testing.T) {
+	test.Parallel()
+	corpus := []string{"TODO", "PaginationInput", "// XXX"}
+	for name, joined := range map[string][]string{
+		"middle part dropped": {"TODO", "// XXX"},
+		"last part dropped":   {"TODO", "PaginationInput"},
+		"part joined twice":   {"TODO", "PaginationInput", "PaginationInput", "// XXX"},
+	} {
+		if corpusOrderProblem(joined, corpus) == "" {
+			test.Errorf("a join with its %s went unreported", name)
+		}
+	}
+	if problem := corpusOrderProblem(corpus, corpus); problem != "" {
+		test.Errorf("the whole join was reported: %s", problem)
+	}
+}
+
 func TestDynamicPatternGap(test *testing.T) {
 	test.Parallel()
 	entry := absolute(test, "testdata/dynamic_gap.a")

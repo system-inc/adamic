@@ -927,7 +927,7 @@ const generatedInputReason = "is generated input data"
 var generatedInputFence = struct {
 	file, rule, generator, reader string
 }{
-	file:      "stage1/cohere/lint/regex/testdata/corpus.a",
+	file:      "stage1/cohere/lint/regex/testdata/corpus_comments.a",
 	rule:      "no-template-curly-in-string",
 	generator: "stage1/cohere/lint/regex/testdata/generate.py",
 	reader:    "TestProduct_RegexRunner",
@@ -985,14 +985,14 @@ func TestCohereGeneratedInputOverrideCheckCanFail(test *testing.T) {
 	test.Parallel()
 	settings := `{
     "overrides": [
-        {"files": ["stage1/cohere/lint/regex/testdata/corpus.a", "stage1/cohere/lint/regex/patterns.a"],
+        {"files": ["stage1/cohere/lint/regex/testdata/corpus_comments.a", "stage1/cohere/lint/regex/patterns.a"],
          "reason": "the corpus ` + generatedInputReason + `",
          "rules": {"no-template-curly-in-string": "off", "no-control-regex": "off"}},
     ],
 }`
 	problems := strings.Join(checkGeneratedInputOverride([]byte(settings)), "\n")
 	for _, want := range []string{
-		"names [stage1/cohere/lint/regex/testdata/corpus.a stage1/cohere/lint/regex/patterns.a]",
+		"names [stage1/cohere/lint/regex/testdata/corpus_comments.a stage1/cohere/lint/regex/patterns.a]",
 		"sets no-control-regex to \"off\", where it turns off no-template-curly-in-string alone",
 		"reason doesn't name stage1/cohere/lint/regex/testdata/generate.py",
 		"reason doesn't name TestProduct_RegexRunner",

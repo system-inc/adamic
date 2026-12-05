@@ -484,8 +484,8 @@
             "rulesFrom": ["cohere:adamic"],
         },
         {
-            "files": ["stage1/cohere/lint/regex/testdata/corpus.a"],
-            "reason": "corpus.a is generated input data: stage1/cohere/lint/regex/testdata/generate.py writes it from strings taken from real TypeScript source, and TestProduct_RegexRunner feeds them to the regex ports, so a `${` inside one is the input the ports are judged on, not a template written by mistake. Only no-template-curly-in-string is off, for this one file (Adamic's ruling, Dec 4, #h2c34ad). If the corpus is ever written as data the ports read, such as json beside them, this override goes with it.",
+            "files": ["stage1/cohere/lint/regex/testdata/corpus_comments.a"],
+            "reason": "corpus_comments.a is generated input data: stage1/cohere/lint/regex/testdata/generate.py writes it from comments taken from real TypeScript source, and TestProduct_RegexRunner feeds them to the regex ports, so a `${` inside one is the input the ports are judged on, not a template written by mistake. It is the one part of the corpus that holds a `${`. Only no-template-curly-in-string is off, for this one file (Adamic's ruling, Dec 4, #h2c34ad). If the corpus is ever written as data the ports read, such as json beside them, this override goes with it.",
             "rules": { "no-template-curly-in-string": "off" },
         },
     ],
