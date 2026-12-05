@@ -19,7 +19,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "bridge/tsgo": [
+    "bridge/typescript_go": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -91,7 +91,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "internal/buildcache": [
+    "internal/build_cache": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -100,7 +100,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "internal/childguard": [
+    "internal/child_guard": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -109,7 +109,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "internal/corpusfiles": [
+    "internal/corpus_files": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -227,7 +227,7 @@
       "cmd/adamic",
       "internal/oracle"
     ],
-    "internal/testguard": [
+    "internal/test_guard": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -236,7 +236,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "internal/unicodeproperties": [
+    "internal/unicode_properties": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -254,7 +254,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage1/cohere/cssnumbers": [
+    "stage1/cohere/css_numbers": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -263,7 +263,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage1/cohere/cssstrings": [
+    "stage1/cohere/css_strings": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -281,7 +281,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage1/cohere/formatfiles": [
+    "stage1/cohere/format_files": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -416,7 +416,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage1/cohere/markdownblocks": [
+    "stage1/cohere/markdown_blocks": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -425,7 +425,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage1/cohere/markdownblocks/tools/generate_classes": [
+    "stage1/cohere/markdown_blocks/tools/generate_classes": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -434,7 +434,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage1/cohere/markdownblocks/tools/generate_entities": [
+    "stage1/cohere/markdown_blocks/tools/generate_entities": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -443,7 +443,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage1/cohere/markdownblocks/tools/generate_width": [
+    "stage1/cohere/markdown_blocks/tools/generate_width": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -452,7 +452,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage1/cohere/markdowninline": [
+    "stage1/cohere/markdown_inline": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -461,7 +461,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage1/cohere/mediaquery": [
+    "stage1/cohere/media_query": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -497,7 +497,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage1/cohere/tsprinter": [
+    "stage1/cohere/typescript_printer": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -506,7 +506,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage1/cohere/typeaware": [
+    "stage1/cohere/type_aware": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -551,7 +551,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage3/census/latent/refusalrewrite": [
+    "stage3/census/latent/refusal_rewrite": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -569,7 +569,7 @@
       "internal/flow",
       "cmd/adamic"
     ],
-    "stage3/census/latent/statecopy": [
+    "stage3/census/latent/state_copy": [
       "internal/load",
       "internal/lower",
       "internal/native",
@@ -701,7 +701,7 @@
     }
   },
   "launchers": {
-    "stage3/lane/adaptedtree": {"runs": ["git", "node", "python3"], "tree": [{"place": "stage3/typescript/node_modules/@esbuild/linux-x64/bin/esbuild", "trace": "J-40fy5rk"}], "why": "builds the adapted TypeScript tree: stage3/apply.py adapts the pinned checkout, node runs hereby's tasks in it (esbuild under them), and git packs it; none of it runs the compiler (J-crks9vh, J-40fy5rk). An interpreter in the tree launders nothing: every exec it starts is held to runs and tree in turn"},
-    "stage3/lane": {"runs": ["git", "gofmt", "node", "python3", "sh"], "tree": [{"place": "/bin/sh", "trace": "J-xf8xppa"}, {"place": "/usr/bin/bash", "trace": "J-xf8xppa"}, {"place": "/usr/bin/dirname", "trace": "J-xf8xppa"}, {"place": "/usr/bin/env", "trace": "J-xf8xppa"}, {"place": "/usr/bin/gzip", "trace": "J-xf8xppa"}, {"place": "/usr/bin/tar", "trace": "J-xf8xppa"}, {"place": "/usr/lib/git-core/git", "trace": "J-py800fx"}, {"place": "/usr/bin/sleep", "trace": "J-cesswx1"}], "why": "runs the TypeScript test shards over the adapted tree, each a stage3 script under python3, git to read the pinned upstream, and sh to hold a deadline over a child in its python wrapper test (stage3/lane/python_test.go); its shards' scripts run node, sh, bash, tar, gzip, dirname and env (J-xf8xppa), git runs its own binary again from its exec path, /usr/lib/git-core/git, the same bytes as /usr/bin/git (J-py800fx), its python wrapper test holds a deadline over sh running sleep (stage3/lane/python_test.go, J-cesswx1), and gofmt formats what one pipes it, reading no source (J-r9dd7rh). None of it runs the compiler, which the tree, stage3/lane/adaptedtree's product, was built without (J-gab3b8t, J-zqtqxh6). An interpreter in the tree launders nothing: every exec it starts is held to runs and tree in turn"}
+    "stage3/lane/adapted_tree": {"runs": ["git", "node", "python3"], "tree": [{"place": "stage3/typescript/node_modules/@esbuild/linux-x64/bin/esbuild", "trace": "J-40fy5rk"}], "why": "builds the adapted TypeScript tree: stage3/apply.py adapts the pinned checkout, node runs hereby's tasks in it (esbuild under them), and git packs it; none of it runs the compiler (J-crks9vh, J-40fy5rk). An interpreter in the tree launders nothing: every exec it starts is held to runs and tree in turn"},
+    "stage3/lane": {"runs": ["git", "gofmt", "node", "python3", "sh"], "tree": [{"place": "/bin/sh", "trace": "J-xf8xppa"}, {"place": "/usr/bin/bash", "trace": "J-xf8xppa"}, {"place": "/usr/bin/dirname", "trace": "J-xf8xppa"}, {"place": "/usr/bin/env", "trace": "J-xf8xppa"}, {"place": "/usr/bin/gzip", "trace": "J-xf8xppa"}, {"place": "/usr/bin/tar", "trace": "J-xf8xppa"}, {"place": "/usr/lib/git-core/git", "trace": "J-py800fx"}, {"place": "/usr/bin/sleep", "trace": "J-cesswx1"}], "why": "runs the TypeScript test shards over the adapted tree, each a stage3 script under python3, git to read the pinned upstream, and sh to hold a deadline over a child in its python wrapper test (stage3/lane/python_test.go); its shards' scripts run node, sh, bash, tar, gzip, dirname and env (J-xf8xppa), git runs its own binary again from its exec path, /usr/lib/git-core/git, the same bytes as /usr/bin/git (J-py800fx), its python wrapper test holds a deadline over sh running sleep (stage3/lane/python_test.go, J-cesswx1), and gofmt formats what one pipes it, reading no source (J-r9dd7rh). None of it runs the compiler, which the tree, stage3/lane/adapted_tree's product, was built without (J-gab3b8t, J-zqtqxh6). An interpreter in the tree launders nothing: every exec it starts is held to runs and tree in turn"}
   }
 }

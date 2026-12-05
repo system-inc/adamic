@@ -17,9 +17,9 @@ mode enforce
 mode guard-reads
 # allow: stage1/cohere/css *.[lL][eE][sS][sS]: matches nothing on purpose: askedCases (testdata/cohere_side_test.go:119) walks the whole repository for .less sources, so the first one added must move css's key
 # allow: stage1/cohere/css *.[sS][cC][sS][sS]: matches nothing on purpose: askedCases (testdata/cohere_side_test.go:119) walks the whole repository for .scss sources, so the first one added must move css's key
-# allow: stage1/cohere/markdowninline *.[mM][aA][rR][kK][dD][oO][wW][nN]: matches nothing on purpose: TestMarkdownInline (port_test.go:159) walks the whole repository for .markdown sources, so the first one added must move its key
-# allow: stage1/cohere/markdowninline *.[mM][dD][oO][wW][nN]: matches nothing on purpose: TestMarkdownInline (port_test.go:159) walks the whole repository for .mdown sources, so the first one added must move its key
-# allow: stage1/cohere/markdowninline *.[mM][kK][dD]: matches nothing on purpose: TestMarkdownInline (port_test.go:159) walks the whole repository for .mkd sources, so the first one added must move its key
+# allow: stage1/cohere/markdown_inline *.[mM][aA][rR][kK][dD][oO][wW][nN]: matches nothing on purpose: TestMarkdownInline (port_test.go:159) walks the whole repository for .markdown sources, so the first one added must move its key
+# allow: stage1/cohere/markdown_inline *.[mM][dD][oO][wW][nN]: matches nothing on purpose: TestMarkdownInline (port_test.go:159) walks the whole repository for .mdown sources, so the first one added must move its key
+# allow: stage1/cohere/markdown_inline *.[mM][kK][dD]: matches nothing on purpose: TestMarkdownInline (port_test.go:159) walks the whole repository for .mkd sources, so the first one added must move its key
 # allow: cloud *: generated_test.go:155's comment is wider than the read: checkGenerated reads only what cloud/fast-gate/generated.json names, which cloud's generated line bounds
 # allow: internal/lower internal/oracle/testdata/*: placeholder_cache_test.go:184 and view_sites_test.go:161 are wider than the read: their walk keeps the .a and .ts programs, which internal/lower's internal/oracle/testdata/*.a and *.ts lines hold
 # allow: internal/oracle oracle/*.mjs: uncaught_exit_mutant_test.go:41 is wider than the read: it reads adamic, node, json_encode and json_decode .mjs, each on a line of its own
@@ -27,7 +27,7 @@ mode guard-reads
 # allow: stage1/cohere/css/oracles cohere: oracles.go:368 is a helper, never a test: its only importers are stage1/cohere/css's tests, whose key holds the cohere line
 # allow: stage1/cohere/css/oracles *.[lL][eE][sS][sS]: oracles.go:366 is a helper whose glob matches nothing on purpose: stage1/cohere/css's whole-repository walk (askedCases) would read the first .less added, and stage1/cohere/css's own line, allowed above, keys it
 # allow: stage1/cohere/css/oracles *.[sS][cC][sS][sS]: oracles.go:367 is a helper whose glob matches nothing on purpose: stage1/cohere/css's whole-repository walk (askedCases) would read the first .scss added, and stage1/cohere/css's own line, allowed above, keys it
-# allow: internal/native/runtimeproducts internal/native_runtime: runtime_files_test.go:20 reads names alone, walking each runtimeFiles entry for a _test.go, which runtimeproducts' paths line keys by name; the files' bytes come through its Go closure
+# allow: internal/native/runtime_products internal/native_runtime: runtime_files_test.go:20 reads names alone, walking each runtimeFiles entry for a _test.go, which runtimeproducts' paths line keys by name; the files' bytes come through its Go closure
 # allow: stage1/typescript/scanner internal/*.gitignore: matches nothing on purpose: TestProfileArtifacts (profile_test.go:70) asks, in a source with no .git, which unrecorded files under internal/native_runtime/c git ignores, reading every .gitignore above them (internal/tracked/tracked.go:231), so the first one added under internal must move its key
 #
 # executor  glob
@@ -52,7 +52,7 @@ inert       stage3/meter/runs/*
 inert       prototypes/*.py
 inert       prototypes/*.c
 inert       cloud/reports/*
-inert       docs/*
+inert       documentation/*
 inert       notes/*
 inert       review/*
 inert       logs/*
@@ -109,13 +109,13 @@ a-check        *.a
 # matching paths, and whether the map changed. Globs use fnmatch, as above: * spans
 # directories; *.ts covers root and nested TS files. Extension brackets preserve
 # the case-insensitive corpus walks. cohere is a gitlink, so use its exact path.
-# TestBridge — bridge/tsgo/bridge_test.go:219
-reads bridge/tsgo internal/lower/tsgo.go
-# TestProduct_RegionStage0's mutant overlays it, read by path: bridge/tsgo/products_test.go:256, :317
-reads bridge/tsgo internal/native_runtime/c/tsgo.c
-# The census tests in cmd/adamic-gate/parallelcensus, which name it beside *_test.go (resume_test.go's
+# TestBridge — bridge/typescript_go/bridge_test.go:219
+reads bridge/typescript_go internal/lower/lowering_tsgo.go
+# TestProduct_RegionStage0's mutant overlays it, read by path: bridge/typescript_go/products_test.go:256, :317
+reads bridge/typescript_go internal/native_runtime/c/tsgo.c
+# The census tests in cmd/adamic-gate/parallel_census, which name it beside *_test.go (resume_test.go's
 # TestLiteralChildrenAndParentCost reads a table of its own since 113707a8)
-reads cmd/adamic-gate/parallelcensus stage1/cohere/typeaware/volume_test.go
+reads cmd/adamic-gate/parallel_census stage1/cohere/type_aware/volume_test.go
 # cmd/adamic-test262's runner builds the runtime from the checkout's internal/native_runtime/c (run.go:83, :325), which
 # RuntimeInputs reads by path through os.DirFS, every .c and .h; TestLoweringSourceEdit links that directory into its
 # own root (edit_test.go:105).
@@ -124,7 +124,7 @@ reads cmd/adamic-test262 internal/native_runtime/c/*.c
 reads cmd/adamic-test262 internal/native_runtime/c/*.h
 # cmd/adamic-admission-delta's TestHeldStopListHoldsItsRows (held_list_test.go:140) reads the held-stop list and, for
 # each row, its program (checkHeldStopRow, :21), its test file (:49) and that package's families tables (holdsFamily,
-# :83, :95), and docs/rulings.md for a language hatch (:37). None is the unit's own file or in its closure, so an edit
+# :83, :95), and documentation/rulings.md for a language hatch (:37). None is the unit's own file or in its closure, so an edit
 # to one alone moved no key, and a moved hatch line, a renamed test or a duplicated ruling landed green (Judge's day read
 # and Adamic Loom's must on #z0h4bpd). The rows reach these places at fb672853, each line wider than the rows and never
 # narrower; TestHeldStopRowsSitWhereTheKeyReads holds every row to them, so a row anywhere else reds until a line here
@@ -132,7 +132,7 @@ reads cmd/adamic-test262 internal/native_runtime/c/*.h
 # TestHeldStopListHoldsItsRows — cmd/adamic-admission-delta/held_list_test.go:140
 reads cmd/adamic-admission-delta cloud/admission-corpus/held-stops.json
 # TestHeldStopListHoldsItsRows — cmd/adamic-admission-delta/held_list_test.go:37
-reads cmd/adamic-admission-delta docs/rulings.md
+reads cmd/adamic-admission-delta documentation/rulings.md
 # TestHeldStopListHoldsItsRows — cmd/adamic-admission-delta/held_list_test.go:21
 reads cmd/adamic-admission-delta internal/oracle/testdata/*.a
 # TestHeldStopListHoldsItsRows — cmd/adamic-admission-delta/held_list_test.go:21
@@ -146,13 +146,13 @@ reads cmd/adamic-admission-delta stage3/interface-downcasts/*.ts
 # TestHeldStopListHoldsItsRows — cmd/adamic-admission-delta/held_list_test.go:21
 reads cmd/adamic-admission-delta stage3/fixtures/*.a
 # TestHeldStopListHoldsItsRows — cmd/adamic-admission-delta/held_list_test.go:21
-reads cmd/adamic-admission-delta stage1/cohere/markdownblocks/gaps/*.ts
+reads cmd/adamic-admission-delta stage1/cohere/markdown_blocks/gaps/*.ts
 # TestHeldStopListHoldsItsRows — cmd/adamic-admission-delta/held_list_test.go:49, :83, :95
 reads cmd/adamic-admission-delta internal/oracle/*_test.go
 # TestHeldStopListHoldsItsRows — cmd/adamic-admission-delta/held_list_test.go:49
 reads cmd/adamic-admission-delta internal/lower/*_test.go
 # TestHeldStopListHoldsItsRows — cmd/adamic-admission-delta/held_list_test.go:49
-reads cmd/adamic-admission-delta stage1/cohere/markdownblocks/*_test.go
+reads cmd/adamic-admission-delta stage1/cohere/markdown_blocks/*_test.go
 # TestEveryFunctionIsInSingleAssignment via programs — internal/flow/flow_test.go:27
 reads internal/flow dedication/dedication.a
 # TestEveryFunctionIsInSingleAssignment via programs — internal/flow/flow_test.go:28
@@ -251,22 +251,11 @@ reads internal/lower stage3/fixtures/cycles/ledger.json
 reads internal/lower stage3/fixtures/cycles/order.json
 # TestOriginalCycleLedger — internal/lower/import_cycle_ledger_test.go:113
 reads internal/lower stage3/fixtures/cycles/trace.json.gz
-# TestFirstLinkPhasesMatchHarnessReport, internal/lower/firstlinkphases/firstlinkphases_test.go:301-302: it holds
+# TestFirstLinkPhasesMatchHarnessReport, internal/lower/first_link_phases/firstlinkphases_test.go:301-302: it holds
 # stage3/firstlink/report.py's phase sets to the phases internal/lower's non-test files name, a test-only package of
 # its own so no product of lower's keys on report.py (#nm7z8fv).
-reads internal/lower/firstlinkphases stage3/firstlink/report.py
-reads internal/lower/firstlinkphases internal/lower/*.go
-# TestNoAdamicFileImportsNodeOrTypeScript, internal/extensionclaimguard/extension_claim_guard_test.go:46: it walks every
-# .a in the tree and holds each one's imports to lower's claim rule, a test-only package of its own so an edit to any .a
-# reruns one small guard and never internal/lower or its products' holders (#w3h2sx6).
-reads internal/extensionclaimguard *.a
-# TestOnlyATestNamesACopy, internal/extensionclaimguard/extension_claim_guard_test.go:133-179: it walks cmd/ and internal/
-# and parses every non-test .go file (skipping testdata and node_modules), holding that none calls load.Program.CopiedFrom
-# (#w3h2sx6). The lines take the test files too, since a star here spans directories and names every .go there; a new .go
-# file anywhere under them is a path the guard now reads, so any .go edit under cmd/ or internal/ plans the guard's one
-# small unit, about 0.3 s of parsing.
-reads internal/extensionclaimguard cmd/*.go
-reads internal/extensionclaimguard internal/*.go
+reads internal/lower/first_link_phases stage3/firstlink/report.py
+reads internal/lower/first_link_phases internal/lower/*.go
 # TestNbodyIndexedElementsBorrow — internal/native/element_borrow_test.go:18
 # TestNbodyBorrowedLoopC — internal/native/loop_borrow_test.go:64
 # TestLoopArrayHoldC — internal/native/loop_borrow_test.go:120
@@ -375,10 +364,10 @@ reads internal/native stage1/cohere/lint/finding.ts
 # TestSplitTSGoAgrees — internal/native/units_tsgo_test.go:21
 reads internal/native stage1/cohere/lint/suggestions.a
 # TestSplitTSGoAgrees — internal/native/units_tsgo_test.go:21
-reads internal/native stage1/cohere/typeaware/main.ts
+reads internal/native stage1/cohere/type_aware/main.ts
 # TestSplitTSGoAgrees — internal/native/units_tsgo_test.go:21 (imported input)
 # TestSplitTSGoAgrees — internal/native/units_tsgo_test.go:21
-reads internal/native stage1/cohere/typeaware/unary_minus.ts
+reads internal/native stage1/cohere/type_aware/unary_minus.ts
 # TestSplitTSGoAgrees — internal/native/units_tsgo_test.go:21 (imported input)
 # TestSplitTSGoAgrees — internal/native/units_tsgo_test.go:21
 reads internal/native stage1/typescript/parser/grammar.ts
@@ -469,30 +458,30 @@ reads stage1/cohere/css oracle/adamic.mjs
 # TestCSSPrinterThroughput — stage1/cohere/css/print_test.go:246
 reads stage1/cohere/css oracle/node.mjs
 # TestThePortParsesAsGoCohereDoes, TestCompositionMatchesGo, TestCSSThroughput, TestTheCanonicalRangeChecksCanFail via portDirectory — stage1/cohere/css/css_test.go:43
-reads stage1/cohere/css stage1/cohere/cssnumbers/*.ts
+reads stage1/cohere/css stage1/cohere/css_numbers/*.ts
 # TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123
-reads stage1/cohere/css stage1/cohere/cssnumbers/numbers.ts
+reads stage1/cohere/css stage1/cohere/css_numbers/numbers.ts
 # TestThePortParsesAsGoCohereDoes, TestCompositionMatchesGo, TestCSSThroughput, TestTheCanonicalRangeChecksCanFail via portDirectory — stage1/cohere/css/css_test.go:43
-reads stage1/cohere/css stage1/cohere/cssstrings/*.ts
+reads stage1/cohere/css stage1/cohere/css_strings/*.ts
 # TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123
 # TestThePortParsesAsGoCohereDoes, TestCompositionMatchesGo, TestCSSThroughput, TestTheCanonicalRangeChecksCanFail via portDirectory — stage1/cohere/css/css_test.go:43 (imported input)
 # TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123 (imported input)
-reads stage1/cohere/css stage1/cohere/cssstrings/strings.ts
+reads stage1/cohere/css stage1/cohere/css_strings/strings.ts
 # TestThePortParsesAsGoCohereDoes, TestCompositionMatchesGo, TestCSSThroughput, TestTheCanonicalRangeChecksCanFail via portDirectory — stage1/cohere/css/css_test.go:43
-reads stage1/cohere/css stage1/cohere/mediaquery/*.ts
+reads stage1/cohere/css stage1/cohere/media_query/*.ts
 # TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123
-reads stage1/cohere/css stage1/cohere/mediaquery/index.ts
-# TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123
-# TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123 (imported input)
-# TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123 (imported input) (imported input)
-reads stage1/cohere/css stage1/cohere/mediaquery/nodes.ts
-# TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123
-# TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123 (imported input)
-reads stage1/cohere/css stage1/cohere/mediaquery/parsers.ts
+reads stage1/cohere/css stage1/cohere/media_query/index.ts
 # TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123
 # TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123 (imported input)
 # TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123 (imported input) (imported input)
-reads stage1/cohere/css stage1/cohere/mediaquery/whitespace.ts
+reads stage1/cohere/css stage1/cohere/media_query/nodes.ts
+# TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123
+# TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123 (imported input)
+reads stage1/cohere/css stage1/cohere/media_query/parsers.ts
+# TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123
+# TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123 (imported input)
+# TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123 (imported input) (imported input)
+reads stage1/cohere/css stage1/cohere/media_query/whitespace.ts
 # TestThePortParsesAsGoCohereDoes, TestCompositionMatchesGo, TestCSSThroughput, TestTheCanonicalRangeChecksCanFail via portDirectory — stage1/cohere/css/css_test.go:43
 reads stage1/cohere/css stage1/cohere/selector/*.ts
 # TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123
@@ -519,35 +508,35 @@ reads stage1/cohere/css stage1/cohere/values/parser.ts
 reads stage1/cohere/css stage1/cohere/values/tokenize.ts
 # TestThePortParsesAsGoCohereDoes — stage1/cohere/css/css_test.go:123
 reads stage1/cohere/css stage1/cohere/values/values.ts
-# TestCSSNumbers — stage1/cohere/cssnumbers/port_test.go:159
-reads stage1/cohere/cssnumbers *.[cC][sS][sS]
-# TestCSSNumbers — stage1/cohere/cssnumbers/port_test.go:225
-# TestCSSNumbers — stage1/cohere/cssnumbers/port_test.go:227
-# TestCSSNumbers — stage1/cohere/cssnumbers/port_test.go:228
-# TestCSSNumbers — stage1/cohere/cssnumbers/port_test.go:233
-reads stage1/cohere/cssnumbers cohere
-# TestCSSNumbers via onNode — stage1/cohere/cssnumbers/port_test.go:83
-# TestCSSNumbers — stage1/cohere/cssnumbers/port_test.go:350
-reads stage1/cohere/cssnumbers oracle/adamic.mjs
-# TestCSSNumbers via onNode — stage1/cohere/cssnumbers/port_test.go:83
-# TestCSSNumbers — stage1/cohere/cssnumbers/port_test.go:350
-reads stage1/cohere/cssnumbers oracle/node.mjs
-# TestCSSNumbers — stage1/cohere/cssnumbers/port_test.go:301
-# TestCSSNumbers via lowered — stage1/cohere/cssnumbers/port_test.go:35
-reads stage1/cohere/cssnumbers stage1/cohere/cssstrings/strings.ts
-# TestCSSStrings — stage1/cohere/cssstrings/port_test.go:159
-reads stage1/cohere/cssstrings *.[cC][sS][sS]
-# TestCSSStrings — stage1/cohere/cssstrings/port_test.go:212
-# TestCSSStrings — stage1/cohere/cssstrings/port_test.go:214
-# TestCSSStrings — stage1/cohere/cssstrings/port_test.go:215
-# TestCSSStrings — stage1/cohere/cssstrings/port_test.go:220
-reads stage1/cohere/cssstrings cohere
-# TestCSSStrings via onNode — stage1/cohere/cssstrings/port_test.go:83
-# TestCSSStrings — stage1/cohere/cssstrings/port_test.go:325
-reads stage1/cohere/cssstrings oracle/adamic.mjs
-# TestCSSStrings via onNode — stage1/cohere/cssstrings/port_test.go:83
-# TestCSSStrings — stage1/cohere/cssstrings/port_test.go:325
-reads stage1/cohere/cssstrings oracle/node.mjs
+# TestCSSNumbers — stage1/cohere/css_numbers/port_test.go:159
+reads stage1/cohere/css_numbers *.[cC][sS][sS]
+# TestCSSNumbers — stage1/cohere/css_numbers/port_test.go:225
+# TestCSSNumbers — stage1/cohere/css_numbers/port_test.go:227
+# TestCSSNumbers — stage1/cohere/css_numbers/port_test.go:228
+# TestCSSNumbers — stage1/cohere/css_numbers/port_test.go:233
+reads stage1/cohere/css_numbers cohere
+# TestCSSNumbers via onNode — stage1/cohere/css_numbers/port_test.go:83
+# TestCSSNumbers — stage1/cohere/css_numbers/port_test.go:350
+reads stage1/cohere/css_numbers oracle/adamic.mjs
+# TestCSSNumbers via onNode — stage1/cohere/css_numbers/port_test.go:83
+# TestCSSNumbers — stage1/cohere/css_numbers/port_test.go:350
+reads stage1/cohere/css_numbers oracle/node.mjs
+# TestCSSNumbers — stage1/cohere/css_numbers/port_test.go:301
+# TestCSSNumbers via lowered — stage1/cohere/css_numbers/port_test.go:35
+reads stage1/cohere/css_numbers stage1/cohere/css_strings/strings.ts
+# TestCSSStrings — stage1/cohere/css_strings/port_test.go:159
+reads stage1/cohere/css_strings *.[cC][sS][sS]
+# TestCSSStrings — stage1/cohere/css_strings/port_test.go:212
+# TestCSSStrings — stage1/cohere/css_strings/port_test.go:214
+# TestCSSStrings — stage1/cohere/css_strings/port_test.go:215
+# TestCSSStrings — stage1/cohere/css_strings/port_test.go:220
+reads stage1/cohere/css_strings cohere
+# TestCSSStrings via onNode — stage1/cohere/css_strings/port_test.go:83
+# TestCSSStrings — stage1/cohere/css_strings/port_test.go:325
+reads stage1/cohere/css_strings oracle/adamic.mjs
+# TestCSSStrings via onNode — stage1/cohere/css_strings/port_test.go:83
+# TestCSSStrings — stage1/cohere/css_strings/port_test.go:325
+reads stage1/cohere/css_strings oracle/node.mjs
 # TestGeneratedAgreement, TestThreePortMutants, TestOriginalLibraries via goOracle — stage1/cohere/estree/estree_test.go:55
 # TestGeneratedAgreement, TestThreePortMutants, TestOriginalLibraries via goOracle — stage1/cohere/estree/estree_test.go:66
 reads stage1/cohere/estree cohere
@@ -583,27 +572,27 @@ reads stage1/cohere/estree stage1/typescript/scanner/scanner.ts
 # TestGeneratedAgreement, TestThreePortMutants, TestOriginalLibraries via build — stage1/cohere/estree/estree_test.go:71
 # TestGeneratedAgreement, TestThreePortMutants, TestOriginalLibraries via build — stage1/cohere/estree/estree_test.go:71 (imported input)
 reads stage1/cohere/estree stage1/typescript/scanner/tokens.ts
-# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/formatfiles/formatfiles_test.go:274
-# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/formatfiles/formatfiles_test.go:278
-# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/formatfiles/formatfiles_test.go:282
-reads stage1/cohere/formatfiles cohere
-# TestThePortParsesAsGoCohereDoes via onNode — stage1/cohere/formatfiles/formatfiles_test.go:410
-reads stage1/cohere/formatfiles oracle/adamic.mjs
-# TestThePortParsesAsGoCohereDoes via onNode — stage1/cohere/formatfiles/formatfiles_test.go:410
-reads stage1/cohere/formatfiles oracle/node.mjs
-# TestThePortParsesAsGoCohereDoes via portDirectory — stage1/cohere/formatfiles/formatfiles_test.go:313
-# TestThePortParsesAsGoCohereDoes — stage1/cohere/formatfiles/formatfiles_test.go:58
-reads stage1/cohere/formatfiles stage1/cohere/gitignore/gitignore.ts
-# TestThePortParsesAsGoCohereDoes via portDirectory — stage1/cohere/formatfiles/formatfiles_test.go:313
-# TestThePortParsesAsGoCohereDoes — stage1/cohere/formatfiles/formatfiles_test.go:58
-# TestThePortParsesAsGoCohereDoes via portDirectory — stage1/cohere/formatfiles/formatfiles_test.go:313 (imported input)
-# TestThePortParsesAsGoCohereDoes — stage1/cohere/formatfiles/formatfiles_test.go:58 (imported input)
-reads stage1/cohere/formatfiles stage1/cohere/gitignore/glob.ts
-# TestThePortParsesAsGoCohereDoes via portDirectory — stage1/cohere/formatfiles/formatfiles_test.go:313
-# TestThePortParsesAsGoCohereDoes — stage1/cohere/formatfiles/formatfiles_test.go:58
-# TestThePortParsesAsGoCohereDoes via portDirectory — stage1/cohere/formatfiles/formatfiles_test.go:313 (imported input)
-# TestThePortParsesAsGoCohereDoes — stage1/cohere/formatfiles/formatfiles_test.go:58 (imported input)
-reads stage1/cohere/formatfiles stage1/cohere/gitignore/path.ts
+# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/format_files/formatfiles_test.go:274
+# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/format_files/formatfiles_test.go:278
+# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/format_files/formatfiles_test.go:282
+reads stage1/cohere/format_files cohere
+# TestThePortParsesAsGoCohereDoes via onNode — stage1/cohere/format_files/formatfiles_test.go:410
+reads stage1/cohere/format_files oracle/adamic.mjs
+# TestThePortParsesAsGoCohereDoes via onNode — stage1/cohere/format_files/formatfiles_test.go:410
+reads stage1/cohere/format_files oracle/node.mjs
+# TestThePortParsesAsGoCohereDoes via portDirectory — stage1/cohere/format_files/formatfiles_test.go:313
+# TestThePortParsesAsGoCohereDoes — stage1/cohere/format_files/formatfiles_test.go:58
+reads stage1/cohere/format_files stage1/cohere/gitignore/gitignore.ts
+# TestThePortParsesAsGoCohereDoes via portDirectory — stage1/cohere/format_files/formatfiles_test.go:313
+# TestThePortParsesAsGoCohereDoes — stage1/cohere/format_files/formatfiles_test.go:58
+# TestThePortParsesAsGoCohereDoes via portDirectory — stage1/cohere/format_files/formatfiles_test.go:313 (imported input)
+# TestThePortParsesAsGoCohereDoes — stage1/cohere/format_files/formatfiles_test.go:58 (imported input)
+reads stage1/cohere/format_files stage1/cohere/gitignore/glob.ts
+# TestThePortParsesAsGoCohereDoes via portDirectory — stage1/cohere/format_files/formatfiles_test.go:313
+# TestThePortParsesAsGoCohereDoes — stage1/cohere/format_files/formatfiles_test.go:58
+# TestThePortParsesAsGoCohereDoes via portDirectory — stage1/cohere/format_files/formatfiles_test.go:313 (imported input)
+# TestThePortParsesAsGoCohereDoes — stage1/cohere/format_files/formatfiles_test.go:58 (imported input)
+reads stage1/cohere/format_files stage1/cohere/gitignore/path.ts
 # TestThePortAnswersAsGoCohereAndGitDo via askedCases — stage1/cohere/gitignore/gitignore_test.go:379
 # It reads which paths exist and the .gitignore files, never other files' contents: only an added or
 # deleted path, or a changed .gitignore, changes its input (95 s on every change otherwise).
@@ -1140,156 +1129,156 @@ reads stage1/cohere/lint/rules/typescript-no-this-alias stage1/typescript/scanne
 # TestCompileProfiles — stage1/cohere/lint/rules/typescript-no-this-alias/build_test.go:21 (imported input) (imported input) (imported input) (imported input)
 # TestCompileProfiles — stage1/cohere/lint/rules/typescript-no-this-alias/build_test.go:21 (imported input) (imported input) (imported input) (imported input) (imported input)
 reads stage1/cohere/lint/rules/typescript-no-this-alias stage1/typescript/scanner/tokens.ts
-# TestMarkdownASTPreprocessing — stage1/cohere/markdownblocks/ast_test.go:49
-# TestMarkdownASTPreprocessing — stage1/cohere/markdownblocks/ast_test.go:50
-# TestMarkdownASTPreprocessing — stage1/cohere/markdownblocks/ast_test.go:63
-# TestMarkdownASTPreprocessing — stage1/cohere/markdownblocks/ast_test.go:92
-# TestMarkdownASTPreprocessing — stage1/cohere/markdownblocks/ast_test.go:98
-# TestWholeDocumentOraclePreflight via auditCorpus — stage1/cohere/markdownblocks/audit_test.go:38
-# TestWholeDocumentOraclePreflight — stage1/cohere/markdownblocks/audit_test.go:138
-# TestWholeDocumentOraclePreflight — stage1/cohere/markdownblocks/audit_test.go:139
-# TestWholeDocumentOraclePreflight — stage1/cohere/markdownblocks/audit_test.go:161
-# TestWholeDocumentOraclePreflight — stage1/cohere/markdownblocks/audit_test.go:165
-# TestWholeDocumentOraclePreflight — stage1/cohere/markdownblocks/audit_test.go:185
-# TestWholeDocumentOraclePreflight — stage1/cohere/markdownblocks/audit_test.go:277
-# TestMicromarkInputChunks — stage1/cohere/markdownblocks/chunks_test.go:73
-# TestMicromarkInputChunks — stage1/cohere/markdownblocks/chunks_test.go:74
-# TestMicromarkInputChunks — stage1/cohere/markdownblocks/chunks_test.go:83
-# TestMicromarkInputChunks — stage1/cohere/markdownblocks/chunks_test.go:99
-# TestMicromarkInputChunks — stage1/cohere/markdownblocks/chunks_test.go:105
-# TestMarkdownSourceDecoding — stage1/cohere/markdownblocks/decode_test.go:27
-# TestMarkdownSourceDecoding — stage1/cohere/markdownblocks/decode_test.go:69
-# TestMarkdownSourceDecoding — stage1/cohere/markdownblocks/decode_test.go:70
-# TestMarkdownSourceDecoding — stage1/cohere/markdownblocks/decode_test.go:91
-# TestMarkdownSourceDecoding — stage1/cohere/markdownblocks/decode_test.go:93
-# TestTokenizerEvents — stage1/cohere/markdownblocks/events_test.go:78
-# TestTokenizerEvents — stage1/cohere/markdownblocks/events_test.go:79
-# TestTokenizerEvents — stage1/cohere/markdownblocks/events_test.go:92
-# TestTokenizerEvents — stage1/cohere/markdownblocks/events_test.go:108
-# TestTokenizerEvents — stage1/cohere/markdownblocks/events_test.go:114
-# TestFrontMatterStage — stage1/cohere/markdownblocks/frontmatter_test.go:63
-# TestFrontMatterStage — stage1/cohere/markdownblocks/frontmatter_test.go:64
-# TestFrontMatterStage — stage1/cohere/markdownblocks/frontmatter_test.go:104
-# TestFrontMatterStage — stage1/cohere/markdownblocks/frontmatter_test.go:107
-# TestMdastIdentifierScalars — stage1/cohere/markdownblocks/identifier_test.go:20
-# TestMdastIdentifierScalars — stage1/cohere/markdownblocks/identifier_test.go:21
-# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via buildLayoutFixture — stage1/cohere/markdownblocks/lists_test.go:119
-# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via buildLayoutFixture — stage1/cohere/markdownblocks/lists_test.go:120
-# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via buildLayoutFixture — stage1/cohere/markdownblocks/lists_test.go:121
-# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via buildLayoutFixture — stage1/cohere/markdownblocks/lists_test.go:141
-# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via buildLayoutFixture — stage1/cohere/markdownblocks/lists_test.go:164
-# TestMdastMalformedEvents — stage1/cohere/markdownblocks/mdast_errors_test.go:19
-# TestMdastMalformedEvents — stage1/cohere/markdownblocks/mdast_errors_test.go:20
-# TestMdastMalformedEvents — stage1/cohere/markdownblocks/mdast_errors_test.go:22
-# TestMdastMalformedEvents — stage1/cohere/markdownblocks/mdast_errors_test.go:43
-# TestMdastIdentifierWitnesses — stage1/cohere/markdownblocks/mdast_gap_test.go:18
-# TestMdastIdentifierWitnesses — stage1/cohere/markdownblocks/mdast_gap_test.go:19
-# TestMdastIdentifierWitnesses — stage1/cohere/markdownblocks/mdast_gap_test.go:21
-# TestMdastIdentifierWitnesses — stage1/cohere/markdownblocks/mdast_gap_test.go:45
-# TestMdastIdentifierWitnesses — stage1/cohere/markdownblocks/mdast_gap_test.go:51
-# TestNativeMdastConstruction — stage1/cohere/markdownblocks/mdast_test.go:51
-# TestNativeMdastConstruction — stage1/cohere/markdownblocks/mdast_test.go:52
-# TestNativeMdastConstruction — stage1/cohere/markdownblocks/mdast_test.go:54
-# TestNativeMdastConstruction — stage1/cohere/markdownblocks/mdast_test.go:90
-# TestNativeMdastConstruction — stage1/cohere/markdownblocks/mdast_test.go:96
-# TestMarkdownAstPath — stage1/cohere/markdownblocks/path_test.go:37
-# TestMarkdownAstPath — stage1/cohere/markdownblocks/path_test.go:38
-# TestMarkdownAstPath — stage1/cohere/markdownblocks/path_test.go:55
-# TestMarkdownAstPath — stage1/cohere/markdownblocks/path_test.go:83
-# TestMarkdownAstPath — stage1/cohere/markdownblocks/path_test.go:89
-# TestMarkdownParserPrefixes — stage1/cohere/markdownblocks/prefix_test.go:59
-# TestMarkdownParserPrefixes — stage1/cohere/markdownblocks/prefix_test.go:60
-# TestMarkdownParserPrefixes — stage1/cohere/markdownblocks/prefix_test.go:69
-# TestMain, TestNativeBuildModesAreDistinct via cohereFormatter — stage1/cohere/markdownblocks/support_test.go:159
-# TestMain, TestNativeBuildModesAreDistinct via cohereFormatter — stage1/cohere/markdownblocks/support_test.go:160
-# TestMarkdownTextSplitting — stage1/cohere/markdownblocks/text_test.go:60
-# TestMarkdownTextSplitting — stage1/cohere/markdownblocks/text_test.go:61
-# TestMarkdownTextSplitting — stage1/cohere/markdownblocks/text_test.go:66
-# TestMarkdownTextSplitting — stage1/cohere/markdownblocks/text_test.go:82
-# TestMarkdownTextSplitting — stage1/cohere/markdownblocks/text_test.go:88
-# TestMarkdownUnicodeWidths — stage1/cohere/markdownblocks/width_test.go:58
-# TestMarkdownUnicodeWidths — stage1/cohere/markdownblocks/width_test.go:59
-# TestMarkdownUnicodeWidths — stage1/cohere/markdownblocks/width_test.go:83
-reads stage1/cohere/markdownblocks cohere
-# TestFrontMatterStage — stage1/cohere/markdownblocks/frontmatter_test.go:167
-# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via testBlockLayout — stage1/cohere/markdownblocks/lists_test.go:454
-# TestMarkdownParserPrefixes — stage1/cohere/markdownblocks/prefix_test.go:146
-# TestMain, TestNativeBuildModesAreDistinct via onNodeResult — stage1/cohere/markdownblocks/support_test.go:307
-reads stage1/cohere/markdownblocks oracle/adamic.mjs
-# TestFrontMatterStage — stage1/cohere/markdownblocks/frontmatter_test.go:167
-# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via testBlockLayout — stage1/cohere/markdownblocks/lists_test.go:454
-# TestMarkdownParserPrefixes — stage1/cohere/markdownblocks/prefix_test.go:146
-# TestMain, TestNativeBuildModesAreDistinct via onNodeResult — stage1/cohere/markdownblocks/support_test.go:307
-reads stage1/cohere/markdownblocks oracle/node.mjs
-# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via testBlockLayout — stage1/cohere/markdownblocks/lists_test.go:406
-# TestArrayGrowthWitness — stage1/cohere/markdownblocks/array_growth_gap_test.go:18
-# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via testBlockLayout — stage1/cohere/markdownblocks/lists_test.go:406 (imported input)
-# TestArrayGrowthWitness — stage1/cohere/markdownblocks/array_growth_gap_test.go:18 (imported input)
-reads stage1/cohere/markdownblocks stage1/cohere/markdowninline/classes.ts
-# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via testBlockLayout — stage1/cohere/markdownblocks/lists_test.go:406
-# TestArrayGrowthWitness — stage1/cohere/markdownblocks/array_growth_gap_test.go:18
-reads stage1/cohere/markdownblocks stage1/cohere/markdowninline/inline.ts
+# TestMarkdownASTPreprocessing — stage1/cohere/markdown_blocks/ast_test.go:49
+# TestMarkdownASTPreprocessing — stage1/cohere/markdown_blocks/ast_test.go:50
+# TestMarkdownASTPreprocessing — stage1/cohere/markdown_blocks/ast_test.go:63
+# TestMarkdownASTPreprocessing — stage1/cohere/markdown_blocks/ast_test.go:92
+# TestMarkdownASTPreprocessing — stage1/cohere/markdown_blocks/ast_test.go:98
+# TestWholeDocumentOraclePreflight via auditCorpus — stage1/cohere/markdown_blocks/audit_test.go:38
+# TestWholeDocumentOraclePreflight — stage1/cohere/markdown_blocks/audit_test.go:138
+# TestWholeDocumentOraclePreflight — stage1/cohere/markdown_blocks/audit_test.go:139
+# TestWholeDocumentOraclePreflight — stage1/cohere/markdown_blocks/audit_test.go:161
+# TestWholeDocumentOraclePreflight — stage1/cohere/markdown_blocks/audit_test.go:165
+# TestWholeDocumentOraclePreflight — stage1/cohere/markdown_blocks/audit_test.go:185
+# TestWholeDocumentOraclePreflight — stage1/cohere/markdown_blocks/audit_test.go:277
+# TestMicromarkInputChunks — stage1/cohere/markdown_blocks/chunks_test.go:73
+# TestMicromarkInputChunks — stage1/cohere/markdown_blocks/chunks_test.go:74
+# TestMicromarkInputChunks — stage1/cohere/markdown_blocks/chunks_test.go:83
+# TestMicromarkInputChunks — stage1/cohere/markdown_blocks/chunks_test.go:99
+# TestMicromarkInputChunks — stage1/cohere/markdown_blocks/chunks_test.go:105
+# TestMarkdownSourceDecoding — stage1/cohere/markdown_blocks/decode_test.go:27
+# TestMarkdownSourceDecoding — stage1/cohere/markdown_blocks/decode_test.go:69
+# TestMarkdownSourceDecoding — stage1/cohere/markdown_blocks/decode_test.go:70
+# TestMarkdownSourceDecoding — stage1/cohere/markdown_blocks/decode_test.go:91
+# TestMarkdownSourceDecoding — stage1/cohere/markdown_blocks/decode_test.go:93
+# TestTokenizerEvents — stage1/cohere/markdown_blocks/events_test.go:78
+# TestTokenizerEvents — stage1/cohere/markdown_blocks/events_test.go:79
+# TestTokenizerEvents — stage1/cohere/markdown_blocks/events_test.go:92
+# TestTokenizerEvents — stage1/cohere/markdown_blocks/events_test.go:108
+# TestTokenizerEvents — stage1/cohere/markdown_blocks/events_test.go:114
+# TestFrontMatterStage — stage1/cohere/markdown_blocks/frontmatter_test.go:63
+# TestFrontMatterStage — stage1/cohere/markdown_blocks/frontmatter_test.go:64
+# TestFrontMatterStage — stage1/cohere/markdown_blocks/frontmatter_test.go:104
+# TestFrontMatterStage — stage1/cohere/markdown_blocks/frontmatter_test.go:107
+# TestMdastIdentifierScalars — stage1/cohere/markdown_blocks/identifier_test.go:20
+# TestMdastIdentifierScalars — stage1/cohere/markdown_blocks/identifier_test.go:21
+# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via buildLayoutFixture — stage1/cohere/markdown_blocks/lists_test.go:119
+# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via buildLayoutFixture — stage1/cohere/markdown_blocks/lists_test.go:120
+# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via buildLayoutFixture — stage1/cohere/markdown_blocks/lists_test.go:121
+# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via buildLayoutFixture — stage1/cohere/markdown_blocks/lists_test.go:141
+# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via buildLayoutFixture — stage1/cohere/markdown_blocks/lists_test.go:164
+# TestMdastMalformedEvents — stage1/cohere/markdown_blocks/mdast_errors_test.go:19
+# TestMdastMalformedEvents — stage1/cohere/markdown_blocks/mdast_errors_test.go:20
+# TestMdastMalformedEvents — stage1/cohere/markdown_blocks/mdast_errors_test.go:22
+# TestMdastMalformedEvents — stage1/cohere/markdown_blocks/mdast_errors_test.go:43
+# TestMdastIdentifierWitnesses — stage1/cohere/markdown_blocks/mdast_gap_test.go:18
+# TestMdastIdentifierWitnesses — stage1/cohere/markdown_blocks/mdast_gap_test.go:19
+# TestMdastIdentifierWitnesses — stage1/cohere/markdown_blocks/mdast_gap_test.go:21
+# TestMdastIdentifierWitnesses — stage1/cohere/markdown_blocks/mdast_gap_test.go:45
+# TestMdastIdentifierWitnesses — stage1/cohere/markdown_blocks/mdast_gap_test.go:51
+# TestNativeMdastConstruction — stage1/cohere/markdown_blocks/mdast_test.go:51
+# TestNativeMdastConstruction — stage1/cohere/markdown_blocks/mdast_test.go:52
+# TestNativeMdastConstruction — stage1/cohere/markdown_blocks/mdast_test.go:54
+# TestNativeMdastConstruction — stage1/cohere/markdown_blocks/mdast_test.go:90
+# TestNativeMdastConstruction — stage1/cohere/markdown_blocks/mdast_test.go:96
+# TestMarkdownAstPath — stage1/cohere/markdown_blocks/path_test.go:37
+# TestMarkdownAstPath — stage1/cohere/markdown_blocks/path_test.go:38
+# TestMarkdownAstPath — stage1/cohere/markdown_blocks/path_test.go:55
+# TestMarkdownAstPath — stage1/cohere/markdown_blocks/path_test.go:83
+# TestMarkdownAstPath — stage1/cohere/markdown_blocks/path_test.go:89
+# TestMarkdownParserPrefixes — stage1/cohere/markdown_blocks/prefix_test.go:59
+# TestMarkdownParserPrefixes — stage1/cohere/markdown_blocks/prefix_test.go:60
+# TestMarkdownParserPrefixes — stage1/cohere/markdown_blocks/prefix_test.go:69
+# TestMain, TestNativeBuildModesAreDistinct via cohereFormatter — stage1/cohere/markdown_blocks/support_test.go:159
+# TestMain, TestNativeBuildModesAreDistinct via cohereFormatter — stage1/cohere/markdown_blocks/support_test.go:160
+# TestMarkdownTextSplitting — stage1/cohere/markdown_blocks/text_test.go:60
+# TestMarkdownTextSplitting — stage1/cohere/markdown_blocks/text_test.go:61
+# TestMarkdownTextSplitting — stage1/cohere/markdown_blocks/text_test.go:66
+# TestMarkdownTextSplitting — stage1/cohere/markdown_blocks/text_test.go:82
+# TestMarkdownTextSplitting — stage1/cohere/markdown_blocks/text_test.go:88
+# TestMarkdownUnicodeWidths — stage1/cohere/markdown_blocks/width_test.go:58
+# TestMarkdownUnicodeWidths — stage1/cohere/markdown_blocks/width_test.go:59
+# TestMarkdownUnicodeWidths — stage1/cohere/markdown_blocks/width_test.go:83
+reads stage1/cohere/markdown_blocks cohere
+# TestFrontMatterStage — stage1/cohere/markdown_blocks/frontmatter_test.go:167
+# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via testBlockLayout — stage1/cohere/markdown_blocks/lists_test.go:454
+# TestMarkdownParserPrefixes — stage1/cohere/markdown_blocks/prefix_test.go:146
+# TestMain, TestNativeBuildModesAreDistinct via onNodeResult — stage1/cohere/markdown_blocks/support_test.go:307
+reads stage1/cohere/markdown_blocks oracle/adamic.mjs
+# TestFrontMatterStage — stage1/cohere/markdown_blocks/frontmatter_test.go:167
+# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via testBlockLayout — stage1/cohere/markdown_blocks/lists_test.go:454
+# TestMarkdownParserPrefixes — stage1/cohere/markdown_blocks/prefix_test.go:146
+# TestMain, TestNativeBuildModesAreDistinct via onNodeResult — stage1/cohere/markdown_blocks/support_test.go:307
+reads stage1/cohere/markdown_blocks oracle/node.mjs
+# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via testBlockLayout — stage1/cohere/markdown_blocks/lists_test.go:406
+# TestArrayGrowthWitness — stage1/cohere/markdown_blocks/array_growth_gap_test.go:18
+# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via testBlockLayout — stage1/cohere/markdown_blocks/lists_test.go:406 (imported input)
+# TestArrayGrowthWitness — stage1/cohere/markdown_blocks/array_growth_gap_test.go:18 (imported input)
+reads stage1/cohere/markdown_blocks stage1/cohere/markdown_inline/classes.ts
+# TestMarkdownListLayout, TestMarkdownQuoteLayout, TestMarkdownTableLayout, TestMarkdownCodeBlockLayout, TestMarkdownHTMLBlockLayout, TestMarkdownWhitespaceLayout, TestMarkdownLeafComposition, TestMarkdownRootLayout, TestMarkdownStructureLayout via testBlockLayout — stage1/cohere/markdown_blocks/lists_test.go:406
+# TestArrayGrowthWitness — stage1/cohere/markdown_blocks/array_growth_gap_test.go:18
+reads stage1/cohere/markdown_blocks stage1/cohere/markdown_inline/inline.ts
 # The audit corpus (oracles/oracles.go:1326) is corpusfiles.Repository under stage1/cohere/markdownblocks. In a source
 # with no .git it asks git check-ignore which unrecorded files there the tree's .gitignore files ignore (internal/
 # corpusfiles/files.go:276, internal/tracked/tracked.go:287), reading the .gitignore in each directory from the root
 # down. stage1/*.gitignore holds stage1/.gitignore and stage1/cohere/.gitignore when added, and today matches only
 # stage1/cohere/lint/helpers/.gitignore, which the walk never reads: wider than the read, never narrower.
 # blockCorpus (lists_test.go:63) and TestProduct_MarkdownblocksFindsTokenizerEventsAnswers via oracles/oracles.go:1326
-reads stage1/cohere/markdownblocks .gitignore
+reads stage1/cohere/markdown_blocks .gitignore
 # blockCorpus (lists_test.go:63) and TestProduct_MarkdownblocksFindsTokenizerEventsAnswers via oracles/oracles.go:1326
-reads stage1/cohere/markdownblocks stage1/*.gitignore
+reads stage1/cohere/markdown_blocks stage1/*.gitignore
 # The oracles package's own product tests reach the same corpus in their own process: products_test.go:10 chdirs to
 # markdownblocks and AuditCorpus (oracles/oracles.go:419) calls auditCorpusFiles (:1319), corpusfiles.Repository under
-# stage1/cohere/markdownblocks (:1326), so the oracles unit reads the same ignore rules, and a reads line names its
+# stage1/cohere/markdown_blocks (:1326), so the oracles unit reads the same ignore rules, and a reads line names its
 # package exactly (planner/reads.go:207-212), so markdownblocks' two lines above don't reach it.
-# TestProduct_Markdownblocks* via AuditCorpus — stage1/cohere/markdownblocks/oracles/oracles.go:1326
-reads stage1/cohere/markdownblocks/oracles .gitignore
-# TestProduct_Markdownblocks* via AuditCorpus — stage1/cohere/markdownblocks/oracles/oracles.go:1326
-reads stage1/cohere/markdownblocks/oracles stage1/*.gitignore
+# TestProduct_Markdownblocks* via AuditCorpus — stage1/cohere/markdown_blocks/oracles/oracles.go:1326
+reads stage1/cohere/markdown_blocks/oracles .gitignore
+# TestProduct_Markdownblocks* via AuditCorpus — stage1/cohere/markdown_blocks/oracles/oracles.go:1326
+reads stage1/cohere/markdown_blocks/oracles stage1/*.gitignore
 # And the corpus's content: every *.md, *.markdown, *.mdown and *.mkd under markdownblocks, matched without case
-# (internal/corpusfiles/files.go:94), and gaps/embedded_jsonc.md and gaps/embedded_flow.md read by name (:419). The
+# (internal/corpus_files/files.go:94), and gaps/embedded_jsonc.md and gaps/embedded_flow.md read by name (:419). The
 # oracles unit's own files are only its own directory, and no read set keys these. One glob, wider than the four
 # patterns (its m then a, d or k), since a pattern matching no tracked file today would be a dead line.
-# TestProduct_Markdownblocks* via AuditCorpus — stage1/cohere/markdownblocks/oracles/oracles.go:419, :1326
-reads stage1/cohere/markdownblocks/oracles stage1/cohere/markdownblocks/*.[mM][aAdDkK]*
-# TestMarkdownInline — stage1/cohere/markdowninline/port_test.go:159
-reads stage1/cohere/markdowninline *.[mM][aA][rR][kK][dD][oO][wW][nN]
-# TestMarkdownInline — stage1/cohere/markdowninline/port_test.go:159
-reads stage1/cohere/markdowninline *.[mM][dD]
-# TestMarkdownInline — stage1/cohere/markdowninline/port_test.go:159
-reads stage1/cohere/markdowninline *.[mM][dD][oO][wW][nN]
-# TestMarkdownInline — stage1/cohere/markdowninline/port_test.go:159
-reads stage1/cohere/markdowninline *.[mM][kK][dD]
-# TestMarkdownInline — stage1/cohere/markdowninline/port_test.go:231
-# TestMarkdownInline — stage1/cohere/markdowninline/port_test.go:233
-# TestMarkdownInline — stage1/cohere/markdowninline/port_test.go:234
-# TestMarkdownInline — stage1/cohere/markdowninline/port_test.go:239
-reads stage1/cohere/markdowninline cohere
-# TestMarkdownInline via onNode — stage1/cohere/markdowninline/port_test.go:83
-# TestMarkdownInline — stage1/cohere/markdowninline/port_test.go:344
-reads stage1/cohere/markdowninline oracle/adamic.mjs
-# TestMarkdownInline via onNode — stage1/cohere/markdowninline/port_test.go:83
-# TestMarkdownInline — stage1/cohere/markdowninline/port_test.go:344
-reads stage1/cohere/markdowninline oracle/node.mjs
+# TestProduct_Markdownblocks* via AuditCorpus — stage1/cohere/markdown_blocks/oracles/oracles.go:419, :1326
+reads stage1/cohere/markdown_blocks/oracles stage1/cohere/markdown_blocks/*.[mM][aAdDkK]*
+# TestMarkdownInline — stage1/cohere/markdown_inline/port_test.go:159
+reads stage1/cohere/markdown_inline *.[mM][aA][rR][kK][dD][oO][wW][nN]
+# TestMarkdownInline — stage1/cohere/markdown_inline/port_test.go:159
+reads stage1/cohere/markdown_inline *.[mM][dD]
+# TestMarkdownInline — stage1/cohere/markdown_inline/port_test.go:159
+reads stage1/cohere/markdown_inline *.[mM][dD][oO][wW][nN]
+# TestMarkdownInline — stage1/cohere/markdown_inline/port_test.go:159
+reads stage1/cohere/markdown_inline *.[mM][kK][dD]
+# TestMarkdownInline — stage1/cohere/markdown_inline/port_test.go:231
+# TestMarkdownInline — stage1/cohere/markdown_inline/port_test.go:233
+# TestMarkdownInline — stage1/cohere/markdown_inline/port_test.go:234
+# TestMarkdownInline — stage1/cohere/markdown_inline/port_test.go:239
+reads stage1/cohere/markdown_inline cohere
+# TestMarkdownInline via onNode — stage1/cohere/markdown_inline/port_test.go:83
+# TestMarkdownInline — stage1/cohere/markdown_inline/port_test.go:344
+reads stage1/cohere/markdown_inline oracle/adamic.mjs
+# TestMarkdownInline via onNode — stage1/cohere/markdown_inline/port_test.go:83
+# TestMarkdownInline — stage1/cohere/markdown_inline/port_test.go:344
+reads stage1/cohere/markdown_inline oracle/node.mjs
 # TestMarkdownInline's corpus (port_test.go:151) is corpusfiles.Repository over the whole tree. In a checkout with .git
-# its worktree check is git diff -- ':(top)**' (internal/corpusfiles/files.go:155), which parses .gitmodules for the
+# its worktree check is git diff -- ':(top)**' (internal/corpus_files/files.go:155), which parses .gitmodules for the
 # cohere gitlink and exits 128 on a malformed one. In a source with no .git it asks git check-ignore which unrecorded
 # files the tree's .gitignore files ignore (files.go:276, internal/tracked/tracked.go:231, :287), reading the
 # .gitignore in each directory above every unrecorded path, and an unignored Markdown one is red.
-# TestMarkdownInline via collectInlineCorpus: internal/corpusfiles/files.go:155 parses it (git diff over the cohere gitlink)
-reads stage1/cohere/markdowninline .gitmodules
+# TestMarkdownInline via collectInlineCorpus: internal/corpus_files/files.go:155 parses it (git diff over the cohere gitlink)
+reads stage1/cohere/markdown_inline .gitmodules
 # TestMarkdownInline via collectInlineCorpus: internal/tracked/tracked.go:287 reads the root's ignore rules
-reads stage1/cohere/markdowninline .gitignore
+reads stage1/cohere/markdown_inline .gitignore
 # TestMarkdownInline via collectInlineCorpus: internal/tracked/tracked.go:287 reads each nested one above an unrecorded path
-reads stage1/cohere/markdowninline */.gitignore
-# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/mediaquery/mediaquery_test.go:273
-# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/mediaquery/mediaquery_test.go:277
-# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/mediaquery/mediaquery_test.go:281
-reads stage1/cohere/mediaquery cohere
-# TestThePortParsesAsGoCohereDoes via onNode — stage1/cohere/mediaquery/mediaquery_test.go:392
-reads stage1/cohere/mediaquery oracle/adamic.mjs
-# TestThePortParsesAsGoCohereDoes via onNode — stage1/cohere/mediaquery/mediaquery_test.go:392
-reads stage1/cohere/mediaquery oracle/node.mjs
+reads stage1/cohere/markdown_inline */.gitignore
+# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/media_query/mediaquery_test.go:273
+# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/media_query/mediaquery_test.go:277
+# TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/media_query/mediaquery_test.go:281
+reads stage1/cohere/media_query cohere
+# TestThePortParsesAsGoCohereDoes via onNode — stage1/cohere/media_query/mediaquery_test.go:392
+reads stage1/cohere/media_query oracle/adamic.mjs
+# TestThePortParsesAsGoCohereDoes via onNode — stage1/cohere/media_query/mediaquery_test.go:392
+reads stage1/cohere/media_query oracle/node.mjs
 # TestThePortParsesAsGoCohereDoes, TestSelectorThroughput, TestCorpusKeepsEveryParseableFile, TestTheLibraryDoesNotReturnOnUnconsumedNamespaceBars via askedCases — stage1/cohere/selector/selector_test.go:172
 # TestThePortParsesAsGoCohereDoes, TestSelectorThroughput, TestCorpusKeepsEveryParseableFile, TestTheLibraryDoesNotReturnOnUnconsumedNamespaceBars via cohereSide — stage1/cohere/selector/selector_test.go:212
 # TestThePortParsesAsGoCohereDoes, TestSelectorThroughput, TestCorpusKeepsEveryParseableFile, TestTheLibraryDoesNotReturnOnUnconsumedNamespaceBars via cohereSide — stage1/cohere/selector/selector_test.go:216
@@ -1316,153 +1305,153 @@ reads stage1/cohere/suppression cohere
 reads stage1/cohere/suppression oracle/adamic.mjs
 # TestThePortParsesAsGoCohereDoes via onNode — stage1/cohere/suppression/suppression_test.go:390
 reads stage1/cohere/suppression oracle/node.mjs
-# TestExpressionsAgainstGoAndPrettier via expressionCorpus — stage1/cohere/tsprinter/expressions_test.go:27
-# TestStatementsAgainstGoAndPrettier via statementCorpus — stage1/cohere/tsprinter/statements_test.go:27
-reads stage1/cohere/tsprinter *.ts
-# TestDocumentsAgainstGoAndPrettier via documentCorpus — stage1/cohere/tsprinter/doc_test.go:13
-# TestExpressionsAgainstGoAndPrettier via expressionCorpus — stage1/cohere/tsprinter/expressions_test.go:31
-# TestExpressionsAgainstGoAndPrettier — stage1/cohere/tsprinter/expressions_test.go:107
-# TestStatementsAgainstGoAndPrettier via statementCorpus — stage1/cohere/tsprinter/statements_test.go:31
-# TestStatementsAgainstGoAndPrettier — stage1/cohere/tsprinter/statements_test.go:125
-reads stage1/cohere/tsprinter cohere
-# TestClassInterfaceMethodGap, TestCompilerGaps, TestDocumentsAgainstGoAndPrettier, TestExpressionsAgainstGoAndPrettier, TestMutants, TestNumberConstructor, TestOptionalBooleanFunctionGap, TestStatementUpstreamDifferences, TestStatementsAgainstGoAndPrettier via onNode — stage1/cohere/tsprinter/helpers_test.go:96
-reads stage1/cohere/tsprinter oracle/adamic.mjs
-# TestClassInterfaceMethodGap, TestCompilerGaps, TestDocumentsAgainstGoAndPrettier, TestExpressionsAgainstGoAndPrettier, TestMutants, TestNumberConstructor, TestOptionalBooleanFunctionGap, TestStatementUpstreamDifferences, TestStatementsAgainstGoAndPrettier via onNode — stage1/cohere/tsprinter/helpers_test.go:96
-reads stage1/cohere/tsprinter oracle/node.mjs
-# TestExpressionsAgainstGoAndPrettier via expressionCorpus — stage1/cohere/tsprinter/expressions_test.go:27 (imported input)
-# TestStatementsAgainstGoAndPrettier via statementCorpus — stage1/cohere/tsprinter/statements_test.go:27 (imported input)
-reads stage1/cohere/tsprinter stage1/cohere/lint/suggestions.a
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input)
-reads stage1/cohere/tsprinter stage1/typescript/parser/grammar.ts
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input)
-reads stage1/cohere/tsprinter stage1/typescript/parser/jsx.ts
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input)
-reads stage1/cohere/tsprinter stage1/typescript/parser/lookahead.ts
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input)
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input) (imported input)
-reads stage1/cohere/tsprinter stage1/typescript/parser/nodes.ts
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29
-reads stage1/cohere/tsprinter stage1/typescript/parser/parser.ts
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input)
-reads stage1/cohere/tsprinter stage1/typescript/parser/statements.ts
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input)
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input) (imported input)
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input) (imported input) (imported input)
-reads stage1/cohere/tsprinter stage1/typescript/scanner/characters.ts
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input)
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input) (imported input)
-reads stage1/cohere/tsprinter stage1/typescript/scanner/scanner.ts
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input)
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input) (imported input)
-# TestClassInterfaceMethodGap — stage1/cohere/tsprinter/class_interface_gap_test.go:29 (imported input) (imported input) (imported input)
-reads stage1/cohere/tsprinter stage1/typescript/scanner/tokens.ts
+# TestExpressionsAgainstGoAndPrettier via expressionCorpus — stage1/cohere/typescript_printer/expressions_test.go:27
+# TestStatementsAgainstGoAndPrettier via statementCorpus — stage1/cohere/typescript_printer/statements_test.go:27
+reads stage1/cohere/typescript_printer *.ts
+# TestDocumentsAgainstGoAndPrettier via documentCorpus — stage1/cohere/typescript_printer/doc_test.go:13
+# TestExpressionsAgainstGoAndPrettier via expressionCorpus — stage1/cohere/typescript_printer/expressions_test.go:31
+# TestExpressionsAgainstGoAndPrettier — stage1/cohere/typescript_printer/expressions_test.go:107
+# TestStatementsAgainstGoAndPrettier via statementCorpus — stage1/cohere/typescript_printer/statements_test.go:31
+# TestStatementsAgainstGoAndPrettier — stage1/cohere/typescript_printer/statements_test.go:125
+reads stage1/cohere/typescript_printer cohere
+# TestClassInterfaceMethodGap, TestCompilerGaps, TestDocumentsAgainstGoAndPrettier, TestExpressionsAgainstGoAndPrettier, TestMutants, TestNumberConstructor, TestOptionalBooleanFunctionGap, TestStatementUpstreamDifferences, TestStatementsAgainstGoAndPrettier via onNode — stage1/cohere/typescript_printer/helpers_test.go:96
+reads stage1/cohere/typescript_printer oracle/adamic.mjs
+# TestClassInterfaceMethodGap, TestCompilerGaps, TestDocumentsAgainstGoAndPrettier, TestExpressionsAgainstGoAndPrettier, TestMutants, TestNumberConstructor, TestOptionalBooleanFunctionGap, TestStatementUpstreamDifferences, TestStatementsAgainstGoAndPrettier via onNode — stage1/cohere/typescript_printer/helpers_test.go:96
+reads stage1/cohere/typescript_printer oracle/node.mjs
+# TestExpressionsAgainstGoAndPrettier via expressionCorpus — stage1/cohere/typescript_printer/expressions_test.go:27 (imported input)
+# TestStatementsAgainstGoAndPrettier via statementCorpus — stage1/cohere/typescript_printer/statements_test.go:27 (imported input)
+reads stage1/cohere/typescript_printer stage1/cohere/lint/suggestions.a
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input)
+reads stage1/cohere/typescript_printer stage1/typescript/parser/grammar.ts
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input)
+reads stage1/cohere/typescript_printer stage1/typescript/parser/jsx.ts
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input)
+reads stage1/cohere/typescript_printer stage1/typescript/parser/lookahead.ts
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input)
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input) (imported input)
+reads stage1/cohere/typescript_printer stage1/typescript/parser/nodes.ts
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29
+reads stage1/cohere/typescript_printer stage1/typescript/parser/parser.ts
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input)
+reads stage1/cohere/typescript_printer stage1/typescript/parser/statements.ts
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input)
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input) (imported input)
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input) (imported input) (imported input)
+reads stage1/cohere/typescript_printer stage1/typescript/scanner/characters.ts
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input)
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input) (imported input)
+reads stage1/cohere/typescript_printer stage1/typescript/scanner/scanner.ts
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input)
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input) (imported input)
+# TestClassInterfaceMethodGap — stage1/cohere/typescript_printer/class_interface_gap_test.go:29 (imported input) (imported input) (imported input)
+reads stage1/cohere/typescript_printer stage1/typescript/scanner/tokens.ts
 # The TSC corpus is TrackedRootFiles under stage3/drivers/tsc/corpus (oracles/oracles.go:1138, :2100). In a source with
 # no .git it refuses a .ts the manifest leaves out and no .gitignore ignores (oracles.go:177), asking git check-ignore
 # (internal/tracked/tracked.go:287), which reads the .gitignore in each directory from the root down: the root's,
 # stage3's, stage3/drivers', stage3/drivers/tsc's and any under the corpus. stage3/*.gitignore holds them all and
 # matches fourteen others the walk never reads: wider than the read, never narrower.
 # tscAgreementLoad (tsc_corpus_split_test.go:84) and TestProduct_TSPrinterFindsTSCManifest via oracles/oracles.go:2100
-reads stage1/cohere/tsprinter .gitignore
+reads stage1/cohere/typescript_printer .gitignore
 # tscAgreementLoad (tsc_corpus_split_test.go:84) and TestProduct_TSPrinterFindsTSCManifest via oracles/oracles.go:2100
-reads stage1/cohere/tsprinter stage3/*.gitignore
+reads stage1/cohere/typescript_printer stage3/*.gitignore
 # TestProduct_TSPrinterTSCExpressionsCorpus, TestProduct_TSPrinterTSCStatementsCorpus and TestProduct_TSPrinterTSCManifest via oracles.go:1138, :2100
-reads stage1/cohere/tsprinter/oracles .gitignore
+reads stage1/cohere/typescript_printer/oracles .gitignore
 # TestProduct_TSPrinterTSCExpressionsCorpus, TestProduct_TSPrinterTSCStatementsCorpus and TestProduct_TSPrinterTSCManifest via oracles.go:1138, :2100
-reads stage1/cohere/tsprinter/oracles stage3/*.gitignore
+reads stage1/cohere/typescript_printer/oracles stage3/*.gitignore
 # The TSC corpus products key the corpus by content in the test's own process. TSCAgreementPrepare's key names the
 # directory stage3/drivers/tsc/corpus (oracles/oracles.go:2086), and buildcache.Product hashes every tracked file under
-# it (internal/buildcache/buildcache.go:518, :722-783): the 300 .ts and their expected and golden .exit, .stderr,
+# it (internal/build_cache/buildcache.go:518, :722-783): the 300 .ts and their expected and golden .exit, .stderr,
 # .stdout and .txt. printerGateTSCCorpus's and tscCorpus's oracle outputs key each corpus .ts (oracles.go:364) and
-# hand them to the Go oracle (:366). Both key and pass the gaps file, testdata/notyet.json from stage1/cohere/tsprinter,
+# hand them to the Go oracle (:366). Both key and pass the gaps file, testdata/notyet.json from stage1/cohere/typescript_printer,
 # where TestMain runs them (owner_test.go:11; oracles.go:1142, :2144, :2086). tsprinter's *.ts line holds the .ts for
 # tsprinter but not the rest of the directory.
 # TestProduct_TSPrinterTSCManifest via TSCAgreementPrepare: oracles.go:2086; TestProduct_TSPrinterTSC{Expressions,Statements}Corpus via oracles.go:364
-reads stage1/cohere/tsprinter/oracles stage3/drivers/tsc/corpus/*
+reads stage1/cohere/typescript_printer/oracles stage3/drivers/tsc/corpus/*
 # TestProduct_TSPrinterTSC{Expressions,Statements}Corpus and TestProduct_TSPrinterTSCManifest: oracles.go:1142, :2144, :2086
-reads stage1/cohere/tsprinter/oracles stage1/cohere/tsprinter/testdata/notyet.json
+reads stage1/cohere/typescript_printer/oracles stage1/cohere/typescript_printer/testdata/notyet.json
 # tscAgreementLoad (tsc_corpus_split_test.go:84) and TestProduct_TSPrinterFindsTSCManifest via TSCAgreementPrepare: oracles.go:2086
-reads stage1/cohere/tsprinter stage3/drivers/tsc/corpus/*
-# The mutation oracles' product key names the directory internal/childguard (MutantOracleCorpusInputs,
+reads stage1/cohere/typescript_printer stage3/drivers/tsc/corpus/*
+# The mutation oracles' product key names the directory internal/child_guard (MutantOracleCorpusInputs,
 # oracles/oracles.go:1034), and buildcache hashes every tracked file under it as MutantOracleProduct keys the product
 # (:990, :815, :820). The closure holds childguard's three non-test .go files, never a dependency's tests or its
 # reaped-kill.mutants.md (closure.go's addListedFiles), so the line keys the four it misses and the three it holds.
 # TestProduct_TSPrinterMutantOracle_000 to _028 (products_test.go:21-77) via MutantOracleProduct: oracles.go:1034
-reads stage1/cohere/tsprinter/oracles internal/childguard/*
+reads stage1/cohere/typescript_printer/oracles internal/child_guard/*
 # TestProduct_TSPrinterFindsMutantOracle_000 onward (oracle_finders_test.go:20) and testMutant (mutant_grain_test.go:21) via MutantOracleProduct: oracles.go:1034
-reads stage1/cohere/tsprinter internal/childguard/*
+reads stage1/cohere/typescript_printer internal/child_guard/*
 # The 160 Statements and Expressions NPM and Embedded product tests (products_test.go) via StatementGateShardsOnce and
 # ExpressionGateUnitsOnce read UpstreamOutcomes' pin, which tsprinter owns, from where TestMain runs them
 # (oracles.go:533, :1658, :2189; owner_test.go:11), once a TypeScript source is set (:639-641, :1403-1405).
 # TestProduct_TSPrinter{Statements,Expressions}{NPM,Embedded} shards via UpstreamOutcomes: oracles.go:2189
-reads stage1/cohere/tsprinter/oracles stage1/cohere/tsprinter/testdata/tsc-upstream-differences.json
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:275
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:281
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:295
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:294
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:310
-# TestVolumeAgreementAndMutants — stage1/cohere/typeaware/volume_test.go:181
-reads stage1/cohere/typeaware bridge/tsgo/archive/main.go
-# TestVolumeProfileAgreementAndMutants — stage1/cohere/typeaware/profile_test.go:103
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:193
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:259
-# TestInspectRequestRefusals — stage1/cohere/typeaware/suite_test.go:531
-# TestVolumeConfigGuardAndMutant — stage1/cohere/typeaware/volume_test.go:253
-reads stage1/cohere/typeaware bridge/tsgo/checker/facts.go
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:333
-reads stage1/cohere/typeaware bridge/tsgo/checker/program.go
-# TestVolumeProfileAgreementAndMutants, TestShadowIndexMissingBinding via profileSourceMutant — stage1/cohere/typeaware/profile_test.go:19
-# TestVolumeProfileAgreementAndMutants, TestShadowIndexMissingBinding via profileSourceMutant — stage1/cohere/typeaware/profile_test.go:37
-# TestVolumeProfileAgreementAndMutants — stage1/cohere/typeaware/profile_test.go:66
-# TestVolumeProfileAgreementAndMutants — stage1/cohere/typeaware/profile_test.go:69
-# TestShadowIndexMissingBinding — stage1/cohere/typeaware/profile_test.go:147
-# TestSixRuleAgreementAndMutants, TestSixPinnedFlags, TestFactsDecoderGuards, TestInspectRequestRefusals via suiteSources — stage1/cohere/typeaware/suite_test.go:26
-# TestSixRuleAgreementAndMutants, TestSixPinnedFlags, TestFactsDecoderGuards, TestInspectRequestRefusals via suiteTSMutant — stage1/cohere/typeaware/suite_test.go:90
-# TestSixRuleAgreementAndMutants, TestSixPinnedFlags, TestFactsDecoderGuards, TestInspectRequestRefusals via suiteTSMutant — stage1/cohere/typeaware/suite_test.go:108
-# TestSixRuleAgreementAndMutants, TestSixPinnedFlags, TestFactsDecoderGuards, TestInspectRequestRefusals via suiteTSMutant — stage1/cohere/typeaware/suite_test.go:118
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:144
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:148
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:149
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:154
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:156
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:220
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:230
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:233
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:239
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:242
-# TestSixRuleAgreementAndMutants — stage1/cohere/typeaware/suite_test.go:304
-# TestFactsDecoderGuards — stage1/cohere/typeaware/suite_test.go:435
-# TestInspectRequestRefusals — stage1/cohere/typeaware/suite_test.go:510
-# TestInspectRequestRefusals — stage1/cohere/typeaware/suite_test.go:512
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:175
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:179
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:180
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:186
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:188
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:191
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:257
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:270
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:287
-# TestTypeAwareAgreementAndMutants — stage1/cohere/typeaware/typeaware_test.go:321
-# TestVolumeAgreementAndMutants, TestVolumeConfigGuardAndMutant via volumeOracle — stage1/cohere/typeaware/volume_test.go:19
-# TestVolumeAgreementAndMutants, TestVolumeConfigGuardAndMutant via volumeOracle — stage1/cohere/typeaware/volume_test.go:20
-# TestVolumeAgreementAndMutants, TestVolumeConfigGuardAndMutant via volumeOracle — stage1/cohere/typeaware/volume_test.go:26
-# TestVolumeAgreementAndMutants — stage1/cohere/typeaware/volume_test.go:107
-# TestVolumeAgreementAndMutants — stage1/cohere/typeaware/volume_test.go:110
-# TestVolumeConfigGuardAndMutant — stage1/cohere/typeaware/volume_test.go:243
-reads stage1/cohere/typeaware cohere
-# TestVolumeProfileAgreementAndMutants — stage1/cohere/typeaware/profile_test.go:114
-# TestVolumeAgreementAndMutants — stage1/cohere/typeaware/volume_test.go:191
-# TestVolumeAgreementAndMutants — stage1/cohere/typeaware/volume_test.go:192
-# TestVolumeConfigGuardAndMutant — stage1/cohere/typeaware/volume_test.go:280
-reads stage1/cohere/typeaware tsconfig.json
+reads stage1/cohere/typescript_printer/oracles stage1/cohere/typescript_printer/testdata/tsc-upstream-differences.json
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:275
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:281
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:295
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:294
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:310
+# TestVolumeAgreementAndMutants — stage1/cohere/type_aware/volume_test.go:181
+reads stage1/cohere/type_aware bridge/typescript_go/archive/main.go
+# TestVolumeProfileAgreementAndMutants — stage1/cohere/type_aware/profile_test.go:103
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:193
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:259
+# TestInspectRequestRefusals — stage1/cohere/type_aware/suite_test.go:531
+# TestVolumeConfigGuardAndMutant — stage1/cohere/type_aware/volume_test.go:253
+reads stage1/cohere/type_aware bridge/typescript_go/checker/program.go
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:333
+reads stage1/cohere/type_aware bridge/typescript_go/checker/program.go
+# TestVolumeProfileAgreementAndMutants, TestShadowIndexMissingBinding via profileSourceMutant — stage1/cohere/type_aware/profile_test.go:19
+# TestVolumeProfileAgreementAndMutants, TestShadowIndexMissingBinding via profileSourceMutant — stage1/cohere/type_aware/profile_test.go:37
+# TestVolumeProfileAgreementAndMutants — stage1/cohere/type_aware/profile_test.go:66
+# TestVolumeProfileAgreementAndMutants — stage1/cohere/type_aware/profile_test.go:69
+# TestShadowIndexMissingBinding — stage1/cohere/type_aware/profile_test.go:147
+# TestSixRuleAgreementAndMutants, TestSixPinnedFlags, TestFactsDecoderGuards, TestInspectRequestRefusals via suiteSources — stage1/cohere/type_aware/suite_test.go:26
+# TestSixRuleAgreementAndMutants, TestSixPinnedFlags, TestFactsDecoderGuards, TestInspectRequestRefusals via suiteTSMutant — stage1/cohere/type_aware/suite_test.go:90
+# TestSixRuleAgreementAndMutants, TestSixPinnedFlags, TestFactsDecoderGuards, TestInspectRequestRefusals via suiteTSMutant — stage1/cohere/type_aware/suite_test.go:108
+# TestSixRuleAgreementAndMutants, TestSixPinnedFlags, TestFactsDecoderGuards, TestInspectRequestRefusals via suiteTSMutant — stage1/cohere/type_aware/suite_test.go:118
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:144
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:148
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:149
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:154
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:156
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:220
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:230
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:233
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:239
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:242
+# TestSixRuleAgreementAndMutants — stage1/cohere/type_aware/suite_test.go:304
+# TestFactsDecoderGuards — stage1/cohere/type_aware/suite_test.go:435
+# TestInspectRequestRefusals — stage1/cohere/type_aware/suite_test.go:510
+# TestInspectRequestRefusals — stage1/cohere/type_aware/suite_test.go:512
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:175
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:179
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:180
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:186
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:188
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:191
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:257
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:270
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:287
+# TestTypeAwareAgreementAndMutants — stage1/cohere/type_aware/typeaware_test.go:321
+# TestVolumeAgreementAndMutants, TestVolumeConfigGuardAndMutant via volumeOracle — stage1/cohere/type_aware/volume_test.go:19
+# TestVolumeAgreementAndMutants, TestVolumeConfigGuardAndMutant via volumeOracle — stage1/cohere/type_aware/volume_test.go:20
+# TestVolumeAgreementAndMutants, TestVolumeConfigGuardAndMutant via volumeOracle — stage1/cohere/type_aware/volume_test.go:26
+# TestVolumeAgreementAndMutants — stage1/cohere/type_aware/volume_test.go:107
+# TestVolumeAgreementAndMutants — stage1/cohere/type_aware/volume_test.go:110
+# TestVolumeConfigGuardAndMutant — stage1/cohere/type_aware/volume_test.go:243
+reads stage1/cohere/type_aware cohere
+# TestVolumeProfileAgreementAndMutants — stage1/cohere/type_aware/profile_test.go:114
+# TestVolumeAgreementAndMutants — stage1/cohere/type_aware/volume_test.go:191
+# TestVolumeAgreementAndMutants — stage1/cohere/type_aware/volume_test.go:192
+# TestVolumeConfigGuardAndMutant — stage1/cohere/type_aware/volume_test.go:280
+reads stage1/cohere/type_aware tsconfig.json
 # TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/values/values_test.go:332
 # TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/values/values_test.go:336
 # TestThePortParsesAsGoCohereDoes via cohereSide — stage1/cohere/values/values_test.go:340
@@ -1605,7 +1594,7 @@ reads stage1/typescript/scanner stage1/*.ts
 reads stage1/typescript/scanner stage1/cohere/lint/suggestions.a
 # sourceFiles is corpusfiles.Repository under stage1 (scanner_agreement_shards_test.go:149) and, for the opt-in
 # TestProfileArtifacts, under internal/native_runtime/c (profile_test.go:70). In a source with no .git each asks git
-# check-ignore which unrecorded files there the tree's .gitignore files ignore (internal/corpusfiles/files.go:276,
+# check-ignore which unrecorded files there the tree's .gitignore files ignore (internal/corpus_files/files.go:276,
 # internal/tracked/tracked.go:287), reading the .gitignore in each directory from the root down.
 # TestScannerAgreesWithTypescriptGo, TestPerformance via askedCorpus and sourceFiles: scanner_agreement_shards_test.go:149
 reads stage1/typescript/scanner .gitignore
@@ -1631,8 +1620,6 @@ reads stage3/fixtures internal/oracle/testdata/*
 # source.json, the API package pins and stage3/adapt, traced and audited in stage3/applyproducts/READS.md, and the
 # root .gitattributes buildcache's git lookup reads. stage3/* also takes the lane and oracle, which these products
 # don't read: a key that moves more than it must, never less.
-reads stage3/applyproducts stage3/*
-reads stage3/applyproducts .gitattributes
 # The lane's products (install, compiler, harness) and its TestShard_ units (#hefhych): every stage3 file the
 # artifact's identity hashes, the lane's runtime, manifests and pins, and the oracle runtime the shards run, traced and
 # audited in stage3/lane/READS.md, and the root .gitattributes.
@@ -1642,85 +1629,76 @@ reads stage3/lane .gitattributes
 # apply.py, caches.py, the adaptations and the API and TypeScript package pins, and buildcache's git lookup reads the
 # root .gitattributes. stage3/* also takes the lane and oracle, which it doesn't read: a key that moves more than it
 # must, never less.
-reads stage3/lane/adaptedtree stage3/*
-reads stage3/lane/adaptedtree .gitattributes
+reads stage3/lane/adapted_tree stage3/*
+reads stage3/lane/adapted_tree .gitattributes
 # TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes (performance_pins_test.go:38-41) reads Lower's two host binding
 # pins and holds the adapted product's performanceCore.ts to their bytes: the adapted core, and since b94d794f the timing
 # facade, which took the place of the hooks pin.
-reads stage3/lane/adaptedtree internal/lower/testdata/host_binding/performance_core_adapted.txt
-reads stage3/lane/adaptedtree internal/lower/testdata/host_binding/performance_core_timing_facade.txt
+reads stage3/lane/adapted_tree internal/lower/testdata/host_binding/performance_core_adapted.txt
+reads stage3/lane/adapted_tree internal/lower/testdata/host_binding/performance_core_timing_facade.txt
 # The adapted tree's census, TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile, lives in a package of its own,
-# stage3/lane/adaptedtree/census (#4ps0v4x, landed on main as e307fad9), and reads every .go file under the root for a
-# //go:linkname naming a reached package (internal/leancensus/leancensus.go:457, :749-781), skipping cohere and any
+# stage3/lane/adapted_tree/census (#4ps0v4x, landed on main as e307fad9), and reads every .go file under the root for a
+# //go:linkname naming a reached package (internal/lean_census/census.go:457, :749-781), skipping cohere and any
 # testdata, node_modules or hidden directory. A glob can't skip those, so *.go keys them too, and a file list would miss
 # the next one added. adaptedtree's own units read no such walk now, so its key holds no other package's .go file.
-# TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile via leancensus linknames: internal/leancensus/leancensus.go:765
-reads stage3/lane/adaptedtree/census *.go
-# The adapted tree is a declared launcher whose build goes through internal/buildcache, a house package that launches,
+# TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile via leancensus linknames: internal/lean_census/census.go:765
+reads stage3/lane/adapted_tree/census *.go
+# The adapted tree is a declared launcher whose build goes through internal/build_cache, a house package that launches,
 # so the launcher census reads it only as these three functions, each traced running no compiler (run.py's
 # launcherRefusal, Adamic Loom's rule on #ry3pfc6). Any other function of buildcache it calls is refused.
-# allow-launch: stage3/lane/adaptedtree internal/buildcache.LeanProductOf: builds the adapted tree in its own process over the handed paths; J-crks9vh traced TestProduct_Stage3AdaptedTree building whole (a 588 s miss), its every exec git, node, python3 or esbuild, none of go, clang or adamic
-# allow-launch: stage3/lane/adaptedtree internal/buildcache.PinnedGit: runs git alone, rev-list and pack-objects over the pinned TypeScript source, inside the build J-crks9vh traced
-# allow-launch: stage3/lane/adaptedtree internal/buildcache.Tool: runs git, node and python3 with --version for the key, inside the build J-crks9vh traced
-# The lane, a declared launcher once the lever head lands (adamic keys/lane-closures-off, #9vrgnd1), imports its adapted
-# tree, a house package that launches, for the product alone: every shard reads the tree it holds.
-# allow-launch: stage3/lane stage3/lane/adaptedtree.Product: the adapted tree's product, which every shard runs over; J-crks9vh traced TestProduct_Stage3AdaptedTree, whose Product built it whole, its every exec git, node, python3 or esbuild, none of go, clang or adamic
-# allow-launch: stage3/lane internal/childguard.Capture: starts the command its caller built and waits on it and its process group, launching nothing of its own; lane hands it python_test.go's literal sh, and J-jpx1mts traced TestPythonWrapperDeadlineWithInheritedStderr's every exec: the test binary, sh and sleep, none of go, clang or adamic
-# The same five allow lines under the names cohere zero gives the packages (stage3/lane/adapted_tree, internal/build_cache,
-# internal/child_guard, #fb3707e): the launcher census reads allow-launch lines from the gate tools alone, so zero's tree
-# is refused at the launcher check until they stand beside the old ones. Until zero lands they name packages main lacks,
-# and the old lines stay until it does; each traces the same function the old line does.
 # allow-launch: stage3/lane/adapted_tree internal/build_cache.LeanProductOf: builds the adapted tree in its own process over the handed paths; J-crks9vh traced TestProduct_Stage3AdaptedTree building whole (a 588 s miss), its every exec git, node, python3 or esbuild, none of go, clang or adamic
 # allow-launch: stage3/lane/adapted_tree internal/build_cache.PinnedGit: runs git alone, rev-list and pack-objects over the pinned TypeScript source, inside the build J-crks9vh traced
 # allow-launch: stage3/lane/adapted_tree internal/build_cache.Tool: runs git, node and python3 with --version for the key, inside the build J-crks9vh traced
+# The lane, a declared launcher once the lever head lands (adamic keys/lane-closures-off, #9vrgnd1), imports its adapted
+# tree, a house package that launches, for the product alone: every shard reads the tree it holds.
 # allow-launch: stage3/lane stage3/lane/adapted_tree.Product: the adapted tree's product, which every shard runs over; J-crks9vh traced TestProduct_Stage3AdaptedTree, whose Product built it whole, its every exec git, node, python3 or esbuild, none of go, clang or adamic
 # allow-launch: stage3/lane internal/child_guard.Capture: starts the command its caller built and waits on it and its process group, launching nothing of its own; lane hands it python_test.go's literal sh, and J-jpx1mts traced TestPythonWrapperDeadlineWithInheritedStderr's every exec: the test binary, sh and sleep, none of go, clang or adamic
-# TestAGoProductsBuildReadsNoStateButItsInitializers (internal/buildcache/makecensus_test.go:207) runs the same census
+# TestAGoProductsBuildReadsNoStateButItsInitializers (internal/build_cache/makecensus_test.go:207) runs the same census
 # from the checkout's root (repositoryRootForTest, make_relative.go:492), so the same walk reads every .go file
-# (internal/leancensus/leancensus.go:457, :749-781). Moving the census into its own package, as compilercensus does,
+# (internal/lean_census/census.go:457, :749-781). Moving the census into its own package, as compilercensus does,
 # narrows this.
-# TestAGoProductsBuildReadsNoStateButItsInitializers via leancensus linknames: internal/leancensus/leancensus.go:765
-reads internal/buildcache *.go
-# TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut (internal/buildcache/listing_sources_test.go:35) walks every
+# TestAGoProductsBuildReadsNoStateButItsInitializers via leancensus linknames: internal/lean_census/census.go:765
+reads internal/build_cache *.go
+# TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut (internal/build_cache/listing_sources_test.go:35) walks every
 # tracked file from the root, submodules included, and reads each whose extension is in includingExtensions (:24): .go,
 # which the line above keys, and the C family .c, .h, .hh, .hpp, .hxx, .cc, .cpp and .cxx. *.[ch] keys .c and .h (236
 # files at 6d1817fb); *.[ch][chpx]* keys the other six, none tracked in adamic today, so the next one added is keyed,
 # wider than the read and never narrower. cohere's files are its gitlink's. Moving the guard into a package of its own
 # with no products narrows this (#0m5429b).
-# TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut — internal/buildcache/listing_sources_test.go:53
-reads internal/buildcache *.[ch]
-# TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut — internal/buildcache/listing_sources_test.go:53
-reads internal/buildcache *.[ch][chpx]*
-# TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut — internal/buildcache/listing_sources_test.go:39 (cohere's own files)
-reads internal/buildcache cohere
-# TestGoModReplacementsAreGosForEveryTrackedGoMod (internal/buildcache/gomod_test.go:88) walks every tracked go.mod from
+# TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut — internal/build_cache/listing_sources_test.go:53
+reads internal/build_cache *.[ch]
+# TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut — internal/build_cache/listing_sources_test.go:53
+reads internal/build_cache *.[ch][chpx]*
+# TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut — internal/build_cache/listing_sources_test.go:39 (cohere's own files)
+reads internal/build_cache cohere
+# TestGoModReplacementsAreGosForEveryTrackedGoMod (internal/build_cache/gomod_test.go:88) walks every tracked go.mod from
 # the root and parses each (:118), 4 at 6d1817fb, two outside the closure.
-# TestGoModReplacementsAreGosForEveryTrackedGoMod — internal/buildcache/gomod_test.go:118
-reads internal/buildcache go.mod
-# TestGoModReplacementsAreGosForEveryTrackedGoMod — internal/buildcache/gomod_test.go:118
-reads internal/buildcache */go.mod
+# TestGoModReplacementsAreGosForEveryTrackedGoMod — internal/build_cache/gomod_test.go:118
+reads internal/build_cache go.mod
+# TestGoModReplacementsAreGosForEveryTrackedGoMod — internal/build_cache/gomod_test.go:118
+reads internal/build_cache */go.mod
 # TestEveryCallNamedInTheReaderIsPinned reads the nested command's syscall table, which is its package's own file, never
 # buildcache's.
-# TestEveryCallNamedInTheReaderIsPinned — internal/buildcache/settle_calls_test.go:184
-reads internal/buildcache internal/buildcache/cmd/traced/testdata/strace-6.8-x86_64.txt
-# TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork (internal/buildcache/gomod_test.go:201) runs go list over
+# TestEveryCallNamedInTheReaderIsPinned — internal/build_cache/settle_calls_test.go:184
+reads internal/build_cache internal/build_cache/cmd/traced/testdata/strace-6.8-x86_64.txt
+# TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork (internal/build_cache/gomod_test.go:201) runs go list over
 # every package of the workspace, which resolves each one's //go:embed patterns, so a missing embedded file fails the
-# list while its bytes don't matter: two lie outside the closure (internal/hostconfiguration/configuration.go:17,
+# list while its bytes don't matter: two lie outside the closure (internal/host_configuration/configuration.go:17,
 # loom/rules.go:16), keyed by name alone.
-# TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork — internal/buildcache/gomod_test.go:201
-reads internal/buildcache internal/hostconfiguration/configurations.json paths
-# TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork — internal/buildcache/gomod_test.go:201
-reads internal/buildcache loom/rules.json paths
+# TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork — internal/build_cache/gomod_test.go:201
+reads internal/build_cache internal/host_configuration/configurations.json paths
+# TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork — internal/build_cache/gomod_test.go:201
+reads internal/build_cache loom/rules.json paths
 # And -test resolves every workspace package's test embeds too, which no closure holds: internal/oracle's
 # backend_divergences_test.go:52 embeds testdata/backend_divergences.json (Adamic Loom's must on head 5, #r2a9vd4).
-# TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork — internal/buildcache/gomod_test.go:201
-reads internal/buildcache internal/oracle/testdata/backend_divergences.json paths
-# TestALibraryOraclesBuildReadsNoStateButItsInitializers (stage1/cohere/tsprinter/oracles/census_test.go:48) runs the
+# TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork — internal/build_cache/gomod_test.go:201
+reads internal/build_cache internal/oracle/testdata/backend_divergences.json paths
+# TestALibraryOraclesBuildReadsNoStateButItsInitializers (stage1/cohere/typescript_printer/oracles/census_test.go:48) runs the
 # same census from the checkout's root (Repository), so the same walk reads every .go file
-# (internal/leancensus/leancensus.go:457, :749-781). Moving the census into its own package, as compilercensus does,
+# (internal/lean_census/census.go:457, :749-781). Moving the census into its own package, as compilercensus does,
 # narrows this.
-# TestALibraryOraclesBuildReadsNoStateButItsInitializers via leancensus linknames: internal/leancensus/leancensus.go:765
-reads stage1/cohere/tsprinter/oracles *.go
+# TestALibraryOraclesBuildReadsNoStateButItsInitializers via leancensus linknames: internal/lean_census/census.go:765
+reads stage1/cohere/typescript_printer/oracles *.go
 # TestFixtures, TestFixturePaths via transformedNodeRunner — stage3/fixtures/fixtures_test.go:121
 # TestFixtures — stage3/fixtures/fixtures_test.go:264
 # TestTransformedNodeRunnerGuardHook — stage3/fixtures/runner_guard_test.go:21
@@ -1729,22 +1707,22 @@ reads stage3/fixtures oracle/node.mjs
 # Loom planner (Oct 10, Loom's ruling 00:20Z): the reads lines selection wrote on release/selection-reads-gaps 8b2af706
 # and the census branches through fe9c1932, still behind the old box canary, so the new path keys them now.
 reads internal/oracle stage3/census/repro/r05/main.a
-reads cmd/adamic-gate/parallelcensus internal/native/normalize_test.go
-reads cmd/adamic-gate/parallelcensus internal/native/string_index_test.go
-reads cmd/adamic-gate/parallelcensus internal/oracle/input_test.go
-reads cmd/adamic-gate/parallelcensus internal/oracle/oracle_test.go
-reads cmd/adamic-gate/parallelcensus stage1/cohere/css/print_test.go
-reads cmd/adamic-gate/parallelcensus stage1/cohere/lint/lint_test.go
-# TestEveryTestIsParallelOrSaysWhy (cmd/adamic-gate/parallelcensus/parallel_test.go) parses every _test.go in the tree
+reads cmd/adamic-gate/parallel_census internal/native/normalize_test.go
+reads cmd/adamic-gate/parallel_census internal/native/string_index_test.go
+reads cmd/adamic-gate/parallel_census internal/oracle/input_test.go
+reads cmd/adamic-gate/parallel_census internal/oracle/oracle_test.go
+reads cmd/adamic-gate/parallel_census stage1/cohere/css/print_test.go
+reads cmd/adamic-gate/parallel_census stage1/cohere/lint/lint_test.go
+# TestEveryTestIsParallelOrSaysWhy (cmd/adamic-gate/parallel_census/parallel_test.go) parses every _test.go in the tree
 # for its parallel census, so its key names them all (#006gzv8): named only by the lines above, it reused a green past
 # runtime's 53c2e7a01d, whose reason sat inside its test's body, and main went red unseen. It and the package's two
 # other walks live in their own package, so this line keys only them, never cmd/adamic-gate's products (#se8mh14).
-reads cmd/adamic-gate/parallelcensus *_test.go
-# TestEveryCCompilerRunsThroughNative (internal/compilercensus/census_test.go) parses every Go file in the tree for
+reads cmd/adamic-gate/parallel_census *_test.go
+# TestEveryCCompilerRunsThroughNative (internal/compiler_census/census_test.go) parses every Go file in the tree for
 # C compiler calls, so its key names them all (#fwms5s4): in internal/native, keyed on native's reads, it reused a
 # green past chg_gm7k75w9's clang lookup in internal/oracle, and main went red unseen. Its own package, so only the
 # census runs again.
-reads internal/compilercensus *.go
+reads internal/compiler_census *.go
 # TestNothingOutsideItsCommandReadsPerformanceJsonc (cmd/adamic-performance/noreader/noreader_test.go:36) reads every
 # .go, .sh, .py, .mjs, .cjs and .js from the root, skipping cmd/adamic-performance, node_modules, .git and the paths
 # .gitmodules lists, which it reads, as it reads go.mod to find the root. A glob can't skip those, so they're keyed too.
@@ -1759,10 +1737,10 @@ reads cmd/adamic-performance/noreader go.mod
 # internal/native_runtime/source_paths' two tests (source_paths_test.go:95, :138) read and parse every tracked .go
 # outside records (review, performance and evidence directories, three prefixes); a glob keys the records too.
 reads internal/native_runtime/source_paths *.go
-# TestRuntimeFilesHoldNoTest (internal/native/runtimeproducts/runtime_files_test.go:20) walks each runtimeFiles entry
+# TestRuntimeFilesHoldNoTest (internal/native/runtime_products/runtime_files_test.go:20) walks each runtimeFiles entry
 # for a _test.go by name and fails on one that's gone; it reads no content, and runtimeFiles is all under
 # internal/native_runtime.
-reads internal/native/runtimeproducts internal/native_runtime/* paths
+reads internal/native/runtime_products internal/native_runtime/* paths
 reads cmd/adamic-stage1-progress stage1/cohere/gitignore/gitignore_test.go
 reads internal/flow internal/oracle/testdata/non_null.ts
 reads internal/flow internal/oracle/testdata/non_null_array.ts
@@ -1836,7 +1814,7 @@ reads internal/oracle internal/load/testdata/0.1/compile/07_modules/main.ts
 reads internal/oracle internal/load/testdata/0.1/compile/08_results.ts
 reads internal/oracle internal/load/testdata/0.1/compile/09_tree.ts
 reads internal/oracle internal/load/testdata/0.1/compile/10_unicode.ts
-reads bridge/tsgo bridge/tsgo/archive/boundary.c
+reads bridge/typescript_go bridge/typescript_go/archive/boundary.c
 reads cmd/adamic-stage1-progress stage1/cohere/gitignore/GAPS.md
 reads cmd/adamic-stage1-progress stage1/cohere/gitignore/main.ts
 reads cmd/adamic-stage1-progress stage1/cohere/yaml/GAPS.md
@@ -1868,7 +1846,7 @@ reads internal/lower review/optional-indexing/map-shape.a
 reads internal/native oracle/wasi.mjs
 reads internal/native stage1/typescript/parser/main.ts
 reads internal/oracle dedication/dedication.a
-reads internal/oracle docs/verification/non-null-fixture-migration.json
+reads internal/oracle documentation/verification/non-null-fixture-migration.json
 reads internal/oracle internal/native_runtime/c/regexp_replace.c
 reads internal/oracle stage3/drivers/scanner/probes/cyclic-initialized-value/main.a
 reads internal/oracle stage3/drivers/scanner/probes/cyclic-premature-value/main.a
@@ -1891,8 +1869,8 @@ reads internal/oracle stage3/namespace-parser-stops/native-namespace-object-rece
 reads stage1/cohere/lint internal/load/prelude.d.ts
 reads stage1/cohere/lint/inventory stage1/cohere/lint/REPORT.md
 reads stage1/cohere/lint/inventory stage1/cohere/lint/VOLUME.md
-reads stage1/cohere/markdownblocks/tools/generate_classes stage1/cohere/markdownblocks/textClasses.ts
-reads stage1/cohere/markdownblocks/tools/generate_width stage1/cohere/markdownblocks/widthTables.ts
+reads stage1/cohere/markdown_blocks/tools/generate_classes stage1/cohere/markdown_blocks/textClasses.ts
+reads stage1/cohere/markdown_blocks/tools/generate_width stage1/cohere/markdown_blocks/widthTables.ts
 reads stage3/census/latent/replay stage3/census/latent/make_overlay.py
 
 # Tests' undeclared cross-package reads (#pcghsyd), declared directory-wide: a wider read only costs reruns.
@@ -1913,21 +1891,21 @@ reads cmd/adamic internal/native/wasm/exports/types.a
 reads cmd/adamic internal/native/wasm/exports/oracle.mjs
 reads cmd/adamic internal/native/wasm/exports.mjs
 reads cmd/adamic internal/load/testdata/0.1/compile/01_hello.ts
-# The runtime-owner census (cmd/adamic/treewalk's runtimeBuilderPackagesIn, run by
+# The runtime-owner census (cmd/adamic/tree_walk's runtimeBuilderPackagesIn, run by
 # TestRuntimeBuildersAreWhatTheWalkFinds) walks the repository and parses every .go file it finds, test files included,
 # skipping only testdata, vendor, node_modules, .git, submodules and the root .gitignore's directory rules, which it
 # reads with .gitmodules. Undeclared, an edit to another package's test file left its key standing and main green while
-# it was red (#fbf3zhk, chg_77vp7gh7). TestDocumentedGoCitationsResolve reads docs/cli.md and the declarations of every
+# it was red (#fbf3zhk, chg_77vp7gh7). TestDocumentedGoCitationsResolve reads documentation/cli.md and the declarations of every
 # Go file it cites, wherever it is. Both ran from cmd/adamic until #hbq28nr, and the line moved the keys of cmd/adamic's
 # six runtime product tests on every Go edit; cmd/adamic now counts builders from treewalk.RuntimeBuilders, which the
 # census pins. TestCommandRuntimeProductsWaitForOwners reads product-order.json.
 reads cmd/adamic cloud/fast-gate/product-order.json
-reads cmd/adamic/treewalk *.go
-reads cmd/adamic/treewalk .gitignore
-reads cmd/adamic/treewalk .gitmodules
-reads cmd/adamic/treewalk docs/cli.md
+reads cmd/adamic/tree_walk *.go
+reads cmd/adamic/tree_walk .gitignore
+reads cmd/adamic/tree_walk .gitmodules
+reads cmd/adamic/tree_walk documentation/cli.md
 reads internal/native internal/load/testdata/*
-reads internal/corpusfiles cohere
+reads internal/corpus_files cohere
 
 # Tests' proposed lines for what 8b2af706 misses (#pcghsyd, 87 cross-package reads in 20 packages).
 reads internal/oracle stage3/drivers/scanner/probes/*/main.a
@@ -1947,7 +1925,7 @@ reads internal/lower stage3/host/fs_directory.a
 reads internal/lower internal/load/node_fs_file_system.a
 # internal/lower's program region census (program_region_census_test.go) reads the pinned tsc corpus, internal/oracle's
 # TestProduct_ProgramTscSource product, keyed by stage3/source.json's TypeScript pin and the region parse manifest
-# (internal/programsource/source.go:34-39): lower's key named neither, so a pin move reused its census (#vah7g5n, Node's
+# (internal/program_source/source.go:34-39): lower's key named neither, so a pin move reused its census (#vah7g5n, Node's
 # ruling).
 reads internal/lower stage3/source.json
 reads internal/lower internal/oracle/testdata/program_region/parse_manifest.json
@@ -1957,12 +1935,12 @@ reads internal/native internal/regexp/testdata/*
 # stage1/cohere/lint's decoded options product hashes every non-test .go, .c and .h under internal/ outside testdata and
 # performance (bv61ffb_decoded_options_test.go:182-202): these are its .c and .h.
 reads stage1/cohere/lint internal/*.[ch]
-reads stage1/cohere/typeaware stage1/cohere/lint/*
-reads stage1/cohere/typeaware stage1/typescript/*
+reads stage1/cohere/type_aware stage1/cohere/lint/*
+reads stage1/cohere/type_aware stage1/typescript/*
 reads stage1/cohere/graphql/printer stage1/cohere/json/*
 reads stage1/cohere/graphql/printer stage1/cohere/graphql/testdata/*.mjs
-reads stage1/cohere/markdownblocks stage1/cohere/markdowninline/*
-reads stage1/cohere/tsprinter stage1/typescript/parser/*
+reads stage1/cohere/markdown_blocks stage1/cohere/markdown_inline/*
+reads stage1/cohere/typescript_printer stage1/typescript/parser/*
 reads stage1/typescript/parser stage1/typescript/scanner/*
 # Walks past each package's closure that Adamic Operations' repowalk rule found on #7pmja7p (Oct 20), every one run over
 # the tracked tree: cmd/adamic-test262's prepareMode sources walk internal/lower's non-test Go files; estree's
@@ -1973,19 +1951,18 @@ reads stage1/typescript/parser stage1/typescript/scanner/*
 # so the list bounds what cloud reads.
 reads cmd/adamic-test262 internal/lower/*.go
 reads stage1/cohere/estree internal/native_runtime/c/*.[ch]
-reads stage1/cohere/markdownblocks internal/native/*.go
+reads stage1/cohere/markdown_blocks internal/native/*.go
 reads cloud cloud/fast-gate/generated.json generated
 # cloud's TestInstallInstallsOnlyACheckedRelease and TestInstallLeavesAFileAtTheLinkAlone (cloud/install_test.go) run the
 # release installer at adamic's root, `sh ../install.sh`, so an edit to it reruns cloud (#ghinstall).
-reads cloud install.sh
-# cmd/adamic's TestDocumentedCitationsResolve (cli_doc_test.go) reads docs/cli.md and every path it cites but Go, which
+# cmd/adamic's TestDocumentedCitationsResolve (cli_doc_test.go) reads documentation/cli.md and every path it cites but Go, which
 # treewalk reads: another file's lines, or that a path exists. Main 31408f80's page cites docs, cloud scripts, oracle
-# hosts, bridge/tsgo/README.md and internal/native_runtime/c's sources, each class keyed by its directory so a new
+# hosts, bridge/typescript_go/README.md and internal/native_runtime/c's sources, each class keyed by its directory so a new
 # citation of the same kind is covered without a line (CLI's question on #mjh6rd5).
-reads cmd/adamic docs/*.md
+reads cmd/adamic documentation/*.md
 reads cmd/adamic cloud/*.sh
 reads cmd/adamic oracle/*.mjs
-reads cmd/adamic bridge/tsgo/README.md
+reads cmd/adamic bridge/typescript_go/README.md
 reads cmd/adamic internal/native_runtime/c/*
 # internal/oracle's views_deep_chain_test.go:61 reads every file of internal/native_runtime/c (os.ReadDir), and
 # internal/flow's writes_test.go parses ../ir/*.go: Adamic Operations' repowalk over main e50e502c and 876cdd2e.
@@ -1997,31 +1974,29 @@ reads internal/flow internal/ir/*.go
 # walks all of ../oracle/testdata; internal/worker's json tests glob ../oracle/testdata/json_*.a and run node
 # oracle/node.mjs from the repository, which loads oracle/adamic.mjs.
 reads internal/lower internal/ir/*.go
-reads stage3/census/latent/statecopy internal/ir/*.go
-reads stage3/census/latent/statecopy internal/lower/*.go
-# stage3/census/latent/overlaytext's tests hold make_overlay.py's text edits to main's internal/lower files
+reads stage3/census/latent/state_copy internal/ir/*.go
+reads stage3/census/latent/state_copy internal/lower/*.go
+# stage3/census/latent/overlay_text's tests hold make_overlay.py's text edits to main's internal/lower files
 # (anchors_test.go:95, :108 and :123, carry_replay_test.go:75, module_format_test.go:131, relation_overflow_test.go:12,
 # array_sort_test.go:12, namespace_values_test.go:12-13) and read the census templates and script beside it in
 # stage3/census/latent, another package's files.
-reads stage3/census/latent/overlaytext internal/lower/lower.go
-reads stage3/census/latent/overlaytext internal/lower/expression.go
-reads stage3/census/latent/overlaytext internal/lower/functions.go
-reads stage3/census/latent/overlaytext internal/lower/generic.go
-reads stage3/census/latent/overlaytext internal/lower/locals.go
-reads stage3/census/latent/overlaytext internal/lower/entries_records.go
-reads stage3/census/latent/overlaytext internal/lower/object.go
-reads stage3/census/latent/overlaytext internal/lower/namespaces.go
-reads stage3/census/latent/overlaytext internal/lower/namespace_value.go
-reads stage3/census/latent/overlaytext internal/lower/sentinel_writes.go
-reads stage3/census/latent/overlaytext stage3/census/latent/lower.go.txt
-reads stage3/census/latent/overlaytext stage3/census/latent/main.go.txt
-reads stage3/census/latent/overlaytext stage3/census/latent/make_overlay.py
-reads stage3/census/latent/overlaytext stage3/census/latent/relation_overflow.go.txt
-reads stage3/census/latent/overlaytext stage3/census/latent/speculative.go.txt
-reads stage3/census/latent/overlaytext stage3/census/latent/units.go.txt
+reads stage3/census/latent/overlay_text internal/lower/lower.go
+reads stage3/census/latent/overlay_text internal/lower/expression.go
+reads stage3/census/latent/overlay_text internal/lower/*.go
+reads stage3/census/latent/overlay_text internal/lower/lowering_generic.go
+reads stage3/census/latent/overlay_text internal/lower/lowering_entries_records.go
+reads stage3/census/latent/overlay_text internal/lower/object.go
+reads stage3/census/latent/overlay_text internal/lower/namespaces.go
+reads stage3/census/latent/overlay_text internal/lower/namespace_value.go
+reads stage3/census/latent/overlay_text stage3/census/latent/lower.go.txt
+reads stage3/census/latent/overlay_text stage3/census/latent/main.go.txt
+reads stage3/census/latent/overlay_text stage3/census/latent/make_overlay.py
+reads stage3/census/latent/overlay_text stage3/census/latent/relation_overflow.go.txt
+reads stage3/census/latent/overlay_text stage3/census/latent/speculative.go.txt
+reads stage3/census/latent/overlay_text stage3/census/latent/units.go.txt
 # importclean's TestImportCleanKeepsMainLowerImports (main_test.go:62) globs internal/lower/*.go and cleans each
 # non-test file; the line's glob also takes the tests and the subpackages.
-reads stage3/census/latent/importclean internal/lower/*.go
+reads stage3/census/latent/import_clean internal/lower/*.go
 reads internal/split internal/oracle/testdata/*
 reads internal/worker internal/oracle/testdata/json_*.a
 reads internal/worker oracle/node.mjs
@@ -2040,14 +2015,14 @@ reads internal/oracle oracle/json_decode.mjs
 reads internal/oracle oracle/json_encode.mjs
 reads stage1/cohere/css oracle/json_decode.mjs
 reads stage1/cohere/css oracle/json_encode.mjs
-reads stage1/cohere/cssnumbers oracle/json_decode.mjs
-reads stage1/cohere/cssnumbers oracle/json_encode.mjs
-reads stage1/cohere/cssstrings oracle/json_decode.mjs
-reads stage1/cohere/cssstrings oracle/json_encode.mjs
+reads stage1/cohere/css_numbers oracle/json_decode.mjs
+reads stage1/cohere/css_numbers oracle/json_encode.mjs
+reads stage1/cohere/css_strings oracle/json_decode.mjs
+reads stage1/cohere/css_strings oracle/json_encode.mjs
 reads stage1/cohere/estree oracle/json_decode.mjs
 reads stage1/cohere/estree oracle/json_encode.mjs
-reads stage1/cohere/formatfiles oracle/json_decode.mjs
-reads stage1/cohere/formatfiles oracle/json_encode.mjs
+reads stage1/cohere/format_files oracle/json_decode.mjs
+reads stage1/cohere/format_files oracle/json_encode.mjs
 reads stage1/cohere/gitignore oracle/json_decode.mjs
 reads stage1/cohere/gitignore oracle/json_encode.mjs
 reads stage1/cohere/graphql oracle/json_decode.mjs
@@ -2064,20 +2039,20 @@ reads stage1/cohere/lint/helpers/comments oracle/json_decode.mjs
 reads stage1/cohere/lint/helpers/comments oracle/json_encode.mjs
 reads stage1/cohere/lint/regex oracle/json_decode.mjs
 reads stage1/cohere/lint/regex oracle/json_encode.mjs
-reads stage1/cohere/markdownblocks oracle/json_decode.mjs
-reads stage1/cohere/markdownblocks oracle/json_encode.mjs
-reads stage1/cohere/markdowninline oracle/json_decode.mjs
-reads stage1/cohere/markdowninline oracle/json_encode.mjs
-reads stage1/cohere/mediaquery oracle/json_decode.mjs
-reads stage1/cohere/mediaquery oracle/json_encode.mjs
+reads stage1/cohere/markdown_blocks oracle/json_decode.mjs
+reads stage1/cohere/markdown_blocks oracle/json_encode.mjs
+reads stage1/cohere/markdown_inline oracle/json_decode.mjs
+reads stage1/cohere/markdown_inline oracle/json_encode.mjs
+reads stage1/cohere/media_query oracle/json_decode.mjs
+reads stage1/cohere/media_query oracle/json_encode.mjs
 reads stage1/cohere/selector oracle/json_decode.mjs
 reads stage1/cohere/selector oracle/json_encode.mjs
 reads stage1/cohere/static_single_assignment oracle/json_decode.mjs
 reads stage1/cohere/static_single_assignment oracle/json_encode.mjs
 reads stage1/cohere/suppression oracle/json_decode.mjs
 reads stage1/cohere/suppression oracle/json_encode.mjs
-reads stage1/cohere/tsprinter oracle/json_decode.mjs
-reads stage1/cohere/tsprinter oracle/json_encode.mjs
+reads stage1/cohere/typescript_printer oracle/json_decode.mjs
+reads stage1/cohere/typescript_printer oracle/json_encode.mjs
 reads stage1/cohere/values oracle/json_decode.mjs
 reads stage1/cohere/values oracle/json_encode.mjs
 reads stage1/cohere/yaml oracle/json_decode.mjs

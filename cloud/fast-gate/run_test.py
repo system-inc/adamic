@@ -36,7 +36,7 @@ def stage(command):
         return "build"
     if command[:2] == ["go", "vet"]:
         return "vet"
-    if command[:3] == ["go", "run", "./internal/buildcache/cmd/buildcache-publish"]:
+    if command[:3] == ["go", "run", "./internal/build_cache/cmd/buildcache-publish"]:
         return "audit" if "-audit" in command else "upload"
     if command[:2] == ["go", "run"]:
         return "census"
@@ -3660,7 +3660,7 @@ class CacheDrains(unittest.TestCase):
         shutil.rmtree(self.directory)
 
     def publisher(self):
-        directory = os.path.join(self.tree, "internal/buildcache/cmd/buildcache-publish")
+        directory = os.path.join(self.tree, "internal/build_cache/cmd/buildcache-publish")
         os.makedirs(directory)
         with open(os.path.join(directory, "main.go"), "w") as handle:
             handle.write("package main\nfunc main() {}\n")
@@ -4829,8 +4829,8 @@ class CensusLaunchers(unittest.TestCase):
         # The tools' own lines parse as one launcher, package and function each, so a bad one never reaches a gate.
         tools = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(run.__file__))))
         allows = run.launchAllows(tools)
-        self.assertEqual(sorted(allows.get(("stage3/lane/adaptedtree", "internal/buildcache"), {})), ["LeanProductOf", "PinnedGit", "Tool"])
-        self.assertEqual(sorted(allows.get(("stage3/lane", "stage3/lane/adaptedtree"), {})), ["Product"])
+        self.assertEqual(sorted(allows.get(("stage3/lane/adapted_tree", "internal/build_cache"), {})), ["LeanProductOf", "PinnedGit", "Tool"])
+        self.assertEqual(sorted(allows.get(("stage3/lane", "stage3/lane/adapted_tree"), {})), ["Product"])
 
     def test_a_dead_allow_is_the_changes_when_it_touches_the_launcher(self):
         # An allow naming a package the launcher doesn't import, a function it doesn't call, or a launcher the map doesn't
@@ -4940,16 +4940,16 @@ class CensusLaunchers(unittest.TestCase):
 
 
 class CensusMemoryFloors(unittest.TestCase):
-    """A package whose tests size themselves from the unit's memory limit (testguard.MemoryLimit) refuses to start under
+    """A package whose tests size themselves from the unit's memory limit (test_guard.MemoryLimit) refuses to start under
     what they need, so the planner's fit (--fit-memory) must never share it under a declared floor (Node's ruling). A file
-    the change touches that reads its limit, by testguard, an alias or a dot import, in a package with no memoryMegabytes
-    refuses; one on the base is named; testguard itself, comments and strings are no read; a change lowering or removing
+    the change touches that reads its limit, by test_guard, an alias or a dot import, in a package with no memoryMegabytes
+    refuses; one on the base is named; test_guard itself, comments and strings are no read; a change lowering or removing
     a reader's floor refuses; a table that can't be read is a bad table, never no floors. Mutants: the alias unfollowed;
     comments unstripped; the touched reader named, never refused; the floor-lowering compare skipped; a missing table
     or a floor of 0 read as no floors."""
 
-    reader = ('package json\n\nimport (\n\t"testing"\n\n\t"github.com/system-inc/adamic/internal/testguard"\n)\n\n'
-              'func TestBudget(t *testing.T) {\n\tif limit, ok := testguard.MemoryLimit(); ok {\n\t\tt.Log(limit)\n\t}\n}\n')
+    reader = ('package json\n\nimport (\n\t"testing"\n\n\t"github.com/system-inc/adamic/internal/test_guard"\n)\n\n'
+              'func TestBudget(t *testing.T) {\n\tif limit, ok := test_guard.MemoryLimit(); ok {\n\t\tt.Log(limit)\n\t}\n}\n')
     needs = "cloud/fast-gate/unit-needs.json"
 
     def census(self, files, floors=None, changed=None, edits=None):
@@ -4984,7 +4984,7 @@ class CensusMemoryFloors(unittest.TestCase):
         """A file the change adds that reads its memory limit, in a package with no floor, refuses, naming both."""
         with self.assertRaises(run.MemoryFloorRefusal) as raised:
             self.census({"stage1/cohere/fresh/budget_test.go": self.reader}, {"stage1/cohere/json": 8192})
-        self.assertEqual(str(raised.exception), "memory floor census: stage1/cohere/fresh/budget_test.go reads its memory limit (testguard.MemoryLimit) "
+        self.assertEqual(str(raised.exception), "memory floor census: stage1/cohere/fresh/budget_test.go reads its memory limit (test_guard.MemoryLimit) "
                                                 "and stage1/cohere/fresh declares no memoryMegabytes in cloud/fast-gate/unit-needs.json")
         self.assertIn("cloud/fast-gate/unit-needs.json, its package with the memoryMegabytes", raised.exception.hint())
         self.assertNotIn("compiler-dependencies.json", raised.exception.hint())
@@ -4994,24 +4994,24 @@ class CensusMemoryFloors(unittest.TestCase):
         self.assertEqual(self.census({"stage1/cohere/fresh/budget_test.go": self.reader}, {"stage1/cohere/fresh": 8192}), {})
 
     def test_an_aliased_import_is_followed(self):
-        """A reader that imports testguard under an alias, in a block or on one line, still refuses."""
-        block = self.reader.replace('\t"github.com', '\ttg "github.com').replace("testguard.MemoryLimit()", "tg.MemoryLimit()")
-        line = block.replace('import (\n\t"testing"\n\n\ttg "github.com/system-inc/adamic/internal/testguard"\n)',
-                             'import "testing"\nimport tg "github.com/system-inc/adamic/internal/testguard"')
+        """A reader that imports test_guard under an alias, in a block or on one line, still refuses."""
+        block = self.reader.replace('\t"github.com', '\ttg "github.com').replace("test_guard.MemoryLimit()", "tg.MemoryLimit()")
+        line = block.replace('import (\n\t"testing"\n\n\ttg "github.com/system-inc/adamic/internal/test_guard"\n)',
+                             'import "testing"\nimport tg "github.com/system-inc/adamic/internal/test_guard"')
         self.assertNotEqual(line, block)
         for source in (block, line):
             self.assertIn("stage1/cohere/fresh declares no memoryMegabytes", self.refused({"stage1/cohere/fresh/budget_test.go": source}), source)
 
     def test_a_dot_import_counts_a_bare_call(self):
-        """Under a dot import of testguard, a bare MemoryLimit() call is a read and refuses."""
-        source = self.reader.replace('\t"github.com', '\t. "github.com').replace("testguard.MemoryLimit()", "MemoryLimit()")
+        """Under a dot import of test_guard, a bare MemoryLimit() call is a read and refuses."""
+        source = self.reader.replace('\t"github.com', '\t. "github.com').replace("test_guard.MemoryLimit()", "MemoryLimit()")
         self.assertIn("stage1/cohere/fresh declares no memoryMegabytes", self.refused({"stage1/cohere/fresh/budget_test.go": source}))
 
     def test_a_comment_or_string_is_no_read(self):
-        """A file that imports testguard and names testguard.MemoryLimit() only in comments and strings passes."""
-        source = self.reader.replace("if limit, ok := testguard.MemoryLimit(); ok {", "if limit, ok := testguard.Share(); ok {") + (
-            "\n// The budget follows the unit's limit (testguard.MemoryLimit, 16 GiB on a runner).\n// testguard.MemoryLimit() sizes it.\n"
-            "/* testguard.MemoryLimit() */\nvar why = \"testguard.MemoryLimit()\"\nvar raw = `testguard.MemoryLimit()`\n")
+        """A file that imports test_guard and names test_guard.MemoryLimit() only in comments and strings passes."""
+        source = self.reader.replace("if limit, ok := test_guard.MemoryLimit(); ok {", "if limit, ok := test_guard.Share(); ok {") + (
+            "\n// The budget follows the unit's limit (test_guard.MemoryLimit, 16 GiB on a runner).\n// test_guard.MemoryLimit() sizes it.\n"
+            "/* test_guard.MemoryLimit() */\nvar why = \"test_guard.MemoryLimit()\"\nvar raw = `test_guard.MemoryLimit()`\n")
         self.assertEqual(self.census({"stage1/cohere/fresh/budget_test.go": source}, {}), {})
 
     def test_an_undeclared_reader_on_the_base_is_named_not_refused(self):
@@ -5020,10 +5020,10 @@ class CensusMemoryFloors(unittest.TestCase):
                              changed=["stage1/other/other.go"])
         self.assertEqual(result, {"memory_readers_undeclared_on_base": ["stage1/cohere/fresh/budget_test.go"]})
 
-    def test_testguard_itself_is_exempt(self):
-        """internal/testguard's own files calling MemoryLimit are the reading, never a reader of it."""
-        files = {"internal/testguard/memory.go": "package testguard\n\nfunc MemoryLimit() (int64, bool) { return 0, false }\n\nfunc share() { MemoryLimit() }\n",
-                 "internal/testguard/memory_test.go": self.reader.replace("package json", "package testguard_test")}
+    def test_test_guard_itself_is_exempt(self):
+        """internal/test_guard's own files calling MemoryLimit are the reading, never a reader of it."""
+        files = {"internal/test_guard/memory.go": "package test_guard\n\nfunc MemoryLimit() (int64, bool) { return 0, false }\n\nfunc share() { MemoryLimit() }\n",
+                 "internal/test_guard/memory_test.go": self.reader.replace("package json", "package test_guard_test")}
         self.assertEqual(self.census(files, {}), {})
 
     def test_a_change_lowering_or_removing_a_readers_floor_refuses(self):
@@ -5033,9 +5033,9 @@ class CensusMemoryFloors(unittest.TestCase):
             return json.dumps({"version": 1, "units": [{"package": package, "memoryMegabytes": floor, "cpus": 8} for package, floor in floors.items()]})
         base = {"stage1/cohere/json/memory_budget_test.go": self.reader, self.needs: table({"stage1/cohere/json": 8192})}
         floors = {"stage1/cohere/json": 8192}
-        self.assertIn("stage1/cohere/json reads its memory limit (testguard.MemoryLimit) and this change lowers its memoryMegabytes to 4096 in "
+        self.assertIn("stage1/cohere/json reads its memory limit (test_guard.MemoryLimit) and this change lowers its memoryMegabytes to 4096 in "
                       "cloud/fast-gate/unit-needs.json (8192 on the base)", self.refused(base, floors, edits={self.needs: table({"stage1/cohere/json": 4096})}))
-        self.assertIn("stage1/cohere/json reads its memory limit (testguard.MemoryLimit) and this change removes its memoryMegabytes in "
+        self.assertIn("stage1/cohere/json reads its memory limit (test_guard.MemoryLimit) and this change removes its memoryMegabytes in "
                       "cloud/fast-gate/unit-needs.json (8192 on the base)", self.refused(base, floors, edits={self.needs: table({})}))
         self.assertEqual(self.census(base, floors, edits={self.needs: table({"stage1/cohere/json": 16384})}), {})
         self.assertEqual(self.census({"stage1/cohere/json/memory_budget_test.go": self.reader, "stage1/other/other.go": "package other\n"}, floors,
