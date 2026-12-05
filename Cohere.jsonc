@@ -64,6 +64,11 @@
             "kind": "Input",
         },
         {
+            "pattern": "stage3/fixtures/records/input-fixtures/**",
+            "reason": "Stock tsc's inputs, not adamic's programs: stage3/fixtures/records/probe-inputs.py copies each case's directory, renames its .a files to .ts, and runs unmodified TypeScript 6.0.3's tsc on Node, to record how tsc treats a paths, exports or option key named constructor, toString, hasOwnProperty or __proto__, many of them meant to end in a type error. They are data that probe reads, never a program adamic or cohere compiles, and each case's tsconfig.json names a main.ts that exists only in the probe's copy, so as projects they would check nothing (#2r34c86). cloud/cohere_records_inputs_test.go holds every case's tsconfig to naming no file the directory holds, and the directories to input-fixtures/manifest.json.",
+            "kind": "Input",
+        },
+        {
             "pattern": "stage3/census/pair/tests/**",
             "reason": "Two recorded census pairs, qeanycw and kind-predicates, that the pair census's own test pairs: each tree holds adapted TypeScript files byte for byte, the files whose lines and columns the recorded base and head streams name, and provenance.json records the sha256 of every source and of each stream, which that test holds the streams to. Formatting would move the sites the streams point at and break the hashes, so cohere neither checks nor formats them (#mzmgket).",
             "kind": "Input",
