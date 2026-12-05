@@ -62,7 +62,7 @@ func TestExplainChecksOutput(test *testing.T) {
 						test.Fatalf("%s: %v, %s", backend, runError, diagnostic.Bytes())
 					}
 					if diagnosticString := strings.ReplaceAll(
-						diagnostic.String(),
+						programStderr(test, diagnostic.String()),
 						path,
 						witness,
 					); diagnosticString != string(want) {
