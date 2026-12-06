@@ -94,23 +94,23 @@ Sealed, by scan-all's instrumented probe over sys.ts's closure in apply's tree
 with this adaptation, with stock TypeScript 6.0.3 (J-k3c11xm). "Before" is the
 same tree with all four type arguments taken back out.
 
-| Measurement | Before | After |
-|---|---:|---:|
-| Distinct stops, every rule | 3,199 | 3,183 |
-| Stops in getScriptTargetFeatures | 16 | 0 |
-| Stops new against before | | 0 |
-| Stock tsc errors over src/compiler | 1 | 1, the same |
+| Measurement                        | Before |       After |
+| ---------------------------------- | -----: | ----------: |
+| Distinct stops, every rule         |  3,199 |       3,183 |
+| Stops in getScriptTargetFeatures   |     16 |           0 |
+| Stops new against before           |        |           0 |
+| Stock tsc errors over src/compiler |      1 | 1, the same |
 
 The adapted tree's product test and stage3/lane pass with it.
 
 ## Mutants
 
-| Mutant | Brings back |
-|---|---:|
-| Take out the outer argument, keep the three inner | 51 |
-| Take out `Promise`'s argument | 1, utilities.ts:1716:21 |
-| Take out `BigInt64Array`'s argument | 1, utilities.ts:1915:21 |
-| Take out `BigUint64Array`'s argument | 1, utilities.ts:1929:21 |
+| Mutant                                            |             Brings back |
+| ------------------------------------------------- | ----------------------: |
+| Take out the outer argument, keep the three inner |                      51 |
+| Take out `Promise`'s argument                     | 1, utilities.ts:1716:21 |
+| Take out `BigInt64Array`'s argument               | 1, utilities.ts:1915:21 |
+| Take out `BigUint64Array`'s argument              | 1, utilities.ts:1929:21 |
 
 The outer mutant brings back 51, not the 13 the outer argument clears on its
 own. With the three mixed maps typed `Map<string, readonly string[]>`, the

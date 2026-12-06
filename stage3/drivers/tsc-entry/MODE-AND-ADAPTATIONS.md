@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/tsc-entry/evidence/mode-c09c22b8/.
+
 Built the tsc entry with a disposable area/compiler plus stricter-options composition; native emission remains blocked.
 Publication main: efe9f404; compiler parents b68b2fe1, c09c22b8, b150f83c, aee98c83, ded85b2d; exact pins and source choices are in evidence.
 Both split builds exit 1 at src/tsc/_namespaces/ts.ts:3:15, TS6305; owning-project snapshots admit 13/15 saved sites.
@@ -40,7 +42,7 @@ ADAMIC_NATIVE_SPLIT=0 /tmp/tsc-entry-mode-adamic build /tmp/tsc-entry-mode-final
 ADAMIC_NATIVE_SPLIT=1 /tmp/tsc-entry-mode-adamic build /tmp/tsc-entry-mode-final-adapted/src/tsc/tsc.ts -o /tmp/tsc-entry-mode-1 > /tmp/entry-1.stdout 2> /tmp/entry-1.stderr
 ```
 
-First file **src/tsc/_namespaces/ts.ts**, line **3**, column **15**, outside
+First file **src/tsc/\_namespaces/ts.ts**, line **3**, column **15**, outside
 `src/compiler`:
 
 > error TS6305: Output file '/tmp/tsc-entry-mode-final-adapted/built/local/compiler/_namespaces/ts.d.ts' has not been built from source file '/tmp/tsc-entry-mode-final-adapted/src/compiler/_namespaces/ts.ts'.
@@ -75,23 +77,23 @@ The baseline stop number, original coordinate, probe and complete message are
 retained in `admission.json`; raw full-loader outputs are `NN-load.json`.
 This is a per-site checker comparison, not fifteen successful native builds.
 
-| Stop | Original site | Mode result |
-| --- | --- | --- |
-| 1 | builder.ts:1246:69 | Not diagnosed |
-| 2 | builder.ts:1258:65 | Not diagnosed |
-| 3 | builder.ts:2273:9 | Scheduled optional-presence check |
-| 4 | builder.ts:395:118 | Not diagnosed |
-| 5 | builder.ts:991:17 | Not diagnosed |
-| 6 | checker.ts:10022:63 | Not diagnosed |
-| 7 | checker.ts:10026:97 | Not diagnosed |
-| 8 | checker.ts:10033:67 | Not diagnosed |
-| 9 | checker.ts:10034:53 | Ordinary TS2345 remains; placeholder artifact |
-| 10 | checker.ts:10319:83 | Not diagnosed |
-| 11 | checker.ts:10320:51 | Not diagnosed |
-| 12 | checker.ts:10941:33 | Scheduled optional-presence check |
-| 13 | checker.ts:12034:30 | Scheduled indexed-presence check |
-| 14 | checker.ts:12859:13 | Ordinary TS2322 remains; placeholder artifact |
-| 15 | checker.ts:13986:47 | Not diagnosed |
+| Stop | Original site       | Mode result                                   |
+| ---- | ------------------- | --------------------------------------------- |
+| 1    | builder.ts:1246:69  | Not diagnosed                                 |
+| 2    | builder.ts:1258:65  | Not diagnosed                                 |
+| 3    | builder.ts:2273:9   | Scheduled optional-presence check             |
+| 4    | builder.ts:395:118  | Not diagnosed                                 |
+| 5    | builder.ts:991:17   | Not diagnosed                                 |
+| 6    | checker.ts:10022:63 | Not diagnosed                                 |
+| 7    | checker.ts:10026:97 | Not diagnosed                                 |
+| 8    | checker.ts:10033:67 | Not diagnosed                                 |
+| 9    | checker.ts:10034:53 | Ordinary TS2345 remains; placeholder artifact |
+| 10   | checker.ts:10319:83 | Not diagnosed                                 |
+| 11   | checker.ts:10320:51 | Not diagnosed                                 |
+| 12   | checker.ts:10941:33 | Scheduled optional-presence check             |
+| 13   | checker.ts:12034:30 | Scheduled indexed-presence check              |
+| 14   | checker.ts:12859:13 | Ordinary TS2322 remains; placeholder artifact |
+| 15   | checker.ts:13986:47 | Not diagnosed                                 |
 
 Count: **13 admitted at the saved sites**, ten absent under actual project
 options and three scheduled checks. A scheduled check is a loader obligation,
@@ -128,14 +130,14 @@ Following the added instruction, the adaptation decision is limited to stops
 **9 and 14**, which remain after the mode check. The rule sections of the
 20/30/31/32/33/75 READMEs define the following boundaries:
 
-| Rule | Stop 9, literal argument to never | Stop 14, void or Type result |
-| --- | --- | --- |
-| 20 optional declarations | No optional property declaration or present-undefined object assignment at this stopping site | Function result includes void; no optional declaration to widen |
-| 30 indexed core | Not an indexed read and not a core target | Not an indexed read and not a core target |
-| 31 indexed checker | File is covered, but call's never parameter is not an indexed read | File is covered, but inferred void return is not an indexed read |
-| 32 indexed program | checker.ts is outside its program/builder target files; no reviewed erased-iterator call shape | Same; neither indexed read nor reviewed iterator generic closure |
-| 33 indexed emit | Not an emit target or indexed read | Not an emit target or indexed read |
-| 75 optional widening | No fixed reviewed lazy-cache/visibility/JSON optional owner | Function result union is outside those optional owner families |
+| Rule                     | Stop 9, literal argument to never                                                              | Stop 14, void or Type result                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 20 optional declarations | No optional property declaration or present-undefined object assignment at this stopping site  | Function result includes void; no optional declaration to widen  |
+| 30 indexed core          | Not an indexed read and not a core target                                                      | Not an indexed read and not a core target                        |
+| 31 indexed checker       | File is covered, but call's never parameter is not an indexed read                             | File is covered, but inferred void return is not an indexed read |
+| 32 indexed program       | checker.ts is outside its program/builder target files; no reviewed erased-iterator call shape | Same; neither indexed read nor reviewed iterator generic closure |
+| 33 indexed emit          | Not an emit target or indexed read                                                             | Not an emit target or indexed read                               |
+| 75 optional widening     | No fixed reviewed lazy-cache/visibility/JSON optional owner                                    | Function result union is outside those optional owner families   |
 
 Neither is a missed file-list application, an excluded indexed pattern that
 satisfies the rule, or a later-added optional field. They are ordinary compiler

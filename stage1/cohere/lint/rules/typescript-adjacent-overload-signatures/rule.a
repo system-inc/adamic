@@ -1,4 +1,4 @@
-import { RuleContext } from '../../context.ts';
+import type { RuleContext } from '../../context.ts';
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
 import { isIdentifierStart, isIdentifierPart } from '../../../../typescript/scanner/characters.ts';
 import { adjacentSignature } from './messages.a';
@@ -16,8 +16,10 @@ function identifier(text: string): boolean {
 
 export class Rule {
     readonly context: RuleContext;
-    constructor(context: RuleContext) { this.context = context; }
-    visit(container: ParseNode, _index: number): void {
+    constructor(context: RuleContext) {
+        this.context = context;
+    }
+    visit(container: ParseNode): void {
         const ctx = this.context;
         const seen = new Set<string>();
         let previous = '';
@@ -101,4 +103,6 @@ export class Rule {
     }
 }
 
-export function create(context: RuleContext): Rule { return new Rule(context); }
+export function create(context: RuleContext): Rule {
+    return new Rule(context);
+}

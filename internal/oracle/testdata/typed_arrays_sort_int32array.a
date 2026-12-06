@@ -1,6 +1,8 @@
 function show(label: string, values: Int32Array): void {
     let text = `${label} length ${values.length}`;
-    for (const value of values) { text += ` ${value}/${1 / value}`; }
+    for(const value of values) {
+        text += ` ${value}/${1 / value}`;
+    }
     console.log(text);
 }
 const values = new Int32Array([2147483647, -2147483648, 10, 2, -1, 0, -1, 2, 2147483647]);
@@ -30,9 +32,11 @@ show('surviving', surviving().sort());
 show('temporary', new Int32Array([10, 2, 1]).sort());
 const many = new Int32Array(1025);
 let state = 42;
-for (let index = 0; index < many.length; index += 1) {
+for(let index = 0; index < many.length; index += 1) {
     state = (state * 1664525 + 1013904223) >>> 0;
-    many[index] = state % 10001 - 5000;
+    many[index] = (state % 10001) - 5000;
 }
 many.sort();
-for (const value of many) { console.log(`many ${value}`); }
+for(const value of many) {
+    console.log(`many ${value}`);
+}

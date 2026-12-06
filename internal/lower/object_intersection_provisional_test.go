@@ -26,12 +26,25 @@ func objectIntersectionWrapped(arms int, leaf, tail string) string {
 	source.WriteString("interface Expression { readonly kind: number; readonly pos: number; }\n")
 	outer := make([]string, 0, arms)
 	for arm := range arms {
-		fmt.Fprintf(&source, "interface Outer%d extends Expression { readonly kind: %d; readonly expression: Expression; readonly note%d: string; }\n", arm, arm, arm)
+		fmt.Fprintf(
+			&source,
+			"interface Outer%d extends Expression { readonly kind: %d; readonly expression: Expression; readonly note%d: string; }\n",
+			arm,
+			arm,
+			arm,
+		)
 		outer = append(outer, fmt.Sprintf("Outer%d", arm))
 	}
 	fmt.Fprintf(&source, "type OuterExpression = %s;\n", strings.Join(outer, " | "))
-	fmt.Fprintf(&source, "interface Leaf extends Expression { readonly kind: %d; %s readonly text: string; }\n", arms, leaf)
-	source.WriteString("type Wrapped<T extends Expression> = OuterExpression & { readonly expression: Wrapped<T>; } | T;\n")
+	fmt.Fprintf(
+		&source,
+		"interface Leaf extends Expression { readonly kind: %d; %s readonly text: string; }\n",
+		arms,
+		leaf,
+	)
+	source.WriteString(
+		"type Wrapped<T extends Expression> = OuterExpression & { readonly expression: Wrapped<T>; } | T;\n",
+	)
 	source.WriteString(tail)
 	return source.String()
 }
@@ -46,7 +59,10 @@ const (
 
 // objectIntersectionWrappedProgram reads a Wrapped<Leaf> of arms arms, made as a Leaf.
 func objectIntersectionWrappedProgram(arms int) string {
-	return objectIntersectionWrapped(arms, objectIntersectionWrappedOptional, fmt.Sprintf("function depth(value: Wrapped<Leaf>): number { return value.kind; }\nconsole.log(String(depth({ kind: %d, pos: 0, text: 'leaf' })));\n", arms))
+	return objectIntersectionWrapped(arms, objectIntersectionWrappedOptional, fmt.Sprintf(
+		"function depth(value: Wrapped<Leaf>): number { return value.kind; }\nconsole.log(String(depth({ kind: %d, pos: 0, text: 'leaf' })));\n",
+		arms,
+	))
 }
 
 // The representation of Wrapped<Leaf> takes walks linear in its arms, where it took every order of them: each
@@ -58,16 +74,27 @@ func objectIntersectionWrappedProgram(arms int) string {
 //
 // Not parallel: objectIntersectionSteps counts every lowering in the package while it's set, and no parallel test
 // runs beside a sequential one.
-func TestObjectIntersectionWrappedTakesLinearSteps(t *testing.T) {
+func TestObjectIntersectionWrappedTakesLinearSteps(test *testing.T) {
 	var steps atomic.Int64
 	objectIntersectionSteps.Store(&steps)
-	t.Cleanup(func() { objectIntersectionSteps.Store(nil) })
+	test.Cleanup(func() { objectIntersectionSteps.Store(nil) })
 	measure := func(arms int) int64 {
-		l, node := representationReasonParameter(t, objectIntersectionWrapped(arms, objectIntersectionWrappedOptional, objectIntersectionWrappedProbe))
-		proven := l.checker.GetTypeAtLocation(node)
+		lowering, node := representationReasonParameter(
+			test,
+			objectIntersectionWrapped(arms, objectIntersectionWrappedOptional, objectIntersectionWrappedProbe),
+		)
+		proven := lowering.checker.GetTypeAtLocation(node)
 		steps.Store(0)
-		if of, known, reason := l.representationReason(proven); of != ir.Object || !known || reason != "" {
-			t.Fatalf("%d arms: representationReason(%s) = (%v, %t, %q), want (%v, true, \"\")", arms, l.checker.TypeToString(proven), of, known, reason, ir.Object)
+		if of, known, reason := lowering.representationReason(proven); of != ir.Object || !known || reason != "" {
+			test.Fatalf(
+				"%d arms: representationReason(%s) = (%v, %t, %q), want (%v, true, \"\")",
+				arms,
+				lowering.checker.TypeToString(proven),
+				of,
+				known,
+				reason,
+				ir.Object,
+			)
 		}
 		return steps.Load()
 	}
@@ -75,35 +102,41 @@ func TestObjectIntersectionWrappedTakesLinearSteps(t *testing.T) {
 	for arms := 1; arms <= 8; arms++ {
 		walks = append(walks, fmt.Sprintf("%d arms %d", arms, measure(arms)))
 	}
-	t.Logf("walks: %s", strings.Join(walks, ", "))
+	test.Logf("walks: %s", strings.Join(walks, ", "))
 	const arms = 4
 	small, large := measure(arms), measure(2*arms)
 	// Each arm is two intersections, the arm itself and the arm as its expression field holds it.
 	if small < 2*arms {
-		t.Fatalf("%d walks at %d arms, fewer than each arm's two intersections: not the shape this program was written to make", small, arms)
+		test.Fatalf(
+			"%d walks at %d arms, fewer than each arm's two intersections: not the shape this program was written to make",
+			small,
+			arms,
+		)
 	}
 	if 2*large > 5*small {
-		t.Fatalf("%d walks at %d arms and %d at %d: not linear", small, arms, large, 2*arms)
+		test.Fatalf("%d walks at %d arms and %d at %d: not linear", small, arms, large, 2*arms)
 	}
 }
 
 // A program reading tsc's nine-armed shape lowers in time (#abmdp8b).
-func TestObjectIntersectionWrappedLowersInTime(t *testing.T) {
-	t.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(t, "main.ts", objectIntersectionWrappedProgram(9))})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func TestObjectIntersectionWrappedLowersInTime(test *testing.T) {
+	test.Parallel()
+	program, loadError := load.Load(
+		[]string{writeAgreementSource(test, "main.ts", objectIntersectionWrappedProgram(9))},
+	)
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	done := make(chan error, 1)
 	go func() {
-		_, err := Lower(context.Background(), program)
-		done <- err
+		_, lowerError := Lower(context.Background(), program)
+		done <- lowerError
 	}()
 	select {
-	case err := <-done:
-		t.Logf("9 arms: %v", err)
+	case lowerError := <-done:
+		test.Logf("9 arms: %v", lowerError)
 	case <-time.After(60 * time.Second):
-		t.Fatal("9 arms: lowering still running after 60 s")
+		test.Fatal("9 arms: lowering still running after 60 s")
 	}
 }
 
@@ -119,42 +152,57 @@ type objectIntersectionComparison struct {
 
 // install shows the comparison every answer, until t ends. A difference panics, which the lowering's caller
 // reports.
-func (comparison *objectIntersectionComparison) install(t *testing.T) {
-	t.Helper()
-	compare := func(l *lowering, proven *checker.Type, kept objectIntersectionVerdict) {
+func (comparison *objectIntersectionComparison) install(test *testing.T) {
+	test.Helper()
+	compare := func(lowering *lowering, proven *checker.Type, kept objectIntersectionVerdict) {
 		// What's provisional rests on a walk in progress, and none is.
-		if len(l.objectIntersectionPending) != 0 || len(l.objectIntersectionProvisional) != 0 {
-			panic(fmt.Sprintf("objectIntersection (#abmdp8b): %d answers pending and %d provisional with no intersection being proven", len(l.objectIntersectionPending), len(l.objectIntersectionProvisional)))
+		if len(lowering.objectIntersectionPending) != 0 || len(lowering.objectIntersectionProvisional) != 0 {
+			panic(fmt.Sprintf(
+				"objectIntersection (#abmdp8b): %d answers pending and %d provisional with no intersection being proven",
+				len(lowering.objectIntersectionPending),
+				len(lowering.objectIntersectionProvisional),
+			))
 		}
-		low := l.objectIntersectionLow
+		low := lowering.objectIntersectionLow
 		reference := &objectIntersectionReferenceWalk{budget: objectIntersectionReferenceBudget}
-		l.objectIntersectionReference = reference
-		held, known, reason := l.objectIntersection(proven)
-		l.objectIntersectionReference = nil
-		l.objectIntersectionLow = low
+		lowering.objectIntersectionReference = reference
+		held, known, reason := lowering.objectIntersection(proven)
+		lowering.objectIntersectionReference = nil
+		lowering.objectIntersectionLow = low
 		if reference.walks > reference.budget {
 			comparison.spent.Add(1)
 			return
 		}
 		comparison.compared.Add(1)
 		if walked := (objectIntersectionVerdict{held: held, known: known, reason: reason}); walked != kept {
-			panic(fmt.Sprintf("objectIntersection (#abmdp8b) answered %s (%v, %t, %q), the reference walk (%v, %t, %q)", l.checker.TypeToString(proven), kept.held, kept.known, kept.reason, held, known, reason))
+			panic(fmt.Sprintf(
+				"objectIntersection (#abmdp8b) answered %s (%v, %t, %q), the reference walk (%v, %t, %q)",
+				lowering.checker.TypeToString(proven),
+				kept.held,
+				kept.known,
+				kept.reason,
+				held,
+				known,
+				reason,
+			))
 		}
 	}
 	objectIntersectionCompared.Store(&compare)
-	t.Cleanup(func() { objectIntersectionCompared.Store(nil) })
+	test.Cleanup(func() { objectIntersectionCompared.Store(nil) })
 }
 
 // lower lowers loaded with the comparison installed. Whether the program lowers is beside the point; a panic, a
 // difference the comparison found, fails t.
-func (comparison *objectIntersectionComparison) lower(t *testing.T, path string, loaded *load.Program) {
-	t.Helper()
+func (comparison *objectIntersectionComparison) lower(test *testing.T, path string, loaded *load.Program) {
+	test.Helper()
 	defer func() {
 		if failure := recover(); failure != nil {
-			t.Fatalf("%s: %v", path, failure)
+			test.Fatalf("%s: %v", path, failure)
 		}
 	}()
-	_, _ = Lower(context.Background(), loaded)
+	// Ignored: whether the program lowers is beside the point; a difference the comparison finds panics, and the
+	// recover above fails test with it.
+	Lower(context.Background(), loaded)
 }
 
 // objectIntersectionProgramShape is a source that may make an intersection: a type joined by &.
@@ -168,9 +216,9 @@ var objectIntersectionProgramShape = regexp.MustCompile(`[A-Za-z0-9_>})\]]\s*&\s
 // Not parallel: objectIntersectionCompared changes every lowering in the package while it's set, and no parallel
 // test runs beside a sequential one. The corpus's subtests are parallel with one another, and the comparison goes
 // off only once they're done.
-func TestObjectIntersectionKeepsTheReferenceWalksAnswers(t *testing.T) {
+func TestObjectIntersectionKeepsTheReferenceWalksAnswers(test *testing.T) {
 	comparison := &objectIntersectionComparison{}
-	comparison.install(t)
+	comparison.install(test)
 	for _, row := range []struct {
 		name, leaf string
 		known      bool
@@ -178,23 +226,34 @@ func TestObjectIntersectionKeepsTheReferenceWalksAnswers(t *testing.T) {
 		{"optional", objectIntersectionWrappedOptional, true},
 		{"never", objectIntersectionWrappedNever, false},
 	} {
-		t.Run("wrapped_"+row.name, func(t *testing.T) {
+		// Not parallel: each row reads comparison.compared before and after its own answer, a count a sibling
+		// running beside it would move.
+		test.Run("wrapped_"+row.name, func(test *testing.T) {
 			before := comparison.compared.Load()
-			l, node := representationReasonParameter(t, objectIntersectionWrapped(4, row.leaf, objectIntersectionWrappedProbe))
-			proven := l.checker.GetTypeAtLocation(node)
+			lowering, node := representationReasonParameter(
+				test,
+				objectIntersectionWrapped(4, row.leaf, objectIntersectionWrappedProbe),
+			)
+			proven := lowering.checker.GetTypeAtLocation(node)
 			func() {
 				defer func() {
 					if failure := recover(); failure != nil {
-						t.Fatal(failure)
+						test.Fatal(failure)
 					}
 				}()
-				_, known, reason := l.representationReason(proven)
+				_, known, reason := lowering.representationReason(proven)
 				if known != row.known || !row.known && !strings.Contains(reason, "never (no value has it)") {
-					t.Fatalf("representationReason(%s) = (%t, %q), want known %t", l.checker.TypeToString(proven), known, reason, row.known)
+					test.Fatalf(
+						"representationReason(%s) = (%t, %q), want known %t",
+						lowering.checker.TypeToString(proven),
+						known,
+						reason,
+						row.known,
+					)
 				}
 			}()
 			if comparison.compared.Load() == before {
-				t.Fatal("no answer compared")
+				test.Fatal("no answer compared")
 			}
 		})
 	}
@@ -202,22 +261,24 @@ func TestObjectIntersectionKeepsTheReferenceWalksAnswers(t *testing.T) {
 		{"wrapped_lowered", objectIntersectionWrappedProgram(4)},
 		{"chain", objectIntersectionChain(4)},
 	} {
-		t.Run(row.name, func(t *testing.T) {
+		// Not parallel: each row reads comparison.compared before and after its own lowering, a count a sibling
+		// running beside it would move.
+		test.Run(row.name, func(test *testing.T) {
 			before := comparison.compared.Load()
-			path := writeAgreementSource(t, "main.ts", row.source)
-			loaded, err := load.Load([]string{path})
-			if err != nil {
-				t.Fatalf("Load: %v", err)
+			path := writeAgreementSource(test, "main.ts", row.source)
+			loaded, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			comparison.lower(t, path, loaded)
+			comparison.lower(test, path, loaded)
 			if comparison.compared.Load() == before {
-				t.Fatal("no answer compared")
+				test.Fatal("no answer compared")
 			}
 		})
 	}
-	names, err := viewWalkPrograms()
-	if err != nil {
-		t.Fatal(err)
+	names, viewWalkProgramsError := viewWalkPrograms()
+	if viewWalkProgramsError != nil {
+		test.Fatal(viewWalkProgramsError)
 	}
 	var programs []string
 	for _, name := range names {
@@ -225,32 +286,45 @@ func TestObjectIntersectionKeepsTheReferenceWalksAnswers(t *testing.T) {
 			continue
 		}
 		// Reads: internal/oracle/testdata/*
-		source, err := os.ReadFile(filepath.Join("../oracle/testdata", filepath.FromSlash(name)))
-		if err != nil {
-			t.Fatal(err)
+		source, readError := os.ReadFile(filepath.Join("../oracle/testdata", filepath.FromSlash(name)))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if objectIntersectionProgramShape.Match(source) {
 			programs = append(programs, name)
 		}
 	}
 	before := comparison.compared.Load()
-	t.Run("corpus", func(t *testing.T) {
+	// Not parallel: the lines after it read comparison.compared as the count of the corpus's answers, which only a
+	// corpus finished by then has given.
+	test.Run("corpus", func(test *testing.T) {
 		for _, name := range programs {
-			t.Run(name, func(t *testing.T) {
-				t.Parallel()
+			test.Run(name, func(test *testing.T) {
+				test.Parallel()
 				path := filepath.Join("../oracle/testdata", filepath.FromSlash(name))
-				loaded, err := load.Load([]string{path})
-				if err != nil {
+				loaded, loadError := load.Load([]string{path})
+				if loadError != nil {
 					return // A program that doesn't load asks nothing.
 				}
-				comparison.lower(t, path, loaded)
+				comparison.lower(test, path, loaded)
 			})
 		}
 	})
 	corpus := comparison.compared.Load() - before
-	t.Logf("%d answers compared, %d of them lowering %d corpus programs; %d reference walks ran past %d intersections", comparison.compared.Load(), corpus, len(programs), comparison.spent.Load(), objectIntersectionReferenceBudget)
+	test.Logf(
+		"%d answers compared, %d of them lowering %d corpus programs; %d reference walks ran past %d intersections",
+		comparison.compared.Load(),
+		corpus,
+		len(programs),
+		comparison.spent.Load(),
+		objectIntersectionReferenceBudget,
+	)
 	// 552 at the change (J-9gf7m6c).
 	if corpus < 400 {
-		t.Fatalf("%d answers compared over %d corpus programs, too few to stand for the corpus's intersections", corpus, len(programs))
+		test.Fatalf(
+			"%d answers compared over %d corpus programs, too few to stand for the corpus's intersections",
+			corpus,
+			len(programs),
+		)
 	}
 }

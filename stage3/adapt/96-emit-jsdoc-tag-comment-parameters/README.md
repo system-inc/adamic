@@ -8,12 +8,12 @@ Emit, task #v879py5. This is type-only: the emitted JavaScript does not change.
 `src/compiler/factory/nodeFactory.ts`, from `comment?: NodeArray<JSDocComment>`
 to `comment?: string | NodeArray<JSDocComment>`:
 
-| Arrow | Upstream 6.0.3 line | Worker it forwards to |
-|---|---|---|
-| `getJSDocSimpleTagCreateFunction` | 508 | `createJSDocSimpleTagWorker` (:5468) |
-| `getJSDocSimpleTagUpdateFunction` | 509 | `updateJSDocSimpleTagWorker` (:5481) |
-| `getJSDocTypeLikeTagCreateFunction` | 510 | `createJSDocTypeLikeTagWorker` (:5494) |
-| `getJSDocTypeLikeTagUpdateFunction` | 511 | `updateJSDocTypeLikeTagWorker` (:5506) |
+| Arrow                               | Upstream 6.0.3 line | Worker it forwards to                  |
+| ----------------------------------- | ------------------- | -------------------------------------- |
+| `getJSDocSimpleTagCreateFunction`   | 508                 | `createJSDocSimpleTagWorker` (:5468)   |
+| `getJSDocSimpleTagUpdateFunction`   | 509                 | `updateJSDocSimpleTagWorker` (:5481)   |
+| `getJSDocTypeLikeTagCreateFunction` | 510                 | `createJSDocTypeLikeTagWorker` (:5494) |
+| `getJSDocTypeLikeTagUpdateFunction` | 511                 | `updateJSDocTypeLikeTagWorker` (:5506) |
 
 It parses nodeFactory.ts with stock TypeScript 6.0.3 and refuses before any
 write unless it finds exactly one declaration of each of the four, each

@@ -4,6 +4,7 @@ Branch: codex/lint-wave1-07-land
 Base: origin/area/stage1-lint e667e3e1
 
 This branch carries only the four finished ledger-winning rules:
+
 - no-unsafe-negation
 - no-unsafe-optional-chaining
 - no-underscore-dangle

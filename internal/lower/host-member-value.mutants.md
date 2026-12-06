@@ -8,7 +8,7 @@ Each is one edit to internal/lower/host_member_value.go, run, then put back, wit
 In hostMemberValueUse, old:
 
 ```go
-	return l.notYet(use, hostMemberValueNamed(judge)+" "+hostMemberValueOther(held))
+	return lowering.notYet(use, hostMemberValueNamed(judge)+" "+hostMemberValueOther(held))
 ```
 
 New:
@@ -26,13 +26,13 @@ at its plain call, which hostMemberValueCall judges before the list's last line.
 In checkHostMemberValues, old:
 
 ```go
-		if err := l.hostMemberReach(value.stop, reaches, index); err != nil {
+		if hostMemberReachError := lowering.hostMemberReach(value.stop, reaches, index); hostMemberReachError != nil {
 ```
 
 New:
 
 ```go
-		if err := l.hostMemberReach(value.stop, reaches, index); false && err != nil {
+		if hostMemberReachError := lowering.hostMemberReach(value.stop, reaches, index); false && hostMemberReachError != nil {
 ```
 
 Red: s3_unknown_reach_plain_call, .a and .ts: a read whose reach is unknown goes on to its uses, so its
@@ -49,14 +49,14 @@ In hostMemberValueRestore, old:
 
 ```go
 		if !one {
-			return l.notYet(assignment, writing+", a method moved between objects of different literals")
+			return lowering.notYet(assignment, writing+", a method moved between objects of different literals")
 ```
 
 New:
 
 ```go
 		if false && !one {
-			return l.notYet(assignment, writing+", a method moved between objects of different literals")
+			return lowering.notYet(assignment, writing+", a method moved between objects of different literals")
 ```
 
 Red: h4_layout_representation, .a and .ts, each `lowered, want ...`: x sits at index 0 in both literals,
@@ -70,14 +70,14 @@ In hostMemberValueThrough, old:
 
 ```go
 	if !one {
-		return l.notYet(member, held+" with an object of another literal")
+		return lowering.notYet(member, held+" with an object of another literal")
 ```
 
 New:
 
 ```go
 	if false && !one {
-		return l.notYet(member, held+" with an object of another literal")
+		return lowering.notYet(member, held+" with an object of another literal")
 ```
 
 The layout rule still runs, over the read's site alone. Measured on head 2 (J-msx1c62), with the .stop

@@ -9,13 +9,14 @@ function erase(index: Index, key: string): void {
     delete index[key];
 }
 function show(value: Options): void {
-    console.log(value?.name ?? "missing");
+    console.log(value?.name ?? 'missing');
     try {
         console.log(String(value?.name.length));
-    } catch {
-        console.log("caught");
+    }
+    catch {
+        console.log('caught');
     }
 }
-const value: Options = { name: "set" };
-erase(value, "name");
+const value: Options = { name: 'set' };
+erase(value, 'name');
 show(value);

@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/speculative/.
+
 Task #b2wbbha adds statement pieces to the census overlay. Production compiler
 source remains unchanged. The union comparison is the admission check for this
 mode, not an inference that arbitrary splitting preserves a compiler IR.

@@ -11,20 +11,22 @@
 //	#green
 //	#blue
 const note = (...items: (string | number | string[])[]): void => {
-	console.log(items.map((item) => typeof item + ':' + (Array.isArray(item) ? item.join(',') : String(item))).join(';'));
+    console.log(
+        items.map((item) => typeof item + ':' + (Array.isArray(item) ? item.join(',') : String(item))).join(';'),
+    );
 };
 note('x', 1, ['y', 'z']);
 const scores = new Map<string, number>();
-for (const name of 'ann bob cy'.split(' ')) {
-	scores.set(name, name.length * 2 + 1);
+for(const name of 'ann bob cy'.split(' ')) {
+    scores.set(name, name.length * 2 + 1);
 }
 scores.forEach((score, name) => {
-	console.log(`${name}=${score}`);
+    console.log(`${name}=${score}`);
 });
 const tags = new Set<string>();
-for (const tag of 'red green blue'.split(' ')) {
-	tags.add(tag);
+for(const tag of 'red green blue'.split(' ')) {
+    tags.add(tag);
 }
 tags.forEach((tag) => {
-	console.log(`#${tag}`);
+    console.log(`#${tag}`);
 });

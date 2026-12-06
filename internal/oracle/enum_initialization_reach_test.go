@@ -10,7 +10,18 @@ import (
 )
 
 func init() {
-	for _, name := range []string{"native-enum-map", "native-call-before-enum", "safe-helper", "safe-constructor", "callable-selection", "call-graph-24", "unknown-after", "computed-key-after", "computed-key-const", "unknown-computed-key"} {
+	for _, name := range []string{
+		"native-enum-map",
+		"native-call-before-enum",
+		"safe-helper",
+		"safe-constructor",
+		"callable-selection",
+		"call-graph-24",
+		"unknown-after",
+		"computed-key-after",
+		"computed-key-const",
+		"unknown-computed-key",
+	} {
 		fixtures = append(fixtures, struct {
 			path            string
 			lowers, checked bool
@@ -18,76 +29,107 @@ func init() {
 	}
 }
 
-func TestEnumInitializationNode(t *testing.T) {
-	t.Parallel()
-	for _, name := range []string{"native-enum-map", "native-call-before-enum", "safe-helper", "safe-constructor", "callable-selection", "call-graph-24", "unknown-after", "computed-key-after", "computed-key-const"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "stage3/fixtures/enum-init-reach", name+".a"))
-			if err != nil {
-				t.Fatal(err)
+func TestEnumInitializationNode(test *testing.T) {
+	test.Parallel()
+	for _, name := range []string{
+		"native-enum-map",
+		"native-call-before-enum",
+		"safe-helper",
+		"safe-constructor",
+		"callable-selection",
+		"call-graph-24",
+		"unknown-after",
+		"computed-key-after",
+		"computed-key-const",
+	} {
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "stage3/fixtures/enum-init-reach", name+".a"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if truth.exitCode != 0 {
-				t.Fatalf("Node: %+v", truth)
+				test.Fatalf("Node: %+v", truth)
 			}
-			sanitized, binary := nativelyUncached(t, program)
-			for _, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
-				if d := disagreement(truth, got); d != "" {
-					t.Fatalf("%s: %+v", d, got)
+			sanitized, binary := nativelyUncached(test, program)
+			for _, got := range []run{sanitized, releasedUncached(test, program), onJavaScriptBackend(test, program)} {
+				if difference := disagreement(truth, got); difference != "" {
+					test.Fatalf("%s: %+v", difference, got)
 				}
 			}
-			if report := leaks(t, program, binary); report != "" {
-				t.Fatal(report)
+			if report := leaks(test, program, binary); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}
-	for _, name := range []string{"reaching-direct", "reaching-helper", "reaching-cycle", "reaching-constructor", "reaching-derived"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "stage3/fixtures/enum-init-reach", name+".a"))
-			if err != nil {
-				t.Fatal(err)
+	for _, name := range []string{
+		"reaching-direct",
+		"reaching-helper",
+		"reaching-cycle",
+		"reaching-constructor",
+		"reaching-derived",
+	} {
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "stage3/fixtures/enum-init-reach", name+".a"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if truth.exitCode == 0 || !strings.Contains(string(truth.stderr), "TypeError") {
-				t.Fatalf("Node must fail at pending enum: %+v", truth)
+				test.Fatalf("Node must fail at pending enum: %+v", truth)
 			}
-			_, err = lowered(t, path)
+			_, loweredError := lowered(test, path)
 			var gap *lower.NotYet
-			if !errors.As(err, &gap) || gap.What != "reading an enum before its runtime initialization; move the call after the enum declaration" || !strings.Contains(gap.Where, ":2:") {
-				t.Fatalf("lost reaching-call refusal: %v", err)
+			if !errors.As(loweredError, &gap) ||
+				gap.What != "reading an enum before its runtime initialization; move the call after "+
+					"the enum declaration" ||
+				!strings.Contains(gap.Where, ":2:") {
+				test.Fatalf("lost reaching-call refusal: %v", loweredError)
 			}
 		})
 	}
 }
 
-func TestEnumInitializationUnknownPinned(t *testing.T) {
-	t.Parallel()
+func TestEnumInitializationUnknownPinned(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"unknown-before", "unknown-callback", "unknown-property"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "stage3/fixtures/enum-init-reach", name+".a"))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "stage3/fixtures/enum-init-reach", name+".a"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			truth := onNode(t, path)
-			if truth.exitCode == 0 || string(truth.stdout) != "before\n" || !strings.Contains(string(truth.stderr), "TypeError") {
-				t.Fatalf("source Node: %+v", truth)
+			truth := onNode(test, path)
+			if truth.exitCode == 0 ||
+				string(truth.stdout) != "before\n" ||
+				!strings.Contains(string(truth.stderr), "TypeError") {
+				test.Fatalf("source Node: %+v", truth)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			want := run{stdout: []byte("before\n"), stderr: []byte("adamic: panic: ReferenceError: Cannot access 'Pending' before initialization\n"), exitCode: 70}
-			sanitized, _ := nativelyUncached(t, program)
-			for _, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
-				if d := disagreement(want, got); d != "" {
-					t.Fatalf("%s: %+v", d, got)
+			want := run{
+				stdout:   []byte("before\n"),
+				stderr:   []byte("adamic: panic: ReferenceError: Cannot access 'Pending' before initialization\n"),
+				exitCode: 70,
+			}
+			sanitized, _ := nativelyUncached(test, program)
+			for _, got := range []run{sanitized, releasedUncached(test, program), onJavaScriptBackend(test, program)} {
+				if difference := disagreement(want, got); difference != "" {
+					test.Fatalf("%s: %+v", difference, got)
 				}
 			}
 		})
@@ -100,25 +142,31 @@ func TestEnumInitializationUnknownPinned(t *testing.T) {
 // 70 with the row's ReferenceError (Adamic's ruling on #kgngvxj), and backend_divergences.json holds the row the
 // fixture runner and the admission delta read. Mutant: numericKeyRead returning nil, so (A) names the field without
 // reading the member, prints initializer and 1 again, red here.
-func TestEnumInitializationComputedKeyStops(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "stage3/fixtures/enum-init-reach/unknown-computed-key.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestEnumInitializationComputedKeyStops(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "stage3/fixtures/enum-init-reach/unknown-computed-key.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	stripped := run{stdout: []byte("before\ninitializer\n1\n"), exitCode: 0}
-	if d := disagreement(stripped, onNode(t, path)); d != "" {
-		t.Fatalf("the oracle's Node, which inlines the member: %s", d)
+	if difference := disagreement(stripped, onNode(test, path)); difference != "" {
+		test.Fatalf("the oracle's Node, which inlines the member: %s", difference)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	want := run{stdout: []byte("before\n"), stderr: []byte("adamic: panic: ReferenceError: Cannot access 'Pending' before initialization\n"), exitCode: 70}
-	sanitized, _ := nativelyUncached(t, program)
-	for _, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
-		if d := disagreement(want, got); d != "" {
-			t.Fatalf("%s: %+v", d, got)
+	want := run{
+		stdout:   []byte("before\n"),
+		stderr:   []byte("adamic: panic: ReferenceError: Cannot access 'Pending' before initialization\n"),
+		exitCode: 70,
+	}
+	sanitized, _ := nativelyUncached(test, program)
+	for _, got := range []run{sanitized, releasedUncached(test, program), onJavaScriptBackend(test, program)} {
+		if difference := disagreement(want, got); difference != "" {
+			test.Fatalf("%s: %+v", difference, got)
 		}
 	}
 }

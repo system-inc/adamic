@@ -1,6 +1,6 @@
 {
-  "adapted": 391,
-  "mutant": 399,
-  "caught": true,
-  "restored_sites": 8
+    "adapted": 391,
+    "mutant": 399,
+    "caught": true,
+    "restored_sites": 8
 }

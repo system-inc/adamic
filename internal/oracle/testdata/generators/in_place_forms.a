@@ -5,28 +5,28 @@
 // the parameter's one for-of reads.
 function total(items: Iterable<number>): number {
     let sum = 0;
-    for (const value of items) {
+    for(const value of items) {
         sum += value;
     }
     return sum;
 }
 function host(base: number, tag: string): string {
     const parts: string[] = [];
-    for (const value of (((function* (from: number, step: number) {
+    for(const value of (function*(from: number, step: number) {
         yield from;
         yield from + step;
-    })))(base, 10)) {
+    })(base, 10)) {
         parts.push(`${tag}${String(value)}`);
     }
     const twice = (): string => {
         let seen = '';
-        for (const value of (function* () {
+        for(const value of (function*() {
             yield base;
             yield base * 2;
         })()) {
             seen += `(${String(value)})`;
         }
-        for (const value of (function* () {
+        for(const value of (function*() {
             yield base;
             yield base * 2;
         })()) {
@@ -38,8 +38,8 @@ function host(base: number, tag: string): string {
     parts.push(
         String(
             total(
-                (function* (count: number) {
-                    for (let index = 0; index < count; index++) {
+                (function*(count: number) {
+                    for(let index = 0; index < count; index++) {
                         yield index + base;
                     }
                 })(3),

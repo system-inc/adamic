@@ -2,6 +2,7 @@ package oracles
 
 import (
 	"context"
+	"fmt"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
 	"os"
 	"path/filepath"
@@ -9,67 +10,75 @@ import (
 	"time"
 )
 
-func TestMain(m *testing.M) {
-	if err := os.Chdir(".."); err != nil {
-		panic(err)
+func TestMain(suite *testing.M) {
+	if chdirError := os.Chdir(".."); chdirError != nil {
+		panic(chdirError)
 	}
-	if _, err := registry.Stale("."); err != nil {
-		panic(err)
+	if _, staleError := registry.Stale("."); staleError != nil {
+		panic(staleError)
 	}
-	ensureEnvironment()
-	var err error
-	sharedDirectory, err = os.MkdirTemp("", "lint-oracles-")
-	if err != nil {
-		panic(err)
+	if environmentError := resolveEnvironment(); environmentError != nil {
+		panic(environmentError)
+	}
+	var temporaryDirectoryError error
+	sharedDirectory, temporaryDirectoryError = os.MkdirTemp("", "lint-oracles-")
+	if temporaryDirectoryError != nil {
+		panic(temporaryDirectoryError)
 	}
 	oracleProducer = true
-	code := m.Run()
-	os.RemoveAll(sharedDirectory)
+	code := suite.Run()
+	// A directory left behind holds every oracle's stdout capture, so a failed removal fails the run.
+	if removeError := os.RemoveAll(sharedDirectory); removeError != nil {
+		panic(fmt.Errorf("removing the shared directory %s: %w", sharedDirectory, removeError))
+	}
 	os.Exit(code)
 }
-func TestProduct_LintGoOracle(t *testing.T) {
-	t.Parallel()
-	timed(t, func() { requireManifestOracle(t, lintGoOracleProduct(t)) })
+func TestProduct_LintGoOracle(test *testing.T) {
+	test.Parallel()
+	timed(test, func() { requireManifestOracle(test, lintGoOracleProduct(test)) })
 }
-func TestProduct_CompleteSuggestionGoOracle(t *testing.T) {
-	t.Parallel()
-	timed(t, func() {
-		requireManifestOracle(t, filepath.Join(completeSuggestionOracleProduct(context.Background(), t, completeSuggestionFixture(t, false)), "oracle"))
+func TestProduct_CompleteSuggestionGoOracle(test *testing.T) {
+	test.Parallel()
+	timed(test, func() {
+		requireManifestOracle(test, filepath.Join(
+			completeSuggestionOracleProduct(context.Background(), test, completeSuggestionFixture(test, false)),
+			"oracle",
+		))
 	})
 }
-func TestProduct_jsx_parser(t *testing.T) {
-	t.Parallel()
-	timed(t, func() { requireOracleExecutable(t, jsxParserOracle(t), "--jsx-kinds") })
+func TestProduct_JsxParser(test *testing.T) {
+	test.Parallel()
+	timed(test, func() { requireOracleExecutable(test, jsxParserOracle(test), "--jsx-kinds") })
 }
-func TestProduct_jsx_membership(t *testing.T) {
-	t.Parallel()
-	timed(t, func() { requireMembershipOracle(t, jsxMembershipOracle(t)) })
+func TestProduct_JsxMembership(test *testing.T) {
+	test.Parallel()
+	timed(test, func() { requireMembershipOracle(test, jsxMembershipOracle(test)) })
 }
-func TestProduct_SuggestionAlongsideGoOracle(t *testing.T) {
-	t.Parallel()
-	timed(t, func() {
-		directory, _ := suggestionAlongsideFixture(t)
-		requireManifestOracle(t, suggestionAlongsideOracleProduct(t, directory))
+func TestProduct_SuggestionAlongsideGoOracle(test *testing.T) {
+	test.Parallel()
+	timed(test, func() {
+		directory, _ := suggestionAlongsideFixture(test)
+		requireManifestOracle(test, suggestionAlongsideOracleProduct(test, directory))
 	})
 }
-func TestProduct_RulesAgreeCapture(t *testing.T) {
-	t.Parallel()
-	timed(t, func() { requireOracleArtifacts(t, rulesAgreeCapture(t), "rows.json") })
+func TestProduct_RulesAgreeCapture(test *testing.T) {
+	test.Parallel()
+	timed(test, func() { requireOracleArtifacts(test, rulesAgreeCapture(test), "rows.json") })
 }
-func TestProduct_CompilerAgreementCheckerAllAnswer(t *testing.T) {
-	t.Parallel()
-	timed(t, func() { requireCheckerAnswer(t) })
+func TestProduct_CompilerAgreementCheckerAllAnswer(test *testing.T) {
+	test.Parallel()
+	timed(test, func() { requireCheckerAnswer(test) })
 }
-func TestProduct_ProfileCompilationOracleOutputs(t *testing.T) {
-	t.Parallel()
-	timed(t, func() { requireProfileAnswers(t) })
+func TestProduct_ProfileCompilationOracleOutputs(test *testing.T) {
+	test.Parallel()
+	timed(test, func() { requireProfileAnswers(test) })
 }
-func TestProduct_YepestaSetup(t *testing.T) {
-	t.Parallel()
-	timed(t, func() { requireYepestaBundle(t, yepestaPrepare(t)) })
+func TestProduct_YepestaSetup(test *testing.T) {
+	test.Parallel()
+	timed(test, func() { requireYepestaBundle(test, yepestaPrepare(test)) })
 }
-func timed(t *testing.T, f func()) {
+func timed(test *testing.T, action func()) {
 	start := time.Now()
-	f()
-	t.Logf("cold/fetch wall %.6fs", time.Since(start).Seconds())
+	action()
+	test.Logf("cold/fetch wall %.6fs", time.Since(start).Seconds())
 }

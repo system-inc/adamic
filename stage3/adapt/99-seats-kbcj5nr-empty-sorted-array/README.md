@@ -12,7 +12,7 @@ The directory census reported these refusals:
 Adamic's #bbssdcy item 6 (Nov 29, 2026 14:38:57Z) chose a typed shared
 constant because an empty array is sorted. Compiler placed it on
 #kbcj5nr at 14:39:37Z with Correctness reading and Compiler accepting
-on a count of zero identity readers. The mint uses docs/rulings.md:33
+on a count of zero identity readers. The mint uses documentation/rulings.md:33
 (Nov 5, 2026), with :34 (Oct 7, 2026) reconciled by Adamic's Nov 23
 16:19:08Z amendment on #z1qkw7d. The mint is reported in .ts and refused
 in .a. The shared array follows Adamic's #r11wppy Nov 17 readonly ruling.

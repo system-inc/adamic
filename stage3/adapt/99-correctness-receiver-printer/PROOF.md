@@ -10,9 +10,9 @@ Every edited enclosing owner and changed namespace import is pinned whole before
 
 Each base/change run selects one whole file, LATENT_FULL=1, LATENT_ASSERT_NO_OUTPUT=1, CommonJSBundle, unchanged checker options, zero checker diagnostics, and a complete relation trailer. Pairing is a multiset of (kind, phase, reason, message with source positions stripped). All survivors pair; new and changed findings outside targets are both zero. Source mapping resolves identical-key printer var multiplicities at line 1215. The seven hidden transformer sites are not claimed to have lowered bodies; full AST inventories independently prove their target bindings gone. The overlay's historical checker-rejected measurement label is fixed text; the actual headers have checker_rejected=false.
 
-| File | Base | Built | Paired | Target records removed | New/changed outside |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| emitter.ts | 1430 | 1428 | 1428 | 2 | 0 |
+| File       | Base | Built | Paired | Target records removed | New/changed outside |
+| ---------- | ---: | ----: | -----: | ---------------------: | ------------------: |
+| emitter.ts | 1430 |  1428 |   1428 |                      2 |                   0 |
 
 Full pairing details are in [stage3/census/receiver-split-evidence/printer/proofs/](https://github.com/system-inc/adamic/tree/42f0c552bb93c523b6c5eb8b4681719cf0bc3197/stage3/census/receiver-split-evidence/printer/proofs) at `42f0c552bb93c523b6c5eb8b4681719cf0bc3197`census.json. Raw complete findings and logs stay in scratch with size/sha256 in the evidence branch manifests.
 

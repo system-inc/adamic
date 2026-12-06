@@ -29,14 +29,14 @@ positive difference `i - max`, so it is at least 1. `maxJ` is the floor of
 a value no larger than n, so it is at most n. The final index n is always
 in the row.
 
-| Site | Read index | Why in range |
-| --- | --- | --- |
-| core.ts:2246:20 case-insensitive equal substitution (`previous[j - 1]!`) | `j - 1` | 0 <= j - 1 <= n - 1, because 1 <= minJ <= j <= maxJ <= n |
-| core.ts:2247:20 case-insensitive unequal substitution (`previous[j - 1]!`) | `j - 1` | 0 <= j - 1 <= n - 1, because 1 <= minJ <= j <= maxJ <= n |
-| core.ts:2249:19 equal code-unit branch (`previous[j - 1]!`) | `j - 1` | 0 <= j - 1 <= n - 1, because 1 <= minJ <= j <= maxJ <= n |
-| core.ts:2250:39 delete candidate (`previous[j]!`) | `j` | 1 <= j <= n, because minJ <= j <= maxJ <= n and minJ >= 1 |
-| core.ts:2250:68 insert candidate (`current[j - 1]!`) | `j - 1` | 0 <= j - 1 <= n - 1, because 1 <= minJ <= j <= maxJ <= n |
-| core.ts:2267:17 final result (`previous[s2.length]!`) | `s2.length` | n = s2.length >= 0, and the row has length n + 1 |
+| Site                                                                       | Read index  | Why in range                                              |
+| -------------------------------------------------------------------------- | ----------- | --------------------------------------------------------- |
+| core.ts:2246:20 case-insensitive equal substitution (`previous[j - 1]!`)   | `j - 1`     | 0 <= j - 1 <= n - 1, because 1 <= minJ <= j <= maxJ <= n  |
+| core.ts:2247:20 case-insensitive unequal substitution (`previous[j - 1]!`) | `j - 1`     | 0 <= j - 1 <= n - 1, because 1 <= minJ <= j <= maxJ <= n  |
+| core.ts:2249:19 equal code-unit branch (`previous[j - 1]!`)                | `j - 1`     | 0 <= j - 1 <= n - 1, because 1 <= minJ <= j <= maxJ <= n  |
+| core.ts:2250:39 delete candidate (`previous[j]!`)                          | `j`         | 1 <= j <= n, because minJ <= j <= maxJ <= n and minJ >= 1 |
+| core.ts:2250:68 insert candidate (`current[j - 1]!`)                       | `j - 1`     | 0 <= j - 1 <= n - 1, because 1 <= minJ <= j <= maxJ <= n  |
+| core.ts:2267:17 final result (`previous[s2.length]!`)                      | `s2.length` | n = s2.length >= 0, and the row has length n + 1          |
 
 The first five assertions are inside that middle loop. The last is after all
 rows (including the empty-s1 case). Filling makes every in-range slot present;
@@ -70,7 +70,6 @@ JavaScript beyond the two fill(0) calls.
     old row. Steps 4..8 overwrite every slot the next row can read. Induction
     covers the final previous[s2.length] read as well.
 
-
 ## Measurement before implementation
 
 The complete count finished and was independently reconciled before adapt.cjs
@@ -88,16 +87,16 @@ differences), and the contended full control had three test timeouts. Both are
 retained as excluded attempts. The accepted full control and count run in
 isolation with all normal guards; excluded calls do not inflate the totals.
 
-| Calls / class flag | Count |
-| --- | ---: |
-| Total calls | 798965 |
-| Return differences | 0 |
-| equalStrings | 0 |
-| emptyS1 | 0 |
-| emptyS2 | 0 |
-| caseOnly | 157 |
-| giveUp | 797742 |
-| maxBelowOne | 46696 |
+| Calls / class flag |  Count |
+| ------------------ | -----: |
+| Total calls        | 798965 |
+| Return differences |      0 |
+| equalStrings       |      0 |
+| emptyS1            |      0 |
+| emptyS2            |      0 |
+| caseOnly           |    157 |
+| giveUp             | 797742 |
+| maxBelowOne        |  46696 |
 
 Class flags overlap and are not a partition. The separate unchanged full
 stage3/lane/run.sh control runs from the pinned main worktree, reusing its

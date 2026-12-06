@@ -5,10 +5,10 @@ interface Item {
     peer: Item | undefined;
 }
 function attach(source: { readonly label: string }): Item {
-    return { ...source, peer: { label: "fresh", peer: undefined } };
+    return { ...source, peer: { label: 'fresh', peer: undefined } };
 }
-const made = attach({ label: "b" });
-if (made.peer) {
+const made = attach({ label: 'b' });
+if(made.peer) {
     made.peer.peer = made;
 }
 console.log(`${made.label} ${made.peer?.label} ${made.peer?.peer?.label}`);

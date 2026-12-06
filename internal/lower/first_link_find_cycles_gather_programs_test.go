@@ -37,8 +37,16 @@ func cyclesGatherArms() string {
 // shifts keep's. Tail ends trapped's return, and live ends its print with liveTail.
 func cyclesGatherPartial(tail, liveTail string) string {
 	return cyclesGatherLink +
-		"function trapped(c: unknown, a: Link, b: Link): number {\n    const read = (): unknown => c;\n    const made: Link = { next: b };\n    a.next = b;\n    console.log(String(JSON.stringify(a)) + String(made.next === a));\n    return read() === undefined ? " + tail + " : 1;\n}\n" +
-		"function live(a: Link): void {\n    const copy: Link = { next: a };\n    console.log(String(JSON.stringify(copy))" + liveTail + ");\n}\n" +
+		"function trapped(c: unknown, a: Link, b: Link): number {\n    const read = (): unknown => c;\n" +
+		"    const made: Link = { next: b };\n    a.next = b;\n" +
+		"    console.log(String(JSON.stringify(a)) + String(made.next === a));\n" +
+		"    return read() === undefined ? " +
+		tail +
+		" : 1;\n}\n" +
+		"function live(a: Link): void {\n    const copy: Link = { next: a };\n" +
+		"    console.log(String(JSON.stringify(copy))" +
+		liveTail +
+		");\n}\n" +
 		"function keep(a: Link): boolean {\n    const held: Link = { next: a };\n    return held.next === a;\n}\n" +
 		"const first: Link = { next: undefined };\nlive(first);\nconsole.log(`${trapped(0, first, { next: undefined })} ${keep(first)}`);\n"
 }
@@ -48,11 +56,11 @@ func cyclesGatherPartial(tail, liveTail string) string {
 // directory taken out. The gate's job names the file in ADAMIC_FIND_CYCLES_DUMP before and after a change to
 // findCycles and compares them byte for byte (Compiler's condition 4). With none named it writes into its own
 // temporary directory, so alone it holds that each program lowers or stops and emits.
-func TestFindCyclesLowerAsBefore(t *testing.T) {
-	t.Parallel()
+func TestFindCyclesLowerAsBefore(test *testing.T) {
+	test.Parallel()
 	path := os.Getenv("ADAMIC_FIND_CYCLES_DUMP")
 	if path == "" {
-		path = filepath.Join(t.TempDir(), "dump.txt")
+		path = filepath.Join(test.TempDir(), "dump.txt")
 	}
 	var dump strings.Builder
 	for _, row := range []struct{ name, source string }{
@@ -60,25 +68,32 @@ func TestFindCyclesLowerAsBefore(t *testing.T) {
 		{"partial", cyclesGatherPartial("0", "")},
 		{"stubbed", cyclesGatherPartial("Math.random()", " + String(Math.random())")},
 		{"forwarded", forwardedCycle("") + "console.log(`${make()}`);\n"},
-		{"graph", cyclesGatherLink + "function join(a: Link, b: Link): void {\n    a.next = b;\n}\nconst first: Link = { next: undefined };\njoin(first, first);\nconsole.log(`${first.next === undefined}`);\n"},
+		{"graph", cyclesGatherLink +
+			"function join(a: Link, b: Link): void {\n    a.next = b;\n}\nconst first: Link = { next: undefined };\njoin(first, first);\nconsole.log(`${first.next === undefined}`);\n"},
 		{"catch", firstLinkCatchBinding("live", "0") + "console.log(`${live()}`);\n"},
-		{"loose", looseHolder + "function copy(holder: Holder): Holder {\n    return { ...holder };\n}\nconsole.log(String(copy({ x: 1, data: 0 }).x));\n"},
+		{"loose", looseHolder +
+			"function copy(holder: Holder): Holder {\n    return { ...holder };\n}\nconsole.log(String(copy({ x: 1, data: 0 }).x));\n"},
 	} {
-		file := writeAgreementSource(t, "main.ts", row.source)
-		loaded, err := load.Load([]string{file})
-		if err != nil {
-			t.Fatalf("%s: Load: %v", row.name, err)
+		file := writeAgreementSource(test, "main.ts", row.source)
+		loaded, loadError := load.Load([]string{file})
+		if loadError != nil {
+			test.Fatalf("%s: Load: %v", row.name, loadError)
 		}
-		program, err := Lower(context.Background(), loaded)
+		program, lowerError := Lower(context.Background(), loaded)
 		var lowered string
-		if err != nil {
-			lowered = fmt.Sprintf("stop %T: %s\n", err, err)
+		if lowerError != nil {
+			lowered = fmt.Sprintf("stop %T: %s\n", lowerError, lowerError)
 		} else {
 			lowered = native.C(program) + "\n" + javascript.JavaScript(program) + "\n"
 		}
-		fmt.Fprintf(&dump, "== %s\n%s", row.name, strings.ReplaceAll(lowered, filepath.Dir(file)+string(filepath.Separator), ""))
+		fmt.Fprintf(
+			&dump,
+			"== %s\n%s",
+			row.name,
+			strings.ReplaceAll(lowered, filepath.Dir(file)+string(filepath.Separator), ""),
+		)
 	}
-	if err := os.WriteFile(path, []byte(dump.String()), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(dump.String()), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 }

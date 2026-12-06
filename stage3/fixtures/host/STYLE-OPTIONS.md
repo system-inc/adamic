@@ -1,7 +1,7 @@
 # Checker option follow-up, October 7
 
 The host stock checker omits noImplicitReturns and
-noFallthroughCasesInSwitch, following docs/0.1.md's October 7 ruling on main.
+noFallthroughCasesInSwitch, following documentation/0.1.md's October 7 ruling on main.
 The shared stage 0 runner (fixtures_test.go, load.Load) and host/check.py
 (go run ./cmd/adamic build) inherit internal/load.compilerOptions; they do
 not define a second checker configuration. Use a compiler with main's ruling.

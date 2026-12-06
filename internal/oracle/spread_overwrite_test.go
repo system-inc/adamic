@@ -19,27 +19,43 @@ import (
 // source's slot holds alike over a source that may be undefined (its fallback object is laid out by the
 // literal), one over a present source beside a field the spread carries through, and Seats' string row,
 // undefined over a string slot, where both are references, so native releases the string and stores undefined.
-func TestSpreadOverwriteNeighborsAgree(t *testing.T) {
-	t.Parallel()
-	for file, node := range map[string]string{"neighbors.ts": "1\nundefined\n2\n2\none 2\n", "string_source.ts": "undefined\nundefined\n"} {
-		t.Run(file, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/spread_overwrite", file))
-			if err != nil {
-				t.Fatal(err)
+func TestSpreadOverwriteNeighborsAgree(test *testing.T) {
+	test.Parallel()
+	for file, node := range map[string]string{
+		"neighbors.ts":     "1\nundefined\n2\n2\none 2\n",
+		"string_source.ts": "undefined\nundefined\n",
+	} {
+		test.Run(file, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/spread_overwrite", file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte(node)}, truth) != "" {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
-			native, _ := natively(t, program)
-			for name, got := range map[string]run{"native": native, "release": released(t, program), "javascript": onJavaScriptBackend(t, program)} {
+			native, _ := natively(test, program)
+			for name, got := range map[string]run{
+				"native":     native,
+				"release":    released(test, program),
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if problem := disagreement(truth, got); problem != "" {
-					t.Errorf("%s: %s: exit %d, stdout %q, stderr %q", name, problem, got.exitCode, got.stdout, got.stderr)
+					test.Errorf(
+						"%s: %s: exit %d, stdout %q, stderr %q",
+						name,
+						problem,
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
 		})
@@ -48,9 +64,9 @@ func TestSpreadOverwriteNeighborsAgree(t *testing.T) {
 
 // spreadOverwriteLocation is the path:line:column where text first occurs in the file, as Program.Where prints it.
 func spreadOverwriteLocation(path, text string) (string, error) {
-	source, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
+	source, readError := os.ReadFile(path)
+	if readError != nil {
+		return "", readError
 	}
 	for number, line := range strings.Split(string(source), "\n") {
 		if column := strings.Index(line, text); column >= 0 {

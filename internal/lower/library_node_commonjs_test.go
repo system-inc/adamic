@@ -15,24 +15,44 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-// commonJSReasonPrograms is each program under testdata/commonjs_reasons that's refused, the first
+// commonJsReasonPrograms is each program under testdata/commonjs_reasons that's refused, the first
 // NotYet it lowers to and where, in the program's own file: one per CommonJS reason the meter names
 // (#redxes2), and requires that keep node:module.require.
-var commonJSReasonPrograms = []struct{ name, where, what string }{
-	{"filename", "main.ts:4:35", "node:module.__filename and __dirname: CommonJS module values with no ES-module or reproducible native answer yet (fix: pass the module's path in from where the program is started)"},
-	{"dirname", "main.ts:4:36", "node:module.__filename and __dirname: CommonJS module values with no ES-module or reproducible native answer yet (fix: pass the module's path in from where the program is started)"},
-	{"crypto", "main.ts:2:1", `node:module.require("crypto"): CommonJS loading with no ES-module answer yet (fix: import it with an import declaration)`},
-	{"spread", "main.ts:6:1", "node:module.require of a computed module path called with a spread or a second argument: CommonJS loading with no ES-module answer yet (fix: pass the module path as its one argument)"},
+var commonJsReasonPrograms = []struct{ name, where, what string }{
+	{
+		"filename",
+		"main.ts:4:35",
+		"node:module.__filename and __dirname: CommonJS module values with no ES-module or reproducible native answer yet (fix: pass the module's path in from where the program is started)",
+	},
+	{
+		"dirname",
+		"main.ts:4:36",
+		"node:module.__filename and __dirname: CommonJS module values with no ES-module or reproducible native answer yet (fix: pass the module's path in from where the program is started)",
+	},
+	{
+		"crypto",
+		"main.ts:2:1",
+		`node:module.require("crypto"): CommonJS loading with no ES-module answer yet (fix: import it with an import declaration)`,
+	},
+	{
+		"spread",
+		"main.ts:6:1",
+		"node:module.require of a computed module path called with a spread or a second argument: CommonJS loading with no ES-module answer yet (fix: pass the module path as its one argument)",
+	},
 	{"fs", "main.ts:2:1", "node:module.require"},
 	{"fs-asserted", "main.ts:4:1", "node:module.require"},
-	{"crypto-asserted", "main.ts:3:1", `node:module.require("crypto"): CommonJS loading with no ES-module answer yet (fix: import it with an import declaration)`},
+	{
+		"crypto-asserted",
+		"main.ts:3:1",
+		`node:module.require("crypto"): CommonJS loading with no ES-module answer yet (fix: import it with an import declaration)`,
+	},
 }
 
-// commonJSThrowPrograms is each program under testdata/commonjs_reasons whose require lowers as the
+// commonJsThrowPrograms is each program under testdata/commonjs_reasons whose require lowers as the
 // throw Adamic ruled for it (Nov 3), and what its IR holds once for it: the host's MODULE_NOT_FOUND
 // for source-map-support, alone and as install's receiver, and for a computed path, the function
 // that throws the Error naming it.
-var commonJSThrowPrograms = []struct{ name, holds string }{
+var commonJsThrowPrograms = []struct{ name, holds string }{
 	{"source-map-support", `Operation:"host_require_missing"`},
 	{"source-map-support-install", `Operation:"host_require_missing"`},
 	{"source-map-support-asserted", `Operation:"host_require_missing"`},
@@ -43,42 +63,44 @@ var commonJSThrowPrograms = []struct{ name, holds string }{
 	{"inspector-wrapped", `Operation:"host_inspector_unavailable"`},
 }
 
-func TestNodeCommonJSNamesItsReasons(t *testing.T) {
-	t.Parallel()
-	for _, one := range commonJSReasonPrograms {
-		t.Run(one.name, func(t *testing.T) {
-			t.Parallel()
-			source, err := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".ts"))
-			if err != nil {
-				t.Fatal(err)
+func TestNodeCommonJsNamesItsReasons(test *testing.T) {
+	test.Parallel()
+	for _, one := range commonJsReasonPrograms {
+		test.Run(one.name, func(test *testing.T) {
+			test.Parallel()
+			source, readError := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".ts"))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			_, err = lowerSourceAs(t, string(source), ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || filepath.Base(notYet.Where) != one.where || notYet.What != one.what {
-				t.Fatalf("want NotYet at %s: %s, got %v", one.where, one.what, err)
+			if !errors.As(lowerSourceAsError, &notYet) ||
+				filepath.Base(notYet.Where) != one.where ||
+				notYet.What != one.what {
+				test.Fatalf("want NotYet at %s: %s, got %v", one.where, one.what, lowerSourceAsError)
 			}
 		})
 	}
 }
 
-func TestNodeCommonJSRequiresLowerAsThrows(t *testing.T) {
-	t.Parallel()
-	for _, one := range commonJSThrowPrograms {
-		t.Run(one.name, func(t *testing.T) {
-			t.Parallel()
-			source, err := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".ts"))
-			if err != nil {
-				t.Fatal(err)
+func TestNodeCommonJsRequiresLowerAsThrows(test *testing.T) {
+	test.Parallel()
+	for _, one := range commonJsThrowPrograms {
+		test.Run(one.name, func(test *testing.T) {
+			test.Parallel()
+			source, readError := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".ts"))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowerSourceAs(t, string(source), ".ts")
-			if err != nil {
-				t.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
-			if sites := commonJSSites(t, one.name); len(sites) != 0 {
-				t.Fatalf("admitted require still counted by the meter: %v", sites)
+			if sites := commonJsSites(test, one.name); len(sites) != 0 {
+				test.Fatalf("admitted require still counted by the meter: %v", sites)
 			}
 			if held := strings.Count(fmt.Sprintf("%#v", program), one.holds); held != 1 {
-				t.Fatalf("want %s once, got %d", one.holds, held)
+				test.Fatalf("want %s once, got %d", one.holds, held)
 			}
 		})
 	}
@@ -88,38 +110,40 @@ func TestNodeCommonJSRequiresLowerAsThrows(t *testing.T) {
 // call and its callee, both refused, are one site only while they carry one reason at one place.
 // Each refused program is one site, as it was under the generic reason, and a program whose require
 // lowers as a throw is none.
-func TestNodeCommonJSSiteCountsOnce(t *testing.T) {
-	t.Parallel()
-	for _, one := range commonJSReasonPrograms {
-		t.Run(one.name, func(t *testing.T) {
-			t.Parallel()
-			if want, sites := []string{one.where + ": " + one.what}, commonJSSites(t, one.name); !slices.Equal(sites, want) {
-				t.Fatalf("want sites %q, got %q", want, sites)
+func TestNodeCommonJsSiteCountsOnce(test *testing.T) {
+	test.Parallel()
+	for _, one := range commonJsReasonPrograms {
+		test.Run(one.name, func(test *testing.T) {
+			test.Parallel()
+			if want, sites := []string{
+				one.where + ": " + one.what,
+			}, commonJsSites(test, one.name); !slices.Equal(sites, want) {
+				test.Fatalf("want sites %q, got %q", want, sites)
 			}
 		})
 	}
-	for _, one := range commonJSThrowPrograms {
-		t.Run(one.name, func(t *testing.T) {
-			t.Parallel()
-			if sites := commonJSSites(t, one.name); len(sites) != 0 {
-				t.Fatalf("want no sites, got %q", sites)
+	for _, one := range commonJsThrowPrograms {
+		test.Run(one.name, func(test *testing.T) {
+			test.Parallel()
+			if sites := commonJsSites(test, one.name); len(sites) != 0 {
+				test.Fatalf("want no sites, got %q", sites)
 			}
 		})
 	}
 }
 
-// commonJSSites is each distinct site the meter's walk names in a program under
+// commonJsSites is each distinct site the meter's walk names in a program under
 // testdata/commonjs_reasons, as where and what.
-func commonJSSites(t *testing.T, name string) []string {
-	t.Helper()
-	source, err := os.ReadFile(filepath.Join("testdata/commonjs_reasons", name+".ts"))
-	if err != nil {
-		t.Fatal(err)
+func commonJsSites(test *testing.T, name string) []string {
+	test.Helper()
+	source, readError := os.ReadFile(filepath.Join("testdata/commonjs_reasons", name+".ts"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	path := writeAgreementSource(t, "main.ts", string(source))
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	path := writeAgreementSource(test, "main.ts", string(source))
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	var file *ast.SourceFile
 	for _, candidate := range program.Files() {
@@ -128,16 +152,16 @@ func commonJSSites(t *testing.T, name string) []string {
 		}
 	}
 	if file == nil {
-		t.Fatal("missing main file")
+		test.Fatal("missing main file")
 	}
 	checked, release := program.Checker(context.Background(), file)
 	defer release()
-	l := &lowering{program: program, checker: checked, result: &ir.Program{}}
+	lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
 	sites := []string{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		var notYet *NotYet
-		if err := l.nodeLibraryRefusal(node); errors.As(err, &notYet) {
+		if nodeLibraryRefusalError := lowering.nodeLibraryRefusal(node); errors.As(nodeLibraryRefusalError, &notYet) {
 			site := filepath.Base(notYet.Where) + ": " + notYet.What
 			if !slices.Contains(sites, site) {
 				sites = append(sites, site)
@@ -151,49 +175,56 @@ func commonJSSites(t *testing.T, name string) []string {
 }
 
 // lowerSourceIn lowers source as main<extension>, a program whose build declares format.
-func lowerSourceIn(t *testing.T, source, extension string, format ModuleFormat) (*ir.Program, error) {
-	t.Helper()
-	program, err := load.Load([]string{writeAgreementSource(t, "main"+extension, source)})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func lowerSourceIn(test *testing.T, source, extension string, format ModuleFormat) (*ir.Program, error) {
+	test.Helper()
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	return LowerWithOptions(context.Background(), program, Options{ModuleFormat: format})
 }
 
-// commonJSModuleValuePrograms are the __filename and __dirname programs under testdata/commonjs_reasons, a .ts and a
+// commonJsModuleValuePrograms are the __filename and __dirname programs under testdata/commonjs_reasons, a .ts and a
 // .a each, the operation a read lowers to where they're bound, and where the read is.
-var commonJSModuleValuePrograms = []struct{ name, operation, where string }{
+var commonJsModuleValuePrograms = []struct{ name, operation, where string }{
 	{"filename", "filename", "4:35"},
 	{"dirname", "dirname", "4:36"},
 }
 
 // Under a build that declares one bundled image, a .ts file's __filename and __dirname lower as reads of the running
 // image's path and its directory (Adamic's ruling, Nov 6, #redxes2); declared an ES module, by name or by naming
-// nothing, they keep nodeCommonJSModuleValues' NotYet, as TestNodeCommonJSNamesItsReasons pins for Lower's default.
+// nothing, they keep nodeCommonJSModuleValues' NotYet, as TestNodeCommonJsNamesItsReasons pins for Lower's default.
 // Mutants: (a) nodeCommonJSModuleValuesBound ignoring the declared format binds them in every .ts file, and the ES
-// rows here and TestNodeCommonJSNamesItsReasons/filename and /dirname go red; it answering false leaves the bundle's
+// rows here and TestNodeCommonJsNamesItsReasons/filename and /dirname go red; it answering false leaves the bundle's
 // rows NotYet, and they go red.
-func TestNodeCommonJSModuleValuesBindInATSFileOfABundle(t *testing.T) {
-	t.Parallel()
-	for _, one := range commonJSModuleValuePrograms {
-		t.Run(one.name, func(t *testing.T) {
-			t.Parallel()
-			source, err := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".ts"))
-			if err != nil {
-				t.Fatal(err)
+func TestNodeCommonJsModuleValuesBindInAtsFileOfABundle(test *testing.T) {
+	test.Parallel()
+	for _, one := range commonJsModuleValuePrograms {
+		test.Run(one.name, func(test *testing.T) {
+			test.Parallel()
+			source, readError := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".ts"))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowerSourceIn(t, string(source), ".ts", ModuleFormatCommonJSBundle)
-			if err != nil {
-				t.Fatal(err)
+			program, lowerSourceInError := lowerSourceIn(test, string(source), ".ts", ModuleFormatCommonJsBundle)
+			if lowerSourceInError != nil {
+				test.Fatal(lowerSourceInError)
 			}
 			want := `ir.ProcessCall{Operation:"` + one.operation + `"`
 			if held := strings.Count(fmt.Sprintf("%#v", program), want); held != 1 {
-				t.Fatalf("want %s once, got %d", want, held)
+				test.Fatalf("want %s once, got %d", want, held)
 			}
-			_, err = lowerSourceIn(t, string(source), ".ts", ModuleFormatEcmaScript)
+			_, lowerSourceInError = lowerSourceIn(test, string(source), ".ts", ModuleFormatEcmaScript)
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || filepath.Base(notYet.Where) != "main.ts:"+one.where || notYet.What != nodeCommonJSModuleValues {
-				t.Fatalf("declared an ES module: want NotYet at main.ts:%s: %s, got %v", one.where, nodeCommonJSModuleValues, err)
+			if !errors.As(lowerSourceInError, &notYet) ||
+				filepath.Base(notYet.Where) != "main.ts:"+one.where ||
+				notYet.What != nodeCommonJsModuleValues {
+				test.Fatalf(
+					"declared an ES module: want NotYet at main.ts:%s: %s, got %v",
+					one.where,
+					nodeCommonJsModuleValues,
+					lowerSourceInError,
+				)
 			}
 		})
 	}
@@ -202,19 +233,26 @@ func TestNodeCommonJSModuleValuesBindInATSFileOfABundle(t *testing.T) {
 // A .a file is an ES module whatever its build declares, so in a bundled image its __filename and __dirname keep the
 // NotYet they have with nothing declared (Adamic's ruling, Nov 6, #redxes2). Mutant: (b) nodeCommonJSModuleValuesBound
 // without its .ts test binds them in a .a file too, and this goes red.
-func TestNodeCommonJSModuleValuesStayNotYetInAnAFile(t *testing.T) {
-	t.Parallel()
-	for _, one := range commonJSModuleValuePrograms {
-		t.Run(one.name, func(t *testing.T) {
-			t.Parallel()
-			source, err := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".a"))
-			if err != nil {
-				t.Fatal(err)
+func TestNodeCommonJsModuleValuesStayNotYetInAnAFile(test *testing.T) {
+	test.Parallel()
+	for _, one := range commonJsModuleValuePrograms {
+		test.Run(one.name, func(test *testing.T) {
+			test.Parallel()
+			source, readError := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".a"))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			_, err = lowerSourceIn(t, string(source), ".a", ModuleFormatCommonJSBundle)
+			_, lowerSourceInError := lowerSourceIn(test, string(source), ".a", ModuleFormatCommonJsBundle)
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || filepath.Base(notYet.Where) != "main.a:"+one.where || notYet.What != nodeCommonJSModuleValues {
-				t.Fatalf("want NotYet at main.a:%s: %s, got %v", one.where, nodeCommonJSModuleValues, err)
+			if !errors.As(lowerSourceInError, &notYet) ||
+				filepath.Base(notYet.Where) != "main.a:"+one.where ||
+				notYet.What != nodeCommonJsModuleValues {
+				test.Fatalf(
+					"want NotYet at main.a:%s: %s, got %v",
+					one.where,
+					nodeCommonJsModuleValues,
+					lowerSourceInError,
+				)
 			}
 		})
 	}
@@ -222,16 +260,21 @@ func TestNodeCommonJSModuleValuesStayNotYetInAnAFile(t *testing.T) {
 
 // Where they're bound, only a read of the name itself lowers: a CommonJS module's __filename is its wrapper's, so Node
 // reads undefined through globalThis, and a write's reach is the bundle's making. Each stays refused.
-func TestNodeCommonJSModuleValuesBoundOnlyForAReadByName(t *testing.T) {
-	t.Parallel()
+func TestNodeCommonJsModuleValuesBoundOnlyForAReadByName(test *testing.T) {
+	test.Parallel()
 	for name, source := range map[string]string{
 		"global object": "import 'node:process';\nconst through: string = globalThis.__filename;\nconsole.log(through);\n",
 		"write":         "import 'node:process';\n__dirname = '/elsewhere';\nconsole.log(__dirname);\n",
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			if program, err := lowerSourceIn(t, source, ".ts", ModuleFormatCommonJSBundle); err == nil {
-				t.Fatalf("lowered: %#v", program.Main)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			if program, lowerSourceInError := lowerSourceIn(
+				test,
+				source,
+				".ts",
+				ModuleFormatCommonJsBundle,
+			); lowerSourceInError == nil {
+				test.Fatalf("lowered: %#v", program.Main)
 			}
 		})
 	}
@@ -240,29 +283,37 @@ func TestNodeCommonJSModuleValuesBoundOnlyForAReadByName(t *testing.T) {
 // In one bundled image every module's __dirname is the image's (Adamic's ruling on #0ta3dk9): an imported module's
 // read lowers to the same operation as the entry's, never to a path of its own. Mutant: nodeCommonJSModuleValuesBound
 // judging only the entry's file, and sys/sys.ts's read stays NotYet.
-func TestNodeCommonJSBundleGivesEveryModuleTheImagesDirectory(t *testing.T) {
-	t.Parallel()
-	directory := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(directory, "sys"), 0o755); err != nil {
-		t.Fatal(err)
+func TestNodeCommonJsBundleGivesEveryModuleTheImagesDirectory(test *testing.T) {
+	test.Parallel()
+	directory := test.TempDir()
+	if createDirectoryError := os.MkdirAll(filepath.Join(directory, "sys"), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	for name, source := range map[string]string{
 		"main.ts":    "import { executingDirectory } from './sys/sys.ts';\nconsole.log(__dirname === executingDirectory() ? 'one image' : 'two');\n",
 		"sys/sys.ts": "import 'node:process';\nexport function executingDirectory(): string {\n\treturn __dirname;\n}\n",
 	} {
-		if err := os.WriteFile(filepath.Join(directory, filepath.FromSlash(name)), []byte(source), 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(
+			filepath.Join(directory, filepath.FromSlash(name)),
+			[]byte(source),
+			0o644,
+		); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	program, err := load.Load([]string{filepath.Join(directory, "main.ts")})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+	program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	lowered, err := LowerWithOptions(context.Background(), program, Options{ModuleFormat: ModuleFormatCommonJSBundle})
-	if err != nil {
-		t.Fatal(err)
+	lowered, lowerWithOptionsError := LowerWithOptions(
+		context.Background(),
+		program,
+		Options{ModuleFormat: ModuleFormatCommonJsBundle},
+	)
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	if held := strings.Count(fmt.Sprintf("%#v", lowered), `ir.ProcessCall{Operation:"dirname"`); held != 2 {
-		t.Fatalf("want both modules' __dirname as the image's directory, got %d reads", held)
+		test.Fatalf("want both modules' __dirname as the image's directory, got %d reads", held)
 	}
 }

@@ -1,5 +1,12 @@
 // Spread copies preserve layouts but are excluded from literal write guards.
-class Source { #hidden = 9; public count = 1; public text = `source${1}`; read(): number { return this.#hidden; } }
+class Source {
+    #hidden = 9;
+    public count = 1;
+    public text = `source${1}`;
+    read(): number {
+        return this.#hidden;
+    }
+}
 function update(value: { count: number; text: string }): string {
     value.count += 3;
     value.text = `${value.text}:${value.count}`;

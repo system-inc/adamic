@@ -4,7 +4,7 @@
 const emptyArray: never[] = [];
 function parse(spec: string): number[][] {
     const alternatives: number[][] = [];
-    for (const part of spec.split('|')) {
+    for(const part of spec.split('|')) {
         alternatives.push([part.length]);
     }
     return alternatives;

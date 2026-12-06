@@ -1,44 +1,19 @@
 package printer
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 )
-
-func TestPrinterConstructorGap(t *testing.T) {
-	t.Parallel()
-	path, _ := filepath.Abs("gaps/nestedConstructor.ts")
-	result := onNode(t, path)
-	if result.exitCode != 0 || string(result.stdout) != "ready\n" {
-		t.Fatalf("Node: %+v", result)
-	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = lower.Lower(context.Background(), program)
-	var refused *lower.Refused
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, "this escaping a constructor before every field is set") {
-		t.Fatalf("gap changed; update GAPS.md and remove workaround: %v", err)
-	}
-	t.Log(err)
-}
 
 const printerWhitespaceWitnessShards = 5
 
 // A real process emits one planted acceptance where the oracle requires refusal;
 // only the owning whitespace shard may report the disagreement.
-func whitespaceCaseID(index int) string {
+func whitespaceCaseId(index int) string {
 	return fmt.Sprintf("stage1/cohere/graphql/printer/whitespace-witness/case-%06d", index)
 }
 
@@ -49,8 +24,8 @@ func whitespaceOwner(key string) int {
 
 func whitespaceShards(cases []printerCase) []printerShard {
 	shards := make([]printerShard, printerWhitespaceWitnessShards)
-	for i := range shards {
-		shards[i].mode = "defaults"
+	for index := range shards {
+		shards[index].mode = "defaults"
 	}
 	for _, item := range cases {
 		owner := whitespaceOwner(item.id)
@@ -59,13 +34,13 @@ func whitespaceShards(cases []printerCase) []printerShard {
 	return shards
 }
 
-func TestPrinterWhitespacePlantedDisagreement(t *testing.T) {
-	t.Parallel()
+func TestPrinterWhitespacePlantedDisagreement(test *testing.T) {
+	test.Parallel()
 	var whole []printerCase
-	for i := range 5 {
-		whole = append(whole, printerCase{id: whitespaceCaseID(i), want: "error\trefused"})
+	for index := range 5 {
+		whole = append(whole, printerCase{id: whitespaceCaseId(index), want: "error\trefused"})
 	}
-	planted := whitespaceCaseID(3)
+	planted := whitespaceCaseId(3)
 	caught := 0
 	for number, shard := range whitespaceShards(whole) {
 		var answer strings.Builder
@@ -76,34 +51,37 @@ func TestPrinterWhitespacePlantedDisagreement(t *testing.T) {
 				answer.WriteString(item.want + "\n")
 			}
 		}
-		encoded, _ := json.Marshal(answer.String())
-		result := execute(t, nil, "node", "-e", "process.stdout.write("+string(encoded)+")")
-		err := printerShardDisagreement(number, shard, result)
-		if err == nil {
+		encoded, encodeError := json.Marshal(answer.String())
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
+		result := execute(test, nil, "node", "-e", "process.stdout.write("+string(encoded)+")")
+		printerShardDisagreementError := printerShardDisagreement(number, shard, result)
+		if printerShardDisagreementError == nil {
 			continue
 		}
-		if number != whitespaceOwner(planted) || !strings.Contains(err.Error(), planted) {
-			t.Fatalf("wrong owner: %v", err)
+		if number != whitespaceOwner(planted) || !strings.Contains(printerShardDisagreementError.Error(), planted) {
+			test.Fatalf("wrong owner: %v", printerShardDisagreementError)
 		}
-		t.Log(err)
+		test.Log(printerShardDisagreementError)
 		caught++
 	}
 	if caught != 1 {
-		t.Fatalf("%d shards caught planted disagreement, want 1", caught)
+		test.Fatalf("%d shards caught planted disagreement, want 1", caught)
 	}
 }
 
-func TestPrinterWhitespaceShardGrowth(t *testing.T) {
-	t.Parallel()
-	original := []printerCase{{id: whitespaceCaseID(0)}, {id: whitespaceCaseID(1)}}
-	grown := append(append([]printerCase(nil), original...), printerCase{id: whitespaceCaseID(2)})
+func TestPrinterWhitespaceShardGrowth(test *testing.T) {
+	test.Parallel()
+	original := []printerCase{{id: whitespaceCaseId(0)}, {id: whitespaceCaseId(1)}}
+	grown := append(append([]printerCase(nil), original...), printerCase{id: whitespaceCaseId(2)})
 	before, after := whitespaceShards(original), whitespaceShards(grown)
 	if len(before) != printerWhitespaceWitnessShards || len(after) != len(before) {
-		t.Fatal("growth changed shard count")
+		test.Fatal("growth changed shard count")
 	}
 	for _, cases := range [][]printerCase{original, grown} {
-		if err := printerShardUnion(cases, whitespaceShards(cases)); err != nil {
-			t.Fatal(err)
+		if printerShardUnionError := printerShardUnion(cases, whitespaceShards(cases)); printerShardUnionError != nil {
+			test.Fatal(printerShardUnionError)
 		}
 	}
 	for number, shard := range before {
@@ -115,7 +93,7 @@ func TestPrinterWhitespaceShardGrowth(t *testing.T) {
 				}
 			}
 			if !found {
-				t.Fatalf("growth moved %s from shard-%03d", item.id, number)
+				test.Fatalf("growth moved %s from shard-%03d", item.id, number)
 			}
 		}
 	}

@@ -10,25 +10,25 @@ Every edited enclosing owner and changed namespace import is pinned whole before
 
 Each base/change run selects one whole file, LATENT_FULL=1, LATENT_ASSERT_NO_OUTPUT=1, CommonJSBundle, unchanged checker options, zero checker diagnostics, and a complete relation trailer. Pairing is a multiset of (kind, phase, reason, message with source positions stripped). All survivors pair; new and changed findings outside targets are both zero. Source mapping resolves identical-key printer var multiplicities at line 1215. The seven hidden transformer sites are not claimed to have lowered bodies; full AST inventories independently prove their target bindings gone. The overlay's historical checker-rejected measurement label is fixed text; the actual headers have checker_rejected=false.
 
-| File | Base | Built | Paired | Target records removed | New/changed outside |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| transformers/es2021.ts | 27 | 25 | 25 | 2 | 0 |
-| transformers/classFields.ts | 639 | 639 | 639 | 0 | 0 |
-| transformers/es2015.ts | 1118 | 1118 | 1118 | 0 | 0 |
-| transformers/es2016.ts | 57 | 55 | 55 | 2 | 0 |
-| transformers/es2017.ts | 392 | 390 | 390 | 2 | 0 |
-| transformers/es2018.ts | 497 | 497 | 497 | 0 | 0 |
-| transformers/es2020.ts | 152 | 150 | 150 | 2 | 0 |
-| transformers/esDecorators.ts | 572 | 572 | 572 | 0 | 0 |
-| transformers/esnext.ts | 256 | 254 | 254 | 2 | 0 |
-| transformers/generators.ts | 528 | 528 | 528 | 0 | 0 |
-| transformers/jsx.ts | 211 | 209 | 209 | 2 | 0 |
-| transformers/legacyDecorators.ts | 300 | 298 | 298 | 2 | 0 |
-| transformers/module/esnextAnd2015.ts | 122 | 120 | 120 | 2 | 0 |
-| transformers/module/module.ts | 405 | 405 | 405 | 0 | 0 |
-| transformers/module/system.ts | 419 | 417 | 417 | 2 | 0 |
-| transformers/ts.ts | 674 | 674 | 674 | 0 | 0 |
-| transformers/typeSerializer.ts | 97 | 95 | 95 | 2 | 0 |
+| File                                 | Base | Built | Paired | Target records removed | New/changed outside |
+| ------------------------------------ | ---: | ----: | -----: | ---------------------: | ------------------: |
+| transformers/es2021.ts               |   27 |    25 |     25 |                      2 |                   0 |
+| transformers/classFields.ts          |  639 |   639 |    639 |                      0 |                   0 |
+| transformers/es2015.ts               | 1118 |  1118 |   1118 |                      0 |                   0 |
+| transformers/es2016.ts               |   57 |    55 |     55 |                      2 |                   0 |
+| transformers/es2017.ts               |  392 |   390 |    390 |                      2 |                   0 |
+| transformers/es2018.ts               |  497 |   497 |    497 |                      0 |                   0 |
+| transformers/es2020.ts               |  152 |   150 |    150 |                      2 |                   0 |
+| transformers/esDecorators.ts         |  572 |   572 |    572 |                      0 |                   0 |
+| transformers/esnext.ts               |  256 |   254 |    254 |                      2 |                   0 |
+| transformers/generators.ts           |  528 |   528 |    528 |                      0 |                   0 |
+| transformers/jsx.ts                  |  211 |   209 |    209 |                      2 |                   0 |
+| transformers/legacyDecorators.ts     |  300 |   298 |    298 |                      2 |                   0 |
+| transformers/module/esnextAnd2015.ts |  122 |   120 |    120 |                      2 |                   0 |
+| transformers/module/module.ts        |  405 |   405 |    405 |                      0 |                   0 |
+| transformers/module/system.ts        |  419 |   417 |    417 |                      2 |                   0 |
+| transformers/ts.ts                   |  674 |   674 |    674 |                      0 |                   0 |
+| transformers/typeSerializer.ts       |   97 |    95 |     95 |                      2 |                   0 |
 
 Full pairing details are in [stage3/census/receiver-split-evidence/transformers/proofs/](https://github.com/system-inc/adamic/tree/42f0c552bb93c523b6c5eb8b4681719cf0bc3197/stage3/census/receiver-split-evidence/transformers/proofs) at `42f0c552bb93c523b6c5eb8b4681719cf0bc3197`census.json. Raw complete findings and logs stay in scratch with size/sha256 in the evidence branch manifests.
 
@@ -46,25 +46,25 @@ The zero identity/length claim is direct-member/new-arrow scoped. Preserved prin
 
 All 17 original statements and all 52 arrows are directly in their top-level transformer/serializer factory body, with context introduced by that factory parameter. None sits in a per-node visitor or a nested call scope, so no scope lift is eligible. factory remains a property binding. The original compiler creates no forwarding arrows at these bindings. No scope rewrite was made: the before/after decision columns describe the same generated artifact, using its observed site count in both columns. They are not claims of two separate runs. The accepted split likewise totaled 1,601,433 creations.
 
-| File | Scope | Original tsc | Before scope decision | After scope decision | Calls/lane |
-| --- | --- | ---: | ---: | ---: | ---: |
-| transformers/ts.ts | factory invocation | 0 | 245995 | 245995 | 16794 |
-| transformers/classFields.ts | factory invocation | 0 | 295194 | 295194 | 12423 |
-| transformers/typeSerializer.ts | factory invocation | 0 | 402 | 402 | 38 |
-| transformers/legacyDecorators.ts | factory invocation | 0 | 2054 | 2054 | 1627 |
-| transformers/esDecorators.ts | factory invocation | 0 | 186612 | 186612 | 6469 |
-| transformers/es2017.ts | factory invocation | 0 | 145124 | 145124 | 7645 |
-| transformers/es2018.ts | factory invocation | 0 | 146512 | 146512 | 55851 |
-| transformers/es2020.ts | factory invocation | 0 | 36871 | 36871 | 432 |
-| transformers/es2021.ts | factory invocation | 0 | 37105 | 37105 | 36 |
-| transformers/esnext.ts | factory invocation | 0 | 189796 | 189796 | 3387 |
-| transformers/jsx.ts | factory invocation | 0 | 590 | 590 | 148 |
-| transformers/es2016.ts | factory invocation | 0 | 36212 | 36212 | 228 |
-| transformers/es2015.ts | factory invocation | 0 | 18770 | 18770 | 36312 |
-| transformers/generators.ts | factory invocation | 0 | 18770 | 18770 | 4142 |
-| transformers/module/module.ts | factory invocation | 0 | 193584 | 193584 | 25281 |
-| transformers/module/system.ts | factory invocation | 0 | 1854 | 1854 | 2493 |
-| transformers/module/esnextAnd2015.ts | factory invocation | 0 | 45988 | 45988 | 15905 |
+| File                                 | Scope              | Original tsc | Before scope decision | After scope decision | Calls/lane |
+| ------------------------------------ | ------------------ | -----------: | --------------------: | -------------------: | ---------: |
+| transformers/ts.ts                   | factory invocation |            0 |                245995 |               245995 |      16794 |
+| transformers/classFields.ts          | factory invocation |            0 |                295194 |               295194 |      12423 |
+| transformers/typeSerializer.ts       | factory invocation |            0 |                   402 |                  402 |         38 |
+| transformers/legacyDecorators.ts     | factory invocation |            0 |                  2054 |                 2054 |       1627 |
+| transformers/esDecorators.ts         | factory invocation |            0 |                186612 |               186612 |       6469 |
+| transformers/es2017.ts               | factory invocation |            0 |                145124 |               145124 |       7645 |
+| transformers/es2018.ts               | factory invocation |            0 |                146512 |               146512 |      55851 |
+| transformers/es2020.ts               | factory invocation |            0 |                 36871 |                36871 |        432 |
+| transformers/es2021.ts               | factory invocation |            0 |                 37105 |                37105 |         36 |
+| transformers/esnext.ts               | factory invocation |            0 |                189796 |               189796 |       3387 |
+| transformers/jsx.ts                  | factory invocation |            0 |                   590 |                  590 |        148 |
+| transformers/es2016.ts               | factory invocation |            0 |                 36212 |                36212 |        228 |
+| transformers/es2015.ts               | factory invocation |            0 |                 18770 |                18770 |      36312 |
+| transformers/generators.ts           | factory invocation |            0 |                 18770 |                18770 |       4142 |
+| transformers/module/module.ts        | factory invocation |            0 |                193584 |               193584 |      25281 |
+| transformers/module/system.ts        | factory invocation |            0 |                  1854 |                 1854 |       2493 |
+| transformers/module/esnextAnd2015.ts | factory invocation |            0 |                 45988 |                45988 |      15905 |
 
 ## Required checks
 

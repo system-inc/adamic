@@ -11,21 +11,31 @@ const adapterRef = 'refs/stage3/99-seats-build22-104-module-chain-arguments';
 const { ModuleResolutionKind } = ts;
 
 function snapshot(side) {
-    return execFileSync('git', ['-C', tree, 'show', `${adapterRef}-${side}:${relative}`],
-        { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+    return execFileSync('git', ['-C', tree, 'show', `${adapterRef}-${side}:${relative}`], {
+        encoding: 'utf8',
+        maxBuffer: 4 * 1024 * 1024,
+    });
 }
 
 const baseline = snapshot('before');
 const adapted = snapshot('after');
 
 function compile(text) {
-    const owner = findOwner(text).getText().replace(/^export /, '');
+    const owner = findOwner(text)
+        .getText()
+        .replace(/^export /, '');
     const js = ts.transpileModule(owner, {
         compilerOptions: { target: ts.ScriptTarget.ES2024 },
     }).outputText;
-    return new Function('Diagnostics', 'ModuleResolutionKind', 'chainDiagnosticMessages',
-        'getEmitModuleResolutionKind', 'nodeModulesPathPart', 'mangleScopedPackageName',
-        `${js}\nreturn createModuleNotFoundChain;`);
+    return new Function(
+        'Diagnostics',
+        'ModuleResolutionKind',
+        'chainDiagnosticMessages',
+        'getEmitModuleResolutionKind',
+        'nodeModulesPathPart',
+        'mangleScopedPackageName',
+        `${js}\nreturn createModuleNotFoundChain;`,
+    );
 }
 
 function run(compileOwner, scenario) {
@@ -53,24 +63,28 @@ function run(compileOwner, scenario) {
             return scenario.packageBundlesTypes;
         },
     };
-    const Diagnostics = new Proxy({}, {
-        get(_target, name) {
-            trace.push(['Diagnostics', name]);
-            return name;
+    const Diagnostics = new Proxy(
+        {},
+        {
+            get(_target, name) {
+                trace.push(['Diagnostics', name]);
+                return name;
+            },
         },
-    });
+    );
     const createChain = compileOwner(
-        Diagnostics, ModuleResolutionKind,
+        Diagnostics,
+        ModuleResolutionKind,
         (details, message, ...args) => {
             trace.push(['chainDiagnosticMessages', details, message, ...args]);
             return { details, message, args };
         },
-        options => {
+        (options) => {
             trace.push(['getEmitModuleResolutionKind', options.moduleResolution]);
             return options.moduleResolution;
         },
         '/node_modules/',
-        name => {
+        (name) => {
             trace.push(['mangleScopedPackageName', name]);
             return 'scope__pkg';
         },
@@ -91,29 +105,36 @@ const fallbacks = [
     { name: 'package bundles types', typesPackageExists: false, packageBundlesTypes: true },
     { name: 'neither package fallback', typesPackageExists: false, packageBundlesTypes: false },
 ];
-const cases = missingAlternates.flatMap(({ name, resolved }) => fallbacks.map(fallback => ({
-    ...fallback, name: `${name}, ${fallback.name}`, resolved,
-})));
+const cases = missingAlternates.flatMap(({ name, resolved }) =>
+    fallbacks.map((fallback) => ({
+        ...fallback,
+        name: `${name}, ${fallback.name}`,
+        resolved,
+    })),
+);
 const regularPath = '/node_modules/pkg/index.d.ts';
 const typesPath = '/node_modules/@types/pkg/index.d.ts';
 cases.push({
-    name: 'Node10 alternate', resolution: 'Node10',
+    name: 'Node10 alternate',
+    resolution: 'Node10',
     resolved: { resolvedModule: undefined, alternateResult: typesPath },
 });
-for (const resolution of ['Classic', 'Node16', 'NodeNext', 'Bundler', 'NodeJs']) {
+for(const resolution of ['Classic', 'Node16', 'NodeNext', 'Bundler', 'NodeJs']) {
     cases.push(
         {
-            name: `${resolution} alternate without @types`, resolution,
+            name: `${resolution} alternate without @types`,
+            resolution,
             resolved: { resolvedModule: undefined, alternateResult: regularPath },
         },
         {
-            name: `${resolution} alternate with @types`, resolution,
+            name: `${resolution} alternate with @types`,
+            resolution,
             resolved: { resolvedModule: undefined, alternateResult: typesPath },
         },
     );
 }
 
-for (const scenario of cases) {
+for(const scenario of cases) {
     const expected = run(original, scenario);
     assert.deepStrictEqual(run(direct, scenario), expected, scenario.name);
     console.log(`PASS ${scenario.name}: ${JSON.stringify(expected)}`);

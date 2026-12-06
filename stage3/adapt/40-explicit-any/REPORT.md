@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/.
+
 Built: three explicit-any owner corrections, a per-site ledger, and mechanical proofs; partial, 207 tokens remain.
 Base: ef3d907ecdc4c771b016f7d9c52372def057a340; pipeline: 8728405135d329efc12c837a7a6c293234abbe1c.
 Commands/results: full build and stock checker pass; 10 JavaScript files identical; oracle 106,367 passing, baseline.diff empty.
@@ -62,43 +64,43 @@ TS2345 diagnostics are preserved in evidence/exploratory-consumer-errors.json
 and the full build log. Each says its argument lacks the string index signature
 required by MapLike<unknown>:
 
-| Consumer | Line:column | Actual argument |
-| --- | --- | --- |
-| compiler/commandLineParser.ts | 1716:130 | CommandLineOption |
-| compiler/core.ts | 1354:29 | T extends object |
-| compiler/debug.ts | 372:30 | AnyFunction |
-| compiler/factory/nodeFactory.ts | 6138:54 | SourceFile |
-| compiler/factory/nodeFactory.ts | 6400:29 | T extends Node |
-| compiler/factory/nodeFactory.ts | 6400:57 | T extends Node |
-| compiler/moduleNameResolver.ts | 362:22 | PackageJson |
-| compiler/moduleNameResolver.ts | 953:25 | object |
-| compiler/moduleNameResolver.ts | 2711:95 | object |
-| compiler/moduleNameResolver.ts | 3103:26 | never[] or PackageJsonPathFields |
-| compiler/utilitiesPublic.ts | 1488:24 | readonly T[] |
-| compiler/utilitiesPublic.ts | 1488:53 | readonly T[] |
-| services/formatting/rules.ts | 474:54 | FormatCodeSettings |
-| services/formatting/rules.ts | 478:54 | FormatCodeSettings |
-| services/formatting/rules.ts | 482:56 | FormatCodeSettings |
-| services/formatting/rules.ts | 486:56 | FormatCodeSettings |
-| services/formatting/rules.ts | 490:56 | FormatCodeSettings |
-| services/stringCompletions.ts | 1394:33 | object |
+| Consumer                        | Line:column | Actual argument                  |
+| ------------------------------- | ----------- | -------------------------------- |
+| compiler/commandLineParser.ts   | 1716:130    | CommandLineOption                |
+| compiler/core.ts                | 1354:29     | T extends object                 |
+| compiler/debug.ts               | 372:30      | AnyFunction                      |
+| compiler/factory/nodeFactory.ts | 6138:54     | SourceFile                       |
+| compiler/factory/nodeFactory.ts | 6400:29     | T extends Node                   |
+| compiler/factory/nodeFactory.ts | 6400:57     | T extends Node                   |
+| compiler/moduleNameResolver.ts  | 362:22      | PackageJson                      |
+| compiler/moduleNameResolver.ts  | 953:25      | object                           |
+| compiler/moduleNameResolver.ts  | 2711:95     | object                           |
+| compiler/moduleNameResolver.ts  | 3103:26     | never[] or PackageJsonPathFields |
+| compiler/utilitiesPublic.ts     | 1488:24     | readonly T[]                     |
+| compiler/utilitiesPublic.ts     | 1488:53     | readonly T[]                     |
+| services/formatting/rules.ts    | 474:54      | FormatCodeSettings               |
+| services/formatting/rules.ts    | 478:54      | FormatCodeSettings               |
+| services/formatting/rules.ts    | 482:56      | FormatCodeSettings               |
+| services/formatting/rules.ts    | 486:56      | FormatCodeSettings               |
+| services/formatting/rules.ts    | 490:56      | FormatCodeSettings               |
+| services/stringCompletions.ts   | 1394:33     | object                           |
 
 The correction belongs at hasProperty's own declaration: it tests ownership,
 not dictionary values. No consumer was fixed or silenced.
 
 ## Mutants and their catches
 
-| Mutation run | Dedicated catch |
-| --- | --- |
-| JavaScript bytes return 1 to return 2 | Per-file byte hash comparison |
-| Drop emitted JavaScript file | Exact output file-set comparison |
-| Change real length body default 0 to 1 | Exact source edit reconstruction |
-| Append explicit any to the real adapted source text | Stock AST census count |
-| Change internal API length<T> to length<U> | Exact declaration reconstruction |
-| Change real helper body before adapting | Adapter rejects unreviewed uses |
-| Change original length array item type to string | Adapter rejects unreviewed signature |
-| Add a source byte on the second pass | Idempotence byte comparison |
-| Return string from real length function via checker host | Stock checker TS2322 |
+| Mutation run                                                          | Dedicated catch                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| JavaScript bytes return 1 to return 2                                 | Per-file byte hash comparison                                                  |
+| Drop emitted JavaScript file                                          | Exact output file-set comparison                                               |
+| Change real length body default 0 to 1                                | Exact source edit reconstruction                                               |
+| Append explicit any to the real adapted source text                   | Stock AST census count                                                         |
+| Change internal API length<T> to length<U>                            | Exact declaration reconstruction                                               |
+| Change real helper body before adapting                               | Adapter rejects unreviewed uses                                                |
+| Change original length array item type to string                      | Adapter rejects unreviewed signature                                           |
+| Add a source byte on the second pass                                  | Idempotence byte comparison                                                    |
+| Return string from real length function via checker host              | Stock checker TS2322                                                           |
 | Append number = string declaration to real forInStatement1 test input | Stage 3 oracle: three failing tests, four baseline differences, 1501-byte diff |
 
 The independent census alignment check also catches removal of one supplied

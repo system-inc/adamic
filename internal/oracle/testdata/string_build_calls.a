@@ -1,11 +1,11 @@
 // The library call path uses the same runtime on strings built at runtime.
 function show(text: string): void {
-	const codes: number[] = [];
-	for (let index = 0; index < text.length; index++) {
-		codes.push(text.charCodeAt(index));
-		codes.push(text.codePointAt(index) ?? -1);
-	}
-	console.log(`${text.length}:${codes.join(',')}`);
+    const codes: number[] = [];
+    for(let index = 0; index < text.length; index++) {
+        codes.push(text.charCodeAt(index));
+        codes.push(text.codePointAt(index) ?? -1);
+    }
+    console.log(`${text.length}:${codes.join(',')}`);
 }
 const made = 'a🌍é'.repeat(20);
 show(String.prototype.concat.call('\ud83c', '\udf0d', made));

@@ -68,33 +68,33 @@ recorded stdout, stderr and exit. The comparison, not a type/build failure,
 catches all 25. These are fixture-sensitivity proofs, not mutations of Adamic's
 compiler or library implementation.
 
-| Fixture | Mutant | Catch |
-| --- | --- | --- |
-| 01 | UTF-8 BOM offset 3 becomes 0 | stdout |
-| 02 | UTF-16LE BOM arm skipped | stdout |
-| 03 | BE byte-pair swap stops moving the next byte | stdout |
-| 04 | read error returns empty text instead of undefined | stdout |
-| 05 | BOM is omitted | stdout |
-| 06 | file stat asks isDirectory | stdout |
-| 07 | directory stat asks isFile | stdout |
-| 08 | directory sorting becomes reversal | stdout |
-| 09 | failed realpath resolves the input instead of returning it | stdout |
-| 10 | mtime returns undefined | stdout |
-| 11 | timestamp update uses epoch zero | stdout |
-| 12 | unlink is skipped | stdout |
-| 13 | mkdir guard never enters | stderr/exit |
-| 14 | memoize leaves the callback live | stdout |
-| 15 | fake filename suffix changes to sys.cjs | stdout |
-| 16 | environment lookup always returns empty | stdout |
-| 17 | every write adds a question mark | stdout |
-| 18 | exit input 0 becomes 1 | exit |
-| 19 | exit input 1 becomes 2 | exit |
-| 20 | exit input 2 becomes 0 | exit |
-| 21 | SHA256 becomes SHA1 | stdout |
-| 22 | djb2 seed 5381 becomes 5382 | stdout |
-| 23 | LF becomes CRLF | stdout |
-| 24 | filesystem case-probe result is inverted | stdout |
-| 25 | extension filtering is skipped | stdout |
+| Fixture | Mutant                                                     | Catch       |
+| ------- | ---------------------------------------------------------- | ----------- |
+| 01      | UTF-8 BOM offset 3 becomes 0                               | stdout      |
+| 02      | UTF-16LE BOM arm skipped                                   | stdout      |
+| 03      | BE byte-pair swap stops moving the next byte               | stdout      |
+| 04      | read error returns empty text instead of undefined         | stdout      |
+| 05      | BOM is omitted                                             | stdout      |
+| 06      | file stat asks isDirectory                                 | stdout      |
+| 07      | directory stat asks isFile                                 | stdout      |
+| 08      | directory sorting becomes reversal                         | stdout      |
+| 09      | failed realpath resolves the input instead of returning it | stdout      |
+| 10      | mtime returns undefined                                    | stdout      |
+| 11      | timestamp update uses epoch zero                           | stdout      |
+| 12      | unlink is skipped                                          | stdout      |
+| 13      | mkdir guard never enters                                   | stderr/exit |
+| 14      | memoize leaves the callback live                           | stdout      |
+| 15      | fake filename suffix changes to sys.cjs                    | stdout      |
+| 16      | environment lookup always returns empty                    | stdout      |
+| 17      | every write adds a question mark                           | stdout      |
+| 18      | exit input 0 becomes 1                                     | exit        |
+| 19      | exit input 1 becomes 2                                     | exit        |
+| 20      | exit input 2 becomes 0                                     | exit        |
+| 21      | SHA256 becomes SHA1                                        | stdout      |
+| 22      | djb2 seed 5381 becomes 5382                                | stdout      |
+| 23      | LF becomes CRLF                                            | stdout      |
+| 24      | filesystem case-probe result is inverted                   | stdout      |
+| 25      | extension filtering is skipped                             | stdout      |
 
 An initial mutant for 02 changed the first utf16le toString call, which belongs
 to the BE arm and is never reached by that fixture. It survived. The final

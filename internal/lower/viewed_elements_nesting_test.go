@@ -12,13 +12,13 @@ import (
 // collectViewedElements until Go's stack overflowed (Optimizer's find on #68x1t2y), then
 // prepareUntaggedStructuralRead and viewContract, which hung (J-rae10tx, J-g91t70n). The view pre-pass sees
 // every view target first, so each such program stopped there, not yet at the view (#k031ey0). Since
-// #ykd89v9 the expansive-generic pre-pass (expansive_generics.go) runs before it and stops each one where
-// its generic is declared, refused as polymorphic recursion, so that's the stop these rows read now. collectViewedElements' bound stays as
-// defense, and its mutant survives through lowering, since no program reaches the walk with a growing
-// generic any more. TestCollectViewedElementsBoundsAGrowingGenericDirectly calls the walk itself and is
-// its witness.
-func TestViewedElementsStopOnAGenericThatDeepensItself(t *testing.T) {
-	t.Parallel()
+// #ykd89v9 the expansive-generic pre-pass (expansive_graph.go) runs before it and stops each one where
+// its generic is declared, refused as polymorphic recursion, so that's the stop these rows read now.
+// collectViewedElements' bound stays as defense, and its mutant survives through lowering, since no program reaches the
+// walk with a growing generic any more. TestCollectViewedElementsBoundsAGrowingGenericDirectly calls the walk itself
+// and is its witness.
+func TestViewedElementsStopOnAGenericThatDeepensItself(test *testing.T) {
+	test.Parallel()
 	tail := `interface Id extends N { readonly kind: 1; readonly text: string }
 function isId(n: N): n is Id { return n.kind === 1; }
 const id: Id = { kind: 1, text: "a" };
@@ -39,12 +39,12 @@ interface N { readonly kind: number; readonly grow?: G<number> }
 interface N { readonly kind: number; readonly grow?: G<number> }
 `},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, row.growth+tail, ".ts")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, row.growth+tail, ".ts")
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(refused.What, expansiveGenericsWords) {
-				t.Fatalf("want the growing generic's not yet where it's declared, got %v", err)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.What, expansiveGenericsWords) {
+				test.Fatalf("want the growing generic's not yet where it's declared, got %v", lowerSourceAsError)
 			}
 		})
 	}

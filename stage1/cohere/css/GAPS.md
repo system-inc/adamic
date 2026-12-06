@@ -44,7 +44,7 @@ and LeakSanitizer. The custom-property composition still creates an explicitly t
 `programArguments`, and prints `a` with no arguments. Adamic reports:
 
 ```text
-stage 0 can't lower a try around repeat, whose failure is a panic natively but a throw a catch can take on Node (docs/memory.md) yet
+stage 0 can't lower a try around repeat, whose failure is a panic natively but a throw a catch can take on Node (documentation/memory.md) yet
 ```
 
 A literal repeat can be folded and does not prove this gap. The composition uses
@@ -57,7 +57,7 @@ from byte lengths or clamped byte-slice boundaries.
 postcss-scss 4.0.9 on `\😀|a`. Both originals report:
 
 ```json
-{"reason":"Unknown word \\\ud83d","endColumn":3,"endOffset":2}
+{ "reason": "Unknown word \\\ud83d", "endColumn": 3, "endOffset": 2 }
 ```
 
 That `endOffset` is the original UTF-16 offset. The oracle's conversion to bytes
@@ -92,17 +92,20 @@ See `NATIVE_REPORT.md` for observed results and native throughput.
 
 ## Printer boundaries against full Prettier
 
-`TestCSSPrinterAgreesWithGo_000` through `TestCSSPrinterAgreesWithGo_127`,
-the unmutated printer's shards, hold four full-API boundaries against npm Prettier and the fork, in default
-and narrow option modes. Their `comparePrinterLibrary` helper reads
+`TestCssPrinterAgreesWithGo_000` through `TestCssPrinterAgreesWithGo_127`,
+the unmutated printer's shards, hold four full-API boundaries against npm Prettier when
+`ADAMIC_CSS_PRINTER_LIBRARY` names a scratch install, and `TestCssPrinterAgreesWithTheFork` holds them against
+cohere's Prettier fork, reading the answers it recorded (`testdata/forkanswers`) for the corpus as it froze it
+(`testdata/forkcorpus`), in default and narrow option modes. Both compare through `comparePrinterPrettier`, which reads
 [`testdata/printer_library_gaps.json`](testdata/printer_library_gaps.json)
 and matches each discrepancy's exact input, option mode, oracle variant and
 both answers; all other format or acceptance differences fail.
 
-Go's internal CSS entry receives raw input, whereas Prettier's full format
-entry preserves a BOM, normalizes carriage returns, bypasses parsing for
-whitespace-only nonbreaking space, and delegates nonempty YAML front matter
-to its YAML printer. Go CSS explicitly refuses that delegation. The Adamic
+Go's internal CSS entry takes a leading BOM off and leaves it off, whereas
+Prettier's full format entry puts it back on its output, normalizes carriage
+returns, and delegates nonempty YAML front matter to its YAML printer. Both
+format text that JavaScript's trim empties, a lone nonbreaking space among it,
+to nothing before any parser sees it. Go CSS explicitly refuses that delegation. The Adamic
 printer follows Go. These are entry-point differences, not newly claimed
 Prettier defects.
 

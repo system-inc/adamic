@@ -1,5 +1,7 @@
 # cast keeps its value and drops only the predicate name
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-cast-message/PROOF.json.
+
 Complete, JavaScript-changing. Adamic task b5w3ycg, Nov 7 22:06:52Z,
 Compiler accepts under the delegation; the user subsequently revised the
 mutant proof to run on head 2. Base: 2a95448b8fadbcd30549a148bd28da5f8b75f907.
@@ -24,10 +26,10 @@ in this head. Debug and getFunctionName are byte-identical to the baseline.
 
 ## Counts and witnesses
 
-| Measurement | Real executions | Firing control |
-| --- | ---: | ---: |
-| Original getFunctionName expression in cast's failure message, cited fcb70da5e | 0 | 1 |
-| Cast failure branch on this exact cut, fresh whole lane | 0 | 1 |
+| Measurement                                                                    | Real executions | Firing control |
+| ------------------------------------------------------------------------------ | --------------: | -------------: |
+| Original getFunctionName expression in cast's failure message, cited fcb70da5e |               0 |              1 |
+| Cast failure branch on this exact cut, fresh whole lane                        |               0 |              1 |
 
 This does not claim cast itself is never called. Its failure branch is zero.
 The fresh lane covers all 398 units, 106366 passes, one expected failure and

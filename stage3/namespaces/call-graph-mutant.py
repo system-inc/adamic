@@ -3,12 +3,12 @@ from pathlib import Path
 import subprocess
 
 root = Path(__file__).resolve().parents[2]
-subject = root / 'internal/lower/namespaces_call_graph.go'
+subject = root / 'internal/lower/namespace_call_graph.go'
 original = subject.read_text()
-needle = 'if cached := g.functions[function]; cached != nil {'
+needle = 'if cached := graph.functions[function]; cached != nil {'
 assert needle in original
 try:
-    subject.write_text(original.replace(needle, 'if cached := g.functions[function]; cached != nil && cached.active {', 1))
+    subject.write_text(original.replace(needle, 'if cached := graph.functions[function]; cached != nil && cached.active {', 1))
     log = Path('/tmp/namespaces-graph-no-memo.log')
     with log.open('w') as output:
         result = subprocess.run(['go', 'test', './internal/lower', '-run', '^TestNamespaceCallGraphLinearWork$/12$', '-count=1', '-v'], cwd=root, stdout=output, stderr=subprocess.STDOUT, timeout=120)
@@ -32,7 +32,7 @@ finally:
     subject.write_text(original)
 
 # Integration's module analysis cannot silently erase the namespace enum boundary.
-needle = '\t\t\tif declaration := g.lowering.namespaceRuntimeEnum(node); declaration != nil {\n\t\t\t\tentry.reads[declaration] = node\n\t\t\t}\n'
+needle = '\t\t\tif declaration := graph.lowering.namespaceRuntimeEnum(node); declaration != nil {\n\t\t\t\tentry.reads[declaration] = node\n\t\t\t}\n'
 assert needle in original
 try:
     subject.write_text(original.replace(needle, '', 1))

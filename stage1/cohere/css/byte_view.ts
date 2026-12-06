@@ -1,5 +1,11 @@
 import { utf8Length } from 'adamic';
 
+function replacement(count: number): string {
+    let result = '';
+    for(let unit = 0; unit < count; unit++) result += '�';
+    return result;
+}
+
 // Immutable for one input. Interior byte positions retain the partial-code-point
 // replacement semantics of Go's byte slices when rendered through JSON.
 export class ByteView {
@@ -33,9 +39,9 @@ export class ByteView {
         const byte = this.clamp(offset);
         return this.ascii ? byte : (this.characters[byte] ?? 0) + (this.partial[byte] ?? 0);
     }
-    slice(start: number, end: number = this.length): string {
-        start = this.clamp(start);
-        end = this.clamp(end);
+    slice(startOffset: number, endOffset: number = this.length): string {
+        let start = this.clamp(startOffset);
+        const end = this.clamp(endOffset);
         if(end <= start) return '';
         if(this.ascii) return this.text.slice(start, end);
         let leading = '';
@@ -49,10 +55,4 @@ export class ByteView {
         const trailing = replacement(this.partial[end] ?? 0);
         return leading + this.text.slice(this.characters[start] ?? 0, this.characters[end] ?? 0) + trailing;
     }
-}
-
-function replacement(count: number): string {
-    let result = '';
-    for(let i = 0; i < count; i++) result += '�';
-    return result;
 }

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -17,26 +17,26 @@ import (
 )
 
 // Build-phase units and ordinary shards use these exact recipes and keys.
-func TestProduct_WitnessScriptKindLowered(t *testing.T) {
-	t.Parallel()
-	requireLintArtifacts(t, witnessScriptKindLoweredProduct(t), "main.c", "lint.mjs")
+func TestProduct_WitnessScriptKindLowered(test *testing.T) {
+	test.Parallel()
+	requireLintArtifacts(test, witnessScriptKindLoweredProduct(test), "main.c", "lint.mjs")
 }
 
-func TestProduct_WitnessScriptKindNative(t *testing.T) {
-	t.Parallel()
-	requireLintExecutable(t, filepath.Join(witnessScriptKindNativeProduct(t), "scanner"))
+func TestProduct_WitnessScriptKindNative(test *testing.T) {
+	test.Parallel()
+	requireLintExecutable(test, filepath.Join(witnessScriptKindNativeProduct(test), "scanner"))
 }
 
-func witnessScriptKindLoweredProduct(t *testing.T) string {
-	t.Helper()
+func witnessScriptKindLoweredProduct(test *testing.T) string {
+	test.Helper()
 	inputs := witnessScriptKindInputs()
-	return buildcache.Product(t, inputs, func(out string) error {
+	return build_cache.Product(test, inputs, func(out string) error {
 		// The manifest selects only no-debugger. Compile that unchanged rule
 		// with the unchanged scanner and serializers, avoiding every unrelated
 		// rule's lowering. Node and Go still use the complete registry.
-		source := copyPort(t, filepath.Join(out, "source"), "", "")
+		source := copyPort(test, filepath.Join(out, "source"), "", "")
 		var selected []registry.Descriptor
-		for _, descriptor := range prepareRegistry(t, ".") {
+		for _, descriptor := range prepareRegistry(test, ".") {
 			if descriptor.Slug == "no-debugger" {
 				selected = append(selected, descriptor)
 			}
@@ -45,40 +45,48 @@ func witnessScriptKindLoweredProduct(t *testing.T) string {
 			return fmt.Errorf("no-debugger descriptor count: %d", len(selected))
 		}
 		ts, _ := registry.Render(selected)
-		if err := os.WriteFile(filepath.Join(source, ".generated/registry.ts"), ts, 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(filepath.Join(source, ".generated/registry.ts"), ts, 0o644); writeError != nil {
+			return writeError
 		}
-		program, err := load.Load([]string{filepath.Join(source, "main.ts")})
-		if err != nil {
-			return err
+		program, loadError := load.Load([]string{filepath.Join(source, "main.ts")})
+		if loadError != nil {
+			return loadError
 		}
-		result, err := lower.Lower(context.Background(), program)
-		if err != nil {
-			return err
+		result, lowerError := lower.Lower(context.Background(), program)
+		if lowerError != nil {
+			return lowerError
 		}
-		if err := os.WriteFile(filepath.Join(out, "main.c"), []byte(native.C(result)), 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(out, "main.c"),
+			[]byte(native.C(result)),
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
-		if err := os.WriteFile(filepath.Join(out, "lint.mjs"), []byte(javascript.JavaScript(result)), 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(out, "lint.mjs"),
+			[]byte(javascript.JavaScript(result)),
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
 		// The source's imports name this checkout for the lowering above; the product names it <repository> (#tqrqx60).
-		return buildcache.RelativeFiles(out)
+		return build_cache.RelativeFiles(out)
 	})
 }
 
-func witnessScriptKindNativeProduct(t *testing.T) string {
-	t.Helper()
-	lowered := witnessScriptKindLoweredProduct(t)
+func witnessScriptKindNativeProduct(test *testing.T) string {
+	test.Helper()
+	lowered := witnessScriptKindLoweredProduct(test)
 	inputs := witnessScriptKindInputs()
 	options := native_runtime.Options{Sanitize: true, Split: true}
 	inputs.Name = "witness-script-kind-native-no-debugger-v1"
 	inputs.Flags = append(native_runtime.Flags(options), "Split=true")
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	return buildcache.Product(t, inputs, func(out string) error {
-		data, err := os.ReadFile(filepath.Join(lowered, "main.c"))
-		if err != nil {
-			return err
+	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	return build_cache.Product(test, inputs, func(out string) error {
+		data, readError := os.ReadFile(filepath.Join(lowered, "main.c"))
+		if readError != nil {
+			return readError
 		}
 		return native.Build(string(data), filepath.Join(out, "scanner"), options)
 	})

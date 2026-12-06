@@ -24,23 +24,9 @@ type execution struct {
 	duration time.Duration
 }
 
-func goOracle(t *testing.T) string {
-	t.Helper()
-	return parserGuardOracle(t)
-}
-
-// buildPort is the port in directory built natively, as a product: the tree build makes each one ahead through its
-// TestProduct_ (port_products_test.go), so no test pays for a lower and a native build inside its own time. Each
-// source is fetched once per process, since many tests ask for the control.
-func buildPort(t *testing.T, directory string, sanitize bool) string {
-	t.Helper()
-	value, _ := portBuilds.LoadOrStore(fmt.Sprintf("%s sanitize=%t", wholeMutantsSourceHash(t, directory), sanitize), &portBuild{})
-	build := value.(*portBuild)
-	build.once.Do(func() { build.binary = wholeMutantBuildPortProduct(t, directory, sanitize) })
-	if build.binary == "" {
-		t.Fatal("port product preparation failed in an earlier test")
-	}
-	return build.binary
+func goOracle(test *testing.T) string {
+	test.Helper()
+	return parserGuardOracle(test)
 }
 
 type portBuild struct {
@@ -50,96 +36,132 @@ type portBuild struct {
 
 var portBuilds sync.Map
 
-func copyPort(t *testing.T, file, from, to string) string {
-	t.Helper()
-	directory := t.TempDir()
+// buildPort is the port in directory built natively, as a product: the tree build makes each one ahead through its
+// TestProduct_ (port_products_test.go), so no test pays for a lower and a native build inside its own time. Each
+// source is fetched once per process, since many tests ask for the control.
+func buildPort(test *testing.T, directory string, sanitize bool) string {
+	test.Helper()
+	value, _ := portBuilds.LoadOrStore(
+		fmt.Sprintf("%s sanitize=%t", wholeMutantsSourceHash(test, directory), sanitize),
+		&portBuild{},
+	)
+	build, isBuild := value.(*portBuild)
+	if !isBuild {
+		test.Fatalf("port build is stored as %T, not *portBuild", value)
+	}
+	build.once.Do(func() { build.binary = wholeMutantBuildPortProduct(test, directory, sanitize) })
+	if build.binary == "" {
+		test.Fatal("port product preparation failed in an earlier test")
+	}
+	return build.binary
+}
+
+func copyPort(test *testing.T, file, from, to string) string {
+	test.Helper()
+	directory := test.TempDir()
 	for _, name := range portFiles {
-		data, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(name)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		source := string(data)
-		scannerDirectory, err := filepath.Abs("../scanner/scanner.ts")
-		if err != nil {
-			t.Fatal(err)
+		scannerDirectory, absolutePathError := filepath.Abs("../scanner/scanner.ts")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		source = strings.ReplaceAll(source, "../scanner/scanner.ts", scannerDirectory)
 		if name == file {
 			if strings.Count(source, from) != 1 {
-				t.Fatalf("mutant must change exactly one site in %s: %q", file, from)
+				test.Fatalf("mutant must change exactly one site in %s: %q", file, from)
 			}
 			source = strings.Replace(source, from, to, 1)
 		}
-		if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	return directory
 }
 
-func node(t *testing.T, directory, manifest string, count bool) execution {
-	t.Helper()
-	runner, err := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
-	if err != nil {
-		t.Fatal(err)
+func node(test *testing.T, directory, manifest string, count bool) execution {
+	test.Helper()
+	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	args := []string{"--disable-warning=ExperimentalWarning", runner, filepath.Join(directory, "main.ts"), "--manifest", manifest}
+	arguments := []string{
+		"--disable-warning=ExperimentalWarning",
+		runner,
+		filepath.Join(directory, "main.ts"),
+		"--manifest",
+		manifest,
+	}
 	if count {
-		args = append(args, "--count")
+		arguments = append(arguments, "--count")
 	}
-	return execute(t, "", "node", args...)
+	return execute(test, "", "node", arguments...)
 }
 
 func difference(got, want []byte) string {
 	if bytes.Equal(got, want) {
 		return ""
 	}
-	a, b := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
-	for i := 0; i < len(a) || i < len(b); i++ {
+	gotLines, wantLines := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
+	for lineIndex := 0; lineIndex < len(gotLines) || lineIndex < len(wantLines); lineIndex++ {
 		left, right := "<EOF>", "<EOF>"
-		if i < len(a) {
-			left = a[i]
+		if lineIndex < len(gotLines) {
+			left = gotLines[lineIndex]
 		}
-		if i < len(b) {
-			right = b[i]
+		if lineIndex < len(wantLines) {
+			right = wantLines[lineIndex]
 		}
 		if left != right {
 			caseLine := ""
-			for j := i; j >= 0; j-- {
-				if j < len(b) && strings.HasPrefix(b[j], "case ") {
-					caseLine = b[j]
+			for earlier := lineIndex; earlier >= 0; earlier-- {
+				if earlier < len(wantLines) && strings.HasPrefix(wantLines[earlier], "case ") {
+					caseLine = wantLines[earlier]
 					break
 				}
 			}
-			start := i - 5
+			start := lineIndex - 5
 			if start < 0 {
 				start = 0
 			}
-			end := i + 5
-			if end > len(b) {
-				end = len(b)
+			end := lineIndex + 5
+			if end > len(wantLines) {
+				end = len(wantLines)
 			}
-			return fmt.Sprintf("%s line %d: port %q, Go %q\nGo context:\n%s", caseLine, i+1, left, right, strings.Join(b[start:end], "\n"))
+			return fmt.Sprintf(
+				"%s line %d: port %q, Go %q\nGo context:\n%s",
+				caseLine,
+				lineIndex+1,
+				left,
+				right,
+				strings.Join(wantLines[start:end], "\n"),
+			)
 		}
 	}
 	return "different bytes"
 }
 
-func compilerManifest(t *testing.T) (string, int) {
-	t.Helper()
+func compilerManifest(test *testing.T) (string, int) {
+	test.Helper()
 	source := os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")
 	if source == "" {
-		t.Skip("set ADAMIC_TYPESCRIPT_SOURCE to the pinned v6.0.3 checkout")
+		test.Skip("set ADAMIC_TYPESCRIPT_SOURCE to the pinned v6.0.3 checkout")
 	}
-	output, err := toolchain.GitCommand("-C", source, "rev-parse", "HEAD").Output()
-	if err != nil || strings.TrimSpace(string(output)) != compilerCommit {
-		t.Fatalf("corpus pin differs: %q %v", output, err)
+	output, outputError := toolchain.GitCommand("-C", source, "rev-parse", "HEAD").Output()
+	if outputError != nil || strings.TrimSpace(string(output)) != compilerCommit {
+		test.Fatalf("corpus pin differs: %q %v", output, outputError)
 	}
 	var manifest strings.Builder
 	files := 0
-	err = filepath.WalkDir(filepath.Join(source, "src/compiler"), func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(filepath.Join(
+		source,
+		"src/compiler",
+	), func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if !entry.IsDir() && strings.HasSuffix(path, ".ts") {
 			manifest.WriteString(path + "\n")
@@ -147,17 +169,17 @@ func compilerManifest(t *testing.T) (string, int) {
 		}
 		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
-	path := filepath.Join(t.TempDir(), "compiler.txt")
-	if err := os.WriteFile(path, []byte(manifest.String()), 0644); err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), "compiler.txt")
+	if writeError := os.WriteFile(path, []byte(manifest.String()), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path, files
 }
 
 // Not parallel: initializes shared compilerExpressionsProducts before the parallel shards run.
-func TestCompilerExpressionsAgree_Setup(t *testing.T) {
-	compilerExpressionsSetup(t)
+func TestCompilerExpressionsAgree_Setup(test *testing.T) {
+	compilerExpressionsSetup(test)
 }

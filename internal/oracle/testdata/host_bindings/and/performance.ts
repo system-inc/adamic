@@ -3,6 +3,6 @@
 declare let onProfilerEvent: ((eventName: string) => void) | undefined;
 
 export function fire(name: string): boolean {
-    typeof onProfilerEvent === "function" && onProfilerEvent(name);
-    return typeof onProfilerEvent === "function" && onProfilerEvent.length > 0;
+    typeof onProfilerEvent === 'function' && onProfilerEvent(name);
+    return typeof onProfilerEvent === 'function' && onProfilerEvent.length > 0;
 }

@@ -3,7 +3,8 @@
 interface MapLike<T> {
     [index: string]: T;
 }
-type CompilerOptionsValue = string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
+type CompilerOptionsValue =
+    string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
 interface CompilerOptions {
     lib?: string[];
     outDir?: string;
@@ -16,14 +17,14 @@ function substitute(options: OptionsBase, name: string, value: CompilerOptionsVa
     options[name] = value;
 }
 function libKey(): string {
-    return "lib";
+    return 'lib';
 }
-const options: CompilerOptions = { outDir: "out" };
-substitute(options, libKey(), "dom");
-console.log("before");
+const options: CompilerOptions = { outDir: 'out' };
+substitute(options, libKey(), 'dom');
+console.log('before');
 const lib = options.lib;
-if (lib) {
-    for (const name of lib) {
+if(lib) {
+    for(const name of lib) {
         console.log(name);
     }
 }

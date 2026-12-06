@@ -8,18 +8,20 @@ intersection member that isn't an Extract). Set 1's pins in overload_kind_extrac
 
 ## 1. The .ts test dropped: the gap is named in .a too
 
-File: internal/lower/census_small.go
+File: internal/lower/lowering_census_small.go
 
 Old:
 
 ```go
-		if l.checkedAssertionSource(implementation) && l.checkedAssertionSource(overload) && l.overloadKindExtractIntersection(promised, produced) {
+		if lowering.checkedAssertionSource(implementation) &&
+			lowering.checkedAssertionSource(overload) &&
+			lowering.overloadKindExtractIntersection(promised, produced) {
 ```
 
 New:
 
 ```go
-		if l.overloadKindExtractIntersection(promised, produced) {
+		if lowering.overloadKindExtractIntersection(promised, produced) {
 ```
 
 Expected: `TestOverloadKindExtractIntersectionStaysRefusedInA` reds: the .a program stops as the NotYet, not as

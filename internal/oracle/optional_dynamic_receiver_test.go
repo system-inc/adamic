@@ -15,8 +15,8 @@ import (
 // Node natively, sanitized with its leak check, and on the JavaScript backend, and Node's output is pinned so a
 // program can't pass by printing nothing. present_control.ts is the same record read with no ?., which agreed on
 // main. The mutants are in testdata/optional_dynamic_receiver/mutants.md.
-func TestOptionalDynamicReceiverAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestOptionalDynamicReceiverAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	for name, printed := range map[string]string{
 		"null_receiver.ts":         "missing\nset\nmissing\n",
 		"null_only.ts":             "missing\nset\n",
@@ -24,25 +24,37 @@ func TestOptionalDynamicReceiverAgreesWithNode(t *testing.T) {
 		"unknown_field_nullish.ts": "missing\nset\nmissing\n",
 		"present_control.ts":       "set\nmissing\n",
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path := optionalDynamicReceiverPath(t, name)
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatalf("must lower: %v", err)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path := optionalDynamicReceiverPath(test, name)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("must lower: %v", loweredError)
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if node.exitCode != 0 || string(node.stdout) != printed {
-				t.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
+				test.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
 			}
-			native, sanitized := natively(t, program)
-			for backend, got := range map[string]run{"native": native, "JavaScript": onJavaScriptBackend(t, program)} {
+			native, sanitized := natively(test, program)
+			for backend, got := range map[string]run{
+				"native":     native,
+				"JavaScript": onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Errorf("%s: %s: Node %q; %s exit %d stdout %q stderr %q", backend, difference, node.stdout, backend, got.exitCode, got.stdout, got.stderr)
+					test.Errorf(
+						"%s: %s: Node %q; %s exit %d stdout %q stderr %q",
+						backend,
+						difference,
+						node.stdout,
+						backend,
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
-			if leaked := leaks(t, program, sanitized); leaked != "" {
-				t.Errorf("leaks: %s", leaked)
+			if leaked := leaks(test, program, sanitized); leaked != "" {
+				test.Errorf("leaks: %s", leaked)
 			}
 		})
 	}
@@ -51,25 +63,29 @@ func TestOptionalDynamicReceiverAgreesWithNode(t *testing.T) {
 // A chain that goes on past the ?. read, value?.label.length, is optional_chain.go's, never this head's helper: its
 // guard holds a union receiver only where nullableObjectUnion takes it, and a record that may be null or undefined
 // isn't one, so the chain stops at compile time in the words it stopped with on main, while Node runs it.
-func TestOptionalDynamicReceiverChainStops(t *testing.T) {
-	t.Parallel()
-	path := optionalDynamicReceiverPath(t, "chain.ts")
-	if node := onNode(t, path); node.exitCode != 0 || string(node.stdout) != "undefined\n3\nundefined\n" {
-		t.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
+func TestOptionalDynamicReceiverChainStops(test *testing.T) {
+	test.Parallel()
+	path := optionalDynamicReceiverPath(test, "chain.ts")
+	if node := onNode(test, path); node.exitCode != 0 || string(node.stdout) != "undefined\n3\nundefined\n" {
+		test.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
 	}
-	_, err := lowered(t, path)
+	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || notYet.What != "an optional chain longer than one step" || notYet.Where != path+":6:24" {
-		t.Fatalf("want NotYet %q at :6:24, got %v", "an optional chain longer than one step", err)
+	if !errors.As(loweredError, &notYet) ||
+		notYet.What != "an optional chain longer than one step" ||
+		notYet.Where != path+":6:24" {
+		test.Fatalf("want NotYet %q at :6:24, got %v", "an optional chain longer than one step", loweredError)
 	}
 }
 
 // optionalDynamicReceiverPath is a fixture of optional_dynamic_receiver, absolute, as a stop's Where names it.
-func optionalDynamicReceiverPath(t *testing.T, name string) string {
-	t.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/optional_dynamic_receiver", name))
-	if err != nil {
-		t.Fatal(err)
+func optionalDynamicReceiverPath(test *testing.T, name string) string {
+	test.Helper()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/optional_dynamic_receiver", name),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }

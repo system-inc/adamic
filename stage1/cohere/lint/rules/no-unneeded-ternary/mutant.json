@@ -1,5 +1,5 @@
 {
-  "name": "boolean inverse changed",
-  "from": "? '!='",
-  "to": "? '!=='"
+    "name": "boolean inverse changed",
+    "from": "? '!='",
+    "to": "? '!=='"
 }

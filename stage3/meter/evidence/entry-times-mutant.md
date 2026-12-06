@@ -1,14 +1,19 @@
 # Mutant evidence for the entry census writing tsc/latent-times.jsonl (stage3/meter/twice-daily.sh, #20pb346)
+
 # Test: compiler_test.CompilerSelectionTests, whose measure() reads every copied stream, tsc/latent-times.jsonl.gz among them
+
 # Run on Codex at 819116b9 (go1.27.1 linux/amd64, Python 3.12.14), from stage3/meter: python3 -m unittest compiler_test -v
 
 ## With the entry census timed (expected pass)
+
 fixed exit=0
 Ran 9 tests in 11.111s
 OK
 
 ## Mutant: twice-daily.sh from main 7e07230bfb, the entry census without LATENT_TIMES (expected red)
+
 ## METER_SCRIPT_UNDER_TEST=<main's twice-daily.sh> python3 -m unittest compiler_test -v
+
 mutant exit=1
 Ran 9 tests in 11.260s
 FAILED (errors=5)

@@ -2,10 +2,10 @@
 
 Each is one edit to nullable_objects.go's nullableBareLookup, run on a rented box, then put back.
 
-| Mutant | Old text | New text | Red |
-|---|---|---|---|
-| The guard back to object-held values alone | `if !value.Type().IsReference() \|\| value.Type() == ir.Union {` | `if true { return false }` ahead of it | internal/lower's TestNullableBareLookupStaysNotYet, all 8 rows: a Map get of a missing key, a read past the end, a map of number arrays or null and a map of maps or null, each in .a and .ts (Loom job J-r1qh76b) |
-| The guard back to a list of kinds | `if !value.Type().IsReference() \|\| value.Type() == ir.Union {` | `switch value.Type() { case ir.Array, ir.Map, ir.Closure, ir.Promise, ir.Uint8Array, ir.Int32Array, ir.Float64Array, ir.Uint16Array, ir.Generator: default: return false }` | Survives, as no program today can build what it lets through (Loom job J-bsryb11) |
+| Mutant                                     | Old text                                                         | New text                                                                                                                                                                    | Red                                                                                                                                                                                                                |
+| ------------------------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The guard back to object-held values alone | `if !value.Type().IsReference() \|\| value.Type() == ir.Union {` | `if true { return false }` ahead of it                                                                                                                                      | internal/lower's TestNullableBareLookupStaysNotYet, all 8 rows: a Map get of a missing key, a read past the end, a map of number arrays or null and a map of maps or null, each in .a and .ts (Loom job J-r1qh76b) |
+| The guard back to a list of kinds          | `if !value.Type().IsReference() \|\| value.Type() == ir.Union {` | `switch value.Type() { case ir.Array, ir.Map, ir.Closure, ir.Promise, ir.Uint8Array, ir.Int32Array, ir.Float64Array, ir.Uint16Array, ir.Generator: default: return false }` | Survives, as no program today can build what it lets through (Loom job J-bsryb11)                                                                                                                                  |
 
 ## Why the list mutant survives
 

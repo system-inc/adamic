@@ -29,14 +29,26 @@ func TestAdamicPrinter(t *testing.T) {
 		Cases    string
 		Mode     string
 		Coverage string
+		Kinds    string
 	}
 	if err = json.Unmarshal(data, &request); err != nil {
 		t.Fatal(err)
 	}
+	// Each source's kind, a line each in the Kinds file, so a test can group the cases or leave a kind out.
+	var kinds []string
+	for range request.Sources {
+		kinds = append(kinds, "request")
+	}
+	add := func(kind string, sources ...string) {
+		for _, source := range sources {
+			request.Sources = append(request.Sources, source)
+			kinds = append(kinds, kind)
+		}
+	}
 	// Exhaust the width boundary, argument counts, nesting and unicode widths.
 	for width := 70; width <= 140; width++ {
 		for _, value := range []string{"x", "é", "😀", "漢", "e\u0301", "\u2028", "\u0085"} {
-			request.Sources = append(request.Sources, "query{f(a:\""+strings.Repeat(value, width)+"\",b:[1 2 3],c:{x:1 y:2})}")
+			add("width", "query{f(a:\""+strings.Repeat(value, width)+"\",b:[1 2 3],c:{x:1 y:2})}")
 		}
 	}
 	for count := 1; count <= 40; count++ {
@@ -44,16 +56,24 @@ func TestAdamicPrinter(t *testing.T) {
 		for i := 0; i < count; i++ {
 			args = append(args, fmt.Sprintf(`argument%d: "value%d"`, i, i))
 		}
-		request.Sources = append(request.Sources, "query{f("+strings.Join(args, ",")+")}")
+		add("arguments", "query{f("+strings.Join(args, ",")+")}")
 	}
 	for _, item := range formatCases {
-		request.Sources = append(request.Sources, item.source)
+		add("format_cases", item.source)
 	}
 	generator := &adamicGenerator{random: rand.New(rand.NewSource(20261006))}
 	for count := 0; count < 3000; count++ {
-		request.Sources = append(request.Sources, generator.document())
+		document := generator.document()
+		if generator.wild {
+			add("generated_wild", document)
+		} else {
+			add("generated_tame", document)
+		}
 	}
-	request.Sources = append(request.Sources, adamicDeepTexts()...)
+	// The parser's hundreds-deep texts hold the port's recursion to Go's; the same shapes at depth 60 are what the
+	// printer's fork comparison reads (adamicPrinterNestedTexts).
+	add("recursion", adamicDeepTexts()...)
+	add("deep", adamicPrinterNestedTexts(60)...)
 	coverage := map[string]int{}
 	var walk func(*estree.Node)
 	walk = func(node *estree.Node) {
@@ -121,6 +141,29 @@ func TestAdamicPrinter(t *testing.T) {
 	}
 	if err = os.WriteFile(request.Cases, []byte(cases.String()), 0644); err != nil {
 		t.Fatal(err)
+	}
+	if request.Kinds != "" {
+		if err = os.WriteFile(request.Kinds, []byte(strings.Join(kinds, "\n")+"\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// adamicPrinterNestedTexts are adamicDeepTexts' twelve shapes at depth: lists, objects, selection sets and list types,
+// each whole, broken at the bottom and with a closer missing. From depth 60 on, every level of a list or an object
+// breaks under each option set (80 columns needs 40 levels, 120 columns 60), as it does hundreds deep; selection sets
+// break at every level and list types never, at any depth. So depth 60 prints by the same path as the parser's
+// hundreds, in answers of kilobytes rather than a megabyte.
+func adamicPrinterNestedTexts(depth int) []string {
+	lists := "{ a(b: " + strings.Repeat("[", depth) + "1" + strings.Repeat("]", depth) + ") }"
+	objects := "{ a(b: " + strings.Repeat("{c: ", depth) + "1" + strings.Repeat("}", depth) + ") }"
+	selections := strings.Repeat("{ a ", depth) + strings.Repeat("}", depth)
+	types := "query($a: " + strings.Repeat("[", depth) + "Int" + strings.Repeat("!]", depth) + ") { a }"
+	return []string{
+		lists, strings.Replace(lists, "]) }", ") }", 1), strings.Replace(lists, "1", `"never closed`, 1),
+		objects, strings.Replace(objects, "}) }", ") }", 1), strings.Replace(objects, "1", `1.e`, 1),
+		selections, selections[:len(selections)-1], strings.Replace(selections, "{ a }", "{ a(b: ?) }", 1),
+		types, strings.Replace(types, "!]) {", "!) {", 1), strings.Replace(types, "Int", "Int @", 1),
 	}
 }
 func escapePrinter(text string) string {

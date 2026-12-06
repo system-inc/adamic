@@ -3,16 +3,16 @@
 // lines are the same with or without the let-go, since the loop's hasOwn guard skips what a stale list names.
 // The witness is this fixture's counted row: three deletes, three lists built again.
 function keysOf(record: Record<string, number>): string {
-	const keys: string[] = [];
-	for (const key in record) {
-		keys.push(key);
-	}
-	return keys.join(',');
+    const keys: string[] = [];
+    for(const key in record) {
+        keys.push(key);
+    }
+    return keys.join(',');
 }
 
 const r: Record<string, number> = {};
-for (let i = 0; i < 6; i++) {
-	r['k' + String(i)] = i;
+for(let i = 0; i < 6; i++) {
+    r['k' + String(i)] = i;
 }
 console.log('all: ' + keysOf(r));
 console.log('again: ' + keysOf(r));

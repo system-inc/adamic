@@ -8,16 +8,16 @@ the value's identity, never module state, since a Worker's async handler
 interleaves requests at every await. Node's runtime answers false for every
 value, because there a panic exits the process.
 
-`TestWorkerPanicCatchMutantsAreCaught` uses the existing Worker buildcache
+`TestWorkerPanicCatchMutantsAreCaught` uses the existing Worker build_cache
 mutation products and runs each unmutated control before its mutated child.
 Each top-level product test builds only its own mutated worker.test.
 
-| Mutation | Catching test | Witness in panic_catch_test.go |
-| --- | --- | --- |
-| panic-catch-identity: drop the catch's `adamicIsPanic` line | TestWorkerPanicIsNeverCaught/catch | `a panic reached the program catch` |
-| panic-finally-guard: drop the flag from the finally's guard | TestWorkerPanicIsNeverCaught/finally | `a finally ran while a panic unwound` |
-| panic-finally-unset: the catch around the try never sets the flag | TestWorkerPanicIsNeverCaught/finally_return | `a finally return swallowed a panic` |
-| panic-wasm-trap: drop the `WebAssembly.RuntimeError` branch from wasm.go's crossing wrapper | TestWorkerPanicIsNeverCaught/wasm_trap | `a Wasm trap reached the program catch` |
+| Mutation                                                                                    | Catching test                               | Witness in panic_catch_test.go          |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------- |
+| panic-catch-identity: drop the catch's `adamicIsPanic` line                                 | TestWorkerPanicIsNeverCaught/catch          | `a panic reached the program catch`     |
+| panic-finally-guard: drop the flag from the finally's guard                                 | TestWorkerPanicIsNeverCaught/finally        | `a finally ran while a panic unwound`   |
+| panic-finally-unset: the catch around the try never sets the flag                           | TestWorkerPanicIsNeverCaught/finally_return | `a finally return swallowed a panic`    |
+| panic-wasm-trap: drop the `WebAssembly.RuntimeError` branch from wasm.go's crossing wrapper | TestWorkerPanicIsNeverCaught/wasm_trap      | `a Wasm trap reached the program catch` |
 
 The wasm_trap case builds testdata/panic_catch/wasm_trap.a with `--wasm transform`
 in process, reusing the transform Worker's module, and runs it under a Node hook

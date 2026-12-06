@@ -1,13 +1,14 @@
 // This file is not built here. values_test.go lays it into cohere's own package,
 // cohere/internal/format/css/values, with `go test -overlay`, so that it can call cohere's Parse and
-// cohere's own test helpers (valuesFixtures and utf16IndexOf, from oracle_test.go) exactly as cohere's
-// tests do, without a byte of the submodule changing.
+// cohere's own test helpers (utf16IndexOf and asError, from oracle_test.go) exactly as cohere's tests do,
+// without a byte of the submodule changing.
 //
 // It writes every case the port is asked, as the cases file main.ts reads, and Go cohere's answer to
 // each, with { Loose: true } and then { Loose: false }, in the words main.ts prints. The cases are
-// cohere's: every inline fixture of its oracle test (whose trees cohere holds to postcss-values-parser
-// 2.0.1 itself), and the values of its shape and refusal tests; then generated values, from a seeded
-// generator over the pieces CSS values are made of and the characters the tokenizer treats specially.
+// cohere's: every inline fixture its oracle test held at cohere 5360753e (whose trees cohere held to
+// postcss-values-parser 2.0.1 itself), kept as stage1's own testdata/values_fixtures.json, and the values
+// of its shape and refusal tests; then generated values, from a seeded generator over the pieces CSS
+// values are made of and the characters the tokenizer treats specially.
 
 package values
 
@@ -30,8 +31,38 @@ import (
 type adamicRequest struct {
 	Seed      int64  `json:"seed"`
 	Generated int    `json:"generated"`
+	Fixtures  string `json:"fixtures"`
 	Cases     string `json:"cases"`
 	Answers   string `json:"answers"`
+}
+
+// adamicFixtures reads the fixtures file the request names: the text of every inline fixture cohere's
+// oracle test held at 5360753e, in its order, which cohere has since cut to the rows its mutants need
+// (testdata/README.md says where each came from).
+func adamicFixtures(t *testing.T, path string) []string {
+	t.Helper()
+	if path == "" {
+		t.Fatal("the request names no fixtures file")
+	}
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Each row's name is there for a reader, as cohere named it; the value is its text.
+	var fixtures []struct {
+		Text string `json:"text"`
+	}
+	if err := json.Unmarshal(contents, &fixtures); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+	if len(fixtures) == 0 {
+		t.Fatalf("%s holds no fixtures", path)
+	}
+	texts := make([]string, 0, len(fixtures))
+	for _, fixture := range fixtures {
+		texts = append(texts, fixture.Text)
+	}
+	return texts
 }
 
 // adamicShapeAndRefusalValues are the values of values_test.go's TestParseShapes and
@@ -109,10 +140,7 @@ func TestAdamicPortCases(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var texts []string
-	for _, fixture := range valuesFixtures {
-		texts = append(texts, fixture.text)
-	}
+	texts := adamicFixtures(t, request.Fixtures)
 	texts = append(texts, adamicShapeAndRefusalValues...)
 	texts = append(texts, adamicEdgeValues...)
 	random := rand.New(rand.NewSource(request.Seed))

@@ -10,12 +10,16 @@ and `TestOverloadParseTreeNodeBareClaimLieStopsAtTheCall` (rule 3, checkable), `
 
 ## 1. Rule 3's Refused dropped: a bare claim with no check is erased
 
-File: internal/lower/overload_parse_tree_node.go
+File: internal/lower/lowering_overload_parse_tree_node.go
 
 Old:
 
 ```go
-	return &Refused{Where: l.program.Where(node), What: "a call to an overload whose result is honest only for a proven node test, made without one", Fix: "pass the node test that proves the result's type"}
+	return &Refused{
+		Where: lowering.program.Where(node),
+		What:  "a call to an overload whose result is honest only for a proven node test, made without one",
+		Fix:   "pass the node test that proves the result's type",
+	}
 ```
 
 New:
@@ -32,7 +36,7 @@ bodies and the comma row stay green.
 
 ## 2. Proof (a) accepts a parameter returned after a write: the write test dropped
 
-File: internal/lower/overload_parse_tree_node.go
+File: internal/lower/lowering_overload_parse_tree_node.go
 
 Old:
 
@@ -45,6 +49,7 @@ Old:
 New:
 
 ```go
+
 ```
 
 Expected: `TestOverloadParseTreeNodeUnprovenBodiesStayRefused/returns_the_parameter_reassigned` and
@@ -56,19 +61,19 @@ nestedWrites) and every other pin: tsc's own `return node` comes before its firs
 
 ## 3. valueSymbol's shorthand arm dropped: a shorthand write read as the property
 
-File: internal/lower/locals.go
+File: internal/lower/lowering_locals.go
 
 Old:
 
 ```go
-func (l *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
+func (lowering *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
 ```
 
 New:
 
 ```go
-func (l *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
-	return l.symbol(node)
+func (lowering *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
+	return lowering.symbol(node)
 ```
 
 The same edit as shorthand-value-symbol.mutants.md's: the proof reads every name through valueSymbol.

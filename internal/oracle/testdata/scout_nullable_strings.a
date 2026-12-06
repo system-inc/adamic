@@ -1,13 +1,17 @@
-interface Content { value: string | null | undefined; }
+interface Content {
+    value: string | null | undefined;
+}
 function describe(content: string | null | undefined): string {
     return content === null ? 'null' : content === undefined ? 'undefined' : content;
 }
 function read(content: Content): string {
-    if (content.value === null) return 'null';
-    if (content.value === undefined) return 'undefined';
+    if(content.value === null) return 'null';
+    if(content.value === undefined) return 'undefined';
     return content.value;
 }
-function clear(content: Content): void { content.value = null; }
+function clear(content: Content): void {
+    content.value = null;
+}
 function exercise(seed: number): void {
     const content: Content = { value: `text${seed}` };
     const alias = content;
@@ -21,7 +25,7 @@ function exercise(seed: number): void {
     const copy = { ...content };
     console.log(`${content === alias}|${content === copy}|${read(copy)}`);
     content.value = 'again';
-    if (content.value !== null) {
+    if(content.value !== null) {
         clear(content);
         console.log(`${content.value === null}|${typeof content.value}|${content.value ?? 'fallback'}`);
     }

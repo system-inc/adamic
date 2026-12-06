@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/lint/rules/typescript-init-declarations/evidence/.
+
 @typescript-eslint/init-declarations now runs through the unified kind-indexed harness. Its descriptor subscribes to VariableDeclarationList, declares node: true and takes the handed ParseNode. The typed Go oracle adapter decodes field 5 to InitDeclarationsOptions, retaining the upstream inert default when no mode is configured. All new Adamic modules are .a.
 
 The port starts from the ledger's batch4-typescript copy and compares the differing batch4 copy with the pinned Go implementation. Its initializer scan stays in initializer.a because only this rule uses it. It scans between declaration children, so spaces, comments, definite-assignment tokens and type annotations do not hide an initializer. Ambient declarations are detected through retained declare modifiers using existing RuleContext.has. Loop heads count as initialized, loop bodies retain their own behavior, and const/using/await using are exempt under never. The two message builders preserve upstream text verbatim. Always reports the name alone; never reports the complete declarator. The rule has no fixes or suggestions.
@@ -24,7 +26,7 @@ Setup reports Go, clang, Node and submodules ready in 0s each; cache warm 49s; t
 --- PASS: TestRulesAgree (50.71s)
 --- PASS: TestMutants (727.47s)
 --- PASS: TestOwnedWitnesses (21.39s)
-ok  	github.com/system-inc/adamic/stage1/cohere/lint	799.592s
+ok github.com/system-inc/adamic/stage1/cohere/lint 799.592s
 
 Go, source Node, emitted JavaScript and sanitized native match 13068145, 94587 serialized bytes for the upstream/corner-case corpus and owned witnesses respectively. Full descriptions, byte ranges, finding order and unchanged fixed-source output are compared. Existing explicit parser-recovery refusals in other rules retain the harness assertions; no new exclusion is introduced for this rule.
 

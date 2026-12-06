@@ -1,0 +1,5 @@
+foo()
+A: B: [1].forEach(x => x);
+C: ("use strict");
+D: E: F: G: 'foo';
+function body() { H: `template`; I: x; }

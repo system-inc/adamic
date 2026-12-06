@@ -3,9 +3,8 @@
 package main
 
 import (
-	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/nexus"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/nexus"
 )
 
 func oracleNexusConsistencyNoSingleLineJsdoc(options any) rule.Bound {
@@ -17,9 +16,7 @@ func oracleNexusConsistencyNoSingleLineJsdoc(options any) rule.Bound {
 func oracleNexusConsistencyNoSingleLineJsdocOptions(fields []string) any {
 	decoded := any(struct{}{})
 	if fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-			panic(err)
-		}
+		decodeOptionsCell(rules.ConsistencyNoSingleLineJsDoc.Name, fields, &decoded)
 	}
 	return decoded
 }

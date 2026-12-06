@@ -1,13 +1,11 @@
 {
-  "name": "no-new",
-  "kinds": [
-    "ExpressionStatement"
-  ],
-  "visit": "visit",
-  "node": true,
-  "oracle": "oracleNoNew",
-  "upstreamPackage": "core",
-  "upstreamTest": "TestNoNew",
-  "factory": "create",
-  "class": "Rule"
+    "name": "no-new",
+    "kinds": ["ExpressionStatement"],
+    "visit": "visit",
+    "node": true,
+    "oracle": "oracleNoNew",
+    "upstreamPackage": "core",
+    "upstreamTest": "TestNoNew",
+    "factory": "create",
+    "class": "Rule"
 }

@@ -1,10 +1,10 @@
 [
-  {
-    "file": "run.js",
-    "hunks": 6
-  },
-  {
-    "file": "typescript.js",
-    "hunks": 4
-  }
+    {
+        "file": "run.js",
+        "hunks": 6
+    },
+    {
+        "file": "typescript.js",
+        "hunks": 4
+    }
 ]

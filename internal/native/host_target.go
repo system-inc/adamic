@@ -1,20 +1,11 @@
 package native
 
 import (
-	"fmt"
 	"strings"
 	"text/scanner"
 
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
-
-// TargetRefused distinguishes an unsupported host member from a broken WASI build.
-// Lowering is target independent; the build boundary knows the selected target.
-type TargetRefused struct{ Member, Reason string }
-
-func (r *TargetRefused) Error() string {
-	return fmt.Sprintf("wasm32-wasi refuses %s: %s; use a native Node host target", r.Member, r.Reason)
-}
 
 var wasiHostRefusals = map[string]TargetRefused{
 	"adamic_fs_file_watch":         {"fs.watchFile", "wasi preview1 has no stat-polling watcher provider"},
@@ -44,8 +35,8 @@ var wasiHostRefusals = map[string]TargetRefused{
 }
 
 func validateBuild(source string, options native_runtime.Options) error {
-	if err := native_runtime.ValidateOptions(options); err != nil {
-		return err
+	if validateOptionsError := native_runtime.ValidateOptions(options); validateOptionsError != nil {
+		return validateOptionsError
 	}
 	if options.Target != "wasm32-wasi" {
 		return nil
@@ -54,8 +45,11 @@ func validateBuild(source string, options native_runtime.Options) error {
 	// selected host entry even when the operation is in a closure or dead branch.
 	var tokens scanner.Scanner
 	tokens.Init(strings.NewReader(source))
-	tokens.Error = func(*scanner.Scanner, string) {} // C permits escapes such as \? that Go does not.
-	tokens.Mode = scanner.ScanIdents | scanner.ScanStrings | scanner.ScanChars | scanner.ScanComments | scanner.SkipComments
+	tokens.Error = func(*scanner.Scanner, string) {
+		// C permits escapes such as \? that Go does not, so a scan error refuses nothing: only identifiers are read.
+	}
+	tokens.Mode = scanner.ScanIdents | scanner.ScanStrings | scanner.ScanChars | scanner.ScanComments |
+		scanner.SkipComments
 	for token := tokens.Scan(); token != scanner.EOF; token = tokens.Scan() {
 		if token == scanner.Ident {
 			if refusal, exists := wasiHostRefusals[tokens.TokenText()]; exists {

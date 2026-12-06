@@ -14,8 +14,15 @@ export class Rule {
         }
         const block = this.context.node(body);
         if(block.kind === 'Block' && block.children.length === 0 && !this.context.comment(body)) {
-            this.context.report(index, 'no-empty-static-block', 'unexpectedEmptyStaticBlock',
-                messageUnexpectedEmptyStaticBlock, '', '', '');
+            this.context.report(
+                index,
+                'no-empty-static-block',
+                'unexpectedEmptyStaticBlock',
+                messageUnexpectedEmptyStaticBlock,
+                '',
+                '',
+                '',
+            );
         }
     }
 }

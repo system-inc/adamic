@@ -9,8 +9,13 @@ export class Rule {
         this.context = context;
     }
     visit(node: ParseNode, index: number): void {
-        this.context.reportRange(this.context.start(index), node.end,
-            'nexus/consistency-no-for-in', 'forIn', forInMessage);
+        this.context.reportRange(
+            this.context.start(index),
+            node.end,
+            'nexus/consistency-no-for-in',
+            'forIn',
+            forInMessage,
+        );
     }
 }
 

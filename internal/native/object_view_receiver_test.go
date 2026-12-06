@@ -13,8 +13,8 @@ import (
 // string. Mutant (kind_check_removed): object.c without the receiver's kind check, under which the
 // string's length is read as its shape and the read goes through it, a sanitizer crash and never
 // the clean exit 70 naming the string.
-func TestObjectViewStopsAtANonObjectReceiver(t *testing.T) {
-	t.Parallel()
+func TestObjectViewStopsAtANonObjectReceiver(test *testing.T) {
+	test.Parallel()
 	const harness = `#include "adamic.h"
 #include "view_representations.h"
 
@@ -29,7 +29,7 @@ int main(void) {
 `
 	const want = "adamic: panic: field read failed: value.name is not a Named; expected Named, found string\n"
 	flags := native_runtime.Flags(native_runtime.Options{Sanitize: true})
-	compiler, library := runtimeWithFlags(t, flags)
+	compiler, library := runtimeWithFlags(test, flags)
 	flags = append(flags, "-I", filepath.Dir(library))
 	for _, mutant := range []bool{false, true} {
 		name := "guarded"
@@ -37,23 +37,39 @@ int main(void) {
 		if mutant {
 			name = "kind_check_removed"
 			const guard = "\tif (object != NULL && object->heap.kind != adamic_kind_object) { view_failure(type, expression, heap_kind_name(object->heap.kind)); }\n"
-			archive = runtimeSourceMutant(t, compiler, library, flags, "object.c", guard, "")
+			archive = runtimeSourceMutant(test, compiler, library, flags, "object.c", guard, "")
 		}
-		t.Run(name, func(t *testing.T) {
-			binary := buildHarnessWithLibrary(t, harness, flags, compiler, archive)
-			stdout, stderr, err := recordRun(binary)
-			exit, exited := err.(*exec.ExitError)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			binary := buildHarnessWithLibrary(test, harness, flags, compiler, archive)
+			stdout, stderr, recordRunError := recordRun(binary)
+			exit, exited := recordRunError.(*exec.ExitError)
 			matches := exited && exit.ExitCode() == 70 && stdout == "" && stderr == want
 			if !mutant {
 				if !matches {
-					t.Fatalf("want exit 70 and %q, got %v\nstdout %q\nstderr %s", want, err, stdout, stderr)
+					test.Fatalf(
+						"want exit 70 and %q, got %v\nstdout %q\nstderr %s",
+						want,
+						recordRunError,
+						stdout,
+						stderr,
+					)
 				}
 				return
 			}
-			if matches || err == nil {
-				t.Fatalf("receiver kind mutant must fail other than the pin's exit 70, got %v\nstdout %q\nstderr %s", err, stdout, stderr)
+			if matches || recordRunError == nil {
+				test.Fatalf(
+					"receiver kind mutant must fail other than the pin's exit 70, got %v\nstdout %q\nstderr %s",
+					recordRunError,
+					stdout,
+					stderr,
+				)
 			}
-			t.Logf("receiver kind mutant compiled; the exit-70 pin rejected it: %v %s", err, firstSanitizerLine(stderr))
+			test.Logf(
+				"receiver kind mutant compiled; the exit-70 pin rejected it: %v %s",
+				recordRunError,
+				firstSanitizerLine(stderr),
+			)
 		})
 	}
 }

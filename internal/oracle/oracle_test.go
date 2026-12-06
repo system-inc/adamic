@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
@@ -612,26 +612,26 @@ type run struct {
 	exitCode int
 }
 
-func execute(t *testing.T, name string, arguments ...string) run {
-	t.Helper()
-	return executeWith(t, nil, name, arguments...)
+func execute(test *testing.T, name string, arguments ...string) run {
+	test.Helper()
+	return executeWith(test, nil, name, arguments...)
 }
 
 // executeWith runs a command with environment added to the test's own; a later value for the same
 // name wins, so a sanitizer setting here can't be overridden by one inherited from the shell.
-func executeWith(t *testing.T, environment []string, name string, arguments ...string) run {
-	t.Helper()
-	ctx, command := bounded(t, name, arguments...)
+func executeWith(test *testing.T, environment []string, name string, arguments ...string) run {
+	test.Helper()
+	boundedContext, command := bounded(test, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, err := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := child_guard.Capture(boundedContext, command)
 	var exitError *exec.ExitError
-	if err != nil && !errors.As(err, &exitError) {
-		t.Fatalf("running %s: %v", name, err)
+	if captureError != nil && !errors.As(captureError, &exitError) {
+		test.Fatalf("running %s: %v", name, captureError)
 	}
 	result := run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}
-	rememberRun(t, result)
+	rememberRun(test, result)
 	return result
 }
 
@@ -641,55 +641,62 @@ func executeWith(t *testing.T, environment []string, name string, arguments ...s
 // program toolchain.Path finds, so the node a run answers with is the one the result cache's identity
 // asked for its version; one Path can't find fails as it starts, with Path's error. It returns the
 // deadline's context with the command, so a caller that keeps the output runs it with
-// childguard.Capture under the same deadline, and the output is read to its end rather than cut off
+// child_guard.Capture under the same deadline, and the output is read to its end rather than cut off
 // a fixed time after the exit.
-func bounded(t *testing.T, name string, arguments ...string) (context.Context, *exec.Cmd) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	t.Cleanup(cancel)
-	path, err := toolchain.Path(name)
-	if err != nil {
+func bounded(test *testing.T, name string, arguments ...string) (context.Context, *exec.Cmd) {
+	test.Helper()
+	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
+	test.Cleanup(cancel)
+	path, pathError := toolchain.Path(name)
+	if pathError != nil {
 		path = name
 	}
-	command := exec.CommandContext(ctx, path, arguments...)
-	if err != nil {
-		command.Err = err
+	command := exec.CommandContext(timeoutContext, path, arguments...)
+	if pathError != nil {
+		command.Err = pathError
 	}
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
 		return syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 	}
-	return ctx, command
+	return timeoutContext, command
 }
 
 // onNode runs a program's source on Node: the oracle.
-func onNode(t *testing.T, path string) run {
-	t.Helper()
-	return cachedNode(t, path, func() run {
-		return executeWith(t, jsonTypesEnvironment(t, path), "node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle", "node.mjs"), path)
+func onNode(test *testing.T, path string) run {
+	test.Helper()
+	return cachedNode(test, path, func() run {
+		return executeWith(
+			test,
+			jsonTypesEnvironment(test, path),
+			"node",
+			"--disable-warning=ExperimentalWarning",
+			filepath.Join(repository, "oracle", "node.mjs"),
+			path,
+		)
 	})
 }
 
 // onJavaScriptBackend runs a lowered program through the JavaScript backend, on Node.
-func onJavaScriptBackend(t *testing.T, program *ir.Program) run {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "program.mjs")
-	if err := os.WriteFile(path, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+func onJavaScriptBackend(test *testing.T, program *ir.Program) run {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "program.mjs")
+	if writeError := os.WriteFile(path, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	return onNode(t, path)
+	return onNode(test, path)
 }
 
 // lowered checks and lowers a program, or returns stage 0's refusal.
-func lowered(t *testing.T, path string) (*ir.Program, error) {
-	t.Helper()
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func lowered(test *testing.T, path string) (*ir.Program, error) {
+	test.Helper()
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	absolute, err := filepath.Abs(path)
-	if err != nil {
-		t.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(path)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for _, file := range program.Files() {
 		rememberImports(absolute, file.Text(), program)
@@ -704,48 +711,52 @@ func lowered(t *testing.T, path string) (*ir.Program, error) {
 // a program that panics exits 70 holding what it held, which isn't a leak, so leak detection is off
 // here and the leak check is a run of its own. macOS's ASan has no leak detection to turn off.
 // released builds a lowered program as a user's build is made, without sanitizers, and runs it.
-func released(t *testing.T, program *ir.Program) run {
+func released(test *testing.T, program *ir.Program) run {
 	if os.Getenv("ADAMIC_GATE_UNCACHED") == "1" {
-		identity(t).cache.misses[nativeResults].Add(1)
-		return releasedUncached(t, program)
+		identity(test).cache.misses[nativeResults].Add(1)
+		return releasedUncached(test, program)
 	}
-	return cachedNative(t, program, true).Run.run()
+	return cachedNative(test, program, true).Run.run()
 }
-func natively(t *testing.T, program *ir.Program) (run, string) {
+func natively(test *testing.T, program *ir.Program) (run, string) {
 	if os.Getenv("ADAMIC_GATE_UNCACHED") == "1" {
-		identity(t).cache.misses[nativeResults].Add(1)
-		return nativelyUncached(t, program)
+		identity(test).cache.misses[nativeResults].Add(1)
+		return nativelyUncached(test, program)
 	}
-	return cachedNative(t, program, false).Run.run(), ""
+	return cachedNative(test, program, false).Run.run(), ""
 }
-func leaks(t *testing.T, program *ir.Program, sanitized string) string {
+func leaks(test *testing.T, program *ir.Program, sanitized string) string {
 	if os.Getenv("ADAMIC_GATE_UNCACHED") == "1" {
-		identity(t).cache.misses[nativeResults].Add(1)
-		return leaksUncached(t, program, sanitized)
+		identity(test).cache.misses[nativeResults].Add(1)
+		return leaksUncached(test, program, sanitized)
 	}
-	return string(cachedNative(t, program, false).LeakReport)
+	return string(cachedNative(test, program, false).LeakReport)
 }
 
-func releasedUncached(t *testing.T, program *ir.Program) run {
-	t.Helper()
-	binary := filepath.Join(t.TempDir(), "release")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{}); err != nil {
-		t.Fatal(err)
+func releasedUncached(test *testing.T, program *ir.Program) run {
+	test.Helper()
+	binary := filepath.Join(test.TempDir(), "release")
+	if buildError := native.Build(native.C(program), binary, native_runtime.Options{}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	return execute(t, binary)
+	return execute(test, binary)
 }
 
-func nativelyUncached(t *testing.T, program *ir.Program) (run, string) {
-	t.Helper()
-	binary := filepath.Join(t.TempDir(), "program")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+func nativelyUncached(test *testing.T, program *ir.Program) (run, string) {
+	test.Helper()
+	binary := filepath.Join(test.TempDir(), "program")
+	if buildError := native.Build(
+		native.C(program),
+		binary,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	var environment []string
 	if runtime.GOOS == "linux" {
 		environment = []string{"ASAN_OPTIONS=detect_leaks=0"}
 	}
-	return executeWith(t, environment, binary), binary
+	return executeWith(test, environment, binary), binary
 }
 
 // leaks returns a report of everything a finished program never let go of, or "" when it let go of
@@ -754,30 +765,34 @@ func nativelyUncached(t *testing.T, program *ir.Program) (run, string) {
 //
 // macOS has the counted build, and leaks --atExit run on it; Linux has LeakSanitizer, part of ASan
 // there, run on the sanitized binary the comparison already built.
-func leaksUncached(t *testing.T, program *ir.Program, sanitized string) string {
-	t.Helper()
-	return leakChecked(t, native.C(program), sanitized)
+func leaksUncached(test *testing.T, program *ir.Program, sanitized string) string {
+	test.Helper()
+	return leakChecked(test, native.C(program), sanitized)
 }
 
-func leakChecked(t *testing.T, code string, sanitized string) string {
-	t.Helper()
-	report, err := leakcheck.Check(leakcheck.Program{
-		C: code, Sanitized: sanitized, Counted: filepath.Join(t.TempDir(), "counted"),
-		Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
-			result := executeWith(t, environment, name, arguments...)
-			return leakcheck.Run{Stdout: result.stdout, Stderr: result.stderr, ExitCode: result.exitCode}
+func leakChecked(test *testing.T, code string, sanitized string) string {
+	test.Helper()
+	report, checkError := leak_check.Check(leak_check.Program{
+		C: code, Sanitized: sanitized, Counted: filepath.Join(test.TempDir(), "counted"),
+		Execute: func(environment []string, name string, arguments ...string) leak_check.Run {
+			result := executeWith(test, environment, name, arguments...)
+			return leak_check.Run{Stdout: result.stdout, Stderr: result.stderr, ExitCode: result.exitCode}
 		},
 	})
-	if err != nil {
-		t.Fatal(err)
+	if checkError != nil {
+		test.Fatal(checkError)
 	}
 	return report
 }
 
 // leakRun is an oracle observation as the shared leak check reads it.
-func leakRun(result run) leakcheck.Run {
-	return leakcheck.Run{Stdout: result.stdout, Stderr: result.stderr, ExitCode: result.exitCode}
+func leakRun(result run) leak_check.Run {
+	return leak_check.Run{Stdout: result.stdout, Stderr: result.stderr, ExitCode: result.exitCode}
 }
+
+// javaScriptNumber is a positive number as JavaScript's String writes it: Infinity, digits with an
+// optional fraction, and an optional exponent with its sign (1e+300, 1.5e-7).
+const javaScriptNumber = `(?:Infinity|[0-9]+(?:\.[0-9]+)?(?:e[+-][0-9]+)?)`
 
 // timeoutWarningLine is one of the three first lines Node's Timeout writes for a delay it makes 1 ms,
 // whole: NaN, a negative number or one past 2^31 - 1, the number as JavaScript's String writes it.
@@ -788,11 +803,13 @@ func leakRun(result run) leakcheck.Run {
 // "(node:<digits>) ...Warning" pattern would let any warning through, a misspelled one among them.
 // Adamic's ruling on #995spev (Nov 7, option (b)), under Language's condition that nothing but the
 // pid token is normalized (#zhgmbwz).
-var timeoutWarningLine = regexp.MustCompile(`(?m)^(\(node:)[0-9]+(\) (?:TimeoutNaNWarning: NaN is not a number|TimeoutNegativeWarning: -` + javaScriptNumber + ` is a negative number|TimeoutOverflowWarning: ` + javaScriptNumber + ` does not fit into a 32-bit signed integer)\.)$`)
-
-// javaScriptNumber is a positive number as JavaScript's String writes it: Infinity, digits with an
-// optional fraction, and an optional exponent with its sign (1e+300, 1.5e-7).
-const javaScriptNumber = `(?:Infinity|[0-9]+(?:\.[0-9]+)?(?:e[+-][0-9]+)?)`
+var timeoutWarningLine = regexp.MustCompile(
+	`(?m)^(\(node:)[0-9]+(\) (?:TimeoutNaNWarning: NaN is not a number|TimeoutNegativeWarning: -` +
+		javaScriptNumber +
+		` is a negative number|TimeoutOverflowWarning: ` +
+		javaScriptNumber +
+		` does not fit into a 32-bit signed integer)\.)$`,
+)
 
 // stderrCompared is stderr as disagreement compares it: each timeout warning line's process id made
 // one token.
@@ -808,7 +825,8 @@ func stderrCompared(stderr []byte) []byte {
 // keeps trap mode out of the lowering they run.
 func disagreement(oracle run, native run) string {
 	switch {
-	case bytes.Contains(oracle.stderr, []byte("adamic: first-link trap:")) || bytes.Contains(native.stderr, []byte("adamic: first-link trap:")):
+	case bytes.Contains(oracle.stderr, []byte("adamic: first-link trap:")) ||
+		bytes.Contains(native.stderr, []byte("adamic: first-link trap:")):
 		return "a run met a first-link trap, which is never a pass"
 	case oracle.exitCode != native.exitCode:
 		return "exit codes differ"
@@ -822,87 +840,123 @@ func disagreement(oracle run, native run) string {
 
 // TestNativeAgreesWithNode is a family (families_test.go): TestNativeAgreesWithNode_000 and on each run the fixtures
 // their shard owns, each as a subtest named by its path.
-func runNativeAgreesShard(t *testing.T, shard int) {
-	t.Helper()
+func runNativeAgreesShard(test *testing.T, shard int) {
+	test.Helper()
 	_, probing := familyProbe("TestNativeAgreesWithNode")
-	for _, index := range familyCases(t, "TestNativeAgreesWithNode", shard, fixturePaths()) {
+	for _, index := range familyCases(test, "TestNativeAgreesWithNode", shard, fixturePaths()) {
 		fixture := fixtures[index]
-		t.Run(fixture.path, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, fixture.path))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(fixture.path, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, fixture.path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, path)
+			program, loweredError := lowered(test, path)
 			if refusedAdamicNonNullFixture(fixture.path) {
-				assertAdamicNonNullRefusal(t, err)
+				assertAdamicNonNullRefusal(test, loweredError)
 				return
 			}
 			if runtimeBoundaryViewFixture(fixture.path) {
-				assertRuntimeBoundaryViewRefusal(t, err)
+				assertRuntimeBoundaryViewRefusal(test, loweredError)
 				return
 			}
-			if assertAsyncWitnessRefusal(t, fixture.path, path, err) {
+			if assertAsyncWitnessRefusal(test, fixture.path, path, loweredError) {
 				return
 			}
 			if !fixture.lowers && promiseIntoVoidFixture(fixture.path) {
-				assertPromiseIntoVoidRefusal(t, err)
+				assertPromiseIntoVoidRefusal(test, loweredError)
 				return
 			}
 			if !fixture.lowers {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) {
-					t.Fatalf("want stage 0 to refuse with where and what, got %v", err)
+				if !errors.As(loweredError, &notYet) {
+					test.Fatalf("want stage 0 to refuse with where and what, got %v", loweredError)
 				}
-				t.Logf("not yet: %v", notYet)
+				test.Logf("not yet: %v", notYet)
 				return
 			}
-			if err != nil {
-				t.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			if probing {
 				// TestFamiliesCatchAPlantedCase's mutant: TestTheOracleCatchesOneByte's byte, after lowering.
 				program.Strings[0] += "!"
 			}
-			oracle, backend := onNode(t, path), onJavaScriptBackend(t, program)
+			oracle, backend := onNode(test, path), onJavaScriptBackend(test, program)
 			// A program that panicked stopped where it stood, as Node's does, so what it held then
 			// isn't a leak; every program that finishes must have let go of everything.
-			native, leaked, comparable := nativelyCheckingLeaks(t, program, !fixture.checked && oracle.exitCode == 0)
+			native, leaked, comparable := nativelyCheckingLeaks(test, program, !fixture.checked && oracle.exitCode == 0)
 			if leaked != "" {
-				t.Errorf("leaks:\n%s", leaked)
+				test.Errorf("leaks:\n%s", leaked)
 			}
 			if !comparable {
 				return
 			}
 			// The build a user gets (clang -O2, no sanitizers, heap values from the size-class
 			// allocator rather than malloc) must say exactly what the sanitized one did.
-			if released := released(t, program); disagreement(native, released) != "" {
-				t.Errorf("the release build: %s\nsanitized: exit %d, stdout %q, stderr %q\nrelease:   exit %d, stdout %q, stderr %q",
-					disagreement(native, released), native.exitCode, native.stdout, native.stderr, released.exitCode, released.stdout, released.stderr)
+			if released := released(test, program); disagreement(native, released) != "" {
+				test.Errorf(
+					"the release build: %s\nsanitized: exit %d, stdout %q, stderr %q\nrelease:   exit %d, stdout %q, stderr %q",
+					disagreement(native, released),
+					native.exitCode,
+					native.stdout,
+					native.stderr,
+					released.exitCode,
+					released.stdout,
+					released.stderr,
+				)
 			}
 			if fixture.checked {
 				// The check fires, so the source on Node goes on where Adamic stops: hold native to the
 				// backend that carries the same check, and make sure the check really did fire.
 				if difference := backendDisagreement(fixture.path, backend, native); difference != "" {
-					t.Errorf("%s\nbackend: exit %d, stdout %q, stderr %q\nnative:  exit %d, stdout %q, stderr %q",
-						difference, backend.exitCode, backend.stdout, backend.stderr, native.exitCode, native.stdout, native.stderr)
+					test.Errorf(
+						"%s\nbackend: exit %d, stdout %q, stderr %q\nnative:  exit %d, stdout %q, stderr %q",
+						difference,
+						backend.exitCode,
+						backend.stdout,
+						backend.stderr,
+						native.exitCode,
+						native.stdout,
+						native.stderr,
+					)
 				}
 				if native.exitCode != 70 || oracle.exitCode == 70 {
-					t.Errorf("want the inserted check to fire natively (exit 70) where the source on Node runs on: native %d, Node %d", native.exitCode, oracle.exitCode)
+					test.Errorf(
+						"want the inserted check to fire natively (exit 70) where the source on Node runs on: native %d, Node %d",
+						native.exitCode,
+						oracle.exitCode,
+					)
 				}
 				return
 			}
 			// A ruled fixture that pins Node's side holds each side to its own pinned outcome
 			// (testdata/backend_divergences.json); any other is held to the source byte for byte.
 			if difference := sourceDisagreement(fixture.path, oracle, native, false); difference != "" {
-				t.Errorf("%s\nnode:   exit %d, stdout %q, stderr %q\nnative: exit %d, stdout %q, stderr %q",
-					difference, oracle.exitCode, oracle.stdout, oracle.stderr, native.exitCode, native.stdout, native.stderr)
+				test.Errorf(
+					"%s\nnode:   exit %d, stdout %q, stderr %q\nnative: exit %d, stdout %q, stderr %q",
+					difference,
+					oracle.exitCode,
+					oracle.stdout,
+					oracle.stderr,
+					native.exitCode,
+					native.stdout,
+					native.stderr,
+				)
 			}
 			// The JavaScript backend runs the same IR the native one compiled, with nothing of C, so
 			// where it differs from the source the fault is in lowering.
 			if difference := sourceDisagreement(fixture.path, oracle, backend, true); difference != "" {
-				t.Errorf("JavaScript backend: %s\nnode:    exit %d, stdout %q, stderr %q\nbackend: exit %d, stdout %q, stderr %q",
-					difference, oracle.exitCode, oracle.stdout, oracle.stderr, backend.exitCode, backend.stdout, backend.stderr)
+				test.Errorf(
+					"JavaScript backend: %s\nnode:    exit %d, stdout %q, stderr %q\nbackend: exit %d, stdout %q, stderr %q",
+					difference,
+					oracle.exitCode,
+					oracle.stdout,
+					oracle.stderr,
+					backend.exitCode,
+					backend.stdout,
+					backend.stderr,
+				)
 			}
 		})
 	}
@@ -914,43 +968,55 @@ func runNativeAgreesShard(t *testing.T, shard int) {
 // fixtures spent half their time in that second run (normalize_coverage_long.a, 9.5 s of 20 alone on one core). When
 // it does leak, LeakSanitizer ends the program with exit 1 and its report, and the program's buffered stdout is lost,
 // so that run isn't comparable and the leak is the failure; the report keeps whatever the program wrote to stderr.
-func nativelyCheckingLeaks(t *testing.T, program *ir.Program, checkLeaks bool) (result run, leaked string, comparable bool) {
-	t.Helper()
+func nativelyCheckingLeaks(
+	test *testing.T,
+	program *ir.Program,
+	checkLeaks bool,
+) (result run, leaked string, comparable bool) {
+	test.Helper()
 	if !checkLeaks || runtime.GOOS != "linux" || os.Getenv("ADAMIC_GATE_UNCACHED") != "1" {
-		result, sanitized := natively(t, program)
+		result, sanitized := natively(test, program)
 		if checkLeaks {
-			leaked = leaks(t, program, sanitized)
+			leaked = leaks(test, program, sanitized)
 		}
 		return result, leaked, true
 	}
 	// The two observations natively and leaks would each count, made by one run.
-	identity(t).cache.misses[nativeResults].Add(2)
-	binary := filepath.Join(t.TempDir(), "program")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	identity(test).cache.misses[nativeResults].Add(2)
+	binary := filepath.Join(test.TempDir(), "program")
+	if buildError := native.Build(
+		native.C(program),
+		binary,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	result = executeWith(t, []string{"ASAN_OPTIONS=detect_leaks=1"}, binary)
+	result = executeWith(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, binary)
 	if bytes.Contains(result.stderr, []byte("ERROR: LeakSanitizer")) {
-		return result, fmt.Sprintf("LeakSanitizer ended the run, so its output wasn't compared: exit %d\n%s", result.exitCode, result.stderr), false
+		return result, fmt.Sprintf(
+			"LeakSanitizer ended the run, so its output wasn't compared: exit %d\n%s",
+			result.exitCode,
+			result.stderr,
+		), false
 	}
 	return result, "", true
 }
 
 // The oracle has to be able to fail. One byte added to the dedication's string, after lowering, must
 // read as a disagreement.
-func TestTheOracleCatchesOneByte(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "dedication", "dedication.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestTheOracleCatchesOneByte(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "dedication", "dedication.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	program.Strings[0] += "!"
-	native, _ := natively(t, program)
-	if difference := disagreement(onNode(t, path), native); difference != "stdout differs" {
-		t.Errorf("got %q, want the mutant caught as \"stdout differs\"", difference)
+	native, _ := natively(test, program)
+	if difference := disagreement(onNode(test, path), native); difference != "stdout differs" {
+		test.Errorf("got %q, want the mutant caught as \"stdout differs\"", difference)
 	}
 }

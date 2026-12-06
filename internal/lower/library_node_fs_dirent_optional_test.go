@@ -6,37 +6,56 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
 )
 
 const direntOptionalReceiverSource = "import {readdirSync, type Dirent} from 'node:fs';\nfunction inspect(dirent: Dirent | undefined) { console.log(`${dirent?.isFile()}`); }\ninspect(undefined);\ninspect(readdirSync('.', {withFileTypes: true})[0]);\n"
-const direntOptionalReceiverCatch = "unguarded nodeFSDirectoryCall must refuse node:fs.Dirent.isFile through an optional call"
+const direntOptionalReceiverCatch = "unguarded nodeFsDirectoryCall must refuse node:fs.Dirent.isFile through an optional call"
 
-func TestNodeFSDirentOptionalReceiverRequiresGuard(t *testing.T) {
-	t.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(t, "main.ts", direntOptionalReceiverSource)})
-	if err != nil {
-		t.Fatal(err)
+func TestNodeFsDirentOptionalReceiverRequiresGuard(test *testing.T) {
+	test.Parallel()
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", direntOptionalReceiverSource)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	func() {
 		checked, release := program.Checker(context.Background(), file)
 		defer release()
-		l := &lowering{program: program, checker: checked, result: &ir.Program{Locals: []ir.Local{{Name: "dirent", Type: ir.Object, Global: true, Function: -1}}}, this: -1, functionIndex: -1}
+		lowering := &lowering{
+			program: program,
+			checker: checked,
+			result: &ir.Program{
+				Locals: []ir.Local{{Name: "dirent", Type: ir.Object, Global: true, Function: -1}},
+			},
+			this:          -1,
+			functionIndex: -1,
+		}
 		calls := 0
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			if node.Kind == ast.KindCallExpression {
 				callee := ast.SkipParentheses(node.AsCallExpression().Expression)
-				if callee.Kind == ast.KindPropertyAccessExpression && callee.AsPropertyAccessExpression().QuestionDotToken != nil {
+				if callee.Kind == ast.KindPropertyAccessExpression &&
+					callee.AsPropertyAccessExpression().QuestionDotToken != nil {
 					calls++
-					l.locals = map[*ast.Symbol]int{l.symbol(callee.AsPropertyAccessExpression().Expression): 0}
-					value, handled, err := l.nodeFSDirectoryCall(node)
+					lowering.locals = map[*ast.Symbol]int{
+						lowering.symbol(callee.AsPropertyAccessExpression().Expression): 0,
+					}
+					value, handled, nodeFileSystemDirectoryCallError := lowering.nodeFsDirectoryCall(node)
 					var refused *NotYet
-					if !handled || !errors.As(err, &refused) || refused.What != "node:fs.Dirent.isFile through an optional call" {
-						t.Fatalf("%s: handled=%t value=%T err=%v", direntOptionalReceiverCatch, handled, value, err)
+					if !handled ||
+						!errors.As(nodeFileSystemDirectoryCallError, &refused) ||
+						refused.What != "node:fs.Dirent.isFile through an optional call" {
+						test.Fatalf(
+							"%s: handled=%t value=%T err=%v",
+							direntOptionalReceiverCatch,
+							handled,
+							value,
+							nodeFileSystemDirectoryCallError,
+						)
 					}
 				}
 			}
@@ -44,48 +63,57 @@ func TestNodeFSDirentOptionalReceiverRequiresGuard(t *testing.T) {
 		}
 		file.AsNode().ForEachChild(visit)
 		if calls != 1 {
-			t.Fatalf("want one optional Dirent call, got %d", calls)
+			test.Fatalf("want one optional Dirent call, got %d", calls)
 		}
 	}()
-	if _, err := Lower(context.Background(), program); err != nil {
-		t.Fatalf("guarded full Lower: %v", err)
+	if _, lowerError := Lower(context.Background(), program); lowerError != nil {
+		test.Fatalf("guarded full Lower: %v", lowerError)
 	}
 }
 
-func TestNodeFSDirentOptionalReceiverFullLower(t *testing.T) {
-	t.Parallel()
-	if _, err := lowerSourceAs(t, direntOptionalReceiverSource, ".ts"); err != nil {
-		t.Fatal(err)
+func TestNodeFileSystemDirentOptionalReceiverFullLower(test *testing.T) {
+	test.Parallel()
+	if _, lowerSourceAsError := lowerSourceAs(test, direntOptionalReceiverSource, ".ts"); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 }
 
-func TestNodeFSDirentOptionalFunctionsAndContinuationsStop(t *testing.T) {
-	t.Parallel()
+func TestNodeFileSystemDirentOptionalFunctionsAndContinuationsStop(test *testing.T) {
+	test.Parallel()
 	for _, expression := range []string{
 		"function inspect(value: Dirent | undefined) { return value?.isFile?.(); }",
 		"function inspect(value: {entry: Dirent} | undefined) { return value?.entry.isFile(); }",
 	} {
-		_, err := lowerSourceAs(t, "import {type Dirent} from 'node:fs';\n"+expression, ".ts")
+		_, lowerSourceAsError := lowerSourceAs(test, "import {type Dirent} from 'node:fs';\n"+expression, ".ts")
 		var refused *NotYet
-		if !errors.As(err, &refused) || refused.What != "a call through ?. (an optional call)" {
-			t.Fatalf("optional function or continuation must retain refusal, got %v", err)
+		if !errors.As(lowerSourceAsError, &refused) || refused.What != "a call through ?. (an optional call)" {
+			test.Fatalf("optional function or continuation must retain refusal, got %v", lowerSourceAsError)
 		}
 	}
 }
 
-func direntOptionalReceiverMarkMutant(t *testing.T) string {
-	t.Helper()
-	mutations := []buildcache.Mutation{{File: "internal/lower/library_node_fs_directory.go", Before: "(!receiverOptional || l.optionalReceiverCall != node)", After: "!receiverOptional"}}
-	return buildcache.GoTestMutated(t, "", "dirent-optional-mark-lower.test", "./internal/lower", nil, mutations)
+func direntOptionalReceiverMarkMutant(test *testing.T) string {
+	test.Helper()
+	mutations := []build_cache.Mutation{{
+		File:   "internal/lower/lowering_library_node_fs_directory.go",
+		Before: "(!receiverOptional || lowering.optionalReceiverCall != node)",
+		After:  "!receiverOptional",
+	}}
+	return build_cache.GoTestMutated(test, "", "dirent-optional-mark-lower.test", "./internal/lower", nil, mutations)
 }
 
-func TestProduct_DirentOptionalReceiverMarkMutant(t *testing.T) {
-	t.Parallel()
-	direntOptionalReceiverMarkMutant(t)
+func TestProduct_DirentOptionalReceiverMarkMutant(test *testing.T) {
+	test.Parallel()
+	direntOptionalReceiverMarkMutant(test)
 }
 
-func TestNodeFSDirentOptionalReceiverMarkMutantIsCaught(t *testing.T) {
-	t.Parallel()
-	lower := direntOptionalReceiverMarkMutant(t)
-	checkEntryReceiverMarkMutant(t, lower, "TestNodeFSDirentOptionalReceiverRequiresGuard", direntOptionalReceiverCatch)
+func TestNodeFileSystemDirentOptionalReceiverMarkMutantIsCaught(test *testing.T) {
+	test.Parallel()
+	lower := direntOptionalReceiverMarkMutant(test)
+	checkEntryReceiverMarkMutant(
+		test,
+		lower,
+		"TestNodeFsDirentOptionalReceiverRequiresGuard",
+		direntOptionalReceiverCatch,
+	)
 }

@@ -9,70 +9,104 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/bounded_run"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func gccArithmeticProduct(t *testing.T) string {
-	t.Helper()
-	compiler := gccAuditCompiler(t)
+func gccArithmeticProduct(test *testing.T) string {
+	test.Helper()
+	compiler := gccAuditCompiler(test)
 	cpu, why, ok := fusingProcessor()
 	if !ok {
-		t.Skip(why)
+		test.Skip(why)
 	}
 	// --target= is clang's, and gcc refuses it: a gcc portability build is the host's, so it names no triple.
-	flags := slices.DeleteFunc(native_runtime.Flags(native_runtime.Options{CPU: cpu}), func(s string) bool {
-		return s == "-Wcast-function-type-strict" || s == "-Wno-self-assign" || strings.HasPrefix(s, "--target=")
+	flags := slices.DeleteFunc(native_runtime.Flags(native_runtime.Options{Cpu: cpu}), func(flag string) bool {
+		return flag == "-Wcast-function-type-strict" ||
+			flag == "-Wno-self-assign" ||
+			strings.HasPrefix(flag, "--target=")
 	})
 	files := []native_runtime.RuntimeFile{{Name: "main.c", Contents: []byte(fusedHarness)}}
-	headers, err := native_runtime.HeadersRead(files, flags, compiler)
-	if err != nil {
-		t.Fatal(err)
+	headers, headersReadError := native_runtime.HeadersRead(files, flags, compiler)
+	if headersReadError != nil {
+		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{Name: "gcc-arithmetic", Files: []string{"go.mod", "bridge/tsgo/tsgo.h", "internal/native/gcc_arithmetic_test.go", "internal/native/contract_test.go", "internal/native/native.go", "internal/native_runtime/options.go", "internal/native_runtime/library.go", "internal/native_runtime/target.go"}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{buildcache.Tool(compiler, "--version"), buildcache.Tool("node", "--version")}}
-	return buildcache.Product(t, inputs, func(directory string) error {
-		if err := os.WriteFile(filepath.Join(directory, "main.c"), []byte(fusedHarness), 0600); err != nil {
-			return err
+	inputs := build_cache.Inputs{
+		Name: "gcc-arithmetic",
+		Files: []string{
+			"go.mod",
+			"bridge/typescript_go/tsgo.h",
+			"internal/native/gcc_arithmetic_test.go",
+			"internal/native/contract_test.go",
+			"internal/native/native.go",
+			"internal/native_runtime/options.go",
+			"internal/native_runtime/library.go",
+			"internal/native_runtime/runtime_request.go",
+			"internal/native_runtime/target.go",
+		},
+		Flags:     native_runtime.PortableKeyParts(files, flags, compiler, headers),
+		Toolchain: []string{build_cache.Tool(compiler, "--version"), build_cache.Tool("node", "--version")},
+	}
+	return build_cache.Product(test, inputs, func(directory string) error {
+		if writeError := os.WriteFile(
+			filepath.Join(directory, "main.c"),
+			[]byte(fusedHarness),
+			0o600,
+		); writeError != nil {
+			return writeError
 		}
 		for _, variant := range []string{"control", "mutant"} {
 			selected := slices.Clone(flags)
 			if variant == "mutant" {
-				for i, flag := range selected {
+				for index, flag := range selected {
 					if flag == "-ffp-contract=off" {
-						selected[i] = "-ffp-contract=fast"
+						selected[index] = "-ffp-contract=fast"
 					}
 				}
 			}
-			args := append(append(selected, native_runtime.PrefixMaps(directory, "/adamic-gcc-arithmetic")...), "main.c", "-o", variant)
-			command, release := boundedrun.Command(30*time.Second, compiler, args...)
+			arguments := append(
+				append(selected, native_runtime.PrefixMaps(directory, "/adamic-gcc-arithmetic")...),
+				"main.c",
+				"-o",
+				variant,
+			)
+			command, release := bounded_run.Command(30*time.Second, compiler, arguments...)
 			command.Dir = directory
-			output, err := command.CombinedOutput()
+			output, combinedOutputError := command.CombinedOutput()
 			release()
-			if err != nil {
-				return fmt.Errorf("GCC arithmetic %s: %w %s", variant, err, output)
+			if combinedOutputError != nil {
+				return fmt.Errorf("GCC arithmetic %s: %w %s", variant, combinedOutputError, output)
 			}
 		}
 		return nil
 	})
 }
-func checkGCCArithmetic(t *testing.T, mutant bool) {
-	t.Helper()
+func checkGccArithmetic(test *testing.T, mutant bool) {
+	test.Helper()
 	variant := "control"
 	if mutant {
 		variant = "mutant"
 	}
-	truth := inlineArrayRun(t, "node", "-e", "const a=.1,b=10,c=1,x=1/3; console.log(a*b-c,x*3-c,x*x-x*x)")
-	got := inlineArrayRun(t, filepath.Join(gccArithmeticProduct(t), variant))
+	truth := inlineArrayRun(test, "node", "-e", "const a=.1,b=10,c=1,x=1/3; console.log(a*b-c,x*3-c,x*x-x*x)")
+	got := inlineArrayRun(test, filepath.Join(gccArithmeticProduct(test), variant))
 	if truth.exit != 0 || string(truth.stdout) != "0 0 0\n" || got.exit != 0 || len(got.stderr) != 0 {
-		t.Fatalf("Node %+v GCC %+v", truth, got)
+		test.Fatalf("Node %+v GCC %+v", truth, got)
 	}
 	same := string(got.stdout) == string(truth.stdout)
 	if same == mutant {
-		t.Fatalf("%s: Node %q GCC %q", variant, truth.stdout, got.stdout)
+		test.Fatalf("%s: Node %q GCC %q", variant, truth.stdout, got.stdout)
 	}
-	t.Logf("Node %q GCC %s %q", strings.TrimSpace(string(truth.stdout)), variant, strings.TrimSpace(string(got.stdout)))
+	test.Logf(
+		"Node %q GCC %s %q",
+		strings.TrimSpace(string(truth.stdout)),
+		variant,
+		strings.TrimSpace(string(got.stdout)),
+	)
 }
-func TestProduct_GCCArithmetic(t *testing.T)          { t.Parallel(); gccArithmeticProduct(t) }
-func TestGCCArithmeticUnfused(t *testing.T)           { t.Parallel(); checkGCCArithmetic(t, false) }
-func TestGCCArithmeticContractionMutant(t *testing.T) { t.Parallel(); checkGCCArithmetic(t, true) }
+func TestProduct_GccArithmetic(test *testing.T) { test.Parallel(); gccArithmeticProduct(test) }
+func TestGccArithmeticUnfused(test *testing.T)  { test.Parallel(); checkGccArithmetic(test, false) }
+func TestGccArithmeticContractionMutant(test *testing.T) {
+	test.Parallel()
+	checkGccArithmetic(test, true)
+}

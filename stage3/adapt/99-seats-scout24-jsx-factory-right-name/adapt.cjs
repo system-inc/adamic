@@ -28,8 +28,7 @@ function findOwner(text, ownerName = name) {
     assert.equal(ts.version, '6.0.3');
     const source = ts.createSourceFile(relative, text, ts.ScriptTarget.Latest, true);
     assert.equal(source.parseDiagnostics.length, 0);
-    const owners = source.statements.filter(node =>
-        ts.isFunctionDeclaration(node) && node.name?.text === ownerName);
+    const owners = source.statements.filter((node) => ts.isFunctionDeclaration(node) && node.name?.text === ownerName);
     assert.equal(owners.length, 1, ownerName);
     return owners[0];
 }
@@ -37,7 +36,7 @@ function findOwner(text, ownerName = name) {
 function plan(text) {
     const owner = findOwner(text);
     const snapshot = owner.getText();
-    if (snapshot === after) return text;
+    if(snapshot === after) return text;
     assert.equal(snapshot, before, 'unreviewed JSX factory snapshot');
 
     const [branch] = owner.body.statements;
@@ -54,12 +53,12 @@ function plan(text) {
 }
 
 module.exports = { relative, findOwner, plan };
-if (require.main === module) {
+if(require.main === module) {
     assert.equal(process.argv.length, 3, 'usage: node adapt.cjs <applied tree>');
     const file = path.join(process.argv[2], relative);
     const text = fs.readFileSync(file, 'utf8');
     const adapted = plan(text);
     assert.equal(fs.readFileSync(file, 'utf8'), text, 'source changed during adaptation');
-    if (adapted !== text) fs.writeFileSync(file, adapted);
+    if(adapted !== text) fs.writeFileSync(file, adapted);
     console.log(name + ': ' + (adapted === text ? '0 edits' : '1 edit'));
 }

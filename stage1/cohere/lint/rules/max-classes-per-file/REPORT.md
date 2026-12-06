@@ -15,6 +15,7 @@ filtered by exact rule name. The sidecar helper is not on this base; all three
 owned witnesses fire on default options, and captured upstream cases cover options.
 
 Validation on area/stage1-lint d3a37422c6c2c3dd4a90b8721a2067a4ba0d8898:
+
 - lint-registry, gofmt and full go vet pass.
 - TestRulesAgree: 2,143 captured cases; Go, Node, emitted JavaScript and sanitized
   native match 13,092,595 bytes; PASS 50.88s.

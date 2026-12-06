@@ -1,8 +1,7 @@
-diff --git a/internal/lower/narrowed_nullish.go b/internal/lower/narrowed_nullish.go
-index 24907a662e..28670b9678 100644
---- a/internal/lower/narrowed_nullish.go
-+++ b/internal/lower/narrowed_nullish.go
-@@ -55,7 +55,6 @@ func (l *lowering) narrowedNullishReadGap(node *ast.Node) error {
+diff --git a/internal/lower/lowering_narrowed_nullish.go b/internal/lower/lowering_narrowed_nullish.go
+--- a/internal/lower/lowering_narrowed_nullish.go
++++ b/internal/lower/lowering_narrowed_nullish.go
+@@ -58,7 +58,6 @@
  func init() {
  	refusalRules.register(3330, "narrowedNullishReadGap", (*lowering).narrowedNullishReadGap)
  	refusalRules.register(3340, "narrowedNeverReadGap", (*lowering).narrowedNeverReadGap)

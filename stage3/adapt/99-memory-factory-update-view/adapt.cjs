@@ -22,8 +22,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require(process.env.CENSUS_TYPESCRIPT || 'typescript');
-if (ts.version !== '6.0.3') throw new Error(`expected stock TypeScript 6.0.3, got ${ts.version}`);
-if (process.argv.length !== 3) throw new Error('usage: node adapt.cjs <tree>');
+if(ts.version !== '6.0.3') throw new Error(`expected stock TypeScript 6.0.3, got ${ts.version}`);
+if(process.argv.length !== 3) throw new Error('usage: node adapt.cjs <tree>');
 const tree = path.resolve(process.argv[2]);
 const relative = 'src/compiler/factory/nodeFactory.ts';
 const fileName = path.join(tree, relative);
@@ -47,7 +47,7 @@ const setOriginalBinding = 'flags & NodeFactoryFlags.NoOriginalNode ? identity :
 // The node fields setOriginalNode assigns, each declared writable on Node.
 const setOriginalNodeWrites = ['node.emitNode', 'node.original'];
 
-const fold = node => node.getText(source).replace(/\s+/g, ' ');
+const fold = (node) => node.getText(source).replace(/\s+/g, ' ');
 function where(node) {
     const at = source.getLineAndCharacterOfPosition(node.getStart(source));
     return `${relative}:${at.line + 1}:${at.character + 1}`;
@@ -55,95 +55,148 @@ function where(node) {
 function nodes(root, predicate) {
     const found = [];
     ts.forEachChild(root, function visit(node) {
-        if (predicate(node)) found.push(node);
+        if(predicate(node)) found.push(node);
         ts.forEachChild(node, visit);
     });
     return found;
 }
 function one(found, what) {
-    if (found.length !== 1) throw new Error(`expected one ${what} in ${relative}, found ${found.length}`);
+    if(found.length !== 1) throw new Error(`expected one ${what} in ${relative}, found ${found.length}`);
     return found[0];
 }
-const functionNamed = name => one(nodes(source, node => ts.isFunctionDeclaration(node) && node.name?.text === name),
-    `function ${name}`);
+const functionNamed = (name) =>
+    one(
+        nodes(source, (node) => ts.isFunctionDeclaration(node) && node.name?.text === name),
+        `function ${name}`,
+    );
 
 // createNodeFactory, `@internal`, and update, a statement of its own body: local to it, so never in typescript.d.ts.
 const factory = functionNamed('createNodeFactory');
-if (!ts.getJSDocTags(factory).some(tag => tag.tagName.text === 'internal'))
+if(!ts.getJSDocTags(factory).some((tag) => tag.tagName.text === 'internal'))
     throw new Error(`expected createNodeFactory at ${where(factory)} to be @internal`);
 const update = functionNamed('update');
-if (update.parent !== factory.body)
+if(update.parent !== factory.body)
     throw new Error(`expected update at ${where(update)} to be a statement of createNodeFactory's own body`);
-if (update.modifiers?.length) throw new Error(`expected update at ${where(update)} to carry no modifiers`);
+if(update.modifiers?.length) throw new Error(`expected update at ${where(update)} to carry no modifiers`);
 
 // The signature.
-const typeParameterText = (update.typeParameters ?? []).map(node => node.getText(source)).join(', ');
-if (typeParameterText !== typeParameters)
+const typeParameterText = (update.typeParameters ?? []).map((node) => node.getText(source)).join(', ');
+if(typeParameterText !== typeParameters)
     throw new Error(`expected update<${typeParameters}> at ${where(update)}, found <${typeParameterText}>`);
-if (update.type?.getText(source) !== returnType)
-    throw new Error(`expected update at ${where(update)} to return ${returnType}, found ${update.type?.getText(source)}`);
+if(update.type?.getText(source) !== returnType)
+    throw new Error(
+        `expected update at ${where(update)} to return ${returnType}, found ${update.type?.getText(source)}`,
+    );
 const [updated, originalParameter, ...rest] = update.parameters;
-if (rest.length || !updated || !originalParameter)
+if(rest.length || !updated || !originalParameter)
     throw new Error(`expected update at ${where(update)} to take two parameters, found ${update.parameters.length}`);
-for (const [node, name] of [[updated, parameter.name], [originalParameter, original.name]]) {
-    if (!ts.isIdentifier(node.name) || node.name.text !== name || node.dotDotDotToken || node.questionToken ||
-        node.initializer || node.modifiers?.length || !node.type)
-        throw new Error(`expected update's parameter ${name} at ${where(node)}, plain and typed, found ${node.getText(source)}`);
+for(const [node, name] of [
+    [updated, parameter.name],
+    [originalParameter, original.name],
+]) {
+    if(
+        !ts.isIdentifier(node.name) ||
+        node.name.text !== name ||
+        node.dotDotDotToken ||
+        node.questionToken ||
+        node.initializer ||
+        node.modifiers?.length ||
+        !node.type
+    )
+        throw new Error(
+            `expected update's parameter ${name} at ${where(node)}, plain and typed, found ${node.getText(source)}`,
+        );
 }
-if (originalParameter.type.getText(source) !== original.type)
-    throw new Error(`expected update's ${original.name}: ${original.type} at ${where(originalParameter)}, ` +
-        `found ${originalParameter.type.getText(source)}`);
+if(originalParameter.type.getText(source) !== original.type)
+    throw new Error(
+        `expected update's ${original.name}: ${original.type} at ${where(originalParameter)}, ` +
+            `found ${originalParameter.type.getText(source)}`,
+    );
 
 // The premise, read from the source: the body writes nothing itself, setOriginal is identity or setOriginalNode, and
 // setOriginalNode assigns only `original` and `emitNode` on the node. setTextRange is an import, utilitiesPublic.ts's,
 // whose writes go through setTextRangePos and setTextRangeEnd to `pos` and `end`; README.md names those lines.
 const statements = update.body?.statements.map(fold) ?? [];
-if (statements.join('\n') !== body.join('\n'))
+if(statements.join('\n') !== body.join('\n'))
     throw new Error(`expected update's body at ${where(update)} to be upstream's, found ${JSON.stringify(statements)}`);
-const setOriginal = one(nodes(factory.body, node => ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)
-    && node.name.text === 'setOriginal'), "createNodeFactory's const setOriginal");
-if (setOriginal.parent.parent.parent !== factory.body
-    || (setOriginal.parent.flags & ts.NodeFlags.BlockScoped) !== ts.NodeFlags.Const
-    || setOriginal.initializer?.getText(source) !== setOriginalBinding)
-    throw new Error(`expected setOriginal at ${where(setOriginal)} to be createNodeFactory's \`const setOriginal = ${setOriginalBinding}\``);
+const setOriginal = one(
+    nodes(
+        factory.body,
+        (node) => ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'setOriginal',
+    ),
+    "createNodeFactory's const setOriginal",
+);
+if(
+    setOriginal.parent.parent.parent !== factory.body ||
+    (setOriginal.parent.flags & ts.NodeFlags.BlockScoped) !== ts.NodeFlags.Const ||
+    setOriginal.initializer?.getText(source) !== setOriginalBinding
+)
+    throw new Error(
+        `expected setOriginal at ${where(setOriginal)} to be createNodeFactory's \`const setOriginal = ${setOriginalBinding}\``,
+    );
 const setOriginalNode = functionNamed('setOriginalNode');
-const assigned = nodes(setOriginalNode.body, node => ts.isBinaryExpression(node)
-    && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment)
-    .map(node => node.left.getText(source)).sort();
-const mutated = nodes(setOriginalNode.body, node => (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node))
-    && [ts.SyntaxKind.PlusPlusToken, ts.SyntaxKind.MinusMinusToken].includes(node.operator)
-    || ts.isDeleteExpression(node));
-if (assigned.join(', ') !== setOriginalNodeWrites.join(', ') || mutated.length)
-    throw new Error(`expected setOriginalNode at ${where(setOriginalNode)} to assign ${setOriginalNodeWrites.join(' and ')} alone, ` +
-        `found ${JSON.stringify(assigned)} and ${mutated.length} increments or deletes`);
+const assigned = nodes(
+    setOriginalNode.body,
+    (node) =>
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+        node.operatorToken.kind <= ts.SyntaxKind.LastAssignment,
+)
+    .map((node) => node.left.getText(source))
+    .sort();
+const mutated = nodes(
+    setOriginalNode.body,
+    (node) =>
+        ((ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+            [ts.SyntaxKind.PlusPlusToken, ts.SyntaxKind.MinusMinusToken].includes(node.operator)) ||
+        ts.isDeleteExpression(node),
+);
+if(assigned.join(', ') !== setOriginalNodeWrites.join(', ') || mutated.length)
+    throw new Error(
+        `expected setOriginalNode at ${where(setOriginalNode)} to assign ${setOriginalNodeWrites.join(' and ')} alone, ` +
+            `found ${JSON.stringify(assigned)} and ${mutated.length} increments or deletes`,
+    );
 
 // Every use of the name in createNodeFactory is a call of it, so its parameter's type is read nowhere else. A property
 // name (`.update`, `update:`) is another symbol and is passed over.
 let calls = 0;
-for (const use of nodes(factory.body, node => ts.isIdentifier(node) && node.text === 'update')) {
-    if (use === update.name) continue;
+for(const use of nodes(factory.body, (node) => ts.isIdentifier(node) && node.text === 'update')) {
+    if(use === update.name) continue;
     const parent = use.parent;
-    if ((ts.isPropertyAccessExpression(parent) && parent.name === use) || (ts.isPropertyAssignment(parent) && parent.name === use))
+    if(
+        (ts.isPropertyAccessExpression(parent) && parent.name === use) ||
+        (ts.isPropertyAssignment(parent) && parent.name === use)
+    )
         continue;
-    if (!ts.isCallExpression(parent) || parent.expression !== use)
-        throw new Error(`expected every use of update in createNodeFactory to be a call of it, found ${fold(parent)} at ${where(use)}`);
+    if(!ts.isCallExpression(parent) || parent.expression !== use)
+        throw new Error(
+            `expected every use of update in createNodeFactory to be a call of it, found ${fold(parent)} at ${where(use)}`,
+        );
     calls++;
 }
-const outside = nodes(source, node => ts.isIdentifier(node) && node.text === 'update'
-    && !(node.pos >= factory.pos && node.end <= factory.end)
-    && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node));
-if (outside.length) throw new Error(`expected no use of update outside createNodeFactory, found one at ${where(outside[0])}`);
+const outside = nodes(
+    source,
+    (node) =>
+        ts.isIdentifier(node) &&
+        node.text === 'update' &&
+        !(node.pos >= factory.pos && node.end <= factory.end) &&
+        !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node),
+);
+if(outside.length)
+    throw new Error(`expected no use of update outside createNodeFactory, found one at ${where(outside[0])}`);
 
 // The one edit.
 const typeText = updated.type.getText(source);
 let adapted = text;
-if (typeText === parameter.upstream)
+if(typeText === parameter.upstream)
     adapted = text.slice(0, updated.type.getStart(source)) + parameter.adapted + text.slice(updated.type.end);
-else if (typeText !== parameter.adapted)
+else if(typeText !== parameter.adapted)
     throw new Error(`unexpected update parameter ${parameter.name}: ${typeText} at ${where(updated.type)}`);
-if (adapted !== text) {
-    if (fs.readFileSync(fileName, 'utf8') !== text) throw new Error(`source changed during adaptation: ${fileName}`);
+if(adapted !== text) {
+    if(fs.readFileSync(fileName, 'utf8') !== text) throw new Error(`source changed during adaptation: ${fileName}`);
     fs.writeFileSync(fileName, adapted);
 }
-console.log(`update ${parameter.name}: ${adapted !== text ? `edited, ${parameter.upstream} to ${parameter.adapted}` : 'already adapted'} ` +
-    `(${where(updated.type)}, local to createNodeFactory, ${calls} calls)`);
+console.log(
+    `update ${parameter.name}: ${adapted !== text ? `edited, ${parameter.upstream} to ${parameter.adapted}` : 'already adapted'} ` +
+        `(${where(updated.type)}, local to createNodeFactory, ${calls} calls)`,
+);

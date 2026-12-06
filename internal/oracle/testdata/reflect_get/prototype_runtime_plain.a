@@ -10,8 +10,8 @@ import { decodeJson, fileStatus, readBinaryFile, readDirectory, readTextFile, wr
 import { propertyOf } from './hostErrors.ts';
 
 function show(label: string, value: unknown): void {
-	const made = propertyOf(value, 'constructor');
-	console.log(`${label}: ${typeof made} ${String(made === propertyOf({}, 'constructor'))}`);
+    const made = propertyOf(value, 'constructor');
+    console.log(`${label}: ${typeof made} ${String(made === propertyOf({}, 'constructor'))}`);
 }
 
 show('decoded object', decodeJson<{ readonly x: number }>('{"x":1}'));

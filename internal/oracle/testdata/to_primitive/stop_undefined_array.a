@@ -7,7 +7,7 @@ const holes: Item[] = [];
 holes.push(undefined);
 holes.push(undefined);
 function show(value: unknown): void {
-	console.log(String(value));
+    console.log(String(value));
 }
 console.log('before');
 show(holes);

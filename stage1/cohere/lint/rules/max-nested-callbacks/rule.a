@@ -13,9 +13,16 @@ export class Rule {
         const max = context.settings.read('max', '');
         const option = context.settings.read('option', '');
         // Upstream resolves maximum || max: an explicit zero falls through to a nonzero max.
-        this.maximum = maximum !== '' && Number(maximum) !== 0 ? Number(maximum) :
-            max !== '' ? Number(max) : maximum !== '' ? Number(maximum) :
-            option !== '' ? Number(option) : 10;
+        this.maximum =
+            maximum !== '' && Number(maximum) !== 0
+                ? Number(maximum)
+                : max !== ''
+                  ? Number(max)
+                  : maximum !== ''
+                    ? Number(maximum)
+                    : option !== ''
+                      ? Number(option)
+                      : 10;
         this.checkConstructorCallCallbacks = context.settings.read('checkconstructorcallcallbacks', 'false') === 'true';
     }
     visit(node: ParseNode, index: number): void {
@@ -32,8 +39,11 @@ export class Rule {
         const parent = this.context.parent(index);
         if(parent >= 0) {
             const owner = this.context.node(parent);
-            if(owner.children[0] !== index && (owner.kind === 'CallExpression' ||
-                (owner.kind === 'NewExpression' && this.checkConstructorCallCallbacks))) {
+            if(
+                owner.children[0] !== index &&
+                (owner.kind === 'CallExpression' ||
+                    (owner.kind === 'NewExpression' && this.checkConstructorCallCallbacks))
+            ) {
                 depth++;
                 this.depths.set(index, depth);
                 if(depth <= this.maximum) {

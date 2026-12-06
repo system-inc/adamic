@@ -10,8 +10,8 @@ function* numbers(limit: number, label: string): Generator<number, void, undefin
 }
 function check(items: Iterable<number>): number {
     let seen = 0;
-    for (const value of items) {
-        if (value === 2) {
+    for(const value of items) {
+        if(value === 2) {
             throw new Error(`rejected ${String(value)}`);
         }
         seen++;

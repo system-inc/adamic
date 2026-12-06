@@ -1,5 +1,9 @@
 // @ts-check
-interface Node { name: string; next: Node[]; r: Node[] | Record<string, number> }
+interface Node {
+    name: string;
+    next: Node[];
+    r: Node[] | Record<string, number>;
+}
 const a: Node = { name: 'a' + '', next: [], r: {} };
 const b: Node = { name: 'b' + '', next: [a], r: {} };
 a.next.push(b);

@@ -1,16 +1,16 @@
 import { propertyOf } from './hostErrors.ts';
 
 function show(match: unknown): void {
-	const pair = propertyOf(propertyOf(match, 'indices'), '0');
-	console.log(String(propertyOf(pair, '0')) + ':' + String(propertyOf(pair, '1')));
+    const pair = propertyOf(propertyOf(match, 'indices'), '0');
+    console.log(String(propertyOf(pair, '0')) + ':' + String(propertyOf(pair, '1')));
 }
 const matched = 'abc'.match(/b/d);
-if (matched !== null) show(matched);
+if(matched !== null) show(matched);
 const global = 'abc'.match(/b/dg);
-if (global !== null) console.log(typeof propertyOf(global, 'indices'));
+if(global !== null) console.log(typeof propertyOf(global, 'indices'));
 
 const iterator = 'aba'.matchAll(/a/dg);
 const first = iterator.next().value;
-if (first !== undefined) show(first);
-for (const match of iterator) show(match);
+if(first !== undefined) show(first);
+for(const match of iterator) show(match);
 console.log(String(iterator.next().done));

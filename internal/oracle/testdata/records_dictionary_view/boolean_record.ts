@@ -5,11 +5,11 @@ interface MapLike<T> {
     [index: string]: T;
 }
 function flag(exports: object): unknown {
-    return (exports as MapLike<unknown>)["strict"];
+    return (exports as MapLike<unknown>)['strict'];
 }
 
 const flags: Record<string, boolean> = {};
-flags["strict"] = true;
-console.log("before");
+flags['strict'] = true;
+console.log('before');
 console.log(typeof flag(flags));
-console.log("after");
+console.log('after');

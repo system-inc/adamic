@@ -6,11 +6,11 @@ sys.ts `if (handle && handle.setBlocking)` guard on native against Node for file
 pipe and TTY stdout, and asserts the C calls
 `adamic_node_stdout_handle()`. The existing terminal WASI refusal remains named.
 
-| Mutation | Named pin | Catch line |
-| --- | --- | --- |
-| `processPathPresent` admits every optional receiver | `TestProcessOptionalAbsentReceiverStopsByName` | `absent receiver must stop processPath, got "process.stdout.columns.toFixed"` |
-| Drop the non-nullable comparison only | `TestProcessOptionalNullableReceiverStopsByName` | `nullable receiver must stop processPath, got "process.exitCode.toString"` |
-| Drop the SymbolFlagsOptional check: equivalent, because every optional declared type checked here is rejected by the non-nullable comparison | `TestProcessOptionalFlagIsRedundantForReachableMembers` | equivalence proof; no red pin is claimed |
+| Mutation                                                                                                                                     | Named pin                                               | Catch line                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `processPathPresent` admits every optional receiver                                                                                          | `TestProcessOptionalAbsentReceiverStopsByName`          | `absent receiver must stop processPath, got "process.stdout.columns.toFixed"` |
+| Drop the non-nullable comparison only                                                                                                        | `TestProcessOptionalNullableReceiverStopsByName`        | `nullable receiver must stop processPath, got "process.exitCode.toString"`    |
+| Drop the SymbolFlagsOptional check: equivalent, because every optional declared type checked here is rejected by the non-nullable comparison | `TestProcessOptionalFlagIsRedundantForReachableMembers` | equivalence proof; no red pin is claimed                                      |
 
 The pin checks that corrected Node declarations leave columns nullable, that
 processPath stops at its optional receiver, and that full lowering keeps the exact
@@ -35,16 +35,18 @@ Hand witness on unmodified main d15620712, Node v24.19.0, Linux, pipe stdout:
 
 ```typescript
 import 'node:process';
-const handle = (process.stdout as any)._handle as { setBlocking?: (value: boolean) => void; };
-if (handle && handle.setBlocking) { handle.setBlocking(true); }
+const handle = (process.stdout as any)._handle as { setBlocking?: (value: boolean) => void };
+if(handle && handle.setBlocking) {
+    handle.setBlocking(true);
+}
 console.log('set blocking');
 ```
 
-| Runner | stdout | stderr | Exit |
-| --- | --- | --- | --- |
-| Node source | `"set blocking\n"` | `""` | 0 |
-| Sanitized native | `"set blocking\n"` | `""` | 0 |
-| JavaScript backend | `""` | `"adamic: panic: TypeError: closure.code is not a function\n"` | 70 |
+| Runner             | stdout             | stderr                                                         | Exit |
+| ------------------ | ------------------ | -------------------------------------------------------------- | ---- |
+| Node source        | `"set blocking\n"` | `""`                                                           | 0    |
+| Sanitized native   | `"set blocking\n"` | `""`                                                           | 0    |
+| JavaScript backend | `""`               | `"adamic: panic: TypeError: closure.code is not a function\n"` | 70   |
 
 The guarded optional function property is called through `adamicCall` in the
 JavaScript backend (`internal/javascript/javascript.go`, CallClosure's fallback),

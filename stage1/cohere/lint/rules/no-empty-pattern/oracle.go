@@ -4,10 +4,8 @@
 package main
 
 import (
-	"encoding/json"
-
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/core"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/core"
 )
 
 func oracleNoEmptyPattern(options any) rule.Bound { return bindOracle(rules.NoEmptyPattern, options) }
@@ -15,9 +13,7 @@ func oracleNoEmptyPattern(options any) rule.Bound { return bindOracle(rules.NoEm
 func oracleNoEmptyPatternOptions(fields []string) any {
 	var options rules.NoEmptyPatternOptions
 	if len(fields) > 5 && fields[5] != "" && fields[5] != "null" {
-		if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
-			panic(err)
-		}
+		decodeOptionsCell(rules.NoEmptyPattern.Name, fields, &options)
 	}
 	return options
 }
